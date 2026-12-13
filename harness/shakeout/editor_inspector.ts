@@ -93,7 +93,6 @@ interface Drawn {
   header: string;
 }
 async function drawn(win: Page): Promise<Drawn> {
-  // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   return win.evaluate(`(() => {
     var all = function (sel) { return Array.from(document.querySelectorAll(sel)); };
     var text = function (e) { return (e && e.textContent) || ""; };
@@ -175,14 +174,11 @@ async function main(): Promise<void> {
     const model = String((await call(win, "GET", api)).data.driver ?? MODEL);
     if (!readFileSync(join(ws, FILE), "utf8").includes(REPLACE))
       throw new Error(`${model} did not make the edit; ${FILE} is unchanged by the session`);
-    // The unattributed author (sprint 483: a change committed on the branch is no longer a change
-    // against HEAD): a writer outside the session and the editor changes the tax rate on disk.
     writeFileSync(
       join(ws, FILE),
       readFileSync(join(ws, FILE), "utf8").replace("TAX_RATE = 0.08;", "TAX_RATE = 0.0825;"),
     );
 
-    // The save by hand: two lines inserted at the top.
     const read = await call(win, "GET", `${api}/file?path=${encodeURIComponent(FILE)}`);
     const saved = await call(win, "PUT", `${api}/file?path=${encodeURIComponent(FILE)}`, {
       text: HAND + String(read.data.text),
@@ -192,8 +188,6 @@ async function main(): Promise<void> {
     if (saved.status !== 200)
       throw new Error(`the save: ${saved.status} ${JSON.stringify(saved.data)}`);
 
-    // The save on the window's record before the editor opens; a later landing is the re-read case
-    // below.
     await win.waitForFunction(
       (seq) =>
         (
@@ -216,7 +210,6 @@ async function main(): Promise<void> {
       .locator("[data-editor-code] .cm-line", { hasText: "this.items.reduce" })
       .first()
       .waitFor({ timeout: 15_000 });
-    // The current symbol: a click in total()'s body lights `total`, with the line it starts on.
     await win
       .locator("[data-editor-code] .cm-line", { hasText: "this.items.reduce" })
       .first()
@@ -240,8 +233,6 @@ async function main(): Promise<void> {
     );
     if (lit !== String(totalLine))
       throw new Error(`OUTLINE lights total at line ${lit}; the file has it at ${totalLine}`);
-    // A write landing on the record reads the file again; the caret keeps its line. A save of the
-    // same text: the record gains a FileWritten, the file is unchanged.
     const again = await call(win, "GET", `${api}/file?path=${encodeURIComponent(FILE)}`);
     const resaved = await call(win, "PUT", `${api}/file?path=${encodeURIComponent(FILE)}`, {
       text: String(again.data.text),
@@ -266,7 +257,6 @@ async function main(): Promise<void> {
         `after a write landed and the file was read again, OUTLINE lights ${relit}; the caret did not keep its line`,
       );
 
-    // Truth, I: git's hunks and the file on disk.
     const diff = git(ws, "diff", "-U0", "HEAD", "--", FILE).split("\n");
     const hunks: { start: number; count: number; plus: number; minus: number; added: string[] }[] =
       [];
@@ -292,7 +282,6 @@ async function main(): Promise<void> {
     const text = readFileSync(join(ws, FILE), "utf8");
     const size = statSync(join(ws, FILE)).size;
 
-    // Truth, II: the kernel record on disk.
     const record = (await call(win, "GET", api)).data.record as string;
     const envs: Env[] = readEnvelopes<Env>(record);
     const rel = (path: unknown) => relativeToWorkspace(path, ws);
@@ -344,7 +333,6 @@ async function main(): Promise<void> {
           ? `by the session · turn ${turnAt(sessionEdit.seq)} · seq ${sessionEdit.seq} edit_file`
           : "unattributed";
 
-    // The DOM, once it shows git's hunks and the record's rows.
     const deadline = Date.now() + 20_000;
     let got = await drawn(win);
     const ready = (d: Drawn) =>
@@ -362,7 +350,6 @@ async function main(): Promise<void> {
       throw new Error(
         `OUTLINE ${JSON.stringify(got.outline)}; the file declares ${JSON.stringify(wantOutline)}`,
       );
-    // ACTIVITY folds on its header and opens again.
     const activityHead = win.locator('[data-inspector-section="activity"] > div').first();
     await activityHead.click();
     const foldedRows = await win.evaluate(
@@ -419,13 +406,12 @@ async function main(): Promise<void> {
       encoding: "UTF-8",
       "line ends": "LF",
       type: "TypeScript",
-    }; // sprint 472: the language as the editor highlights it
+    };
     if (JSON.stringify(got.info) !== JSON.stringify(wantInfo))
       throw new Error(
         `INFO ${JSON.stringify(got.info)}; the disk says ${JSON.stringify(wantInfo)}`,
       );
 
-    // Pixels: both anchor rows, from a screenshot.
     const shot = join(shots, "editor.png");
     const px = await readPixels(win, shot, 0);
     if ("error" in px.anchor)
@@ -493,8 +479,6 @@ async function main(): Promise<void> {
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the
-    // daemon writes it for a read it answers itself (server.jsonl).
     if (
       ![...read2("server.jsonl"), ...read2("main.jsonl")].some(
         (r) => r.name === "DIFF_READ" && r.payload.hunks === hunks.length,

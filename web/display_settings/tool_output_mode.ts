@@ -41,8 +41,6 @@ export function getToolOutputMode(): ToolOutputState {
   return store().state;
 }
 
-/** Applies `next` to every card; each application is TOOL_OUTPUT_MODE_SET (v0.24), since even the
- *  mode already set reopens or recloses the cards a click changed. */
 export function setToolOutputMode(
   next: Exclude<ToolOutputMode, "auto">,
   cause: ToolOutputModeSetCause,
@@ -56,7 +54,6 @@ export function setToolOutputMode(
   shared.listeners.forEach((fn) => fn());
 }
 
-/** The flip the toggle makes: expanded goes to collapsed; anything else goes to expanded. */
 export function toggleToolOutputMode(cause: ToolOutputModeSetCause): ToolOutputMode {
   const next = store().state.mode === "expanded" ? "collapsed" : "expanded";
   setToolOutputMode(next, cause);
@@ -71,7 +68,6 @@ export function subscribeToolOutputMode(fn: () => void): () => void {
   };
 }
 
-/** Whether a card is open, absent a click since the last flip. */
 export function defaultOpen(mode: ToolOutputMode, toolRunning: boolean): boolean {
   if (mode === "expanded") return true;
   if (mode === "collapsed") return false;

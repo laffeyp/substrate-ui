@@ -41,7 +41,6 @@ async function launchOnce(
   const mark = (k: string) => {
     if (!(k in marks)) marks[k] = Date.now() - t0;
   };
-  // STARTUP_APP=<Substrate.app> times a packaged bundle instead of `electron .`.
   const bundle = process.env.STARTUP_APP;
   const app: ElectronApplication = await electron.launch({
     ...(bundle ? { executablePath: path.join(bundle, "Contents", "MacOS", "Substrate") } : {}),
@@ -124,9 +123,7 @@ async function launchOnce(
   for (const pid of backendsFor(STATE)) {
     try {
       process.kill(pid, "SIGKILL");
-    } catch {
-      /* gone */
-    }
+    } catch {}
   }
   if (process.env.STARTUP_LOG)
     require("node:fs").writeFileSync(`${process.env.STARTUP_LOG}-${t0}.log`, logLines.join("\n"));

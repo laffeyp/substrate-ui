@@ -27,7 +27,6 @@ def ws(tmp_path: Path) -> Path:
     root = tmp_path / "ws"
     root.mkdir()
     (root / "pic.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(range(256)) * 4)
-    # Each 16-byte row holds its own offset, so any slice can be checked.
     (root / "big.bin").write_bytes(b"".join(n.to_bytes(16, "big") for n in range(0, BIG, 16)))
     (root / "big.txt").write_bytes(b"a line of text\n" * (BIG // 15 + 1))
     return root
@@ -38,8 +37,6 @@ def test_a_large_file_that_is_not_text_is_named_binary_and_a_large_text_file_is_
 ) -> None:
     big = workspace_read(ws, "big.bin")
     assert (big["encoding"], big["read_only"], big["text"]) == ("binary", True, None)
-    # Sprint 471: at any size a text file reads as text, and a file that is not text as Latin-1 when
-    # asked.
     txt = workspace_read(ws, "big.txt")
     assert (txt["encoding"], txt["text"]) == (
         "utf-8",

@@ -18,9 +18,6 @@ import { PAGE_PATH } from "./startup_health_probe";
 const OUTSIDE = "https://outside.invalid";
 const LOCAL_RESOURCE = "Not allowed to load local resource: file://";
 
-// ── the real app (parts 2 and 3)
-// ──────────────────────────────────────────────────────────────────
-
 interface Link {
   id: string;
   href: string;
@@ -74,8 +71,6 @@ function mainState(app: ElectronApplication): Promise<MainState> {
 const refusals = (ctx: Ctx): number =>
   ctx.consoleLines.filter((line) => line.startsWith(LOCAL_RESOURCE)).length;
 
-/** The real daemon answers 200 on / (what pollHealth accepts), and the window's address is the
- * daemon's. */
 async function daemonStep(ctx: Ctx): Promise<Step> {
   const status = await new Promise<number>((resolve, reject) => {
     http
@@ -145,7 +140,6 @@ function probeOtherOrigin(win: Page, outside: string) {
   }, outside);
 }
 
-/** The page's directives, and what the page can and cannot reach under them. */
 async function cspStep(ctx: Ctx): Promise<Step> {
   const policy = await ctx.win.evaluate(
     () =>
@@ -183,8 +177,6 @@ async function cspStep(ctx: Ctx): Promise<Step> {
   };
 }
 
-/** shell.openExternal is replaced, so no browser opens; main records the window's navigation starts
- * and commits. */
 function armMain(app: ElectronApplication): Promise<boolean> {
   return app.evaluate(({ BrowserWindow, shell }) => {
     const nav = {
@@ -230,16 +222,11 @@ const staysOnPage = (win: Page): Promise<boolean> =>
     .evaluate(() => (window as unknown as { __navMark?: number }).__navMark === 1)
     .catch(() => false);
 
-/** A click by position, not by locator: Playwright's locators wait for a navigation they saw
- *  scheduled, and a navigation main refuses never ends, so the locator of the next link would wait
- *  for it. Each link is 30 px below the last. */
 function clickLink(ctx: Ctx, id: string): Promise<void> {
   const link = ctx.links.find((candidate) => candidate.id === id) as Link;
   return ctx.win.mouse.click(14, link.top + 14);
 }
 
-/** One click on a link to another origin: it reaches shell.openExternal and the window stays on its
- * page. */
 async function followed(
   ctx: Ctx,
   id: string,
@@ -270,7 +257,6 @@ async function followed(
   };
 }
 
-/** Links to other origins reach the browser and leave the window where it is. */
 async function externalLinksStep(ctx: Ctx): Promise<Step> {
   const armed = await armMain(ctx.app);
   if (!armed)
@@ -301,8 +287,6 @@ async function externalLinksStep(ctx: Ctx): Promise<Step> {
   };
 }
 
-/** window.open: a mailto: and the daemon's own address are refused as `unknown`; a file: address
- * never reaches the handler. */
 async function windowOpenStep(ctx: Ctx): Promise<Step> {
   await ctx.win.evaluate(() => {
     window.open("mailto:nobody@outside.invalid");
@@ -343,7 +327,6 @@ async function windowOpenStep(ctx: Ctx): Promise<Step> {
   };
 }
 
-/** The daemon's own origin is not filtered: the click navigates. */
 async function ownOriginStep(ctx: Ctx): Promise<Step> {
   const target = ctx.links[4].href;
   await clickLink(ctx, "own");
@@ -362,8 +345,6 @@ async function ownOriginStep(ctx: Ctx): Promise<Step> {
   };
 }
 
-/** A navigation to a file: address from the page is refused by the renderer; no navigation starts.
- */
 async function fileLocationStep(ctx: Ctx): Promise<Step> {
   await ctx.win.evaluate((address) => {
     window.location.href = address;
@@ -460,8 +441,6 @@ export async function realApp(ui: string | null, csp: "bypass" | "enforce"): Pro
   await app.close().catch(() => undefined);
   await other.close();
   const problems = done.flatMap((step) => step.problems);
-  // The records are compared once every step ran; a run that stopped early has fewer by
-  // construction.
   if (problems.length === 0) problems.push(...blockedFindings(launch));
   const kinds = recordsOf(mainRecords(launch), Signal.NAVIGATION_BLOCKED).map(
     (rec) => rec.payload.target_kind,

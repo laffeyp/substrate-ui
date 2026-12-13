@@ -21,9 +21,6 @@
 // and ports"). The measured shape is
 // process/planning/2026-12-04-connection-architecture-refactor/prototype/service_host.cjs.
 
-// The import makes this file a module, so its `parentPort` does not collide with the window host's:
-// both entries are scripts without one, and tsc puts a script's top-level names in one global
-// scope.
 import { FileService } from "./files";
 
 const parentPort = process.parentPort;
@@ -32,27 +29,20 @@ const files = new FileService({
   report: (message) => parentPort.postMessage({ type: "trace", ...message }),
 });
 
-/** The window links this host holds, by window id: the end of each window's channel that main
- * posted here. */
 const windowLinks = new Map<number, Electron.MessagePortMain>();
 
 function attachWindow(window: number, port: Electron.MessagePortMain) {
-  // A window that is linked again replaces its old link.
   const old = windowLinks.get(window);
   if (old && old !== port) {
     try {
       old.close();
-    } catch {
-      /* already closed */
-    }
+    } catch {}
   }
   windowLinks.set(window, port);
   port.on("message", (ev) => {
     const m = ev.data as { op?: string; id?: number; t?: number } | null;
     if (m && m.op === "ping") port.postMessage({ ev: "pong", id: m.id, t: m.t, pid: process.pid });
   });
-  // The port's `close` event is the host's only signal that the window's side is gone (prototype
-  // section 3).
   port.on("close", () => {
     if (windowLinks.get(window) === port) windowLinks.delete(window);
   });

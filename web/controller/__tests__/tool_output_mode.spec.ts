@@ -39,8 +39,6 @@ test("a flip applies to every card, running or finished, and counts a generation
 });
 
 test("two copies of the module share one setting", async () => {
-  // The state lives on globalThis, so any copy of the module (the page had two while dc-runtime
-  // ran) reads the same setting.
   const shared = (globalThis as unknown as Record<string, { state: { mode: string } }>)
     .__substrateToolOutputMode;
   setToolOutputMode("expanded", ToolOutputModeSetCause.SLASH);

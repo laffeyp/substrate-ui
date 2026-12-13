@@ -61,8 +61,6 @@ function readRecord(state: string, sid: string): Env[] {
   const files = readdirSync(dir)
     .filter((f) => /^events-\d+.*\.jsonl$/.test(f))
     .sort();
-  // A large payload is stored as {"$blob": "sha256:<hex>"} under blobs/sha256/<hex[0:2]>/<hex>;
-  // the default bundle (UI sprint 121) makes PromptComposed large enough to be one.
   const resolve = (env: Env): Env => {
     const ref = (env.payload as { $blob?: string } | undefined)?.$blob;
     if (typeof ref !== "string" || !ref.startsWith("sha256:")) return env;

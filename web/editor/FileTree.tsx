@@ -27,7 +27,6 @@
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "./tree_find";
@@ -90,8 +89,6 @@ export function FileTree({
   const [listings, setListings] = React.useState<Record<string, Listing>>({});
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
   const [changed, setChanged] = React.useState<Set<string>>(new Set());
-  /** Sprint 502: the folders holding a change, from its repository's folder down (never above it).
-   */
   const [changedDirs, setChangedDirs] = React.useState<Set<string>>(new Set());
   const asked = React.useRef(new Set<string>());
   const [find, setFind] = React.useState<{
@@ -141,10 +138,6 @@ export function FileTree({
       .catch(() => ({ files: [], repos: [] as string[] }))
       .then((d) => {
         setChanged(new Set(d.files.filter((f) => f.status !== "D").map((f) => f.path)));
-        // Sprint 502 (the Architect, 2026-11-14: "the blue dot by the folder and then all the
-        // folders and all the way down to the file"; "the change recognition starts at the
-        // repository level always"): every folder above a changed or deleted file, up to and
-        // including its repository's folder ("" is the workspace itself).
         const repos = d.repos ?? [""];
         const inRepo = (dir: string) =>
           repos.some((r) => r === "" || dir === r || dir.startsWith(r + "/"));
@@ -157,7 +150,6 @@ export function FileTree({
     readDiff();
   }, [read, readDiff]);
 
-  // The watch stream: a change on disk re-reads the diff and every folder already read.
   React.useEffect(() => {
     const es = daemonEvents(`/api/session/${encodeURIComponent(sessionId)}/files/watch`);
     es.onmessage = () => {
@@ -167,12 +159,10 @@ export function FileTree({
     return () => es.close();
   }, [sessionId, read, readDiff]);
 
-  // The find: ⌥⌘F opens it; a name settles, the server finds it, and the result is drawn.
   React.useEffect(() => {
     if (!findFocus) return;
     setFind((f) => ({ ...f, on: true }));
   }, [findFocus]);
-  // The box is drawn by the render the line above asks for; it takes the focus once it is there.
   React.useEffect(() => {
     if (find.on && findFocus) {
       findBox.current?.focus();
@@ -232,8 +222,6 @@ export function FileTree({
       return;
     }
     for (const e of listing.entries) {
-      // `.git` is git's bookkeeping, not the work: the watch stream leaves it out too
-      // (daemon/workspace/routes_read.py _workspace_snapshot).
       if (e.name === ".git") continue;
       const child = rel ? rel + "/" + e.name : e.name;
       const isOpen = e.kind === "dir" && !!open[child];
@@ -243,7 +231,6 @@ export function FileTree({
   };
   if (filtering) rows.push(...filterRows(found!.files, found!.folders));
   else walk("", 0);
-  // The matches in the order the rows draw them, for ↓ and ↑.
   const order = filtering ? rows.filter((r) => matches.includes(r.rel)).map((r) => r.rel) : matches;
   const drawn = rows.filter((r) => r.kind !== "error").length;
   const dots = rows.filter(
@@ -260,13 +247,11 @@ export function FileTree({
     setOpen((was) => ({ ...was, [rel]: now }));
     if (now) read(rel);
   };
-  /** The tree opened down to `rel` (and `rel` itself when it is a folder), each folder read. */
   const reveal = (rel: string, isDir: boolean) => {
     const dirs = [...parents(rel), ...(isDir ? [rel] : [])];
     setOpen((was) => ({ ...was, ...Object.fromEntries(dirs.map((d) => [d, true])) }));
     for (const d of dirs) read(d);
   };
-  // Sprint 442: a folder chosen in the search bar opens the tree to it.
   const revealAsk = React.useSyncExternalStore(
     editor.subscribe,
     () => editor.getSnapshot().reveal,
@@ -342,7 +327,6 @@ export function FileTree({
     flex: "none",
   });
 
-  // Sprint 431 (E7): a file with a session edit in flight is marked in the accent until its result.
   const following = new Set(
     React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot).follow.map(
       (f) => f.path,
@@ -443,7 +427,6 @@ export function FileTree({
             r.kind === "error"
               ? undefined
               : (e) => {
-                  // Sprint 443 (D94): ⌥-click adds the file or folder to the message as a chip.
                   if (e.altKey && (r.kind === "file" || r.kind === "dir")) {
                     addFrom(
                       paneId,
@@ -457,8 +440,6 @@ export function FileTree({
                   else openFile(r.rel, paneId);
                 }
           }
-          // Sprint 457 (D94): right-click › Add to message, the same chip as ⌥-click; sprint 458, a
-          // drag to the bar.
           onContextMenu={
             r.kind === "file" || r.kind === "dir"
               ? (e) =>
@@ -486,8 +467,6 @@ export function FileTree({
             fontSize: 12,
             paddingLeft: TREE_LEFT + TREE_INDENT * r.depth,
             paddingRight: 8,
-            // Sprint 502: the name takes the ellipsis, not the row, so a long name cannot clip its
-            // dot or badge.
             whiteSpace: "nowrap",
             overflow: "hidden",
             display: "flex",

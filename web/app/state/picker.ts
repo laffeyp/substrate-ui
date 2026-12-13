@@ -88,7 +88,6 @@ export interface PickerView {
   onWsKey: Handler;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substratePicker";
 const scope = globalThis as unknown as Record<
   string,

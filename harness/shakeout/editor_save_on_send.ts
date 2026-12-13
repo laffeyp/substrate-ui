@@ -121,9 +121,6 @@ const fileText = (rel: string) => FILES[rel].lines.join(FILES[rel].eol) + FILES[
 const ON_DISK = "export const rate = 0.25; // changed on disk\n";
 const ASK = "Use read_file on src/cart.ts. Then reply done.";
 
-// CodeMirror's own keys (defaultKeymap): ⌘↑ the document's start, ⌘→ a line's end, ⌘↓ the
-// document's end, ⇧⌘K delete the line. Enter indents as the language does, so the gate reads the
-// buffer back rather than predicting it.
 async function lineEnd(win: Page, n: number): Promise<void> {
   await win.keyboard.press("Meta+ArrowUp");
   for (let i = 1; i < n; i++) await win.keyboard.press("ArrowDown");
@@ -137,8 +134,6 @@ async function newLines(win: Page, ...texts: string[]): Promise<void> {
 }
 const EDITS: Record<string, { run: (win: Page) => Promise<void>; has: string[]; gone: string[] }> =
   {
-    // add's body: `return a + b;` becomes two lines; the tax line is deleted; a function is added
-    // at the end.
     "src/cart.ts": {
       run: async (win) => {
         await lineEnd(win, 2);
@@ -154,7 +149,6 @@ const EDITS: Record<string, { run: (win: Page) => Promise<void>; has: string[]; 
       has: ["  const sum = a + b;", "  return sum;", "export function half(n: number): number {"],
       gone: ["  return a + b;", "export const tax = 0.2;"],
     },
-    // Two lines inserted after coffee; the last line deleted.
     "src/menu.ts": {
       run: async (win) => {
         await lineEnd(win, 2);
@@ -206,8 +200,6 @@ async function main(): Promise<void> {
     files: Object.fromEntries(Object.keys(FILES).map((rel) => [rel, fileText(rel)])),
   });
   const launch = launchArgs({ roster: "live" });
-  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a
-  // save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_save_on_send");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -254,8 +246,6 @@ async function main(): Promise<void> {
           .snapshot().workspacePath,
     );
 
-    // Typing left unsaved in three files; tax.ts, shown last, then changed on disk behind its
-    // buffer.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     const buffers: Record<string, string[]> = {};
@@ -276,7 +266,6 @@ async function main(): Promise<void> {
     );
     writeFileSync(join(ws, "src/tax.ts"), ON_DISK);
 
-    // The message, from the editor's terminal.
     const before = await returned(win);
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
@@ -349,7 +338,6 @@ async function main(): Promise<void> {
         `the row after the message: ${JSON.stringify(rows.slice(Math.max(0, at), at + 3))}`,
       );
     }
-    // Track 2: the warning row in view under the message.
     await revealByWheel(
       win,
       win
@@ -456,8 +444,6 @@ async function main(): Promise<void> {
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    // Sprint 717: a save the service host answers is written by main (main.jsonl); a refusal is the
-    // daemon's (server.jsonl).
     const written = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).length;
     const refused = server.filter(
       (r) => r.name === "API_REFUSED" && r.payload.status === 409,

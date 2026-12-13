@@ -16,10 +16,6 @@ import json
 import sys
 from pathlib import Path
 
-# Run as a script from this folder (`controls_mid_session`), sys.path[0] is harness/shakeout/, not
-# the repo root, so `substrate_boundary` (sprints 541-543 routed the kernel imports through it) is
-# not importable. Put the root on the path first; the same fix `scripts/gen_kinds.py` carries
-# (BLACKBOARD 2026-11-28).
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from substrate_boundary import api
@@ -35,8 +31,6 @@ def main(root: str) -> None:
         prompt = next((x for x in events[i:] if x["kind"] == "PromptComposed"), None)
         whole = (prompt or {}).get("payload") or {}
         text = str(whole.get("system") or "") + "\n" + str(whole.get("text") or "")
-        # The text this change wrote, however its generation was tagged (the message's seq from
-        # K299; the change's own seq before): a generation from this message up to the next one.
         nxt = next((x["seq"] for x in events[i:] if x["kind"] == "UserMessage"), float("inf"))
         written = [
             x["payload"]

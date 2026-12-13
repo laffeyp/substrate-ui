@@ -35,48 +35,31 @@ import msgspec
 
 from substrate_boundary import language_view, own_interpreter_env
 
-# A record whose files hold this many bytes or fewer, blobs included, is computed in the daemon's
-# own interpreter: `language_view` keeps the interpreter for about 14 ms at a time there (median of
-# 5 runs: 14.3 ms at 435,398 bytes, 11.3 ms at 195,290; 20 ms is crossed between 1,075,414 and
-# 1,235,427). 500,000 keeps a margin under 20 ms: at 993,909 bytes a request waited up to 45.2 ms
-# against a 54.1 ms limit. Starting a child costs about 0.4 s, against a computation of 0.4 s or
-# more above this size. A larger record goes to a child. The bytes are the record's
-# files all told, because the largest text in a record is a blob and the keyed size the cache uses
-# (top-level files) stays near 86,000 for a record holding a million-character message that keeps
-# the interpreter 28 ms. Table: `runs/packaged/sprint-722/threshold.py` and `threshold.json`.
 LANGUAGE_IN_PROCESS_MAX_BYTES = 500_000
 
-# How often the daemon's thread asks whether the request that started the child is still there, and
-# how often the child asks whether the daemon is.
 POLL_S = 0.25
 PARENT_POLL_S = 0.5
-# `describe_error` names an exception and two causes, no more (kernel `kernel/errors.py`).
 CAUSE_LEVELS = 3
-# The most of a child's stderr a failure report carries.
 STDERR_TAIL_BYTES = 2000
 
 
 class ChildAbandoned(Exception):  # noqa: N818 — a signal to the caller, not an error to report
-    """The request that started the child is gone and no other waits on its answer; the child was
-    killed."""
+    pass
 
 
 class ChildrenStopped(Exception):  # noqa: N818 — as above: the daemon is stopping
-    """The daemon is stopping: no child is started, and a running one was killed."""
+    pass
 
 
 class ChildDied(Exception):
-    """The child ended without an answer (a signal, a crash, an exit code other than 0 or 1)."""
+    pass
 
 
 def child_command(record_root: Path) -> list[str]:
-    """The command that runs one computation: this file, under the daemon's own interpreter."""
     return [sys.executable, str(Path(__file__).resolve()), str(record_root), str(os.getpid())]
 
 
 def _holds_at_most(record_root: Path, limit: int) -> bool:
-    """Whether the files under `record_root`, blobs included, hold `limit` bytes or fewer. Stops
-    counting once they pass it, so a large record costs a few stats, not one per blob."""
     total = 0
     for _folder, _names, files in os.walk(record_root):
         for name in files:
@@ -87,8 +70,6 @@ def _holds_at_most(record_root: Path, limit: int) -> bool:
 
 
 def _collect(proc: subprocess.Popen[bytes], abandoned: Callable[[], bool]) -> tuple[bytes, bytes]:
-    """Everything the child writes on stdout and stderr, read as it comes until both close. Every
-    `POLL_S` the caller's `abandoned` is asked; a True ends the wait with `ChildAbandoned`."""
     stdout, stderr = bytearray(), bytearray()
     asked = time.monotonic()
     with selectors.DefaultSelector() as selector:
@@ -109,8 +90,6 @@ def _collect(proc: subprocess.Popen[bytes], abandoned: Callable[[], bool]) -> tu
 
 
 def _rebuild(chain: list[dict[str, str]]) -> BaseException:
-    """The exception the child reported, as one with the same class name, text and causes, so
-    `describe_error` and `type(exc).__name__` read as they did in the daemon's own interpreter."""
     exc: BaseException | None = None
     for item in reversed(chain):
         made = cast(BaseException, type(item["type"], (Exception,), {})(item["message"]))
@@ -121,7 +100,6 @@ def _rebuild(chain: list[dict[str, str]]) -> BaseException:
 
 
 def _answer(code: int, stdout: bytes, stderr: bytes) -> dict[str, Any]:
-    """The child's view, or the exception it reported, raised; `ChildDied` when it gave neither."""
     if code == 0:
         return cast(dict[str, Any], msgspec.json.decode(stdout))
     if code == 1:
@@ -131,19 +109,12 @@ def _answer(code: int, stdout: bytes, stderr: bytes) -> dict[str, Any]:
 
 
 class LanguageChildren:
-    """The language computations this daemon has running, as child processes."""
-
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._running: set[subprocess.Popen[bytes]] = set()
         self._stopped = False
 
     def compute(self, record_root: Path, abandoned: Callable[[], bool]) -> dict[str, Any]:
-        """The language view of `record_root`. A record of `LANGUAGE_IN_PROCESS_MAX_BYTES` or fewer
-        (all its files) is computed here, in this interpreter. A larger one
-        is computed by a child process: the calling thread waits on the child's pipes and holds no
-        lock, `abandoned` is asked every `POLL_S`, and a True kills the child and raises
-        `ChildAbandoned`. The child is gone when this returns or raises."""
         if _holds_at_most(record_root, LANGUAGE_IN_PROCESS_MAX_BYTES):
             return language_view(record_root)
         proc = self._start(record_root)
@@ -157,8 +128,6 @@ class LanguageChildren:
         return _answer(code, stdout, stderr)
 
     def stop_all(self) -> int:
-        """The daemon is stopping: no child starts after this, and each running one is killed and
-        reaped. Returns how many were running."""
         with self._lock:
             self._stopped = True
             running = list(self._running)
@@ -198,7 +167,6 @@ class LanguageChildren:
 
 
 def _chain(exc: BaseException) -> list[dict[str, str]]:
-    """`exc` and its explicit causes, class name and text each, at most `CAUSE_LEVELS`."""
     out: list[dict[str, str]] = []
     link: BaseException | None = exc
     while link is not None and len(out) < CAUSE_LEVELS:
@@ -208,7 +176,6 @@ def _chain(exc: BaseException) -> list[dict[str, str]]:
 
 
 def _end_with_parent(parent: int) -> None:
-    """End this process once the process that started it is gone."""
 
     def watch() -> None:
         while True:
@@ -220,9 +187,6 @@ def _end_with_parent(parent: int) -> None:
 
 
 def main(argv: list[str]) -> int:
-    """The child: `argv` is the script, the record's folder and the parent's pid. Writes the view,
-    or the exception and its causes, as JSON on stdout; anything else a library prints goes to
-    stderr."""
     record_root, parent = Path(argv[1]), int(argv[2])
     _end_with_parent(parent)
     answer = sys.stdout.buffer

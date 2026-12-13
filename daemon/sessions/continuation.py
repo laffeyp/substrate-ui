@@ -10,8 +10,6 @@ from typing import Any
 
 
 def _tool_result_text(content: Any) -> str:
-    """A Claude Code `tool_result` block's content as text: a string as it is; a list of blocks,
-    its text blocks joined, an image as `[image]`."""
     if isinstance(content, str):
         return content
     parts: list[str] = []
@@ -24,14 +22,6 @@ def _tool_result_text(content: Any) -> str:
 
 
 def claude_code_continuation(path: Path) -> dict[str, Any]:
-    """A Claude Code session file as the turns of a session that continues it.
-
-    The file is JSONL, read from its last `compact_boundary` entry (from its start when it has no
-    compaction). The turns open with that compaction's summary (the `isCompactSummary` user entry
-    after it), then every user and assistant entry after, as the kinds Substrate's history
-    renders: typed text a `UserMessage`, a reply's text a `ModelReply`, a `tool_use` a
-    `HarnessToolCall`, a `tool_result` a `HarnessToolResult`. `thinking` blocks, `attachment`
-    entries and side chains are left out. ValueError when it holds no message."""
     entries: list[tuple[int, dict[str, Any]]] = []
     with path.open(encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, start=1):

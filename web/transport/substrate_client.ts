@@ -12,15 +12,12 @@ export interface FetchOpts {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
-  /** Abort after this many ms, covering headers AND body (harness client; default 30 s). */
   timeoutMs?: number;
 }
 
-/** Result shape carried by every network call so failures are typed. */
 export type FetchResult<T> =
   { ok: true; data: T } | { ok: false; status: number; failureClass: string; detail: string };
 
-/** Callback pair a Controller registers with `streamRecord`. */
 export interface StreamHandlers {
   onEnvelope: (env: RecordEnvelope) => void;
   onOpen?: () => void;
@@ -28,7 +25,6 @@ export interface StreamHandlers {
   onError?: (err: unknown) => void;
 }
 
-/** Function returned by `streamRecord` — call to unsubscribe. */
 export type Unsubscribe = () => void;
 
 export interface SubstrateClient {

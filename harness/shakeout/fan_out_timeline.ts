@@ -60,14 +60,10 @@ export interface Born {
   pane: number | null;
 }
 
-/** What the window did, read from its panes and its event tape every 50 ms while the fan-out runs.
- */
 export class Timeline {
   readonly children = new Map<string, Born>();
   readonly runs: { runId: string; born: Born }[] = [];
   readonly paneOpened = new Map<number, string>();
-  /** When each pane's window wrote STREAM_ATTACHED: a stream that ends within a sample (a build
-   * that ends at once) is seen connected by no 50 ms read, and was attached all the same. */
   private readonly attachedAt = new Map<number, number>();
   last: Sample = { panes: [], tape: [] };
   private readonly seen = new Set<string>();
@@ -118,7 +114,6 @@ export class Timeline {
     });
   }
 
-  /** One window event, once: a child announced, a run started, a pane opened. */
   private take(entry: TapeRead): void {
     const key = `${entry.paneId}|${entry.tag}|${entry.at}|${JSON.stringify(entry.payload)}`;
     if (this.seen.has(key)) return;
@@ -139,8 +134,6 @@ export class Timeline {
     if (child && pane.id !== this.fanPane) this.mark(child, pane, now);
   }
 
-  /** The pane showing a child or a run: seen at its first sample, attached at the first sample that
-   * reads connected. */
   private mark(born: Born, pane: PaneRead, now: number): void {
     born.pane = pane.id;
     born.paneSeen ??= now;
@@ -156,8 +149,6 @@ const ROUTES: [string, RegExp][] = [
   ["/tasks", /\/tasks$/],
 ];
 
-/** The poll routes' requests from the window: count, rate over the span first to last, median gap,
- * slowest answer, most held open at once. */
 export function pollRates(net: Network, fan: string): number {
   let total = 0;
   console.log(

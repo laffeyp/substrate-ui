@@ -108,24 +108,11 @@ import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
 import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
-/** `daemon/workspace/routes_read.py` WATCH_MAX_FILES: a walk stops at this many files and says so.
- */
 export const WATCH_MAX_FILES = 20_000;
-/** `daemon/workspace/routes_read.py` `session_files_watch`: a comment after this long with nothing
- * written keeps the stream open. */
 export const WATCH_PING_MS = 15_000;
-/** The floor under FSEvents: a walk at least this often, the daemon's own poll
- *  (`daemon/workspace/routes_read.py` `WATCH_POLL_S = 0.5`). FSEvents can coalesce or drop events
- *  (Apple's File System Events guide: `kFSEventStreamEventFlagMustScanSubDirs`), so an event starts
- *  a walk at once and this timer catches what no event announced; the watch never sees less than
- *  the daemon's poll did. */
 export const WATCH_FLOOR_MS = 500;
-/** How long after the first event of a burst the walk starts, so a rename and the writes around it
- *  are one walk. The daemon's own poll was 500 ms (`WATCH_POLL_S`); a change is reported at most
- *  this long plus the walk after it lands. */
 export const SETTLE_MS = 50;
 
-/** What the host uses of a link's port: Electron's `MessagePortMain` has all of it. */
 export interface LinkPort {
   on(event: "message", listener: (ev: { data: unknown }) => void): unknown;
   on(event: "close", listener: () => void): unknown;
@@ -134,8 +121,6 @@ export interface LinkPort {
   close(): void;
 }
 
-/** What the host tells main to write: a trace tag of the watch, for the window whose subscriber it
- * was. */
 export type TraceReport =
   | {
       window: number;
@@ -149,25 +134,14 @@ export type TraceReport =
     }
   | ({ window: number } & ReadReport);
 
-/** The head of the answer a window host reconstructs: `daemon/exchange.py` `Exchange.begin_stream`
- * less `Connection`, which is the socket's. */
 export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
   ["content-type", "text/event-stream"],
   ["cache-control", "no-cache"],
   ["x-accel-buffering", "no"],
 ];
 
-// ── the walk
-// ──────────────────────────────────────────────────────────────────────────────────────
-
-/** Each file's path (relative, "/"-separated) with its modified nanoseconds and size, as
- * `_workspace_snapshot` keys them. */
 export type Snapshot = Map<string, string>;
 
-/** A directory's entries as `os.walk` splits them: the names it lists as files (every link, and
- *  every non-folder), and the folders it descends into (not a link, not `.git`). A link that is
- *  named `.git` and points at a folder is left out whole, as `os.walk` listed it among the folders
- *  and the daemon dropped it from there. */
 async function sortEntries(
   dir: string,
   entries: fs.Dirent[],
@@ -192,22 +166,18 @@ async function sortEntries(
   return { files: files.sort(byCodePoint), folders: folders.sort(byCodePoint) };
 }
 
-/** `_workspace_snapshot`: each file under `base` (a resolved folder) in the daemon's walk order,
- * and whether the walk stopped at `maxFiles`. */
 export async function takeSnapshot(
   base: string,
   maxFiles: number = WATCH_MAX_FILES,
 ): Promise<{ files: Snapshot; truncated: boolean }> {
   const files: Snapshot = new Map();
-  /** Walks one folder, files first, then its folders in order; true when the cap stopped the walk.
-   */
   const visit = async (dir: string, rel: string): Promise<boolean> => {
     let entries: fs.Dirent[];
     try {
       entries = await readdir(dir, { withFileTypes: true });
     } catch {
       return false;
-    } // `os.walk` skips a folder it cannot read
+    }
     const { files: names, folders } = await sortEntries(dir, entries);
     const kept = names.filter((name) => !name.startsWith(WRITE_TEMP_PREFIX));
     const stats = await Promise.all(
@@ -234,8 +204,6 @@ export interface Change {
   change: "created" | "modified" | "deleted";
 }
 
-/** `_workspace_changes`: created, modified (time or size) and deleted between two snapshots, sorted
- * by path, then change. */
 export function snapshotChanges(before: Snapshot, after: Snapshot): Change[] {
   const out: Change[] = [];
   for (const [file, stamp] of after) {
@@ -248,42 +216,22 @@ export function snapshotChanges(before: Snapshot, after: Snapshot): Change[] {
   return out.sort((a, b) => byCodePoint(a.path, b.path) || byCodePoint(a.change, b.change));
 }
 
-// ── the stream's bytes
-// ────────────────────────────────────────────────────────────────────────────
-
-/** The ready event, as `msgspec.json.encode` writes `{"files": n, "truncated": b}` (no spaces). */
 export const readyFrame = (files: number, truncated: boolean): string =>
   `event: ready\ndata: ${JSON.stringify({ files, truncated })}\n\n`;
-/** A change event. */
 export const changesFrame = (changes: Change[]): string =>
   `data: ${JSON.stringify({ changes })}\n\n`;
 export const PING_FRAME = ": ping\n\n";
 
-// ── the read group (sprint 713)
-// ───────────────────────────────────────────────────────────────────
-
-/** The routes of the read group: GET `/file`, `/lines` and `/bytes` under `/api/session/<id>/`
- *  (sprint 713), the listing group's `/files`, `/files/list` and `/files/find` (sprint 714;
- *  `listing.ts`), the diff group's `/diff` (sprint 715; `git.ts`) and the search group's `/search`
- *  and `/search/replace` (sprint 716; `search.ts`) and the write group's `PUT /file` (sprint 717;
- *  `write.ts`). */
 export type ReadRoute =
   "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
 
-/** `daemon/workspace/read.py` WORKSPACE_BYTES_MAX: at most this many bytes a request. */
 export const BYTES_MAX = 256 * 1024;
-/** `daemon/workspace/read.py` LINES_STEP, LINES_MAX, LINE_PIECE, `_LINE_BLOCK` and
- *  `_LINE_INDEX_KEEP`: an offset is kept for every 1,024th line, a request gives at most 2,000
- *  lines, a line is sent in pieces of 64 KiB, a file is scanned in 1 MiB blocks, and 8 line indexes
- *  are kept. */
 export const LINES_STEP = 1024;
 export const LINES_MAX = 2000;
 export const LINE_PIECE = 64 * 1024;
 const LINE_BLOCK = 1 << 20;
 const LINE_INDEX_KEEP = 8;
-/** How much of a file the host's reader takes at a time. */
 const READ_CHUNK = 256 * 1024;
-/** What a read that succeeded reports to the trace, as the daemon wrote it. */
 export type ReadReport =
   | { name: Signal.FILE_READ; payload: SignalPayloads[Signal.FILE_READ] }
   | { name: Signal.FILE_LINES_READ; payload: SignalPayloads[Signal.FILE_LINES_READ] }
@@ -293,9 +241,6 @@ export type ReadReport =
   | SearchReport
   | WriteReport;
 
-/** A read that succeeded: the daemon's body, and the tag the daemon wrote with it. A write answers
- *  the daemon's own refusal of its ask for the record as it was given (`status` and `statusText`,
- *  no tag); an answer with no `status` is a 200. */
 export interface ReadSuccess {
   body: string;
   report: ReadReport | null;
@@ -303,8 +248,6 @@ export interface ReadSuccess {
   statusText?: string;
 }
 
-/** The first value of each name in a query string, a pair with no value dropped, as Python's
- * `parse_qs(urlparse(path).query)[name][0]` reads it. */
 export function queryValues(search: string): Map<string, string> {
   const values = new Map<string, string>();
   for (const [key, value] of new URLSearchParams(search))
@@ -312,23 +255,16 @@ export function queryValues(search: string): Map<string, string> {
   return values;
 }
 
-/** `int(text)` for the plain integers a client sends (an optional sign, up to 15 digits); the
- *  default when there is no text. Anything else (a letter, a space, an underscore, a number past a
- *  safe integer) is Python's to read and the daemon's to answer: null. */
 function wholeNumber(text: string | undefined, fallback: number): number | null {
   if (text === undefined) return fallback;
   return /^[+-]?[0-9]{1,15}$/.test(text) ? Number(text) : null;
 }
 
-/** A file of the workspace: its resolved path and its facts. */
 interface Found {
   target: string;
   info: fs.BigIntStats;
 }
 
-/** The file `rel` names inside `base`, or null when it is not a file in the workspace (the
- *  daemon's 404) or the host cannot be sure of it: the resolved path must be the path `realpath`
- *  gives, so a name the filesystem reads differently (a case or a Unicode form) is the daemon's. */
 async function fileIn(base: string, rel: string): Promise<Found | null> {
   const target = await resolveInside(base, rel);
   if (target === null) return null;
@@ -337,8 +273,6 @@ async function fileIn(base: string, rel: string): Promise<Found | null> {
   return (await realpath(target).catch(() => null)) === target ? { target, info } : null;
 }
 
-/** The file API's name for an encoding (`FILE_ENCODINGS`) and FILE_READ's name for it
- * (`FILE_READ_ENCODING`). */
 interface Encoding {
   api: string;
   tag: FileReadEncoding;
@@ -358,7 +292,6 @@ function encodingOf(decoded: { name: DecodedName } | null, data: Buffer): Encodi
   return hasUtf8Mark(data) ? ENCODINGS["utf-8-bom"] : ENCODINGS["utf-8"];
 }
 
-/** `line_endings`: `lf`, `crlf`, `mixed`, or null for a text with no line break. */
 function lineEndings(text: string): string | null {
   const crlf = text.split("\r\n").length - 1;
   const lf = text.split("\n").length - 1 - crlf;
@@ -367,7 +300,6 @@ function lineEndings(text: string): string | null {
   return crlf > 0 ? "crlf" : "lf";
 }
 
-/** `workspace_read`: a file's facts and its text at any size. */
 export async function readWhole(
   base: string,
   rel: string,
@@ -402,10 +334,6 @@ export async function readWhole(
   };
 }
 
-// ── bytes
-// ─────────────────────────────────────────────────────────────────────────────────────────
-
-/** Up to `size` bytes of the file from `position`, as many as the file has. */
 async function readFull(handle: FileHandle, position: number, size: number): Promise<Buffer> {
   const buffer = Buffer.alloc(size);
   let have = 0;
@@ -417,7 +345,6 @@ async function readFull(handle: FileHandle, position: number, size: number): Pro
   return buffer.subarray(0, have);
 }
 
-/** `workspace_bytes`: up to 256 KiB of a file from `offset`, with the file's size, as base64. */
 export async function readBytes(
   base: string,
   rel: string,
@@ -448,11 +375,6 @@ export async function readBytes(
   }
 }
 
-// ── lines
-// ─────────────────────────────────────────────────────────────────────────────────────────
-
-/** A file read as Python's buffered reader reads one: a position, `readline(limit)` and
- * `read(count)`. */
 class Reader {
   private chunk: Buffer = Buffer.alloc(0);
   private chunkAt = 0;
@@ -474,8 +396,6 @@ class Reader {
     this.used = 0;
   }
 
-  /** The bytes of the current chunk not yet taken, reading the next chunk when it is used up; none
-   * at the end of the file. */
   private async unread(): Promise<Buffer> {
     if (this.used >= this.chunk.length) {
       const next = this.chunkAt + this.chunk.length;
@@ -486,7 +406,6 @@ class Reader {
     return this.chunk.subarray(this.used);
   }
 
-  /** Up to `limit` bytes, through the first line feed. */
   async readline(limit: number): Promise<Buffer> {
     const parts: Buffer[] = [];
     let have = 0;
@@ -503,7 +422,6 @@ class Reader {
     return Buffer.concat(parts);
   }
 
-  /** Up to `count` bytes. */
   async read(count: number): Promise<Buffer> {
     const parts: Buffer[] = [];
     let have = 0;
@@ -520,9 +438,6 @@ class Reader {
 
 type Codec = "utf-8" | "latin-1" | "utf-16-le" | "utf-16-be";
 
-/** A text file's lines (`_LineIndex`): its encoding as the file API names it, the codec its lines
- *  decode with, the bytes before the first line (a byte-order mark), its line break in bytes, its
- *  line count (line breaks plus one), and the byte offset of every 1,024th line. */
 interface LineIndex {
   encoding: string;
   codec: Codec;
@@ -534,16 +449,12 @@ interface LineIndex {
 
 const LF = Buffer.from([0x0a]);
 
-/** The first line feed in `data` from `from` that starts on a code unit (an even offset), or -1:
- * UTF-16's line break. */
 function alignedFind(data: Buffer, newline: Buffer, from: number): number {
   let at = data.indexOf(newline, from);
   while (at >= 0 && at % 2 === 1) at = data.indexOf(newline, at + 1);
   return at;
 }
 
-/** What a file's first bytes say: where its lines start, its line break, its codec and the name the
- * file API gives it. */
 function formOf(head: Buffer): { start: number; newline: Buffer; codec: Codec; name: string } {
   if (head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf)
     return { start: 3, newline: LF, codec: "utf-8", name: "utf-8-bom" };
@@ -559,8 +470,6 @@ interface Scan {
   marks: number[];
 }
 
-/** Counts the line feeds of a block at `pos` in a one-byte-break file, keeping the offset after
- * every 1,024th. */
 function scanNarrow(block: Buffer, pos: number, scan: Scan): void {
   for (let at = block.indexOf(0x0a); at >= 0; at = block.indexOf(0x0a, at + 1)) {
     scan.breaks += 1;
@@ -568,8 +477,6 @@ function scanNarrow(block: Buffer, pos: number, scan: Scan): void {
   }
 }
 
-/** The same for a UTF-16 file: a break is two bytes on a code unit; an odd byte left over waits for
- * the next block, which is returned. */
 function scanWide(block: Buffer, carry: Buffer, pos: number, newline: Buffer, scan: Scan): Buffer {
   const data = Buffer.concat([carry, block]);
   const base = pos - carry.length;
@@ -582,7 +489,6 @@ function scanWide(block: Buffer, carry: Buffer, pos: number, newline: Buffer, sc
   return data.subarray(even);
 }
 
-/** True while the blocks read so far are UTF-8. */
 function stillUtf8(check: TextDecoder, block: Buffer | null): boolean {
   try {
     check.decode(block ?? undefined, { stream: block !== null });
@@ -592,7 +498,6 @@ function stillUtf8(check: TextDecoder, block: Buffer | null): boolean {
   }
 }
 
-/** `_scan_lines`: one pass over a text file, 1 MiB at a time. */
 async function scanLines(target: string): Promise<LineIndex> {
   const handle = await openFile(target, "r");
   try {
@@ -636,11 +541,7 @@ async function scanLines(target: string): Promise<LineIndex> {
   }
 }
 
-/** The line indexes the host keeps: one per version of a file (path, size, modified time), the last
- *  eight. A second read of a version scans nothing; two reads of one version at once share one
- *  scan. */
 export class LineIndexes {
-  /** Passes made over a file so far, for the tests. */
   scans = 0;
   private readonly kept = new Map<string, Promise<LineIndex>>();
 
@@ -662,8 +563,6 @@ export class LineIndexes {
   }
 }
 
-/** `_read_line` for a one-byte break: the line's first 64 KiB and the count of its bytes past them;
- * the file is left after the break. */
 async function readNarrow(reader: Reader): Promise<{ piece: Buffer; more: number }> {
   const piece = await reader.readline(LINE_PIECE);
   if (piece.length > 0 && piece[piece.length - 1] === 0x0a)
@@ -678,7 +577,6 @@ async function readNarrow(reader: Reader): Promise<{ piece: Buffer; more: number
   }
 }
 
-/** `_read_line` for UTF-16's two-byte break. */
 async function readWide(reader: Reader, newline: Buffer): Promise<{ piece: Buffer; more: number }> {
   const got: Buffer[] = [];
   let have = 0;
@@ -700,7 +598,6 @@ async function readWide(reader: Reader, newline: Buffer): Promise<{ piece: Buffe
   }
 }
 
-/** `_whole_characters` for UTF-8: without a trailing sequence cut short. */
 function wholeUtf8(piece: Buffer): number {
   let at = piece.length - 1;
   while (at >= 0 && piece.length - at <= 4 && (piece[at] & 0xc0) === 0x80) at -= 1;
@@ -710,7 +607,6 @@ function wholeUtf8(piece: Buffer): number {
   return piece.length - at < need ? at : piece.length;
 }
 
-/** `_whole_characters` for UTF-16: without an odd byte or a lone leading surrogate. */
 function wholeUtf16(piece: Buffer, bigEndian: boolean): number {
   const even = piece.length - (piece.length % 2);
   if (even < 2) return even;
@@ -718,14 +614,11 @@ function wholeUtf16(piece: Buffer, bigEndian: boolean): number {
   return high >= 0xd8 && high <= 0xdb ? even - 2 : even;
 }
 
-/** `_whole_characters`: how many of `piece`'s bytes end on a whole character (Latin-1: all of
- * them). */
 function wholeCharacters(piece: Buffer, codec: Codec): number {
   if (codec === "latin-1") return piece.length;
   return codec === "utf-8" ? wholeUtf8(piece) : wholeUtf16(piece, codec === "utf-16-be");
 }
 
-/** `piece.decode(codec, errors="replace")`. */
 function decodeReplace(piece: Buffer, codec: Codec): string {
   if (codec === "latin-1") return piece.toString("latin1");
   if (codec === "utf-8") return piece.toString("utf8");
@@ -738,9 +631,6 @@ interface LineOut {
   rest?: number;
 }
 
-/** One line as `workspace_lines` sends it: its text without its break or a `\r` before it; a line
- *  past 64 KiB in part, cut on a whole character, with the count of bytes past it and the byte its
- *  unsent part starts at. */
 async function oneLine(reader: Reader, index: LineIndex): Promise<LineOut> {
   const at = reader.tell();
   const { piece, more } =
@@ -757,8 +647,6 @@ async function oneLine(reader: Reader, index: LineIndex): Promise<LineOut> {
   };
 }
 
-/** Lines `first` to `end - 1`: seek to the nearest kept line, read on to `first`, then read the
- * lines. */
 async function readRange(
   target: string,
   index: LineIndex,
@@ -781,8 +669,6 @@ async function readRange(
   }
 }
 
-/** `workspace_lines`: lines `first` to `first + count - 1` (at most 2,000) of a text file, at any
- * size. */
 export async function readLines(
   indexes: LineIndexes,
   base: string,
@@ -817,19 +703,12 @@ export async function readLines(
   };
 }
 
-// ── the shared watch
-// ──────────────────────────────────────────────────────────────────────────────
-
-/** `fs.watch` as the service uses it. A test passes a counting one. */
 export type WatchFn = (
   root: string,
   options: { recursive: true; persistent: false },
   listener: (event: string, name: string | null) => void,
 ) => fs.FSWatcher;
 
-/** An event under `.git`, or one that names a `.substrate-write-*` entry, is one the walk leaves
- *  out. A last component named `.git` is a file or folder the walk decides about (a `.git` file is
- *  listed; a `.git` folder is not), so it is not filtered here. */
 export function ignoredEvent(name: string | null): boolean {
   if (name === null) return false;
   const parts = name.split(path.sep).filter((part) => part !== "");
@@ -840,15 +719,10 @@ export function ignoredEvent(name: string | null): boolean {
 
 interface Subscriber {
   readonly watcher: Watcher;
-  /** The session it watches and the window whose link it came on: its tags carry them. */
   readonly session: string;
   readonly window: number;
-  /** Tells the window host the stream ended because the host's watch did. */
   end(why: string): void;
-  /** What this subscriber has been told of the workspace: the next change event is the difference
-   * from it. */
   before: Snapshot;
-  /** Change events sent: FILES_WATCH_CLOSED's `change_events`. */
   sent: number;
   send(text: string): void;
   lastWrite: number;
@@ -872,8 +746,6 @@ class Watcher {
     private readonly service: FileService,
   ) {}
 
-  /** Starts the `fs.watch`, then walks once: an event during the first walk marks it dirty and a
-   * second walk follows. */
   async open(): Promise<void> {
     this.fsw = this.service.watchFn(
       this.root,
@@ -909,7 +781,6 @@ class Watcher {
     }, this.service.settleMs);
   }
 
-  /** One walk: every subscriber is told what changed since it last was. */
   private async walk(): Promise<void> {
     if (this.dead || this.walking) return;
     this.walking = true;
@@ -937,15 +808,12 @@ class Watcher {
     if (this.dirty) this.schedule();
   }
 
-  /** The watch cannot go on: every subscriber's stream ends, and the page's `EventSource`
-   * reconnects. */
   die(why: string): void {
     if (this.dead) return;
     for (const sub of [...this.subscribers]) this.service.endSubscriber(sub, why);
     this.release();
   }
 
-  /** Drops the `fs.watch` and the table entry. */
   release(): void {
     this.dead = true;
     if (this.timer) clearTimeout(this.timer);
@@ -968,15 +836,10 @@ export interface FileServiceOptions {
   settleMs?: number;
   floorMs?: number;
   maxFiles?: number;
-  /** What runs a search or a replace (sprint 718); the default is the pool of Worker threads. */
   searchRunner?: SearchRunner;
-  /** What puts a save's edit on the record (sprint 717); the default asks the daemon over its
-   * socket. */
   appender?: RecordAppender;
 }
 
-/** What the service has done: watches held now, `fs.watch` calls opened and closed, subscribers,
- * walks. */
 export interface FileServiceStats {
   watchers: number;
   subscribers: number;
@@ -985,15 +848,12 @@ export interface FileServiceStats {
   walks: number;
 }
 
-/** The messages a window host sends over its link. */
 interface WatchMessage {
   op: "watch";
   id: string;
   session: string;
   root: string;
 }
-/** A read (sprint 713): the route, the session and its workspace folder (from the daemon's
- * manifest), and the request's query string. */
 export interface ReadMessage {
   op: "read";
   id: string;
@@ -1017,8 +877,6 @@ const READ_ROUTES: ReadonlySet<unknown> = new Set<ReadRoute>([
   "write",
 ]);
 
-/** A well-formed `read` message, or null: the window host is this link's only peer, and each field
- * is still checked. */
 function readMessage(m: Record<string, unknown>): ReadMessage | null {
   const { op, id, route, session, root, query, body } = m;
   if (
@@ -1043,8 +901,6 @@ function readMessage(m: Record<string, unknown>): ReadMessage | null {
     : null;
 }
 
-/** The head of a read's answer: what `daemon/exchange.py` `Exchange.send` writes for a JSON body,
- * less `Server` and `Date`. */
 export const readHead = (bodyBytes: number): Array<[string, string]> => [
   ["content-type", "application/json"],
   ["content-length", String(bodyBytes)],
@@ -1056,18 +912,15 @@ export class FileService {
   readonly settleMs: number;
   readonly floorMs: number;
   readonly maxFiles: number;
-  /** One watcher per resolved workspace folder, shared by every subscriber to it. */
   readonly watchers = new Map<string, Watcher>();
   fsWatchOpened = 0;
   fsWatchClosed = 0;
   walks = 0;
-  /** The line indexes of the files `/lines` reads (sprint 713). */
   readonly lineIndexes = new LineIndexes();
   private readonly report: (message: TraceReport) => void;
   private readonly pingMs: number;
   private readonly searchRunner: SearchRunner;
   private readonly appender: RecordAppender;
-  /** The workspaces being opened, so two requests for one folder at once share one watcher. */
   private readonly opening = new Map<string, Promise<Watcher>>();
 
   constructor(options: FileServiceOptions = {}) {
@@ -1093,7 +946,6 @@ export class FileService {
     };
   }
 
-  /** The folder `root` names, resolved, or null when it is not an absolute path to a folder. */
   private async folder(root: string): Promise<string | null> {
     if (!path.isAbsolute(root)) return null;
     try {
@@ -1123,8 +975,6 @@ export class FileService {
     }
   }
 
-  /** One read of the groups: the daemon's body, or null for whatever the daemon is to answer (a
-   *  refusal, a fault, a number or a name the host does not read as Python does). */
   async read(
     m: ReadMessage,
     signal: AbortSignal = new AbortController().signal,
@@ -1138,8 +988,6 @@ export class FileService {
     }
   }
 
-  /** Each route's read, by name: the read group here, the listing group in `listing.ts`, the diff
-   * group in `git.ts`, the search group in `search.ts`. */
   private readonly readers: Record<
     ReadRoute,
     (
@@ -1198,19 +1046,13 @@ export class FileService {
     );
   }
 
-  /** One window's link: answers `ping` and serves `watch`, `read` and `cancel`. A link that closes
-   * ends every watch its window holds. */
   attachHostLink(window: number, port: LinkPort): void {
     const streams = new Map<string, Subscriber | "opening">();
-    /** The reads asked and not yet answered, so a cancel (or a closed link) drops an answer nobody
-     * waits for and stops the work a diff has started. */
     const reads = new Map<string, AbortController>();
     const post = (message: unknown): void => {
       try {
         port.postMessage(message);
-      } catch {
-        /* the port closed */
-      }
+      } catch {}
     };
     const bytes = (text: string): ArrayBuffer => {
       const buf = Buffer.from(text);
@@ -1228,7 +1070,7 @@ export class FileService {
       reads.set(m.id, abort);
       const done = await this.read(m, abort.signal);
       if (done?.report) this.report({ window, ...done.report });
-      if (!reads.delete(m.id)) return; // cancelled while it read
+      if (!reads.delete(m.id)) return;
       if (done === null) {
         post({ id: m.id, ev: "refused", reason: "the daemon answers this read" });
         return;
@@ -1261,7 +1103,7 @@ export class FileService {
           });
         return;
       }
-      if (streams.get(m.id) !== "opening") return; // cancelled while it opened
+      if (streams.get(m.id) !== "opening") return;
       const sub: Subscriber = {
         watcher,
         session: m.session,
@@ -1324,7 +1166,6 @@ export class FileService {
     port.start();
   }
 
-  /** (Re)starts the subscriber's ping timer: `pingMs` after its last write. */
   private arm(sub: Subscriber): void {
     if (sub.ping) clearTimeout(sub.ping);
     if (sub.closed) return;
@@ -1335,15 +1176,11 @@ export class FileService {
     }, this.pingMs);
   }
 
-  /** The subscriber's stream ends because the host's watch did: the window host is told, then the
-   * subscriber closes. */
   endSubscriber(sub: Subscriber, why: string): void {
     sub.end(why);
     this.closeSubscriber(sub);
   }
 
-  /** A subscriber is done: its closing tag is reported, and the last one out closes the `fs.watch`.
-   */
   private closeSubscriber(sub: Subscriber): void {
     if (sub.closed) return;
     sub.closed = true;

@@ -64,7 +64,7 @@ def test_by_name_is_case_sensitive(app: server.App, base: str) -> None:
 
 
 def test_by_name_survives_url_encoding(app: server.App, base: str) -> None:
-    _create(app, "s_gamma", "team review")  # space in name
+    _create(app, "s_gamma", "team review")
     status, body = _get(base + "/api/session/by-name/team%20review")
     assert status == 200
     assert body["session_id"] == "s_gamma"

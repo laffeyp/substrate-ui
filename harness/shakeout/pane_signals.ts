@@ -53,8 +53,6 @@ async function main(): Promise<void> {
     await waitForApp(win);
     step = "picker bind";
     await bindPaneAsUser(win);
-    // The picker binds the pane; its session opens with the first message. Open it now, as
-    // transcript_follow does, so the reload has a session to restore.
     const sid1 = await win.evaluate(async () => {
       const c = (window as any).__vm.get(1);
       await c.openSession({ driver: "deterministic" });
@@ -101,7 +99,6 @@ async function main(): Promise<void> {
       { timeout: 10_000 },
     );
     step = "reload with ?session=";
-    // A reload with pane 1's session in the URL, as the window writes it for the focused pane.
     await win.evaluate((sid) => {
       const u = new URL(window.location.href);
       u.searchParams.set("session", sid);
@@ -135,7 +132,6 @@ async function main(): Promise<void> {
         .filter((r) => /^(WINDOW_BOOTED|PANE_|PICKER_COMMITTED)/.test(r.name))
         .map((r) => `  ${r.proc_seq} p${r.pane_id} ${r.name} ${JSON.stringify(r.payload)}`)
         .join("\n");
-    // The order key rises through the file, across the reload (sprint 361).
     const back = w.findIndex((r, k) => k > 0 && r.proc_seq <= w[k - 1].proc_seq);
     if (back >= 0)
       throw new Error(
@@ -178,8 +174,6 @@ async function main(): Promise<void> {
       throw new Error(
         `window-1.jsonl lacks ${want[i][0]} (step ${i + 1} of ${want.length}) in order:\n${show(w)}`,
       );
-    // PANE_DRAWN (v0.15, sprint 362): pane 1 through its picker to its session, and back after the
-    // reload.
     const d = (r: Rec, f: Record<string, unknown>) =>
       r.name === "PANE_DRAWN" && p(r, 1) && Object.entries(f).every(([k, x]) => r.payload[k] === x);
     const drawnWant: [string, (r: Rec) => boolean][] = [
@@ -213,7 +207,6 @@ async function main(): Promise<void> {
       throw new Error(
         `PANE_DRAWN: pane 1 lacks "${drawnWant[j][0]}" (step ${j + 1} of ${drawnWant.length}):\n${show(w)}`,
       );
-    // No pane record beyond the ones the steps make: one binding per pane, one focus per move.
     const counts = (n: string) => w.filter((r) => r.name === n).length;
     const extra = [
       ["PANE_OPENED", 4],

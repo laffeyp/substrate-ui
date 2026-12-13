@@ -66,15 +66,13 @@ VULTURE = [
     "scripts",
     "vulture_whitelist.py",
 ]
-# vulture's exit codes (its README, "Exit codes"): 0 no dead code, 3 dead code found; 1 invalid
-# input and 2 invalid command line arguments are failures of the tool.
 VULTURE_OK = {0, 3}
 REPORT = re.compile(
     r"^(?P<path>.+?):(?P<line>\d+): (?P<message>.+) \(\d+% confidence(?:, \d+ lines?)?\)$"
 )
 NAMED = re.compile(r"^(?P<kind>unused \w+) '(?P<name>.+)'$")
 
-Key = tuple[str, str, str]  # (path relative to the repository root, kind, symbol)
+Key = tuple[str, str, str]
 
 
 def _run(command: list[str], who: str, ok: set[int]) -> str:
@@ -85,15 +83,14 @@ def _run(command: list[str], who: str, ok: set[int]) -> str:
 
 
 def _knip_symbol(item: dict | list) -> str:
-    if isinstance(item, list):  # a duplicate export: the list of its names
+    if isinstance(item, list):
         return "|".join(sorted(entry["name"] for entry in item))
-    if item.get("namespace"):  # an enum member: the enum's name, then the member's
+    if item.get("namespace"):
         return f"{item['namespace']}.{item['name']}"
     return item["name"]
 
 
 def knip_findings() -> dict[Key, int]:
-    """(file, issue type, symbol) -> line for every finding in knip's JSON report."""
     found: dict[Key, int] = {}
     report = json.loads(_run(KNIP, "knip", {0}))
     for row in report["issues"]:
@@ -111,7 +108,6 @@ def _source_line(path: str, line: int) -> str:
 
 
 def vulture_findings() -> dict[Key, int]:
-    """(file, kind, symbol) -> line for every line vulture prints."""
     found: dict[Key, int] = {}
     for text in _run(VULTURE, "vulture", VULTURE_OK).splitlines():
         parsed = REPORT.match(text)
@@ -132,7 +128,6 @@ def current_findings() -> dict[Key, int]:
 
 
 def load_baseline() -> dict[Key, str]:
-    """Key -> the entry's note. No file: no held findings."""
     if not BASELINE.exists():
         return {}
     data = json.loads(BASELINE.read_text(encoding="utf-8"))
@@ -161,7 +156,6 @@ def failures(found: dict[Key, int], baseline: dict[Key, str]) -> list[str]:
 
 
 def pruned(found: dict[Key, int], baseline: dict[Key, str]) -> dict[Key, str]:
-    """The baseline without stale entries. Never adds."""
     return {key: note for key, note in baseline.items() if key in found}
 
 
@@ -169,7 +163,7 @@ def main(argv: list[str]) -> int:
     found = current_findings()
     baseline = load_baseline()
     if "--prune" in argv:
-        first_run = not BASELINE.exists()  # no baseline yet: today's findings become it
+        first_run = not BASELINE.exists()
         write_baseline({key: "" for key in found} if first_run else pruned(found, baseline))
         print(f"check_dead_code: wrote {BASELINE.relative_to(ROOT)}")
         baseline = load_baseline()

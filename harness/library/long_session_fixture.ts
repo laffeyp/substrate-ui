@@ -19,9 +19,6 @@ function text(i: number, n: number): string {
   ).join(" ");
 }
 
-/** Write a Claude Code session file (JSONL) with `turns` exchanges.  Each exchange: a user
- *  message, an assistant reply containing a Bash tool_use, its tool_result, and a closing
- *  reply.  The shape matches `tests/test_esc_while_a_long_session_loads.py`'s `_session_file`. */
 export function writeSessionFile(path: string, turns: number): void {
   const lines: string[] = [];
   lines.push(
@@ -81,14 +78,6 @@ export function writeSessionFile(path: string, turns: number): void {
   writeFileSync(path, lines.join("\n") + "\n");
 }
 
-/** Build a workspace and a tool-call script for the deterministic driver.
- *
- *  The script has several short tool calls (a read, a write, a short bash) and one bash command
- *  that streams tens of thousands of lines — each line ~200 bytes of random-looking text so the
- *  total exceeds 2 MB.  The kernel's bash tool emits one ToolProgress envelope per stdout line,
- *  so this produces 10,000+ ToolProgress chunks.
- *
- *  Returns `{ workspace, script }` for `POST /api/session`. */
 export function buildToolScript(stateDir: string): {
   workspace: string;
   script: [string, string[]][];
@@ -98,17 +87,6 @@ export function buildToolScript(stateDir: string): {
   writeFileSync(join(ws, "sample.py"), "def hello():\n    return 'world'\n");
   writeFileSync(join(ws, "data.json"), JSON.stringify({ gate: true, n: 523 }));
 
-  // The streaming command must stream OVER TIME, not dump and exit.  The kernel bash tool
-  // (../substrate/.../tool_loop/tools.py `_pump`) reads stdout and emits one per-line ToolProgress
-  // every 50 ms only WHILE the process is alive, with a single 1 MiB pump after it exits.  A
-  // command that writes all its output and exits at once yields only ~1 MiB of per-line
-  // ToolProgress (≈7,900
-  // lines); the rest lands in the final result, under the 10,000-chunk / 2 MB minimum.  So awk
-  // flushes and sleeps every 200 lines: 25,000 lines x ~133 bytes = ~3.3 MB streamed over ~4 s,
-  // which
-  // the kernel pumps into ~25,000 ToolProgress chunks.  This also matches the real hazard — the
-  // 2.65 MB bash on 2026-11-18 streamed over time, the only way the kernel emits tens of thousands
-  // of per-line ToolProgress envelopes.
   const streamCmd =
     'seq 1 25000 | awk \'{ printf "line %05d: ", $1; for (i=0;i<12;i++) printf "abcdefghij"; print ""; if ($1 % 200 == 0) { fflush(); system("sleep 0.03") } }\'';
 

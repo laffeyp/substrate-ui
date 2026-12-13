@@ -30,5 +30,4 @@ def test_every_handled_field_is_patchable_and_every_patchable_field_is_handled()
     assert allowed == handled, (
         f"allow-list only: {allowed - handled}; handled only: {handled - allowed}"
     )
-    # The Length and Tone controls are both allowed and handled through the Control enum.
     assert "*Control," in allow_block and "control in body for control in Control" in section

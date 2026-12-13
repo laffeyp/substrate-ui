@@ -37,8 +37,8 @@ def ws(tmp_path: Path) -> Path:
     (root / "src").mkdir(parents=True)
     (root / "src" / "cart.ts").write_text("one\ntwo\nthree\n")
     (root / "photo.jpg").write_bytes(JPEG)
-    (root / "big.log").write_bytes(b"a log line\n" * 300_000)  # 3.1 MB, past the read cap
-    (root / "mid.txt").write_text(("x" * 99 + "\n") * 700)  # 70 KB
+    (root / "big.log").write_bytes(b"a log line\n" * 300_000)
+    (root / "mid.txt").write_text(("x" * 99 + "\n") * 700)
     (root / "latin.txt").write_bytes(b"caf\xe9 cr\xe8me\n")
     (root / "utf16.txt").write_bytes("héllo\nwörld\n".encode("utf-16"))
     (root / "bom8.txt").write_bytes(b"\xef\xbb\xbfhi there\n")
@@ -49,7 +49,7 @@ def ws(tmp_path: Path) -> Path:
     (lib / ".gitignore").write_text("*.tmp\n")
     (lib / "skip.tmp").write_text("ignored\n")
     for n in range(5):
-        (root / f"chunk{n}.txt").write_text(("y" * 99 + "\n") * 600)  # 60 KB each
+        (root / f"chunk{n}.txt").write_text(("y" * 99 + "\n") * 600)
     (tmp_path / "secret.txt").write_text("no")
     return root
 
@@ -70,8 +70,6 @@ def _send(base: str, sid: str, attachments: list[dict[str, Any]]) -> tuple[int, 
 
 def _last_attachments(app: server.App, sid: str) -> list[dict[str, Any]]:
     root = app.registry.get(sid).record_root  # type: ignore[union-attr]
-    # A large message is offloaded to the record's blob store; the kernel's prompt reads it
-    # resolved.
     return [
         e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "UserMessage"
     ][-1]["attachments"]
@@ -129,7 +127,7 @@ def test_every_file_goes_as_content_or_its_reference(
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
     assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 11, "by_reference": 6}]
     assert "API_REFUSED" not in [r["name"] for r in recs]
-    assert "cart.ts" not in json.dumps(recs) and "three" not in json.dumps(recs)  # E1
+    assert "cart.ts" not in json.dumps(recs) and "three" not in json.dumps(recs)
 
 
 def test_the_message_inlines_at_most_256_kb(app: server.App, tmp_path: Path, ws: Path) -> None:
@@ -166,7 +164,7 @@ def test_a_folder_goes_as_its_listing(app: server.App, tmp_path: Path, ws: Path)
     assert status == 200, body
     lib, src, wrong = (a["text"] for a in _last_attachments(app, sid))
     rows = lib.split("\n")
-    assert rows[0] == "(lib/, 206 files)"  # 205 and the ignore file; skip.tmp is ignored
+    assert rows[0] == "(lib/, 206 files)"
     assert rows[1:3] == ["lib/.gitignore", "lib/f000.ts"] and len(rows) == 1 + 200 + 1
     assert rows[-1] == "(and 6 files more)"
     assert "lib/skip.tmp" not in rows

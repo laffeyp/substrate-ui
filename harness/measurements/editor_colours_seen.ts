@@ -26,8 +26,6 @@ const FILES = (
   process.env.TONE_FILES ??
   "models.py,tools.py,strings.go,adler32.c,Strings.java,memchr.rs,aws4.js,bytes.ts,package.json,pyproject.toml,ci.yml,fetch-python-runtime.sh,README-substrate-ui.md,reveal.html"
 ).split(",");
-/** The colour sprint 4xx paints a line the comparison calls added (`EditorCentre.tsx` ADDED), over
- * the syntax colours. */
 const ADDED_HEX = "#7fb3b8";
 const PALETTE: Record<string, string> = {
   text: "#d7dade",
@@ -72,7 +70,6 @@ async function census(win: Page, label: string, shot: string): Promise<void> {
     for (let x = Math.ceil(box.x * scale); x < Math.floor((box.x + box.w) * scale); x++) {
       const i = (y * img.width + x) * 4;
       const p = [img.data[i], img.data[i + 1], img.data[i + 2]];
-      // ground and faint edges
       if (Math.hypot(p[0] - GROUND[0], p[1] - GROUND[1], p[2] - GROUND[2]) < 90) continue;
       ink++;
       let best = "other",
@@ -128,7 +125,6 @@ async function main(): Promise<void> {
       for (let k = 0; k < 60; k++) await settled(win);
       await census(win, `open ${basename(f)}`, join(shots, `open-${basename(f)}.png`));
     }
-    // Back through the tabs quickly, as the Architect clicked.
     for (const f of FILES) {
       await win
         .locator(`[data-editor-tab="${basename(f)}"]`)

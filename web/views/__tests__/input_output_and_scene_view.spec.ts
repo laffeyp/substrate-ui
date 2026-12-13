@@ -31,7 +31,6 @@ test("i/o: the input and output documents in seq order, a tool's output as text"
   ]);
 });
 
-// The template: web/reveal.html at d4322e1, the dc-runtime page before the move.
 test("scene: the template's search: the latest grid; an oversized or throwing one ends it with none", () => {
   const gen = (seq: number, grid: unknown) => ({ seq, kind: "Generation", payload: { grid } });
   assert.deepStrictEqual(sceneOf([]), { kind: "none" });
@@ -48,7 +47,6 @@ test("scene: the template's search: the latest grid; an oversized or throwing on
     ]),
     { kind: "grid", rows: 2, cols: 2, cells: [DARK, DARK, LIT, LIT] },
   );
-  // Only the first row's first value is checked, and the columns are the first row's length.
   assert.deepStrictEqual(sceneOf([gen(1, [[1, 0], [0]])]), {
     kind: "grid",
     rows: 2,
@@ -56,7 +54,6 @@ test("scene: the template's search: the latest grid; an oversized or throwing on
     cells: [LIT, DARK, DARK],
   });
   assert.deepStrictEqual(sceneOf([gen(1, [["a"]])]), { kind: "none" });
-  // Over the limit the search stops: an earlier small grid is not shown.
   const big = Array.from({ length: 21 }, () => Array.from({ length: 20 }, () => 1));
   assert.ok(21 * 20 > SCENE_MAX_CELLS);
   assert.deepStrictEqual(sceneOf([gen(1, [[1]]), gen(2, big)]), { kind: "none" });

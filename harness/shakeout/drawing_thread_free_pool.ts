@@ -11,7 +11,6 @@ import { sleep } from "../library/step_verdicts";
 const POOL_LIMIT = 6;
 const run = promisify(execFile);
 
-/** The times and peaks the pool's lines read from the measured run. */
 interface PoolTimes {
   requestsBefore: number;
   wallFrom: number;
@@ -20,8 +19,6 @@ interface PoolTimes {
   atPeak: string[];
 }
 
-/** Established connections to the daemon's port from processes other than this one (Chromium's, and
- * main's health poll). */
 async function connectionsTo(port: string): Promise<number> {
   const out = (
     await run("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:ESTABLISHED", "-Fpn"]).catch(() => ({
@@ -59,10 +56,6 @@ export class PoolWatch {
   }
 }
 
-/** The most connections the page needed at once between `from` and `to` (wall clock): every request
- *  it sent that had not ended, a stream until it closed, and what they were at the peak.
- *  Playwright's events fire before Chromium's queue, so a peak at or under POOL_LIMIT means no
- *  request ever waited for a socket; a peak above it means one may have. */
 export function peakDemand(net: Network, from: number, to: number): { peak: number; at: string[] } {
   const edges: [number, number][] = [];
   const inRange = net.tracked.filter((r) => (r.tEnd ?? to) >= from && r.t0 <= to);
@@ -84,7 +77,6 @@ export function peakDemand(net: Network, from: number, to: number): { peak: numb
   return { peak, at };
 }
 
-/** The pool's lines: what the page needed, what the operating system saw, and what waited. */
 export function printPool(sessionId: string, time: PoolTimes, pool: PoolWatch, net: Network): void {
   const api = net.tracked.slice(time.requestsBefore).filter((r) => r.type !== "eventsource");
   const answered = api

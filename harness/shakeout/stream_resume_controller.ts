@@ -42,7 +42,7 @@ async function main(): Promise<void> {
 
   const client = new NodeSubstrateClient(server.baseUrl);
   const controller = new RunController(client);
-  controller.paneId = 1; // noteSkipped / batch-skip summaries only fire for a bound pane
+  controller.paneId = 1;
   const emitted: Emitted[] = [];
   controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
   const attaches = () => emitted.filter((e) => e.tag === "STREAM_ATTACHED").length;
@@ -56,7 +56,6 @@ async function main(): Promise<void> {
   let detail = "";
 
   try {
-    // A short streaming script the deterministic driver plays on each turn.
     const streamCmd = 'seq 1 300 | awk \'{ print "line " $1 ": " $1*7 }\'';
     const script: [string, string[]][] = [
       ["bash", ["echo start"]],
@@ -68,7 +67,6 @@ async function main(): Promise<void> {
     controller.pickDriver("deterministic");
     await controller.openSession({ driver: "deterministic", driverParams: { script } });
 
-    // Turn 1 — the record the resume will pick up past.
     await controller.sendTurn("run the script");
     if (!(await until(() => controller.snapshot().parkReason != null, PARK_TIMEOUT_MS))) {
       throw new Error("turn 1 never parked");
@@ -77,8 +75,6 @@ async function main(): Promise<void> {
       es.reduce((m, e) => (typeof e.seq === "number" && e.seq > m ? e.seq : m), -1);
     const preDropLastSeq = maxSeq(controller.snapshot().rawEnvelopes);
 
-    // DROP — SIGKILL the server so the socket RSTs (not a graceful SessionEnded). The client's
-    // onError fires; handleStreamError emits STREAM_RECONNECTING and schedules the 1 s reconnect.
     await server.kill();
     await server.start();
     await server.waitHealthy(10_000);
@@ -86,8 +82,6 @@ async function main(): Promise<void> {
       throw new Error(`stream did not re-attach: ${attaches()} STREAM_ATTACHED`);
     }
 
-    // GROW — a second turn resumes the session; its envelopes carry seq past the pre-drop cursor,
-    // so the controller folds a STREAM_BATCH_FOLDED with first_seq > preDropLastSeq.
     await controller.sendTurn("run the script again");
     if (
       !(await until(
@@ -130,9 +124,7 @@ async function main(): Promise<void> {
   } finally {
     try {
       controller.disconnect();
-    } catch {
-      /* ok */
-    }
+    } catch {}
     await server.stop().catch(() => undefined);
   }
 

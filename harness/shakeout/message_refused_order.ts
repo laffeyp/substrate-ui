@@ -80,7 +80,6 @@ async function main(): Promise<void> {
       30_000,
     );
 
-    // The refused message: a chip outside the workspace.
     await win.evaluate(
       ([ref]) => {
         const shared = (
@@ -123,7 +122,6 @@ async function main(): Promise<void> {
       ([t, c]) => t === ASK && c === 1,
     );
 
-    // The chip removed, the message sent again.
     await win.locator(`[data-chip-x="${OUTSIDE}"]`).first().click();
     await box.click();
     await win.keyboard.press("Enter");
@@ -178,8 +176,6 @@ async function main(): Promise<void> {
       .map((r) => r.payload.turn_index);
     if (JSON.stringify(accepted) !== "[0,1]")
       throw new Error(`TURN_ACCEPTED turns ${JSON.stringify(accepted)}`);
-    // E1: no message text in any payload (TURN_REFUSED.detail is the server's error text, which
-    // names the path).
     if (readFileSync(join(traces, boot, "window-1.jsonl"), "utf8").includes(ASK))
       throw new Error("the message's text reached the window's trace (E1)");
     const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")

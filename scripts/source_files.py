@@ -17,7 +17,6 @@ SKIPPED_TOP = ("runs", "process", "docs")
 
 
 def skipped(relative: str) -> bool:
-    """Whether a path inside a repository is generated, frozen or vendored."""
     path = Path(relative)
     return (
         path.parts[0] in SKIPPED_TOP
@@ -29,12 +28,10 @@ def skipped(relative: str) -> bool:
 
 
 def absolute(path: Path) -> Path:
-    """The file on disk for a path that starts with its repository's name."""
     return REPOSITORIES[path.parts[0]].joinpath(*path.parts[1:])
 
 
 def source_files() -> list[Path]:
-    """Every tracked source file of both repositories, each prefixed by its repository name."""
     found: list[Path] = []
     for name, root in REPOSITORIES.items():
         listing = subprocess.run(

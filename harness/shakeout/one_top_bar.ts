@@ -60,9 +60,6 @@ async function main(): Promise<void> {
     const single = await read();
     check("one pane", single);
 
-    // In Electron the bar is the window's drag region; a control in it must be outside the region,
-    // or a click or double-click moves the window instead of reaching the page (sprint 227: the
-    // crumb's rename). Every element with a pointer or text cursor is a control here.
     const dragging = await win.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>("[data-top-bar] *"))
         .filter(
@@ -101,7 +98,6 @@ async function main(): Promise<void> {
       );
       const crumb = (await win.locator("[data-crumb]").innerText()).trim();
       crumbs.push(crumb);
-      // No pane here is renamed, so each is named pane-<id>.
       if (crumb !== `pane-${id}`)
         throw new Error(`focused pane ${id}; the bar reads "${crumb}" — ${JSON.stringify(crumbs)}`);
     }

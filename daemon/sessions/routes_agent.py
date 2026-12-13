@@ -31,42 +31,21 @@ def _new_workspace(exchange: Exchange, session_name: str, named_workspace: str) 
 
 
 def _driver_for(exchange: Exchange, q: dict[str, list[str]], model: str) -> str | None:
-    # `model=ollama` with `name=X` sets driver=X, the form PATCH of the driver uses.
     if model == "ollama":
         driver = q.get("name", [""])[0]
         if not driver:
-            # No default tag: it would be a third model default beside `agent_models`'
-            # preference list and the manifests'.
             exchange.error(400, "model=ollama needs name=<ollama tag>")
             return None
         return driver
     if model == "deterministic" or model in KNOWN_CLI_ADAPTERS:
         return model
-    # Any other value is a 400: a real adapter missing from the known list (codex,
-    # cursor-agent) would otherwise get the deterministic stub's canned replies.
     choices = ", ".join(["deterministic", "ollama", *sorted(KNOWN_CLI_ADAPTERS)])
     exchange.error(400, f"unknown model {model!r}; one of: {choices}")
     return None
 
 
 def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
-    """`/api/agent`: find or create a session by name and run one turn through `turn_sync`.
-
-    A repeated `session` name reuses that session; a new name creates one. Concurrent calls on
-    a session serialize on the registry's per-session `threading.Lock`.
-
-    Query params:
-      - session: session name (find-or-create key). Missing → adhoc.
-      - task: the user message text for this turn.
-      - model: `deterministic` (default), `ollama` (with `name`), or a KNOWN_CLI_ADAPTERS key.
-      - name: the Ollama model tag; required when model=ollama (400 without it).
-      - workspace: an absolute path for the session's workspace.
-
-    Response: `{record, session_id, ok: true}`.
-    """
     if h.app.registry is None:
-        # A caller reaching here without a registry is a real 503: main() installs the
-        # registry before any request is served.
         h.error(503, "session registry not initialized (boot ordering)")
         return
 
@@ -81,7 +60,6 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     if driver is None:
         return
 
-    # Find or create by name: a free name creates, a hit resumes.
     session_id: str | None = None
     if session_name:
         session_id = h.app.registry.by_name(session_name)
@@ -112,17 +90,13 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
                 },
             )
         except NameCollision as exc:
-            # Another caller created this name first; reuse that session.
             session_id = exc.existing_session_id
 
-    # Route the task as a UserMessage through turn_sync, the seam POST /api/session/<id>/turn
-    # uses; the per-session lock serializes.
     from substrate_boundary import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, _record_root: Path) -> Any:
         refuse_turn_while_stopping(h.app)
         next_turn_index = cast(SessionRegistry, h.app.registry).next_turn_index(session_id)
-        # The turn is handed to the kernel now, under the session's lock.
         TRACE.emit(
             Signal.TURN_ACCEPTED,
             {"session_id": session_id, "turn_index": next_turn_index, "attachments": 0},
@@ -130,7 +104,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
         return SessionUserMessage(
             text=task,
             turn_index=next_turn_index,
-            assembled_prompt="",  # per_turn reaches the prompt once, from the builder
+            assembled_prompt="",
             slash_source="daemon",
         )
 

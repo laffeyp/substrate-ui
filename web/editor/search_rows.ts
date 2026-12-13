@@ -23,7 +23,6 @@ export interface SearchFile {
   path: string;
   lines: SearchLine[];
 }
-/** Sprint 442: a file or folder whose name or path matched, the matches' ranges in the path. */
 export interface SearchName {
   path: string;
   kind: "file" | "dir";
@@ -37,7 +36,6 @@ export interface SearchResult {
   truncated: boolean;
 }
 
-/** A name row's two parts as drawn, the name and its folder, each with the lit ranges inside it. */
 export function nameParts(n: SearchName): {
   name: string;
   dir: string;
@@ -56,7 +54,6 @@ export function nameParts(n: SearchName): {
     dirLit: clip(0, at),
   };
 }
-/** One match: its file, line, its index among the line's matches, and the line's text with it. */
 export interface SearchRow {
   path: string;
   line: number;
@@ -66,9 +63,6 @@ export interface SearchRow {
   to: number;
 }
 
-/** Where a row's text begins on screen: the indent dropped, and a long run before the match cut to
- *  the `LEAD` characters before it behind an ellipsis, so the match is in view in a narrow column.
- */
 const LEAD = 20;
 function clip(text: string, from: number, to: number): { text: string; from: number; to: number } {
   const indent = text.length - text.trimStart().length;
@@ -85,7 +79,6 @@ function clip(text: string, from: number, to: number): { text: string; from: num
   };
 }
 
-/** The result as rows, one per match, in file and line order. */
 export function searchRows(result: SearchResult): SearchRow[] {
   const out: SearchRow[] = [];
   for (const f of result.files)

@@ -37,7 +37,6 @@ test("a split halves the focused pane, doubling the axis's tracks when its span 
     [2, 2, 1, 1, 1],
     [3, 2, 2, 1, 1],
   ]);
-  // A pane two tracks wide splits without doubling.
   const wide = splitPane(
     { cols: 2, rows: 1, colW: [1, 1], rowW: [1] },
     [{ id: 1, name: "a", col: 1, row: 1, cw: 2, rh: 1 }],
@@ -72,14 +71,12 @@ test("no split past eight panes", () => {
 test("a close gives the space to the neighbour sharing its edge; one left takes the grid", () => {
   const two = splitPane(SINGLE, one, 1, "right", { id: 2, name: "b" })!;
   const three = splitPane(two.grid, two.panes, 2, "down", { id: 3, name: "c" })!;
-  // Pane 3 shares its upper edge with pane 2 (same columns): pane 2 grows down.
   const closed = closePane(three.grid, three.panes, 3)!;
   assert.deepStrictEqual(geo(closed.panes), [
     [1, 1, 1, 1, 2],
     [2, 2, 1, 1, 2],
   ]);
   assert.strictEqual(closed.focused, 1);
-  // Pane 1 shares its right edge with no single pane: the space stays empty.
   const gap = closePane(three.grid, three.panes, 1)!;
   assert.deepStrictEqual(geo(gap.panes), [
     [2, 2, 1, 1, 1],
@@ -91,7 +88,6 @@ test("a close gives the space to the neighbour sharing its edge; one left takes 
 });
 
 test("gutters trade weight between their two tracks, with floors; track lists and stops", () => {
-  // 150px of a 1500px window moves a tenth of the total (2) from the right track to the left.
   assert.deepStrictEqual(
     dragCols([1, 1], 1, 150, 1500).map((wt) => +wt.toFixed(3)),
     [1.2, 0.8],

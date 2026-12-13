@@ -67,9 +67,7 @@ test("each change of direction, level or lit seq is written once, in its pane; a
 });
 
 test("the split follows the drag in proportion and stays within its bounds", () => {
-  // 100px of a 1000px window at 1.15 moves the weight by a tenth of 2.15.
   assert.ok(Math.abs(splitAfterDrag(1.15, 100, 1000) - 1.365) < 1e-9);
-  // A window under 300px counts as 300.
   assert.strictEqual(splitAfterDrag(1, 30, 100), splitAfterDrag(1, 30, 300));
   assert.strictEqual(splitAfterDrag(2.9, 1000, 1000), SPLIT_MAX);
   assert.strictEqual(splitAfterDrag(0.6, -1000, 1000), SPLIT_MIN);

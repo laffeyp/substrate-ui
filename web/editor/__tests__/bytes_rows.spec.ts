@@ -69,7 +69,6 @@ test("rows per form, and the count of rows for a size", () => {
   );
 });
 
-// Sprint 468: typing over a digit.
 test("each digit's column is where bytesRow draws it, in every row of every digit form", () => {
   for (const form of DIGIT_FORMS) {
     const per = ROW_BYTES[form];
@@ -97,7 +96,6 @@ test("a typed digit replaces that digit of the byte; a key that is no digit of t
   assert.strictEqual(typeDigit("binary", 0x42, 0, "2"), null);
   assert.strictEqual(typeDigit("octal", 0o103, 2, "5"), 0o105);
   assert.strictEqual(typeDigit("octal", 0o103, 0, "3"), 0o303);
-  // An octal byte's first digit is 0 to 3: 0o403 is over 255.
   assert.strictEqual(typeDigit("octal", 0o103, 0, "4"), null);
   assert.strictEqual(typeDigit("octal", 0o103, 1, "8"), null);
 });

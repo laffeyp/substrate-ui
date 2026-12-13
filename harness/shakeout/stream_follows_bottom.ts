@@ -14,16 +14,11 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
-// Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const SCROLLER = `Array.from(document.querySelectorAll("[data-stream-scroll]")).find((e) => e.offsetParent !== null)`;
 const POS = `(() => { const s = ${SCROLLER}; return { top: s.scrollTop, gap: s.scrollHeight - s.scrollTop - s.clientHeight, h: s.scrollHeight, view: s.clientHeight }; })()`;
 type Pos = { top: number; gap: number; h: number; view: number };
 
 async function send(win: Page, text: string): Promise<void> {
-  // Sprint 724: the View draws the rows in view, so the rows in the DOM do not count the record,
-  // and a view scrolled up does not draw the rows a turn adds at the bottom. The height of what the
-  // scroller holds does: every row adds one row's height to it (the scroll height does not, while
-  // the rows are shorter than the view), and a turn adds more than five.
   const ROWS = `Array.from((${SCROLLER}).children).reduce((sum, el) => sum + el.getBoundingClientRect().height, 0)`;
   const before = (await win.evaluate(ROWS)) as number;
   await win.evaluate(`window.__vm.get(1).sendTurn(${JSON.stringify(text)})`);
@@ -31,11 +26,6 @@ async function send(win: Page, text: string): Promise<void> {
   await settled(win);
 }
 
-/** A seq selected while following holds (sprint 710). A click on a row in the lower half of the
- *  view opens its inspector under it; the stream was following, and the rows the inspector adds
- *  carried the view to the bottom: the row moved up the view by the inspector's height (298 px,
- *  2026-12-05), out of it for a row near the top. The row now keeps its place, and the inspector is
- *  under it. Returns what held, for the verdict line. */
 async function selectionHolds(win: Page): Promise<string> {
   const pick = await win.evaluate<{
     seq: string;

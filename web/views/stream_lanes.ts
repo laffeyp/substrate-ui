@@ -35,8 +35,6 @@ export function streamSpans(rows: readonly StreamRow[]): Spans {
   const spans: Spans = { model: [], delegation: [], external: [], calls: {} };
   if (!rows.length) return spans;
   const lastSeq = rows[rows.length - 1].seq;
-  // One model span per stretch the session was open: each SessionEnded closes one, the next
-  // envelope (a resume) opens the next.
   let modelOpen: number | null = rows[0].seq;
   for (const row of rows) {
     if (modelOpen === null) modelOpen = row.seq;
@@ -106,7 +104,6 @@ export function streamSpans(rows: readonly StreamRow[]): Spans {
         });
     }
   }
-  // Producers still open run to the last row; an open wait stays a dot.
   for (const st of Object.values(starts)) {
     if (st.kind !== "model")
       spans.delegation.push({
@@ -136,7 +133,6 @@ export const LANES: readonly { kind: Lane; label: string }[] = [
   { kind: "external", label: "external" },
 ];
 
-/** The lifeline a row belongs to; its cell there draws bright. */
 export function laneOf(row: StreamRow): Lane {
   const pkind = str(row.payload.kind);
   if (isReturnProducer(pkind) || isTurnEnd(row.rawKind) || row.rawKind === EnvelopeKind.UserMessage)
@@ -160,9 +156,6 @@ export interface Connector {
 }
 const cx = (lane: Lane) => LANES.findIndex((ld) => ld.kind === lane) * 12 + 4;
 
-/** The sequence-diagram arrow on a row: a tool call runs model → delegate, its result back; the
- *  trigger that starts the return producer runs model → external, and the message that ends the
- *  wait back; other triggers and messages are stubs into the lane they start. */
 export function connector(row: StreamRow, closesPark: ReadonlySet<number>): Connector | null {
   const arrow = (from: Lane, to: Lane, c: string): Connector => {
     const a = cx(from),
@@ -202,8 +195,6 @@ export function connector(row: StreamRow, closesPark: ReadonlySet<number>): Conn
   return null;
 }
 
-/** Each lifeline's cell on a row: the span's colour where one covers it, bright on the row's own
- * lane. */
 export function laneCells(row: StreamRow, spans: Spans): string[] {
   const own = laneOf(row);
   return LANES.map((ld) => {
@@ -224,8 +215,6 @@ export interface SideLane {
   segs: SideSeg[];
 }
 
-/** The side graph: the model's spans, one lane per tool by name (delegate calls as "⑂ delegate"),
- *  and the turn ends. */
 export function sideLanes(rows: readonly StreamRow[], spans: Spans): SideLane[] {
   const lanes: SideLane[] = [];
   if (spans.model.length)
@@ -275,7 +264,6 @@ export function sideLanes(rows: readonly StreamRow[], spans: Spans): SideLane[] 
   return lanes;
 }
 
-/** The side graph's seq axis: the first row's seq to the last's, at least one apart. */
 export interface SideAxis {
   first: number;
   last: number;
@@ -287,7 +275,6 @@ export function sideAxis(rows: readonly StreamRow[]): SideAxis {
   return { first, last: Math.max(rows[rows.length - 1].seq, first + 1) };
 }
 
-/** A segment's left edge and width along the axis, as percentages to one decimal. */
 export function segBox(seg: SideSeg, axis: SideAxis): { l: string; w: string } {
   const span = axis.last - axis.first;
   return {
@@ -298,11 +285,9 @@ export function segBox(seg: SideSeg, axis: SideAxis): { l: string; w: string } {
 
 export interface LensRow {
   seq: number;
-  /** Time since the session's first event, "t+1.20s"; empty when the record has no `t`. */
   t: string;
   kind: string;
   kindColor: string;
-  /** The producer and the gist, "model · bash ls". */
   line: string;
   sel: boolean;
   bg: string;
@@ -313,15 +298,10 @@ export interface LensRow {
 
 export interface LensInput {
   sel: number | null;
-  /** The `app` level hides the runtime's plumbing rows. */
   app: boolean;
-  /** Find's query on the stream, lowercased; empty when find is closed or on the transcript. */
   query: string;
 }
 
-/** One lens row: the lit row, find's match lit or dimmed, with the row's lane cells and arrow
- *  (sprint 724: `lensRows` and the stream index, which draws only the rows in view, build a row the
- *  same way). */
 export function lensRow(
   r: StreamRow,
   time: EventTime | undefined,
@@ -345,8 +325,6 @@ export function lensRow(
   };
 }
 
-/** The stream lens's rows: the lit row, find's matches lit and the rest dimmed, each row's lane
- *  cells and arrow. */
 export function lensRows(
   rows: readonly StreamRow[],
   spans: Spans,
@@ -367,7 +345,6 @@ export interface InspectorView {
   schema: string;
   time: string;
   producer: string;
-  /** The record's payload as it arrived, as JSON. The producer's fields show on their own line. */
   payload: string;
 }
 

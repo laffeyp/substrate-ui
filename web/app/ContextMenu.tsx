@@ -22,8 +22,6 @@ export function ContextMenu(): React.ReactElement | null {
   const box = React.useRef<HTMLDivElement>(null);
   const [at, setAt] = React.useState<{ x: number; y: number } | null>(null);
 
-  // Placed once it is drawn and its size known; focused so ↑ ↓ ↵ and Escape come to the window from
-  // it.
   React.useLayoutEffect(() => {
     if (!s.open || !box.current) {
       setAt(null);

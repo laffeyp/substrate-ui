@@ -75,7 +75,6 @@ async function main(): Promise<void> {
     });
     const { sessionId, daemon } = await openToolOutputSession(win, ws.root, script);
 
-    // Raw is the default tool view (sprint 538 follow-up): the raw chip is lit without a pick.
     await win.keyboard.press("Meta+,");
     await win
       .locator('[data-setting-tool-view="raw"][data-lit="1"]')
@@ -88,14 +87,9 @@ async function main(): Promise<void> {
     await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 180_000 });
     await settled(win);
 
-    // Open every card to read its output, as a person expands one. A completed tool defaults closed
-    // (web/display_settings/tool_output_mode.ts defaultOpen), in the raw presentation as in the
-    // boxed and inset ones.
     await expandEveryToolCard(win);
     await settled(win);
 
-    // The raw presentation is a column, not boxes: no card bodies, no inset blocks, one raw block
-    // per call, no arg rows, no call_id footer.
     const counts = await win.evaluate(() => ({
       boxes: document.querySelectorAll("[data-tool-card-body]").length,
       plains: document.querySelectorAll("[data-tool-plain]").length,
@@ -114,7 +108,6 @@ async function main(): Promise<void> {
     if (counts.args !== 0) errs.push(`${counts.args} arg rows under raw`);
     if (counts.footer) errs.push("a raw column holds the call_id footer");
 
-    // Each raw column is boxless: no background, no inner scroll cap, no radius or padding box.
     const box = await win.evaluate(() =>
       Array.from(document.querySelectorAll("[data-tool-raw]")).map((el) => {
         const s = getComputedStyle(el as HTMLElement);
@@ -132,15 +125,11 @@ async function main(): Promise<void> {
     if (capped.length) errs.push(`a raw column caps its height: ${JSON.stringify(capped[0])}`);
     seen.push(`raw columns boxless: background ${box[0]?.bg}, maxHeight ${box[0]?.maxHeight}`);
 
-    // The command line sits above the output: the printf call's summary carries its command.
     const summaries = await win.locator("[data-tool-preview]").allTextContents();
     if (!summaries.some((t) => t.includes("100%") || t.includes("printf")))
       errs.push(`no command line above the output: ${JSON.stringify(summaries)}`);
     else seen.push("the command line sits above the output");
 
-    // The formatting is alive without the box: the read's code, its gutter, a Python keyword's ink;
-    // the write's body as TypeScript; the printf through the terminal with its carriage return and
-    // no escape text.
     const read = win
       .locator('[data-tool-raw] [data-tool-text="code"][data-tool-lang="Python"]')
       .first();
@@ -148,9 +137,6 @@ async function main(): Promise<void> {
     const gutter = await read.locator("[data-tool-gutter]").allTextContents();
     if (gutter[0] !== "1" || gutter.length < 50)
       errs.push(`gutter ${JSON.stringify(gutter.slice(0, 3))} of ${gutter.length}`);
-    // The syntax colour is kept: a Python keyword token resolves its `--syntax-keyword` var to the
-    // palette's keyword (the raw column has no box, so a sampled-ground ink read is brittle; the
-    // computed colour is the robust proof the palette is applied).
     const kwColor = await read
       .locator('[data-tk="keyword"]', { hasText: /^(def|class|import|return|from)$/ })
       .first()
@@ -175,7 +161,6 @@ async function main(): Promise<void> {
     );
     await win.screenshot({ path: join(shots, "raw.png") });
 
-    // The cards return.
     await chooseToolView(win, "cards");
     const back = await win.evaluate(() => ({
       boxes: document.querySelectorAll("[data-tool-card-body]").length,

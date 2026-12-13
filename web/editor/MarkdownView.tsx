@@ -35,7 +35,6 @@ function Inline({
     padding: r.pad,
     borderRadius: r.br,
   };
-  // An image draws as its alt text, marked; the view loads no images.
   if (seg.image !== undefined)
     return (
       <span
@@ -196,7 +195,6 @@ export function MarkdownView({
   file: string;
 }): React.ReactElement {
   const root = React.useRef<HTMLDivElement>(null);
-  // Sprint 516: the code blocks and table separators sit a step above the look's ground.
   const look = React.useSyncExternalStore(
     settings.subscribe,
     settings.getSnapshot,
@@ -204,7 +202,6 @@ export function MarkdownView({
   ).look;
   const raised = LOOK[look].raised;
   const blocks = React.useMemo(() => mdBlocks(text, { links: true }), [text]);
-  // Anchors as GitHub writes them: a repeated heading takes -1, -2.
   const slugs = React.useMemo(() => {
     const seen = new Map<string, number>();
     return blocks.map((b) => {

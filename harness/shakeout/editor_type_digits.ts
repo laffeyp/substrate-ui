@@ -102,7 +102,6 @@ async function main(): Promise<void> {
     );
     await win.keyboard.press("Meta+Shift+E");
     const view = '[data-bytes-view="blob.bin"]';
-    /** A click on the left edge of a byte's cell: its first digit. */
     const clickByte = async (offset: number) => {
       const cell = win.locator(`${view} [data-byte="${offset}"]`).first();
       await cell.waitFor({ timeout: 10_000 });
@@ -119,7 +118,6 @@ async function main(): Promise<void> {
       );
     };
 
-    // 1. blob.bin in hex, editable.
     await win.locator('[data-tree-row="blob.bin"]').first().click();
     await untilSettled(
       win,
@@ -133,7 +131,6 @@ async function main(): Promise<void> {
       () => statusPos(win),
       (t) => t === "blob.bin · 0x0 · 256 bytes",
     );
-    // 2. Hex: "42" over 0x41.
     await clickByte(0x41);
     await untilSettled(
       win,
@@ -163,7 +160,6 @@ async function main(): Promise<void> {
       (t) => !!t && t.includes("0x42"),
     );
     await win.screenshot({ path: join(shots, "hex-typed.png") });
-    // 3. Binary: "01000100" over 0x42.
     await pick("binary");
     await clickByte(0x42);
     await win.keyboard.type("01000100");
@@ -174,7 +170,6 @@ async function main(): Promise<void> {
       (t) => !!t && t.startsWith("00000042: 01000100 01000011"),
     );
     await win.screenshot({ path: join(shots, "binary-typed.png") });
-    // 4. Octal: "105" over 0x43, then Undo.
     await pick("octal");
     await clickByte(0x43);
     await win.keyboard.type("105");
@@ -192,7 +187,6 @@ async function main(): Promise<void> {
       () => row(win, "blob.bin", 4),
       (t) => !!t && t.startsWith("0000100   100 102 104 103 104"),
     );
-    // 5. Text: the same buffer; then hex, "45" over 0x43.
     await pick("text");
     const line2 = await untilSettled(
       win,
@@ -209,7 +203,6 @@ async function main(): Promise<void> {
       () => row(win, "blob.bin", 4),
       (t) => !!t && t.startsWith("00000040  40 42 44 45 44 45"),
     );
-    // 6. ⌘S.
     await clickMenuItem(app, "menu-save");
     const want = Buffer.from(BLOB);
     want[0x41] = 0x42;
@@ -234,7 +227,6 @@ async function main(): Promise<void> {
       (n) => n === 0,
     );
     await win.screenshot({ path: join(shots, "saved.png") });
-    // 7. big.bin, 3 MB: editable as any file is (sprint 471).
     const bigSha = sha(disk("big.bin"));
     await win.locator('[data-tree-row="big.bin"]').first().click();
     await untilSettled(
@@ -278,8 +270,6 @@ async function main(): Promise<void> {
     if (saved !== 1) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const refused = recs.filter((r) => r.name === "EDITOR_KEY_REFUSED").length;
     if (refused) throw new Error(`EDITOR_KEY_REFUSED ×${refused}`);
-    // Sprint 717: a save the service host answers is reported by it and written by main
-    // (main.jsonl); the daemon writes the tag for a save it answers itself (server.jsonl).
     const written = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).map((r) =>
       String(r.payload.encoding),
     );

@@ -59,7 +59,6 @@ const check = (ok: boolean, what: string) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
 };
 
-/** Wait until main.jsonl of `boot` holds a record that `pred` accepts. */
 async function mainHas(
   boot: string,
   pred: (r: Rec) => boolean,
@@ -76,8 +75,6 @@ async function mainHas(
   return undefined;
 }
 
-/** Launch, and wait for the launch's own trace folder: main makes it when it is ready, after
- * launch() resolves. */
 async function launchOne(): Promise<{ app: ElectronApplication; boot: string }> {
   const known = new Set(boots());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -96,14 +93,6 @@ async function first(): Promise<string> {
   await waitForApp(win);
   await bindPaneAsUser(win, "deterministic");
 
-  // Sprint 528 (W6) gave the window two recovery dialogs — one on `unresponsive`, one on
-  // `render-process-gone` — each an `await dialog.showMessageBox(...)` that blocks until a button
-  // is clicked. This gate plants both faults and no human clicks, so without a mock the first
-  // dialog hangs the launch (the 18 s `unresponsive_ms`) and later `evaluate` calls hit a window
-  // stuck behind a modal. Auto-answer each dialog with its own `defaultId` — "Keep Waiting" on the
-  // unresponsive one (no action), "Reopen" on the crash one (recover) — so neither aborts the
-  // planted sequence. Same pattern as renderer_crash_recovery.ts. No restore: the launch is
-  // SIGKILLed.
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = (async (...args: unknown[]) => {
       const opts = (args.length > 1 ? args[1] : args[0]) as { defaultId?: number } | undefined;
@@ -111,11 +100,6 @@ async function first(): Promise<string> {
     }) as typeof dialog.showMessageBox;
   });
 
-  // A hang. Electron fires unresponsive only when no debugger is attached to the page (measured on
-  // Electron 44, 2026-11-08: a 45 s spin with a debugger attached gave responsive alone; without
-  // one, unresponsive at 16.6 s), and Playwright attaches one to every page, so a real spin is
-  // never reported under a gate. The gate emits Electron's two events on the window instead, twice
-  // unresponsive as Electron repeats it during one hang, then responsive.
   await app.evaluate(async ({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0];
     w.emit("unresponsive");
@@ -136,7 +120,6 @@ async function first(): Promise<string> {
   await win.evaluate("setTimeout(() => { throw new TypeError('planted window throw'); }, 0); 0");
   await win.evaluate("Promise.reject(new RangeError('planted window rejection')); 0");
   await settled(win);
-  // Meta's stream lens, then envelopes it cannot draw (streamRows reads .length of null).
   await win.keyboard.press("Meta+m");
   await win
     .locator('[data-lens-chip="stream"]')
@@ -195,21 +178,17 @@ async function first(): Promise<string> {
     (r) => r.name === "MAIN_FAULTED" && r.payload.source === "exception",
     "MAIN_FAULTED exception",
   );
-  // Electron's error box now holds main; the boot ends here, without its closing record.
   const pid = app.process().pid!;
   process.kill(pid, "SIGKILL");
   await new Promise<void>((r) => {
     if (app.process().exitCode !== null || app.process().signalCode !== null) r();
     else app.process().once("exit", () => r());
   });
-  // Its server outlives main by up to its watchdog's poll; it is this launch's own.
   for (const r of read(boot, "main.jsonl"))
     if (r.name === "SERVER_SPAWNED") {
       try {
         process.kill(-(r.payload.pid as number), "SIGTERM");
-      } catch {
-        /* gone */
-      }
+      } catch {}
     }
   return boot;
 }
@@ -285,7 +264,6 @@ async function main(): Promise<void> {
         .join(", ")})`,
     );
 
-    // Launch 3: the server cannot create its sessions folder.
     const sessions = join(launch.state, "sessions");
     if (existsSync(sessions)) renameSync(sessions, join(launch.state, "sessions-before"));
     writeFileSync(sessions, "planted: not a folder");

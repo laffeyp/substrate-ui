@@ -49,8 +49,6 @@ export const serviceHostWiring = (around: HostSurroundings): ServiceHostWiring =
   onReport: around.onServiceReport,
 });
 
-/** Sprint 682: a host that ends on its own while its window lives is replaced, for that window
- *  only. */
 function windowHostEnded(windowId: number, host: WindowHost, around: HostSurroundings) {
   const win = around.windowOf(windowId);
   const restart =
@@ -74,8 +72,6 @@ function linksOnHost(windowId: number, host: WindowHost) {
   return { panes, hadWindowLink: links?.window?.host === host };
 }
 
-/** Sprint 682: a service host that ends on its own is replaced, and every window that had a
- *  service port gets a new one. */
 function serviceHostEnded(host: ServiceHost, around: HostSurroundings) {
   const restart = host.stopReason === null && !around.quitting() && mayRestartHost("service");
   const linked = restart ? windowsLinkedToService(host) : { service: [], host: [] };
@@ -83,10 +79,6 @@ function serviceHostEnded(host: ServiceHost, around: HostSurroundings) {
   if (restart) restartServiceHost(linked.service, linked.host, around);
 }
 
-/** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and
- *  posts a new port to each pane that had one (the pane registry asked once; `windowLinks` holds
- *  which panes are linked). The page's end of each old port closed with the host, and its client
- *  takes the new one (`web/transport/pane_port_client.ts`). */
 function restartWindowHost(
   win: BrowserWindow,
   panes: number[],
@@ -95,19 +87,13 @@ function restartWindowHost(
 ) {
   forkWindowHost(win.id, WindowHostStartedReason.RESTARTED, windowHostWiring(around));
   openHostLink(win.id, PortOpenedReason.HOST_RESTARTED);
-  // Sprint 689: the window's own link is re-posted too, if it had one. A window whose page has not
-  // loaded yet gets its link at `did-finish-load`, from the new host.
   if (hadWindowLink)
     openWindowLink(win, around.windowOf(win.id) === win, PortOpenedReason.HOST_RESTARTED);
   for (const pane of panes) openPaneLink(win, pane, PortOpenedReason.HOST_RESTARTED);
 }
 
-/** Sprint 682: the service host ended on its own. Main forks a new one and posts a new service port
- *  to each window that had one. A window whose page has not loaded yet gets its port at
- *  `did-finish-load`, from the new host. */
 function restartServiceHost(windowIds: number[], hostLinkIds: number[], around: HostSurroundings) {
   forkServiceHost(ServiceHostStartedReason.RESTARTED, serviceHostWiring(around));
-  // Sprint 712: each window's window host gets a new link to the new service host.
   for (const windowId of hostLinkIds) openHostLink(windowId, PortOpenedReason.HOST_RESTARTED);
   for (const windowId of windowIds) {
     const win = around.windowOf(windowId);
@@ -115,8 +101,6 @@ function restartServiceHost(windowIds: number[], hostLinkIds: number[], around: 
   }
 }
 
-/** Ends every host, the service host after the window hosts, and waits for each exit within its own
- * bound. */
 export async function stopAllHosts() {
   for (const windowId of windowHostIds())
     stopWindowHost(windowId, WindowHostStoppedReason.APP_QUIT);

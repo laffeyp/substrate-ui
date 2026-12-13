@@ -9,7 +9,6 @@ async function main(): Promise<void> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     await waitForApp(await app.firstWindow({ timeout: 30_000 }));
-    // No named functions inside: tsx wraps them in a __name helper the main process lacks.
     console.log(
       await app.evaluate(({ Menu }) => {
         const out: string[] = [];

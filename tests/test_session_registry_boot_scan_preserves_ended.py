@@ -55,9 +55,6 @@ def _write_ended_manifest(session_dir: Path) -> None:
 def test_boot_scan_preserves_ended_when_no_record_dir_exists(
     app: server.App, tmp_path: Path
 ) -> None:
-    """A fresh session flipped to `"ended"` at shutdown never wrote a
-    record dir. `_scan_record_status` returns `"parked"` for a missing
-    record; boot_scan MUST NOT overwrite `"ended"` with that."""
     sid = "s_test_abc"
     _write_ended_manifest(tmp_path / sid)
 
@@ -79,10 +76,6 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
 def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A session that had a record and ended, then the record went torn
-    (bit rot, partial write). `_scan_record_status` returns `"interrupted"`
-    on a raise; boot_scan MUST NOT overwrite `"ended"`. Terminal states
-    are the operator's decision, not the record's."""
     from substrate_boundary import RecordGapError
 
     sid = "s_test_torn"

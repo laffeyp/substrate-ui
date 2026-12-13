@@ -11,7 +11,6 @@ import { installRecords, type SessionManifest } from "./library/committed_record
 import { ServerHandle } from "./flows/test_server";
 
 export const FIXTURES = join(__dirname, "fixtures", "golden_master");
-/** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
 const SOCKET_PATH_LIMIT = 104;
 
 let failures = 0;

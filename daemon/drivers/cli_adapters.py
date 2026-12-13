@@ -7,39 +7,9 @@ from __future__ import annotations
 from typing import Any
 
 
-# The CLI-adapter catalog. Each entry names a CLI Substrate can speak with: an argv that reads a
-# prompt as the final positional arg and prints the reply on stdout. Roster-time detection is
-# `shutil.which(command[0])`; only present binaries surface. Adding an adapter is one entry here,
-# plus a flag in `daemon_driver_resolver` if its argv needs one. No other file names CLI presets.
 KNOWN_CLI_ADAPTERS: dict[str, Any] = {
-    # `command` is what CommandLineResponder runs for a turn (prompt appended as the final
-    # positional arg).
-    # `login_command` spawns the CLI's own interactive login flow; Substrate hosts it in a pty and
-    # streams its stdout into a transcript card. Only URL-based OAuth flows fit the card;
-    # login_command None means the CLI is selectable as a driver but no auth card fires.
-    # `logout_command` clears stored creds. `status_command` reports authed state.
-    #
-    # `versions` names the curated model picks the dropdown exposes per CLI. Each family:
-    #   id     - stable identifier the client sends back as driver_version; also feeds cache keys.
-    #   label  - short display string for the dropdown row.
-    #   pins   - the family's models; a pin's `flag` is the argv fragment appended after `command`.
-    # `default_family` is the family whose `default_pin` is used when the client sends no
-    # driver_version. No other file names CLI versions.
-    #
-    # `versions` is the fallback for a CLI with no listing command (`claude` and `codex` have
-    # none): /api/models marks it `"source": "curated"`. A CLI with a `list_command`
-    # (`cursor-agent --list-models`) is probed live and marked `"source": "live"`.
-    # `probe_cli_versions(name)` runs the live command, parses its tree, and falls back to
-    # `versions` if there is none or it fails. The curated fallback is edited by hand.
     "claude": {
         "command": ["claude", "-p"],
-        # The driver profile. `isolation_flags` switch off what Claude Code would load from this
-        # machine: its MCP servers and every settings source (CLAUDE.md, hooks, output style,
-        # memory). Its own tools stay on, and `--dangerously-skip-permissions` lets them write and
-        # run without a prompt; headless `-p` otherwise starts read-only. `system_flag` carries
-        # Substrate's system text.
-        # `env` removes Claude Code's git and commit instructions, where its attribution trailer
-        # lives. `slash_commands`: `claude -p "/<command>"` runs the command locally.
         "isolation_flags": [
             "--strict-mcp-config",
             "--setting-sources",
@@ -48,8 +18,6 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         ],
         "system_flag": ["--system-prompt"],
         "env": {"CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1"},
-        # Its event stream carries every tool call it makes, and it takes Substrate's tools as an
-        # MCP server named in `--mcp-config`.
         "stream_format": "claude-stream-json",
         "stream_flags": ["--output-format", "stream-json", "--verbose"],
         "mcp_style": "claude-mcp-config",
@@ -57,8 +25,6 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         "login_command": ["claude", "auth", "login"],
         "logout_command": ["claude", "auth", "logout"],
         "status_command": ["claude", "auth", "status"],
-        # No `list_command`: `claude --help` shows no models subcommand, and a bogus `--model`
-        # returns `[claude-code:unrecognized_model]` without listing valid choices.
         "versions": [
             {
                 "id": "opus",
@@ -113,25 +79,18 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         "reasoning_levels": ["low", "medium", "high", "xhigh", "max"],
     },
     "codex": {
-        # `exec` refuses to run outside a git repo it trusts, and by default runs read-only. A
-        # per-session sandbox is a plain directory, and a session driver has to write: no git
-        # check, no sandbox, no approvals.
         "command": [
             "codex",
             "exec",
             "--skip-git-repo-check",
             "--dangerously-bypass-approvals-and-sandbox",
         ],
-        # `exec --json` streams every item; an MCP server is a config override.
         "stream_format": "codex-json",
         "stream_flags": ["--json"],
         "mcp_style": "codex-config",
-        # `--device-auth` prints the URL and a one-time code to stdout without spawning a local
-        # callback server, so the pty renders cleanly even when Substrate is sandboxed.
         "login_command": ["codex", "login", "--device-auth"],
         "logout_command": ["codex", "logout"],
         "status_command": ["codex", "login", "status"],
-        # No `list_command`: codex has no `list-models` subcommand.
         "versions": [
             {
                 "id": "gpt-6",
@@ -167,25 +126,13 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         "reasoning_levels": ["minimal", "low", "medium", "high", "xhigh"],
     },
     "cursor-agent": {
-        # Headless, cursor-agent stops at "Workspace Trust Required" without `--trust`, and only
-        # proposes file changes without `--force`. A session driver has to work and write.
         "command": ["cursor-agent", "-p", "--trust", "--force", "--sandbox", "disabled"],
-        # Its stream carries every tool call.
         "stream_format": "cursor-stream-json",
         "stream_flags": ["--output-format", "stream-json"],
-        # Its MCP servers come from `.cursor/mcp.json` in the workspace (see `mcp_flags`).
         "mcp_style": "cursor-workspace-file",
-        # `cli_pty_start` sets NO_OPEN_BROWSER=1, which keeps the auth URL in stdout instead of
-        # also opening an OS browser.
         "login_command": ["cursor-agent", "login"],
         "logout_command": ["cursor-agent", "logout"],
-        # `cursor-agent status` (alias `whoami`) prints "Not logged in" when unauthed. With no
-        # status command, authed would be None and an unauthed cursor-agent would be offered, every
-        # turn returning empty.
         "status_command": ["cursor-agent", "status"],
-        # `cursor-agent --list-models` prints the account's supported models when authed. The probe
-        # runs it with a short timeout; on any failure (unauthed, network) the fallback below
-        # applies with source="curated".
         "list_command": ["cursor-agent", "--list-models"],
         "versions": [
             {
@@ -222,6 +169,4 @@ KNOWN_CLI_ADAPTERS: dict[str, Any] = {
         "default_family": "sonnet",
         "reasoning_levels": ["low", "medium", "high"],
     },
-    # Not in the catalog: opencode (unsupported); aider (no login command, it takes an API key per
-    # invocation); gemini (the CLI is deprecated upstream).
 }

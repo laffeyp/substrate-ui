@@ -59,8 +59,6 @@ async function until<T>(
   if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
   return v;
 }
-/** One line's fit: inside its own box, inside `column`, its text, and for the bar line each
- * setting's line count. */
 const fit = (win: Page, column: string, line: string) =>
   win.evaluate(`(function () {
   var col = document.querySelector(${JSON.stringify(column)}); var el = col && col.querySelector(${JSON.stringify(line)});
@@ -126,7 +124,6 @@ async function main(): Promise<void> {
       30_000,
     );
 
-    // 1. The editor, the terminal docked right.
     await menu(app, "menu-toggle-editor");
     await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
     await menu(app, "menu-editor-dock");
@@ -160,7 +157,6 @@ async function main(): Promise<void> {
       (n) => n === 0,
     );
 
-    // 2. The panes view at the window's minimum width.
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows()[0];
       w.setContentSize(300, 900);

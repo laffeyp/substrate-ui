@@ -106,10 +106,6 @@ import {
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);
 const PANES = Number(process.env.PANES ?? 3);
-/** Who starts the streaming turns (library/streaming_sessions.ts TurnStart), as card 657's
- *  BUDGET_TURNS does: `node` this process, so the turn's POST is outside every window's pool (round
- *  1); `window` each pane's input bar, so the POST stays held beside the pane's stream until the
- *  turn parks (inventory row C17). Milestone 1 requires both. */
 const TURNS = (process.env.WINDOW_TURNS ?? "node") as TurnStart;
 const CLOSE_BOUND = 3_000;
 
@@ -118,12 +114,9 @@ interface Win extends BootWindow {
   ctx: Ctx | null;
   sessions: string[];
   extra: string | null;
-  /** WINDOW_BOOTED and the four boot loaders came within BOOT_BOUND, so the window can be driven.
-   */
   booted: boolean;
 }
 
-/** A window that is booted and drawn: the gate can act in it. */
 type Drawn = Win & { page: Page; bw: JSHandle; ctx: Ctx };
 const isDrawn = (host: Win): host is Drawn =>
   host.booted && host.page !== null && host.bw !== null && host.ctx !== null;
@@ -146,23 +139,13 @@ const steps = new Steps(
 const verdicts = steps.verdicts;
 const probe: BootProbe = { net, port: () => port, streamLine: () => report.streamLine() };
 
-// ── the windows
-// ───────────────────────────────────────────────────────────────────────────────────
-
-/** Starts reading a window's network. Called at once from the `window` event: the page's own load
- *  is what card 664 round 2 measures, so no listener may wait for the page to be drawn. */
 function watchWindow(page: Page, no: number): void {
   net.watch(page, origin, no);
   void net.watchClient(page, no).catch(() => undefined);
 }
 
-/** The windows File > New Window has made whose page Playwright has not reported yet, oldest first.
- */
 const awaitingPage: Win[] = [];
 
-/** One handler for every window after the first: the page's network is read from its creation.
- *  Pages arrive in the order the windows were made, which the id check in `ready` confirms for a
- *  window that boots. */
 function onWindow(page: Page): void {
   const host = awaitingPage.shift();
   if (!host) return;
@@ -170,8 +153,6 @@ function onWindow(page: Page): void {
   watchWindow(page, host.no);
 }
 
-/** The window is drawn: its handles, its content size set, and `window.__vm` there. `ctx` is how
- * the shared drivers act in it. */
 async function ready(app: ElectronApplication, host: Win, shots: string): Promise<Drawn> {
   const page = host.page as Page;
   await waitForApp(page);
@@ -187,10 +168,6 @@ async function ready(app: ElectronApplication, host: Win, shots: string): Promis
       945,
     ),
   );
-  // File > Save is a native accelerator that reaches the window main calls current, which is the
-  // last window made while no window has the focus (a gate's windows take none). Each window's save
-  // is main's own send, aimed at this one: `win.webContents.send("menu:save")`, the line
-  // electron/menu.ts runs for that item.
   const save = () =>
     bw.evaluate((handle) => {
       (
@@ -205,9 +182,6 @@ async function ready(app: ElectronApplication, host: Win, shots: string): Promis
   return host as Drawn;
 }
 
-/** A new window: File > New Window, as a person makes it, with the listener for its page set first.
- *  Main's trace names it (WINDOW_OPENED, in the order the windows were made) before its page
- *  exists. Window 1 is the one the app opened. */
 async function openWindow(
   app: ElectronApplication,
   launch: Launch,
@@ -216,9 +190,6 @@ async function openWindow(
   if (no === 1) {
     const first = await app.firstWindow({ timeout: 30_000 });
     await net.watchClient(first, 1);
-    // Window 1 is created before the gate attaches, and its origin is not known before it is drawn;
-    // its own boot is read from the trace and the page's resource timing, which hold what happened
-    // before the listener.
     await waitForApp(first);
     origin = new URL(first.url()).origin;
     port = new URL(origin).port;
@@ -270,7 +241,6 @@ async function openWindow(
   return { host, openedAt: opened[no - 1].wall };
 }
 
-/** The run opens window `no`, and times its boot from main's WINDOW_OPENED. */
 async function bootNew(
   app: ElectronApplication,
   launch: Launch,
@@ -297,8 +267,6 @@ async function bootNew(
   return host;
 }
 
-/** Reloads the window through the call main makes on a crash or an unresponsive window, and times
- *  its boot; then pane 1 attaches its session again, as a person reopens the pane. */
 async function reload(
   app: ElectronApplication,
   launch: Launch,
@@ -340,9 +308,6 @@ async function reload(
   });
 }
 
-/** Window `host`'s sessions: one per pane, the first in a workspace for the editor, and one more
- *  for the extra turn. They are made through the daemon from this process, outside every window's
- *  pool. */
 async function createSessions(api: Session, host: Win): Promise<void> {
   const roots = [
     editorWorkspace(`w${host.no}`),
@@ -361,19 +326,12 @@ async function createSessions(api: Session, host: Win): Promise<void> {
   owner.set(host.extra, { win: host.no, pane: PANES + 1 });
 }
 
-/** Window `no`'s workspace folder, as its first pane's controller reports it. */
 async function workspaceOf(host: Drawn): Promise<string> {
   const state = await paneState(host.page, 1);
   if (!state?.workspacePath) throw new Error(`w${host.no} pane 1 has no workspace`);
   return state.workspacePath;
 }
 
-// ── closing one window
-// ────────────────────────────────────────────────────────────────────────────
-
-/** Counts of the file watch for one session: opened and closed. The service host reports them and
- *  main writes them (`main.jsonl`, sprint 712); the daemon's own watch writes them in
- *  `server.jsonl`: both files are read. */
 function watchCounts(launch: Launch, session: string): { opened: number; closed: number } {
   const mine = fileServiceRecords(launch, [
     Signal.FILES_WATCH_OPENED,
@@ -385,9 +343,6 @@ function watchCounts(launch: Launch, session: string): { opened: number; closed:
   };
 }
 
-/** Closes window `target` and counts the streams and connections before and after. Holds when,
- *  within CLOSE_BOUND, Chromium holds no more connections to the daemon than the other windows'
- *  requests in flight or queued can account for: the closed window's streams are not still open. */
 async function closeOne(launch: Launch, target: Drawn): Promise<void> {
   const others = wins.filter((host) => host !== target);
   const open = (list: Win[]) =>
@@ -442,9 +397,6 @@ async function closeOne(launch: Launch, target: Drawn): Promise<void> {
     );
 }
 
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
-
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   let api: Session | null = null;
   for (let no = 1; no <= WINDOWS; no++) {
@@ -495,7 +447,6 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
     up.map((host) => host.page.screenshot({ path: join(shots, `window-${host.no}-end.png`) })),
   );
 
-  // The last window of the run, which the other windows' streams and held turns surround.
   await reload(app, launch, wins[wins.length - 1], shots);
 
   const closing = up.find((host) => host.no >= 2);
@@ -516,8 +467,6 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
     console.log(`  stream open: ${report.whose(entry)} ${entry.path}`);
   }
   report.printQueueTimes();
-  // Before the quit, while the requests can still answer (sprint 707); the pending list above is
-  // the gate's own, read before the reload and the close.
   await reportTracker(
     "four_windows_load",
     net,

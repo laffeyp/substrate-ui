@@ -21,10 +21,8 @@ const ROW_HEIGHT = 20;
 const PAGE = 1000;
 const KEEP = 64;
 const MAX_HEIGHT = 8_000_000;
-/** The bytes route's largest piece (daemon/workspace/read.py WORKSPACE_BYTES_MAX). */
 const REST_PIECE = 256 * 1024;
 const ACCENT = "#82a5c8";
-/** The characters a row shows of a line that has more: the rest is in the line reader. */
 const ROW_CHARS = 2000;
 
 interface Line {
@@ -39,8 +37,6 @@ interface Page {
   lines: Line[];
 }
 
-/** Bytes as text in the file's codec; Latin-1 by hand, since TextDecoder's "latin1" is
- *  windows-1252. A decoder per line keeps a character split across two reads whole. */
 function decoderFor(codec: string): (bytes: Uint8Array) => string {
   if (codec === "latin-1")
     return (bytes) => Array.from(bytes, (b) => String.fromCharCode(b)).join("");
@@ -63,7 +59,6 @@ export function LinesView({
   const pages = React.useRef(new Map<number, Line[]>());
   const asked = React.useRef(new Set<number>());
   const meta = React.useRef<{ total: number; codec: string } | null>(null);
-  /** The line open in the reader, by number, with the part the server sent. */
   const [reading, setReading] = React.useState<{ n: number; line: Line } | null>(null);
 
   React.useEffect(() => {
@@ -99,8 +94,6 @@ export function LinesView({
     : Math.floor(view.top / ROW_HEIGHT);
   const last = Math.min(rows - 1, first + visible);
 
-  // The pages the rows in sight need, read once each; the oldest dropped past KEEP. The first page
-  // names the file's line count, encoding and codec; INFO takes the encoding.
   React.useEffect(() => {
     for (let p = Math.floor(first / PAGE); p <= Math.floor(last / PAGE); p++) {
       if (pages.current.has(p) || asked.current.has(p)) continue;
@@ -132,8 +125,6 @@ export function LinesView({
     pages.current.get(Math.floor(n / PAGE))?.[n % PAGE] ?? null;
   const digits = String(rows).length;
   const lines: React.ReactNode[] = [];
-  /** The longest line in sight, in characters with its tail: the scroll area's width (rows are
-   *  placed absolutely, so they give it none). */
   let widest = 0;
   for (let n = first; n <= last; n++) {
     const line = lineAt(n);
@@ -157,7 +148,6 @@ export function LinesView({
         </span>
         {line ? (
           <>
-            {/* Before the text, where it is in sight: the row shows only the line's start. */}
             {line.more > 0 && (
               <span
                 data-line-more={n}
@@ -177,7 +167,6 @@ export function LinesView({
       </div>,
     );
   }
-  // The lines stay mounted under the reader, hidden, so closing it returns to the same place.
   return (
     <>
       {reading && meta.current && (
@@ -231,9 +220,6 @@ export function LinesView({
   );
 }
 
-/** One long line, wrapped at the view's width into rows of whole characters (monospace, so a row is
- *  `cols` characters), read on through the bytes route as the rows past what is read come into
- *  sight. */
 function LineReader({
   sessionId,
   path,
@@ -291,7 +277,6 @@ function LineReader({
     : Math.floor(view.top / ROW_HEIGHT);
   const last = Math.min(rows - 1, first + visible);
 
-  // Rows in sight past what is read: read on, one piece at a time, in order.
   React.useEffect(() => {
     if (got.busy || got.more <= 0 || last < readRows) return;
     got.busy = true;

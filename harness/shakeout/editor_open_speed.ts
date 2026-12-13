@@ -73,12 +73,9 @@ async function main(): Promise<void> {
   }
   const launch = launchArgs();
   const traces = join(launch.state, "electron", "logs", "traces");
-  /** Per-file comparisons answered so far (DIFF_READ with `hunks`). */
   const compared = async () => {
     const boot = readdirSync(traces).sort().pop();
     if (!boot) return 0;
-    // Sprint 715: DIFF_READ is the service host's, written by main (main.jsonl); the daemon writes
-    // it for a read it answers itself (server.jsonl).
     return ["server.jsonl", "main.jsonl"].reduce(
       (count, file) =>
         count +
@@ -139,7 +136,6 @@ async function main(): Promise<void> {
         );
       if (how === "tab" && name === "b.toml")
         await win.screenshot({ path: join(shots, "b-toml-at-once.png") });
-      // Each comparison lands before the next click, so every read is measured on its own.
       await untilSettled(win, `${name}'s comparison`, compared, (n) => n > before, 30_000);
     }
     await win.locator('[data-editor-tab="a.ts"]').first().click();
@@ -166,9 +162,6 @@ async function main(): Promise<void> {
     if (shown.length < 4 || !(shown[0] < 100 && shown[1] < 100 && shown[2] < 5 && shown[3] < 5))
       throw new Error(`EDITOR_FILE_SHOWN ms ${JSON.stringify(shown)}`);
     const boot = readdirSync(traces).sort().pop()!;
-    // Sprints 713 and 715: FILE_READ and DIFF_READ are the service host's, written by main
-    // (main.jsonl); the daemon writes them for a read it answers itself (server.jsonl); the order
-    // is by wall time.
     const server = ["server.jsonl", "main.jsonl"]
       .flatMap((file) =>
         readFileSync(join(traces, boot, file), "utf8")

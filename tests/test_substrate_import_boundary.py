@@ -23,12 +23,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-# The one module allowed to import substrate.
 BOUNDARY = "substrate_boundary.py"
 
-# Directories left out of the scan: deprecated copies, build/output trees, vendored
-# environments, and archived planning (the k345 superseded test under process/planning/
-# imports substrate and stays as history).
 EXCLUDED_DIRS = {
     "_deprecated",
     "build",
@@ -78,13 +74,6 @@ def test_only_substrate_boundary_imports_substrate() -> None:
 
 
 def _imports_private_substrate(tree: ast.AST) -> list[str]:
-    """Return every `substrate._...` or `substrate.*._...` module path imported.
-
-    A module path whose any segment starts with `_` (other than the dunders `__init__`
-    and `__main__`) is private; substrate-ui — even through substrate_boundary.py —
-    may not reach it. The clause survives beyond the boundary refactor so that if a
-    future private subpackage lands, substrate-ui cannot sneak past it.
-    """
     bad: list[str] = []
     for node in ast.walk(tree):
         names: list[str] = []
@@ -104,21 +93,11 @@ def _imports_private_substrate(tree: ast.AST) -> list[str]:
 
 
 def test_substrate_boundary_does_not_reach_private_modules() -> None:
-    """r4:249: 'the import contract in substrate-ui forbids [`_internal` modules]'.
-
-    Even the sanctioned boundary file may not reach a substrate module whose path
-    segment starts with `_`. This clause holds the convention forward: if substrate
-    later moves code under `_internal/` (or any other underscore-prefixed submodule),
-    substrate-ui cannot import from it without renaming the gate first.
-    """
     ui_root = Path(__file__).resolve().parent.parent
     boundary = ui_root / BOUNDARY
     assert boundary.exists(), f"{BOUNDARY} missing"
     tree = ast.parse(boundary.read_text(), filename=str(boundary))
     private = _imports_private_substrate(tree)
-    # The boundary file is allowed to USE private symbols aliased with `_` locally
-    # (e.g. `substrate_home as _substrate_home`); this clause only forbids reaching
-    # into private MODULES like `substrate.kernel._bus` or `substrate._internal.X`.
     assert not private, (
         f"{BOUNDARY} must not import private substrate modules: {sorted(set(private))}"
     )

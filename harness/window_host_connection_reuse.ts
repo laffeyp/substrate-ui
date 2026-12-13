@@ -23,20 +23,13 @@ import { burst, check, runTest, withDaemon } from "./daemon_requests_rig";
 import { type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";
 
-// ── connection reuse (sprint 684)
-// ─────────────────────────────────────────────────────────────────
-
 type Answer = Extract<RequestResult, { kind: "response" }>;
 const answered = (result: RequestResult): result is Answer => result.kind === "response";
-/** One line for a check's detail: status, connection header and whether the socket was reused, or
- * the typed end. */
 const describe = (result: RequestResult): string =>
   answered(result)
     ? `${result.status}, connection ${String(result.headers.connection)}, reusedSocket ${result.reusedSocket}`
     : result.kind;
 
-/** What an HTTP/1.1 daemon owes a host that keeps its connections: the next request rides the same
- *  socket, a refusal whose body no route read ends its connection, a stream ends its own. */
 async function checkKeepAlive(
   requests: DaemonRequests,
   manifests: Record<string, SessionManifest>,
@@ -72,8 +65,6 @@ async function checkSocketReuse(solo: DaemonRequests): Promise<void> {
   await checkReadBody(solo);
 }
 
-/** A refusal sent before its route reads the body: the unread bytes must not become the next
- * request. */
 async function checkUnreadBody(solo: DaemonRequests, expected: RequestResult): Promise<void> {
   const refused = await solo.request({
     path: "/api/no-such-endpoint",
@@ -96,7 +87,6 @@ async function checkUnreadBody(solo: DaemonRequests, expected: RequestResult): P
   );
 }
 
-/** A POST whose route reads its body keeps the connection. */
 async function checkReadBody(solo: DaemonRequests): Promise<void> {
   const read = await solo.request({
     path: "/api/workspaces",
@@ -115,7 +105,6 @@ async function checkReadBody(solo: DaemonRequests): Promise<void> {
   );
 }
 
-/** Both record streams answer `Connection: close`: they hold their own connection to its end. */
 async function checkStreamsClose(
   requests: DaemonRequests,
   manifest: SessionManifest,
@@ -141,8 +130,6 @@ async function checkStreamsClose(
   }
 }
 
-/** A daemon that closes a reused connection as the next request arrives on it: the host sends that
- * request once more. */
 async function checkResetRetry(dir: string): Promise<void> {
   const path = join(dir, "reset.sock");
   const seen = new Set<unknown>();

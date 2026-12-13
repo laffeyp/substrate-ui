@@ -48,8 +48,6 @@ function makeRepo(): string {
   return root;
 }
 
-/** The files `git` says changed in `ws` since the branch's last commit (sprint 483), plus untracked
- *  files not ignored; src/menu.ts, committed on the branch, is not among them. */
 function truth(ws: string): Set<string> {
   const out = new Set(
     git(ws, "diff", "--name-only", "--relative", "HEAD").split("\n").filter(Boolean),
@@ -80,8 +78,6 @@ async function domDirDots(win: Page): Promise<string[]> {
   );
 }
 
-/** Sprint 502: the drawn folders above the changed files (the workspace is the repository, so every
- * one). */
 async function wantDirs(win: Page, files: string[]): Promise<string[]> {
   const drawn = new Set(
     await win.evaluate(() =>
@@ -101,8 +97,6 @@ async function wantDirs(win: Page, files: string[]): Promise<string[]> {
   return [...dirs].filter((d) => drawn.has(d)).sort();
 }
 
-/** Wait until the DOM's dots and the anchor's count both equal `want` among the drawn rows; return
- * the reading. */
 async function settle(win: Page, want: string[], file: string, what: string): Promise<Pixels> {
   const deadline = Date.now() + 20_000;
   let dom = await domDots(win);
@@ -221,8 +215,6 @@ async function run(
       (r) => `${String(r.payload.base)}:${String(r.payload.files)}`,
     );
     const booted = lines("main.jsonl").find((r) => r.name === "APP_BOOTED")!.payload;
-    // Each truth the gate saw must appear among the server's reads, in order (the watch may read
-    // more than once).
     let at = 0;
     for (const n of reads) {
       const i = diffs.indexOf(`head:${n}`, at);
@@ -245,8 +237,6 @@ async function run(
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-413", buildKind());
-  // The plain folder lives outside every repository (a folder under this repository is inside its
-  // work tree).
   const repo = makeRepo(),
     plain = scratchDir("editor-dots-plain-");
   writeFileSync(join(plain, "a.txt"), "a\n");
@@ -265,7 +255,6 @@ async function main(): Promise<void> {
             await settle(win, want, join(shots, "repo-0.png"), "src/ open"),
             want.length,
           ]);
-          // As the session's tools would: an edit and a new file in the workspace.
           writeFileSync(join(ws, "src", "cart.ts"), "a, edited\n");
           writeFileSync(join(ws, "src", "new.ts"), "new\n");
           want = Array.from(truth(ws)).sort();
@@ -278,9 +267,6 @@ async function main(): Promise<void> {
           return { readings, reads };
         })),
     );
-    // The kernel makes a plain folder a repository with one commit of what it holds
-    // (ensure_repository, K315), on git's default branch, main here: nothing has changed, so no
-    // dot.
     console.log(
       "editor_dots: " +
         (await run("plain", plain, shots, async (win, ws) => {

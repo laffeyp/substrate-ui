@@ -6,7 +6,6 @@ export function errorClass(err: unknown): string {
   return "non-error";
 }
 
-// Electron's reasons and process types, as the vocabulary spells them (hyphens and spaces to _).
 export const asEnum = <E extends string>(
   values: Record<string, E>,
   raw: string,

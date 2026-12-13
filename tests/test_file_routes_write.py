@@ -31,9 +31,6 @@ from _file_routes import (
 )
 
 
-# -------------------------------------------------------------- PUT /file
-
-
 def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
     status, body = call("POST", daemon.url("turn"), {"text": "hello"})
     assert status == 200, body
@@ -131,7 +128,6 @@ def test_put_file_writes_in_the_encoding_named_and_a_binary_file_back_byte_for_b
     status, wide = daemon.put("file?path=wide.txt", {"text": "hi", "encoding": "utf-16"})
     assert (status, wide["size"]) == (200, 6)
     assert (ws / "wide.txt").read_bytes() == b"\xff\xfe" + "hi".encode("utf-16-le")
-    # An existing UTF-16 file keeps its byte order when it is written again.
     (ws / "be.txt").write_bytes(b"\xfe\xff" + "ab".encode("utf-16-be"))
     status, be = daemon.put(
         "file?path=be.txt",
@@ -195,7 +191,6 @@ def test_put_file_refuses_and_leaves_every_file_as_it_was(daemon: Daemon) -> Non
     ]
     for rel, body, code, message in cases:
         assert daemon.put(f"file?path={rel}", body) == (code, {"error": message}), (rel, body)
-    # A body that is not JSON.
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 

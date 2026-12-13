@@ -51,7 +51,6 @@ async function main(): Promise<void> {
       await settled(win);
     }
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const want = ["language", "stream", "io", "structure", "language", "scene", "stream"];
     const got = windowRecords(launch).filter((r) => r.name === "LENS_CHANGED");

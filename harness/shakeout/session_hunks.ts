@@ -83,7 +83,6 @@ async function main(): Promise<void> {
     };
     writeFileSync(join(snap.ws, "src/menu.ts"), "a\nB\nc\nd\ne\n");
     writeFileSync(join(snap.ws, "src/new.ts"), "x\n");
-    // git diff exits 1 when it finds a difference (--no-index); its output is still the answer.
     const diffOut = (...args: string[]) => {
       try {
         return git(snap.ws, ...args);
@@ -133,12 +132,8 @@ async function main(): Promise<void> {
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    // The one diff request the daemon is asked for is the refusal of the outside path (a 400 with
-    // its own text).
     const atDaemon = readsNotAtDaemon(relay, (request) => request.path.includes("outside.txt"));
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
-    // main wrote each DIFF_READ (the service host's), and the daemon wrote none: it was asked for
-    // no diff but the refused one.
     const wroteByDaemon = lines("server.jsonl").filter(
       (r) => r.name === String(Signal.DIFF_READ),
     ).length;

@@ -42,17 +42,12 @@ const LINES = Number(process.env.MEASURE_LINES || 20_000);
 const KEYS = Number(process.env.MEASURE_KEYS || 300);
 const TURNS = Number(process.env.MEASURE_TURNS || 200);
 const LIMIT_S = Number(process.env.MEASURE_LIMIT_S || 900);
-/** MEASURE_SAMPLE_DIR=<dir>: during a stream, macOS `sample` takes main's call stacks for 5 s at 10
- *  s and at 40 s, from outside the process, so a main that does not answer still shows what it is
- *  doing; written there as main-<s>.txt. */
 const SAMPLE_DIR = process.env.MEASURE_SAMPLE_DIR || "";
 
 const within = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
   Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]).catch(() => null);
 const out = (o: unknown) => console.log(JSON.stringify(o));
 
-/** The page's own counters: long animation frames, long tasks, input events. Bounded: totals and
- * the worst entries. */
 const OBSERVE = `(() => {
   const p = window.__perf = { loaf: { n: 0, total: 0, blocking: 0, max: 0, forced: 0, byScript: {} }, longtask: { n: 0, total: 0, max: 0 }, keys: [] };
   new PerformanceObserver((list) => { for (const e of list.getEntries()) {
@@ -153,9 +148,7 @@ async function main(): Promise<void> {
               ),
             0,
           ) / 1024;
-      } catch {
-        /* gone */
-      }
+      } catch {}
       return { procs: em, backend_mb: backend_mb === null ? null : Math.round(backend_mb) };
     };
     const heap = async () => {
@@ -307,8 +300,6 @@ async function main(): Promise<void> {
             })();
           }
         }
-        // Each step timed, so a stall names its step; the server's own answer time beside the
-        // page's.
         const ta = Date.now();
         const pr = await procs();
         const procs_ms = Date.now() - ta;
@@ -375,9 +366,7 @@ async function main(): Promise<void> {
             .split("\n")
             .find((l) => l.includes("Footprint:"))
             ?.trim() ?? null;
-      } catch {
-        /* the page is gone */
-      }
+      } catch {}
       out({
         summary: SCENARIO,
         lines: LINES,

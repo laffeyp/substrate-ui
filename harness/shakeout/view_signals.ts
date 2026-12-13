@@ -75,7 +75,6 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 30_000 },
     );
-    // A session in a repo-local folder for the records page, which leaves out $TMPDIR paths.
     await daemonOf(win).post("/api/session", {
       driver: "deterministic",
       workspace: folder,
@@ -115,7 +114,6 @@ async function main(): Promise<void> {
     await step(win, "⌘M again", 9, () => win.keyboard.press("Meta+m"));
     await step(win, "⌘D", 10, () => win.keyboard.press("Meta+d"));
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const want: [string, string, string][] = [
       ["key", "panes", "meta"],

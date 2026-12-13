@@ -11,13 +11,8 @@ import { Steps, pollUntil, sleep } from "../../library/step_verdicts";
 import { ATTACH_BOUND } from "../../library/streaming_sessions";
 
 export const DEADLINE_MS = process.env.DEADLINE_MS ? Number(process.env.DEADLINE_MS) : null;
-/** A closed pane's request ends, and the pool falls, within this (the card's bound). */
 export const RELEASE_BOUND = 2_000;
-/** The request is held this long before the close, so its age at the close is a fact and not a
- * race. */
 export const HOLD_MS = 1_000;
-/** The record is sized so the first /language answer takes this long: 1.5 times the card's 10 s
- * floor, and twice any deadline. */
 export const TARGET_S = Math.max(
   15,
   DEADLINE_MS === null ? 0 : Math.ceil((DEADLINE_MS * 2) / 1000),
@@ -28,8 +23,6 @@ export const rig = {
   relay: undefined as unknown as DaemonWatch,
   origin: "",
   port: "",
-  /** When the last `attachAndHold` started its attach: the daemon's requests of a pane's session
-   * from then on are that pane's. */
   attachedAt: 0,
 };
 export const waiting = () =>
@@ -39,14 +32,9 @@ export const waiting = () =>
     .map((entry) => pendingLine(entry));
 export const steps = new Steps(() => `${net.streamsOpen().length} streams open`, waiting);
 
-// ── the daemon's side (sprint 697)
-// ────────────────────────────────────────────────────────────────
-
 export const routeOf = (request: RelayRequest) => request.path.split("?")[0];
 export const requestName = (request: RelayRequest) => `${request.method} ${routeOf(request)}`;
 
-/** The daemon's requests of `session` sent at or after `since` that it has not finished with: no
- * complete answer, no cut. */
 export function daemonOpen(session: string, since: number): RelayRequest[] {
   const base = `/api/session/${encodeURIComponent(session)}`;
   return rig.relay
@@ -60,8 +48,6 @@ export function daemonOpen(session: string, since: number): RelayRequest[] {
     );
 }
 
-/** One row of the per-request table: the request, how long it had been open at the action, when the
- * daemon saw its connection cut. */
 export function tableRow(part: string, action: string, request: RelayRequest, at: number): string {
   const cut =
     request.cutAt === null ? "NOT cut" : `cut ${request.cutAt - at} ms after the ${action}`;
@@ -72,9 +58,6 @@ export function tableRow(part: string, action: string, request: RelayRequest, at
   return `close_and_cancel: daemon side, ${part} — ${requestName(request)} | connection ${request.connection} | open ${at - request.seenAt} ms at the ${action} | ${cut} | ${answered}`;
 }
 
-/** The step that each request the daemon held open at `at` had its connection cut within
- *  RELEASE_BOUND of it. `open` is read just before the action, so a request the action itself
- *  starts is not in it. */
 export async function daemonSawCut(
   part: string,
   action: string,
@@ -110,18 +93,12 @@ export async function daemonSawCut(
   for (const request of open) console.log(tableRow(part, action, request, at));
 }
 
-// ── what the window did, and the pool
-// ─────────────────────────────────────────────────────────────
-
 export interface Occupancy {
   chromium: number;
   streams: number;
   pending: number;
 }
 
-/** What the window holds open: its streams and its other requests as the tracker reads them (the
- *  client's calls and the page's network), and Chromium's connections to the daemon, which only the
- *  page's own loads use now. */
 export function occupancy(win: number): Occupancy {
   return {
     chromium: chromiumConnections(rig.port),
@@ -134,8 +111,6 @@ export const holding = (pool: Occupancy) => pool.streams + pool.pending;
 export const occupancyText = (pool: Occupancy) =>
   `${pool.streams} stream(s) open in the window, ${pool.pending} other request(s) pending, ${pool.chromium} Chromium connection(s) to the daemon`;
 
-/** The window's /language request of `session` sent at or after `since`, as the tracker read it at
- * the client boundary. */
 const seen = (win: number, session: string, since: number): Tracked | undefined =>
   net.tracked.find(
     (entry) =>
@@ -145,15 +120,11 @@ const seen = (win: number, session: string, since: number): Tracked | undefined 
       entry.t0 >= since,
   );
 
-/** A request has ended when the window saw it finish or fail; one the window never saw is not held.
- */
 export const ended = (entry: Tracked | undefined) => entry === undefined || entry.tEnd !== null;
 
 export const requestLine = (entry: Tracked | undefined) =>
   entry ? `${entry.method} ${entry.path}` : "no /language request";
 
-/** Attaches `session` in pane `pane` of `win` and waits for its /language request to be sent; held
- * for HOLD_MS when `held`. */
 export async function attachAndHold(
   win: Page,
   no: number,
@@ -177,8 +148,6 @@ export async function attachAndHold(
       );
     },
   );
-  // The window asks /language 200 ms after the attach (refreshLanguage's debounce); the control
-  // waits for it too, and is not failed by its absence.
   const entry = await pollUntil(
     `w${no} pane ${pane}'s /language request sent`,
     held ? ATTACH_BOUND : 1_500,

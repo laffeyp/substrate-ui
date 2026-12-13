@@ -17,16 +17,12 @@ export type InlineSegment = {
   image?: string;
 };
 
-/** Sprint 503: what the parser reads beyond chat Markdown. `links` reads `[text](target)` as a link
- *  segment, for the editor's rendered view; the transcript passes none, so a reply renders as it
- *  did before. */
 export interface MdOptions {
   links?: boolean;
 }
 
 export type ParsedBlock =
   | { kind: "p"; inlines: InlineSegment[] }
-  // Sprint 512: `closed` is false while a streaming reply has not yet written the closing fence.
   | { kind: "code_block"; lang: string; text: string; closed: boolean }
   | { kind: "ul"; items: { inlines: InlineSegment[] }[] }
   | { kind: "ol"; items: { inlines: InlineSegment[] }[] }
@@ -53,7 +49,6 @@ export interface RenderedBlock {
   isTable: boolean;
   hasLang: boolean;
   lang: string;
-  /** Sprint 512: a code block's closing fence has landed. */
   closed: boolean;
   text: string;
   inlines: RenderedInline[];
@@ -64,10 +59,6 @@ export interface RenderedBlock {
 }
 
 export function mdInlines(text: string, opts: MdOptions = {}): InlineSegment[] {
-  // Tokenize a single line of prose into inline segments so downstream
-  // renderers can flow `code`, **bold**, and *italic* at their own
-  // weights and fonts. No HTML injection — every segment renders as a
-  // plain `<span>` with styling.
   const out: InlineSegment[] = [];
   const re = opts.links
     ? /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g
@@ -88,9 +79,6 @@ export function mdInlines(text: string, opts: MdOptions = {}): InlineSegment[] {
 }
 
 export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
-  // Standard chat-markdown blocks: paragraph, fenced code block,
-  // unordered list, ordered list, heading. Anything unmatched falls
-  // to a paragraph so no user input is ever dropped.
   if (!text || typeof text !== "string") return [];
   const lines = text.split("\n");
   const blocks: ParsedBlock[] = [];
@@ -98,9 +86,6 @@ export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
-    // The fence's language is any run of characters but spaces and backticks: `c++`, `objective-c`,
-    // `shell-session` (sprint 343, plan row F8, F358). Before, `\w*` refused them and the block
-    // rendered as a paragraph with its backticks.
     const fence = trimmed.match(/^```([^\s`]*)\s*$/);
     if (fence) {
       const lang = fence[1] || "";
@@ -177,10 +162,6 @@ export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
         /^[-*+]\s+/.test(rowTrim) ||
         /^\d+\.\s+/.test(rowTrim)
       ) {
-        // A line that starts a block but matched no block above (a ``` line the fence rule refuses,
-        // such as "```js title=x") is this paragraph's first line. Before (sprint 343, found with
-        // plan row F8), the loop stopped on it without taking it, pushed an empty paragraph, and
-        // ran again on the same line for ever: the parser hung.
         if (buf.length === 0 && rowTrim !== "") {
           buf.push(lines[i]);
           i++;
@@ -197,8 +178,6 @@ export function mdBlocks(text: string, opts: MdOptions = {}): ParsedBlock[] {
 }
 
 export function renderInline(seg: InlineSegment): RenderedInline {
-  // Precompute the CSS variants a renderer flows. Every rendered span
-  // reads all six style keys, so the component stays flat.
   const styled: RenderedInline = {
     t: seg.t || "",
     font: "inherit",
@@ -218,10 +197,6 @@ export function renderInline(seg: InlineSegment): RenderedInline {
   }
   if (seg.bold) {
     styled.fw = "600";
-    // Bold reads by its weight; its brightness is pulled down toward the body text (was #e2e5e9),
-    // so it no longer glares against the other text (the Architect, 2026-11-21: "too bright … take
-    // it down ~50%"). Sprint 539: this value is the `emphasis` control (`--term-emphasis-value`);
-    // unset, #cdd1d7.
     styled.color = "var(--term-emphasis-value, #cdd1d7)";
   }
   if (seg.italic) {

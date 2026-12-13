@@ -26,9 +26,6 @@ const VIEW_MIN_KEYS = 40;
 const STREAM_MS = 100;
 const FRAME_CHUNKS = 50;
 
-// ── the views that read a pane's whole record (sprint 724)
-// ────────────────────────────────────────
-
 interface ViewRun {
   view: View;
   drawnMs: number;
@@ -37,8 +34,6 @@ interface ViewRun {
   worstFrame: number;
 }
 
-/** The input bar a person types in with the view open: the pane's own in the meta view, the
- * terminal's under the editor. */
 const INPUT_BAR = "textarea[data-input-bar]";
 
 async function typeInBar(win: Page, ms: number): Promise<void> {
@@ -53,7 +48,6 @@ async function typeInBar(win: Page, ms: number): Promise<void> {
   await win.keyboard.press("Backspace");
 }
 
-/** Opens each view on pane 2 in turn and types into the input bar while frames arrive in pane 2. */
 export async function viewsPhase(win: Page): Promise<ViewRun[]> {
   await win.evaluate(VIEW_SAMPLER);
   const out: ViewRun[] = [];
@@ -98,7 +92,6 @@ export function printViews(runs: ViewRun[], envelopes: number): void {
     );
 }
 
-/** Each view's keypress-to-draw p99 against the bound, and enough keys to say. */
 export function judgeViews(runs: ViewRun[], bound: number): { ok: boolean; said: string } {
   const bad = runs.filter(
     (run) => run.keys.n < VIEW_MIN_KEYS || run.keys.p99 > bound || run.undrawn > 0,

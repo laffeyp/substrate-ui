@@ -17,7 +17,6 @@ COLUMNS = 100
 
 
 def file_size(path: Path) -> int:
-    """The lines of a file, each line counting `max(1, ceil(columns / 100))`."""
     text = absolute(path).read_text(encoding="utf-8", errors="replace")
     return sum(max(1, math.ceil(len(line) / COLUMNS)) for line in text.splitlines())
 

@@ -6,17 +6,11 @@
 import type { Anchor, Anchor2, Anchor3 } from "./instrumentation/pixel_anchor";
 
 export interface EditorDrawnFields {
-  /** Rows the files tree draws: the entries of the top folder and of every open folder. */
   treeRows: number;
-  /** Files the tree draws with the changed-vs-main dot (sprint 413). */
   modifiedDots: number;
   anchor3: Anchor3 | null;
-  /** What the inspector draws (sprint 422): its outline, hunk, activity and history rows. */
   inspector: { outlineRows: number; hunks: number; activityRows: number; historyRows: number };
-  /** The anchor's second row as last painted; null before one. */
   anchor2: Anchor2 | null;
-  /** The last EDITOR_DRAWN record, as the view's pixel anchor paints it (sprint 411); null before
-   * one. */
   anchor: Anchor | null;
 }
 

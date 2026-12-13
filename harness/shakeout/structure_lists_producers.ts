@@ -98,7 +98,6 @@ async function main(): Promise<void> {
     }
     const triggers = await read("data-topo-trigger");
     const views = await read("data-topo-view");
-    // UI sprint 137: the page lists exactly what the record's RunStarted manifest declares.
     const drawnGraph = await daemonOf(win).call(
       "GET",
       `/api/records/${encodeURIComponent(sid)}/topology_graph`,
@@ -131,8 +130,6 @@ async function main(): Promise<void> {
         `the page differs from the record: page ${JSON.stringify({ listed, triggers, views })}; record ${JSON.stringify(graph)}`,
       );
     }
-    // UI sprint 138: every primitive has its own section, each heading carries its definition, and
-    // the events listed are every kind the topology emits, subscribes to, or takes from outside.
     const headings = await win.evaluate(() =>
       Array.from(document.querySelectorAll(".st-h"))
         .filter((e) => (e as HTMLElement).offsetParent !== null)

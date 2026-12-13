@@ -17,16 +17,12 @@ import {
 } from "../electron/service_host/search";
 import type { HostPort } from "../electron/window_host/main";
 
-// ── the service host, a thread of this script
-// ─────────────────────────────────────────────────────
-
 interface HostData {
   mode: "worker" | "loop";
   links: MessagePort[];
   control: MessagePort;
 }
 
-/** A Node `MessagePort` as the structural port the host code uses. */
 export function hostEnd(port: MessagePort): HostPort {
   const end: HostPort = {
     on(event: "message" | "close", listener: ((ev: { data: unknown }) => void) & (() => void)) {
@@ -53,8 +49,6 @@ export function hostEnd(port: MessagePort): HostPort {
   return end;
 }
 
-/** The host thread: a `FileService` with a link for each window, and a control port that answers
- * the pool's stats. */
 function host(): void {
   const data = workerData as HostData;
   const service = new FileService({
@@ -78,7 +72,6 @@ export interface ServiceMessage {
   [key: string]: unknown;
 }
 
-/** One window's end of its link to the host thread. */
 export class WindowLink {
   private next = 0;
   private readonly heard: ServiceMessage[] = [];
@@ -97,12 +90,10 @@ export class WindowLink {
     return `w${this.next}`;
   }
 
-  /** Every message heard for `id` so far. */
   messagesFor(id: string): ServiceMessage[] {
     return this.heard.filter((message) => message.id === id);
   }
 
-  /** Waits for a message of `id` that `done` accepts; null after `boundMs`. */
   waitFor(
     id: string,
     done: (message: ServiceMessage) => boolean,
@@ -128,8 +119,6 @@ export class WindowLink {
     });
   }
 
-  /** A read posted as the window host posts it; how long the answer took, and what it was (null
-   * when none came in `boundMs`). */
   async read(
     route: string,
     root: string,
@@ -163,7 +152,6 @@ export class WindowLink {
     };
   }
 
-  /** Starts a read and returns its id without waiting. */
   start(route: string, root: string, query: string, body?: string): string {
     const id = this.newId();
     this.port.postMessage({
@@ -192,8 +180,6 @@ export interface Host {
   stop(): Promise<void>;
 }
 
-/** Starts a host thread with two window links and a third (`routedPort`, the window host's own end
- * for case C). */
 export async function startHost(planted: boolean): Promise<Host> {
   const [one, two, three, control] = [
     new MessageChannel(),

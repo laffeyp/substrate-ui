@@ -111,7 +111,6 @@ async function checkView(
 
   await win.keyboard.type("half");
   const rowsBefore = (await userRows(win)).length;
-  // A send records TURN_SUBMITTED in the key handler, before any network: count it, not rows later.
   const submitted = "(window.__vmSignals || []).filter((s) => s.name === 'TURN_SUBMITTED').length";
   const submittedBefore = (await win.evaluate(submitted)) as number;
   await bar(win).evaluate((el) =>

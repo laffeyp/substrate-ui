@@ -13,9 +13,6 @@ export interface CardRead {
   keys: { key: string; at: number }[];
 }
 
-/** Installed before the pick: the first time the card is in the pane, its first frame, each typed
- *  byte's echo (the card's text holds the prompt and the typed prefix), the exit (the card's retry
- *  button), and every keydown with its time, all on the page's clock. */
 export const watchCard = (win: Page, pane: number, typed: string, prompt: string) =>
   win.evaluate(`(function () {
   var pane = ${pane}, typed = ${JSON.stringify(typed)}, prompt = ${JSON.stringify(prompt)};
@@ -51,20 +48,13 @@ export const rosterListsCli = (win: Page, pane: number, cli: string) =>
   return (c.snapshot().driverGroups || []).some(function (g) { return g.entries.indexOf(${JSON.stringify(cli)}) >= 0; });
 })()`);
 
-/** The element's own click handler, dispatched in the page: with eight panes a resize gutter can
- *  lie over a row or a button in a narrow pane, and Playwright's click refuses a point another
- *  element intercepts (card 670 clicks its task link the same way). */
 export const domClick = (target: Locator) =>
   target.evaluate((element) => {
     (element as HTMLElement).click();
   });
 
-/** In an unbound pane: the sandbox row, the CLI's row, then guidance, length and tone (the picks
- *  bind the pane, as cli_login_signals.ts does; no session opens until a message is sent). Resolves
- *  with the time of the click on the CLI's row, the pick that asks for the status. */
 export async function pickCli(win: Page, pane: number, cli: string): Promise<number> {
   const inPane = (selector: string) => win.locator(`[data-pane="${pane}"] ${selector}`);
-  // A miss names the action it was on, not only Playwright's timeout.
   const act = async (what: string, action: () => Promise<unknown>) => {
     try {
       await action();
@@ -91,15 +81,12 @@ export async function pickCli(win: Page, pane: number, cli: string): Promise<num
   return pickAt;
 }
 
-/** One request as the log tells it: "never sent", "never answered", or its answer time and its lag
- * from `from`. */
 export function told(entry: Tracked | undefined, from?: number): string {
   if (!entry) return "never sent";
   if (entry.tResponse === null) return "never answered";
   return `answered ${entry.tResponse - entry.t0} ms after it was sent${from === undefined ? "" : ` (+${entry.t0 - from} ms from the trigger)`}`;
 }
 
-/** The card as last read, waited for up to `bound` until `set` holds of it. */
 export const waitCard = (
   win: Page,
   pane: number,

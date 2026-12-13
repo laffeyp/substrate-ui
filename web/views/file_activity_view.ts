@@ -18,8 +18,6 @@ export interface ActivityRow {
   gist: string;
 }
 
-/** One call's row in a file's ACTIVITY, or null when the call does not touch the file. `res` is the
- * call's result, when it has come. */
 export function activityRow(
   e: RecordEnvelope,
   path: string,
@@ -44,16 +42,12 @@ export function activityRow(
       gist = `${tool} · +${lines(String(args[2] ?? ""))} −${lines(String(args[1] ?? ""))}`;
     else gist = `${tool} · ${linesText(lines(String(args[1] ?? "")))}`;
   } else if (tool === "grep") {
-    // grep's result lists its matches by file (`path:line:text`): the matches in this file (24a:
-    // `grep "price" · 6 matches`).
     const hits = String(res?.payload.output ?? "")
       .split("\n")
       .filter((l) => relPath(l.split(":")[0], workspace) === path).length;
     if (!hits) return null;
     gist = `grep "${String(args[0] ?? "")}" · ${hits} match${hits === 1 ? "" : "es"}`;
   } else if (tool === "bash") {
-    // A text match, labelled as one: the command names the file (roadmap r4: ACTIVITY lists bash by
-    // text match).
     const text = args.map(String).join(" ");
     if (!text.includes(path) && !text.includes(name)) return null;
     gist = `bash ${String(args[0] ?? "").slice(0, 40)} · text match`;
@@ -76,9 +70,6 @@ export function fileActivity(
   return rows.reverse();
 }
 
-/** INFO's type line: the language by extension, as 24a writes it ("TypeScript (by extension)"). */
-/** INFO's `type` (sprint 472): the file's language as the editor highlights it, or its extension,
- * or plain text. */
 export function fileType(path: string, language: string | null): string {
   if (language) return language;
   const name = path.slice(path.lastIndexOf("/") + 1);

@@ -32,8 +32,6 @@ if TYPE_CHECKING:
 
 
 def _assays_index() -> list[dict[str, object]]:
-    """The assay rail: each cells file + its provenance (fingerprint/models/margin/trials) +
-    counts."""
     from substrate_boundary import read_meta, read_rows
 
     out: list[dict[str, object]] = []
@@ -60,14 +58,7 @@ def _assays_index() -> list[dict[str, object]]:
     return out
 
 
-# The report is read from a file the research wrote, so cache by (name, report file mtime): a report
-# rewritten after the cells changed is served fresh, an unchanged one is parsed once.
-
-
 def _assay_report(app: App, name: str) -> dict[str, object]:
-    """The arm matrix: the report the research wrote beside the cells file (both currencies,
-    deltas, margin verdict), read through `read_report`. A cells file with no report answers
-    as a missing assay."""
     from substrate_boundary import read_report, report_path
 
     cells = bench_results() / f"{name}.jsonl"
@@ -91,9 +82,6 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
 
 
 def runs_clear(h: Exchange) -> None:
-    """Delete the session runs under runs/ (the hash-suffixed launch_/build_/resume_ records).
-    Bundled demos live in the topology packages and the named demo_* fixtures are kept. A
-    record a live launch thread is still writing is skipped."""
 
     live = {name for name in h.app.topology_runs if run_is_live(h.app, name)}
     removed, kept = 0, 0
@@ -117,13 +105,9 @@ def record_get(h: Exchange, rest: str) -> None:
     if record is None:
         h.error(404, f"no record {name!r}")
         return
-    # The inspector shows payloads, so a projection that reads payload contents gets blobs
-    # resolved. `RAW_PROJECTIONS` read kinds, producers and lifecycle payloads only (a
-    # lifecycle frame's payload is never a whole-payload blob stub), so they read the record
-    # as written and never open the blob store.
     route = parts[1] if len(parts) > 1 else ""
     events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
-    if len(parts) == 1:  # the whole run: events + the manifest + the run-level status
+    if len(parts) == 1:
         manifest = next(
             (
                 (e.get("payload") or {}).get("topology")
@@ -152,14 +136,11 @@ def record_get(h: Exchange, rest: str) -> None:
         return
     out = proj(events)
     if sub == "run_graph" and isinstance(out, dict):
-        out["live"] = run_is_live(
-            h.app, name
-        )  # server-authoritative liveness: is the launch still writing?
+        out["live"] = run_is_live(h.app, name)
     h.json(out)
 
 
 def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
-    """GET /api/diff?a=&b=: the first seq at which records a and b diverge, or equivalent."""
     a, b = q.get("a", [""])[0], q.get("b", [""])[0]
     pa, pb = record_path(a), record_path(b)
     if pa is None or pb is None:
@@ -183,7 +164,6 @@ def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: 
 
 
 def records_list(h: Exchange) -> None:
-    """Optional ?exclude_sessions=true filter."""
     q = parse_qs(urlparse(h.path).query)
     exclude = (q.get("exclude_sessions", ["false"])[0] or "false").lower() in (
         "1",
@@ -194,13 +174,10 @@ def records_list(h: Exchange) -> None:
 
 
 def bundles_list(h: Exchange) -> None:
-    """The bundle catalog, for the rail's four-bucket read and the terminal view's
-    create-time picker."""
     h.json(bundles_index())
 
 
 def worktree_diff_get(h: Exchange) -> None:
-    """what the agent changed in a session worktree"""
     wt = parse_qs(urlparse(h.path).query).get("path", [""])[0]
     try:
         h.json(session_worktree_diff(Path(wt)))
@@ -209,17 +186,14 @@ def worktree_diff_get(h: Exchange) -> None:
 
 
 def assays_list(h: Exchange) -> None:
-    """GET /api/assays: one row per assay."""
     h.json(_assays_index())
 
 
 def assay_get(h: Exchange, name: str) -> None:
-    """GET /api/assay/<name>: one assay's arm matrix, or 404 with its error."""
     res = _assay_report(h.app, name)
     h.json(res, 404 if "error" in res else 200)
 
 
 def child_name_get(h: Exchange) -> None:
-    """a delegate ToolResult's child_root -> served name"""
     cp = parse_qs(urlparse(h.path).query).get("path", [""])[0]
     h.json({"name": resolve_child_name(cp)})

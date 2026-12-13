@@ -15,31 +15,20 @@ import type { AssayReport, AssayRow } from "../catalog/catalog_wire";
 import type { PaneView } from "../pane_view";
 import { TurnInterruptedTier, type RecordOpenedHow } from "../../vocabulary/signals.gen";
 
-/** Sprint 685: tells Electron's main a pane opened or closed, so main makes or ends the pane's port
- *  to its window host. Absent outside the app (vm_smoke, the browser harness), where it does
- *  nothing. */
 function paneLink(paneId: number, op: "open" | "close"): void {
   if (typeof window === "undefined") return;
   try {
     (
       window as unknown as { native?: { paneLink?: (id: number, op: "open" | "close") => void } }
     ).native?.paneLink?.(paneId, op);
-  } catch {
-    /* the link is best-effort; the pane works without it */
-  }
+  } catch {}
 }
 
 export interface PaneRegistryDeps {
-  /** Builds a pane's client. Sprint 681: it is given the pane's id, because the Electron shell's
-   *  client is the one that talks over that pane's port to its window host. */
   makeClient: (paneId: number) => SubstrateClient;
-  /** Called when a pane is dropped, after its controller has disconnected: the Electron shell's
-   *  client closes its end of the pane's port here. */
   releaseClient?: (paneId: number) => void;
 }
 
-/** One typed event, tagged with the pane it fired on. Views and
- * harnesses read `__vmTape` as a stream of these. */
 export interface PaneEvent extends ControllerEvent {
   paneId: number;
 }
@@ -55,8 +44,6 @@ export class PaneRegistry {
 
   constructor(private readonly deps: PaneRegistryDeps) {}
 
-  /** Get or lazily-create the controller for a pane id. Two calls
-   * with the same id return the same controller instance. */
   spawn(paneId: number): RunController {
     const existing = this.byPane.get(paneId);
     if (existing) return existing;
@@ -75,12 +62,10 @@ export class PaneRegistry {
     return controller;
   }
 
-  /** Return the controller for a pane, or undefined if not spawned. */
   get(paneId: number): RunController | undefined {
     return this.byPane.get(paneId);
   }
 
-  /** Drop a pane's controller. Any live SSE stream on it closes. */
   drop(paneId: number): void {
     const controller = this.byPane.get(paneId);
     if (!controller) return;
@@ -94,23 +79,16 @@ export class PaneRegistry {
     }
   }
 
-  /** Choose which pane's controller the back-compat proxy points at. */
   setActive(paneId: number): void {
     if (this.byPane.has(paneId)) this.activePaneId = paneId;
   }
 
-  /** The currently-active controller, or a freshly-spawned pane-1
-   * controller if the registry is empty. Callers that hit this on an
-   * empty registry are almost certainly early-boot; keep it safe. */
   active(): RunController {
     if (this.activePaneId === null) return this.spawn(1);
     const c = this.byPane.get(this.activePaneId);
     return c ?? this.spawn(1);
   }
 
-  /** Subscribe to snapshot changes across every pane. Every already-
-   * spawned controller's current snapshot replays synchronously so a
-   * late subscriber does not miss the boot-time patches. */
   subscribe(listener: PaneListener): () => void {
     this.paneListeners.add(listener);
     for (const [paneId, controller] of this.byPane) listener(paneId, controller.snapshot());
@@ -119,7 +97,6 @@ export class PaneRegistry {
     };
   }
 
-  /** Subscribe to typed events across every pane. */
   onEvent(listener: PaneEventListener): () => void {
     this.paneEventListeners.add(listener);
     return () => {
@@ -127,15 +104,10 @@ export class PaneRegistry {
     };
   }
 
-  /** Every pane id currently registered, in insertion order. */
   paneIds(): number[] {
     return Array.from(this.byPane.keys());
   }
 
-  // ── back-compat proxy to the active pane's controller ──────────────
-  // The shell and both harnesses (`parity`, `vm_smoke`) call these on
-  // `window.__vm`. Each forwards to the active controller so callers
-  // written before the pane split keep working.
   snapshot(): PaneView {
     return this.active().snapshot();
   }

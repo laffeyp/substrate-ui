@@ -28,8 +28,6 @@ from daemon.sessions import lifecycle  # noqa: E402
 
 
 class _Thinks(DeterministicResponder):
-    """The second model call thinks for 30 s (the first turn parks normally)."""
-
     calls = 0
 
     async def respond(self, request):
@@ -82,9 +80,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     tail = record_tail_seq(Path(reg.get(sid).record_root))
     worker = threading.Thread(target=lambda: turn("second", 1), daemon=True)
     worker.start()
-    wait_model_started(
-        Path(reg.get(sid).record_root), after_seq=tail
-    )  # the second turn's model call is in flight
+    wait_model_started(Path(reg.get(sid).record_root), after_seq=tail)
     assert reg.get(sid).status == SessionStatus.RUNNING
 
     t1 = time.monotonic()

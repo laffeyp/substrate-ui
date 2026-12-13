@@ -4,51 +4,34 @@
 import { STATUS_CODES } from "node:http";
 import * as net from "node:net";
 
-/** A request as a stub reads it: the head and the whole body, collected at the daemon's socket. */
 export interface RelayCall {
   method: string;
-  /** The request target as the host sent it: the path and its query. */
   target: string;
-  /** The path, with no query. */
   path: string;
   query: URLSearchParams;
-  /** Header names in lower case. */
   headers: Record<string, string>;
   body: Buffer;
   json<T = unknown>(): T;
 }
 
-/** What the daemon answered a request a stub asked it to forward. */
 export interface DaemonAnswer {
   status: number;
   headers: Record<string, string>;
   body: Buffer;
 }
 
-/** What a stub answers with. `json` or `body` is the body; the relay writes the framing (a
- *  Content-Length, or `Connection: close` for a stream), so the daemon's own `content-length`,
- *  `transfer-encoding` and `connection` headers in a forwarded answer are dropped. A `DaemonAnswer`
- *  is a `StubReply`: returning it unchanged passes the daemon's answer on, `{ ...answer, json }`
- *  rewrites its body. */
 export interface StubReply {
   status?: number;
   headers?: Record<string, string>;
   json?: unknown;
   body?: string | Buffer;
-  /** An event stream: no Content-Length, `Connection: close`, and the connection ends after the
-   * body, as a stream the daemon closed. */
   stream?: boolean;
-  /** Runs once the reply's bytes are written to the host. */
   afterSent?: () => void;
 }
 
 export const REQUEST_HEAD = /^(GET|POST|PUT|PATCH|DELETE) (\S+) HTTP\/1\.[01]\r\n/;
-/** A request head with no end this far in is not one the relay frames; the connection's bytes pass
- * through. */
 export const MAX_HEAD_BYTES = 1 << 20;
 
-/** The header lines of a request or answer head (everything after its first line), names in lower
- * case. */
 export function parseHeaders(head: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of head.split("\r\n").slice(1)) {
@@ -63,8 +46,6 @@ export const isChunked = (headers: Record<string, string>): boolean =>
 export const contentLength = (headers: Record<string, string>): number =>
   Number(headers["content-length"] ?? 0) || 0;
 
-/** What a stub's answer is written as: the head and body bytes, and whether the connection ends
- * after them. */
 export function encodeReply(reply: StubReply): { bytes: Buffer; stream: boolean } {
   const status = reply.status ?? 200;
   const headers: Record<string, string> = {};
@@ -97,8 +78,6 @@ export function encodeReply(reply: StubReply): { bytes: Buffer; stream: boolean 
   return { bytes: Buffer.concat([Buffer.from(lines.join("\r\n"), "latin1"), body]), stream };
 }
 
-/** One request to the daemon on a connection of its own (`Connection: close`), read to the end:
- * what `daemon()` gives a stub. */
 export function askDaemon(real: string, call: RelayCall, bound = 60_000): Promise<DaemonAnswer> {
   return new Promise((resolve, reject) => {
     const socket = net.connect(real);

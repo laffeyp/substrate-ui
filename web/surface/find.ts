@@ -20,11 +20,9 @@ export interface FindState {
   open: boolean;
   q: string;
   scope: FindScope;
-  /** Events in meta's stream matching `q`, counted by App. */
   streamMatches: number;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateFind";
 const scope = globalThis as unknown as Record<
   string,
@@ -44,8 +42,6 @@ const SCOPE_OF: Record<FindScope, FindOpenedScope> = {
   stream: FindOpenedScope.STREAM,
 };
 
-/** ⌘F: opens find, or closes it; either way the query starts empty. FIND_OPENED or FIND_CLOSED
- * (v0.24). */
 export function toggleFind(): void {
   const was = find.getSnapshot();
   find.set((s) => ({ open: !s.open, q: "" }));
@@ -53,21 +49,18 @@ export function toggleFind(): void {
   else emit(Signal.FIND_OPENED, { scope: SCOPE_OF[was.scope] });
 }
 
-/** Escape closes find; FIND_CLOSED when it was open. */
 export function closeFind(): void {
   const wasOpen = find.getSnapshot().open;
   find.set({ open: false, q: "" });
   if (wasOpen) emit(Signal.FIND_CLOSED, { cause: FindClosedCause.ESCAPE });
 }
 
-/** The query as typed; FIND_QUERY_CHANGED carries its length, never the text (E1). */
 export function setFindQuery(q: string): void {
   const was = find.getSnapshot().q;
   find.set({ q });
   if (q !== was) emit(Signal.FIND_QUERY_CHANGED, { length: q.length });
 }
 
-/** The lens last clicked; FIND_SCOPE_SET when it changes. */
 export function setFindScope(next: FindScope): void {
   const was = find.getSnapshot().scope;
   find.set({ scope: next });
@@ -77,7 +70,6 @@ export function setFindScope(next: FindScope): void {
     });
 }
 
-/** The query as matched: lowercased and trimmed, empty while find is closed. */
 export function findQuery(): string {
   const st = find.getSnapshot();
   return st.open ? st.q.trim().toLowerCase() : "";

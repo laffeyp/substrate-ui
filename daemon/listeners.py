@@ -16,13 +16,6 @@ from daemon.handler import Handler
 
 
 class _NamesRefusedAccepts(socketserver.TCPServer):
-    """A listener that logs one line when `accept()` fails with EMFILE or ENFILE.
-
-    `socketserver` swallows an `OSError` from `accept()`, so a daemon at its open-file limit drops
-    connections silently. The accept loop is level-triggered and fails again at once, so the line
-    (errno and soft limit) is written once per run of failures, until an accept succeeds. The
-    exception is re-raised for `socketserver` to handle."""
-
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._refusing = False
         super().__init__(*args, **kwargs)
@@ -45,15 +38,7 @@ class _NamesRefusedAccepts(socketserver.TCPServer):
 
 
 class UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServer):
-    """ThreadingHTTPServer over a Unix socket.
-
-    `BaseHTTPRequestHandler` reads `server_name` and `server_port`, which a Unix socket lacks;
-    they are set here so the handler runs unchanged. Threads are daemon so shutdown does not wait.
-    """
-
     daemon_threads = True
-    # A client that opens more connections than the backlog before the accept loop drains them
-    # has the rest refused (ECONNREFUSED); socketserver's default backlog is 5.
     request_queue_size = socket.SOMAXCONN
 
     def __init__(self, socket_path: str, app: App) -> None:
@@ -64,9 +49,7 @@ class UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServe
 
 
 class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
-    """The TCP listener; carries the App its handlers read."""
-
-    request_queue_size = socket.SOMAXCONN  # as `UnixHTTPServer`: the default of 5 refuses bursts
+    request_queue_size = socket.SOMAXCONN
 
     def __init__(self, address: tuple[str, int], app: App) -> None:
         super().__init__(address, Handler)

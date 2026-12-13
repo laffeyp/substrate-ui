@@ -3,10 +3,6 @@
 
 import { log } from "../log_file";
 
-/** Sprint 682: the most restarts one host (a window's, or the service host) gets inside one minute.
- *  A host that dies at once on each start would otherwise be forked as fast as it dies; past the
- *  bound main logs it and leaves the host stopped, and the pane that cannot reach it keeps drawing
- *  STREAM_RECONNECTING. */
 const HOST_RESTART_LIMIT = 5;
 const HOST_RESTART_WINDOW_MS = 60_000;
 const restartsAt = new Map<string, number[]>();

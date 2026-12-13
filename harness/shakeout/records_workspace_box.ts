@@ -13,7 +13,6 @@ import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
-// Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const READ = (leaf: string) => `(() => {
   const row = Array.from(document.querySelectorAll("span")).find((e) => e.offsetParent !== null && (e.textContent || "").endsWith(${JSON.stringify(leaf)}));
   if (!row) return null;

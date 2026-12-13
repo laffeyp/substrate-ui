@@ -63,7 +63,6 @@ async function until<T>(
   return v;
 }
 
-/** A PNG of one colour: signature, IHDR (8-bit RGB), one IDAT of filter-0 rows, IEND. */
 function solidPng(w: number, h: number, rgb: [number, number, number]): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const len = Buffer.alloc(4);
@@ -189,7 +188,6 @@ async function main(): Promise<void> {
       .map((r) => r.text)
       .join(" ");
     if (!/\bred\b/i.test(reply)) throw new Error(`the reply: ${JSON.stringify(reply)}`);
-    // The reply drawn, not only held: the editor terminal's transcript shows it after the question.
     const drawnText = await until(
       win,
       "the reply drawn in the editor's terminal",
@@ -215,8 +213,6 @@ async function main(): Promise<void> {
     );
     if (!chip!.dashed || !chip!.title.startsWith("src/red.png\n(not inlined: an image, PNG"))
       throw new Error(`the sent chip: ${JSON.stringify(chip)}`);
-    // No scroll to the chip: the terminal follows the bottom, so the question, the Read and the
-    // reply are all in view.
     const shot = join(shots, "image-sent.png");
     await win.screenshot({ path: shot });
     await app.close();

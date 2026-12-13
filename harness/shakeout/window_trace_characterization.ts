@@ -69,34 +69,23 @@ import { drawnActiveTab, drawnTreeRows } from "../library/editor_reading";
 
 const FIXTURE = join(__dirname, "..", "fixtures", "window_trace", "scripted_session.json");
 
-// ── what is kept
-// ──────────────────────────────────────────────────────────────────────────────────
-
 const KEPT = new Set<string>([
   Signal.STREAM_ATTACHED,
   Signal.STREAM_CLOSED,
   Signal.STREAM_RECONNECTING,
-  // The signals that put the stream's edges in order with what the person does. Not TURN_PARKED or
-  // SESSION_ENDED_LOCAL: the controller emits those while it folds the envelopes of a frame, so on
-  // a replay their place against the stream's own edges depends on where the frame fell.
   Signal.SESSION_ATTACH_STARTED,
   Signal.SESSION_END_REQUESTED,
   Signal.TURN_SUBMITTED,
   Signal.TURN_ACK,
-  // The editor's.
   Signal.EDITOR_OPENED,
   Signal.EDITOR_DRAWN,
   Signal.EDITOR_FILE_OPENED,
   Signal.EDITOR_FILE_SHOWN,
   Signal.EDITOR_CLOSED,
 ]);
-/** Payload fields that are ids: replaced by S1, S2 in the order they appear. */
 const IDS = new Set(["session_id", "record_root"]);
-/** Payload fields that are measurements, not facts: dropped. */
 const MEASURED: Record<string, string[]> = { [Signal.EDITOR_FILE_SHOWN]: ["ms"] };
 
-/** One entry of the normalised trace. An entry for STREAM_BATCH_FOLDED is the sum over a stream
- * interval. */
 interface Entry {
   tag: string;
   pane: number | null;
@@ -106,11 +95,8 @@ interface Trace {
   entries: Entry[];
 }
 
-/** A record's tag is `tag`. The record's name is a string; the tag is a member of the generated
- * enum. */
 const is = (name: string, tag: Signal) => name === String(tag);
 
-/** One record's payload without its measurements, ids numbered in the order they first appear. */
 function payloadOf(record: WindowRecord, ids: Map<string, string>): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(record.payload ?? {})) {
@@ -123,7 +109,6 @@ function payloadOf(record: WindowRecord, ids: Map<string, string>): Record<strin
   return payload;
 }
 
-/** The STREAM_BATCH_FOLDED records of one stream interval, summed. */
 class BatchSum {
   private pane: number | null = null;
   private count = 0;
@@ -142,7 +127,6 @@ class BatchSum {
     this.last = Math.max(this.last, last);
   }
 
-  /** The entry for the interval, if any record fell in it; the sum starts again. */
   take(): Entry[] {
     if (this.count === 0) return [];
     const entry = {
@@ -157,8 +141,6 @@ class BatchSum {
   }
 }
 
-/** The window's records as the normalised trace: kept tags only, ids numbered, measurements
- * dropped, batches summed. */
 function normalise(records: WindowRecord[]): Trace {
   const ids = new Map<string, string>();
   const out: Entry[] = [];
@@ -174,9 +156,6 @@ function normalise(records: WindowRecord[]): Trace {
   return { entries: out };
 }
 
-// ── comparison
-// ────────────────────────────────────────────────────────────────────────────────────
-
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
     item && typeof item === "object" && !Array.isArray(item)
@@ -187,7 +166,6 @@ const canonical = (value: unknown): string =>
 const show = (entry: Entry | undefined) =>
   entry ? `${entry.tag} pane ${String(entry.pane)} ${canonical(entry.payload)}` : "no entry";
 
-/** The first difference between two traces, or null. */
 function firstDifference(want: Trace, got: Trace): string | null {
   const shared = Math.min(want.entries.length, got.entries.length);
   for (let index = 0; index < shared; index++) {
@@ -200,17 +178,14 @@ function firstDifference(want: Trace, got: Trace): string | null {
   return `entry #${shared}: ${longer} more entries (${want.entries.length} wanted, ${got.entries.length} got); the first extra is ${show(extra)}`;
 }
 
-/** A copy of `trace` with its first STREAM_ATTACHED removed: the planted fault. */
 function withoutAnAttach(trace: Trace): Trace {
   const at = trace.entries.findIndex((entry) => is(entry.tag, Signal.STREAM_ATTACHED));
   if (at < 0) throw new Error("the trace holds no STREAM_ATTACHED to drop");
   return { entries: trace.entries.filter((_entry, index) => index !== at) };
 }
 
-/** One entry a line, so a change to the fixture reads as a diff of entries. */
 const render = (trace: Trace) =>
   `{\n  "entries": [\n${trace.entries.map((entry) => `    ${canonical(entry)}`).join(",\n")}\n  ]\n}\n`;
-/** A trace file, every tag of which must be one the generated vocabulary names. */
 function readTrace(file: string): Trace {
   const trace = JSON.parse(readFileSync(file, "utf8")) as Trace;
   const known = new Set<string>(Object.values(Signal));
@@ -222,17 +197,12 @@ function readTrace(file: string): Trace {
   return trace;
 }
 
-// ── the scripted session
-// ──────────────────────────────────────────────────────────────────────────
-
 interface Buffered {
   proc_seq: number;
   name: string;
   payload: Record<string, unknown>;
 }
 
-/** The window's own signal buffer (web/instrumentation/signal_emitter.ts): the records it has
- * emitted so far. */
 const buffered = (win: Page) =>
   win.evaluate<Buffered[]>(
     "(window.__vmSignals || []).map(function (s) { return { proc_seq: s.proc_seq, name: s.name, payload: s.payload }; })",
@@ -247,7 +217,6 @@ const waitCount = (win: Page, what: string, bound: number, tag: Signal, atLeast:
     (seen) => seen >= atLeast,
   );
 
-/** A STREAM_BATCH_FOLDED after the record numbered `after` whose last seq has reached `seq`. */
 const foldedPast = (win: Page, after: number, seq: number) =>
   buffered(win).then((records) =>
     records.some(
@@ -267,15 +236,12 @@ const lastFoldedSeq = (records: Buffered[]) =>
 const procSeqOf = (records: Buffered[], tag: Signal, nth: number) =>
   records.filter((record) => is(record.name, tag))[nth - 1]?.proc_seq ?? -1;
 
-/** Runs the script; returns the proc_seq of the last record the window emitted for it: the trace's
- * cut. */
 async function script(
   win: Page,
   workspace: string,
   session: string,
   recordRoot: string,
 ): Promise<number> {
-  // attach
   await startAttach(win, 1, session);
   await pollUntil(
     "pane 1 connected",
@@ -284,7 +250,6 @@ async function script(
     (state) =>
       state?.sessionId === session && state.connection === String(PaneDrawnConnection.CONNECTED),
   );
-  // two turns, each until the session parks
   for (const turn of [1, 2]) {
     await sendFromPane(win, 1, `turn ${turn}`);
     await waitCount(win, `turn ${turn} parked`, REPLY_BOUND, Signal.TURN_PARKED, turn);
@@ -296,7 +261,6 @@ async function script(
     () => buffered(win),
     (records) => lastFoldedSeq(records) >= folded && countOf(records, Signal.TURN_PARKED) === 2,
   );
-  // the editor, a file, a file written on disk, the editor closed
   await clickPane(win, 1);
   await setEditor(win, true, READ_BOUND);
   await pollUntil(
@@ -322,10 +286,7 @@ async function script(
   );
   await setEditor(win, false, READ_BOUND);
   await waitCount(win, "the editor closed", READ_BOUND, Signal.EDITOR_CLOSED, 1);
-  // close: /exit ends the session and the stream with it
   await sendFromPane(win, 1, "/exit");
-  // STREAM_CLOSED fires twice for this one close: once from endSession, once from the server's
-  // `end` event.
   await waitCount(win, "the stream closed twice", ATTACH_BOUND, Signal.STREAM_CLOSED, 2);
   await waitCount(win, "the session ended", ATTACH_BOUND, Signal.SESSION_ENDED_LOCAL, 1);
   const endedAt = procSeqOf(await buffered(win), Signal.SESSION_ENDED_LOCAL, 1);
@@ -336,10 +297,6 @@ async function script(
     (done) => done,
   );
   const ending = lastFoldedSeq(await buffered(win));
-  // detach: the pane leaves the session's stream for its record, opened by its path as a run's
-  // record is. The record has ended, and that route sends no `end` event
-  // (daemon/sessions/routes_events.py record_events_by_path), so the stream ends in an error and
-  // the pane draws STREAM_RECONNECTING with the record's root
   const detachedAt = (await buffered(win)).slice(-1)[0].proc_seq;
   await win.evaluate(`window.__vm.get(1).attachRecordRoot(${JSON.stringify(recordRoot)}, "run")`);
   await waitCount(win, "the record's stream attached", ATTACH_BOUND, Signal.STREAM_ATTACHED, 2);
@@ -350,8 +307,6 @@ async function script(
     () => foldedPast(win, detachedAt, ending),
     (done) => done,
   );
-  // reattach: the pane attaches the session again, from the start of the record; replaying
-  // SessionEnded closes it
   const reattachedAt = (await buffered(win)).slice(-1)[0].proc_seq;
   await startAttach(win, 1, session);
   await waitCount(
@@ -425,9 +380,6 @@ async function runScripted(dump: boolean): Promise<Trace | null> {
     launch.cleanup({ keep: failed });
   }
 }
-
-// ── main
-// ──────────────────────────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<number> {
   const args = process.argv.slice(2);

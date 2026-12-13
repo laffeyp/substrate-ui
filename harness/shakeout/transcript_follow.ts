@@ -36,8 +36,6 @@ const check = (ok: boolean, what: string) => {
   if (!ok) fails.push(what);
 };
 
-// The shared launch: its own state and profile, and the offline roster, so the pane binds
-// `deterministic` on every machine.
 let traces = "";
 function launch(): Promise<ElectronApplication> {
   if (process.env.SCROLL_APP && !process.env.SHAKEOUT_APP)
@@ -59,8 +57,6 @@ interface Scrolled {
     cause: TranscriptScrolledCause;
   };
 }
-/** Pane 1's TRANSCRIPT_SCROLLED records from the launch's window-1.jsonl, read after the app
- * closes. */
 function scrolledRecords(): Scrolled[] {
   const boot = readdirSync(traces).sort().pop()!;
   return readFileSync(join(traces, boot, "window-1.jsonl"), "utf8")
@@ -87,10 +83,7 @@ const geo = (win: Page): Promise<Geo> =>
     };
   }, SCROLLER);
 
-/** Resolve once the transcript's layout has held still for three animation frames: the condition
- * the fixed 250-400 ms sleeps stood in for (lens audit F387). */
 async function settle(win: Page): Promise<void> {
-  // A string, not a closure: tsx wraps named inner functions in a __name helper the page lacks.
   await win.evaluate(`new Promise((resolve) => {
     let last = -1, still = 0, frames = 0;
     const step = () => {
@@ -104,9 +97,6 @@ async function settle(win: Page): Promise<void> {
   })`);
 }
 
-/** The person scrolls: a real wheel over the transcript, as far as takes the view to `where`, then
- *  the layout settles. The mouse moves to the middle of the scroller first, since a wheel acts
- *  where the pointer is. */
 async function scrollTo(win: Page, where: "bottom" | number): Promise<void> {
   const g = await geo(win);
   const box = (await win.locator(SCROLLER).boundingBox())!;
@@ -116,8 +106,6 @@ async function scrollTo(win: Page, where: "bottom" | number): Promise<void> {
   await settle(win);
 }
 
-/** The layout moves the view without the person: `scrollTop` set from the page, which is no input.
- */
 async function layoutMoves(win: Page, to: number): Promise<void> {
   await win.evaluate(
     ([sel, top]) => {
@@ -128,8 +116,6 @@ async function layoutMoves(win: Page, to: number): Promise<void> {
   await settle(win);
 }
 
-/** Viewport y of the transcript element at the scroller's top edge, tagged so it can be found
- * again. */
 async function markTopRow(win: Page): Promise<number> {
   return win.evaluate((sel) => {
     const el = document.querySelector<HTMLElement>(sel)!;
@@ -161,7 +147,6 @@ const probeTop = (win: Page): Promise<number> =>
 let turns = 0;
 async function turn(win: Page): Promise<void> {
   turns += 1;
-  // A turn ends with Returned (vocabulary v0.3) or, on records before it, Park.
   const parks = `window.__vm.get(1).snapshot().rawEnvelopes.filter((e) => e.kind === ${JSON.stringify(EnvelopeKind.Returned)} || e.kind === ${JSON.stringify(EnvelopeKind.Park)}).length`;
   const parksBefore = Number(await win.evaluate(parks));
   await win.evaluate(
@@ -169,22 +154,19 @@ async function turn(win: Page): Promise<void> {
     turns,
   );
   await waitForExpression(win, `${parks} > ${parksBefore}`, { timeout: 30_000 });
-  // The reply reveals at a metered rate after its turn returns (the strict policy, the default): a
-  // word every 25 ms at 40 a second, so three still frames can fall between two words. The turn is
-  // drawn once no row is still revealing.
   await waitForExpression(
     win,
     `document.querySelectorAll('[data-vm-transcript-mount="terminal"] [data-revealing]').length === 0`,
     { timeout: 30_000 },
   );
-  await settle(win); // rows render, layout settles
+  await settle(win);
 }
 
 async function toggleView(win: Page): Promise<void> {
   const revealed = await win.evaluate(
     () => document.querySelectorAll('[data-vm-transcript-mount="reveal"]').length > 0,
   );
-  await win.keyboard.press("Meta+m"); // ⌘M toggles meta and panes
+  await win.keyboard.press("Meta+m");
   await waitForExpression(
     win,
     `(document.querySelectorAll('[data-vm-transcript-mount="reveal"]').length > 0) !== ${revealed}`,
@@ -203,8 +185,6 @@ async function toggleView(win: Page): Promise<void> {
       BrowserWindow.getAllWindows()[0]?.setSize(900, 560);
     });
     await waitForExpression(win, "window.__vm != null", { timeout: 15_000 });
-    // Bind the pane as a user does; the view switch (⌘M) does nothing on an unbound pane, which let
-    // the switch checks below pass without switching.
     await bindPaneAsUser(win);
     await win.evaluate(async () => {
       const c = (window as any).__vm.get(1) ?? (window as any).__vm.spawn(1);
@@ -213,11 +193,6 @@ async function toggleView(win: Page): Promise<void> {
       await c.openSession({ driver: "deterministic" });
     });
 
-    // 1. following: every turn lands in view until the transcript is several screens tall.
-    // What each frame paints: a ResizeObserver on the mount, made after the transcript's own, runs
-    // after it in the same frame, after layout and before paint, so it reads the geometry that
-    // frame draws. The reveal grows the reply a word at a time; while following, no frame may draw
-    // the view short of the bottom.
     await win.evaluate(
       `(() => { const el = document.querySelector(${JSON.stringify(SCROLLER)}); const out = { worst: 0, frames: 0 }; window.__painted = out; new ResizeObserver(() => { out.frames += 1; out.worst = Math.max(out.worst, el.scrollHeight - el.scrollTop - el.clientHeight); }).observe(el.firstElementChild); })()`,
     );
@@ -243,7 +218,6 @@ async function toggleView(win: Page): Promise<void> {
       `painted: no frame drew the view short of the bottom while following (${painted.frames} frames the content grew in, worst gap ${painted.worst}px)`,
     );
 
-    // 1b. no input: the layout moves the view up the transcript, and following stands (sprint 709).
     await layoutMoves(win, Math.floor(g1.height / 3));
     const g1b = await geo(win);
     check(
@@ -251,7 +225,6 @@ async function toggleView(win: Page): Promise<void> {
       `layout move: with no input the view went back to the bottom (gap ${g1b.dist}px)`,
     );
 
-    // 2. reading: scroll up, a turn arrives, the row being read does not move.
     await scrollTo(win, Math.floor(g1.height / 3));
     const before = await geo(win);
     const rowBefore = await markTopRow(win);
@@ -267,13 +240,11 @@ async function toggleView(win: Page): Promise<void> {
       `reading: the row being read stayed put (${rowBefore} → ${rowAfter})`,
     );
 
-    // 3. resume: back at the bottom, the next turn is followed.
     await scrollTo(win, "bottom");
     await turn(win);
     const g3 = await geo(win);
     check(g3.dist <= 2, `resume: following resumed at the bottom (gap ${g3.dist}px)`);
 
-    // 4. view switch, scrolled up: terminal → reveal → terminal comes back to the same place.
     await scrollTo(win, Math.floor(g3.height / 3));
     const up = await geo(win);
     await toggleView(win);
@@ -284,7 +255,6 @@ async function toggleView(win: Page): Promise<void> {
       `switch: scrolled-up position survived terminal → reveal → terminal (${up.top} → ${back.top})`,
     );
 
-    // 4b. view switch at the bottom stays at the bottom, and still follows.
     await scrollTo(win, "bottom");
     await toggleView(win);
     await toggleView(win);

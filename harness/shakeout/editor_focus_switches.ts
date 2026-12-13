@@ -54,7 +54,7 @@ async function main(): Promise<void> {
     await firstTurn(win, 2);
     await openEditor(win);
     for (const f of openB) await openFile(win, B.root, f);
-    await win.keyboard.press("Meta+Alt+KeyL"); // pane 2 folds its left column
+    await win.keyboard.press("Meta+Alt+KeyL");
     steps.push(await read(win, "pane 2 opened, left folded", 2, shots));
     await leaveEditor(win);
 

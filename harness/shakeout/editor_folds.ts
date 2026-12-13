@@ -67,7 +67,6 @@ async function check(
     throw new Error(
       `${what}: the pixels say folded left ${a.left_folded} right ${a.right_folded} bottom ${a.bottom_folded}; want ${JSON.stringify(want)}`,
     );
-  // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   const dom = (await win.evaluate(`(() => {
     var box = function (q) { var e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
     var v = box("[data-editor-view]"), c = box('[data-editor-area="centre"]');

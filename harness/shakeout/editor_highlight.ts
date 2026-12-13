@@ -21,7 +21,6 @@ import { bootedPayload, buildKind } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 
-/** Each file: its text, its language's name, and whether its mode marks the string. */
 const FILES: [string, string, string, boolean][] = [
   ["main.rs", '// a comment\nfn main() { let s = "text"; }\n', "Rust", true],
   ["main.go", '// a comment\npackage main\n\nvar s = "text"\n', "Go", true],
@@ -31,7 +30,6 @@ const FILES: [string, string, string, boolean][] = [
   ["Dockerfile", '# a comment\nFROM alpine\nRUN echo "text"\n', "Dockerfile", true],
   ["App.kt", '// a comment\nval s = "text"\n', "Kotlin", true],
 ];
-/** The code's spans: their text, colour and style. */
 const spans = (win: Page) =>
   win.evaluate(
     `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; if (!r) return []; return Array.from(r.querySelectorAll(".cm-line span")).map(function (e) { var s = getComputedStyle(e); return { text: e.textContent, color: s.color, italic: s.fontStyle === "italic" }; }); })()`,
@@ -61,8 +59,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-// Sprint 481: strings draw #c7ade6 under the default look (sprint 475's #b7a4d8 is the original
-// look's); editor_highlight_seen decodes the pixels.
 const DIM = "rgb(98, 103, 111)",
   GREY = "rgb(199, 173, 230)";
 async function main(): Promise<void> {

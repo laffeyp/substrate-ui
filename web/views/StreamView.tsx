@@ -43,13 +43,8 @@ const label: React.CSSProperties = {
 };
 const value: React.CSSProperties = { color: "#9aa0a8" };
 
-/** A row's height before one is measured: 12 px at a line height of 2.05, and the row's 1 px above
- *  and below. Every row has one height (its text does not wrap), so the lens measures one and
- *  divides. */
 const ROW_HEIGHT_ESTIMATE = 12 * 2.05 + 2;
-/** The inspector's height before it is drawn. */
 const INSPECTOR_ESTIMATE = 230;
-/** The rows drawn beyond the view on each side. */
 const OVERSCAN = 14;
 
 function Cells({ row, conn }: { row: LensRow; conn: boolean }): React.ReactElement {
@@ -187,14 +182,10 @@ function Inspector({
   );
 }
 
-/** The positions among the shown rows to draw: the view's rows with their overscan, and the
- * selected row where it is. */
 interface RowWindow {
   ranges: [number, number][];
 }
 
-/** The row at `y` among `count` rows of height `h`, the selected row (position `selected`, or -1)
- * followed by `extra` px of inspector. */
 function rowAt(y: number, count: number, height: number, selected: number, extra: number): number {
   let at: number;
   if (selected < 0 || y < (selected + 1) * height) at = Math.floor(y / height);
@@ -203,8 +194,6 @@ function rowAt(y: number, count: number, height: number, selected: number, extra
   return Math.max(0, Math.min(count - 1, at));
 }
 
-/** The rows to draw for a view `viewHeight` tall at `scrollTop` (from the top of the rows): the
- *  view's rows, a pane at the bottom drawing the last ones, and the selected row wherever it is. */
 function windowOf(
   count: number,
   height: number,
@@ -237,9 +226,6 @@ interface Layout {
   atBottom: boolean;
 }
 
-/** Where the lens's rows are in its scroller, read from the scroller. Before the scroller is
- *  attached the lens is at the bottom of a view as tall as the window, which is where a stream
- *  starts (followBottom). */
 function layoutOf(list: HTMLElement | null, scroller: HTMLElement | null): Layout {
   if (!list || !scroller || scroller.clientHeight === 0)
     return {
@@ -310,8 +296,6 @@ interface Parts {
   measure: React.Ref<HTMLDivElement>;
 }
 
-/** The drawn rows with a spacer for the rows between and after the ranges: one row's height each.
- */
 function drawnRows(parts: Parts, win: RowWindow): React.ReactNode[] {
   const { index, app, down, sel, query, paneId, rowHeight, measure } = parts;
   const out: React.ReactNode[] = [];
@@ -356,8 +340,6 @@ export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
   const mt = useSyncExternalStore(meta.subscribe, meta.getSnapshot);
   const down = mt.dir === GraphDirection.Down;
   const app = mt.level === RevealLevel.App;
-  // The envelopes array grows in place (sprint 723): the index reads what was appended since it
-  // last read.
   const index = streamIndexFor(st.envelopes);
   const query = fd.open && fd.scope === "stream" ? fd.q.trim().toLowerCase() : "";
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -367,7 +349,6 @@ export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
   const [inspectorHeight, setInspectorHeight] = useState(INSPECTOR_ESTIMATE);
   const [, setTick] = useState(0);
 
-  // The view's scroll and size redraw the rows in view, once a frame.
   useLayoutEffect(() => {
     const list = listRef.current;
     const scroller = list?.closest<HTMLElement>("[data-stream-scroll]") ?? null;
@@ -409,8 +390,6 @@ export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
     win,
   );
 
-  // One row and the inspector are measured; a row's height is the same for every row, so one stands
-  // for all.
   useLayoutEffect(() => {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>("[data-stream-row]");

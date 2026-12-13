@@ -25,9 +25,6 @@ import {
   type RowSpec,
 } from "./request_rows";
 
-/** A `substrate://session/` link, as the OS sends it (main's `open-url`), into pane 2 (unbound,
- *  focused by a click): GET /api/session/<id>, then the attach binds the pane. The clock starts at
- *  the link; the click that chooses where it lands comes first. */
 export async function deepLink(rig: Rig): Promise<void> {
   const { app, win, target } = rig;
   const spec: RowSpec = {
@@ -48,8 +45,6 @@ export async function deepLink(rig: Rig): Promise<void> {
   });
 }
 
-/** The Records page: opening it reads the catalog (C02) and the recents (C06); a workspace row
- * expanded reads its sessions (C08). */
 export async function recordsPage(rig: Rig): Promise<void> {
   const { win, workspace } = rig;
   const name = basename(workspace);
@@ -76,8 +71,6 @@ export async function recordsPage(rig: Rig): Promise<void> {
     opened = await shownWithin(BOUND, probe.t0, () =>
       win.evaluate<boolean>("!!document.querySelector('[data-records-column]')"),
     );
-    // The catalog holds PANES + 1 sessions the gate made (the streaming ones and the link's
-    // target); the boot read, before any, held none.
     sessionsShown = await shownWithin(
       catalog.bound,
       probe.t0,
@@ -123,8 +116,6 @@ export async function recordsPage(rig: Rig): Promise<void> {
   );
 }
 
-/** The Assay page, which sends nothing, and the controller's two calls, which nothing in web/
- * makes. */
 export async function assayPage(rig: Rig): Promise<void> {
   const { win } = rig;
   const probe = begin();
@@ -180,20 +171,12 @@ const studioOut = (win: Page) =>
   return box ? String(box.textContent).replace(/^output/, '') : '';
 })()`);
 
-/** What the Studio's output line says once a request has settled it: not the prompt, and not the
- * "validating…" or "building…" waits. */
 const outputPending = (text: string) =>
   text === "" ||
   text.startsWith("author a topology") ||
   text.startsWith("validating") ||
   text.startsWith("building");
 
-/** The Studio page's two buttons. The page's body takes no pointer, so the click is the button's
- *  own, dispatched in the page. The daemon routes neither /api/validate nor /api/build (server.py
- *  answers 404 "no control endpoint"; BLACKBOARD 2026-12-04, the correction: not this refactor's
- *  work), so the output line shows a refusal. The refusal is the answer the row times: the request
- *  left, the daemon answered it, the window showed it. A build the Studio's own check refuses is
- *  never sent, and the C23 row says so. */
 export async function studioPage(rig: Rig): Promise<void> {
   const { win } = rig;
   await clickText(win, "[data-top-bar]", "studio");

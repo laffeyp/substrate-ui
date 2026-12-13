@@ -18,8 +18,6 @@ const unresponsiveDialogShown = new Set<number>();
 
 export function watchRendererRecovery(win: BrowserWindow) {
   const windowId = win.id;
-  // A window's renderer that dies or hangs, and a preload that throws (v0.24, P-0.24-FAULTS): the
-  // window cannot write these itself. Listening changes nothing; Electron does what it did before.
   // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Electron ignores a listener's return value, so the dialog flow runs as it always has; a rejection stays unhandled, as before
   win.webContents.on("render-process-gone", async (_e, details) => {
     const reason = asEnum(RendererGoneReason, details.reason, RendererGoneReason.ABNORMAL_EXIT);
@@ -99,8 +97,6 @@ export function watchRendererRecovery(win: BrowserWindow) {
     }
   });
   let unresponsiveAt: number | null = null;
-  // Electron repeats unresponsive about every 16 s while a renderer stays hung (measured on
-  // Electron 44, 2026-11-08): one record per hang, timed from its first report.
   // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Electron ignores a listener's return value, so the dialog flow runs as it always has; a rejection stays unhandled, as before
   win.on("unresponsive", async () => {
     if (unresponsiveAt !== null) return;

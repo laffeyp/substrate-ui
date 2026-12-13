@@ -42,8 +42,6 @@ export const flow: Flow = {
     const rows = () => controller.snapshot().transcript;
 
     await controller.submitLine("/help");
-    // UI sprint 162 (fcc9ace) made /help one SlashHelp row with its commands in helpRows, as
-    // vm_smoke reads it.
     const help = rows().find((r) => r.kind === "SlashHelp") as { helpRows?: unknown[] } | undefined;
     if (!help?.helpRows?.length)
       fail(

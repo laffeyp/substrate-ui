@@ -124,7 +124,6 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
 
-    // 1. The tree's file: a click on the item.
     await win.locator('[data-tree-row="src/cart.ts"]').first().click({ button: "right" });
     await shownMenu(win, "tree", "cart.ts");
     await win.screenshot({ path: join(shots, "tree-menu.png") });
@@ -137,7 +136,6 @@ async function main(): Promise<void> {
       (c) => JSON.stringify(c) === JSON.stringify(["cart.ts"]),
     );
 
-    // 2. The tree's folder: ↓ ↵.
     await win.locator('[data-tree-row="src/lib"]').first().click({ button: "right" });
     await shownMenu(win, "tree", "lib/");
     await press(win, "ArrowDown");
@@ -150,7 +148,6 @@ async function main(): Promise<void> {
       (c) => c.length === 2 && c[1] === "lib/",
     );
 
-    // 3. The tab: Escape closes the menu and adds nothing.
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
     await untilSettled(
       win,
@@ -165,8 +162,6 @@ async function main(): Promise<void> {
     if ((await chips(win)).length !== 2)
       throw new Error(`Escape added a chip: ${JSON.stringify(await chips(win))}`);
 
-    // 4. The code: lines 2–3 selected by keys, right-click over line 2's text, inside the
-    //    selection.
     await win
       .locator("[data-editor-code] .cm-line", { hasText: "export const a = 1;" })
       .first()
@@ -193,7 +188,6 @@ async function main(): Promise<void> {
     );
     if (!focusBack) throw new Error("the focus did not go back to the code after the pick");
 
-    // 5. The search's match row: the line by its number.
     await press(win, "Meta+Shift+F");
     await win.locator('[data-search-input="query"]').first().fill("const c");
     await untilSettled(
@@ -213,7 +207,6 @@ async function main(): Promise<void> {
       (c) => c.length === 4 && c[3] === "cart.ts 3",
     );
 
-    // 6. A press outside closes the menu and adds nothing.
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click({ button: "right" });
     await shownMenu(win, "tree", "cart.ts");
@@ -225,7 +218,6 @@ async function main(): Promise<void> {
     if ((await chips(win)).length !== 4)
       throw new Error(`the press outside added a chip: ${JSON.stringify(await chips(win))}`);
 
-    // 7. Sent.
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
     await box.fill("look");

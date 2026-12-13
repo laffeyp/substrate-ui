@@ -76,9 +76,6 @@ export function openedExternally(app: ElectronApplication): Promise<string[]> {
   return app.evaluate(() => (globalThis as unknown as { __opened?: string[] }).__opened ?? []);
 }
 
-/** Resolves when the app has quit. Register it before the app can quit: a close that came first is
- *  not replayed, and a run waiting on it alone would end silently, since nothing else holds the
- *  process open. */
 export function closing(app: ElectronApplication, bound: number): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(
@@ -98,7 +95,6 @@ export async function closeAndWait(app: ElectronApplication, bound: number): Pro
   await quit;
 }
 
-/** ⌘Q as the app's own quit, timed to its process's exit and its backend's. */
 export async function quit(
   app: ElectronApplication,
   launch: Launch,

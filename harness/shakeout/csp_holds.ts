@@ -29,15 +29,11 @@ import { settled, waitForApp } from "../library/window_reading";
 const POLICY =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'";
 
-/** What the planted calls return in the page: each kind refused, and the violation the page's
- * listener recorded. */
 interface Planted {
   kind: string;
   outcome: string;
 }
 
-/** Each call the `connect-src` directive governs, aimed at the page's own origin. A refused call
- * never leaves the page. */
 function plantConnections(
   win: Page,
   path: string,
@@ -124,10 +120,6 @@ function plantConnections(
   }, path);
 }
 
-/** The window opens no connection. The page's own requests reached the daemon through the host
- *  while the steps above ran (the bound turn, the lenses, the records page), so the window is live;
- *  now the five governed calls are planted and each is refused. Returns the line for the gate's
- *  report; throws naming what was not refused. */
 async function plantedConnectionsRefused(win: Page): Promise<string> {
   const probePath = "/api/connection-probe-693";
   const cdp = await win.context().newCDPSession(win);
@@ -142,9 +134,6 @@ async function plantedConnectionsRefused(win: Page): Promise<string> {
     throw new Error(`planted connections: a response reached the page ${JSON.stringify(reached)}`);
   const outcomes = probe.planted.map((p) => `${p.kind} ${p.outcome}`);
   const problems: string[] = [];
-  // `sendBeacon` returns true when it queues the request; the policy blocks the queued request
-  // afterwards, so its refusal is the violation and the missing response, which are checked below,
-  // not its return value.
   const expectedOutcome: Record<string, string> = {
     fetch: "TypeError",
     EventSource: "error",
@@ -181,8 +170,6 @@ async function main(): Promise<void> {
       const t = m.text();
       if (/^Refused to|Insecure Content-Security-Policy/.test(t)) refused.push(t.slice(0, 200));
     });
-    // The listener goes in before the page's first script: installed for the next load, then a
-    // reload.
     await win.addInitScript(() => {
       const w = window as unknown as { __csp: string[] };
       w.__csp = [];

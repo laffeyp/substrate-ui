@@ -20,10 +20,6 @@ import { slashRows, tabComplete, type SlashRow } from "./slash_menu";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { InputChipRemovedHow, InputChipRemovedKind, Signal } from "../../vocabulary/signals.gen";
 
-/** Sprint 443 (D94; 24k): a thing added to the message, sent with it as one of the turn's
- *  attachments (daemon/sessions/attachments.py `resolve_attachments`). Sprint 454: `lines`, an
- *  editor selection: its span ([first, last] lines, or [line, column, line, column]) and its text,
- *  the buffer as shown (ADD-TO-MESSAGE-2026-11-10-r3 rule 9). */
 export interface Chip {
   kind: "file" | "folder" | "lines";
   label: string;
@@ -32,8 +28,6 @@ export interface Chip {
   text?: string;
 }
 
-/** The vocabulary's name for a chip's kind (EDITOR_CHIP_ADDED, INPUT_CHIP_REMOVED): a selection is
- * a `range`. */
 export const chipKindName = (kind: Chip["kind"]): InputChipRemovedKind =>
   kind === "lines"
     ? InputChipRemovedKind.RANGE
@@ -42,17 +36,11 @@ export const chipKindName = (kind: Chip["kind"]): InputChipRemovedKind =>
       : InputChipRemovedKind.FILE;
 
 export interface PaneInput {
-  /** The draft in the bar. */
   text: string;
-  /** Sprint 443: the chips beside the draft, in the order they were added. */
   chips: Chip[];
-  /** The lit row among a command's choices; null while the caret is in the bar. */
   slashSel: number | null;
-  /** The lines sent from this pane, oldest first, at most 200. */
   hist: string[];
-  /** Where ↑ ↓ are in `hist`; null on the draft. */
   histAt: number | null;
-  /** The draft kept while ↑ ↓ show sent lines. */
   histDraft: string;
 }
 
@@ -77,7 +65,6 @@ interface Vm {
 }
 const vm = () => (window as unknown as { __vm?: Vm }).__vm;
 
-// One instance per window, as in shell.ts (sprint 212).
 interface Shared {
   store: ReturnType<typeof createStore<{ panes: Record<number, PaneInput> }>>;
   titleOf: { current: (paneId: number) => string };
@@ -95,7 +82,6 @@ const shared: Shared =
 
 export const inputBar = shared.store;
 
-/** App, which names the panes, registers how a pane's title reads. */
 export function setTitleOf(fn: (paneId: number) => string): () => void {
   shared.titleOf.current = fn;
   return () => {
@@ -103,7 +89,6 @@ export function setTitleOf(fn: (paneId: number) => string): () => void {
   };
 }
 
-/** App, which owns the dialogs, registers how `/exit` asks to end a session. */
 export function setEndSessionOpener(fn: (title: string) => void): () => void {
   shared.endSessionOpener.current = fn;
   return () => {
@@ -130,12 +115,10 @@ export function rowsFor(paneId: number): SlashRow[] {
   return slashRows(paneInput(paneId).text, catalogFor(paneId), CHOICE_NOTES);
 }
 
-/** Typing: the draft changes, and the history walk and the menu selection end. */
 export function setText(paneId: number, text: string): void {
   patch(paneId, { text, histAt: null, slashSel: null });
 }
 
-/** Sprint 443: a chip added to a pane's input; false when the same thing is there already. */
 export function addChip(paneId: number, chip: Chip): boolean {
   const chips = paneInput(paneId).chips;
   if (
@@ -151,7 +134,6 @@ export function addChip(paneId: number, chip: Chip): boolean {
   return true;
 }
 
-/** A chip removed by its × or by ⌫ (INPUT_CHIP_REMOVED). */
 export function removeChip(paneId: number, index: number, how: InputChipRemovedHow): void {
   const chips = paneInput(paneId).chips;
   const chip = chips[index];
@@ -164,9 +146,6 @@ export function removeChip(paneId: number, index: number, how: InputChipRemovedH
   );
 }
 
-/** Sprint 451 (ADD-TO-MESSAGE-2026-11-10-r3: "a real error leaves the draft and its chips in the
- *  bar"): a refused message's line and chips go back into the bar, if it is still empty; anything
- *  typed since is kept. */
 export function restoreDraft(paneId: number, line: string, chips: Chip[]): void {
   const now = paneInput(paneId);
   if (now.text || now.chips.length) return;
@@ -184,7 +163,6 @@ function submit(paneId: number, line: string, chips: Chip[] = []): void {
   else if (typeof v.submitLine === "function") v.submitLine(line);
 }
 
-/** A slash row picked: its line is sent, or fills the bar; `/exit` asks first (D40h). */
 export function pickRow(paneId: number, row: SlashRow): void {
   if ("fill" in row.action) {
     patch(paneId, { text: row.action.fill, slashSel: null });
@@ -250,7 +228,6 @@ export function barKey(paneId: number, ev: KeyEventLike): void {
     ev.preventDefault();
     const line = pane.text.trim();
     if (!line) return;
-    // The chips go with a message; a slash command leaves them in the bar.
     const chips = line.startsWith("/") && !line.startsWith("//") ? [] : pane.chips;
     patch(paneId, {
       text: "",
@@ -263,7 +240,6 @@ export function barKey(paneId: number, ev: KeyEventLike): void {
     return;
   }
   const el = ev.target as HTMLTextAreaElement | null;
-  // Sprint 443: ⌫ at the start of an empty draft removes the last chip.
   if (
     ev.key === "Backspace" &&
     plain &&

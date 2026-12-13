@@ -34,19 +34,13 @@ const hex = (h: string): Rgb => [
   parseInt(h.slice(5, 7), 16),
 ];
 const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-/** The editor's ground per check (sprint 516: `new` draws the inset's colour). The ghost checks run
- *  with the look still on `original` (only the scheme chip is clicked), so their ground is the
- *  original's. */
 const GROUND: Record<"new" | "original" | "ghost", Rgb> = {
   new: hex("#1a1c20"),
   original: hex("#212327"),
   ghost: hex("#212327"),
 };
-/** Each look's palette, as `web/surface/appearance/look.ts` holds it: sprint 481's notes (new) and
- * sprint 475's (original). */
 type Cls = "keyword" | "string" | "number" | "type" | "name" | "meta";
 const PALETTE: Record<"new" | "original" | "ghost", Record<Cls, string>> = {
-  // Sprint 485: the ghost scheme (`surface/appearance/look.ts` SYNTAX_GHOST).
   ghost: {
     keyword: "#93969a",
     string: "#aeb1b5",
@@ -72,7 +66,6 @@ const PALETTE: Record<"new" | "original" | "ghost", Record<Cls, string>> = {
     meta: "#9c8fc4",
   },
 };
-/** Each file: its text, its language, and the tokens to check: [text, class]. */
 const FILES: { name: string; text: string; language: string; tokens: [string, Cls][] }[] = [
   {
     name: "main.rs",
@@ -105,7 +98,6 @@ const FILES: { name: string; text: string; language: string; tokens: [string, Cl
     tokens: [['"demo"', "string"]],
   },
 ];
-/** The box of the first occurrence of `token` as a whole word in the code, in CSS pixels. */
 const boxOf = (win: Page, token: string) =>
   win.evaluate(`(function (token) {
   var h = document.querySelector("[data-editor-code]"); var root = h && h.shadowRoot; if (!root) return null;
@@ -178,8 +170,6 @@ async function main(): Promise<void> {
         (l) => l === f.language,
         20_000,
       );
-      // The parser's tokens: the first token's colour leaves the text's white once the language has
-      // applied.
       const first = f.tokens[0];
       const decode = async () => {
         const png = await win.screenshot({ path: join(shots, `${f.name}.png`) });
@@ -234,8 +224,6 @@ async function main(): Promise<void> {
         );
     };
     for (const f of FILES) await checkFile(f, "new");
-    // Sprint 481 (E20): every pair of coloured classes, as decoded, at least 8 ΔE2000 apart
-    // (CIEDE2000, `pixel/colour_difference.ts`).
     const classes = Object.keys(seenBy) as Cls[];
     for (let i = 0; i < classes.length; i++)
       for (let j = i + 1; j < classes.length; j++) {
@@ -246,13 +234,10 @@ async function main(): Promise<void> {
             `${classes[i]} and ${classes[j]} decode ${d.toFixed(1)} ΔE2000 apart, want at least 8`,
           );
       }
-    // The original look (sprint 478) draws sprint 475's palette.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-look="original"]').first().click();
     await win.keyboard.press("Escape");
     await checkFile(FILES[1], "original");
-    // Sprint 485: ghost (Settings › code colours): the same notes in greys, told apart by lightness
-    // alone.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-scheme="ghost"]').first().click();
     await win.keyboard.press("Escape");

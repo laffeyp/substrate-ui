@@ -64,7 +64,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-/** What the pane's client answered for one `/lines` and one `/bytes` request. */
 interface Slices {
   lines: { ok: boolean; data: { from: number; total: number; lines: { text: string }[] } };
   bytes: { ok: boolean; data: { size: number; length: number; data: string } };
@@ -81,8 +80,6 @@ async function main(): Promise<void> {
   });
   const disk = (name: string) => readFileSync(join(repo, name));
   const launch = launchArgs();
-  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it;
-  // the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_any_size");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -103,7 +100,6 @@ async function main(): Promise<void> {
     );
     await win.keyboard.press("Meta+Shift+E");
 
-    // 1. million.txt in the code editor: typed and saved.
     let t0 = Date.now();
     await win.locator('[data-tree-row="million.txt"]').first().click();
     await untilSettled(
@@ -165,7 +161,6 @@ async function main(): Promise<void> {
       60_000,
     );
     await win.screenshot({ path: join(shots, "million-end.png") });
-    // 2. big.bin in hex: typed over and saved.
     t0 = Date.now();
     await win.locator('[data-tree-row="big.bin"]').first().click();
     await untilSettled(
@@ -206,10 +201,6 @@ async function main(): Promise<void> {
     if (!disk("big.bin").equals(wantBin))
       throw new Error("big.bin on disk differs in more than byte 0x10");
     await win.screenshot({ path: join(shots, "big-typed.png") });
-    // Sprint 713: the editor reads whole files; the lines and bytes routes, which no view of it
-    // asks for now, are read here through the pane's own client, so they run the way every request
-    // does (the page, the window host, the service host) and leave their tags and no daemon request
-    // behind.
     const slices = await win.evaluate<Slices>(`(async function () {
       var ctl = window.__vm.get(1);
       var base = "/api/session/" + encodeURIComponent(ctl.snapshot().sessionId);
@@ -236,9 +227,6 @@ async function main(): Promise<void> {
 
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ
-    // and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's
-    // other tags are in server.jsonl.
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
       readFileSync(join(traces, boot, file), "utf8")
         .split("\n")

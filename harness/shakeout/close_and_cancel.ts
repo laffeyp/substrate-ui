@@ -154,13 +154,6 @@ const PLANT = process.env.CLOSE_PLANT ?? "";
 const PLANTS = ["", "abort"];
 const SIZING = { log: "close_and_cancel", session: "close-cancel", workspace: "close" };
 
-// ── the planted fault (CLOSE_PLANT=abort)
-// ─────────────────────────────────────────────────────────
-
-/** A folder that launches like the repository does (package.json names dist-main/main.js) with the
- *  window host's two cancels removed from a copy of dist-main/window_host/main.js: a closing pane's
- *  requests are still listed as cancelled and answered `closed`, but the request is not aborted and
- *  the stream is not ended, so the host's socket to the daemon stays open. */
 function plantedHost(): string {
   return plantedApp({
     variable: "CLOSE_PLANT",
@@ -180,16 +173,11 @@ function plantedHost(): string {
   });
 }
 
-// ── the run, the verdicts, the exit code
-// ──────────────────────────────────────────────────────────
-
 async function run(
   app: ElectronApplication,
   launch: Launch,
 ): Promise<{ pending: string[]; closed: Closed | null; windowId: number }> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: the window's requests are the host's, and the
-  // tracker reads them at the client.
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
@@ -209,8 +197,6 @@ async function run(
       createSession(api, `close-cancel-${index + 1}`, smallWorkspace(`close${index + 1}`), true),
     ),
   );
-  // Part 3 runs with window 1 idle: a gate's windows take no key focus, so ⌘W reaches the window
-  // main calls current, which is the last one made; with window 2 closed again it is window 1.
   if (held) await reloadReleases(app, launch, api, target);
   await startStreams(win, api, steps, streaming, "", TURNS);
   if (held) await grow(api, target, launch);
@@ -219,8 +205,6 @@ async function run(
   );
   const closed = await closeReleases(app, win, target, held);
   if (held) await deadlineHolds(win, api, target, launch, windowId);
-  // The close's own POST .../end is short; the requests listed as pending are the ones that
-  // outlived it.
   await pollUntil(
     "the end requests answered",
     3_000,
@@ -230,8 +214,6 @@ async function run(
       ),
     (open) => open.length === 0,
   ).catch(() => undefined);
-  // Part 2 gives /language a deadline on purpose and expects it to fire (REQUEST_TIMED_OUT, judged
-  // by its own step); that one request is not a held request.
   await reportTracker(
     "close_and_cancel",
     net,
@@ -251,8 +233,6 @@ function passLine(): string {
   return `close_and_cancel: ok — ${what}; ${PANES} streaming pane(s), turns from the ${TURNS}.`;
 }
 
-/** 0 pass; 1 a part missed with a request pending; 2 a premise missed, or a failure with nothing
- * pending. */
 function finish(pending: string[]): number {
   const missed = steps.verdicts.filter((verdict) => !verdict.ok);
   if (missed.length === 0) {
@@ -351,14 +331,11 @@ function sweep(): never {
   process.exit(failing === null ? 0 : 1);
 }
 
-/** With CLOSE_PLANT set, launches the scratch copy of the app whose window host leaves its sockets
- * open. */
 function plantLaunch(launch: Launch): void {
   if (!PLANT) return;
   launch.options = { ...launch.options, args: [plantedHost(), ...launch.options.args.slice(1)] };
 }
 
-/** A planted run ends here: exit 1 when the gate failed, as it must, 3 when it passed. */
 function endPlantedRun(code: number): void {
   if (!PLANT) return;
   console.log(
@@ -371,7 +348,6 @@ async function main(): Promise<void> {
   if (!PLANTS.includes(PLANT)) throw new Error(`CLOSE_PLANT=${PLANT}: "abort" or unset`);
   checkEnvironment();
   if (process.env.CLOSE_SWEEP === "1") sweep();
-  // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   rig.relay = watchDaemon(launch);
   plantLaunch(launch);

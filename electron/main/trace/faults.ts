@@ -11,11 +11,6 @@ import {
 import { traceEmit } from "./trace";
 import { asEnum, errorClass } from "./vocabulary_spellings";
 
-// Faults (vocabulary v0.24, P-0.24-FAULTS). Each hook observes and changes nothing: Node's
-// uncaughtExceptionMonitor runs before the default handler, so Electron still shows its dialog; an
-// unhandled rejection in Electron main is only a warning (measured on Electron 44, 2026-11-08),
-// read here from the warning event, which leaves the printed warning as it was. No message text
-// (E1).
 const ERROR_CLASS_RE = /^([A-Z][A-Za-z0-9_]*(?:Error|Exception))\b/;
 
 export function watchFaults(): void {
@@ -27,7 +22,6 @@ export function watchFaults(): void {
     });
   });
   process.on("warning", (warning) => {
-    // Node writes two warnings per rejection; the first carries the reason, the second its advice.
     if (
       warning.name !== "UnhandledPromiseRejectionWarning" ||
       warning.message.startsWith("Unhandled promise rejection.")

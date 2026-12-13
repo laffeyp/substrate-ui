@@ -21,7 +21,6 @@ export interface LanguageState {
   lane: number;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateLanguage";
 const scope = globalThis as unknown as Record<
   string,
@@ -35,7 +34,6 @@ export const language =
     lane: 0,
   }));
 
-/** Each stream and view as the vocabulary names them (v0.24, P-0.24-ACTIONS). */
 const STREAM_OF: Record<LanguageStreamIdValue, LanguageStreamSetStream> = {
   [LanguageStreamId.Model]: LanguageStreamSetStream.MODEL,
   [LanguageStreamId.User]: LanguageStreamSetStream.USER,
@@ -49,8 +47,6 @@ const VIEW_OF: Record<LanguageViewModeValue, LanguageViewSetView> = {
   [LanguageViewMode.Measures]: LanguageViewSetView.MEASURES,
 };
 
-/** Another stream starts at its first lane. A change for the meta view of `paneId` is
- * LANGUAGE_STREAM_SET. */
 export function setLanguageStream(stream: LanguageStreamIdValue, paneId: number): void {
   const was = language.getSnapshot().stream;
   language.set({ stream, lane: 0 });
@@ -58,14 +54,12 @@ export function setLanguageStream(stream: LanguageStreamIdValue, paneId: number)
     emit(Signal.LANGUAGE_STREAM_SET, { stream: STREAM_OF[stream] }, { pane_id: paneId });
 }
 
-/** A change of view is LANGUAGE_VIEW_SET. */
 export function setLanguageView(view: LanguageViewModeValue, paneId: number): void {
   const was = language.getSnapshot().view;
   language.set({ view });
   if (view !== was) emit(Signal.LANGUAGE_VIEW_SET, { view: VIEW_OF[view] }, { pane_id: paneId });
 }
 
-/** A change of focused lane is LANGUAGE_LANE_SET. */
 export function setLanguageLane(lane: number, paneId: number): void {
   const was = language.getSnapshot().lane;
   language.set({ lane });

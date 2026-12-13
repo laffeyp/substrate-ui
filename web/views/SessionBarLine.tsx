@@ -30,8 +30,6 @@ export function useSnapshot(paneId: number): ControllerPaneView | null {
   return snaps.snapshots[paneId] ?? null;
 }
 
-/** A live turn's seconds count between controller events: a tool that takes 12s emits nothing for
- *  12s. The clock runs only while the turn is live. */
 function useClock(running: boolean): number {
   const [now, setNow] = useState(() => Date.now() / 1000);
   useEffect(() => {
@@ -43,8 +41,6 @@ function useClock(running: boolean): number {
   return running ? now : Date.now() / 1000;
 }
 
-/** The tail's segments as settings: each starts at a separator, which is drawn apart so the line
- * may break there. */
 function settingItems(segs: TailSeg[]): { separator: TailSeg | null; segs: TailSeg[] }[] {
   const items: { separator: TailSeg | null; segs: TailSeg[] }[] = [];
   for (const sg of segs) {
@@ -63,7 +59,6 @@ export function SessionBarLine({
   view: PaneView;
 }): React.ReactElement | null {
   const snap = useSnapshot(paneId);
-  // Only a live turn pulses (session_bar_line.ts), so the pulse says whether the clock must run.
   const live = !!liveActivity(snap)?.pulseOn;
   const now = useClock(live);
   const activity = liveActivity(snap, now);
@@ -75,8 +70,6 @@ export function SessionBarLine({
         length: snap.length || LENGTH_DEFAULT,
         tone: snap.tone || TONE_DEFAULT,
         handoff: snap.handoff || HANDOFF_DEFAULT,
-        // Sprint 553 — the thinking switch's tri-state; null is unset, so the per-model probe
-        // decides.
         think: snap.think === null ? "auto" : snap.think ? "on" : "off",
         language: snap.language || null,
         off: !!snap.languageOff,
@@ -98,9 +91,6 @@ export function SessionBarLine({
         {activity.turnWord}
       </span>
       {activity.hasRest ? <span> · {activity.restText}</span> : null}
-      {/* Sprint 461 (roadmap r13 E12): in a narrow column the line wraps between settings, at each
-          separator; a setting (its name, value and shift marks) stays on one line, and nothing is
-          cut. */}
       <span data-settings-tail="1">
         {settingItems(segs).map((item, k) => (
           <React.Fragment key={k}>

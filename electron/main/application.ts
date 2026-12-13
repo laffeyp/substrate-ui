@@ -40,9 +40,6 @@ import {
   ServiceHostStartedReason,
   WindowOpenedCause,
 } from "../signals.gen";
-/** The store this install's server uses: the record's, unless SUBSTRATE_HOME names one. The
- * working install's record is the kernel's default `~/.substrate`, so its server is started as
- * before. */
 let STORE_ENV: Record<string, string> = {};
 
 let shellPathProbe: ShellPathProbe;
@@ -56,11 +53,6 @@ const hostSurroundings = (): HostSurroundings => ({
   onServiceReport: noteServiceReport,
 });
 
-/** A message from the service host (sprints 712 to 717): `{ type: "trace", window, name, payload
- *  }`, a tag the file service reports for main to write until the trace moves to the service host
- *  (stage 8). Only the tags of the watch, of the read group, of the listing group, of the diff
- *  group, of the search group and of the write group are written, each from a payload checked field
- *  by field, for a window main created; anything else is dropped. */
 function noteServiceReport(message: unknown) {
   const m = message as {
     type?: unknown;
@@ -93,9 +85,6 @@ const isCount = (value: unknown): value is number =>
 const isFileReadEncoding = (value: unknown): value is FileReadEncoding =>
   Object.values<unknown>(FileReadEncoding).includes(value);
 
-/** The tags of the read group (sprint 713), as the daemon wrote them: FILE_READ (bytes, encoding),
- *  FILE_LINES_READ (from, count) and FILE_BYTES_READ (offset, length); a payload that is not
- *  exactly that is dropped. */
 function writeFileRead(
   name: unknown,
   windowId: number,
@@ -124,9 +113,6 @@ function writeFileRead(
 
 const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 
-/** The tags of the listing group (sprint 714), as the daemon wrote them: FILES_LISTED (entries),
- *  FILES_LISTED_ALL (files, truncated, unreadable) and FILES_FOUND (fuzzy, name_length, files,
- *  folders, truncated, unreadable); a payload that is not exactly that is dropped. */
 function writeFileListing(
   name: unknown,
   windowId: number,
@@ -188,9 +174,6 @@ function writeFilesFound(windowId: number, sessionId: string, p: Record<string, 
 const isDiffReadBase = (value: unknown): value is DiffReadBase =>
   Object.values<unknown>(DiffReadBase).includes(value);
 
-/** The one optional count a DIFF_READ carries: `hunks` for one file's read, `repositories` for a
- *  plain workspace's whole read, neither for any other whole read. Null for a payload that carries
- *  both, or a count that is not a count. */
 function diffReadExtra(
   p: Record<string, unknown>,
 ): { hunks?: number; repositories?: number } | null {
@@ -201,8 +184,6 @@ function diffReadExtra(
   return {};
 }
 
-/** The tag of the diff group (sprint 715), as the daemon wrote it: DIFF_READ (base, files, and the
- * one optional count above); any other payload is dropped. */
 function writeDiffRead(
   name: unknown,
   windowId: number,
@@ -235,10 +216,6 @@ const isSearchCounts = (
 const isReplaceScope = (value: unknown): value is FilesReplacePreparedScope =>
   Object.values<unknown>(FilesReplacePreparedScope).includes(value);
 
-/** The tags of the search group (sprint 716), as the daemon wrote them: FILES_SEARCHED (regex,
- *  word, truncated and the counts files, lines, matches, buffers, unreadable, names) and
- *  FILES_REPLACE_PREPARED (scope, files, replaced); a payload that is not exactly that is dropped.
- */
 function writeFileSearch(
   name: unknown,
   windowId: number,
@@ -281,9 +258,6 @@ const isFileWrittenWritten = (value: unknown): value is FileWrittenWritten =>
 const isFileWrittenEncoding = (value: unknown): value is FileWrittenEncoding =>
   Object.values<unknown>(FileWrittenEncoding).includes(value);
 
-/** The tag of the write group (sprint 717), as the daemon wrote it: FILE_WRITTEN (bytes, created,
- *  written, seq, encoding); a payload that is not exactly that is dropped. `seq` is a whole number
- *  or null (null for an edit the record did not take, or one a running turn took). */
 function writeFileWritten(
   name: unknown,
   windowId: number,
@@ -328,17 +302,10 @@ export function startApplication() {
   shellPathProbe = probeShellPath();
   const singleInstanceLock = registerDeepLinks(install.identity.scheme, GATE_ISOLATED);
   void app.whenReady().then(async () => {
-    // Sprint 094: a second instance (lock not acquired) has already called
-    // app.quit(); it must not set up logging or spawn a backend on its way
-    // out. Electron's requestSingleInstanceLock example registers its
-    // whenReady work only in the lock-acquired branch; this guard is that.
     if (!singleInstanceLock) return;
     const logPath = setupLogFile();
     openTrace(GATE_ISOLATED);
     log(await restoreShellPath(shellPathProbe));
-    // Sprint 678: the service host is forked after the login shell's PATH is restored, so it
-    // inherits the PATH the daemon's child gets (the CLIs and ptys it will hold later need it), and
-    // before the daemon and the first window.
     forkServiceHost(ServiceHostStartedReason.BOOT, serviceHostWiring(hostSurroundings()));
     spawnDaemon(STORE_ENV, waitingForDaemonExit, (code, signal) => {
       void onBackendDied(code, signal, logPath);
@@ -357,7 +324,6 @@ export function startApplication() {
       return;
     }
     openWindow(WindowOpenedCause.BOOT);
-    // The menu reports each command it sends to a window (MENU_COMMAND_SENT).
     installMenu(
       currentWindow,
       () => openWindow(WindowOpenedCause.MENU),

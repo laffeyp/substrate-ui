@@ -34,7 +34,6 @@ interface Native {
   pickFolder?(): Promise<string | null>;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 interface Shared {
   store: ReturnType<typeof createStore<RecordsState>>;
   open: { current: (row: SessionRow) => void };
@@ -52,8 +51,6 @@ export const recordsState = shared.store;
 
 const vm = () => (window as unknown as { __vm?: Vm }).__vm;
 
-/** App registers how a picked session opens in the focused pane; the returned function removes it.
- */
 export function setOpenSession(open: (row: SessionRow) => void): () => void {
   shared.open.current = open;
   return () => {
@@ -65,7 +62,6 @@ export function openSession(row: SessionRow): void {
   shared.open.current(row);
 }
 
-/** The page's rows now: this store, and the focused pane's workspaces and sessions. */
 export function currentRecords(now = Date.now() / 1000): Records {
   const snap = shell.getSnapshot().snapshots[chrome.getSnapshot().focusedPane];
   const st = recordsState.getSnapshot();
@@ -79,7 +75,6 @@ export function currentRecords(now = Date.now() / 1000): Records {
   });
 }
 
-/** Opens or folds a workspace; the first open fetches its first page. */
 export function toggleWorkspace(path: string): void {
   const st = recordsState.getSnapshot();
   const opening = !st.expandedWs[path];
@@ -117,7 +112,6 @@ export function loadMore(path: string): void {
     .catch(() => undefined);
 }
 
-/** In Electron the OS folder picker adds a workspace; a plain browser tab has none. */
 export function canAddWorkspace(): boolean {
   const native = (window as unknown as { native?: Native }).native;
   return !!(native && typeof native.pickFolder === "function");
@@ -132,7 +126,6 @@ export async function addWorkspace(): Promise<void> {
     const v = vm();
     if (picked && v && typeof v.addWorkspace === "function") {
       await v.addWorkspace(picked);
-      // The new workspace's row picks up any sessions already in it.
       if (typeof v.loadLiveSessions === "function") v.loadLiveSessions().catch(() => undefined);
     }
   } finally {
@@ -140,7 +133,6 @@ export async function addWorkspace(): Promise<void> {
   }
 }
 
-/** The page's keys (UI sprint 156), over the rows as drawn. True when the key was taken. */
 export function recordsKey(ev: KeyboardEvent): boolean {
   const { flat } = currentRecords();
   if (!flat.length) return false;

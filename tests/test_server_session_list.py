@@ -32,7 +32,7 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 def _get(url: str) -> dict:
     status, payload = call("GET", url, timeout=15)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return payload
 
 
@@ -52,7 +52,6 @@ def test_running_session_lands_in_live_bucket(app: server.App, base: str) -> Non
         bundle=None,
         seed="x",
     )
-    # Fresh sessions are "running" per create.
     body = _get(base + "/api/session")
     assert len(body["live"]) == 1
     entry = body["live"][0]

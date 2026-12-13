@@ -45,7 +45,6 @@ const LINES = ["alpha", "beta", "gamma", "delta", "epsilon"];
 
 type Pick = <T>(list: readonly T[]) => T;
 
-/** One call's result, one of four shapes of output. */
 function resultEnvelope(
   seq: number,
   id: string,
@@ -75,7 +74,6 @@ function resultEnvelope(
   };
 }
 
-/** One harness call, of the nine tools the follow reads. */
 function harnessEnvelope(
   seq: number,
   id: string,
@@ -113,7 +111,6 @@ function harnessEnvelope(
   return { seq, kind: EnvelopeKind.HarnessToolCall, payload: { call_id: id, tool, args } };
 }
 
-/** One kernel call: a read, an edit, a write, a grep, a bash or a tool the views do not read. */
 function callEnvelope(
   seq: number,
   id: string,
@@ -221,8 +218,6 @@ void test("the activity fold lists the files as activityFiles does, after every 
       `seed ${seed}: another workspace`,
     );
   }
-  // The generator reaches the cases: files, files a grep's late result named, and files touched
-  // more than once.
   assert.ok(seen.files > 500 && seen.grep > 15 && seen.touched > 200, JSON.stringify(seen));
 });
 

@@ -31,13 +31,11 @@ def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
 def _create_pair(registry: SessionRegistry) -> tuple[str, str]:
-    """Register a builder + reviewer pair; the reviewer's composite_of
-    points at the builder's session_id."""
     builder_id = f"s_pair_builder_{uuid.uuid4().hex[:12]}"
     registry.create(
         session_id=builder_id,
@@ -65,8 +63,6 @@ def _create_pair(registry: SessionRegistry) -> tuple[str, str]:
 def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]) -> None:
     url, _ = base
     builder_id, reviewer_id = _create_pair(app.registry)
-    # Drive one turn on each so records exist (POST /end on a fresh
-    # session flips the manifest to ended without a record write).
     _post(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
     _post(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
 
@@ -75,7 +71,6 @@ def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]
 
     assert app.registry.get(builder_id).status == SessionStatus.ENDED
     assert app.registry.get(reviewer_id).status == SessionStatus.ENDED
-    # Both records carry SessionEnded on the record.
     for sid in (builder_id, reviewer_id):
         record = Path(app.registry.get(sid).record_root)
         kinds = [str(env.get("kind", "")) for env in api.read_record(record)]
@@ -85,8 +80,6 @@ def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]
 
 
 def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[str, Path]) -> None:
-    """A session with composite_of=None ends alone; no other session's
-    status changes."""
     url, _ = base
     registry = app.registry
     solo_id = f"s_solo_{uuid.uuid4().hex[:12]}"

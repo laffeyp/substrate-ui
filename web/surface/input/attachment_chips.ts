@@ -15,15 +15,11 @@ import { EditorChipAddedHow, EditorChipAddedKind, Signal } from "../../vocabular
 const nameOf = (rel: string) => rel.slice(rel.lastIndexOf("/") + 1);
 
 export const fileChip = (rel: string): Chip => ({ kind: "file", label: nameOf(rel), ref: rel });
-/** A folder's label ends in "/", as the tree draws it. */
 export const folderChip = (rel: string): Chip => ({
   kind: "folder",
   label: `${nameOf(rel)}/`,
   ref: rel,
 });
-/** One line by its number, without text: the server reads it from the file when the message goes
- *  (`daemon/sessions/attachments.py` `_attachment_text`), after the buffers are saved (sprint 444).
- */
 export const lineChip = (rel: string, line: number): Chip => ({
   kind: "lines",
   label: `${nameOf(rel)} ${line}`,
@@ -31,7 +27,6 @@ export const lineChip = (rel: string, line: number): Chip => ({
   span: [line, line],
 });
 
-/** The chip added to the pane's bar; EDITOR_CHIP_ADDED unless it was there already. */
 export function addFrom(paneId: number, chip: Chip, how: EditorChipAddedHow): boolean {
   if (!addChip(paneId, chip)) return false;
   const kind =
@@ -44,7 +39,6 @@ export function addFrom(paneId: number, chip: Chip, how: EditorChipAddedHow): bo
   return true;
 }
 
-/** Right-click › Add to message, with the chip's label beside it. */
 export const ADD_TO_MESSAGE = "Add to message";
 export const addItem = (paneId: number, chip: Chip): MenuItem => ({
   label: ADD_TO_MESSAGE,
@@ -54,7 +48,6 @@ export const addItem = (paneId: number, chip: Chip): MenuItem => ({
   },
 });
 
-/** A drag's chip, for the input bar; text/plain carries the path for any other target. */
 export const CHIP_TYPE = "application/x-substrate-chip";
 export function dragChip(ev: { dataTransfer: DataTransfer | null }, chip: Chip): void {
   if (!ev.dataTransfer) return;
@@ -62,12 +55,8 @@ export function dragChip(ev: { dataTransfer: DataTransfer | null }, chip: Chip):
   ev.dataTransfer.setData("text/plain", chip.ref);
   ev.dataTransfer.effectAllowed = "copy";
 }
-/** The drag carries a chip (its types are readable while it is over a target; its data only on the
- * drop). */
 export const carriesChip = (dt: DataTransfer | null): boolean =>
   !!dt && Array.from(dt.types).includes(CHIP_TYPE);
-/** A dropped chip added to the pane's bar (how drag); false when the data is not a chip or it is
- * there already. */
 export function dropChip(paneId: number, dt: DataTransfer | null): boolean {
   let chip: unknown;
   try {

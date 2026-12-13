@@ -28,13 +28,11 @@ interface ArmRow {
   verdictColor: string;
 }
 
-// The template's list: empty until substrate exposes the assay projection.
 const ARMS: readonly ArmRow[] = [];
 
 const head: React.CSSProperties = { color: "#62676f", fontSize: 10, letterSpacing: ".1em" };
 
 export function AssayPage(): React.ReactElement {
-  // PAGE_DRAWN (sprint 372): the arm rows, when the page opens.
   React.useEffect(() => {
     emitSignal(Signal.PAGE_DRAWN, { page: PageDrawnPage.ASSAYS, rows: ARMS.length });
   }, []);

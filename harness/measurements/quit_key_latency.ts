@@ -44,7 +44,7 @@ function quitRequestedAt(state: string): number | null {
 
 async function main(): Promise<void> {
   const launch = launchArgs();
-  delete launch.options.env.SUBSTRATE_GATE_ISOLATE; // this launch's window must take the key
+  delete launch.options.env.SUBSTRATE_GATE_ISOLATE;
   const ws = join(launch.state, "ws");
   mkdirSync(ws, { recursive: true });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -90,10 +90,6 @@ async function main(): Promise<void> {
       BrowserWindow.getAllWindows()[0]?.focus();
     });
     await sleep(1500);
-    // QUIT_PROGRAMMATIC=1: the idle control's quit-latency floor without a keystroke — `app.quit()`
-    // runs the same before-quit → server-shutdown → exit path the menu's Command-Q reaches, so
-    // quit_requested→exit is the comparable segment. Used for idle only (the busy case must use a
-    // real key, and does).
     if (process.env.QUIT_PROGRAMMATIC) {
       const ready = Date.now();
       await app.evaluate(({ app: a }) => a.quit());
@@ -113,9 +109,6 @@ async function main(): Promise<void> {
       });
       return;
     }
-    // QUIT_MANUAL=1: the human presses Command-Q (no osascript, no Accessibility permission). The
-    // window is frontmost and, in busy mode, churning through the log; wait for the app to exit,
-    // then read the trace.
     if (process.env.QUIT_MANUAL) {
       const ready = Date.now();
       out({

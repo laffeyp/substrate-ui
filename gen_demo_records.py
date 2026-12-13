@@ -65,20 +65,15 @@ async def assistant(inp: Any) -> Any:
 
 _assistant: Producer[Any, Any] = Producer(assistant, (Message,))
 
-# The base case: one Producer, a real INPUT seed in -> one Message out. Gives the I/O surface
-# a record with a non-empty resolved_input to render as the input document.
 topo_solo = Topology(
     producers=(_assistant,),
     initial=(Initial(_assistant, {"prompt": "Summarize the Q3 incident report"}),),
-    # the known-baseline channel (fixtures/seeds)
     baseline={"dataset": "q3_incidents", "seed": 42},
     termination=threshold_count("Message", 1),
 )
 
 
 def topo_seq(values: list[int]) -> Topology:
-    """A tiny deterministic topology emitting a fixed sequence — two runs with different sequences
-    diverge at the first differing event (a real mid-run D-8 divergence for the diff surface)."""
 
     async def emitter(_inp: Any) -> Any:
         for v in values:
@@ -98,13 +93,10 @@ async def pinger(_inp: Any) -> Any:
 
 async def boomer(_inp: Any) -> Any:
     raise RuntimeError("ResponderUnavailable: connection refused")
-    yield Ping(n=1)  # unreachable; makes this an async generator
+    yield Ping(n=1)
 
 
 class BoomView:
-    """A View whose update() raises — the run dies with reason=view_failure (a run-level
-    failure)."""
-
     subscription = Subscription(kinds=frozenset({"Ping"}))
     deterministic = False
 
@@ -142,21 +134,20 @@ async def main(runs: Path) -> None:
     RUNS = runs
     specs = [
         ("demo_failed", topo_failed, False),
-        ("demo_paused", topo_paused, True),  # pause is a persistent-bus operation
+        ("demo_paused", topo_paused, True),
         ("demo_broken", topo_broken, False),
-        # a diverging pair for the diff surface: same topology, sequences differ at the 3rd event.
         ("demo_diff_a", topo_seq([1, 2, 3]), False),
         ("demo_diff_b", topo_seq([1, 2, 9]), False),
         (
             "demo_solo_chat",
             topo_solo,
             False,
-        ),  # a real input seed -> one Message out (for the I/O surface)
+        ),
         (
             "demo_resumable",
             resumable_topology(),
             True,
-        ),  # pauses awaiting approval -> resumable (control)
+        ),
     ]
     for name, topo, persistent in specs:
         root = RUNS / f"{name}.record"
@@ -168,9 +159,6 @@ async def main(runs: Path) -> None:
             lock.unlink()
         print(f"  {name:14} -> status={result.status}")
 
-    # a deliberately TORN record (no terminal RunFinalised) — so the static-incomplete / torn
-    # rendering is testable (amber "INCOMPLETE", never "LIVE" since it isn't being written). Built
-    # by running a clean topology, then dropping its terminal frame (review #36).
     src, torn = RUNS / "demo_solo_chat.record", RUNS / "demo_torn.record"
     if torn.exists():
         shutil.rmtree(torn)
@@ -178,15 +166,10 @@ async def main(runs: Path) -> None:
     seg = next(torn.glob("events-*.jsonl"))
     lines = [ln for ln in seg.read_text().splitlines() if ln.strip()]
     while lines and "RunFinalised" in lines[-1]:
-        lines.pop()  # drop the terminal -> a record with no RunFinalised = torn/incomplete
+        lines.pop()
     seg.write_text("\n".join(lines) + "\n")
     print(f"  demo_torn      -> truncated to {len(lines)} frames (no terminal)")
 
-    # W2.2: a delegate PARENT that splits its task across TWO children (the plan's scenario), each a
-    # real tool_loop run that lists the runs folder. The scripted `delegate` tool's ToolResult
-    # carries each child's ABSOLUTE record path as `child_root` — the shape a real delegate emits.
-    # Both children live under runs/ (served), so the server's resolve_child_name matches each
-    # child_root -> a name and the UI renders TWO navigable child branches, one per delegation.
     children = []
     for cn in ("demo_delegate_child", "demo_delegate_child2"):
         c = RUNS / f"{cn}.record"

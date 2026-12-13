@@ -78,8 +78,6 @@ test("edit_file and write_file calls on workspace files after a seq, with their 
       [write.seq, failed.seq, false],
     ],
   );
-  // The kernel numbers call ids per turn: the next turn's c2 is paired with its own result, not
-  // turn 1's.
   const again = env(EnvelopeKind.ToolCall, {
     call_id: "c2",
     tool: "edit_file",
@@ -112,8 +110,6 @@ test("edit_file and write_file calls on workspace files after a seq, with their 
   );
 });
 
-// Sprint 432: the harness drivers' calls, written by hand in the shapes the kernel's stream parsers
-// give them (substrate adapters/harness_streams.py) and Claude Code's tool schemas.
 const call = (call_id: string, tool: string, args: Record<string, unknown>) =>
   env(EnvelopeKind.HarnessToolCall, { call_id, tool, args, step: 0, turn_index: 0 });
 const result = (call_id: string, ok: boolean) =>

@@ -191,8 +191,8 @@ test("deviation: bars from the lane's centre in warm-up SDs, emphasised past ±2
   assert.strictEqual(turns[0].barW, 0);
   assert.match(turns[0].title, /No deviation until the warm-up ends\./);
   assert.ok(turns[2].barW > turns[1].barW);
-  assert.strictEqual(turns[1].color.length, 9); // the lane colour with alpha: within ±2 SD
-  assert.strictEqual(turns[2].color, lens.lanes[0].color); // past +2 SD: full colour
+  assert.strictEqual(turns[1].color.length, 9);
+  assert.strictEqual(turns[2].color, lens.lanes[0].color);
   assert.strictEqual(lens.guides.length, LANGUAGE_WATCHED.length * 3);
   assert.strictEqual(lens.readout.cells[0].text, "+3.5 ▲");
   assert.strictEqual(lens.paths.length, 0);
@@ -226,9 +226,7 @@ test("ribbons: width is the window, the hairline is the reply's own value, both 
     view: LanguageViewMode.Ribbons,
   });
   const cells = lens.rows.filter((r) => r.isTurn).map((r) => r.cells[0]);
-  // words: values 40, 80, 400; windows 41, 81, 401 (the fixture adds one).
   assert.ok(cells[0].barW < cells[1].barW && cells[1].barW < cells[2].barW);
-  // The lane's top is 500 (401 rounded up); the hairline is the reply's value on it.
   assert.deepStrictEqual(
     cells.map((c) => c.hairW),
     [40, 80, 400].map((x) => Math.round((x / 500) * (LANE_W - 14))),
@@ -244,7 +242,6 @@ test("signed numbers", () => {
   );
 });
 
-// UI sprint 173: each lane runs from zero to its highest value or window so far, rounded up.
 const BAR_MAX = LANE_W - 14;
 
 test("round tops", () => {
@@ -256,7 +253,7 @@ test("round tops", () => {
 
 test("a lane above its catalog range scales to its own values and never sits at full width", () => {
   const v = view();
-  v.lanes.model.rate_kobak_style = lane([44.4, 42.3, 24.4], SEQS); // windows add one: 45.4 at most
+  v.lanes.model.rate_kobak_style = lane([44.4, 42.3, 24.4], SEQS);
   const lens = buildLanguageLayout(v, { stream: LanguageStreamId.Model, selTurn: null, lane: 0 });
   const i = lens.lanes.findIndex((l) => l.key === "rate_kobak_style");
   assert.strictEqual(lens.lanes[i].top, 50);
@@ -290,7 +287,6 @@ test("an all-zero lane has no scale and says so; the header names the unit", () 
   assert.strictEqual(zero.top, 0);
   assert.strictEqual(zero.scaleTitle, "Every value so far is zero.");
   assert.strictEqual(zero.unit, "per 1k words");
-  // no window curve on a lane with no scale
   assert.strictEqual(lens.paths.length, LANGUAGE_WATCHED.length - 1);
 });
 
@@ -327,7 +323,6 @@ test("deviation before the warm-up says when it starts and how far the session i
   );
 });
 
-// UI sprint 174: the turns stream.
 function turnsView(): LanguageView {
   const v = view();
   v.lanes.user = Object.fromEntries(LANGUAGE_WATCHED.map((m) => [m, lane([0, 0, 0], [5, 25, 45])]));
@@ -369,7 +364,7 @@ test("side by side: the message left of centre, the reply right, one scale for b
     [...LANGUAGE_WATCHED],
   );
   const words = lens.lanes[0];
-  assert.strictEqual(words.top, 500); // the reply's 400 is the highest of either side
+  assert.strictEqual(words.top, 500);
   const half = (LANE_W - 14) / 2 - 1;
   const cells = lens.rows.filter((r) => r.isTurn).map((r) => r.cells[0]);
   assert.deepStrictEqual(

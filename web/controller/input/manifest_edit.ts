@@ -36,8 +36,6 @@ export class ManifestEdit {
       ...this.reset(),
       sessionName: null,
       driver: null,
-      // No bundle picked means "auto": the daemon gives the session its model's default guidance
-      // level.
       bundleSlug: null,
       length: null,
       tone: null,
@@ -45,8 +43,6 @@ export class ManifestEdit {
     };
   }
 
-  /** Name this pane's session from the top bar. With a session open this is
-   * renameSession (PATCH); before it opens, the name is held and sent when it opens. */
   async nameSession(newName: string): Promise<void> {
     const name = newName.trim();
     if (!name) return;
@@ -57,9 +53,6 @@ export class ManifestEdit {
     this.store.patch({ sessionName: name });
   }
 
-  /** Change guidance, length or tone (vocabulary § U). Before a
-   * session opens it is the pick the open carries; after, a PATCH the next turn records as
-   * SessionChanged and draws in the history. The snapshot follows the server's reply. */
   async setControl(
     field: "guidance" | "length" | "tone" | "handoff",
     value: string,
@@ -102,8 +95,6 @@ export class ManifestEdit {
     this.port.appendNote(`${field} set to ${value}; it applies from the next message`, false);
   }
 
-  /** Switch the model the open session runs on. The pane names the new model only when the server
-   * has it. */
   async setDriver(name: string): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
@@ -121,11 +112,6 @@ export class ManifestEdit {
     this.port.appendNote(`model set to ${driver}; it applies from the next message`, false);
   }
 
-  /** The model's thinking switch. PATCH /api/session/<id> replaces
-   *  the whole `driver_params` dict, so this reads the session's current params first and changes
-   *  the one key: a picked `driver_version` or `num_ctx` survives. `auto` deletes `think`, which
-   *  hands the decision back to the per-model probe. Before a session opens it is the pick the
-   *  open carries (`openSession` folds `snap.think` into `params`). */
   async setThink(value: "on" | "off" | "auto"): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) {
@@ -191,16 +177,12 @@ export class ManifestEdit {
     this.port.appendNote(`think ${level}; it applies from the next message`, false);
   }
 
-  /** The session's guidance level, read from its bundle (§ U); null when the bundle is no level's.
-   */
   guidanceLevel(): string | null {
     const bundle = this.store.snapshot().bundleSlug;
     const hit = Object.entries(GUIDANCE_LEVEL_BUNDLES).find(([, b]) => b === bundle);
     return hit ? hit[0] : null;
   }
 
-  /** Rename the current session. PATCH /api/session/<id> body
-   * `{name: <new>}`. Refreshes the snapshot's sessionName on ACK. */
   async renameSession(newName: string): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
@@ -233,9 +215,6 @@ export class ManifestEdit {
     });
   }
 
-  /** The language kill switch. PATCH /api/session/<id> {language}. The server's
-   *  flag stops the per-turn LanguageProfile write and makes /language answer empty; the next
-   *  turn's topology reads it. */
   async setLanguage(on: boolean): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;

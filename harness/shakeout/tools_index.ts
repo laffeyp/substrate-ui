@@ -61,7 +61,6 @@ export const TOOL_FLOWS: Flow[] = [
     prompt:
       "Please demonstrate the `bash` tool by running a short read-only command (like `pwd` or `date`) and report what came back.",
   }),
-  // UI sprint 106: the sprint 103 background tools had no flow.
   makeToolFlow({
     tool: "bash_output",
     prompt:

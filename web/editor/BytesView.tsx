@@ -18,7 +18,6 @@
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import {
   BYTES_FORMS,
@@ -38,20 +37,13 @@ import { daemonFetch } from "../transport/daemon_requests";
 const ROW_HEIGHT = 20;
 const CHUNK = 64 * 1024;
 const KEEP = 64;
-/** Under the tallest element Chromium draws (about 33.5 million pixels); past it the scroll area is
- * scaled. */
 const MAX_HEIGHT = 8_000_000;
 const ACCENT = "#82a5c8";
 
-/** Sprint 468: the centre's buffer of a file it holds as Latin-1 text, offsets being byte offsets.
- */
 export interface ByteBuffer {
   length(): number;
   slice(from: number, to: number): string;
-  /** The file as read from disk, for the changed marks. */
   disk(from: number, to: number): string;
-  /** `fresh`: the first byte of a run typed after the caret was placed, so the run is its own undo
-   * step. */
   put(offset: number, byte: number, fresh: boolean): void;
   subscribe(fn: () => void): () => void;
 }
@@ -68,7 +60,6 @@ export const formOf = (path: string): BytesForm => {
   return (BYTES_FORMS as readonly string[]).includes(f ?? "") ? (f as BytesForm) : "hex";
 };
 
-/** The status line's pick: the file's form changes, and the trace says so. */
 export function pickBytesForm(paneId: number, path: string, form: BytesForm, size: number): void {
   const editor = editorFor(paneId);
   if (formOf(path) === form) return;
@@ -97,7 +88,6 @@ export function BytesView({
   hidden?: boolean;
   store?: ReturnType<typeof editorFor>;
 }): React.ReactElement {
-  // Sprint 504: a group's view writes its caret through its group's store, not the focused group's.
   const editor = store ?? editorFor(paneId);
   const forms = React.useSyncExternalStore(
     editor.subscribe,
@@ -113,17 +103,13 @@ export function BytesView({
   const chunks = React.useRef(new Map<number, Uint8Array>());
   const asked = React.useRef(new Set<number>());
   const size = buffer ? buffer.length() : diskSize;
-  /** The byte and digit under the caret (sprint 468), in a buffer's hex, binary or octal. */
   const [caret, setCaret] = React.useState<{ offset: number; digit: number } | null>(null);
   const typing = !!buffer && isDigitForm(form);
-  /** A click, an arrow or a form picked places the caret: the digits typed next are a new undo
-   * step. */
   const fresh = React.useRef(true);
   React.useEffect(() => {
     fresh.current = true;
   }, [form]);
 
-  // A new file: the cache and the scroll start over, and its opening is recorded once.
   React.useEffect(() => {
     chunks.current.clear();
     asked.current.clear();
@@ -136,12 +122,10 @@ export function BytesView({
       { pane_id: paneId },
     );
   }, [sessionId, path]);
-  // The buffer's edits, from here or from the code, redraw the rows.
   React.useEffect(
     () => (buffer ? buffer.subscribe(() => setLoaded((n) => n + 1)) : undefined),
     [buffer],
   );
-  // The status line names the byte under the caret while the digits are shown.
   React.useEffect(() => {
     editor.set({ bytesCaret: typing && !hidden && caret ? caret.offset : null });
   }, [typing, hidden, caret?.offset]);
@@ -171,8 +155,6 @@ export function BytesView({
     : Math.floor(view.top / ROW_HEIGHT);
   const last = Math.min(rows - 1, first + visible);
 
-  // The pieces the rows in sight need, read once each; the oldest dropped past KEEP. A buffer needs
-  // none.
   React.useEffect(() => {
     if (buffer) return;
     const from = Math.floor((first * per) / CHUNK),
@@ -217,7 +199,6 @@ export function BytesView({
     return out;
   };
 
-  /** The caret to (offset, digit), kept in the file, and its row brought into view. */
   const moveTo = (offset: number, digit: number, typed = false) => {
     if (!typed) fresh.current = true;
     const at = Math.max(0, Math.min(size - 1, offset));
@@ -262,8 +243,6 @@ export function BytesView({
     } else return;
     e.preventDefault();
   };
-  /** A row, in a buffer's digit forms each byte its own span (the caret's digit lit, a changed byte
-   *  in the accent); the row's text is `bytesRow`'s either way. */
   const rowNodes = (r: number, bytes: Uint8Array): React.ReactNode => {
     const text = bytesRow(form, r * per, bytes);
     if (!typing || !buffer || !isDigitForm(form)) return text;

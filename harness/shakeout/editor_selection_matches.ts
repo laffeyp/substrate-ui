@@ -31,7 +31,6 @@ import { setContentSize } from "../library/main_process_driving";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 
-/** The centre of the first on-screen occurrence of `word` that stands as a word, in CSS pixels. */
 const wordAt = (win: Page, word: string) =>
   win.evaluate(
     `(function (word) {
@@ -53,7 +52,6 @@ const wordAt = (win: Page, word: string) =>
 })(${JSON.stringify("__WORD__")})`.replace(JSON.stringify("__WORD__"), JSON.stringify(word)),
   ) as Promise<{ x: number; y: number } | null>;
 
-/** The marks drawn, and the occurrences of `word` in the fully and the partly visible lines. */
 const marks = (win: Page, word: string) =>
   win.evaluate(
     `(function (word) {
@@ -132,7 +130,6 @@ async function main(): Promise<void> {
       .waitFor({ state: "visible", timeout: 30_000 });
     const report: string[] = [];
 
-    // Code: the other occurrences in view are marked, softly.
     await open(win, "models.py", "Python");
     await dbl(win, "Responder");
     const code = await marks(win, "Responder");
@@ -168,7 +165,6 @@ async function main(): Promise<void> {
     if (tinted !== code.boxes.length)
       throw new Error(`only ${tinted} of ${code.boxes.length} marks hold a tint over the ground`);
 
-    // Prose: nothing marked.
     await open(win, "README-substrate-ui.md", "Markdown");
     await dbl(win, "the");
     const prose = await marks(win, "the");
@@ -179,7 +175,6 @@ async function main(): Promise<void> {
     if (prose.part < 2 || prose.marks !== 0)
       throw new Error(`Markdown: ${prose.marks} marks for "the" (${prose.part} on screen)`);
 
-    // Off, then on again.
     await setMatches(win, "off");
     await open(win, "models.py", "Python");
     await dbl(win, "Responder");

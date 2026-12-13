@@ -3,10 +3,6 @@
 
 import * as http from "node:http";
 
-// Sprint 079: --port 0 asks server.py to bind an ephemeral port.
-// The bound value comes back as the first stdout line matching
-// /^substrate-ui port=(\d+)$/. main() waits up to READBACK_TIMEOUT_MS
-// for that line before polling the health endpoint on the parsed port.
 export const READBACK_TIMEOUT_MS = 5_000;
 export const HEALTH_TIMEOUT_MS = 15_000;
 const HEALTH_POLL_MS = 200;

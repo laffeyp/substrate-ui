@@ -70,13 +70,11 @@ test("a page over the panes changes the hint", () => {
   assert.strictEqual(footerText({ ...base, title: null }).record, "");
 });
 
-// Sprint 409: the editor view names the way back (frame 24a's footer).
 test("the editor view's hint names esc and ⌘⇧E; a page over it keeps the page's hint", () => {
   assert.strictEqual(
     footerText({ ...base, editorOpen: true }).hint,
     "⌘⇧E back to the pane · ⌘M meta",
   );
-  // Sprint 430 (24b): the seq lit in the meta pane open in the editor.
   assert.ok(
     footerText({ ...base, editorOpen: true, recordSeq: 240 }).record.endsWith(
       " · seq 240 selected",

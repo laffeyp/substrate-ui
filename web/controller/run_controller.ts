@@ -40,7 +40,6 @@ export type { OpenSessionRequest };
 
 type Listener = (snap: PaneView) => void;
 
-/** One typed signal the controller emits at a named call site. */
 export interface ControllerEvent {
   tag: string;
   payload: Record<string, unknown>;
@@ -50,14 +49,10 @@ export interface ControllerEvent {
 type EventListener = (ev: ControllerEvent) => void;
 
 export class RunController implements ViewStore, SendPreconditions, RunResets {
-  /** Each controller owns its collections. They grow in place (see `flushBatch`), so two
-   *  controllers must never share the empty snapshot's arrays and maps. */
   private snap: PaneView;
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
-  /** What the row folds keep between envelopes. */
   private readonly recordView = new RecordView(this);
-  /** The record stream and its fold. */
   private readonly fold: StreamFold;
   private readonly catalog: Catalog;
   private readonly work: RunListing;
@@ -69,9 +64,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
   private readonly attach: Attach;
   private readonly studio: SessionLifecycle;
 
-  /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
-   *  (vocabulary v0.7 record context). Null for a controller no registry spawned (tests, vm_smoke).
-   */
   paneId: number | null = null;
 
   constructor(private readonly client: SubstrateClient) {
@@ -122,7 +114,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     };
   }
 
-  // ── read side ────────────────────────────────────────────────────────
   snapshot(): PaneView {
     return this.snap;
   }
@@ -135,9 +126,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     };
   }
 
-  /** Subscribe to typed events (`SESSION_OPEN_ACKED`,
-   * `TURN_SUBMITTED`, etc.). Every shell that forwards to an SDD sink
-   * plugs in here. Every emission fires at exactly one call site. */
   onEvent(listener: EventListener): Unsubscribe {
     this.eventListeners.add(listener);
     return () => {
@@ -146,7 +134,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
   }
 
   emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void {
-    // The tag and payload are typed from the vocabulary (web/vocabulary/signals.gen.ts).
     sddEmit(tag, payload, { pane_id: this.paneId });
     const event: ControllerEvent = { tag, payload, at: Date.now() };
     for (const listener of this.eventListeners) listener(event);
@@ -294,7 +281,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     this.listeners.clear();
   }
 
-  // ── internal ────────────────────────────────────────────────────────
   private handleEnvelope(sessionId: string, env: RecordEnvelope): void {
     this.fold.handleEnvelope(sessionId, env);
   }
@@ -305,9 +291,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
 
   resumeIfEnded(): void {
     const sessionId = this.snap.sessionId;
-    // Resuming an ended session: reopen the stream after the last seq we
-    // hold (past the old RunFinalised, so the server keeps it open) before
-    // the turn posts, so the resumed turn streams in live.
     if (sessionId && this.recordView.clearEnded()) this.fold.attachStream(sessionId);
   }
 
@@ -315,8 +298,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     this.recordView.noteTurnSent();
   }
 
-  /** Drain the envelope queue in one pass, then fire listeners once (see `StreamFold.drainBatch`).
-   */
   drainBatch(): void | Promise<void> {
     return this.fold.drainBatch();
   }
@@ -344,7 +325,6 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
 
   patch(delta: Partial<PaneView>): void {
     const next = { ...this.snap, ...delta };
-    // A patch that replaces a collection raises its version, as a batch's append does at its flush.
     if (delta.rawEnvelopes !== undefined) next.envelopesVersion = this.snap.envelopesVersion + 1;
     if (delta.transcript !== undefined) next.transcriptVersion = this.snap.transcriptVersion + 1;
     if (delta.progressByCallId !== undefined) next.progressVersion = this.snap.progressVersion + 1;

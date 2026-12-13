@@ -55,19 +55,14 @@ export const flow: Flow = {
       const tree = versions[driver];
       if (!tree || !tree.families?.length) continue;
 
-      // Auth check — cli_discovery skips unauthed CLIs. Same rule here.
       try {
         const status = await daemon.json<{ authed: boolean | null }>(`/api/cli/${driver}/status`);
         if (status.authed === false) {
           console.log(`    cli_version_picker: ${driver} is not authenticated; skipped`);
           continue;
         }
-      } catch {
-        /* fall through */
-      }
+      } catch {}
 
-      // Pick the first non-default pin from the first family with more
-      // than one pin. If none, fall back to the family's default pin.
       let pickId: string | null = null;
       let pickLabel = "";
       for (const fam of tree.families) {
@@ -86,9 +81,6 @@ export const flow: Flow = {
         pickLabel = `${fam.label} ${p.label}`;
       }
 
-      // Open the session directly against the HTTP API — this is what
-      // the client does and it is what broke pre-fix. No RunController
-      // here so we exercise the raw shape.
       const client = new NodeSubstrateClient(ctx.server.baseUrl);
       try {
         emitted.push({ tag: "SESSION_OPEN_REQUESTED", payload: { driver, pick: pickId } });
@@ -135,9 +127,6 @@ export const flow: Flow = {
           emitted.push({ tag: "TURN_SUBMITTED", payload: { session_id: sid, pick: pickId } });
         }
 
-        // Read the session's SSE stream (the endpoint IS a stream; UI sprint 097 — the flow used
-        // to fetch it as a JSON page, with a max_wait_ms the endpoint does not have, and hung)
-        // until it parks, or the deadline passes.
         let sawModelReply = false;
         let sawPark = false;
         await new Promise<void>((resolve) => {
@@ -159,9 +148,7 @@ export const flow: Flow = {
                 resolve();
               }
             },
-            onError: () => {
-              /* keep waiting until the deadline */
-            },
+            onError: () => {},
           });
         });
         if (sawPark)
@@ -176,7 +163,6 @@ export const flow: Flow = {
           });
         }
 
-        // Clean up.
         await client.fetchJson<unknown>(`/api/session/${encodeURIComponent(sid)}/end`, {
           method: "POST",
           body: { source: "smoke_done" },
@@ -191,8 +177,6 @@ export const flow: Flow = {
         });
       }
 
-      // One CLI × one pin per pass is enough — bail after the first
-      // authed CLI so the pass stays under ~90s.
       break;
     }
 

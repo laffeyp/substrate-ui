@@ -25,21 +25,17 @@ export const LanguageViewMode = {
   Bars: "bars",
   Deviation: "deviation",
   Ribbons: "ribbons",
-  // UI sprint 174: the turns stream's views.
   Sides: "side by side",
   Measures: "measures",
 } as const;
 export type LanguageViewModeValue = (typeof LanguageViewMode)[keyof typeof LanguageViewMode];
 
-/** The views a stream offers: replies and messages are one text per row; turns pair a message with
- *  its reply, so they show both sides, or the measures that compare them. */
 export function languageViewTabs(stream: LanguageStreamIdValue): LanguageViewModeValue[] {
   return stream === LanguageStreamId.Relation
     ? [LanguageViewMode.Sides, LanguageViewMode.Measures]
     : [LanguageViewMode.Bars, LanguageViewMode.Deviation, LanguageViewMode.Ribbons];
 }
 
-/** The view drawn: the one asked for when the stream offers it, else the stream's first. */
 export function languageView(
   stream: LanguageStreamIdValue,
   view: LanguageViewModeValue | undefined,
@@ -54,8 +50,6 @@ export const GROUP_COLOR: Record<string, string> = {
   [LanguageGroup.GUIDANCE]: "#c9a0b8",
   [LanguageGroup.OTHER]: "#9aa0a8",
 };
-// The turns stream's pair measures answer to no setting but length ratio; they take the palette's
-// colours by what they compare.
 const RELATION_GROUPS: Record<string, { label: string; color: string }> = {
   length_ratio: { label: "LENGTH", color: GROUP_COLOR[LanguageGroup.LENGTH] },
   lexical_echo: { label: "ECHO", color: GROUP_COLOR[LanguageGroup.GUIDANCE] },
@@ -67,7 +61,6 @@ const RELATION_GROUPS: Record<string, { label: string; color: string }> = {
 export function relationGroup(key: string): { label: string; color: string } {
   return RELATION_GROUPS[key] || { label: "", color: GROUP_COLOR[LanguageGroup.OTHER] };
 }
-// The settings a group answers to, as the session's controls name them.
 export const GROUP_CONTROL: Record<string, string> = {
   [LanguageGroup.LENGTH]: "length",
   [LanguageGroup.TONE]: "tone",
@@ -84,8 +77,6 @@ export function fmt(v: number | null | undefined): string {
   return v.toFixed(a >= 1 ? 1 : 2).replace(/\.?0+$/, "") || "0";
 }
 
-/** The hover text of one shift, in the lens and on the bar line: what moved, where it was flagged,
- *  and, where the setting's text states one, the direction that text asks for. */
 export function shiftNote(
   measure: string,
   direction: string,
@@ -107,7 +98,6 @@ export function fmtSigned(v: number | null | undefined): string {
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
 }
 
-/** The smallest of 1, 2, 2.5 and 5 times a power of ten at or above `x`; 0 for 0. */
 export function niceCeil(x: number): number {
   if (!(x > 0)) return 0;
   const p = 10 ** Math.floor(Math.log10(x));
@@ -180,8 +170,6 @@ export function settingAt(view: LanguageView, seq: number | null, control: strin
   return typeof v === "string" ? v : null;
 }
 
-/** Words in a stream's trailing window as of `seq`: the latest line of that stream at or before it.
- */
 export function windowWords(view: LanguageView, stream: string, seq: number): number {
   let n = 0;
   for (const l of view.lines) {

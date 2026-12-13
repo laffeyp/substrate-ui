@@ -31,7 +31,6 @@ TOOLKIT = {
     "list_applications",
     "list_sessions",
     "delegate",
-    # Kernel K330-K332: the runs a session holds, and the build and review it can start.
     "build",
     "review",
     "run",
@@ -64,7 +63,6 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
 
     import substrate_boundary
 
-    # the factory imports session_topology at call time, from substrate_boundary
     monkeypatch.setattr(substrate_boundary, "session_topology", capture)
     build.build_session_topology_from_manifest(app, manifest)
     tools = set(captured["tools"])

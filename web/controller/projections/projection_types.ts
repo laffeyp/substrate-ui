@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-/** One producer node inside the topology graph. */
 export interface ProducerNode {
   kind: string;
   emits: string[];
@@ -9,46 +8,36 @@ export interface ProducerNode {
   deterministic: boolean;
 }
 
-/** One trigger edge inside the topology graph. */
 export interface TriggerEdge {
   id: string;
   onKind: string;
-  /** The subscribed event kinds, one per entry (`onKind` joins them). */
   on: string[];
   starts: string;
-  /** PerEvent or Once. */
   policy: string;
 }
 
-/** One route: it stages an event's data into a named slot. */
 export interface RouteEdge {
   id: string;
   slot: string;
 }
 
-/** The topology graph the reveal-view structure lens renders. */
 export interface TopologyGraph {
   producers: ProducerNode[];
   triggers: TriggerEdge[];
-  /** The record's View names, and its termination policy, as the RunStarted manifest gives them. */
   views: string[];
   termination: string[];
   routes: RouteEdge[];
-  /** Kinds written into the record from outside the topology (UI sprint 138, server
-   * `_topology_graph`). */
   outside: string[];
   exports: string[];
   baseline: Record<string, unknown>;
   config: Record<string, unknown>;
 }
 
-/** UI sprint 169: one point of a watched measure's series (kernel `app.language_view`). */
 export interface LanguagePoint {
   seq: number;
   turn: number;
   value: number;
   window: number | null;
-  /** The value in standard deviations of the detector's warm-up; null before the warm-up ends. */
   deviation: number | null;
 }
 
@@ -60,7 +49,6 @@ export interface LanguageLane {
   points: LanguagePoint[];
 }
 
-/** A `substrate language` line (kernel `language_lines`); only the fields the lens reads. */
 export interface LanguageLine {
   seq: number;
   stream: string;
@@ -103,7 +91,6 @@ export function topologyGraphFrom(raw: Record<string, unknown>): TopologyGraph {
     return {
       kind: String(row.kind ?? "?"),
       emits: Array.isArray(row.emits) ? row.emits.map((e) => String(e)) : [],
-      // The server sends `is_initial`; `initial` is also accepted.
       initial: !!(row.is_initial ?? row.initial),
       deterministic: !!row.deterministic,
     };
@@ -117,8 +104,6 @@ export function topologyGraphFrom(raw: Record<string, unknown>): TopologyGraph {
       starts?: string;
       policy?: string;
     };
-    // The server sends `on` as an array of event kinds (`["substrate.RunStarted"]`);
-    // a scalar `on_kind` is also accepted.
     let onKind: string;
     if (Array.isArray(row.on)) onKind = row.on.join(", ");
     else if (typeof row.on === "string") onKind = row.on;

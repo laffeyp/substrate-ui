@@ -40,9 +40,6 @@ def _create(base: str, workspace: Path, bundle: str | None = None) -> str:
 
 
 def test_patch_bundle_lands_on_manifest(app: server.App, base: str, tmp_path: Path) -> None:
-    """PATCH bundle: happy path. The manifest reflects the new bundle name
-    immediately; the daemon's response body carries the same value.
-    """
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -58,7 +55,6 @@ def test_patch_bundle_lands_on_manifest(app: server.App, base: str, tmp_path: Pa
 def test_patch_bundle_null_clears_attached_bundle(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    """A session created with a bundle can drop it mid-flight by sending null."""
     sid = _create(base, tmp_path / "wsp", bundle="pair_coding")
     manifest = app.registry.get(sid)
     assert manifest.bundle == "pair_coding"
@@ -74,9 +70,6 @@ def test_patch_bundle_null_clears_attached_bundle(
 
 
 def test_patch_bundle_unknown_name_returns_400(app: server.App, base: str, tmp_path: Path) -> None:
-    """An unknown bundle name is validated at PATCH time via load_bundle —
-    the failure is a 400, not a silent land followed by a next-turn crash.
-    """
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -86,11 +79,10 @@ def test_patch_bundle_unknown_name_returns_400(app: server.App, base: str, tmp_p
     assert status == 400, body
     assert "does-not-exist" in body["error"] or "bundle" in body["error"]
     manifest = app.registry.get(sid)
-    assert manifest.bundle == "standard"  # unchanged: the default bundle, not the rejected name
+    assert manifest.bundle == "standard"
 
 
 def test_patch_bundle_non_string_non_null_returns_400(base: str, tmp_path: Path) -> None:
-    """Bundle must be a string or null. A number/list/object is a 400."""
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -102,9 +94,6 @@ def test_patch_bundle_non_string_non_null_returns_400(base: str, tmp_path: Path)
 
 
 def test_patch_bundle_response_carries_bundle_field(base: str, tmp_path: Path) -> None:
-    """PATCH response body includes the `bundle` field so the UI can read
-    back the post-state without a follow-up GET.
-    """
     sid = _create(base, tmp_path / "wsp")
     _st, body = _request(
         base + f"/api/session/{sid}",
@@ -116,7 +105,6 @@ def test_patch_bundle_response_carries_bundle_field(base: str, tmp_path: Path) -
 
 
 def test_workspace_still_deferred(base: str, tmp_path: Path) -> None:
-    """The other three _NOT_YET fields must still 400 — 032b only lifted bundle."""
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",

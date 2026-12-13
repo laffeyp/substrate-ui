@@ -16,7 +16,6 @@ import { before, test } from "node:test";
 import assert from "node:assert";
 import { JSDOM } from "jsdom";
 
-// react-dom reads the DOM when it loads, so the DOM is set up first.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
 const globals = globalThis as unknown as Record<string, unknown>;
 for (const name of [
@@ -34,15 +33,12 @@ for (const name of [
     globals[name] = (dom.window as unknown as Record<string, unknown>)[name];
 }
 globals.IS_REACT_ACT_ENVIRONMENT = true;
-// jsdom has no layout engine and no ResizeObserver; the hook only observes, and the spec drives the
-// settles itself.
 globals.ResizeObserver = class {
   observe(): void {}
   unobserve(): void {}
   disconnect(): void {}
 };
 
-// The clock the hook reads for its input window; the spec moves it.
 let clock = 1_000_000;
 Object.defineProperty(globalThis, "performance", {
   value: { now: () => clock },
@@ -80,25 +76,17 @@ interface Scrolled {
 interface Rig {
   scroller: HTMLElement;
   summary: HTMLElement;
-  /** Content grows (or shrinks) and the pane commits, as a batch of rows does. */
   commit(next: number): Promise<void>;
-  /** The content changes height with no commit, as spacers resize; the browser clamps `scrollTop`
-   * and fires its event. */
   resize(next: number): void;
-  /** The view moves without the person: rows mounting or a spacer resizing, then the scroll event.
-   */
   layoutMove(top: number): Promise<void>;
-  /** The view moves and its scroll event fires, as the browser's does after an input. */
   scrollTo(top: number): void;
   top(): number;
   records(): Scrolled[];
 }
 
-/** The real hook over a scroller of `height` px of content in a 200 px view, at the bottom,
- * followed. */
 async function rig(height: number): Promise<Rig> {
   const { React, client, anchor, sdd, gen } = m;
-  clock += 10_000; // every case starts with no input in the window
+  clock += 10_000;
   sdd.clearBuffer();
   const scroller = dom.window.document.createElement("div");
   scroller.style.overflowY = "auto";
@@ -183,7 +171,6 @@ const release = (): void => {
 
 void test("a scroll with no input during commits keeps following, and the view returns to the bottom", async () => {
   const r = await rig(1000);
-  // a 419-row commit's layout move, 700 px above the bottom, no wheel or key
   await r.layoutMove(100);
   assert.strictEqual(r.top(), 800, "the settle put the view back at the bottom");
   await r.commit(1400);
@@ -223,8 +210,6 @@ void test("a layout clamp inside a wheel down's window does not read as a scroll
   await frames();
   wheel(r, 120);
   r.scrollTo(800);
-  // sprint 709: the content shrank 72 px 9 ms after the wheel, and the browser clamped scrollTop
-  // down
   clock += 9;
   r.resize(928);
   r.scrollTo(728);
@@ -294,7 +279,7 @@ void test("a key that does not scroll, or a scrolling key in another field, arms
 
 void test("a pointer held on the scroller, with the scroll it causes, releases following", async () => {
   const r = await rig(1000);
-  press(r.scroller); // the scrollbar
+  press(r.scroller);
   r.scrollTo(500);
   await frames();
   release();
@@ -318,7 +303,7 @@ void test("a press on a card header is the pin's click and arms no scroll", asyn
 void test("input that has gone quiet arms nothing: a later scroll with no input is layout", async () => {
   const r = await rig(1000);
   wheel(r, -120);
-  clock += 1000; // the wheel's scroll never came, or came and ended a second ago
+  clock += 1000;
   await r.layoutMove(200);
   assert.strictEqual(r.top(), 800);
   assert.deepStrictEqual(
@@ -331,7 +316,7 @@ void test("one input's scroll that runs on over several frames stays the person'
   const r = await rig(1000);
   wheel(r, -120);
   r.scrollTo(790);
-  clock += 200; // inside the window of the last scroll it caused
+  clock += 200;
   r.scrollTo(700);
   clock += 200;
   r.scrollTo(600);

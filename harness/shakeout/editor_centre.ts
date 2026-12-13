@@ -41,7 +41,6 @@ async function code(win: Page): Promise<{
   removedBoxes: number[][];
   plusBoxes: number[][];
 }> {
-  // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   return win.evaluate(`(() => {
     var root = document.querySelector("[data-editor-code]").shadowRoot;
     if (!root) return { lines: [], added: 0, removed: 0, addedBoxes: [], removedBoxes: [], plusBoxes: [] };
@@ -66,9 +65,6 @@ async function main(): Promise<void> {
       "app.py": "def total(items):\n    return sum(items)\n",
     },
   });
-  // Sprint 483: the changes are compared with the branch's own last commit, so the edit is written
-  // uncommitted into the session's workspace once it exists, as the session or the person would
-  // make it.
   const changed = base.slice();
   changed[2] = "export const line3 = 300; // changed";
   changed.splice(7, 0, "export const added1 = 1;", "export const added2 = 2;");
@@ -111,8 +107,6 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
 
-    // Truth: the file and git's hunks in the session's workspace.
-    // a final newline is an empty last line, as CodeMirror draws it
     const text = readFileSync(join(ws, "src/cart.ts"), "utf8").split("\n");
     const diff = git(ws, "diff", "-U0", "HEAD", "--", "src/cart.ts").split("\n");
     const wantAdded = diff.filter((l) => l.startsWith("+") && !l.startsWith("+++")).length;
@@ -137,7 +131,6 @@ async function main(): Promise<void> {
     const shot = join(shots, "cart.png");
     const px = await readPixels(win, shot, 0);
     const dpr = await win.evaluate(() => window.devicePixelRatio);
-    // Within 10, not 20: the keyword blue #7da3ca lies 16 and 18 from teal in green and blue.
     const image = decodePng(readFileSync(shot));
     const marked = boxesHoldingColour(image, dpr, got.plusBoxes, [0x7f, 0xb3, 0xb8]),
       tealText = boxesHoldingColour(image, dpr, got.addedBoxes, [0x7f, 0xb3, 0xb8], 10),
@@ -156,8 +149,6 @@ async function main(): Promise<void> {
       { timeout: 10_000 },
     );
     await win.locator('[data-tree-row="img.bin"]').first().click();
-    // Sprint 463 (roadmap r13 E14): a file that is not text opens as its bytes, in hex, where it
-    // drew "binary file".
     await win
       .locator('[data-bytes-view="img.bin"] [data-bytes-row="0"]')
       .first()
@@ -215,12 +206,9 @@ async function main(): Promise<void> {
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    // Sprint 713: FILE_READ is the service host's, written by main (main.jsonl); the daemon writes
-    // the rest (server.jsonl).
     const reads = lines("main.jsonl")
       .filter((r) => r.name === "FILE_READ")
       .map((r) => String(r.payload.encoding));
-    // The fourth: after ⌘W the next tab shows and its file is read again from disk.
     if (JSON.stringify(reads) !== JSON.stringify(["utf8", "utf8", "binary", "utf8"]))
       throw new Error(`FILE_READ encodings: ${JSON.stringify(reads)}`);
     if (lines("server.jsonl").some((r) => r.name === "SESSION_ENDED"))

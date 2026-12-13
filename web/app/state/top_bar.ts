@@ -11,21 +11,15 @@
 import { createStore } from "../../surface/store";
 
 export interface TopBarState {
-  /** The status dot's fill and ring. */
   dotBg: string;
   dot: string;
-  /** The focused session's name, with the open page after it ("pane-1 › records"). */
   crumb: string;
-  /** The name is being edited; `nameVal` is the name it starts from. */
   editing: boolean;
   nameVal: string;
-  /** The driver and workspace chips show in every view but the pages. */
   showChips: boolean;
-  /** The driver chip shows once the pane has a driver. */
   showDriverChip: boolean;
   driverName: string;
   modelCardOpen: boolean;
-  /** The model card's lines. Flat fields, so a write that changes nothing notifies no one. */
   model: string;
   modelVersion: string;
   guidance: string;
@@ -35,7 +29,6 @@ export interface TopBarState {
   wsCardOpen: boolean;
   workspace: string;
   shape: string;
-  /** The card's branch line (restored in sprint 334). */
   branch: string;
   escHint: string;
   recordsColor: string;
@@ -47,7 +40,6 @@ export interface TopBarState {
 
 export interface TopBarActions {
   startEdit(): void;
-  /** Ends the edit; a name renames the session, null cancels. */
   finishEdit(name: string | null): void;
   toggleModelCard(): void;
   toggleWsCard(): void;
@@ -94,7 +86,6 @@ const NO_ACTIONS: TopBarActions = {
   toggleReveal() {},
 };
 
-// One instance per window, as in shell.ts (sprint 212).
 interface Shared {
   store: ReturnType<typeof createStore<TopBarState>>;
   actions: { current: TopBarActions };
@@ -107,7 +98,6 @@ const shared: Shared =
 
 export const topBar = shared.store;
 
-/** App registers its actions after each render; the returned function removes them. */
 export function setTopBarActions(actions: TopBarActions): () => void {
   shared.actions.current = actions;
   return () => {

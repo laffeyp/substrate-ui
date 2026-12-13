@@ -11,11 +11,8 @@ export type Listener = () => void;
 export type Patch<T> = Partial<T> | ((state: T) => Partial<T>);
 
 export interface Store<T extends object> {
-  /** The current state; the same object until a set() changes a field. */
   getSnapshot(): T;
-  /** Applies the patch; notifies listeners only when some field's value changed (Object.is). */
   set(patch: Patch<T>): void;
-  /** Calls the listener after each change; returns the function that stops it. */
   subscribe(listener: Listener): () => void;
 }
 

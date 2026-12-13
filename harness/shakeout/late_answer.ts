@@ -56,7 +56,6 @@ const submit = (win: Page, pane: number, line: string) =>
     `(function () { void window.__vm.get(${pane}).submitLine(${JSON.stringify(line)}); return null; })()`,
   );
 
-/** A stopped or continued daemon: only the processes this launch started, by their state root. */
 function signalDaemon(state: string, signal: "SIGSTOP" | "SIGCONT"): number {
   const pids = backendPids(state);
   for (const pid of pids) process.kill(pid, signal);
@@ -79,8 +78,6 @@ async function attachPanes(win: Page, sessions: [string, string]): Promise<void>
   }
 }
 
-/** The focus follows a click, and the probe can read it: pane 2 takes it and pane 1 takes it back.
- */
 async function checkFocusReadable(win: Page): Promise<void> {
   await clickPane(win, 2);
   const two = await focused(win);
@@ -109,8 +106,6 @@ async function landing(win: Page, since: number, pane: number, row: string): Pro
   return { pane, rows, atMs: null };
 }
 
-/** What the run saw: both panes' ControlSet rows while the daemon was stopped and after the last
- * answer, when each answer landed, and the focus. */
 interface Observed {
   stoppedMs: number;
   early: [string[], string[]];
@@ -121,8 +116,6 @@ interface Observed {
   focusAfter: number | null;
 }
 
-/** Stops the daemon, sends one control from each pane without moving the focus, continues the
- * daemon, and reads where each answer landed. */
 async function lateAnswers(win: Page, state: string): Promise<Observed> {
   const stopped = signalDaemon(state, "SIGSTOP");
   if (stopped !== 1) throw new Error(`expected this launch's one daemon, found ${stopped}`);
@@ -155,8 +148,6 @@ const drew = (rows: string[], prefix: string): boolean =>
 const when = (landed: Landed): string =>
   landed.atMs === null ? "never" : `${landed.atMs} ms later`;
 
-/** Prints what the run saw and judges it: each row in its own pane, none early, the focus in pane 1
- * throughout. */
 function verdict(seen: Observed): number {
   const { early, later, one, two } = seen;
   console.log(
@@ -193,7 +184,7 @@ async function probe(
 ): Promise<number> {
   const win = await app.firstWindow({ timeout: 30_000 });
   const net = new Network();
-  await net.watchClient(win, 1); // before the page's own scripts run where they can (sprint 707)
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await app.evaluate(({ BrowserWindow }) => {
@@ -211,8 +202,6 @@ async function probe(
   return code === 0 && held.length > 0 ? 1 : code;
 }
 
-/** Every INVARIANT_BROKEN the launch's main wrote, as a rule name: a stopped daemon may break a
- * timing rule, and it is printed, not judged. */
 function breaksOf(state: string): string[] {
   const traces = join(state, "electron", "logs", "traces");
   const out: string[] = [];

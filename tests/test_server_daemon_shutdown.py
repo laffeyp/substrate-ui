@@ -48,7 +48,7 @@ def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
 
 def _post_json(url: str, body: dict) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
@@ -61,8 +61,6 @@ def _create(base: str, workspace: Path, name: str) -> str:
 
 
 def _park(base: str, sid: str) -> None:
-    """Fire one turn so the session's record has UserMessage +
-    ModelReply + Park (rather than being brand-new-empty)."""
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
 
 
@@ -77,9 +75,6 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     _park(url, sid_b)
 
     outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
-    # Sprint 217a: bucket set split from `skipped` into `skipped_fresh` and
-    # `skipped_ended` so an operator reading the SIGTERM exit log can tell
-    # a fresh session (no record on disk) from one that ended before the sweep.
     assert outcome == {
         "ended": 2,
         "skipped_fresh": 0,
@@ -92,8 +87,6 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
 
     for sid in (sid_a, sid_b):
         record_root = Path(app.registry.get(sid).record_root)
-        # The topology closed cleanly with the daemon-shutdown reason and
-        # a real RunFinalised envelope — not a manifest flip.
         assert_event(record_root, "SessionEnded", reason="daemon_shutdown")
         envs = list(api.read_record(record_root))
         assert any(e["kind"] == "substrate.RunFinalised" for e in envs), (
@@ -112,8 +105,6 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     assert app.registry.get(sid).status == "ended"
 
-    # A fresh registry against the same base dir reads the ended status
-    # from the on-disk manifest via boot_scan.
     fresh = SessionRegistry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
@@ -130,13 +121,10 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
     sid_done = _create(url, tmp_path / "done", "done")
     _park(url, sid_live)
     _park(url, sid_done)
-    # End `done` via POST /end before shutdown fires.
     _post_json(url + f"/api/session/{sid_done}/end", {})
     assert app.registry.get(sid_done).status == "ended"
 
     outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
-    # `done` was skipped (already ended); `live` was ended.
-    # Sprint 217a: the pre-ended session buckets under `skipped_ended`.
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 0,
@@ -146,8 +134,6 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
         "deferred": 0,
         "background_stopped": 0,
     }
-    # The already-ended session's record still shows the earlier reason,
-    # not the shutdown one.
     done_root = Path(app.registry.get(sid_done).record_root)
     envs = list(api.read_record(done_root))
     reasons = [e["payload"]["reason"] for e in envs if e["kind"] == "SessionEnded"]
@@ -157,9 +143,6 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
 def test_shutdown_continues_when_one_session_fails(
     app: server.App, base: tuple[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A turn_sync raise on one session must not stop the loop; the
-    other session still ends cleanly.
-    """
     url, tmp_path = base
     sid_good = _create(url, tmp_path / "good", "good")
     sid_bad = _create(url, tmp_path / "bad", "bad")
@@ -185,6 +168,5 @@ def test_shutdown_continues_when_one_session_fails(
         "deferred": 0,
         "background_stopped": 0,
     }
-    # The good session ended cleanly.
     good_root = Path(app.registry.get(sid_good).record_root)
     assert_event(good_root, "SessionEnded", reason="daemon_shutdown")

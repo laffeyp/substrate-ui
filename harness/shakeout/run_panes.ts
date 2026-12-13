@@ -69,7 +69,6 @@ async function main(): Promise<void> {
     await input1.fill("build both");
     await win.keyboard.press("Enter");
 
-    // 2. Two run panes, each bound to a run record and view-only.
     const runPanes = await win
       .waitForFunction(
         () => {
@@ -111,7 +110,6 @@ async function main(): Promise<void> {
       );
     }
 
-    // 3. The finished build's pane shows its card, checks and report, and stays.
     const paneOf = async (needle: string) => {
       for (const id of runPanes) {
         const s = (await snap(id))!;
@@ -140,7 +138,6 @@ async function main(): Promise<void> {
     )
       throw new Error("the done pane closed");
 
-    // 4. Typing into the running build's pane is refused.
     const longPane = runPanes.find((id) => id !== donePane)!;
     const viewOnly = win.locator('[data-input-bar][placeholder^="view only"]');
     if ((await viewOnly.count()) !== 2)
@@ -169,10 +166,8 @@ async function main(): Promise<void> {
     if ((await snap(longPane))!.transcript.some((r) => r.role === "user" && r.text === "hello"))
       throw new Error("the typed line reached the run");
 
-    // RUN_PANES_SHOT=<file.png> saves the window as it stands here, for a person to look at.
     if (process.env.RUN_PANES_SHOT) await win.screenshot({ path: process.env.RUN_PANES_SHOT });
 
-    // The second build's pane also ends with its report and stays.
     await win
       .waitForFunction(
         (n) =>
@@ -187,7 +182,6 @@ async function main(): Promise<void> {
           `the second pane has no report: ${JSON.stringify((await snap(longPane))!.transcript.map((r) => r.text))}`,
         );
       });
-    // 5. The trace.
     await app.close();
     const w = windowRecords(launch);
     for (const id of runPanes) {

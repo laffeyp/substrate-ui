@@ -8,7 +8,6 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { treeKey, type TreeItem } from "../derive/tree_key";
 
-// An open folder with one session, then a closed folder.
 const flat: TreeItem[] = [
   { expandable: true, expanded: true, parent: null },
   { expandable: false, expanded: false, parent: 0 },

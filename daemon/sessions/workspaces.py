@@ -21,11 +21,6 @@ _RECENT_WORKSPACES_MAX = 64
 
 
 def canonical_workspace(path: str) -> str:
-    """One string per real directory: expands `~` and strips a trailing slash; symlinks are not
-    resolved.
-
-    Two Records rows for one directory (`~/.substrate/sandbox` and its absolute form) dedupe.
-    Sessions and workspaces both store this form, so exact-string filters match."""
     from pathlib import Path as _Path
 
     if not isinstance(path, str) or not path:
@@ -37,16 +32,10 @@ def canonical_workspace(path: str) -> str:
         return path
 
 
-# Sessions whose workspace is a per-session sandbox (`<home>/.substrate/sessions/<id>/workspace`)
-# collapse under one Records row rooted at the parent dir. Test-fixture directories (walkthrough,
-# harness, /tmp, /var/folders) are hidden entirely: they are dev artifacts, not user work.
-_PER_SESSION_SANDBOX_RE = None  # compiled on first use
+_PER_SESSION_SANDBOX_RE = None
 
 
 def is_per_session_sandbox(path: str) -> bool:
-    """True for a path anywhere under ~/.substrate/sessions/, whatever its depth: `<id>/workspace`,
-    nested `<id>/workspace/delegate-runs/fan-<id>/workspace`, or bare `default` and `adhoc-<x>`
-    directories. All of them collapse under one Records row."""
     import re as _re
 
     global _PER_SESSION_SANDBOX_RE
@@ -66,8 +55,6 @@ def _is_test_fixture_workspace(path: str) -> bool:
 
 
 def _classify_workspace_shape(path: str) -> str:
-    """The shape of a user-picked workspace path: `worktree` for a directory holding `.git`,
-    `sandbox` for the home sandbox directory itself, `path` for anything else."""
     from pathlib import Path as _Path
 
     p = _Path(path)
@@ -83,12 +70,6 @@ def _classify_workspace_shape(path: str) -> str:
 
 
 def _is_temp_workspace(path: str) -> bool:
-    """True for a path in a temp directory: the system temp root, /tmp, /var/folders (with or
-    without the /private prefix), or any `pytest-of-<user>` component.
-
-    Test runs and harnesses create and delete these; they are never a workspace the user picked,
-    so they are refused by class, not by name. Paths under the current state root are exempt: a
-    test points SUBSTRATE_HOME at a temp dir, and its sandbox rows are real for that run."""
     import tempfile
     from pathlib import Path as _Path
 
@@ -114,19 +95,10 @@ def _is_temp_workspace(path: str) -> bool:
 
 
 def remember_workspace(path: str) -> None:
-    """Put the canonical form of `path` first in `~/.substrate/recent-workspaces.json`, trimmed to
-    _RECENT_WORKSPACES_MAX.
-
-    A tilde form and an absolute form of one directory resolve to one row. POST /api/session
-    calls it after a successful open, and POST /api/workspaces when the user picks a folder
-    through the OS dialog. Per-session sandboxes and temp paths are skipped: the file holds
-    directories the user picked."""
     if not isinstance(path, str) or not path:
         return
     canonical = canonical_workspace(path)
     if not os.path.isabs(canonical):
-        # A relative path means the server's cwd, which differs between source and packaged
-        # builds, so it is refused.
         return
     if is_per_session_sandbox(canonical) or _is_temp_workspace(canonical):
         return
@@ -147,8 +119,6 @@ def remember_workspace(path: str) -> None:
                 ]
         except Exception:  # noqa: BLE001 — malformed file → rewrite
             existing = []
-    # Canonicalize existing entries too, so a tilde form on disk collapses with the new
-    # absolute form.
     canonicalized = []
     canonical_seen: set[str] = set()
     for row in existing:
@@ -169,14 +139,6 @@ def remember_workspace(path: str) -> None:
 
 
 def recent_workspaces(app: App) -> list[dict[str, str]]:
-    """One row per distinct canonical directory a session ran in, plus every entry in
-    `~/.substrate/recent-workspaces.json`.
-
-    Per-session sandboxes (`~/.substrate/sessions/<id>/workspace`) collapse under one synthesized
-    row at `<home>/.substrate/sessions/`, the bucket for sessions with no picked workspace. Temp
-    paths (/tmp, /var/folders, pytest-of-*) are refused by `_is_temp_workspace`; every other path
-    is its own row, dropped when its directory is gone. A `~/.substrate/sandbox` row always
-    exists, so a fresh box has one bindable target."""
     from pathlib import Path as _Path
 
     seen: dict[str, dict[str, str]] = {}
@@ -210,9 +172,6 @@ def recent_workspaces(app: App) -> list[dict[str, str]]:
                         _add(p, s)
         except Exception:  # noqa: BLE001, S110 — file malformed / unreadable, keep going
             pass
-    # Derive every distinct workspace across every session bucket.
-    # Per-session sandboxes collapse under one synthesized row; every
-    # other path (real folders, test fixtures) appears as-is.
     per_session_seen = False
     try:
         sessions = list_sessions_snapshot(app)
@@ -235,10 +194,8 @@ def recent_workspaces(app: App) -> list[dict[str, str]]:
                 else _classify_workspace_shape(canonical)
             )
             _add(canonical, shape or "path")
-    # One synthesized row for all per-session sandboxes.
     if per_session_seen:
         _add(sessions_dir_root(), "per-session-sandboxes", must_exist=False)
-    # The sandbox row, so a fresh box has one bindable target.
     sandbox = str(api.substrate_home() / "sandbox")
     _add(sandbox, "sandbox", must_exist=False)
     return [seen[canonical] for canonical in order]

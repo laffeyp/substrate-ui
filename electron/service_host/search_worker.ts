@@ -20,8 +20,6 @@ const port = parentPort;
 if (port === null)
   throw new Error("search_worker.ts is the entry of a Worker thread, not a module to import");
 
-/** The loop ends a job by ending the thread, so a job on this side has no signal of its own that
- * could fire. */
 const NEVER_ABORTED = new AbortController().signal;
 
 port.on("message", (job: SearchJob) => {

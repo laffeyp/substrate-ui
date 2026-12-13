@@ -47,8 +47,6 @@ const KINDS = [
   EnvelopeKind.LanguageProfile,
 ];
 
-/** A random envelope: call ids and producer instances repeat (ids repeat per turn in a real
- * record), a few carry no time. */
 function envelope(seq: number, rand: () => number): RawEnvelope {
   const kind = KINDS[Math.floor(rand() * KINDS.length)];
   const pick = <T>(list: T[]): T => list[Math.floor(rand() * list.length)];
@@ -165,8 +163,6 @@ void test("the index starts over when the array is another one, and is shared by
 });
 
 void test("a cell is found by a binary search over a long run of nested spans", () => {
-  // 3,000 calls open together and close in reverse: nested delegation spans, the case a prefix
-  // maximum must read.
   const envs: RawEnvelope[] = [{ seq: 0, kind: EnvelopeKind.SessionStarted, payload: {} }];
   for (let i = 0; i < 3000; i++)
     envs.push({

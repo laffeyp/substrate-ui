@@ -10,13 +10,9 @@ export interface Hunk {
 }
 
 export const lines = (s: string) => (s === "" ? 0 : s.replace(/\n$/, "").split("\n").length);
-/** Sprint 462: a count of lines in words, "1 line" or "N lines". */
 export const linesText = (n: number): string => `${n} line${n === 1 ? "" : "s"}`;
 
 type Op = "keep" | "del" | "ins";
-/** The line diff of two texts by longest common subsequence, as a list of keep / del / ins steps.
- *  The lines the texts share at the head and the tail are kept without the table (sprint 424: the
- *  status line diffs the buffer on each pause in typing, where only the middle differs). */
 export function diffOps(prev: string, next: string): Op[] {
   const all = (t: string) => (t === "" ? [] : t.replace(/\n$/, "").split("\n"));
   const fa = all(prev),
@@ -57,7 +53,6 @@ export function diffOps(prev: string, next: string): Op[] {
   return [...new Array<Op>(head).fill("keep"), ...ops, ...new Array<Op>(tail).fill("keep")];
 }
 
-/** The lines `next` has that `prev` does not, and the reverse. */
 export function lineDelta(prev: string, next: string): { plus: number; minus: number } {
   const ops = diffOps(prev, next);
   return {
@@ -66,9 +61,6 @@ export function lineDelta(prev: string, next: string): { plus: number; minus: nu
   };
 }
 
-/** The changes from `prev` to `next` as git writes them with -U0: each run of removed and added
- *  lines, its removed lines first; a count of 0 starts at the line before (sprint 424: the centre
- *  marks the buffer). */
 export function lineHunks(prev: string, next: string): Hunk[] {
   const all = (t: string) => (t === "" ? [] : t.replace(/\n$/, "").split("\n"));
   const a = all(prev),

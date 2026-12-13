@@ -52,7 +52,6 @@ interface CpuProfile {
   timeDeltas: number[];
 }
 
-/** The record's session id and envelope count, read from its hot segment. */
 function describeRecord(dir: string): { sessionId: string; envelopes: number } {
   const sessions = join(dir, "sessions");
   const id = readdirSync(sessions).find((d) => d.startsWith("s_")) as string;
@@ -68,9 +67,6 @@ function describeRecord(dir: string): { sessionId: string; envelopes: number } {
   return { sessionId: id, envelopes: lastSeq + 1 };
 }
 
-// The page's side. A frame: queue the envelopes as the stream delivers them, let the controller's
-// own frame drain them, then wait for the animation frame and the macrotask after it, which is when
-// the drawing thread is free again.
 const FRAME_DRIVER = `(function () {
   var c = window.__vm.get(1);
   var raw = c.snapshot().rawEnvelopes;
@@ -105,7 +101,6 @@ const nameOf = (node: Node): string => {
   return `${f.functionName || "(anonymous)"} ${where}`;
 };
 
-/** The functions on the stack of a sample, innermost first, each once. */
 function stackOf(leaf: Node, byId: Map<number, Node>, parent: Map<number, number>): string[] {
   const seen = new Set<string>();
   for (let id: number | undefined = leaf.id; id !== undefined; id = parent.get(id))
@@ -113,8 +108,6 @@ function stackOf(leaf: Node, byId: Map<number, Node>, parent: Map<number, number
   return [...seen];
 }
 
-/** Self time per function, and time on the stack per function (a function counted once per sample),
- * in microseconds. */
 function summarize(profile: CpuProfile): {
   self: Map<string, number>;
   stack: Map<string, number>;
@@ -150,8 +143,6 @@ function table(title: string, map: Map<string, number>, frames: number): void {
     console.log(`  ${fmt(us / 1000 / frames).padStart(8)} ms/frame  ${key}`);
 }
 
-/** Opens the view the run profiles (none: the transcript alone), and with PROFILE_COLLECT collects
- * garbage and prints the heap the page keeps. */
 async function prepare(win: Page): Promise<void> {
   if (VIEW !== "none" && !VIEWS.includes(VIEW as View))
     throw new Error(`PROFILE_VIEW ${VIEW} is none or one of ${VIEWS.join(", ")}`);
@@ -167,8 +158,6 @@ async function prepare(win: Page): Promise<void> {
     `fold_frame_profile: the page holds ${await win.evaluate<number>("document.getElementsByTagName('*').length")} elements`,
   );
   if (!process.env.PROFILE_COLLECT) return;
-  // The heap the page keeps once garbage is collected: a page that keeps what it should not (sprint
-  // 724: detached rows) shows here.
   const session = await win.context().newCDPSession(win);
   const heap = async (): Promise<number> =>
     (await session.send("Runtime.getHeapUsage")).usedSize / 1048576;
@@ -214,7 +203,6 @@ async function main(): Promise<void> {
     await sleep(3000);
     await prepare(win);
     const size = await win.evaluate<number>(FRAME_DRIVER);
-    // Warm the frame path (the first frames compile code), then profile.
     for (let i = 0; i < 5; i++) await win.evaluate(`window.__oneFrame(${CHUNKS})`);
     await win.evaluate("window.__prof.ms.length = 0; null");
     const cdp = await win.context().newCDPSession(win);

@@ -16,9 +16,6 @@ export function daemonFetch(input: string, init?: RequestInit): Promise<Response
   return windowFetch(input, init);
 }
 
-/** What an `EventSource` waits before it reconnects when the server named no `retry`: Chromium's
- *  3000 ms (the standard leaves the value to the browser, "a few seconds"; `EventSource.cpp`'s
- *  `default_reconnect_delay`). */
 export const DEFAULT_RECONNECT_MS = 3000;
 
 const CONNECTING = 0;
@@ -27,27 +24,6 @@ const CLOSED = 2;
 
 type Handler = ((this: WindowEventSource, ev: Event) => unknown) | null;
 
-/** An `EventSource` over the window's link to its host, as the WHATWG HTML standard describes it
- *  (section 9.2, "Server-sent events"). What it does:
- *    - `readyState` is `CONNECTING` (0) until the host reports the response head, then `OPEN` (1),
- *      then `CLOSED` (2) after `close()` or an answer the browser does not reconnect after;
- *    - an `open` event when the head arrives; a `message` event for an event with no `event` field
- *      and a named event for one with it, each a `MessageEvent` with `data` (the lines of its
- *      `data` fields joined with LF), `lastEventId` and `origin`; an event with no `data` line is
- *      not dispatched; `onopen`, `onmessage` and `onerror` are the handler attributes of the events
- *      of those names;
- *    - when the stream ends without an answer the browser fails on (the socket closes, the connect
- *      fails), an `error` event fires, `readyState` goes back to `CONNECTING`, and after the
- *      server's `retry` milliseconds, or 3000, the stream is opened again with the last event ID as
- *      `Last-Event-ID`; the callers rely on this for the watches, which the daemon ends only by
- *      closing the connection;
- *    - an answer that is not 200 with a `text/event-stream` content type fires `error` and closes
- *      for good;
- *    - `close()` ends the stream, stops a reconnect and silences the object: no event is dispatched
- *      after it, including the rest of a batch of events a handler was being called for.
- *  Differences, each the engine's: `withCredentials` is false and cross-origin URLs are refused;
- *  the handler attributes are registered as listeners when the object is made, so one set after
- *  another listener was added runs first. */
 export class WindowEventSource extends EventTarget {
   static readonly CONNECTING = CONNECTING;
   static readonly OPEN = OPEN;
@@ -132,11 +108,9 @@ export class WindowEventSource extends EventTarget {
           this.dispatchEvent(new Event("error"));
           return;
         }
-        // The connection ended with no answer the browser fails on: it tells the page, then opens
-        // the stream again.
         this.state = CONNECTING;
         this.dispatchEvent(new Event("error"));
-        if (this.state !== CONNECTING) return; // a handler closed it
+        if (this.state !== CONNECTING) return;
         this.timer = setTimeout(() => {
           this.timer = null;
           if (this.state === CONNECTING) this.connect();

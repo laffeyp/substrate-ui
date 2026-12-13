@@ -106,8 +106,6 @@ async function main(): Promise<void> {
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }),
     };
   };
-  // Sprint 717: a save the service host answers is reported by it and written by main (main.jsonl);
-  // the daemon writes the tag for a save it answers itself (server.jsonl).
   const writes = () => Promise.resolve(fileServiceRecords(launch, [Signal.FILE_WRITTEN]).length);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -143,7 +141,6 @@ async function main(): Promise<void> {
       (r) => ["blob.bin", "latin.txt", "wide.txt"].every((n) => r.includes(n)),
     );
     await noTemp(win, "once loaded");
-    // 1. latin.txt. The two text files hold the same words; INFO's encoding says which is placed.
     await open("latin.txt");
     await untilSettled(
       win,
@@ -179,7 +176,6 @@ async function main(): Promise<void> {
       (c) => JSON.stringify(c) === '["1"]',
     );
     await noTemp(win, "after latin.txt's save");
-    // 2. wide.txt.
     await open("wide.txt");
     await untilSettled(
       win,
@@ -215,7 +211,6 @@ async function main(): Promise<void> {
       (c) => JSON.stringify(c) === '["1"]',
     );
     await noTemp(win, "after wide.txt's save");
-    // 3. blob.bin in its text form.
     await open("blob.bin");
     await untilSettled(
       win,
@@ -249,7 +244,6 @@ async function main(): Promise<void> {
       (t) => !!t && t.includes("256 bytes") && !t.includes("read-only"),
     );
     await win.screenshot({ path: join(shots, "blob-text.png") });
-    // Saved unchanged: the same bytes.
     await win.locator("[data-editor-code] .cm-line").first().click();
     await clickMenuItem(app, "menu-save");
     await untilSettled(win, "blob.bin's first save", writes, (n) => n === 3);
@@ -262,8 +256,6 @@ async function main(): Promise<void> {
       (c) => c.length === 0,
     );
     await noTemp(win, "after blob.bin's unchanged save");
-    // "A" (byte 0x41) to "B": from the start of the file each character is one byte, so 66 steps
-    // right puts the caret after it.
     await win.keyboard.press("Meta+ArrowUp");
     for (let k = 0; k < 0x42; k++) await win.keyboard.press("ArrowRight");
     await win.keyboard.press("Backspace");
@@ -301,8 +293,6 @@ async function main(): Promise<void> {
     const saved = recs.filter((r) => r.name === "EDITOR_FILE_SAVED").length;
     if (saved !== 4) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const { boot, recs: server } = serverRecs();
-    // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the
-    // daemon writes it for a read it answers itself (server.jsonl).
     const mainRecs = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)

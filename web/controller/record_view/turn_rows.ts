@@ -8,13 +8,10 @@ import { Signal } from "../../vocabulary/signals.gen";
 import { summariseModelError } from "./model_error_summary";
 import type { RowParts } from "./record_view";
 
-// Park.reason values on records before vocabulary v0.3, read as Returned.reason (§ K.3).
 const LEGACY_PARK_REASONS: Record<string, string> = {
   final_answer: "replied",
   interrupt: "interrupted",
 };
-// SessionEnded.reason on older records: the turn cap wrote "timeout", read as "turn_cap"
-// (vocabulary.py LEGACY_SESSION_END_REASONS).
 const LEGACY_SESSION_END_REASONS: Record<string, string> = { timeout: "turn_cap" };
 
 function settleStreamedReply(parts: RowParts, seq: number, finalText: string): void {
@@ -41,16 +38,12 @@ export function projectSessionStarted(
   const bundle =
     payload.bundle == null ? parts.store.snapshot().bundleSlug : String(payload.bundle);
   parts.store.patch({ driver, bundleSlug: bundle });
-  // A run's pane has no manifest; its record names the worktree it works in.
   if (parts.store.snapshot().viewOnly && payload.workspace_path) {
     parts.store.patch({
       workspacePath: String(payload.workspace_path),
       workspaceShape: String(payload.workspace_shape ?? "") || null,
     });
   }
-  // A fresh session's record exists from its first turn, and this
-  // envelope is read off it: fetch the graph here if nothing (an
-  // attach) loaded it yet.
   if (!parts.store.snapshot().topologyGraph) {
     parts.projections.loadTopologyGraph(sessionId).catch(() => undefined);
   }
@@ -61,29 +54,16 @@ export function projectUserMessage(parts: RowParts, sessionId: string, env: Reco
   const payload = env.payload ?? {};
   const text = String(payload.text ?? "");
   const { replaces, warning } = parts.confirmations.recorded(sessionId, env);
-  // A message after a SessionEnded means the session resumed on the same record.
   parts.view.clearEnded();
-  // A message on the record after a park is a turn running, whoever sent it: a message
-  // queued while the last turn ran starts on the server with no sendTurn here. Clearing parkReason
-  // lets Esc, which interrupts only a running turn, act.
   parts.view.noteTurnSent();
-  // Replace the local echo appended in sendTurn. The row moves to the end: envelopes arrive
-  // in seq order, and record frames that were still arriving when the echo went up (a
-  // reattach's backlog) belong above the message, not below it. The echo is the one Input names
-  // (identity, not the first row with the same words: a refused echo waits for nothing); with
-  // none, the message is someone else's or a replay, and is added.
   const rows = rowsBySeq(parts, [replaces, warning]);
   const echo = replaces === null ? undefined : rows.get(replaces);
   const warningRow = warning === null ? undefined : rows.get(warning);
-  // The record's attachments (with what the model read) replace the echo's chips.
   const recorded = Array.isArray(payload.attachments)
     ? (payload.attachments as { kind: string; label: string; ref: string; text?: string }[])
     : undefined;
   const echoed = echo ?? { kind: env.kind, role: "user", text };
   const row = recorded?.length ? { ...echoed, attachments: recorded } : echoed;
-  // With no echo to replace (a replayed record, or someone else's message) the row is an append,
-  // done in place like every other row of a batch; copying the whole transcript for each message
-  // would make a replay cost the square of its length.
   if (echo === undefined) {
     parts.port.append({ ...row, seq: env.seq });
     return;
@@ -91,7 +71,6 @@ export function projectUserMessage(parts: RowParts, sessionId: string, env: Reco
   parts.port.remove(echo.seq);
   if (warningRow) parts.port.remove(warningRow.seq);
   parts.port.append({ ...row, seq: env.seq });
-  // The echo's save warning moves with it and stays under the message.
   if (warningRow) parts.port.append(warningRow);
 }
 
@@ -113,7 +92,6 @@ export function projectModelReply(parts: RowParts, _sessionId: string, env: Reco
     settleStreamedReply(parts, streamedSeq, finalText);
     return;
   }
-  // Vocabulary v0.3: a model call that only requests a tool writes a ModelReply with no text.
   if (!String(payload.text ?? "")) return;
   parts.port.append({
     seq: env.seq,
@@ -130,9 +108,6 @@ export function projectModelThinking(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // The model's thinking (vocabulary § AI), drawn as one dimmed row per
-  // (turn, step). The kernel emits one frame under 64 KiB and several above it; the chunks
-  // fold by `turn:step` so the transcript shows one row that grows as later chunks land.
   const turn = typeof payload.turn_index === "number" ? payload.turn_index : 0;
   const step = typeof payload.step === "number" ? payload.step : 0;
   const chunk = typeof payload.chunk === "string" ? payload.chunk : "";
@@ -176,9 +151,6 @@ export function projectModelReplyFragment(
 
 export function projectFinalAnswer(parts: RowParts, _sessionId: string, env: RecordEnvelope): void {
   const payload = env.payload ?? {};
-  // A bail-final answer with distinct text still shows; a normal duplicate
-  // of the preceding ModelReply is skipped so the transcript doesn't
-  // double-print.
   const text = String(payload.text ?? "");
   const last = parts.store.snapshot().transcript[parts.store.snapshot().transcript.length - 1];
   if (!text || (last && last.role === "model" && last.text === text)) return;
@@ -188,19 +160,11 @@ export function projectFinalAnswer(parts: RowParts, _sessionId: string, env: Rec
 
 export function projectPark(parts: RowParts, _sessionId: string, env: RecordEnvelope): void {
   const payload = env.payload ?? {};
-  // `Returned` ends a turn (vocabulary v0.3); records written before it end with `Park`,
-  // whose reasons read as Returned's (§ K.3).
   const raw = String(payload.reason ?? "");
   const reason = LEGACY_PARK_REASONS[raw] ?? raw;
   const detail = String(payload.detail ?? "");
   parts.view.notePark(reason);
-  parts.projections.refreshLanguage(); // the turn's measurements are on the record
-  // A park with a non-happy reason names its cause. `model_error`
-  // is the primary one: the ProducerFailed's `error` field carries
-  // the exception (a network hiccup, a 502 from the provider, a
-  // schema error). Surface it as a warning row so the user sees
-  // WHY the turn ended, not just that it did. `replied` and
-  // `interrupted` carry their meaning in the reason and get no detail.
+  parts.projections.refreshLanguage();
   if (detail) {
     const shaped = summariseModelError(detail);
     parts.port.append({
@@ -215,7 +179,6 @@ export function projectPark(parts: RowParts, _sessionId: string, env: RecordEnve
     seq: env.seq,
     kind: env.kind,
     role: "park",
-    // In a run's pane the topology writes the next message, so it is never the person's turn.
     text: parts.store.snapshot().viewOnly
       ? `· returned (${reason})`
       : `· returned (${reason}) — your turn`,
@@ -235,9 +198,6 @@ export function projectSessionEnded(parts: RowParts, sessionId: string, env: Rec
     role: "ended",
     text: `session ended (${reason})`,
   });
-  // The stream stays open: in a resumed session's record this SessionEnded is history, and
-  // the turns after it are still to come. The server ends the stream (an `end` event) when
-  // the record's last frame is a RunFinalised; sendTurn reopens it to resume.
   parts.view.markEnded(reason);
   parts.store.emit(Signal.SESSION_ENDED_LOCAL, { reason });
   return;

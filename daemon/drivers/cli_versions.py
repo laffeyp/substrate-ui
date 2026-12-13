@@ -15,11 +15,6 @@ if TYPE_CHECKING:
 
 
 def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] | None:
-    """The pin dict (with `flag`) in a CLI catalog's family tree, or None when nothing matches.
-
-    `version` is None (the default family's default_pin), a family id (that family's default_pin)
-    or a pin id (that pin, searched across every family).
-    """
     families = entry.get("versions") or []
 
     def _pin_by_id(family: dict[str, Any], pin_id: str) -> dict[str, Any] | None:
@@ -41,17 +36,10 @@ def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] |
     return None
 
 
-# Cache for per-CLI version lists. The `/api/models` handler asks probe_cli_versions(name) for
-# each installed CLI; the result is cached per process for this many seconds. Restarting the
-# daemon refreshes the picker at once.
 _VERSION_CACHE_TTL_S = 300.0
 
 
 def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
-    """Parse `cursor-agent --list-models`: one id per line, `<id>[ (default)]`. Lines that do not
-    look like a slug are dropped and the ids grouped by family, the segment before the first dash.
-    Returns None on empty or unparseable output; the caller falls back to curated.
-    """
     if not text:
         return None
     ids: list[str] = []
@@ -60,9 +48,6 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        # A model line is `<id>`, `<id> (default)` or `<id> - <Label>`. Any other line is a
-        # heading, such as "Available models" with no colon, which would be taken as a model id
-        # and sent as `--model Available`.
         parts = line.split()
         head = parts[0]
         if not head[0].isalpha() or head.endswith(":"):
@@ -74,7 +59,6 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
             default = head
     if not ids:
         return None
-    # Group by family: the segment before the first dash.
     families: dict[str, list[str]] = {}
 
     def _family_key(mid: str) -> str:
@@ -104,9 +88,6 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
 
 
 def probe_cli_versions(app: App, name: str) -> dict[str, Any]:
-    """The version tree for one CLI: live-probed when the catalog entry names a `list_command` the
-    CLI accepts, else the curated fallback with source="curated". Cached per process for
-    _VERSION_CACHE_TTL_S seconds."""
     now = time.monotonic()
     cached_at = app.version_cache_at.get(name, 0.0)
     if now - cached_at < _VERSION_CACHE_TTL_S and name in app.version_cache:
@@ -121,8 +102,6 @@ def probe_cli_versions(app: App, name: str) -> dict[str, Any]:
                 "label": f["label"],
                 "default_pin": f.get("default_pin"),
                 "pins": [
-                    # Keep `flag` so _resolve_pin can build the argv from this tree without
-                    # going back to KNOWN_CLI_ADAPTERS.
                     {"id": p["id"], "label": p["label"], "flag": p.get("flag") or []}
                     for p in (f.get("pins") or [])
                 ],
@@ -147,16 +126,13 @@ def probe_cli_versions(app: App, name: str) -> dict[str, Any]:
                     app.version_cache_at[name] = now
                     return parsed
         except (OSError, subprocess.SubprocessError):
-            pass  # fall through to curated
+            pass
     app.version_cache[name] = curated
     app.version_cache_at[name] = now
     return curated
 
 
 def cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | None:
-    """The reason a request is refused, or None. `driver_params.cache_layout` puts every
-    session-stable text on the system channel, so only a driver whose profile names a system flag
-    can take it."""
     if not params or not params.get("cache_layout"):
         return None
     if (KNOWN_CLI_ADAPTERS.get(driver) or {}).get("system_flag"):
@@ -167,18 +143,11 @@ def cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | No
 
 
 def cli_command(app: App, name: str, version: str | None = None) -> list[str] | None:
-    """Argv for a CLI adapter: the base command, the profile's `isolation_flags`, then the flag of
-    the pin `version` selects (a family or a pin id). The pin comes from the version tree of
-    probe_cli_versions, the tree the picker rendered, so a live-listed pin id resolves. No
-    pin gives the base command and isolation flags only; an unknown adapter gives None.
-    """
     entry = KNOWN_CLI_ADAPTERS.get(name)
     if entry is None:
         return None
     cmd = list(entry["command"]) + list(entry.get("isolation_flags") or [])
     tree = probe_cli_versions(app, name)
-    # `_resolve_pin` takes any tree whose families carry pins with `id` and `flag`; the curated
-    # and the live tree both do.
     pin = _resolve_pin(
         {"versions": tree.get("families", []), "default_family": tree.get("default_family")},
         version,

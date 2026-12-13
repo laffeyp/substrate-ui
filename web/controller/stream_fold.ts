@@ -15,18 +15,12 @@ import type { ConnectionState } from "./record_view/record_follower";
 import { FrameBatch } from "./record_view/frame_batch";
 import { rowsFor } from "./record_view/row_table";
 
-/** Milliseconds per frame the batch drain budgets before yielding to the next rAF. */
 const BATCH_FRAME_BUDGET_MS = 8;
 
-/** Each call's streaming output keeps at most this many lines in the page. */
 const STREAM_LINE_LIMIT = 1000;
 
-/** The fewest taken slots before the envelope queue compacts (see `takeEnvelope`). */
 const QUEUE_COMPACT_MIN = 1024;
 
-/** Trim `text` to its last STREAM_LINE_LIMIT lines. Returns the trimmed text and how many
- *  lines were dropped. A partial last line (no trailing newline) counts as one of the kept lines.
- */
 function trimStreamText(text: string): { text: string; droppedLines: number } {
   const lines = text.split("\n");
   if (lines.length <= STREAM_LINE_LIMIT + 1) return { text, droppedLines: 0 };
@@ -37,7 +31,6 @@ function trimStreamText(text: string): { text: string; droppedLines: number } {
 export class StreamFold implements TranscriptPort {
   private readonly follower = new Follower();
   private readonly frames = new FrameBatch();
-  /** True while `drainBatch` is processing; `patch` suppresses listeners during a drain. */
   draining = false;
 
   private rows!: RowParts;
@@ -93,11 +86,6 @@ export class StreamFold implements TranscriptPort {
       this.follower.unsubscribeStream = null;
     }
     this.store.patch({ connection: PaneDrawnConnection.CONNECTING });
-    // `this.follower.lastSeq` is the resume cursor the controller's own reconnect carries. A
-    // reconnect through `handleStreamError` builds a fresh EventSource, which cannot set an initial
-    // Last-Event-ID; `streamRecord` passes `this.follower.lastSeq` as the `since_seq` query
-    // parameter, which the server honours the same way as a Last-Event-ID header, so the reconnect
-    // resumes past the last seq it drew rather than replaying the record and leaning on `seenSeqs`.
     this.follower.unsubscribeStream = this.client.streamRecord(sessionId, this.follower.lastSeq, {
       onOpen: () => {
         this.store.patch({ connection: PaneDrawnConnection.CONNECTED });
@@ -110,8 +98,6 @@ export class StreamFold implements TranscriptPort {
   }
 
   private handleStreamClose(sessionId: string): void {
-    // Graceful close on RunFinalised; the SessionEnded envelope already
-    // updated state. Move connection to closed and stop.
     if (this.store.snapshot().sessionId !== sessionId) return;
     this.store.patch({ connection: PaneDrawnConnection.CLOSED });
     this.store.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
@@ -129,11 +115,7 @@ export class StreamFold implements TranscriptPort {
   }
 
   handleEnvelope(sessionId: string, env: RecordEnvelope): void {
-    // Queue the envelope and schedule a batch drain on the next animation frame.
-    // Duplicate-seq detection stays synchronous so a reconnect's replay never queues.
     if (typeof env.seq === "number" && this.view.seenSeqs.has(env.seq)) {
-      // A replayed envelope is its own one-row batch skip: it is rejected before the queue,
-      // so it is not part of any frame's fold.
       if (this.store.paneId !== null)
         this.store.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, {
           count: 1,
@@ -151,7 +133,6 @@ export class StreamFold implements TranscriptPort {
         });
       }
     } else {
-      // No requestAnimationFrame (node tests): each envelope is its own batch.
       this.beginBatch();
       this.processEnvelope(sessionId, env);
       this.frames.clearQueue();
@@ -160,7 +141,6 @@ export class StreamFold implements TranscriptPort {
     }
   }
 
-  /** Reset the per-batch signal accumulators at the start of a frame's fold. */
   private beginBatch(): void {
     this.frames.batchAppendCount = 0;
     this.frames.batchFirstSeq = -1;
@@ -170,11 +150,6 @@ export class StreamFold implements TranscriptPort {
     this.frames.batchSkipLastSeq = -1;
   }
 
-  /** Emit the frame's batch summaries — one STREAM_BATCH_FOLDED for the envelopes folded,
-   *  one TRANSCRIPT_ROWS_SKIPPED for the rows skipped — in place of per-envelope tags.
-   *  STREAM_BATCH_FOLDED comes first (it raises T4's appended high-water);
-   *  TRANSCRIPT_ROWS_SKIPPED's last_seq advances T4's answered high-water for the skipped rows
-   *  (electron/main/invariants). */
   private emitBatchSummaries(): void {
     if (this.frames.batchAppendCount > 0) {
       this.store.emit(Signal.STREAM_BATCH_FOLDED, {
@@ -192,10 +167,6 @@ export class StreamFold implements TranscriptPort {
     }
   }
 
-  /** The oldest queued envelope. The slot is released at once; once the taken slots are at least
-   *  half the array (and at least QUEUE_COMPACT_MIN), the live tail moves to the front in one
-   *  `splice`, which copies at most as many elements as the takes since the last compaction:
-   *  constant per take, amortized. */
   private takeEnvelope(): { sessionId: string; env: RecordEnvelope } {
     const item = this.frames.envelopeQueue[this.frames.queueHead]!;
     this.frames.envelopeQueue[this.frames.queueHead] = undefined;
@@ -211,11 +182,6 @@ export class StreamFold implements TranscriptPort {
     return item;
   }
 
-  /** Drain the envelope queue in one pass, then fire listeners once.
-   *  For large backlogs (opening a long session), yields after BATCH_FRAME_BUDGET_MS
-   *  and resumes in the next frame. During the drain, rawEnvelopes, transcript, progressByCallId
-   *  and resultByCallId are mutated in place; flushBatch raises the versions of those that changed.
-   */
   drainBatch(): void | Promise<void> {
     this.draining = true;
     this.frames.batchChunks = new Map();
@@ -240,10 +206,6 @@ export class StreamFold implements TranscriptPort {
     this.store.patch({});
   }
 
-  /** Join chunk buffers and raise the version of each collection the batch changed. The arrays and
-   *  maps are not copied: a copy per frame would make a frame's cost grow with the record (193,605
-   *  envelopes took 4 whole-record copies a frame). The snapshot object is new, so a reader of the
-   *  object redraws; a reader that memoizes on a collection compares its version. */
   private flushBatch(): void {
     if (this.frames.batchChunks) {
       for (const [key, chunks] of this.frames.batchChunks) {
@@ -270,18 +232,13 @@ export class StreamFold implements TranscriptPort {
     this.frames.dirtyTranscript = false;
     this.frames.dirtyProgress = false;
     this.frames.dirtyResults = false;
-    // One STREAM_BATCH_FOLDED / TRANSCRIPT_ROWS_SKIPPED per frame, after the snapshot is
-    // fresh. A mid-drain yield flushes a partial batch; the next frame's drainBatch calls
-    // beginBatch.
     this.emitBatchSummaries();
   }
 
-  /** Process one envelope into the snapshot. */
   private processEnvelope(sessionId: string, env: RecordEnvelope): void {
     if (typeof env.seq === "number") this.view.seenSeqs.add(env.seq);
     if (typeof env.seq === "number" && env.seq > this.follower.lastSeq)
       this.follower.lastSeq = env.seq;
-    // Accumulate into the frame's batch; emitBatchSummaries fires one STREAM_BATCH_FOLDED at flush.
     this.frames.batchAppendCount += 1;
     if (typeof env.seq === "number") {
       if (this.frames.batchFirstSeq < 0) this.frames.batchFirstSeq = env.seq;
@@ -358,9 +315,6 @@ export class StreamFold implements TranscriptPort {
     this.noteSkipped(env);
   }
 
-  /** T4: an entry that made no transcript row of its own is TRANSCRIPT_ROW_SKIPPED, with the
-   *  reason the controller's own table gives; a row it made is drawn by Row.tsx, or folded into its
-   *  call's card by Transcript.tsx. Reads `rowSeqs`, not the transcript. */
   private noteSkipped(env: RecordEnvelope): void {
     if (typeof env.seq !== "number" || this.store.paneId === null) return;
     if (this.view.rowSeqs.has(env.seq)) return;
@@ -370,17 +324,11 @@ export class StreamFold implements TranscriptPort {
         : KIND_DISPOSITION_BY_VALUE[env.kind] === "ignored"
           ? TranscriptRowSkippedReason.HIDDEN_KIND
           : TranscriptRowSkippedReason.OTHER;
-    // Accumulate into the frame's batch; emitBatchSummaries fires one TRANSCRIPT_ROWS_SKIPPED
-    // at flush. last_seq is the highest skipped seq in the batch, which T4 reads to advance the
-    // pane's answered high-water (electron/main/invariants).
     this.frames.batchSkipCount += 1;
     this.frames.batchSkipReasons[reason] = (this.frames.batchSkipReasons[reason] ?? 0) + 1;
     if (env.seq > this.frames.batchSkipLastSeq) this.frames.batchSkipLastSeq = env.seq;
   }
 
-  /** A tool call's streamed chunk, written under its card. Outside a batch drain a fresh
-   *  progressByCallId map is built so a re-render follows; in a drain the chunk is buffered and the
-   *  entry updated in place. */
   progress(key: string, chunk: string, eof: boolean): void {
     const prior = this.store.snapshot().progressByCallId[key] ?? {
       text: "",
@@ -409,7 +357,6 @@ export class StreamFold implements TranscriptPort {
     }
   }
 
-  /** Seal the ToolProgress stream of the call whose ToolResult arrived. */
   sealProgress(callKey: string): void {
     if (callKey && this.store.snapshot().progressByCallId[callKey]) {
       const entry = this.store.snapshot().progressByCallId[callKey];

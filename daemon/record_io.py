@@ -9,9 +9,6 @@ from pathlib import Path
 import msgspec
 from substrate_boundary import api
 
-# The errors a "record mid-write; poll again" site catches, and only these: `RecordGapError` (a
-# torn sealed tail), `FsyncError` (a durability write hole), `OSError` (the file not yet created).
-# Anything else propagates to the caller's response.
 RECORD_IO_ERRORS: tuple[type[BaseException], ...] = (
     api.RecordGapError,
     api.FsyncError,
@@ -20,7 +17,6 @@ RECORD_IO_ERRORS: tuple[type[BaseException], ...] = (
 
 
 def tail_seq(record_root: Path) -> int:
-    """The record's highest seq from its last frame alone; -1 when it has none."""
     try:
         last = api.read_last_envelope(record_root)
     except RECORD_IO_ERRORS:
@@ -29,5 +25,4 @@ def tail_seq(record_root: Path) -> int:
 
 
 def to_builtins(obj: object) -> object:
-    """msgspec Struct (frozen projection result) -> JSON-able builtins."""
     return msgspec.to_builtins(obj)

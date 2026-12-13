@@ -55,13 +55,11 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 def _get(url: str) -> tuple[int, object]:
     status, payload = call("GET", url, timeout=10)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
 def test_empty_applications_returns_empty_list(app: server.App, base: str) -> None:
-    """A fresh daemon with no manifests loaded returns []. This is the
-    invariant that keeps a fresh install from 500-ing at the endpoint."""
     app.applications = {}
     status, body = _get(base + "/api/applications")
     assert status == 200
@@ -90,9 +88,6 @@ def test_three_fixture_manifests_return_three_entries(
 def test_wire_shape_excludes_slots_and_default_bundle(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    """§7.6 line 1044: wire response is 5 fields. `slots` + `default_bundle`
-    are internal to the piece-H binding step, NOT visible to a caller
-    browsing the app catalog."""
     fixture_root = tmp_path / "fixture-slots"
     fixture_root.mkdir()
     (fixture_root / "with_slots.manifest.toml").write_text(

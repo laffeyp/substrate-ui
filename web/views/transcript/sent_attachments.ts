@@ -16,13 +16,11 @@ export interface SentAttachment {
   text?: string;
 }
 
-/** Whether the attachment reached the model as its reference line rather than its content. */
 export function byReference(a: SentAttachment): boolean {
   const text = a.text ?? "";
   return text.startsWith(NOT_INLINED) || text.startsWith(NOT_FOUND);
 }
 
-/** A chip's hover: its path, and for one sent by reference the server's line saying why. */
 export function chipTitle(a: SentAttachment): string {
   return byReference(a) ? `${a.ref}\n${a.text}` : a.ref;
 }

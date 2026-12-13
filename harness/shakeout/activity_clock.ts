@@ -56,14 +56,10 @@ async function main(): Promise<void> {
       throw new Error(`after a turn the line reads ${JSON.stringify(recap)}`);
     seen.push(`recap "${recap.text.slice(0, 40)}…", no pulse`);
 
-    // A live turn: a UserMessage 5s ago, nothing after it.
     await win.evaluate(() => {
       const ctl = (window as any).__vm.get(1);
       const s = ctl.snapshot();
       const last = s.rawEnvelopes[s.rawEnvelopes.length - 1];
-      // Sprint 530: the activity scan reads the snapshot's indexed lastUserMessage, not
-      // rawEnvelopes. A live turn is a UserMessage whose seq is above the last turn-end's, its t 5s
-      // ago.
       ctl.patch({
         lastUserMessage: {
           seq: last.seq + 1,
@@ -81,7 +77,6 @@ async function main(): Promise<void> {
     const first = await read(win);
     const a = secs(first.text);
     if (!first.pulse || a === null || a < 5) throw new Error(`live turn: ${JSON.stringify(first)}`);
-    // No controller event comes; only the line's own clock can move the seconds.
     await win
       .waitForFunction(
         ([sel, was]) => {
@@ -97,12 +92,9 @@ async function main(): Promise<void> {
     const b = secs((await read(win)).text);
     seen.push(`live: pulse, ${a}s then ${b}s with no event between`);
 
-    // The turn returns: the recap comes back and the pulse stops.
     await win.evaluate(() => {
       const ctl = (window as any).__vm.get(1);
       const s = ctl.snapshot();
-      // The turn ends: a turn-end (Returned) whose seq is above the live UserMessage's, so the scan
-      // reads the turn as done (lastTurnEnd.seq > lastUserMessage.seq) and the recap returns.
       const um = s.lastUserMessage;
       ctl.patch({
         lastTurnEnd: {

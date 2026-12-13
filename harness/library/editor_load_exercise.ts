@@ -43,9 +43,6 @@ export async function openTabNamed(win: Page, rel: string, shows: string): Promi
   );
 }
 
-/** A slice read the gate makes for itself, as the lines and bytes views do for the person: from the
- *  gate's process, under the step's bound (sprint 706: the page opens no connection, so the read
- *  cannot start in the window). A read the daemon holds past the bound is a miss at the bound. */
 async function sliceRead(win: Page, url: string): Promise<void> {
   const path = url.split("?")[0];
   const got = await daemonOf(win).call("GET", url, undefined, READ_BOUND);
@@ -60,18 +57,13 @@ export interface Workspace {
   label: string;
 }
 
-/** What one window's editor run needs: the page, the bookkeeping, how a save reaches this window,
- *  and (optional) a screenshot taken when the search has settled, with the editor still open. */
 export interface Ctx {
   win: Page;
   net: Network;
   steps: Steps;
   save: () => Promise<void>;
   shot?: () => Promise<void>;
-  /** The window's number in `net` (default 1). */
   no?: number;
-  /** More of what a person does in the editor, run once the search has settled, with the editor
-   * still open. */
   after?: (ws: Workspace) => Promise<void>;
 }
 
@@ -133,9 +125,6 @@ async function exerciseWatch(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, net, steps } = ctx;
   const watchPath = `/api/session/${encodeURIComponent(ws.session)}/files/watch`;
   const watching = await steps.step(at(ws, "the watch stream opens"), READ_BOUND, async () => {
-    // The watch is an `events` stream on the window link (sprint 691), read by the tracker; with
-    // the client boundary unwatched the list below never holds it and the step would report "last
-    // read 0" for a gate that forgot `net.watchClient` (sprint 705).
     if (!net.clientWatched(ctx.no ?? 1))
       throw new Error(
         `the client boundary of window ${ctx.no ?? 1} is not watched: the gate must call net.watchClient(page, ${ctx.no ?? 1}) before the editor opens, since the watch runs on the window link and not in Chromium's network`,
@@ -180,7 +169,6 @@ async function exerciseSearch(win: Page): Promise<void> {
   );
 }
 
-/** Opens the editor in `ws.pane` and does there what a person does; leaves the editor again. */
 export async function exercise(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   if (!(await steps.step(at(ws, "focus the pane"), READ_BOUND, () => clickPane(win, ws.pane))))
@@ -208,8 +196,6 @@ export async function exercise(ctx: Ctx, ws: Workspace): Promise<void> {
   await steps.step(at(ws, "leave the editor"), READ_BOUND, () => setEditor(win, false, READ_BOUND));
 }
 
-/** A workspace with the files `exercise` reads: a 100,000-line text file, a 3 MiB binary and a file
- * to save. */
 export function editorWorkspace(tag: string): string {
   const { root } = bigWorkspace(tag);
   writeFileSync(join(root, "save_me.txt"), "save me, first line\nsecond line\n");
@@ -227,9 +213,6 @@ export function editorWorkspace(tag: string): string {
   return root;
 }
 
-/** Edit a file in the editor, send a message from the pane, and the file is on disk before the
- *  turn's first envelope (`saveForSend`, row D05). `ws.session` must not be running a turn, so the
- *  message's POST answers when its turn parks. */
 export async function saveBeforeSend(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   const no = ctx.no ?? 1;

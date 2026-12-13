@@ -61,8 +61,6 @@ async function main(): Promise<void> {
       "src/cart.ts": base.join("\n") + "\n",
     },
   });
-  // Sprint 483: the change is compared with the branch's own last commit; it is written uncommitted
-  // into the session's workspace once that exists.
   const changed = base.slice();
   changed[7] = "export const line8 = 800; // fixed";
   changed.splice(8, 0, "export const added = 1;");
@@ -102,7 +100,6 @@ async function main(): Promise<void> {
           .snapshot().workspacePath,
     );
     writeFileSync(join(ws, "src/cart.ts"), changed.join("\n") + "\n");
-    // Truth: git's count of the buffer's lines against the branch's last commit (sprint 483).
     writeFileSync(join(scratch, "base.ts"), git(ws, "show", "HEAD:src/cart.ts"));
     const vsTruth = (text: string) => {
       writeFileSync(join(scratch, "buffer.ts"), text.endsWith("\n") ? text : text + "\n");
@@ -123,7 +120,6 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
-    // standard is the default (sprint 427); this gate reads vim's modes
     await chooseKeyLayout(win, "vim");
     const opened = await untilSettled(
       win,
@@ -137,7 +133,6 @@ async function main(): Promise<void> {
     if (opened.vs !== wantOpened)
       throw new Error(`on opening the status line says "${opened.vs}"; git says "${wantOpened}"`);
 
-    // The caret where vim's keys put it.
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("gg4j3l");
     await untilSettled(
@@ -147,7 +142,6 @@ async function main(): Promise<void> {
       (s) => s.pos === "cart.ts · 5:4",
       10_000,
     );
-    // Insert mode, typing, the anchor's third row in insert mode.
     await win.keyboard.type("i");
     await untilSettled(
       win,
@@ -160,14 +154,11 @@ async function main(): Promise<void> {
     await win.keyboard.press("Enter");
     const typed = await buffer(win);
     const wantTyped = vsTruth(typed);
-    // Read once, with no wait: the count follows the buffer before the next paint.
     const atOnce = (await status(win)).vs;
     if (atOnce !== wantTyped)
       throw new Error(
         `straight after typing the status line says "${atOnce}"; git says "${wantTyped}"`,
       );
-    // The inline marks follow the buffer too: as many added and removed lines as the status line
-    // counts.
     const counted = await win.evaluate(
       `(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return "+" + r.querySelectorAll("[data-added-line]").length + " −" + r.querySelectorAll("[data-removed-line]").length + " vs head"; })()`,
     );
@@ -217,7 +208,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // nano: no mode field; ⌃G shows its keys until the next key.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-binding="nano"]').first().click();
     await win.keyboard.press("Escape");

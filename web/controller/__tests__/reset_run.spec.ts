@@ -40,7 +40,6 @@ const row = (seq: number, kind: string = EnvelopeKind.UserMessage) => ({
   text: "old",
 });
 
-/** A pane that shows a session whose every resettable field holds something. */
 function dirty(controller: RunController): void {
   const envelope = { seq: 1, kind: EnvelopeKind.UserMessage, payload: {} };
   (controller as unknown as { patch(delta: Partial<PaneView>): void }).patch({

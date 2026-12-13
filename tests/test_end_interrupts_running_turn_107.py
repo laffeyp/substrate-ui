@@ -29,8 +29,6 @@ import server  # noqa: E402
 
 
 class _Thinks(DeterministicResponder):
-    """The second model call thinks for 60 s (the first turn parks normally)."""
-
     calls = 0
 
     async def respond(self, request):
@@ -84,9 +82,7 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
         tail = record_tail_seq(Path(reg.get(sid).record_root))
         worker = threading.Thread(target=lambda: turn("second", 1), daemon=True)
         worker.start()
-        wait_model_started(
-            Path(reg.get(sid).record_root), after_seq=tail
-        )  # the second turn's model call is in flight
+        wait_model_started(Path(reg.get(sid).record_root), after_seq=tail)
         assert reg.get(sid).status == SessionStatus.RUNNING
 
         req = Request(
@@ -96,7 +92,7 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
             headers={"Content-Type": "application/json"},
         )
         t1 = time.monotonic()
-        with urlopen(req, timeout=45) as r:  # 45 s < the 60 s think: a wait would time out here
+        with urlopen(req, timeout=45) as r:
             body = json.loads(r.read())
         elapsed = time.monotonic() - t1
 
@@ -109,8 +105,6 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
 
 
 def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
-    """`SessionRegistry.delete` waited up to 30 s for the turn's lock, then raised; with no time
-    limit on turns, a delete mid-turn always failed. It interrupts first, like `/end`."""
     _Thinks.calls = 0
     responder = _Thinks(seed=0)
 
@@ -151,9 +145,7 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
     tail = record_tail_seq(Path(reg.get(sid).record_root))
     worker = threading.Thread(target=lambda: turn("second", 1), daemon=True)
     worker.start()
-    wait_model_started(
-        Path(reg.get(sid).record_root), after_seq=tail
-    )  # the second turn's model call is in flight
+    wait_model_started(Path(reg.get(sid).record_root), after_seq=tail)
     assert reg.get(sid).status == SessionStatus.RUNNING
     record_root = Path(reg.get(sid).record_root)
 
@@ -166,9 +158,6 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
 
 
 def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
-    """The setters took the turn lock, which a turn holds for its whole run, so a rename or a
-    driver change mid-turn waited for the model. They now take a short manifest-write lock; the
-    running turn keeps its driver and is not interrupted."""
     _Thinks.calls = 0
     responder = _Thinks(seed=0)
 
@@ -209,9 +198,7 @@ def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
     tail = record_tail_seq(Path(reg.get(sid).record_root))
     worker = threading.Thread(target=lambda: turn("second", 1), daemon=True)
     worker.start()
-    wait_model_started(
-        Path(reg.get(sid).record_root), after_seq=tail
-    )  # the second turn's model call is in flight
+    wait_model_started(Path(reg.get(sid).record_root), after_seq=tail)
 
     t1 = time.monotonic()
     reg.set_name(sid, "renamed-mid-turn")

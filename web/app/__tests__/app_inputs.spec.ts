@@ -68,7 +68,6 @@ const base: PaneView = {
 };
 const mk = (p: Partial<PaneView>): PaneView => ({ ...base, ...p });
 
-// Pane 1 is the focused, bound pane; pane 2 is a non-focused pane.
 const panes: PaneRef[] = [
   { id: 1, unbound: false, driver: null },
   { id: 2, unbound: true, driver: null },
@@ -77,7 +76,6 @@ const envs: RecordEnvelope[] = [{ seq: 1, kind: EnvelopeKind.UserMessage, payloa
 const focused1 = mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs });
 
 test("a non-focused pane's progressByCallId change leaves the projection equal", () => {
-  // The non-focused pane streams: its progressByCallId grows, nothing App draws changes.
   const a = {
     1: focused1,
     2: mk({ progressByCallId: { c0: { text: "line 1\n", eof: false, droppedLines: 0 } } }),
@@ -90,7 +88,6 @@ test("a non-focused pane's progressByCallId change leaves the projection equal",
 });
 
 test("a change to the focused pane's rawEnvelopes makes the projection differ", () => {
-  // sprint 524: a batch replaces rawEnvelopes with a fresh array, compared by reference.
   const a = { 1: focused1, 2: mk({}) };
   const b = {
     1: mk({
@@ -104,8 +101,6 @@ test("a change to the focused pane's rawEnvelopes makes the projection differ", 
 });
 
 void test("an append to the focused pane's rawEnvelopes in place makes the projection differ by its version", () => {
-  // sprint 723: a batch pushes onto the same array and raises envelopesVersion; the reference is
-  // unchanged.
   const grown: RecordEnvelope[] = [...envs];
   const a = {
     1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 4 }),
@@ -139,7 +134,6 @@ test("identical snapshots give an equal projection", () => {
 
 test("the focused pane's turn-end, connection and roster each change the projection", () => {
   const a = { 1: focused1, 2: mk({}) };
-  // A turn ends on the focused pane: lastTurnEnd lands, the turn-state projection differs.
   const ended = {
     1: mk({
       sessionId: "s_focused",
@@ -150,7 +144,6 @@ test("the focused pane's turn-end, connection and roster each change the project
     2: mk({}),
   };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(ended, 1, panes)), false);
-  // The connection drops.
   const closed = {
     1: mk({
       sessionId: "s_focused",
@@ -161,7 +154,6 @@ test("the focused pane's turn-end, connection and roster each change the project
     2: mk({}),
   };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(closed, 1, panes)), false);
-  // The focused pane's driver roster loads: the picker and top bar read it.
   const rostered = {
     1: mk({
       sessionId: "s_focused",
@@ -187,9 +179,6 @@ test("a focus change makes the projection differ", () => {
 });
 
 test("the focused pane parking makes the projection differ (connection stays connected)", () => {
-  // topBarView's `running` reads !parkReason; a park with connection still CONNECTED and no
-  // turn-end in the snapshot must still drop the render, or the top bar reads "running" on a parked
-  // session.
   const a = {
     1: mk({
       sessionId: "s_focused",

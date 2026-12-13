@@ -27,8 +27,6 @@ import server  # noqa: E402
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path) -> str:
-    # Point the module-scope SessionRegistry at a tmp base so the test does not
-    # collide with any real ~/.substrate/sessions/ on the box.
     app.install_registry(base=tmp_path)
     with serving(app) as base:
         yield base
@@ -73,7 +71,6 @@ def test_post_session_anonymous_creates_without_name(base: str) -> None:
 def test_post_session_defaults_driver_to_deterministic(app: server.App, base: str) -> None:
     status, body = _post_json(base + "/api/session", {})
     assert status == 200
-    # The manifest reflects the default.
     manifest = app.registry.get(body["session_id"])
     assert manifest is not None
     assert manifest.driver == "deterministic"

@@ -63,11 +63,6 @@ interface Capture {
   streams: Streams;
 }
 
-// ── records
-// ───────────────────────────────────────────────────────────────────────────────────────
-
-/** RFC 8785 canonical JSON, the encoding the record layer frames (kernel `kernel/log/framing.py`).
- *  The keys sort by UTF-16 code unit, which is the order JavaScript's default sort gives. */
 function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value && typeof value === "object") {
@@ -77,19 +72,12 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** A frame line as the record layer writes it: the envelope without `crc`, canonical, with the
- *  crc32 of those bytes (8 lowercase hex digits) spliced in first. */
 function sealFrame(envelope: Record<string, unknown>): string {
   const rest = Object.fromEntries(Object.entries(envelope).filter(([key]) => key !== "crc"));
   const body = canonicalJson(rest);
   return `{"crc":"${(crc32(body) >>> 0).toString(16).padStart(8, "0")}",${body.slice(1)}`;
 }
 
-/** Rewrites strings in a record's event file and seals each frame again. The harness's own sessions
- *  carry paths of the machine that wrote them (the kernel's prompt files, the scratch state root);
- *  a committed record names none. Every line is first sealed unchanged and must equal itself, which
- *  proves `sealFrame` writes the record layer's bytes. Content hashes inside payloads stay those of
- *  the original text. */
 function scrubSegment(text: string, scrubs: [string, string][]): string {
   return text
     .split("\n")
@@ -104,9 +92,6 @@ function scrubSegment(text: string, scrubs: [string, string][]): string {
     .join("\n");
 }
 
-/** Save one finished session out of a state root as a committed record: its manifest with the state
- *  root replaced by a token, and the record's event files and manifest. `scrubs` rewrite machine
- *  paths. */
 function saveRecord(
   state: string,
   sessionId: string,
@@ -136,8 +121,6 @@ function saveRecord(
   if (left) throw new Error(`record ${name} still names a machine path: ${left[0]}`);
 }
 
-/** The two sessions both_session_shapes writes: a record from before vocabulary v0.3 and one after.
- */
 function writeShapes(state: string, dir: string): void {
   const ids = JSON.parse(
     execFileSync(
@@ -163,10 +146,6 @@ function writeShapes(state: string, dir: string): void {
   saveRecord(state, ids.new, "shape-new", dir);
 }
 
-/** The workspace and tool-call script of the scripted session: a read, a write, two short bash
- *  calls and one that streams 60 lines over time (the kernel's bash tool writes one ToolProgress
- *  per line while the command runs). Small on purpose: the long-session gate's 25,000-line script
- *  is 18 MB as a capture. */
 function buildScript(root: string): { workspace: string; script: [string, string[]][] } {
   const workspace = join(root, "gate-ws");
   mkdirSync(workspace, { recursive: true });
@@ -186,9 +165,6 @@ function buildScript(root: string): { workspace: string; script: [string, string
   };
 }
 
-/** A session on the deterministic driver with a script of real tool calls (reads, a write, bash, a
- *  bash that streams), one turn, then ended: the record the daemon itself writes for a pane's
- *  session. */
 async function writeScripted(dir: string): Promise<void> {
   const server = new ServerHandle();
   try {
@@ -215,8 +191,6 @@ async function writeScripted(dir: string): Promise<void> {
     if (!ended.ok) throw new Error(`POST end: HTTP ${ended.status} ${await ended.text()}`);
     await server.stop();
     const home = server.substrateHome;
-    // The scratch state root appears as typed and as macOS resolves it; the kernel's folder is
-    // where its prompt files live.
     const kernel = join(REPO, "..", "substrate");
     const scrubs: [string, string][] = [
       [realpathSync(home), "/golden-master-home"],
@@ -230,12 +204,6 @@ async function writeScripted(dir: string): Promise<void> {
   }
 }
 
-// ── observation
-// ───────────────────────────────────────────────────────────────────────────────────
-
-/** Installs the recording wrapper on pane 1's client. A plain string: tsx wraps named functions in
- *  a `__name` helper the page lacks. `window.__gm.logs` gets one entry per stream the controller
- *  opens. */
 const WRAP = `(function () {
   var registry = window.__vm;
   var makeClient = registry.deps.makeClient;
@@ -284,7 +252,6 @@ async function drain(win: Page): Promise<Observed[]> {
   return win.evaluate<Observed[]>(`${LOGS}.slice()`);
 }
 
-/** Waits until the one stream the last attach opened has ended, and returns it. */
 async function oneStream(win: Page, label: string): Promise<Observed> {
   await waitForExpression(
     win,
@@ -293,7 +260,6 @@ async function oneStream(win: Page, label: string): Promise<Observed> {
   ).catch(() => {
     throw new Error(`${label}: the stream did not end within 30 s`);
   });
-  // A second stream means the controller reconnected; the capture would no longer be one stream.
   const logs = await drain(win);
   if (logs.length !== 1)
     throw new Error(
@@ -308,8 +274,6 @@ const seen = (win: Page, name: Signal, key: string, id: string) =>
     `${SIGNALS}.filter(function (s) { return s.name === ${JSON.stringify(name)} && s.payload.${key} === ${JSON.stringify(id)}; }).length`,
   );
 
-/** STREAM_ATTACHED fired once for the stream's id and its terminal signal once, and the stream's
- *  own first event is `open`: the bounds of the capture. */
 async function checkBounds(
   win: Page,
   label: string,
@@ -340,9 +304,6 @@ async function observeRecord(win: Page, name: string, manifest: SessionManifest)
     `window.__vm.get(1).attachRecordRoot(${JSON.stringify(manifest.record_root)}, "run")`,
   );
   const byPath = await oneStream(win, `${name} by-path stream`);
-  // The by-path route sends no `end` event, so the stream's socket closes and EventSource reports
-  // an error: the pane draws STREAM_RECONNECTING, not STREAM_CLOSED
-  // (daemon/sessions/routes_events.py record_events_by_path).
   const terminal =
     byPath.events[byPath.events.length - 1].event === "close"
       ? Signal.STREAM_CLOSED
@@ -351,7 +312,6 @@ async function observeRecord(win: Page, name: string, manifest: SessionManifest)
   return { session: session.events, by_path: byPath.events };
 }
 
-/** Launch the app on a fresh state holding the committed records and read what pane 1 receives. */
 async function observe(dir: string): Promise<Record<string, Streams>> {
   const launch: Launch = launchArgs();
   const manifests = installRecords(launch.state, dir);
@@ -375,12 +335,8 @@ async function observe(dir: string): Promise<Record<string, Streams>> {
   return out;
 }
 
-// ── capture files and comparison
-// ──────────────────────────────────────────────────────────────────
-
 const captureFile = (dir: string, name: string) => join(dir, `${name}.json`);
 
-/** One event per line, so a capture's diff names the envelope that changed. */
 function renderCapture(capture: Capture): string {
   const lines = (events: StreamEvent[]) =>
     events.map((event) => `    ${JSON.stringify(event)}`).join(",\n");
@@ -399,7 +355,6 @@ const seqOf = (event: StreamEvent | undefined): string =>
     ? `seq ${String(event.envelope.seq)} kind ${String(event.envelope.kind)}`
     : "no envelope";
 
-/** The field of the envelope that differs first, in the envelope's own key order. */
 function differingField(want: Record<string, unknown>, got: Record<string, unknown>): string {
   for (const key of new Set([...Object.keys(want), ...Object.keys(got)])) {
     if (canonical(want[key]) === canonical(got[key])) continue;
@@ -412,7 +367,6 @@ function differingField(want: Record<string, unknown>, got: Record<string, unkno
   return "";
 }
 
-/** The first difference between two event lists, or null. */
 function firstDifference(want: StreamEvent[], got: StreamEvent[]): string | null {
   const shared = Math.min(want.length, got.length);
   for (let index = 0; index < shared; index++) {
@@ -451,9 +405,6 @@ function report(observed: Record<string, Streams>): string {
     })
     .join("\n");
 }
-
-// ── main
-// ──────────────────────────────────────────────────────────────────────────────────────────
 
 async function capture(dir: string): Promise<number> {
   const state = scratchDir("golden-master-records-");

@@ -20,7 +20,6 @@
 
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
 
-// onSent(command, win): main writes MENU_COMMAND_SENT for each command a window is sent (v0.7).
 let onSent: (command: string, win: BrowserWindow) => void = () => {};
 
 function send(win: BrowserWindow | null, command: string, payload?: unknown) {
@@ -36,8 +35,6 @@ function buildTemplate(
 ): MenuItemConstructorOptions[] {
   const isMac = process.platform === "darwin";
   const appName = "substrate";
-  // Typed on its own: a spread of an untyped literal loses the contextual type that lets `role`
-  // read as one of Electron's roles.
   const appMenu: MenuItemConstructorOptions = {
     label: appName,
     submenu: [
@@ -73,14 +70,9 @@ function buildTemplate(
           id: "menu-open-record",
           label: "Open Record…",
           accelerator: "CmdOrCtrl+O",
-          // F362: the pane picker's "choose folder…" row names ⌘O. The window decides: with the
-          // focused pane's picker showing, ⌘O opens the folder chooser; anywhere else it opens
-          // this dialog, as before (native:open-record in main.ts).
           click: () => send(getWin(), "open"),
         },
         {
-          // Sprint 425 (roadmap r8 E4, the key table): saves the editor's open file; the window
-          // refuses it, and writes the refusal, outside the editor.
           id: "menu-save",
           label: "Save",
           accelerator: "CmdOrCtrl+S",
@@ -88,11 +80,6 @@ function buildTemplate(
         },
         { type: "separator" },
         {
-          // Sprint 085 followup — Cmd-W closes the focused PANE, not
-          // the window (standard tab-close convention). The renderer
-          // ends the pane's session (like /exit) then removes the pane
-          // from the layout; if it was the last pane it falls back to
-          // closing the window.
           id: "menu-close-pane",
           label: "Close Pane",
           accelerator: "CmdOrCtrl+W",
@@ -109,10 +96,6 @@ function buildTemplate(
         },
       ],
     },
-    // Sprint 426 (roadmap r8, the key table): Undo and Redo send to the window, which routes them:
-    // in the editor, the buffer's undo while it has unsaved changes, then HISTORY's step back;
-    // elsewhere the page's undo. The rest is what the editMenu role built on macOS (read from the
-    // running app, sprint 426).
     {
       label: "Edit",
       submenu: [
@@ -157,15 +140,11 @@ function buildTemplate(
           label: "Meta",
           click: () => send(getWin(), "toggle-meta"),
         },
-        // The assays page (design D86: ⌘3, which the renderer's keydown owns; sprint 249).
         {
           id: "menu-toggle-assays",
           label: "Assays",
           click: () => send(getWin(), "toggle-assays"),
         },
-        // The editor view (sprints 407, 416; spec r6 §4, §5.1; D63): ⌘⇧E belongs to the renderer's
-        // keydown, so the item carries no accelerator (the rule above). The three layout items act
-        // while the editor is open.
         {
           id: "menu-toggle-editor",
           label: "Editor",
@@ -189,16 +168,12 @@ function buildTemplate(
         { role: "toggleDevTools" },
       ],
     },
-    // Go (sprint 441; roadmap r10 E9 and its key table): Quick Open acts in the editor. ⌘P belongs
-    // to the renderer's keydown, so the item carries no accelerator (the rule above).
     {
       label: "Go",
       submenu: [
         { id: "menu-quick-open", label: "Quick Open", click: () => send(getWin(), "quick-open") },
       ],
     },
-    // The Window menu without Minimize's ⌘M: ⌘M toggles meta and panes (renderer keydown).
-    // Minimize stays here, by click.
     {
       role: "window",
       submenu: [
@@ -214,7 +189,6 @@ function buildTemplate(
         { role: "front" },
       ],
     },
-    // About lives in the app menu only; macOS adds the search field here.
     { role: "help", submenu: [] },
   ];
 }

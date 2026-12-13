@@ -5,18 +5,12 @@ import type { DaemonWatch } from "../../library/daemon_relay_contract";
 import { isTurnPost, type Network, type Tracked } from "../../library/request_tracker";
 import { languagePath } from "../../library/language_record_sizing";
 
-/** A request that took this long to answer while a language request was outstanding "waited behind
- *  it" (sprint 657: every step settles in under 400 ms with a free connection). */
 const WAITED_MS = 1_000;
-
-// ── the language requests of the large pane
-// ────────────────────────────────────────────────────────
 
 export const languageRequests = (network: Network, session: string): Tracked[] =>
   network.tracked.filter((entry) => entry.method === "GET" && entry.path === languagePath(session));
 export const heldMs = (entry: Tracked) => (entry.tEnd ?? Date.now()) - entry.t0;
 
-/** The most /language requests the large pane had outstanding at once. */
 export function peakHeld(requests: Tracked[]): number {
   const edges = requests
     .flatMap(
@@ -36,9 +30,6 @@ export function peakHeld(requests: Tracked[]): number {
   return peak;
 }
 
-/** Requests, other than turn POSTs and /language itself, sent while a language request was
- *  outstanding that took a second or more to answer: an editor read or a pane attach waiting behind
- *  it. */
 export function waitedBehind(network: Network, requests: Tracked[]): Tracked[] {
   return network.tracked.filter(
     (entry) =>
@@ -49,8 +40,6 @@ export function waitedBehind(network: Network, requests: Tracked[]): Tracked[] {
   );
 }
 
-/** The /language requests as the daemon's socket saw them: the host's own connection to the daemon,
- * which neither Chromium nor the page sees. */
 export const daemonLanguage = (relay: DaemonWatch | null, session: string) =>
   (relay?.requests ?? []).filter(
     (entry) => entry.method === "GET" && entry.path.split("?")[0] === languagePath(session),
@@ -87,5 +76,4 @@ export function printLanguage(network: Network, session: string, mark: number): 
     );
 }
 
-/** The longest a request of the large pane's /language held a connection. */
 export const longest = (requests: Tracked[]) => Math.max(0, ...requests.map(heldMs));

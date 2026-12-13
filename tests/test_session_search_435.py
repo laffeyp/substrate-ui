@@ -29,9 +29,7 @@ def ws(tmp_path: Path) -> Path:
     (root / "src" / ".ignore").write_text("generated.ts\n")
     (root / "src/lib/cart.ts").write_text("const total = 12;\nlet subtotal = 3;\n  total += tax;\n")
     (root / "src/generated.ts").write_text("total\n")
-    (root / "src/lib/generated.ts").write_text(
-        "total\n"
-    )  # .ignore's pattern has no slash: any depth below src
+    (root / "src/lib/generated.ts").write_text("total\n")
     (root / "build/out.js").write_text("total\n")
     (root / "node_modules/pkg/index.js").write_text("total\n")
     (root / ".git/config").write_text("total\n")
@@ -39,7 +37,7 @@ def ws(tmp_path: Path) -> Path:
     (root / "logs/keep.log").write_text("total\n")
     (root / "docs/draft.md").write_text("total\n")
     (root / "docs/guide.md").write_text("Total cost\n")
-    (root / ".env").write_text("TOTAL=1\n")  # hidden: searched
+    (root / ".env").write_text("TOTAL=1\n")
     (root / "blob.bin").write_bytes(b"total\x00")
     (root / "big.txt").write_text("total\n" + ("x" * 99 + "\n") * 21_000)
     return root

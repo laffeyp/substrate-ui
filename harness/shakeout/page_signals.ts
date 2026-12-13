@@ -79,7 +79,6 @@ async function main(): Promise<void> {
       return st.prods.length + st.sviews.length + st.trigs.length + st.sroutes.length;
     });
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const got = windowRecords(launch).filter((r) => r.name === "PAGE_DRAWN");
     const show = got

@@ -32,7 +32,6 @@ test("sizes start at frame 24a's and are kept per mode", () => {
   assert.deepStrictEqual(loadSizes("code", s), DEFAULT_SIZES);
   saveSizes("code", { left: 290, right: 360, bottom: 326, side: 400 }, s);
   assert.deepStrictEqual(loadSizes("code", s), { left: 290, right: 360, bottom: 326, side: 400 });
-  // Kept before the terminal could dock right: no side, so the default.
   s.setItem("substrate.editor.sizes.code", JSON.stringify({ left: 290, right: 360, bottom: 326 }));
   assert.deepStrictEqual(loadSizes("code", s), {
     left: 290,

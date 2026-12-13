@@ -24,32 +24,15 @@ from substrate_boundary import (
 
 @dataclass
 class App:
-    """The state the request handlers share, built once by `main()`; a handler reads `self.app`."""
-
-    # The session catalog and its per-session locks; None until `install_registry`.
     registry: SessionRegistry | None = None
-    # The bash tool's background tasks and the topology runs a session holds, by session id.
-    # The session build binds them into its tools; `install_registry` stops them at session end.
     tasks: TaskTable = field(default_factory=lambda: TaskTable(api.substrate_home() / "bash"))
     runs: run_hold.RunTable = field(default_factory=run_hold.RunTable)
-    # Application manifests (`GET /api/applications`); empty answers `[]`, not 500.
     applications: dict[str, Any] = field(default_factory=dict)
-    # run_id -> {"record_root", "thread", "started_at", "application", "await_completion"} for
-    # POST /api/topology/<name>/run; GET .../status reads it.
     topology_runs: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # Set once shutdown starts, so a second SIGTERM is a no-op.
     shutdown_started: threading.Event = field(default_factory=threading.Event)
-    # session_id -> (the record's size on disk, its language view). The view is recomputed only
-    # when the record has grown.
     language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
-    # The language views in flight, by (session id, size).
     language_flights: LanguageFlights = field(default_factory=LanguageFlights)
-    # The child processes that compute those views; the shutdown sweep kills them.
     language_children: LanguageChildren = field(default_factory=LanguageChildren)
-    # Responders are shared across sessions: an OllamaResponder's connection pool is costly to
-    # rebuild per turn, and a rate-limit semaphore must bound the whole process.
-    # Key: (driver, params key, workspace, session id); the workspace is set for CLI drivers only,
-    # the session id only when the responder carries that session's MCP address.
     responder_cache: dict[tuple[str, tuple[tuple[str, Any], ...], str | None, str | None], Any] = (
         field(default_factory=dict)
     )
@@ -64,16 +47,12 @@ class App:
     )
     record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
-    # Drivers' advertised context windows by (driver class, model tag), 60 s TTL.
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
-    # The address a harness driver reaches this daemon's MCP endpoint on; set when the TCP
-    # server binds. None: no TCP server, so no driver is given MCP.
     mcp_base: str | None = None
 
     def install_registry(
         self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
     ) -> SessionRegistry:
-        """A session registry under `base` whose turns build this App's session topology."""
         self.registry = SessionRegistry(
             base=base,
             session_topology_factory=functools.partial(build_session_topology_from_manifest, self),
@@ -84,8 +63,6 @@ class App:
         return self.registry
 
     def register_session_end_cleanups(self, registry: SessionRegistry) -> None:
-        """Stop a session's background tasks and runs, in this App's tables, when it ends or is
-        deleted."""
 
         def stop_tasks(session_id: str, because: str) -> None:
             self.tasks.stop_owner(session_id, because)

@@ -20,11 +20,9 @@ import { scratchDir } from "../library/scratch_folders";
 async function main(): Promise<void> {
   const traceDir = scratchDir("trace-inherit-");
   mkdirSync(traceDir, { recursive: true });
-  // As the running app's backend passes them to a session's bash (electron/main.ts, the spawn env).
   process.env.SUBSTRATE_TRACE_DIR = traceDir;
   process.env.SUBSTRATE_BOOT_ID = "running-app-boot";
   process.env.SUBSTRATE_PARENT_PID = String(process.pid);
-  // Imported after the environment is set, as a session's process would have it from the start.
   const srv = await import("../flows/test_server");
   const server = new srv.ServerHandle();
   let status = 1;

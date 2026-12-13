@@ -10,7 +10,6 @@
 // The channel lives on the window, made by whichever copy of this module loads first. The page
 // loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.
 
-/** The command channel's parts, shared like the store. */
 interface Channel {
   listeners: Set<(command: ShellCommand) => void>;
   held: ShellCommand[];
@@ -19,7 +18,6 @@ const KEY = "__substrateMenuCommands";
 const scope = globalThis as unknown as Record<string, Channel | undefined>;
 const channel: Channel = scope[KEY] ?? (scope[KEY] = { listeners: new Set(), held: [] });
 
-/** The menu commands the window handles itself. */
 export type ShellCommand =
   | "toggle-meta"
   | "toggle-assays"
@@ -38,7 +36,6 @@ export type ShellCommand =
 
 const { listeners, held } = channel;
 
-/** Delivers the command to every listener, in order; with none yet, holds it for the first. */
 export function sendCommand(command: ShellCommand): void {
   if (!listeners.size) {
     held.push(command);

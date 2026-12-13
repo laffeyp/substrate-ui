@@ -49,23 +49,14 @@ from daemon.trace import TRACE, install_fault_hooks
 from substrate_boundary import daemon_client as _substrate_daemon_client
 
 
-# The default address is the one the CLI's TCP fallback dials (SUBSTRATE_DAEMON_HOST /
-# SUBSTRATE_DAEMON_PORT, 127.0.0.1:8765), read from the kernel's daemon client so the two cannot
-# drift. main() reads --host / --port and overrides these before binding; --port 0 asks the OS
-# for an ephemeral port that the readback line prints for Electron.
 HOST, PORT = _substrate_daemon_client.tcp_host_port()
 
 
 def main() -> None:
     global HOST, PORT
     open_file_limit = raise_open_file_limit()
-    # This interpreter found its home at startup; the processes the server starts (a session's
-    # bash, a run's checks, a CLI driver) get the user's environment, not the bundle's.
     release_python_home()
     install_fault_hooks()
-    # --port and --host flags. --port 0 binds an ephemeral port; the readback line printed
-    # before serve_forever is what Electron (electron/main.ts) matches to learn the bound port.
-    # The defaults are the module-level HOST and PORT.
     import argparse
 
     parser = argparse.ArgumentParser(description="substrate-ui HTTP server")
@@ -76,37 +67,19 @@ def main() -> None:
     args = parser.parse_args()
     HOST = args.host
     PORT = args.port
-    # In packaged mode WEB is served from the read-only .app bundle. The mkdir is a no-op when
-    # `web/dist/` exists (electron-builder unpacks it) and would raise EPERM otherwise; the guard
-    # keeps a stale build from crashing boot.
     try:
         WEB.mkdir(exist_ok=True)
     except OSError:
         pass
     cfg = load_daemon_config()
-    # The composition root: the one App every handler on both listeners reads.
     app = App()
     registry = app.install_registry(
         turn_queue_cap=int(cfg["turn_queue_cap"]),
-        # The scan runs once, on the background thread below. The constructor's default scan
-        # would run on this thread and delay the port readback.
         auto_boot=False,
     )
-    # Load the application catalog: the `substrate/topologies/applications/*.manifest.toml`
-    # files that parse. `on_error="skip"` logs a malformed manifest and skips it, so one bad file
-    # does not kill the daemon; a fresh install has none. Served by `GET /api/applications`.
     from substrate_boundary import load_manifests
 
     app.applications = load_manifests(on_error="skip")
-    # The boot scan rebuilds the in-memory SessionRegistry from the session manifests in
-    # ~/.substrate/sessions/*/manifest.json. It checks each record's true status (hot segment:
-    # interrupted; RunFinalised: ended; otherwise parked) and rewrites manifests whose stored
-    # status disagrees. It runs in the background: it walks about 4k session dirs, tailing each
-    # record log, and run inline it delayed the port readback by 5-15 s and kept Electron from
-    # painting. It publishes each session under the registry's manifest lock as a
-    # compare-and-set, so a request landing mid-scan sees the sessions published so far and a
-    # session the request changes is never overwritten by the scan. /api/session returns a
-    # partial list until the scan completes; the client's Records view reloads on demand.
     summary = (
         f"substrate-ui read-API server on http://{HOST}:{PORT}  "
         f"(records: {', '.join(bundled.names())}; sessions: scanning in background)"
@@ -140,21 +113,14 @@ def main() -> None:
             },
         )
 
-    # Bind a UDS listener beside the TCP one; both share `Handler`, and the CLI tries the socket
-    # first. The path is `~/.substrate/daemon.sock` unless `SUBSTRATE_DAEMON_SOCK` overrides it
-    # (tests pass a tmp path).
     uds_path = Path(
         os.environ.get("SUBSTRATE_DAEMON_SOCK", str(api.substrate_home() / "daemon.sock"))
     )
     uds_path.parent.mkdir(parents=True, exist_ok=True)
-    # Stale socket file from a crashed prior daemon: unlink so bind can succeed.
     try:
         uds_path.unlink()
     except FileNotFoundError:
         pass
-    # A Unix socket path is limited to sizeof(sun_path) bytes (104 on macOS, 108 on Linux;
-    # unix(4)/unix(7)); a longer one makes bind raise `OSError: AF_UNIX path too long`. The socket
-    # is the CLI's preferred transport, not the only one: without it the daemon serves TCP.
     uds_srv: UnixHTTPServer | None
     try:
         uds_srv = UnixHTTPServer(str(uds_path), app)
@@ -163,17 +129,11 @@ def main() -> None:
         uds_srv = None
         summary += f"; UDS unavailable ({exc}; {len(str(uds_path))}-byte path), TCP only"
     srv = AppHTTPServer((HOST, PORT), app)
-    # Bound-port readback for the Electron main process: ThreadingHTTPServer((HOST, 0), ...) picks
-    # an ephemeral port, which lives on srv.server_address. It is printed as the first stdout
-    # line, flushed, so electron/main.ts matches /^substrate-ui port=(\d+)$/ before any other
-    # output. PORT is refreshed so the summary line prints the real value.
     PORT = srv.server_address[1]
     print(f"substrate-ui port={PORT}", flush=True)
     summary = summary.replace(f"http://{HOST}:{args.port}", f"http://{HOST}:{PORT}", 1)
     print(summary)
     print(open_file_limit, flush=True)
-    # The server's first record, written before either listener serves; the store's counts
-    # follow in STORE_SCANNED when the background scan ends.
     TRACE.emit(Signal.SERVER_STARTED, {"port": PORT})
     TRACE.emit(Signal.TRACE_OPENED, {"process": TraceOpenedProcess.SERVER})
     if uds_srv is not None:
@@ -189,8 +149,6 @@ def main() -> None:
         if uds_srv is not None:
             uds_srv.shutdown()
     finally:
-        # Reached when the shutdown thread's srv.shutdown() stops the loop,
-        # or on Ctrl-C. Remove the socket so the next daemon binds cleanly.
         try:
             uds_path.unlink()
         except FileNotFoundError:

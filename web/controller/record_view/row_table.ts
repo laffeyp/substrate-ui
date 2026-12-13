@@ -38,19 +38,13 @@ import {
   projectProducerEmittedInvalidEvent,
 } from "./notice_rows";
 
-// Every generated envelope kind is classified here: `rendered` (handleEnvelope has a case that
-// shows it) or `ignored` (bookkeeping the transcript does not show). The Record type makes tsc fail
-// when the generator adds a kind this table does not name (TypeScript Handbook, exhaustiveness
-// checking).
 const KIND_DISPOSITION: Record<EnvelopeKindValue, "rendered" | "ignored"> = {
   [EnvelopeKind.SessionStarted]: "rendered",
   [EnvelopeKind.BackgroundTaskEnded]: "rendered",
-  // A run in the caller's record, and a run's report in its pane (vocabulary § Z).
   [EnvelopeKind.TopologyRunStarted]: "rendered",
   [EnvelopeKind.TopologyRunEnded]: "rendered",
   [EnvelopeKind.ReportWritten]: "rendered",
   [EnvelopeKind.SessionChanged]: "rendered",
-  // A harness driver's tool calls, drawn as tool cards.
   [EnvelopeKind.HarnessToolCall]: "rendered",
   [EnvelopeKind.HarnessToolResult]: "rendered",
   [EnvelopeKind.UserMessage]: "rendered",
@@ -68,17 +62,12 @@ const KIND_DISPOSITION: Record<EnvelopeKindValue, "rendered" | "ignored"> = {
   [EnvelopeKind.RunFinalised]: "rendered",
   [EnvelopeKind.PredicateQuarantined]: "rendered",
   [EnvelopeKind.ProducerEmittedInvalidEvent]: "rendered",
-  // ProducerFailed: a model failure reaches the user as Returned{reason: model_error, detail}.
-  // A hand write is drawn in the editor inspector's HISTORY, not the transcript.
   [EnvelopeKind.FileWritten]: "ignored",
   [EnvelopeKind.ProducerFailed]: "ignored",
-  // ProducerCancelled: an interrupt reaches the user as Returned{reason: interrupted}.
   [EnvelopeKind.ProducerCancelled]: "ignored",
   [EnvelopeKind.PromptFragment]: "ignored",
   [EnvelopeKind.PromptComposed]: "ignored",
-  // Measurements of the turn, not part of the conversation (vocabulary § W).
   [EnvelopeKind.LanguageProfile]: "ignored",
-  // The model's thinking, drawn as its own dimmed row (vocabulary § AI).
   [EnvelopeKind.ModelThinking]: "rendered",
   [EnvelopeKind.ModelReplyFragment]: "rendered",
   [EnvelopeKind.LanguageDrift]: "ignored",
@@ -123,7 +112,6 @@ const ROW_FOLDS = new Map<string, RowFold>([
   [EnvelopeKind.ProducerEmittedInvalidEvent, projectProducerEmittedInvalidEvent],
 ]);
 
-/** The envelope's effect on the snapshot: a transcript row, a state change, or nothing. */
 export function rowsFor(parts: RowParts, sessionId: string, env: RecordEnvelope): void {
   const fold = ROW_FOLDS.get(env.kind);
   if (fold) {
@@ -131,8 +119,6 @@ export function rowsFor(parts: RowParts, sessionId: string, env: RecordEnvelope)
     return;
   }
   if (!(env.kind in KIND_DISPOSITION_BY_VALUE)) {
-    // A kind the generated vocabulary does not know: the kernel emits something
-    // scripts/gen_kinds.py did not see. Loud in the console, not silent.
     console.warn(`[run_controller] unknown envelope kind ${env.kind} at seq ${env.seq}`);
   }
 }

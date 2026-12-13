@@ -20,9 +20,7 @@ export const flow: Flow = {
     let refusalPayload: Record<string, unknown> | undefined;
     try {
       await controller.openSession({ driver: "deterministic" });
-    } catch {
-      // openSession may propagate; the refusal tag should still land in emitted.
-    }
+    } catch {}
     refusalPayload = emitted.find((e) => e.tag === "SESSION_OPEN_REFUSED")?.payload;
 
     await ctx.server.start();

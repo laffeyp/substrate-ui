@@ -126,7 +126,6 @@ async function main(): Promise<void> {
     await visible(win, "button:has-text('cancel')").click();
     await ended(3);
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const names = new Set<string>([
       Signal.CLI_STATUS_CHECKED,

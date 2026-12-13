@@ -88,7 +88,6 @@ async function main(): Promise<void> {
     beta = join(plain, "projects", "beta");
   repo(alpha, A.root);
   repo(beta, B.root);
-  // alpha/<a|d|f>/… three or more folders down
   const edited = A.files.find((f) => f.endsWith("models.py"))!;
   writeFileSync(
     join(alpha, edited),
@@ -96,7 +95,6 @@ async function main(): Promise<void> {
   );
   const added = "alpha/d/e/added_by_gate.ts";
   writeFileSync(join(alpha, added), "export const added = 1;\n".repeat(50));
-  // The truth, from git in each repository, as workspace paths.
   const files = [`projects/alpha/${edited}`, `projects/alpha/${added}`].sort();
   const dirs = [
     ...new Set(

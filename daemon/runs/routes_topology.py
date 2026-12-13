@@ -29,18 +29,6 @@ from daemon.trace import TRACE, fault_where
 
 
 def topology_run(h: Exchange, application_name: str) -> None:
-    """POST /api/topology/<name>/run, body `{inputs: {...}, await_completion?: bool}`.
-
-    Reads the manifest from `app.applications`, resolves `<role>_model` strings through
-    `daemon_driver_resolver`, and hands the inputs to the `APP_BUILDERS` entry. `runs =
-    "session"` answers 400 pointing at POST /api/session; `runs = "session_composite"` goes to
-    `_topology_run_composite`.
-
-    `await_completion` true (default) blocks and answers `{run_id, record_root, status,
-    final_seq, application}`, `status` being the run's own. False starts a worker thread and
-    answers `{run_id, record_root, status: "running", application}`; the status endpoint then
-    polls the record.
-    """
     spec = h.app.applications.get(application_name)
     if spec is None:
         h.error(404, f"unknown application {application_name!r}")
@@ -68,7 +56,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
     if missing:
         h.error(400, missing)
         return
-    # Fill defaults from the manifest schema, so builders find every field present.
     resolved: dict[str, Any] = {}
     for field_name, field_spec in spec.inputs_schema.items():
         if field_name in inputs:
@@ -84,8 +71,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
             "APP_BUILDERS; the manifest parses but no runner is wired",
         )
         return
-    # The folder a CLI role runs in; without one it runs in the server's directory (the kernel
-    # repo or the app bundle) and reads that as its project.
     folder = Path(tempfile.mkdtemp(prefix=f"substrate-{application_name}-"))
     try:
         topology_factory = builder(h.app, resolved, folder)
@@ -95,8 +80,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
         return
 
     run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
-    # `<run_id>.record`, like every run under runs/: /api/records lists it, it is served by
-    # name, and /api/runs/clear prunes it.
     record_root = paths.runs_dir() / f"{run_id}.record"
     record_root.mkdir(parents=True, exist_ok=True)
     forget_finished_topology_runs(h.app)
@@ -118,7 +101,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
             {
                 "run_id": run_id,
                 "record_root": str(record_root),
-                # The run's own outcome: a paused or failed run is not "finalised".
                 "status": result.status,
                 "final_seq": final_seq,
                 "application": application_name,
@@ -126,7 +108,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
         )
         return
 
-    # The status endpoint polls the record while this thread runs.
     run_handle: dict[str, Any] = {}
 
     def _run_background() -> None:
@@ -145,8 +126,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
                     "where": fault_where(exc),
                 },
             )
-            # A run that raised left no RunFinalised, so the status poll would read "running"
-            # forever. The error is kept for it to report.
             run_handle["error"] = api.describe_error(exc)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
@@ -173,15 +152,6 @@ def topology_run(h: Exchange, application_name: str) -> None:
 
 
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
-    """GET /api/topology/<name>/status?run_id=<id>:
-    `{run_id, status, record_root, elapsed_seconds, output?, application}`.
-
-    Status comes from the record's tail by the rules `_scan_record_status` uses at boot:
-    RunFinalised is finalised, an unreadable record (a gap or CRC failure) is failed, an
-    empty or unfinished record is running. A worker thread that ended without finalising the
-    record is failed. An unknown run_id is 404; the lookup is by run_id, and the name in the
-    URL is not used.
-    """
     handle = h.app.topology_runs.get(run_id)
     if handle is None:
         h.error(
@@ -192,15 +162,12 @@ def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
     record_root = Path(handle["record_root"])
     elapsed_seconds = time.time() - float(handle["started_at"])
     status = "running"
-    ended = False  # the record shows how the run ended (finalised, or torn and so failed)
+    ended = False
     output: Any = None
     if record_root.exists():
         try:
-            envelopes = list(
-                api.read_record(record_root, resolve_blobs=True)
-            )  # blobs resolved: the output is returned
+            envelopes = list(api.read_record(record_root, resolve_blobs=True))
         except Exception:  # noqa: BLE001 — the run is failed
-            # read_record skips a half-written last frame; what raises is a gap or CRC failure.
             envelopes = []
             status = api.RunStatus.FAILED
             ended = True
@@ -208,19 +175,15 @@ def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
             if envelopes and envelopes[-1].get("kind") == api.RUN_FINALISED:
                 status = api.RunStatus.FINALISED
                 ended = True
-                # The payload of the application's terminal envelope (Solved / Verdict /
-                # Synthesis) is the output: the last envelope whose kind is not `substrate.*`.
                 for env in reversed(envelopes):
                     kind = str(env.get("kind", ""))
                     if kind.startswith("substrate."):
                         continue
                     output = env.get("payload")
                     break
-    # The worker thread ended and the record never finalised (or never appeared): the run
-    # failed.
     thread = handle.get("thread")
     if not ended and thread is not None and not thread.is_alive():
-        if "result_status" in handle:  # it returned: paused, finalised or failed, as the run says
+        if "result_status" in handle:
             status = str(handle["result_status"])
         else:
             status = api.RunStatus.FAILED
@@ -238,13 +201,6 @@ def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
 
 
 def _topology_run_composite(h: Exchange, application_name: str, spec: Any) -> None:
-    """Dispatch a `runs = "session_composite"` app.
-
-    Reads the manifest inputs as `topology_run` does and hands them to the factory in
-    `COMPOSITE_APP_BUILDERS` keyed on the app name. Returns the two registered session_ids
-    and record roots; the caller drives turns through POST /api/session/<id>/turn on either
-    session.
-    """
     try:
         body = h.read_json_body()
     except ValueError as exc:

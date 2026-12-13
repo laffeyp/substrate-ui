@@ -103,7 +103,6 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
         }
     ]
     events = list(read_record(app.registry.get(sid).record_root, resolve_blobs=True))  # type: ignore[union-attr]
-    # Kernel K351 (session vocabulary § AF): the conversation is the session's earliest turns.
     imported = [
         e["payload"]["text"]
         for e in events
@@ -114,9 +113,6 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
         "List the folder.",
         "Now continue in Substrate.",
     ]
-    # The deterministic driver's window is 4,096 tokens and the session-open text fills most of
-    # it, so the first turn's compaction drops the imported turns, oldest first, and keeps the
-    # live message. The kernel's tests pin a window that holds them (K351).
     first_imported = min(
         e["seq"] for e in events if e["payload"].get("slash_source") == "continued"
     )

@@ -7,7 +7,6 @@
 // collapsed folder's matches for its badge. Case is ignored; fuzzy reads `abc` as a, then b, then
 // c, anywhere in the name. No I/O.
 
-/** The indexes of a name's matched letters, or null when it does not match. */
 export function nameHits(name: string, query: string, fuzzy: boolean): number[] | null {
   const n = name.toLowerCase(),
     q = query.toLowerCase();
@@ -35,9 +34,6 @@ export interface FindRow {
   open: boolean;
 }
 
-/** The filtered tree: the matched files and folders and every folder above them, in the tree's
- *  order (folders first, then by name without case, as the server sorts a folder). A folder above a
- *  match is open; a matched folder with no match below it is shown closed. */
 export function filterRows(files: readonly string[], folders: readonly string[]): FindRow[] {
   const dirs = new Set<string>(folders),
     kids = new Map<string, Set<string>>();
@@ -73,7 +69,6 @@ export function filterRows(files: readonly string[], folders: readonly string[])
   return out;
 }
 
-/** The matches below a folder, for the badge a collapsed folder carries in highlight mode. */
 export function matchesBelow(folder: string, matches: readonly string[]): number {
   const prefix = folder + "/";
   return matches.filter((m) => m.startsWith(prefix)).length;

@@ -12,21 +12,12 @@ import type { ConnectionState } from "../../controller/record_view/record_follow
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 
 export interface FooterInput {
-  /** The focused pane has no workspace yet. */
   unbound: boolean;
-  /** The focused session's name, as the pane header shows it. */
   title: string | null;
-  /** The records, assays or studio page is open over the panes. */
   surfaceOpen: boolean;
-  /** The editor view is open (sprint 409; frame 24a's footer). */
   editorOpen?: boolean;
-  /** Sprint 430 (24b): the seq lit in the meta pane open in the editor; null or absent when none.
-   */
   recordSeq?: number | null;
-  /** The design tool's simulateRateLimit scenario: the template's status line, ahead of every
-   * other. */
   rateLimited?: boolean;
-  /** The focused pane's controller snapshot; null before its first. */
   snapshot: {
     sessionId: string | null;
     endedReason: string | null;
@@ -48,8 +39,6 @@ export function footerText(input: FooterInput): FooterText {
   const snap = input.snapshot;
   let status = "";
   let statusColor = QUIET;
-  // An explicit end unbinds the session (run_controller.ts forceClose: sessionId null) and keeps
-  // endedReason until the next session opens, so the end is read before the session id.
   if (input.rateLimited) {
     status = "◌ rate-limited · retry 3/6 in 14s";
     statusColor = "#7fb3b8";

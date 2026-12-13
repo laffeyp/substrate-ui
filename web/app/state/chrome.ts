@@ -10,20 +10,13 @@ import { createStore } from "../../surface/store";
 
 export interface ChromeState {
   focusedPane: number;
-  /** The focused pane has no workspace yet. */
   unbound: boolean;
-  /** The focused session's name, as the pane header shows it. */
   title: string | null;
-  /** The records, assays or studio page is open over the panes. */
   surfaceOpen: boolean;
-  /** The editor view is open with no page over it (sprint 409): the footer names the way back. */
   editorOpen: boolean;
-  /** The design tool's simulateRateLimit scenario (restored in sprint 334): the footer shows the
-   *  rate-limited status line of the dc-runtime template (`web/reveal.html` at `d4322e1`). */
   rateLimited: boolean;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateChrome";
 const scope = globalThis as unknown as Record<
   string,

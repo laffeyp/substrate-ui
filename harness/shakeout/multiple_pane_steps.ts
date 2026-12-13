@@ -16,7 +16,6 @@ import { settled } from "../library/window_reading";
 import type { WindowRecord } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 
-/** What one step shows, read from the DOM and the pixels. */
 export interface Step {
   label: string;
   pane: number;
@@ -83,8 +82,6 @@ export async function read(win: Page, label: string, pane: number, shots: string
   };
 }
 
-/** Prints the steps as a table, and checks each against the trace: the record the anchor names is
- *  EDITOR_DRAWN, for the pane the step was in, with the tab count the DOM drew. */
 export function report(gate: string, steps: Step[], recs: WindowRecord[]): string[] {
   const errs: string[] = [];
   console.log(`${gate}: step | pane | DOM tabs (active) | pixels tabs, folds | trace`);

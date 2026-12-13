@@ -88,7 +88,6 @@ test("a refused save is one warning row, and it stays under its message when the
     "user:what is the rate?",
     "warning:not saved before sending: 'src/tax.ts' changed since it was read",
   ]);
-  // A frame of the record's backlog arrives before the message, then the message replaces the echo.
   const handle = (env: RecordEnvelope) =>
     (ctl as unknown as { handleEnvelope(s: string, e: RecordEnvelope): void }).handleEnvelope(
       "s_test",

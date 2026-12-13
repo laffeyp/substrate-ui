@@ -52,15 +52,11 @@ class Removed extends WidgetType {
   }
 }
 
-/** The hunks as decorations: added lines marked and lit; removed lines as a block before where they
- * stood. */
 function marks(state: EditorState, hunks: readonly Hunk[]): DecorationSet {
   const found: { from: number; deco: Decoration }[] = [];
   for (const hunk of hunks) {
     const removed = hunk.lines.filter((l) => l.startsWith("-"));
     if (removed.length) {
-      // git's new_start: the first new line, or for a pure removal the line it follows (0: the
-      // top).
       const at =
         hunk.new_count > 0
           ? state.doc.line(Math.min(hunk.new_start, state.doc.lines)).from
@@ -83,11 +79,8 @@ function marks(state: EditorState, hunks: readonly Hunk[]): DecorationSet {
   for (const m of found) b.add(m.from, m.from, m.deco);
   return b.finish();
 }
-/** The buffer's hunks against the base, set again after a run of edits. */
 export const setHunks = StateEffect.define<readonly Hunk[]>();
 
-/** The marks of the file as read; between recounts they move with the buffer's edits; the + gutter
- *  reads them, not the line numbers they began at. */
 export function hunkExtension(hunks: Hunk[]): Extension {
   const field = StateField.define<DecorationSet>({
     create: (state) => marks(state, hunks),

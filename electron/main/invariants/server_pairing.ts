@@ -18,9 +18,6 @@ const PAIRED_WITH_THE_SERVERS: ReadonlySet<string> = new Set([
   Signal.TURN_REFUSED,
 ]);
 
-/** True for a window's record that S7, S8 or S9 counts against the server's, so the server's
- * records so far must be
- *  seen before it is. */
 export const pairedWithServer = (record: CheckedRecord): boolean =>
   record.process === "window" && PAIRED_WITH_THE_SERVERS.has(record.name);
 

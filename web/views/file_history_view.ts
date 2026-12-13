@@ -38,17 +38,11 @@ export interface HistoryRow {
   tool: string | null;
   plus: number;
   minus: number;
-  /** The record holds the text this edit replaced. */
   stepBack: boolean;
-  /** Sprint 429: the file's whole text before and after this edit, when the record holds it
-   *  (HISTORY's step back writes `before`, its step forward the next row's `after`). */
   before: string | null;
   after: string | null;
 }
 
-/** Per line of the file now, the seq of the edit that last wrote it, and per gap (before each line,
- *  and after the last) the seq of the edit that last removed lines there; null where the record
- *  cannot say. */
 export interface Authors {
   lines: (number | null)[];
   gaps: (number | null)[];
@@ -57,7 +51,6 @@ export interface Authors {
 const newer = (x: number | null, y: number | null) =>
   x === null ? y : y === null ? x : Math.max(x, y);
 
-/** Carry each line's author and each gap's across one edit `prev` → `next` written by `seq`. */
 function carry(prev: string, next: string, at: Authors, seq: number): Authors {
   const out: Authors = { lines: [], gaps: [] };
   let i = 0,
@@ -86,7 +79,6 @@ const fresh = (text: string, seq: number | null): Authors => ({
   gaps: new Array<number | null>(lines(text) + 1).fill(null),
 });
 
-/** The file's edits, newest first, and who wrote each line of `current` (the file's text now). */
 export function fileHistory(
   envs: readonly RecordEnvelope[],
   path: string,
@@ -103,8 +95,6 @@ export function fileAuthors(
 ): Authors {
   return walk(envs, path, workspace, current).authors;
 }
-/** The rows, the authors, and the file's text when the record first shows it ("opened"), for
- *  HISTORY's steps (sprint 429). */
 export function fileHistoryState(
   envs: readonly RecordEnvelope[],
   path: string,
@@ -115,9 +105,6 @@ export function fileHistoryState(
 }
 
 const flat = (t: string | null) => (t === null ? null : t.replace(/\r\n?/g, "\n"));
-/** Which HISTORY row the file's text is now: the newest whose text after it is `current`, or
- *  "opened" when it is the opening text; null when the text is none of them (a change off the
- *  record). */
 export function litRow(
   rows: readonly HistoryRow[],
   opened: string | null,
@@ -129,7 +116,6 @@ export function litRow(
   if (i >= 0) return i;
   return flat(opened) === now ? "opened" : null;
 }
-/** The text a step writes: back from the lit row its `before`; forward the newer row's `after`. */
 export function stepText(
   rows: readonly HistoryRow[],
   opened: string | null,
@@ -151,10 +137,6 @@ function walk(
   return walkEvents(envs, path, workspace, current, turnOf(envs), (call) => resultOf(envs, call));
 }
 
-/** The walk over `events`, which are the record's envelopes or only those that name the file (a
- *  FileWritten of it, a call to read, edit or write it): every other envelope is passed over, so
- *  the two give the same answer. `turn` and `resultOf` answer for the whole record (sprint 724: the
- *  inspector keeps the events of its file and asks the record's index). */
 export function walkEvents(
   events: readonly RecordEnvelope[],
   path: string,
@@ -164,15 +146,10 @@ export function walkEvents(
   resultOf: (call: RecordEnvelope) => RecordEnvelope | undefined,
 ): { rows: HistoryRow[]; authors: Authors; opened: string | null } {
   const rows: HistoryRow[] = [];
-  // The file's whole text as the walk goes forward, from a whole read, a write or a save; its
-  // authors beside it. A change the record does not hold (the text differs from what the walk
-  // expects) is carried with an unattributed seq, so its lines read "unattributed".
   let known: string | null = null,
     at: Authors | null = null,
     opened: string | null = null;
   const outside = new Set<number>();
-  // Each text the walk has seen, with its authors: a HISTORY step that writes one again takes them
-  // back.
   const seen = new Map<string, Authors>();
   const meet = (text: string, seq: number) => {
     if (known === null || at === null) {
@@ -196,7 +173,6 @@ export function walkEvents(
       const after = String(e.payload.new_text ?? "");
       meet(before, e.seq - 0.5);
       if (e.payload.view === HISTORY_VIEW) {
-        // A step: the text is an earlier or later one again; its authors come back with it.
         at = seen.get(after) ?? carry(before, after, at!, e.seq);
         known = after;
         if (!seen.has(after)) {
@@ -236,8 +212,6 @@ export function walkEvents(
     let after: string | null;
     if (tool === "write_file") after = String(args[1] ?? "");
     else {
-      // edit_file: search → replace, exactly once unless replace_all (the kernel refuses anything
-      // else).
       const search = String(args[1] ?? ""),
         replace = String(args[2] ?? "");
       const all = args[3] === true || args[3] === "true";
@@ -297,8 +271,6 @@ export function walkEvents(
   };
 }
 
-/** Who wrote a hunk: the newest author among its new lines and the gaps inside it; a removal, its
- * gap's. */
 export function hunkAuthor(
   hunk: Hunk,
   authors: Authors,
@@ -308,7 +280,7 @@ export function hunkAuthor(
   if (hunk.new_count > 0) {
     for (let k = hunk.new_start - 1; k < hunk.new_start - 1 + hunk.new_count; k++)
       seq = newer(newer(seq, authors.lines[k] ?? null), authors.gaps[k] ?? null);
-  } else seq = authors.gaps[hunk.new_start] ?? null; // git -U0: a removal after line new_start
+  } else seq = authors.gaps[hunk.new_start] ?? null;
   return seq === null ? null : (history.find((r) => r.seq === seq) ?? null);
 }
 
@@ -344,7 +316,6 @@ export class FileHistoryView {
     readonly workspace: string | null,
   ) {}
 
-  /** Reads the envelopes appended since the last call. */
   sync(envs: readonly RecordEnvelope[]): void {
     const index = recordIndexFor(envs);
     this.index = index;
@@ -363,15 +334,12 @@ export class FileHistoryView {
     this.read = 0;
   }
 
-  /** The file's ACTIVITY rows, newest first. The same list until a call's row changes. */
   activity(): ActivityRow[] {
     if (this.listed === null)
       this.listed = { version: this.version, rows: this.slots.map((s) => s.row).reverse() };
     return this.listed.rows;
   }
 
-  /** The file's HISTORY rows and authors for its text `current`. The same object while nothing
-   * changed. */
   history(current: string | null): Walked {
     const index = this.index as RecordIndex;
     if (this.walked?.version !== this.version || this.walked.current !== current) {
@@ -388,8 +356,6 @@ export class FileHistoryView {
     return this.walked.value;
   }
 
-  /** Puts a call's row where its place in the record puts it, or takes it out when the call has
-   * none. */
   private place(at: number, row: ActivityRow | null): void {
     let lo = 0;
     let hi = this.slots.length;
@@ -440,8 +406,6 @@ export class FileHistoryView {
     else this.waiting.set(key, [{ env: e, at }]);
   }
 
-  /** A result lands: the calls waiting for it take their rows from it, and the history walk reads
-   * them again. */
   private land(e: RecordEnvelope, index: RecordIndex): void {
     const key = resultKey(EnvelopeKind.ToolResult, e.payload.call_id);
     const calls = key === null ? undefined : this.waiting.get(key);

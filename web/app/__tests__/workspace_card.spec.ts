@@ -35,7 +35,6 @@ test("before the server reports one: the bound folder, else the default sandbox 
   assert.strictEqual(workspaceCard({ ...bound, shape: "flat" }).workspace, "—");
 });
 
-// The template: web/reveal.html at d4322e1, the dc-runtime page before the move.
 test("the shape and branch read as the template drew them (sprint 334)", () => {
   assert.deepStrictEqual(
     workspaceCard({ ...bound, ws: "/Users/someone/code/app", shape: "worktree" }),

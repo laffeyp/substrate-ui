@@ -34,20 +34,14 @@ const ToolCardBodyInner: React.FC<Props> = ({
 }) => {
   const toolRunning = !result;
   const toolName = call.toolName ?? "";
-  // Sprint 511: an edit's old text before its new, whatever order the record's keys arrive in (they
-  // arrive sorted, so a Claude Code Edit read new_string first). `at` is the arg's index in the
-  // call, for its format.
   const rows = (call.args ?? []).map((value, at) => ({ at, v: value }));
   const oldAt = rows.findIndex((r) => splitArg(r.v).key === "old_string");
   const newAt = rows.findIndex((r) => splitArg(r.v).key === "new_string");
   if (oldAt > newAt && newAt >= 0) [rows[oldAt], rows[newAt]] = [rows[newAt], rows[oldAt]];
   const argList = rows.map((row, index) => ({ i: `[${index}]`, v: row.v, at: row.at }));
 
-  // Output shows when the tool is not running and either there was no stream or the stream has
-  // sealed with eof.
   const hasResult = !toolRunning && (!streamingShow || progressEof);
   const outputText = result?.output ?? "";
-  // Sprint 505: a kernel bash result, `{exit, stdout, stderr}`, drawn as what the command printed.
   const shell = React.useMemo(
     () => (hasResultText(result) ? shellResult(toolName, outputText) : null),
     [toolName, outputText, result],
@@ -55,11 +49,6 @@ const ToolCardBodyInner: React.FC<Props> = ({
   const errorText = result?.error ?? "";
   const hasError = !!errorText;
 
-  // Sprint 517: the plain presentation's content. A write or edit's body text first (old before
-  // new, sprint 511's order in `rows`), then the output: the stream's text while the tool runs, the
-  // result's when it lands — one block across the boundary. The kernel's bash result caps stdout at
-  // 8,000 bytes (tools.py _BASH_STDOUT_BYTES) while the stream carried it all, so a stream longer
-  // than the result's stdout is kept, and the result's stderr, exit and truncation note append.
   const plainBodies = argList
     .map((a) => ({
       key: a.i,
@@ -173,18 +162,10 @@ const ToolCardBodyInner: React.FC<Props> = ({
         )
       ) : toolView === "raw" ? (
         (plainBodies.length > 0 || plainOutput !== null || hasError) && (
-          // Sprint 538 — the plain terminal column
-          // (RESEARCH-2026-11-20-tool-output-text-presentation-r2). No box, no status chip, no
-          // caret: the command preview above clamps to three lines closed and shows in full open
-          // (the clamp lifts in place — the command is not drawn again here), and this holds only
-          // its output, on the pane ground. Clicking the command toggles open/closed. The ANSI
-          // model and the sprints-505–512 language/diff/grep formatting are reused unchanged.
           <div
             data-tool-raw="1"
             data-dropped-lines={droppedLines > 0 ? String(droppedLines) : undefined}
             style={{
-              // The output takes the transcript's base text size, like the other text — no 11px
-              // override.
               margin: "2px 0 8px 24px",
               fontFamily: "ui-monospace,'SF Mono',Menlo,monospace",
               lineHeight: 1.7,
@@ -224,8 +205,6 @@ const ToolCardBodyInner: React.FC<Props> = ({
           <div style={{ color: "#62676f" }}>args</div>
           {argList.map((argRow) => {
             const index = argRow.at;
-            // Sprint 505: a command as shell, a file's body as that file's code; a short plain
-            // value stays on its line.
             const format = argFormat(toolName, call.args ?? [], index);
             const { key, value } = splitArg(argRow.v);
             if (format.kind === "text" && !value.includes("\n")) {
@@ -255,9 +234,6 @@ const ToolCardBodyInner: React.FC<Props> = ({
             );
           })}
           {toolView === "compact" ? (
-            // Compact: one box. plainOutput is the live stream while the command runs and the
-            // stream-or-result once it lands, so the stream IS the output — no separate streaming
-            // box and result box.
             plainOutput !== null ? (
               <>
                 <div style={{ marginTop: 8, color: "#62676f" }}>output</div>

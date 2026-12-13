@@ -42,7 +42,6 @@ async function turn(win: Page, text: string, pane = 1): Promise<void> {
   await settled(win);
 }
 
-/** Notes pane `id`'s transcript root and first row under `name`. */
 const keep = (win: Page, id: number, name: string) =>
   win.evaluate(
     ([pane, key]) => {
@@ -111,7 +110,6 @@ async function main(): Promise<void> {
       );
     seen.push("pane 1's transcript root and first row kept across a turn and a split");
 
-    // Pane 2 opens a session and speaks; closing pane 1 moves pane 2 to the grid's first place.
     await win.evaluate(() => (window as any).__vm.get(2).openSession({ driver: "deterministic" }));
     await win
       .locator('[data-vm-atom-root="terminal"][data-pane-id="2"]')

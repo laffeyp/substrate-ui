@@ -165,8 +165,6 @@ export function cornerAverage(image: Image, scale: number, element: ColourBox): 
   });
 }
 
-/** The lightness (CIE L*) of a box's text: the mean of its brightest 1% of pixels, the glyphs'
- * inked cores (a short row is mostly ground). */
 export function textLightness(image: Image, scale: number, box: ColourBox): number {
   const lightnesses: number[] = [];
   for (let row = Math.ceil(box.y * scale); row < Math.floor((box.y + box.height) * scale); row++)
@@ -185,8 +183,6 @@ export function textLightness(image: Image, scale: number, box: ColourBox): numb
   return core.reduce((sum, value) => sum + value, 0) / core.length;
 }
 
-/** The pitch, in CSS pixels, between the starts of consecutive text lines in `box`, read from the
- * pixels. */
 export function linePitch(
   image: Image,
   scale: number,
@@ -211,8 +207,6 @@ export function linePitch(
   const starts: number[] = [];
   for (let row = 0; row < hasInk.length; row++)
     if (hasInk[row] && (row === 0 || !hasInk[row - 1])) starts.push(row);
-  // A text line can hold two bands (a letter's dot, an accent): starts closer than 8 CSS px belong
-  // to one line.
   const lines = starts.filter(
     (start, position) => position === 0 || start - starts[position - 1] > 8 * scale,
   );

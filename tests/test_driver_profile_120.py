@@ -48,9 +48,6 @@ def _sources() -> list[Path]:
     return [p for p in files if p.is_file() and "/records/" not in str(p)]
 
 
-# The one passage allowed to name the forbidden strings is the rule that forbids them: each
-# guidance level's "No model attribution in git" section (kernel K275, K287), from its heading to
-# the next heading.
 _BAN = "# No model attribution in git"
 
 
@@ -69,7 +66,6 @@ def test_no_email_or_attribution_in_substrate_code_or_texts() -> None:
         for pattern in (_EMAIL, _ATTRIBUTION):
             for m in pattern.finditer(text):
                 hits.append(f"{path.relative_to(ROOT.parent)}: {m.group(0)}")
-    # This file names the patterns it looks for; it lives under tests/ and is not scanned.
     assert hits == []
 
 
@@ -82,10 +78,10 @@ def test_the_claude_profile_switches_off_its_own_setup() -> None:
         "",
         "--dangerously-skip-permissions",
     ]
-    assert "--tools" not in flags  # its own tools stay on
+    assert "--tools" not in flags
     assert entry["system_flag"] == ["--system-prompt"]
     assert entry["env"] == {"CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1"}
-    assert "--disable-slash-commands" not in flags  # it blocks `/context` (UI sprint 123)
+    assert "--disable-slash-commands" not in flags
 
 
 def test_the_daemon_builds_claude_with_the_profile(app: server.App) -> None:
@@ -99,15 +95,11 @@ def test_the_daemon_builds_claude_with_the_profile(app: server.App) -> None:
         "--dangerously-skip-permissions",
     )
     assert responder.system_channel
-    # Kernel K348: the prompt goes on standard input, after the system text's flag.
     argv, stdin_text = responder._call("P", "")
     assert argv[-2:] == ["--system-prompt", ""] and stdin_text == "P"
 
 
 def test_the_daemon_builds_codex_to_run_outside_a_git_repo(app: server.App) -> None:
-    """A per-session sandbox is a plain directory. `codex exec` without --skip-git-repo-check
-    exits 1 there: "Not inside a trusted directory"; without a sandbox setting it runs read-only
-    (both found 2026-10-10 in the installed app)."""
     responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
     assert responder.command[:4] == (
@@ -119,8 +111,6 @@ def test_the_daemon_builds_codex_to_run_outside_a_git_repo(app: server.App) -> N
 
 
 def test_the_cursor_model_list_heading_is_not_a_model() -> None:
-    """`cursor-agent --list-models` (2026.09.23) opens with "Available models", no colon; it was
-    parsed as a model and sent as `--model Available`, which cursor-agent refused."""
     text = (
         "Available models\n\n"
         "auto - Auto (default)\n"
@@ -136,8 +126,6 @@ def test_the_cursor_model_list_heading_is_not_a_model() -> None:
 
 
 def test_the_daemon_builds_cursor_agent_trusted_and_forced(app: server.App) -> None:
-    """Headless cursor-agent stops at "Workspace Trust Required" without --trust (found
-    2026-10-10 in the installed app) and only proposes edits without --force."""
     responder = resolver.daemon_driver_resolver(app, "cursor-agent", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
     assert responder.command[:6] == (
@@ -159,7 +147,7 @@ def test_codex_answers_in_a_plain_directory(
 ) -> None:
     import pwd
 
-    monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)  # the real Codex login
+    monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
     responder = resolver.daemon_driver_resolver(app, "codex", workspace=str(tmp_path))
     reply = asyncio.run(responder.respond(ModelRequest(prompt="Reply with the single word: ready")))
     assert "ready" in reply.text.lower()
@@ -173,13 +161,11 @@ def test_codex_answers_in_a_plain_directory(
 def test_each_harness_driver_writes_a_file_in_a_plain_directory(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, driver: str
 ) -> None:
-    """A session driver has to change its workspace. Each harness driver, built exactly as a
-    session builds it, creates a file in a plain (non-git) directory with its own tools."""
     import pwd
 
     if shutil.which(driver) is None:
         pytest.skip(f"{driver} not installed")
-    monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)  # the real logins
+    monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
     responder = resolver.daemon_driver_resolver(app, driver, workspace=str(tmp_path))
     asyncio.run(
         responder.respond(
@@ -196,16 +182,11 @@ _live = pytest.mark.skipif(shutil.which("claude") is None, reason="claude CLI no
 
 @_live
 def test_claude_through_the_profile_loads_nothing_from_this_machine(app: server.App) -> None:
-    """`/context` runs locally (no model turn). Through the profile it lists Claude Code's own
-    tools and built-in skills, and nothing from this machine: no memory files, MCP tools, custom
-    agents, system prompt, or skill from ~/.claude (measured 2026-10-10: 12.1k tokens of tools,
-    13 built-in skills)."""
     responder = resolver.daemon_driver_resolver(app, "claude", workspace="/tmp")
-    # The profile streams (UI sprint 129); the reply is the stream's closing `result`.
     report = asyncio.run(responder.respond(ModelRequest(prompt="/context"))).text
     for absent in ("Memory files", "MCP tools", "Custom agents", "System prompt", "dellm"):
         assert absent not in report, report
-    assert "| System tools |" in report, report  # its own tools stay on
+    assert "| System tools |" in report, report
     skill_rows = re.findall(r"^\| [\w-]+ \| (\w[\w -]*) \| ~\d+ \|$", report, re.M)
     assert skill_rows and set(skill_rows) == {"Built-in"}, report
 
@@ -218,9 +199,6 @@ def test_claude_through_the_profile_loads_nothing_from_this_machine(app: server.
 def test_a_commit_through_the_claude_driver_has_no_trailer(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A real Claude turn through Substrate commits in a scratch repo with the `bash` tool; the
-    commit message carries no attribution. The suite's conftest gives every test a temp HOME, where
-    `claude` is logged out; this test runs on the operator's real login."""
     import pwd
 
     from _serving import call, serving

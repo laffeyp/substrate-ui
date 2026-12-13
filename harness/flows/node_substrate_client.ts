@@ -25,10 +25,6 @@ export class NodeSubstrateClient implements SubstrateClient {
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(opts.body);
     }
-    // UI sprint 097: the abort timer spans the BODY read too. It used to be cleared once the
-    // headers arrived, so a response whose body never ends (an SSE stream fetched as JSON) hung
-    // the caller until the flow's 15-minute watchdog. 5 s was also shorter than one real CLI
-    // turn (POST /turn returns at park: 6.4 s measured for claude), so the default is 30 s.
     const ac = new AbortController();
     const timeoutMs = opts.timeoutMs ?? 30_000;
     const timer = setTimeout(() => ac.abort(), timeoutMs);
@@ -59,9 +55,7 @@ export class NodeSubstrateClient implements SubstrateClient {
         const parsed = JSON.parse(text) as { failure_class?: string; detail?: string };
         if (parsed && typeof parsed.failure_class === "string") failureClass = parsed.failure_class;
         if (parsed && typeof parsed.detail === "string") detail = parsed.detail;
-      } catch {
-        /* keep raw */
-      }
+      } catch {}
       return { ok: false, status: response.status, failureClass, detail };
     }
     if (!text) return { ok: true, data: null as unknown as T };
@@ -84,7 +78,6 @@ export class NodeSubstrateClient implements SubstrateClient {
     );
   }
 
-  /** Streams a record given its filesystem path (delegate descent). */
   streamRecordByPath(recordRoot: string, sinceSeq: number, handlers: StreamHandlers): Unsubscribe {
     return this._openSse(
       `/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`,
@@ -94,15 +87,6 @@ export class NodeSubstrateClient implements SubstrateClient {
 
   private _openSse(pathPart: string, handlers: StreamHandlers): Unsubscribe {
     const url = new URL(this.baseUrl + pathPart);
-    // Track whether the stream reached its natural terminus (RunFinalised).
-    // An EventSource distinguishes onError (transient
-    // drop, controller will reconnect) from onClose (terminal, stop
-    // reconnecting) via EventSource.readyState. Node's http.get has no such
-    // state: a socket close fires `response.on("end")` whether the server
-    // said its piece or died mid-stream. Mirror the browser semantic by
-    // watching the envelope payload — anything ending BEFORE RunFinalised
-    // is onError; after, onClose. Matches what handleStreamError vs
-    // handleStreamClose in run_controller.ts expect.
     let sawRunFinalised = false;
     let unsubscribed = false;
     const request = http.get(

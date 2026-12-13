@@ -75,7 +75,6 @@ async function ink(win: Page, el: Locator): Promise<{ rgb: [number, number, numb
   return { rgb: [med(0), med(1), med(2)], n: px.length };
 }
 
-/** Each line's first character, as offsets from the pre's top-left, and the pre's width. */
 const placeOf = (pre: Locator) =>
   pre.evaluate((el) => {
     const box = el.getBoundingClientRect();
@@ -131,8 +130,6 @@ async function session(win: Page, base: string, url: string): Promise<void> {
       timeout: 15_000,
     })
     .catch(() => undefined);
-  // The reply reveals at a metered rate after the turn parks (the strict policy, the default); it
-  // is drawn whole once no row is still revealing.
   await win.waitForFunction(
     () => document.querySelectorAll("[data-revealing]").length === 0,
     undefined,
@@ -168,7 +165,6 @@ async function main(): Promise<void> {
     });
     const base = `http://127.0.0.1:${new URL(win.url()).port}`;
 
-    // The reply that stops inside its Rust block.
     await session(win, base, `${md}/open.md`);
     const open = win.locator('[data-reply-code="rust"]').first();
     if (!(await open.count()))
@@ -200,7 +196,6 @@ async function main(): Promise<void> {
     const openPlace = await placeOf(open);
     await open.screenshot({ path: join(shots, "open-block.png") });
 
-    // The reply with every block closed.
     await session(win, base, `${md}/closed.md`);
     await win
       .waitForFunction(
@@ -277,7 +272,6 @@ async function main(): Promise<void> {
     await revealByWheel(win, sh);
     await sh.screenshot({ path: join(shots, "closed-sh.png") });
 
-    // Parsed once: the pane leaves for the editor and comes back twice, remounting every block.
     for (let k = 0; k < 2; k++) {
       await openEditor(win);
       await leaveEditor(win);

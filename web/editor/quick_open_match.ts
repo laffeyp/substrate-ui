@@ -12,8 +12,6 @@ export interface QuickMatch {
 }
 export const QUICK_MAX = 50;
 
-/** The indexes in `text` (from `from`) of the query's letters in order, taking the first run of
- *  them all together when there is one; null when the letters are not all there. */
 function letters(
   text: string,
   query: string,

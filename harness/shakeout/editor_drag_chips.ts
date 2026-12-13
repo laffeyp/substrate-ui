@@ -42,7 +42,6 @@ const chips = (win: Page) =>
   win.evaluate(
     `Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return e.firstChild && e.firstChild.textContent; })`,
   ) as Promise<string[]>;
-// The code's shadow root is made when the first file opens.
 const codeLines = (win: Page) =>
   win.evaluate(
     `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
@@ -60,8 +59,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-/** A drag by the mouse, in steps; `midway` runs while the pointer is over the target, before the
- * release. */
 async function drag(
   win: Page,
   from: Locator,
@@ -118,7 +115,6 @@ async function main(): Promise<void> {
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     const row = (rel: string) => win.locator(`[data-tree-row="${rel}"]`).first();
 
-    // 1. A file from the tree, the bar outlined midway.
     let outlined = false;
     await drag(win, row("src/cart.ts"), box, async () => {
       outlined = await untilSettled(
@@ -138,7 +134,6 @@ async function main(): Promise<void> {
     );
     if (await win.locator('[data-drop-over="1"]').count())
       throw new Error("the outline stayed after the drop");
-    // 2. A folder.
     await drag(win, row("src/lib"), box);
     await untilSettled(
       win,
@@ -146,7 +141,6 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => c.length === 2 && c[1] === "lib/",
     );
-    // 3. A tab.
     await row("src/lib").click();
     await row("src/lib/menu.ts").click();
     await untilSettled(
@@ -162,7 +156,6 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => c.length === 3 && c[2] === "menu.ts",
     );
-    // 4. A search's match row.
     await win.keyboard.press("Meta+Shift+F");
     await win.locator('[data-search-input="query"]').first().fill("const c");
     await untilSettled(
@@ -178,7 +171,6 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => c.length === 4 && c[3] === "cart.ts 3",
     );
-    // 5. A file dropped on the code: refused.
     await win.locator('[data-editor-left-tab="files"]').first().click();
     const before = await codeLines(win);
     await drag(win, row("src/tax.ts"), win.locator("[data-editor-code] .cm-line").first());
@@ -189,13 +181,11 @@ async function main(): Promise<void> {
       throw new Error(`the drop changed the code: ${JSON.stringify(after)}`);
     if ((await chips(win)).length !== 4)
       throw new Error(`the code's drop added a chip: ${JSON.stringify(await chips(win))}`);
-    // 6, 7. The draft empty; the hint.
     if ((await box.inputValue()) !== "")
       throw new Error(`the draft: ${JSON.stringify(await box.inputValue())}`);
     const hint = await win.locator("[data-editor-terminal-head]").first().getAttribute("title");
     if (hint !== HINT) throw new Error(`the header's tooltip: ${JSON.stringify(hint)}`);
 
-    // 8. Sent.
     await box.click();
     await box.fill("look");
     await win.keyboard.press("Enter");

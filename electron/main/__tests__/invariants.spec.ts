@@ -49,7 +49,6 @@ const win = (
   windowId = 1,
 ): Rec => ({ process: "window", window_id: windowId, pane_id: pane, name, payload });
 
-/** A started window: main's and window 1's first records. */
 function started() {
   const c = createChecker();
   assert.deepStrictEqual(c.see(main("APP_BOOTED")), []);
@@ -331,7 +330,6 @@ test("the recent records are the last RECENT, oldest first", () => {
   assert.strictEqual(got[0].context.recent.length, RECENT);
 });
 
-// The timing rules (sprint 375), on a clock the test moves.
 function clocked() {
   let t = 0;
   const c = (
@@ -470,9 +468,6 @@ test("each timing rule breaks once its window passes, found by tick or by the ne
   }
 });
 
-// Sprint 535: T4 is a progress watchdog, not a per-envelope wait. A pane that keeps drawing drains
-// a batched backlog without breaking it; a pane that stops drawing with rows pending breaks it
-// once.
 test("T4: a backlog that keeps draining breaks nothing, even when a row's own draw lags past the window", () => {
   const { c, at } = clocked();
   const seen: Broken[] = [];
@@ -480,11 +475,7 @@ test("T4: a backlog that keeps draining breaks nothing, even when a row's own dr
     at(ms);
     seen.push(...c.see(r));
   };
-  // 20 envelopes fold in one frame batch (sprint 524/532), appended high-water seq 19 at t=0.
   step(0, win("STREAM_BATCH_FOLDED", { count: 20, first_seq: 0, last_seq: 19 }));
-  // The backlog drains one row every 700 ms (under the 1,000 ms window) over ~14 s. Row 0 draws at
-  // t=800 (lag 800 from its append); row 5, appended at t=5, draws at t=4,300 — a >1,000 ms lag
-  // from its own append, yet no break, because the pane never stops drawing.
   for (let i = 0; i < 20; i += 1)
     step(
       800 + i * 700,
@@ -512,11 +503,7 @@ test("T4: rows the window leaves undrawn break nothing while the latest row is d
     at(ms);
     seen.push(...c.see(r));
   };
-  // 30 rows fold in one frame batch, appended high-water seq 29 at t=0.
   step(0, win("STREAM_BATCH_FOLDED", { count: 30, first_seq: 0, last_seq: 29 }));
-  // The windowed transcript (sprint 529) draws the first ten and the last ten; the middle (seqs
-  // 10-19) scroll out of the DOM window and are never drawn or skipped — as 229 rows were in the W1
-  // replay.
   for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) {
     step(
       100 + i,
@@ -528,7 +515,6 @@ test("T4: rows the window leaves undrawn break nothing while the latest row is d
       }),
     );
   }
-  // At rest the highest appended seq (29) is drawn, so the pane is not behind, now or ever.
   at(1_000_000);
   seen.push(...c.tick());
   assert.deepStrictEqual(
@@ -563,7 +549,6 @@ test("T4: a pane with a row appended that then draws or skips nothing for its wi
     [],
     "a persistent stall does not re-break every tick",
   );
-  // A draw that answers the pending append clears the backlog; a later tick finds nothing.
   at(4_100);
   c.see(
     win("TRANSCRIPT_ROW_DRAWN", {
@@ -580,8 +565,6 @@ test("T4: a pane with a row appended that then draws or skips nothing for its wi
     "answered: no backlog, no break",
   );
 });
-
-// The server's records (sprint 376, vocabulary v0.22).
 
 test("the server's records paired with the window's and main's break no rule", () => {
   const { c, at } = clocked();
@@ -637,7 +620,6 @@ test("the server's records paired with the window's and main's break no rule", (
     [],
     "a SERVER_STARTED read before main's bind answers T2",
   );
-  // v0.24 (P-0.24-T1-T2-END-AT-EXIT): a server that exits ends the waits on its start.
   for (const before of [
     [main("SERVER_SPAWNED", { pid: 1, packaged: false })],
     [main("SERVER_BOUND", { port: 8, ms: 90 })],
@@ -697,8 +679,6 @@ test("each planted break of a server pairing breaks its rule", () => {
     ["S1"],
     "S1: the server's first record",
   );
-  // v0.24 (P-0.24-S1-SERVER-CRASH): a server that dies before it binds writes the SERVER_UNCAUGHT
-  // it dies of first.
   assert.deepStrictEqual(
     createChecker().see(
       srv("SERVER_UNCAUGHT", {
@@ -748,7 +728,6 @@ test("from the quit on, only the quit's own wait stays: a window's waits end and
   );
 });
 
-// Sprint 408: S11, an editor run opens before anything in it (v0.28, kept in v0.29).
 const drawn = {
   tab_count: 0,
   left_folded: false,
@@ -809,7 +788,6 @@ test("S11: a second open, a close with none open, and an editor record outside a
   }
 });
 
-// Sprint 431: S10, a follow mark is resolved once, by the call's seq (v0.40).
 test("S10: marks confirmed and withdrawn, and a mark dropped when the run ends, break no rule", () => {
   const c = started();
   assert.deepStrictEqual(

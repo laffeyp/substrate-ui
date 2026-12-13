@@ -5,9 +5,6 @@
 import type { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
 
-/** The outline the inspector draws: classes and functions (TypeScript, JavaScript, Python),
- *  top-level keys (JSON), headings (Markdown), selectors (CSS), each with its 1-based line; nested
- *  ones one deeper. */
 const OUTLINE_NODES: Record<string, string> = {
   ClassDeclaration: "class",
   FunctionDeclaration: "fn",

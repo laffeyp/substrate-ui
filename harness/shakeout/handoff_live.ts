@@ -20,9 +20,7 @@ import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchDir } from "../library/scratch_folders";
 
-// The live roster's default model, as `editor_follow` uses; HANDOFF_LIVE_MODEL overrides it.
 const MODEL_OVERRIDE = process.env.HANDOFF_LIVE_MODEL || "";
-// A change whose done-condition is a command: the case the eager text names for build.
 const TASK =
   "Add a function slugify(text) to text.py that lowercases the text and joins its words with " +
   "hyphens, with a unittest for it in test_text.py. It is done when `python3 -m unittest -q " +
@@ -75,8 +73,6 @@ async function main(): Promise<void> {
         .split("\n")
         .filter((l) => l.startsWith("{"))
         .map((l) => JSON.parse(l));
-      // The position's text reached the prompt (rare and eager each write one), or a count says
-      // nothing.
       const reached = execFileSync(
         "uv",
         [
@@ -93,7 +89,6 @@ async function main(): Promise<void> {
       ).trim();
       if (reached !== "True")
         throw new Error(`${position}: the position's text is not in any prompt of ${sid}`);
-      // What it did instead, and whether the topology tools were on offer.
       const seen = execFileSync(
         "uv",
         [

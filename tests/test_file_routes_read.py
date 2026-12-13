@@ -30,9 +30,6 @@ from _file_routes import (
 )
 
 
-# ------------------------------------------------------------------- /file
-
-
 def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None:
     mark = trace_mark()
     readme = COMMITTED["README.md"]
@@ -102,8 +99,6 @@ def test_file_names_a_file_with_a_nul_byte_binary_and_gives_it_as_latin_1_on_req
         200,
         {**facts, "text": None, "read_only": True},
     )
-    # `as=latin-1` is the editor's text form of a file that is not text: one character a byte,
-    # editable.
     assert daemon.get("file?path=data/pic.bin&as=latin-1") == (
         200,
         {**facts, "text": pic.decode("latin-1"), "read_only": False},
@@ -139,9 +134,6 @@ def test_file_refuses_a_path_that_is_not_a_file_inside_the_workspace(daemon: Dae
         assert daemon.get(query) == (code, {"error": message}), query
     assert traced_refusals(mark) == [(FILES, code) for _, code, _ in cases]
     assert traced_events(mark, daemon.sid, Signal.FILE_READ) == []
-
-
-# ----------------------------------------------------------------- /lines
 
 
 def test_lines_reads_a_range_of_a_text_file_at_any_size(daemon: Daemon) -> None:
@@ -229,12 +221,8 @@ def test_lines_refuses_what_is_not_a_readable_range_of_a_file_in_the_workspace(
     ]
     for query, code, message in cases:
         assert daemon.get(query) == (code, {"error": message}), query
-    # `/lines` and `/bytes` are in no area of the refusal table, so they count under `session`.
     assert traced_refusals(mark) == [(SESSION, code) for _, code, _ in cases]
     assert traced_events(mark, daemon.sid, Signal.FILE_LINES_READ) == []
-
-
-# ----------------------------------------------------------------- /bytes
 
 
 def test_bytes_reads_a_slice_as_base64_with_the_files_size(daemon: Daemon) -> None:

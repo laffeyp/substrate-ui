@@ -14,7 +14,6 @@ export function projectBackgroundTaskEnded(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // A bash background task of this session ended; the model was told too.
   void parts.listing.refreshTasks();
   const id = String(payload.task_id ?? "");
   const how =
@@ -37,9 +36,6 @@ export function projectTopologyRunStarted(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // § Z.1: this session started a run; it returns at once. The shell opens a
-  // pane per run session for a run that starts now (`t` within a minute), not for one read
-  // back from an older record.
   const runId = String(payload.run_id ?? "");
   const topology = String(payload.topology ?? "");
   const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
@@ -90,8 +86,6 @@ export function projectSessionChanged(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // Session vocabulary § P.4: the session's driver, bundle, reminder line or
-  // date differs from the record; the model was told the same line beside the message.
   const field = String(payload.field ?? "");
   const text =
     field === "per_turn"
@@ -107,8 +101,6 @@ export function projectSessionWarning(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // SessionWarning names its condition in `kind`; a failed prompt source adds
-  // `source_name` and the error in `detail` (session vocabulary § J, § N).
   const fields = [String(payload.kind ?? "warning")];
   if (payload.source_name) fields.push(String(payload.source_name));
   if (payload.detail) fields.push(String(payload.detail));
@@ -127,9 +119,6 @@ export function projectTranscriptCompacted(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // Session vocabulary § D, § S.4: `dropped_seq_range` is one pair, or absent when only
-  // tool output was cleared; `cleared_through_seq` is the clearing boundary (v0.7). A record
-  // before v0.7 can repeat the same cut on every turn; a cut equal to the last one adds no row.
   const range = Array.isArray(payload.dropped_seq_range) ? payload.dropped_seq_range : null;
   const cleared =
     typeof payload.cleared_through_seq === "number" ? payload.cleared_through_seq : null;
@@ -195,8 +184,6 @@ export function projectPredicateQuarantined(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // A Trigger's predicate or input builder raised and the kernel quarantined it: the
-  // session cannot take that path again this run. Without this row the user would see nothing.
   const trig = String(payload.trigger_id ?? "?");
   const why = payload.error ? String(payload.error) : String(payload.reason ?? "quarantined");
   parts.port.append({

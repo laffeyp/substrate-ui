@@ -31,8 +31,6 @@ import type { HangPlant } from "./daemon_relay_contract";
 import { TRACKER_SCRIPT } from "./request_tracker_page_script";
 import { POLL_MS, READ_BOUND, sleep, Steps } from "./step_verdicts";
 
-/** One request a window made. `streamsInWindow` and `streamsTotal` are the streams open when it was
- * sent. */
 export interface Tracked {
   win: number;
   method: string;
@@ -43,30 +41,16 @@ export interface Tracked {
   tEnd: number | null;
   streamsInWindow: number;
   streamsTotal: number;
-  /** Who sent it: `page` (Chromium's network), `pane N` (the pane's client) or `window` (the window
-   * link). */
   sender: string;
-  /** Where it was read: Chromium's network, the pane client's methods, or the window link's port.
-   */
   via: "network" | "client" | "window-link";
-  /** How it ended, when the client boundary says (`ok`, `http_error:404`, `timeout:0`, `cancelled`,
-   * `port closed`, ...). */
   outcome?: string;
-  /** The page document that sent it; a reload ends the old document's entries. */
   doc?: string;
-  /** True from the call while the request waits in the window link's queue for the window's port
-   * (sprint 707); false once it left. */
   queued?: boolean;
 }
 
-/** A request the deadline ended: the pane client's typed `timeout`, the window link's `failed` with
- *  the host's `timeout`, a queued request or stream open whose deadline passed first (`timeout`). A
- *  cancel, a closed port and a refused answer are not this. */
 export const timedOut = (entry: Tracked): boolean =>
   entry.tEnd !== null && /^(timeout|failed:timeout)/.test(entry.outcome ?? "");
 
-/** One request as a gate's failure lists it: what it is, how long it has waited (or waited before
- * its deadline ended it), who sent it. A held turn POST is named as held. */
 export function pendingLine(entry: Tracked, now = Date.now()): string {
   const held = isTurnPost(entry);
   const state = timedOut(entry)
@@ -85,7 +69,6 @@ export class Network {
   peakTotal = 0;
   private readonly closed = new Set<number>();
 
-  /** Streams that have answered and not ended, in one window or in all windows still open. */
   streamsOpen(win?: number): Tracked[] {
     return this.tracked.filter(
       (entry) =>
@@ -97,7 +80,6 @@ export class Network {
     );
   }
 
-  /** Requests sent with no response yet, in one window or in all windows still open. */
   pendingNow(win?: number): Tracked[] {
     return this.tracked.filter(
       (entry) =>
@@ -108,35 +90,18 @@ export class Network {
     );
   }
 
-  /** The turn POSTs the window sent that the daemon has not answered: `POST /api/session/<id>/turn`
-   *  is answered when the turn parks (server.py turn_sync), so each running turn the window started
-   *  holds a connection beside its stream, and a message queued behind it holds another (inventory
-   *  row C17). */
   heldTurns(win?: number): Tracked[] {
     return this.pendingNow(win).filter(isTurnPost);
   }
 
-  /** The requests a gate may not leave without an answer: every request sent with no answer, in a
-   *  window still open, except a turn's POST. A turn's POST is answered when the turn parks
-   *  (server.py `turn_sync`), and every gate's scripted turn runs five minutes (STREAM_COMMAND), so
-   *  it is open at the gate's end by design; it is counted and named as held (`heldTurns`) and a
-   *  hung one is a turn the daemon never parked, which the gate's own steps (the turn's envelopes)
-   *  judge. Nothing else is left out: a stream whose open has no answer never opened, and a request
-   *  waiting in the window link's queue is one the port never took. */
   unanswered(): Tracked[] {
     return this.pendingNow().filter((entry) => !isTurnPost(entry));
   }
 
-  /** The requests the deadline ended, in any window: a request that waited its whole deadline (30 s
-   *  for a short route) is held by any reading, and a gate that ends after it would not see it
-   *  pending. A gate that sets a deadline on purpose names those requests in `reportTracker`'s
-   *  `expected`. */
   timedOut(): Tracked[] {
     return this.tracked.filter(timedOut);
   }
 
-  /** A closed window's page takes its requests with it, with no event; its entries leave the open
-   * counts. */
   markClosed(win: number): void {
     this.closed.add(win);
   }
@@ -145,9 +110,6 @@ export class Network {
     const byRequest = new Map<Request, Tracked>();
     page.on("request", (request) => {
       const url = request.url();
-      // The API, the page's chunks (`/assets/`, a grammar the editor loads on a file's first open)
-      // and the page itself (`/`) share Chromium's pool with the streams (inventory rows P01, P02,
-      // M02).
       if (!(
         url.startsWith(`${origin}/api/`) ||
         url.startsWith(`${origin}/assets/`) ||
@@ -192,17 +154,11 @@ export class Network {
   private readonly clientPages = new Set<Page>();
   private readonly byKey = new Map<string, Tracked>();
   private readonly docOf = new Map<number, string>();
-  /** What the tracker has seen of each window's client boundary: the pane clients' methods wrapped,
-   * the window link's port met. */
   private readonly boundary = new Map<
     number,
     { wrapped: boolean; hooked: boolean; windowPortAt: number | null; records: number }
   >();
 
-  /** Reads the window's requests at the client boundary (see this file's header), into `tracked`.
-   *  Installed in the current document and in every later one (a reload). A call the document made
-   *  before this ran is not seen: the page's boot loaders in the first window, which the gates that
-   *  time them read from the controller's own signals instead. */
   async watchClient(page: Page, win: number): Promise<void> {
     if (this.clientPages.has(page)) return;
     this.clientPages.add(page);
@@ -211,8 +167,6 @@ export class Network {
       this.take(win, rec);
     });
     await page.addInitScript(TRACKER_SCRIPT);
-    // The document that is already up runs it now; one still loading runs it through the init
-    // script.
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         await page.evaluate(TRACKER_SCRIPT);
@@ -223,29 +177,20 @@ export class Network {
     }
   }
 
-  /** The tracker's own state for window `win`: whether the pane clients' methods are wrapped and
-   * the window link's port has been met. */
   describeBoundary(win: number): string {
     const seen = this.boundary.get(win);
     if (!seen) return `w${win}: the client boundary is not watched`;
     return `w${win}: pane clients ${seen.wrapped ? "wrapped" : "NOT wrapped"}; window link queue ${seen.hooked ? "hooked" : "NOT hooked"}; window link ${seen.windowPortAt === null ? "no request seen yet" : `first request +${seen.windowPortAt - this.firstSeen(win)} ms`}; ${seen.records} records, ${this.tracked.filter((entry) => entry.win === win && entry.via !== "network").length} requests read at the boundary`;
   }
 
-  /** True when the pane clients are wrapped in window `win`: a gate that drives panes with it
-   * unwrapped is reading nothing of them. */
   clientWrapped(win: number): boolean {
     return this.boundary.get(win)?.wrapped === true;
   }
 
-  /** True when the window link's queue observer is wrapped in window `win`: a request that waits
-   * for the window's port is read only then. */
   queueHooked(win: number): boolean {
     return this.boundary.get(win)?.hooked === true;
   }
 
-  /** True when `watchClient` was called for window `win`. The window's watch streams run on the
-   *  window link, which Chromium's network does not carry; a step that waits for one reads nothing
-   *  unless the client boundary is watched (sprint 705). */
   clientWatched(win: number): boolean {
     return this.boundary.has(win);
   }
@@ -281,7 +226,6 @@ export class Network {
     this.update(win, rec);
   }
 
-  /** An answer or an end for a request the tracker saw sent. */
   private update(win: number, rec: TrackRec): void {
     const entry = this.byKey.get(`${win}|${rec.doc}|${rec.id}`);
     if (!entry) return;
@@ -292,7 +236,6 @@ export class Network {
     }
   }
 
-  /** A reload ends the old document's requests: the page took them with it, with no event. */
   private newDocument(win: number, rec: TrackRec): void {
     this.docOf.set(win, rec.doc);
     for (const entry of this.tracked) {
@@ -340,7 +283,6 @@ export class Network {
   }
 }
 
-/** What the page's tracker reports (TRACKER_SCRIPT). */
 interface TrackRec {
   ev: "doc" | "wrapped" | "hooked" | "sent" | "left" | "answered" | "ended" | "settled";
   doc: string;
@@ -355,21 +297,6 @@ interface TrackRec {
   queued?: boolean;
 }
 
-/** What the tracker read at the client boundary, and the planted hang if there is one, printed at
- *  the end of a run; and the steps that fail a gate whose observer was not in place (a gate that
- *  reads nothing of the panes, or of the window link's queue, is not a gate: Addendum A4, the
- *  observer is held to the bar of the observed) or that holds a request (sprint 707).
- *
- *  A held request is one with no answer at the gate's end, or one the deadline ended: a hung
- *  request issued early in a long run is a `timeout` by the end, and a gate that only looked for
- *  the pending would pass it. Call it before the quit, while the windows are up: a request open at
- *  the quit has no answer by the quit's own doing. It waits up to READ_BOUND for every request
- *  without an answer to answer, so a poll sent a moment before the last step is not a held request,
- *  and fails on what is held then, naming each request with its age and sender.
- *
- *  `expected` names, in the gate's code and with its reason there, the requests a gate holds or
- *  times out on purpose and so does not count (close_and_cancel.ts sets a deadline on a `/language`
- *  request to see it fire). A turn's POST is never counted (`Network.unanswered`). */
 export async function reportTracker(
   label: string,
   net: Network,
@@ -423,9 +350,6 @@ export async function reportTracker(
   if (plant) console.log(`${label}: ${plant.describe()}`);
 }
 
-/** `reportTracker` for a gate with no step list of its own: what it found failing, one line each,
- *  empty when no request is held and the observer was in place. The gate fails on a non-empty list
- *  (sprint 707). */
 export async function heldRequests(
   label: string,
   net: Network,

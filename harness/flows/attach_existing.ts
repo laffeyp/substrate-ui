@@ -51,13 +51,9 @@ export const flow: Flow = {
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
     await controller.attachExisting(sessionId);
-    // Let SSE replay history.
     await new Promise((r) => setTimeout(r, 2500));
 
     const defects: Defect[] = [];
-    // Sprint 532: the controller folds its stream per frame and emits one STREAM_BATCH_FOLDED per
-    // batch with the count; the envelope count is the sum. The per-envelope kinds are read from the
-    // snapshot (rawEnvelopes), the controller's own record of what it folded.
     const appendCount = emitted
       .filter((e) => e.tag === "STREAM_BATCH_FOLDED")
       .reduce((n, e) => n + (typeof e.payload.count === "number" ? e.payload.count : 0), 0);

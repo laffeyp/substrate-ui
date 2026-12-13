@@ -26,7 +26,7 @@ def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=10)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
@@ -85,9 +85,6 @@ def test_per_turn_survives_boot_scan(
 def test_per_turn_reaches_the_next_turns_prompt_once(
     app: server.App, base: tuple[str, Path]
 ) -> None:
-    """A per_turn set by PATCH reaches the model on the next turn, once (K261). It used to be
-    prefixed into UserMessage.assembled_prompt and added again by its fragment, so the model read
-    it twice; the model step now puts it in the prompt it records as PromptComposed."""
     url, _ = base
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "PREFIX::"})
@@ -98,11 +95,9 @@ def test_per_turn_reaches_the_next_turns_prompt_once(
     record_root = Path(app.registry.get(sid).record_root)
     prompts = [
         e["payload"]["text"]
-        # The default bundle's prompt is large enough to be stored as a blob (UI sprint 121).
         for e in api.read_record(record_root, resolve_blobs=True)
         if e["kind"] == "PromptComposed"
     ]
     assert prompts, "no PromptComposed on the record after /turn"
     assert prompts[-1].count("PREFIX::") == 1, prompts[-1]
-    # Kernel K274 (session vocabulary § P.2): the reminder line sits right after the message.
     assert prompts[-1].index("hello") < prompts[-1].index("PREFIX::"), prompts[-1]

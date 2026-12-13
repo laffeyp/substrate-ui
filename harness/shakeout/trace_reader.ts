@@ -65,8 +65,6 @@ async function main(): Promise<void> {
     ];
     const where = chain.map(at);
     const ordered = where.every((i, k) => i >= 0 && (k === 0 || i > where[k - 1]));
-    // The reply's row: drawn after the turn was submitted (the user's own row is drawn before the
-    // ack).
     const drawn = lines.findIndex(
       (l, i) => i > where[3] && / TRANSCRIPT_ROW_DRAWN .*kind=ModelReply/.test(l),
     );

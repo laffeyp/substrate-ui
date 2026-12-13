@@ -14,8 +14,6 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 
-/** The `source` on the session record's SessionEndRequested, once the record holds one (10 s at
- *  most, read again each 50 ms; null if none arrives). */
 async function endSource(state: string, sessionId: string): Promise<string | null> {
   const dir = join(state, "sessions", sessionId, "record");
   for (let at = Date.now(); Date.now() - at < 10_000; await new Promise((r) => setTimeout(r, 50))) {
@@ -67,7 +65,6 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
 
-    // Settings…
     await clickMenu(app, "menu-settings");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
     await win.keyboard.press("Escape");
@@ -76,7 +73,6 @@ async function main(): Promise<void> {
       .waitFor({ state: "hidden", timeout: 5_000 });
     seen.push("Settings… opens the dialog; Escape closes it");
 
-    // Close Pane: its accelerator, then two bound panes down to one.
     const accel = await app.evaluate(
       ({ Menu }) =>
         Menu.getApplicationMenu()?.getMenuItemById("menu-close-pane")?.accelerator ?? null,
@@ -137,9 +133,6 @@ async function main(): Promise<void> {
       );
     }
     if ((await sessionOf(win, 1)) !== first) throw new Error("the remaining pane lost its session");
-    // The record names the end's source as the client sent it (sprint 337, plan row F2, F330):
-    // before, the client sent `reason` and the server, which reads `source`, recorded "user_end"
-    // for every end.
     const recorded = await endSource(launch.state, second);
     if (recorded !== "user_close")
       throw new Error(
@@ -149,12 +142,8 @@ async function main(): Promise<void> {
       `accelerator CmdOrCtrl+W; Close Pane ended ${second} (user_close, on the record too) and left pane 1 on ${first}`,
     );
 
-    // The last pane stays.
     const beforeLast = (await signals(win)).length;
     await clickMenu(app, "menu-close-pane");
-    // Close Pane changes nothing here, so there is no state to wait for. Menu commands reach the
-    // window in order over one IPC channel: once Settings…, sent next, has opened its dialog, the
-    // Close Pane before it has been handled.
     await clickMenu(app, "menu-settings");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
     await win.keyboard.press("Escape");

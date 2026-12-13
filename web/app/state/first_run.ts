@@ -10,14 +10,10 @@ import { createStore } from "../../surface/store";
 
 export interface FirstRunState {
   done: boolean;
-  /** The driver picked; null before the pick. */
   picked: string | null;
-  /** The design tool's firstRun scenario (restored in sprint 334): first run shows as ?firstrun=1
-   * shows it. */
   forced: boolean;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateFirstRun";
 const scope = globalThis as unknown as Record<
   string,

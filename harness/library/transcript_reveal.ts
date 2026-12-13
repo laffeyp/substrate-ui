@@ -18,16 +18,8 @@
 
 import type { Locator, Page } from "playwright";
 
-/** The attribute that marks the element being revealed while the page's scripts below look for it.
- */
 const MARK = "data-reveal-target";
 
-/** In-page: the scrollers `el` sits in, the nearest first. The transcript's anchor takes the
- *  nearest `overflow-y: auto|scroll` ancestor; a code box with `overflow-x: auto` computes
- *  `overflow-y: auto` too, so only an ancestor that has something to scroll counts. The scripts are
- *  strings run by `evaluate`, which the protocol runs and the page's policy does not see: a closure
- *  passed to Playwright would arrive with tsx's `__name` helper, which the page lacks, wherever it
- *  names an inner function. The element is found by `MARK`, which `revealByWheel` sets. */
 const SCROLLERS_OF = `const scrollersOf = (el) => {
   const found = [];
   let n = el.parentElement;
@@ -39,12 +31,6 @@ const SCROLLERS_OF = `const scrollersOf = (el) => {
   return found;
 };`;
 
-/** In-page: how far the next thing to bring in is from where a reader has it (`dy`, positive:
- *  scroll down), and where to put the pointer so the wheel acts on that scroller and not on a box
- *  inside it. The scrollers nest (a long read's code box scrolls inside the transcript), so the
- *  outermost goes first: it brings the next scroller's box into view, and each inner one brings the
- *  next in, the last the element. A thing that fits its view is wanted wholly inside it; a taller
- *  one, with its top in the upper part of the view. */
 const NEED = `(() => {
   ${SCROLLERS_OF}
   const el = document.querySelector('[${MARK}]');
@@ -83,8 +69,6 @@ const NEED = `(() => {
   return { found: true, dy: pick.dy, x, y, inside: pick.r.top >= pick.s.top && pick.r.bottom <= pick.s.bottom, tops: chain.map((sc) => sc.scrollTop).join(','), where };
 })()`;
 
-/** In-page: resolve, with the scroller's `scrollTop`, once it has held its place for four animation
- *  frames, as a wheel's scroll animates over several. */
 const STILL = `new Promise((resolve) => {
   ${SCROLLERS_OF}
   const el = document.querySelector('[${MARK}]');
@@ -99,8 +83,6 @@ const STILL = `new Promise((resolve) => {
   requestAnimationFrame(step);
 })`;
 
-/** `inside`: the element lies wholly in the view; `tops`: every scroller's `scrollTop`, as `STILL`
- * returns them; `where`: the geometry, for the error. */
 interface Need {
   found: boolean;
   dy: number;
@@ -111,15 +93,9 @@ interface Need {
   where: string;
 }
 
-/** A wheel of this much or less is as close as the element needs to be: the scroll animation lands
- * on whole pixels. */
 const CLOSE_ENOUGH_PX = 2;
 const MAX_WHEELS = 8;
 
-/** Scroll the first element `target` matches into its scroller's view by the person's input, a real
- *  wheel over the scroller. An element no ancestor scrolls (a transcript shorter than its view) is
- *  in view or not at all. Throws when the element is not in the page, is out of view with nothing
- *  to scroll, or the wheel does not bring it in. */
 export async function revealByWheel(win: Page, target: Locator): Promise<void> {
   const el = target.first();
   await el.waitFor({ state: "attached", timeout: 10_000 });
@@ -142,7 +118,6 @@ async function wheelUntilInView(win: Page, what: string): Promise<void> {
   for (let wheel = 0; wheel <= MAX_WHEELS; wheel += 1) {
     const need = await win.evaluate<Need>(NEED);
     if (!need.found) {
-      // Nothing scrolls: the page lays it out where it is, which is in view or not at all.
       if (need.inside) return;
       throw new Error(
         `revealByWheel: ${what} is out of view and no ancestor scrolls (${need.where})`,

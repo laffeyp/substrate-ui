@@ -15,45 +15,32 @@
 
 export interface VolatileText {
   name: string;
-  /** A regular expression source, passed into the page as a string; matched globally. */
   source: string;
-  /** The fixed text written in place of each match. */
   stand: string;
 }
 
-// Order matters: a value is replaced by the first pattern that matches it.
 export const VOLATILE_TEXT: readonly VolatileText[] = [
-  // The stream's time column and the inspector's time line: `t+143ms`, `t+2.31s`, `t+2m05s`.
   {
     name: "elapsed",
     source: String.raw`\bt\+\d+(\.\d+)?(ms|s|m\d{2}s|h\d{2}m|d\d{2}h|mo\d{2}d)?`,
     stand: "t+··",
   },
-  // The records page's relative times: `0.5s ago`, `12s ago`, `3d ago`.
   { name: "relative time", source: String.raw`\b\d+(\.\d+)?(s|m|h|d|w) ago\b`, stand: "·· ago" },
-  // The deterministic driver's reply digest: 12 hex digits of a SHA-256 over the seed and the whole
-  // prompt (substrate adapters/models.py:113-117); the prompt carries the session's environment.
   {
     name: "reply digest",
     source: String.raw`(?<=stub\[\d+\]:)[0-9a-f]{12}\b`,
     stand: "············",
   },
-  // Session ids: `s_` and hex, whole or cut to 8-12 characters.
   { name: "session id", source: String.raw`\bs_[0-9a-f]{4,}`, stand: "s_····" },
-  // Record instance ids: 26-character ULIDs, in the inspector's payload.
   { name: "ulid", source: String.raw`\b[0-9A-HJKMNP-TV-Z]{26}\b`, stand: "ULID" },
-  // Per-launch temp folders.
   {
     name: "temp path",
     source: String.raw`(/private)?/var/folders/\S+|/tmp/\S+|electron-shakeout-[A-Za-z0-9]+`,
     stand: "/tmp/·",
   },
-  // The activity line's durations and ticking seconds: `3s`, `1.38s`, `2m05s`, `143ms`.
   { name: "duration", source: String.raw`\b\d+(\.\d+)?(ms|s)\b|\b\d+m\d{2}s\b`, stand: "·s" },
 ];
 
-/** Run in the page: replace every match of each pattern in the page's text nodes with its stand-in.
- * Returns how many values were replaced. */
 export function normalizeVolatileText(
   patterns: readonly { source: string; stand: string }[],
 ): number {

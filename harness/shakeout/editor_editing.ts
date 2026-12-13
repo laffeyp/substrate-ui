@@ -41,7 +41,6 @@ import { setContentSize } from "../library/main_process_driving";
 const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 
 async function lines(win: Page): Promise<string[]> {
-  // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   return win.evaluate(
     `(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
   );
@@ -57,8 +56,6 @@ async function main(): Promise<void> {
     },
   });
   const launch = launchArgs();
-  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a
-  // save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_editing");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -114,7 +111,6 @@ async function main(): Promise<void> {
     );
     const binding0 = await win.getAttribute("[data-editor-code]", "data-binding");
     if (binding0 !== "standard") throw new Error(`the default binding is ${binding0}`);
-    // The default editor: click at a line's start and type.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line1 = 1" }).first().click();
     await win.keyboard.press("Meta+ArrowLeft");
     await win.keyboard.type("S ");
@@ -136,7 +132,6 @@ async function main(): Promise<void> {
     );
     await chooseKeyLayout(win, "vim");
 
-    // vim. Escape in the code stays in the editor.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line3 = 3" }).first().click();
     await win.keyboard.press("Escape");
     await settled(win);
@@ -180,8 +175,6 @@ async function main(): Promise<void> {
     const px = await readPixels(win, shot, 0);
     if ("error" in px.anchor) throw new Error(`the anchor does not decode: ${px.anchor.error}`);
 
-    // A write landing on the record (a hand save to another file) reads the file again; the buffer
-    // stays.
     const writes = await win.evaluate(
       () =>
         (
@@ -214,7 +207,6 @@ async function main(): Promise<void> {
     await settled(win);
     if (JSON.stringify(await lines(win)) !== JSON.stringify(typed))
       throw new Error("a write landing on the record replaced the unsaved buffer");
-    // Another tab and back.
     await win.locator('[data-tree-row="app.py"]').first().click();
     await untilSettled(
       win,
@@ -232,7 +224,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // nano, chosen in settings.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-binding="nano"]').first().click();
     await win.keyboard.press("Escape");
@@ -281,7 +272,6 @@ async function main(): Promise<void> {
     );
     if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
 
-    // After the session ended: the editor still edits.
     await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/end`);
     await win.waitForFunction(
       () =>
@@ -297,7 +287,6 @@ async function main(): Promise<void> {
     );
     await win.keyboard.press("Meta+Shift+E");
     if (!(await inEditor(win))) throw new Error("the editor did not open on the ended session");
-    // The unsaved buffer came back with the editor: leaving it lost no typing.
     await untilSettled(
       win,
       "the unsaved buffer after leaving and reopening the editor",
@@ -342,10 +331,6 @@ async function main(): Promise<void> {
       throw new Error(
         `the pixels name seq ${anchor.seq}: ${at ? `${at.name} ${JSON.stringify(at.payload)}` : "missing"}`,
       );
-    // The editor saves nothing in this gate (truth: the bytes on disk are the commit's); its one
-    // hand save is the gate's own PUT to the daemon's TCP port, which the socket relay does not
-    // see. So no ask for the record is expected, and the daemon must have written no file on a
-    // host's behalf.
     const atDaemon = writesNotAtDaemon(relay, false);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const booted = bootedPayload(launch.state);

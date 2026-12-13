@@ -15,13 +15,6 @@ from daemon.exchange import Exchange
 
 
 def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
-    """SSE stream of the record at a filesystem path, for descent into a delegate child.
-
-    A delegate writes its child record at `<delegation_root>/delegate-runs/d<depth>-c<n>/record`
-    and the parent's ToolResult carries that path as `payload.child_root`. The path must
-    resolve to a directory under `runs_dir()` or `<substrate home>/sessions`: 400 if it does
-    not resolve, 404 if it is not a directory, 403 if it lies elsewhere.
-    """
     from pathlib import Path as _Path
 
     try:
@@ -49,7 +42,6 @@ def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
         return
     h.begin_stream()
     try:
-        # resolve_blobs=True makes the kernel redeem blob Claim Checks.
         follower = api.attach(resolved, resolve_blobs=True)
         finalised = False
         while not finalised:
@@ -71,16 +63,6 @@ def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
 
 
 def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
-    """GET /api/session/<id>/events?since_seq=N: SSE stream of the session's record.
-
-    Each envelope arrives as `data: <json>\\n\\n`. The stream stays open across turn pauses
-    and closes, after an `end` event, when the record's last frame is a `substrate.RunFinalised`
-    past the cursor or when the client disconnects (a broken pipe ends the loop). `since_seq`
-    (default -1, the whole record) lets a reconnecting client resume from a cursor.
-
-    Runs in the thread ThreadingHTTPServer dispatched for the GET, polling the record with
-    `api.attach(record_root).read_new()`.
-    """
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -89,24 +71,15 @@ def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
     record_root = Path(manifest.record_root)
-    # Resume by SSE event id: each frame below is stamped `id: <seq>`. A browser EventSource's
-    # own auto-retry replays the last id as the `Last-Event-ID` header (WHATWG SSE). The
-    # controller's reconnect builds a fresh EventSource, which cannot set one, so it sends the
-    # cursor as the `since_seq` query parameter. Honour whichever is further along. A malformed
-    # header leaves `since_seq` as given; the controller's `seenSeqs` drops any seq that still
-    # slips through.
     last_event_id = h.headers.get("Last-Event-ID")
     if last_event_id is not None:
         try:
             since_seq = max(since_seq, int(last_event_id))
         except ValueError:
             pass
-    # SSE headers: text/event-stream, no cache, `Connection: close`.
     h.begin_stream()
     try:
         follower = api.attach(record_root, resolve_blobs=True)
-        # Emit the backlog past since_seq, then poll for growth. The follower keeps its own
-        # segment cursors, so no frame repeats across a segment roll.
         last_write = time.monotonic()
         while True:
             batch = follower.read_new()
@@ -114,21 +87,12 @@ def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
                 seq = int(env.get("seq", -1))
                 if seq <= since_seq:
                     continue
-                # `id: <seq>` precedes the data line so a resuming EventSource echoes it as
-                # Last-Event-ID.
                 frame = (
                     b"id: " + str(seq).encode() + b"\ndata: " + msgspec.json.encode(env) + b"\n\n"
                 )
                 h.wfile.write(frame)
                 h.wfile.flush()
                 last_write = time.monotonic()
-            # The stream ends when the record's last frame is a RunFinalised past the client's
-            # cursor. An ended session resumes (turn_sync flips ended to parked on the same
-            # record), so a record holds one RunFinalised per earlier end; closing at the first
-            # would cut a reattaching client off from every later turn. A RunFinalised at or
-            # before since_seq is history: a client reattaching past it to follow a resumed
-            # turn stays open, with the 15 s keep-alive, until it hangs up. The `end` event
-            # tells the client the close is final, so its EventSource does not reconnect.
             last = batch[-1] if batch else None
             if (
                 last is not None
@@ -138,13 +102,10 @@ def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
                 h.wfile.write(b"event: end\ndata: end\n\n")
                 h.wfile.flush()
                 break
-            # An SSE comment (`: ...`) every 15 s while idle keeps a reverse proxy's idle
-            # timeout from killing the connection; EventSource clients ignore it.
             if time.monotonic() - last_write >= 15.0:
                 h.wfile.write(b": ping\n\n")
                 h.wfile.flush()
                 last_write = time.monotonic()
             time.sleep(0.2)
     except (BrokenPipeError, ConnectionResetError, OSError):
-        # The client hung up mid-stream.
         return

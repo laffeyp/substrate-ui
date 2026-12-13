@@ -58,20 +58,16 @@ import {
   splitLines,
 } from "./daemon_forms";
 
-/** What a listing that succeeded reports to the trace, as the daemon wrote it. */
 export type ListingReport =
   | { name: Signal.FILES_LISTED; payload: SignalPayloads[Signal.FILES_LISTED] }
   | { name: Signal.FILES_LISTED_ALL; payload: SignalPayloads[Signal.FILES_LISTED_ALL] }
   | { name: Signal.FILES_FOUND; payload: SignalPayloads[Signal.FILES_FOUND] };
 
-/** A listing that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 interface ListingSuccess {
   body: string;
   report: ListingReport;
 }
 
-/** `daemon/workspace/listing.py` WORKSPACE_SKIP_NAMES, WORKSPACE_SKIP_DIRS, WORKSPACE_IGNORE_FILES,
- * WORKSPACE_WALK_MAX_FILES and WORKSPACE_FIND_MAX_FILES. */
 const SKIP_NAMES: ReadonlySet<string> = new Set([
   ".git",
   ".svn",
@@ -84,31 +80,18 @@ const SKIP_DIRS: ReadonlySet<string> = new Set(["node_modules", "bower_component
 const IGNORE_FILES = [".gitignore", ".ignore"];
 const WALK_MAX_FILES = 50_000;
 const FIND_MAX_FILES = 512;
-/** How many names `lstat` is asked about at once in one folder. */
 const STAT_BATCH = 256;
 
-// ── what Python does to a string, as far as the host takes it
-// ─────────────────────────────────────
-
-/** The code points `str.lower` leaves alone in Python 3.14.4 (Unicode 16.0) and `toLowerCase` maps
- *  in ICU 78.2 (Unicode 17.0): measured over every code point on 2026-12-05 (U+16EA0 to U+16EB8,
- *  U+A7CE, U+A7D2, U+A7D4; no other difference, the final-sigma and dotted-I cases included). */
 const LOWER_DIFFERS = /[\u{16EA0}-\u{16EB8}\u{A7CE}\u{A7D2}\u{A7D4}]/u;
 
-/** `name.lower()`, or a refusal for a name whose Python form the host cannot give. */
 function pyLower(name: string): string {
   if (name.includes("\ufffd") || LOWER_DIFFERS.test(name))
     throw new Unsupported("a name the host cannot lower as Python does");
   return name.toLowerCase();
 }
 
-/** The characters `str.isspace` holds, at the end of a string for `rstrip()`. */
 const PY_SPACE_END = /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/u;
 
-// ── the ignore rules
-// ──────────────────────────────────────────────────────────────────────────────
-
-/** One gitignore-style pattern read from a file in folder `base` (`_Glob`). */
 export interface Glob {
   negate: boolean;
   dirOnly: boolean;
@@ -117,12 +100,8 @@ export interface Glob {
   rx: RegExp;
 }
 
-/** A character the pattern takes literally, as a JavaScript regular expression takes it
- * (`re.escape`'s other half). */
 const literal = (char: string): string => (/[\\^$.*+?()[\]{}|/]/.test(char) ? `\\${char}` : char);
 
-/** A `[...]` class of a pattern: single letters, digits, `_` and `.`, and ordered ranges of letters
- * or digits. Anything else is Python's. */
 function classSource(body: string, negated: boolean): string {
   if (!/^(?:[A-Za-z0-9_.]|[A-Za-z0-9]-[A-Za-z0-9])+$/.test(body))
     throw new Unsupported("a character class the host does not read");
@@ -132,21 +111,16 @@ function classSource(body: string, negated: boolean): string {
   return `[${negated ? "^" : ""}${body}]`;
 }
 
-/** A pattern piece's regular-expression source and the index of the character after it. */
 interface Piece {
   source: string;
   next: number;
 }
 
-/** `**` at `chars[at]`: `**` and `/` together are any run of folders; a `**` with no `/` after it
- * is everything below. */
 function doubleStar(chars: readonly string[], at: number): Piece {
   const folders = chars[at + 2] === "/";
   return { source: folders ? "(?:.*/)?" : ".*", next: at + (folders ? 3 : 2) };
 }
 
-/** The `[...]` at `chars[at]` (`[!...]` and `[^...]` are negated), or null for a `[` with no `]`
- * after it, which is a literal `[`. */
 function classAt(chars: readonly string[], at: number): Piece | null {
   const mark = chars[at + 1];
   const end = chars.indexOf("]", mark === "!" || mark === "^" ? at + 2 : at + 1);
@@ -156,12 +130,9 @@ function classAt(chars: readonly string[], at: number): Piece | null {
   return { source: classSource(negated ? body.slice(1) : body, negated), next: end + 1 };
 }
 
-/** A character that is neither `[` nor `\\`: `*` stops at `/`, `?` is one character that is not
- * `/`, any other is itself. */
 const single = (char: string): string =>
   char === "*" ? "[^/]*" : char === "?" ? "[^/]" : literal(char);
 
-/** `_glob_regex`'s step at `chars[at]`. */
 function piece(chars: readonly string[], at: number): Piece {
   const char = chars[at];
   if (char === "*" && chars[at + 1] === "*") return doubleStar(chars, at);
@@ -171,9 +142,6 @@ function piece(chars: readonly string[], at: number): Piece {
   return { source: single(char), next: at + 1 };
 }
 
-/** `_glob_regex`: a gitignore(5) glob as a regular expression over a `/`-separated path. `*` and
- *  `?` stop at `/`, `**` followed by `/` is any run of folders, a trailing `**` is everything
- *  below, `[...]` is a class, `\x` is the literal x. */
 function globSource(pattern: string): string {
   const chars = Array.from(pattern);
   const out: string[] = [];
@@ -185,7 +153,6 @@ function globSource(pattern: string): string {
   return out.join("");
 }
 
-/** `_Glob.__init__`. */
 function makeGlob(line: string, base: string): Glob {
   const negate = line.startsWith("!");
   let pattern = negate ? line.slice(1) : line;
@@ -203,7 +170,6 @@ function makeGlob(line: string, base: string): Glob {
   return { negate, dirOnly, anchored, base, rx };
 }
 
-/** `_Glob.matches`. */
 function matches(rule: Glob, rel: string, isDir: boolean): boolean {
   if (rule.dirOnly && !isDir) return false;
   let subject = rel;
@@ -214,8 +180,6 @@ function matches(rule: Glob, rel: string, isDir: boolean): boolean {
   return rule.rx.test(rule.anchored ? subject : subject.slice(subject.lastIndexOf("/") + 1));
 }
 
-/** `_ignore_rules`: the folder's `.gitignore` then `.ignore`, each line not blank and not a
- * comment; a file that cannot be read has no rules. */
 async function ignoreRules(folder: string, base: string): Promise<Glob[]> {
   const rules: Glob[] = [];
   for (const name of IGNORE_FILES) {
@@ -230,17 +194,12 @@ async function ignoreRules(folder: string, base: string): Promise<Glob[]> {
   return rules;
 }
 
-/** `_ignored`: the last pattern that matches decides, and `!` re-includes. */
 function ignored(rules: readonly Glob[], rel: string, isDir: boolean): boolean {
   let out = false;
   for (const rule of rules) if (matches(rule, rel, isDir)) out = !rule.negate;
   return out;
 }
 
-/** `_globs` (sprint 716): the search's "files to include" and "files to exclude": comma-separated
- *  globs, each read as an ignore pattern with the workspace as its base, a leading `./` anchoring
- *  it. A glob the host does not read as Python does is `Unsupported`, as one in an ignore file is.
- */
 export function searchGlobs(spec: string): Glob[] {
   const out: Glob[] = [];
   for (const part of spec.split(",")) {
@@ -251,15 +210,12 @@ export function searchGlobs(spec: string): Glob[] {
   return out;
 }
 
-/** The search's own filters on the walk (`workspace_files`' `include` and `exclude`). */
 export interface WalkFilters {
   include: readonly Glob[];
   exclude: readonly Glob[];
 }
 const NO_FILTERS: WalkFilters = { include: [], exclude: [] };
 
-/** `included` in `workspace_files`: with an include glob, a file is kept when it or one of its
- * folders matches. */
 function included(globs: readonly Glob[], rel: string): boolean {
   if (globs.length === 0) return true;
   const parts = rel.split("/");
@@ -268,18 +224,12 @@ function included(globs: readonly Glob[], rel: string): boolean {
   );
 }
 
-// ── the walk
-// ──────────────────────────────────────────────────────────────────────────────────────
-
-/** What `workspace_files` returns, and the count of folders it could not read. */
 export interface Walked {
   paths: string[];
   truncated: boolean;
   unreadable: number;
 }
 
-/** One walk of a workspace, folders in name order and each folder's files and folders as they come,
- * so the 50,000-file cut falls where the daemon's falls. */
 class Walker {
   readonly found: string[] = [];
   cut = false;
@@ -290,7 +240,6 @@ class Walker {
     private readonly filters: WalkFilters = NO_FILTERS,
   ) {}
 
-  /** `walk` in `workspace_files`. */
   async visit(folder: string, relDir: string, inherited: readonly Glob[]): Promise<void> {
     const rules = [...inherited, ...(await ignoreRules(folder, relDir))];
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => null);
@@ -325,20 +274,15 @@ class Walker {
     else if (entry.isFile() && included(this.filters.include, rel)) this.add(rel);
   }
 
-  /** A file the walk keeps; the 50,001st stops the walk. */
   private add(rel: string): void {
     if (this.found.length === this.max) this.cut = true;
     else this.found.push(rel);
   }
 }
 
-/** A folder the walk does not enter or a file it does not keep: a skipped folder, or a name the
- * ignore rules take. */
 const leftOut = (rules: readonly Glob[], name: string, rel: string, isDir: boolean): boolean =>
   (isDir && SKIP_DIRS.has(name)) || ignored(rules, rel, isDir);
 
-/** `workspace_files` for a resolved folder: every searchable file, relative and `/`-separated, in
- *  path order. The search passes its include and exclude globs (sprint 716). */
 export async function walkFiles(base: string, filters: WalkFilters = NO_FILTERS): Promise<Walked> {
   const walker = new Walker(WALK_MAX_FILES, filters);
   await walker.visit(base, "", []);
@@ -349,10 +293,6 @@ export async function walkFiles(base: string, filters: WalkFilters = NO_FILTERS)
   };
 }
 
-// ── the three routes
-// ──────────────────────────────────────────────────────────────────────────────
-
-/** One entry of a folder, and the key it sorts by. */
 interface Entry {
   name: string;
   kind: "dir" | "file" | "link";
@@ -361,7 +301,6 @@ interface Entry {
   lower: string;
 }
 
-/** `workspace_list`'s entry for one name: its kind, size and modified time from `lstat`. */
 async function entryOf(dir: string, name: string): Promise<Entry> {
   const info = await lstat(path.join(dir, name), { bigint: true });
   const modified = modifiedSeconds(info.mtimeNs);
@@ -377,14 +316,11 @@ async function entryOf(dir: string, name: string): Promise<Entry> {
   };
 }
 
-/** `entries.sort(key=lambda e: (e["kind"] != "dir", e["name"].lower(), e["name"]))`. */
 const byEntry = (left: Entry, right: Entry): number =>
   Number(left.kind !== "dir") - Number(right.kind !== "dir") ||
   byCodePoint(left.lower, right.lower) ||
   byCodePoint(left.name, right.name);
 
-/** The folder `rel` names inside `base`, resolved, when it is a folder the host is sure of: the
- * resolved path must be the path `realpath` gives. */
 async function folderIn(base: string, rel: string): Promise<string | null> {
   const target = await resolveWithin(base, rel === "" ? "." : rel);
   if (target === null) return null;
@@ -393,8 +329,6 @@ async function folderIn(base: string, rel: string): Promise<string | null> {
   return (await realpath(target).catch(() => null)) === target ? target : null;
 }
 
-/** `workspace_list`: one folder's entries. Null for whatever the daemon is to answer (a path
- * outside the workspace or not a folder, a folder it cannot read). */
 export async function listFolder(
   base: string,
   rel: string,
@@ -434,7 +368,6 @@ export async function listFolder(
   }
 }
 
-/** `session_files_list`: every file the search's walk reaches, for quick open. */
 export async function listAll(base: string, session: string): Promise<ListingSuccess | null> {
   try {
     const { paths, truncated, unreadable } = await walkFiles(base);
@@ -448,8 +381,6 @@ export async function listAll(base: string, session: string): Promise<ListingSuc
   }
 }
 
-/** `_name_regex`: what the lower-cased name must hold: the query, or its characters in order with
- * no line break between (`.*` is not DOTALL). */
 function nameTest(query: string, fuzzy: boolean): (name: string) => boolean {
   const needle = pyLower(query);
   if (!fuzzy) return (name) => name.includes(needle);
@@ -457,8 +388,6 @@ function nameTest(query: string, fuzzy: boolean): (name: string) => boolean {
   return (name) => rx.test(name);
 }
 
-/** `workspace_find_names` over the walked paths: the matching files (at most 512, in path order),
- * the matching folders, and whether more matched. */
 function matchNames(
   paths: readonly string[],
   test: (name: string) => boolean,
@@ -486,7 +415,6 @@ function matchNames(
   return { files, folders: [...folders].sort(byCodePoint), cut };
 }
 
-/** What `workspace_find_names` answers. */
 interface Found {
   files: string[];
   folders: string[];
@@ -494,7 +422,6 @@ interface Found {
   unreadable: number;
 }
 
-/** `workspace_find_names`: an empty query finds nothing and walks nothing. */
 async function findIn(base: string, query: string, fuzzy: boolean): Promise<Found> {
   if (query === "") return { files: [], folders: [], truncated: false, unreadable: 0 };
   const walked = await walkFiles(base);
@@ -507,7 +434,6 @@ async function findIn(base: string, query: string, fuzzy: boolean): Promise<Foun
   };
 }
 
-/** `session_find_names`: the files and folders whose name holds `query`, case ignored. */
 export async function findNames(
   base: string,
   query: string,

@@ -33,8 +33,8 @@ const env = (kind: string, payload: Record<string, unknown>): RecordEnvelope => 
   payload,
 });
 const v1 = "a\nb\nc\nd\n";
-const v2 = "a\nB\nc\nd\n"; // the session's edit_file: b → B
-const v3 = "a\nB\nc\nd\ne\n"; // the person's save: e added
+const v2 = "a\nB\nc\nd\n";
+const v3 = "a\nB\nc\nd\ne\n";
 const numbered = (t: string) =>
   t
     .replace(/\n$/, "")
@@ -166,7 +166,7 @@ test("each hunk's author is the newest edit that wrote its lines", () => {
 });
 
 test("a session hunk keeps its author when a later save inserts lines above it; a removal is its remover's", () => {
-  const v4 = "x\ny\na\nB\nc\ne\n"; // the person's save: x, y inserted at the top, d removed
+  const v4 = "x\ny\na\nB\nc\ne\n";
   const rec = [
     ...record,
     env(EnvelopeKind.FileWritten, {
@@ -265,7 +265,6 @@ test("HISTORY's steps (sprint 429): a step is not a row, the lit row follows the
     "back from the newest writes its earlier text",
   );
   assert.strictEqual(stepText(st.rows, st.opened, 0, false), null, "nothing newer");
-  // The step back, written as a save with view "history".
   const stepped = [
     ...rec,
     env(EnvelopeKind.FileWritten, { path: "h.ts", old_text: t3, new_text: t2, view: "history" }),
@@ -282,7 +281,6 @@ test("HISTORY's steps (sprint 429): a step is not a row, the lit row follows the
     "nothing before the opening text",
   );
   assert.strictEqual(stepText(st.rows, st.opened, "opened", false), t2);
-  // Line 2 (B) is the first save's again after the step.
   assert.strictEqual(
     hunkAuthor(
       { old_start: 2, old_count: 1, new_start: 2, new_count: 1, lines: ["-b", "+B"] },

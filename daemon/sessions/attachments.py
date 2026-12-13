@@ -15,9 +15,6 @@ from daemon.text_forms import ATTACH_BINARY_SNIFF, decode_any
 from daemon.workspace.listing import workspace_files
 from daemon.workspace.target import workspace_target
 
-# A turn's attachments: the kinds the chips carry. File, lines, folder and image resolve through
-# `_attachment_text` to content or a reference line; event resolves to the record entry's kind and
-# payload; the others are recorded with empty text.
 ATTACHMENT_KINDS = (
     "file",
     "folder",
@@ -30,27 +27,16 @@ ATTACHMENT_KINDS = (
 )
 
 
-# A message is never refused for what it carries. Content goes inline when it is text and small;
-# anything else goes as its reference, one line saying why, which the model can follow with its
-# own file tools. Two caps keep inlined content, which every later turn sends again, small: 64 KB
-# a file (about 16,000 tokens, under Claude Code's 25,000 a read) and 256 KB a message (a quarter
-# of the 1 MB argument cap the coding harnesses run under).
 ATTACH_FILE_INLINE_MAX = 64 * 1024
 ATTACH_MESSAGE_INLINE_MAX = 256 * 1024
 ATTACH_FOLDER_LIST_MAX = 200
-# A file past this is not read whole to decide what it holds; its lines are counted by LF bytes.
 ATTACH_READ_MAX = 2 * 1024 * 1024
 ATTACH_FOLLOW = "read it with your file tools"
-# The reference line's opening words: the page marks a chip whose text opens with one of them as
-# sent by reference. web/views/transcript/sent_attachments.ts holds the same two;
-# tests/test_attachment_marks_452.py keeps them equal.
 ATTACH_NOT_INLINED = "(not inlined: "
 ATTACH_NOT_FOUND = "(not found when the message was sent: "
 
 
 def _image_format(head: bytes) -> str | None:
-    """The image format a file's first bytes name, by signature: JPEG, PNG, GIF or WebP, the four
-    formats Claude reads; None for anything else."""
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
         return "PNG"
     if head.startswith(b"\xff\xd8\xff"):
@@ -75,8 +61,6 @@ def _line_count(text: str) -> int:
 
 
 def _span_note(span: tuple[float, ...]) -> str:
-    """A line range's words on its path line: `lines 85–89` for whole lines, `85:4–89:12` inside
-    lines, `line 85` for one whole line (its chip reads "cart.ts 85")."""
     if len(span) == 4:
         return f"{int(span[0])}:{int(span[1])}–{int(span[2])}:{int(span[3])}"
     if int(span[0]) == int(span[1]):
@@ -85,8 +69,6 @@ def _span_note(span: tuple[float, ...]) -> str:
 
 
 def _slice_span(text: str, span: tuple[float, ...]) -> str:
-    """The text a span names: whole lines for [first, last]; for [line, column, line, column] the
-    characters from the first position to the last, both included, columns counting from 1."""
     lines = text.splitlines(keepends=True)
     if len(span) == 2:
         return "".join(lines[int(span[0]) - 1 : int(span[1])])
@@ -107,12 +89,6 @@ def _attachment_text(
     room: int,
     given: str | None = None,
 ) -> tuple[str, int, bool]:
-    """A file, line-range, folder or image attachment's text: (the text, the bytes it inlines,
-    whether it went as its reference).
-
-    `room` is what is left of the message's 256 KB. `given` is a line range's text from the page,
-    the buffer as shown, used in place of the file's. A path outside the workspace raises
-    WorkspaceEscapeError, the one refusal besides a malformed request."""
     target = workspace_target(workspace, ref or ".")
     lines_note = f", {_span_note(span)}" if kind == "lines" else ""
     if kind == "lines" and given is not None:
@@ -165,8 +141,6 @@ def _attachment_text(
     size = target.stat().st_size
     with target.open("rb") as fh:
         sniff = fh.read(ATTACH_BINARY_SNIFF)
-    # An image goes as its reference, named as an image, whether the chip said image or file (the
-    # editor's tree sends a file); the bytes decide, not the name.
     fmt = _image_format(sniff) if kind in ("file", "image") else None
     if kind == "image" or fmt:
         what = f"an image, {fmt}, " if fmt else "an image, "
@@ -177,8 +151,6 @@ def _attachment_text(
         return binary, 0, True
     follow = "read them with your file tools" if kind == "lines" else ATTACH_FOLLOW
     if size > ATTACH_READ_MAX:
-        # Past ATTACH_READ_MAX: too big to inline whatever it holds; its lines are counted by LF
-        # bytes where the encoding has one-byte LFs (not UTF-16).
         count = ""
         if not utf16:
             with target.open("rb") as fh:
@@ -216,11 +188,6 @@ def _attachment_text(
 def resolve_attachments(
     raw: object, workspace: Path, record_root: Path
 ) -> tuple[tuple[Any, ...], int]:
-    """The body's `attachments`, each {kind, label, ref, span?, text?}, as kernel `Attachment`s with
-    their text read now through `_attachment_text`, and how many went as their reference.
-
-    ValueError names a malformed one, and WorkspaceEscapeError a path outside the workspace;
-    nothing else refuses a message."""
     from substrate_boundary import Attachment
 
     if raw is None:
@@ -271,8 +238,6 @@ def resolve_attachments(
             try:
                 text, used, referred = _attachment_text(kind, ref, span, workspace, room, given)
             except OSError as exc:
-                # A file the server cannot open (permission, a vanished folder) still goes, as its
-                # reference.
                 text, used, referred = (
                     f"{ATTACH_NOT_INLINED}it could not be read, {exc.strerror or type(exc).__name__}; {ref}; {ATTACH_FOLLOW})",
                     0,

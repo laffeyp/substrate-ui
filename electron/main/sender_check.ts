@@ -19,8 +19,6 @@ interface SentMessage<Contents> {
   senderFrame: FrameIdentity | null;
 }
 
-/** True for a page at the app's own address (`http://127.0.0.1:<port>`); false while the backend
- * has no port. */
 export function atAppOrigin(url: string, port: number | null): boolean {
   if (port === null) return false;
   try {
@@ -30,8 +28,6 @@ export function atAppOrigin(url: string, port: number | null): boolean {
   }
 }
 
-/** `win` when the message came from its main frame at the app's origin and it is one of `known`;
- * otherwise null. */
 export function trustedSender<
   Contents extends { mainFrame: FrameIdentity },
   Win extends SenderWindow<Contents>,

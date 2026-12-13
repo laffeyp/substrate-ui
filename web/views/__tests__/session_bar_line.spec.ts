@@ -238,7 +238,6 @@ test("a parked turn is a recap regardless of an old failure", () => {
 });
 
 test("a turn that ended with Returned is over: no pulse, no ticking clock", () => {
-  // Kernel K259: turns end with Returned. Reading only Park left every turn since looking live.
   const envs = [
     um(17, T0, 0),
     {
@@ -263,8 +262,6 @@ test("a turn that ended with Returned is over: no pulse, no ticking clock", () =
 });
 
 test("an interrupted session says a message continues it (sprint 522)", async () => {
-  // The app was killed during turn 44: the record ends with its UserMessage, the boot scan marks
-  // the session interrupted, and the next message resumes it.
   const client = {
     fetchJson: async () => ({
       ok: true,

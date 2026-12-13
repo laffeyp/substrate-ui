@@ -71,7 +71,6 @@ async function agree(win: Page, what: string, ok: (cs: Card[]) => boolean): Prom
     async () => [await cards(win), await statusVs(win)] as const,
     ([c, v]) => {
       const [p, m] = sums(c as Card[]);
-      // sprint 483: the branch's own last commit
       return ok(c as Card[]) && v === `+${p} −${m} vs head`;
     },
   );

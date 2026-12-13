@@ -9,7 +9,6 @@ import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
-// Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const PICKER = `(() => { const i = Array.from(document.querySelectorAll("input[data-ws-input]")).find((e) => e.offsetParent !== null); const r = i.parentElement.parentElement.getBoundingClientRect(); return { left: r.left, width: r.width }; })()`;
 const RECORDS = `(() => { const b = document.querySelector("[data-records-workspaces]"); if (!b) return null; const r = b.getBoundingClientRect(); return { left: r.left, width: r.width }; })()`;
 

@@ -90,7 +90,6 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 30_000 },
     );
-    // A second turn, so the language lens has two turns for its keys to move between.
     await visible(win, "textarea[data-input-bar]").fill("again");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
@@ -104,8 +103,6 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 30_000 },
     );
-    // Each step starts at the window's next record number; its checks run on window-1.jsonl after
-    // the app has closed, on the records from that number to the next step's.
     const mark = () =>
       win.evaluate(() => {
         const b = (window as any).__vmSignals as { proc_seq: number }[];
@@ -117,7 +114,6 @@ async function main(): Promise<void> {
       steps.push({ from: await mark(), check });
     };
 
-    // Find.
     let openBefore = false;
     let segSeq = -1,
       rowSeq = -1,
@@ -149,7 +145,6 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+f");
     await settled(win);
 
-    // The top bar's cards.
     await step((all) => {
       const cards = all.filter(([n]) => n === "TOP_BAR_CARD_SET");
       check(
@@ -176,7 +171,6 @@ async function main(): Promise<void> {
     await visible(win, "[data-vm-transcript-mount]").click({ position: { x: 5, y: 5 } });
     await settled(win);
 
-    // Meta's stream lens.
     await win.keyboard.press("Meta+m");
     await visible(win, '[data-lens-chip="stream"]').waitFor({ state: "visible", timeout: 10_000 });
     await step((all) => {
@@ -213,7 +207,6 @@ async function main(): Promise<void> {
     await row.click();
     await settled(win);
 
-    // The language lens.
     await win.keyboard.press("Meta+m");
     await settled(win);
     await slash(win, "/language");
@@ -264,7 +257,6 @@ async function main(): Promise<void> {
     await settled(win);
     await visible(win, "[data-lang-row]").click();
     await settled(win);
-    // The language keys: ↓ and ↑ move the lit turn, → and ← the lane.
     await win.evaluate(
       `document.activeElement && document.activeElement.blur && document.activeElement.blur()`,
     );
@@ -273,7 +265,6 @@ async function main(): Promise<void> {
       await settled(win);
     }
 
-    // A tool card, and the fold toggle.
     await win.keyboard.press("Meta+m");
     await settled(win);
     await win.evaluate(async (id) => {
@@ -314,8 +305,6 @@ async function main(): Promise<void> {
     await slash(win, "/fold");
     await slash(win, "/unfold");
 
-    // A model picked in a picker closes the model card: ⌘D with the card open, then pane 2 picks
-    // its model.
     await step((all) => {
       const cards = all.filter(([n]) => n === "TOP_BAR_CARD_SET");
       check(
@@ -331,7 +320,6 @@ async function main(): Promise<void> {
     await settled(win);
     await win.keyboard.press("Meta+d");
     await settled(win);
-    // Pane 2's picker has the focus: ↵ picks its folder, ↵ its model, which closes pane 1's card.
     for (const k of ["Enter", "Enter"]) {
       await win.keyboard.press(k);
       await settled(win);

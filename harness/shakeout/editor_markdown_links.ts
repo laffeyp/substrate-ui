@@ -83,7 +83,6 @@ function workspace(): { root: string; guide: string; runbook: string; models: st
   return { root: A.root, guide, runbook, models };
 }
 
-/** The middle of a label's second letter in the code, found through the code's shadow root. */
 async function labelInCode(win: Page, label: string): Promise<{ x: number; y: number } | null> {
   return win.evaluate(`(function () {
     var root = document.querySelector("[data-editor-code]").shadowRoot;
@@ -146,14 +145,12 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await setContentSize(app);
-    // The browser is not opened: the address main would hand it is kept for the gate to read.
     await stubOpenExternal(app);
     await bindPaneAsUser(win, "deterministic", { folder: ws.root });
     await firstTurn(win, 1);
     await openEditor(win);
     await openFile(win, ws.root, guide);
 
-    // The menu.
     const items = await menuItems(win, guide);
     seen.push(`menu ${JSON.stringify(items)}`);
     if (
@@ -163,11 +160,8 @@ async function main(): Promise<void> {
       errs.push(`one tab: menu ${JSON.stringify(items)}`);
     await win.keyboard.press("Escape");
 
-    // Source: ⌘-click each link.
     const cmdClick = async (label: string) => {
       await showTab(win, guide);
-      // The links sit at the guide's top; an in-file jump leaves them above the view, as a person
-      // would scroll back.
       await win.evaluate(
         `(function () { document.querySelector("[data-editor-code]").shadowRoot.querySelector(".cm-scroller").scrollTop = 0; })()`,
       );
@@ -198,8 +192,6 @@ async function main(): Promise<void> {
         `source: the runbook link shows ${String(s.active)} at line ${s.caretLine}; its heading is line ${lineRunbook}`,
       );
     }
-    // A tab comes back where it was left: the guide, last seen at its top, after the runbook at
-    // line 128.
     await showTab(win, guide);
     const back = (await win.evaluate(
       `(function () { return document.querySelector("[data-editor-code]").shadowRoot.querySelector(".cm-scroller").scrollTop; })()`,
@@ -231,7 +223,6 @@ async function main(): Promise<void> {
       `source: file, runbook line ${lineRunbook}, licensing line ${lineLicensing}, install-1 line ${lineInstall1}, site handed to the browser, gone opened nothing`,
     );
 
-    // Rendered.
     await showTab(win, guide);
     const items2 = await menuItems(win, guide);
     if (
@@ -265,7 +256,6 @@ async function main(): Promise<void> {
     }).length;
     if (drawn.headings !== wantHeadings)
       errs.push(`rendered: ${drawn.headings} headings drawn; the file holds ${wantHeadings}`);
-    // The guide's six come first; the README's own links follow them.
     if (
       JSON.stringify(drawn.links.slice(0, 6)) !==
         JSON.stringify(["file", "file", "heading", "heading", "external", "file"]) ||
@@ -273,8 +263,6 @@ async function main(): Promise<void> {
     )
       errs.push(`rendered: links ${JSON.stringify(drawn.links)}`);
     if (drawn.code !== "none") errs.push(`rendered: the code is still drawn (${drawn.code})`);
-    // The README opens with an image, twice over in the guide: each draws as one marked alt text,
-    // no stray "!".
     if (drawn.images !== 2 || drawn.strayBang)
       errs.push(
         `rendered: ${drawn.images} images drawn, a stray "!" before a link: ${String(drawn.strayBang)}`,
@@ -343,7 +331,6 @@ async function main(): Promise<void> {
       `rendered: licensing ${String(topL)} px and install-1 ${String(topI)} px from the top; site handed to the browser; gone opened nothing; runbook at line ${lineRunbook}`,
     );
 
-    // Back to the source.
     await showTab(win, guide);
     if (
       !(await win
@@ -366,7 +353,6 @@ async function main(): Promise<void> {
       errs.push("show source left the rendered view drawn");
     await app.close();
 
-    // The trace.
     const recs = windowRecords(launch);
     const shown = recs.filter((r) => r.name === "EDITOR_MARKDOWN_SHOWN").map((r) => r.payload.form);
     const follows = recs

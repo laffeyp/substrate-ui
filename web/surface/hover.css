@@ -6,40 +6,28 @@
 /* a generated `:hover` rule with every declaration `!important` (support.js, createPseudoSheet), so  */
 /* the rule beats the element's inline background as it did there.                                   */
 
-/* First run: a driver row (the template's first-run block). */
 .hover-first-run-row:hover { background: #2e3138 !important; }
 
-/* Top bar (the template's top bar): the driver chip, the workspace chip, the records and studio buttons. */
 .hover-top-bar-model-chip:hover { color: #d7dade !important; }
 .hover-top-bar-ws-chip:hover { color: #9aa0a8 !important; }
 .hover-top-bar-records:hover { color: #d7dade !important; }
 .hover-top-bar-studio:hover { color: #d7dade !important; }
 
-/* Records page (the template's records block): add workspace, a workspace row, a session row, load more. */
 .hover-records-add:hover { color: #a0c0e0 !important; }
 .hover-records-workspace:hover { color: #e2e5e9 !important; }
 .hover-records-session:hover { background: #26292e !important; }
 .hover-records-more:hover { background: #26292e !important; }
 
-/* Assay page: a row in the listing (web/app/AssayPage.tsx; new, no template rule). */
 .hover-assay-row:hover { background: #26292e !important; }
 
-/* Input bar (`web/partials/input-bar.html` at `d4322e1`): a slash menu row. */
 .hover-slash-row:hover { background: #2e3138 !important; }
 
-/* Pane picker (the picker block and `partials/choice-line.html` at `d4322e1`): a workspace row's pick area, a
-   session row, a live model row; a live choice in GUIDANCE, LENGTH or TONE. */
 .hover-picker-row:hover { background: #2e3138 !important; }
 .hover-choice-row:hover { background: #2e3138 !important; }
 
-/* Meta's stream (the template's stream block): a row. */
 .hover-stream-row:hover { background: #26292e !important; }
 
-/* Meta's side graph (the template's side block): a segment. */
 .hover-side-seg:hover { outline: 1px solid #9db8d6 !important; }
 
-/* Editor search (sprint 435): a match row's and a file row's replace glyph shows while the pointer is on the
-   row. CSS tracks the pointer itself, so a row that moves under a still pointer (the row above it replaced
-   away) shows its glyph; React's mouseenter does not fire then. */
 .hover-search-row .hover-search-act { visibility: hidden; }
 .hover-search-row:hover .hover-search-act { visibility: visible; }

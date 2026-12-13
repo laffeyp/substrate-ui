@@ -20,31 +20,26 @@ import { SummaryText } from "./ToolText";
 import { formatShellCommand, summaryOf } from "./tool_text_format";
 import { ToolCardBody } from "./ToolCardBody";
 
-// Sprint 517 — the tool cards' view of the output presentation setting
-// (web/display_settings/tool_view.ts).
 function useToolView(): ToolView {
   return React.useSyncExternalStore(subscribeToolView, getToolView, getToolView);
 }
 
-// UI sprint 140 — the tool cards' view of the expand/collapse-all setting (toolOutputMode.ts).
 function useToolOutputMode(): ToolOutputState {
   return React.useSyncExternalStore(subscribeToolOutputMode, getToolOutputMode, getToolOutputMode);
 }
 
 interface Props {
-  call: TranscriptRow; // the ToolCall row
-  result?: TranscriptRow | undefined; // paired ToolResult (or absent while running)
+  call: TranscriptRow;
+  result?: TranscriptRow | undefined;
   progressText: string;
   progressEof: boolean;
   droppedLines: number;
   streamingShow: boolean;
   onDescend?: (recordRoot: string) => void;
-  /** The pane and session the card is drawn in, for TOOL_CARD_TOGGLED (v0.24). */
   paneId?: number | undefined;
   sessionId?: string | null;
 }
 
-/** A closed card's name and preview show at most this many lines (sprint 506). */
 const SUMMARY_LINES = 3;
 
 function statusColor(toolRunning: boolean, failed: boolean): string {
@@ -53,12 +48,6 @@ function statusColor(toolRunning: boolean, failed: boolean): string {
   return "#9aa0a8";
 }
 
-// The panes view and meta's transcript column each draw their own `<TranscriptView>`
-// (web/app/PanesView.tsx, web/app/App.tsx), so a card unmounts and mounts again when the view
-// changes, and a per-instance useState would lose its open flag. (Under dc-runtime the root
-// remounted on every snapshot.) The map below outlives a remount and is keyed by callId.
-// Each entry keeps the toggle generation it was clicked under (UI sprint 140): a flip of the
-// expand/collapse-all toggle supersedes every earlier click.
 const openByCallId: Map<string, { open: boolean; generation: number }> = new Map();
 
 const ToolCardInner: React.FC<Props> = ({
@@ -75,7 +64,6 @@ const ToolCardInner: React.FC<Props> = ({
   const toolRunning = !result;
   const failed = result?.toolOk === false;
   const callId = call.callId ?? "";
-  // open state per call, not per recurring call id (UI sprint 101)
   const openKey = call.callKey ?? callId;
   const toggle = useToolOutputMode();
   const toolView = useToolView();
@@ -85,16 +73,12 @@ const ToolCardInner: React.FC<Props> = ({
       ? seeded.open
       : defaultOpen(toggle.mode, toolRunning);
   const [isOpen, setIsOpen] = React.useState<boolean>(initialOpen);
-  // A flip while this card is drawn opens or closes it at once.
   const seenGeneration = React.useRef(toggle.generation);
   React.useEffect(() => {
     if (seenGeneration.current === toggle.generation) return;
     seenGeneration.current = toggle.generation;
     setIsOpen(defaultOpen(toggle.mode, toolRunning));
   }, [toggle.generation, toggle.mode, toolRunning]);
-  // The toggle event fires for a click and for React writing `open` from state; only a click makes
-  // the element differ from the state, so only a click is TOOL_CARD_TOGGLED (v0.24,
-  // P-0.24-ACTIONS).
   const shown = React.useRef(isOpen);
   shown.current = isOpen;
   const onDetailsToggle = React.useCallback(
@@ -119,31 +103,21 @@ const ToolCardInner: React.FC<Props> = ({
   );
 
   const toolName = call.toolName ?? "";
-  // Sprint 509: the summary's text and its format, without a harness call's `key=`.
   const summary = summaryOf(toolName, call.args ?? []);
-  // Raw (sprint 538): a chained shell command reads as a column — broken at its top-level && || ; .
   const previewText =
     toolView === "raw" && summary.format === "shell"
       ? formatShellCommand(summary.text)
       : summary.text;
-  // Compact (sprint 538 follow-up): a variation of cards with a one-line preview, not three.
   const clampLines = toolView === "compact" ? 1 : SUMMARY_LINES;
   const status = toolRunning ? "running" : failed ? "err · " + (result?.error ?? "") : "ok";
-  // Caret convention: ▸ points right when the card is closed (content
-  // hidden), ▾ points down when the card is open (content flows below).
   const cardCaret = isOpen ? "▾" : "▸";
 
-  // The descend control: only delegate tool results carry a child_root, and the control shows
-  // whenever the paired ToolResult's output names one. (It does nothing: F329, left as it is,
-  // 2026-11-05.)
   let descendPath: string | null = null;
   if (result && result.output && typeof result.output === "string") {
     try {
       const parsed = JSON.parse(result.output);
       if (parsed && typeof parsed.child_root === "string") descendPath = parsed.child_root;
-    } catch (_) {
-      /* not JSON, no descend */
-    }
+    } catch (_) {}
   }
   const descendShow = !!descendPath;
   const onDescendClick = React.useCallback(
@@ -156,15 +130,8 @@ const ToolCardInner: React.FC<Props> = ({
 
   return (
     <details
-      // Controlled `open` — React writes the attribute from `isOpen`,
-      // the browser reflects it on the DOM, `onToggle` reads it back.
-      // Binding to `toolRunning` directly would flip the card closed
-      // on the next snapshot tick that arrives after the tool result
-      // lands, undoing the user's click.
       open={isOpen}
       onToggle={onDetailsToggle}
-      // Sprint 506: a set width beside the row's glyph: shrink-to-fit took the clamped preview's
-      // narrowest wrap, and a block card fell below the glyph.
       style={{ display: "inline-block", verticalAlign: "top", width: "calc(100% - 24px)" }}
     >
       <summary
@@ -172,10 +139,6 @@ const ToolCardInner: React.FC<Props> = ({
         style={{
           cursor: "pointer",
           listStyle: "none",
-          // Sprint 506 (the Architect, 2026-11-14: "two or three lines more of that summary when
-          // it's running a bash command. One line isn't enough"): the name and preview wrap to at
-          // most three lines, the status and caret sit beside the last of them, so a long command
-          // never pushes them out of sight.
           display: "flex",
           alignItems: "flex-end",
           maxWidth: "calc(100% - 24px)",
@@ -187,10 +150,6 @@ const ToolCardInner: React.FC<Props> = ({
           style={
             toolView === "raw" && isOpen
               ? {
-                  // Raw, expanded: the whole command in place (clamp lifts); its continuation lines
-                  // hang-indent under the first, to the right of the tool label — not flat against
-                  // the left margin. The command text takes the transcript's base size, like the
-                  // other text, not the smaller 11px.
                   whiteSpace: "pre-wrap",
                   overflowWrap: "anywhere",
                   minWidth: 0,
@@ -200,8 +159,6 @@ const ToolCardInner: React.FC<Props> = ({
                 }
               : toolView === "raw"
                 ? {
-                    // Raw, collapsed: three lines, the command's continuation lines hang-indent
-                    // under the first.
                     display: "-webkit-box",
                     WebkitBoxOrient: "vertical",
                     WebkitLineClamp: SUMMARY_LINES,
@@ -225,8 +182,6 @@ const ToolCardInner: React.FC<Props> = ({
                   }
           }
         >
-          {/* One child: a -webkit-box makes each child a block, which would put the name on a line
-           * of its own. */}
           <span>
             <span
               style={{ color: "#9aa0a8", fontFamily: "ui-monospace,'SF Mono',Menlo,monospace" }}

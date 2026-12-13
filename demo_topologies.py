@@ -39,9 +39,6 @@ class Stage2Done(Struct, frozen=True):
 
 
 class ApprovalGranted(Struct, frozen=True):
-    """The external resume event a resume Trigger subscribes to (externally supplied,
-    producer=null)."""
-
     approved: bool
 
 
@@ -54,14 +51,10 @@ async def _stage2(inp: Any) -> Any:
 
 
 def _paused_when(ctx: Any) -> bool:
-    # pause once stage1 is done AND no approval has arrived yet; after the resume event is on the
-    # log this is False, so the continuation runs to quiescence instead of re-pausing.
     return ctx.counts("Stage1Done") >= 1 and ctx.counts("ApprovalGranted") == 0
 
 
 class _DemoVocab(StrEnum):
-    """The resume Trigger's id, pinned to the name the records carry."""
-
     T_ON_APPROVAL = "on-approval"
 
 
@@ -84,20 +77,15 @@ def resumable_topology() -> Topology:
             pause_await_input(_paused_when, resume_condition="ApprovalGranted"),
             quiescence(),
         ),
-        # ApprovalGranted arrives from outside (the resume event), so no Producer emits it.
         external=(ApprovalGranted,),
     )
 
 
 def approval_event() -> ApprovalGranted:
-    """The external event that resumes a paused resumable_topology run."""
     return ApprovalGranted(approved=True)
 
 
 class ScriptedCalls:
-    """A text responder that answers each model call with the next scripted tool call as a JSON
-    object, then with `done` once the script is spent."""
-
     def __init__(self, calls: list[tuple[str, dict[str, Any]]]) -> None:
         self._replies = [json.dumps({"name": tool, "arguments": named}) for tool, named in calls]
         self._served = 0
@@ -114,7 +102,6 @@ class ScriptedCalls:
 def scripted_calls_topology(
     calls: list[tuple[str, dict[str, Any]]], tools: dict[str, Tool]
 ) -> Topology:
-    """The tool loop making the scripted calls of `tools`, in order."""
     return tool_loop_topology(
         model_step=model_step(ScriptedCalls(calls), tools, "make the scripted calls"),
         tools=tools,

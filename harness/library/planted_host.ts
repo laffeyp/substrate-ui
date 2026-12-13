@@ -9,17 +9,12 @@ import { scratchDir } from "./scratch_folders";
 const REPO_ROOT = join(__dirname, "..", "..");
 
 interface Plant {
-  /** The environment variable that asks for the plant, named in the refusal under SHAKEOUT_APP. */
   variable: string;
   prefix: string;
-  /** The compiled file under dist-main/ that `edit` rewrites. */
   file: string;
   edit: (source: string) => string;
 }
 
-/** A folder that launches like the repository does (package.json names dist-main/main.js) with
- *  one edit applied to a copy of a compiled main file. dist-main holds subfolders now
- *  (window_host/, service_host/), which `copyFileSync` per entry cannot copy. */
 export function plantedApp(plant: Plant): string {
   if (process.env.SHAKEOUT_APP) {
     throw new Error(

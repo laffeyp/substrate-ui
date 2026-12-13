@@ -15,7 +15,6 @@ import assert from "node:assert";
 
 type Rec = { name: string; proc_seq: number; payload: Record<string, unknown> };
 
-// Let every pending microtask (the deferred flushes) run.
 const drain = () => new Promise<void>((r) => setTimeout(r, 0));
 
 test("refused sends are counted and reported as one TRACE_LOST after the next good send", async () => {
@@ -39,8 +38,6 @@ test("refused sends are counted and reported as one TRACE_LOST after the next go
   assert.strictEqual(sent.length, 0, "both refused sends stay unsent");
   emit(Signal.TRACE_OPENED, { process: TraceOpenedProcess.WINDOW });
   await drain();
-  // The one flush sends the three records in order: the first two throw and are counted, the third
-  // lands, then TRACE_LOST (count 2) lands on the next flush.
   assert.deepStrictEqual(
     sent.map((r) => [r.name, r.proc_seq]),
     [

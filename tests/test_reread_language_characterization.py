@@ -14,7 +14,6 @@ import server
 from signals_gen import ApiRefusedArea
 from substrate_boundary import language_view
 
-# ---------------------------------------------------------------- language
 
 WATCHED = [
     "words",
@@ -37,7 +36,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
     status, view = call("GET", busy.url("language"))
     assert status == 200
     assert list(view) == ["lines", "lanes", "shifts", "changes", "warmup", "last_seq"]
-    # The answer is the kernel's view of the record, through JSON.
     assert view == json.loads(json.dumps(language_view(busy.record_root)))
     frames = busy.frames
     assert view["last_seq"] == max(f["seq"] for f in frames) == frames[-1]["seq"]
@@ -49,8 +47,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
     ]
 
     def turn(index: int, pairs: int) -> list[tuple[str, int | None, str | None]]:
-        """A turn's lines in record order: the user message, each model step's composed prompt and
-        reply, then the two relation lines."""
         return [
             ("user", index, None),
             *[x for _ in range(pairs) for x in (("composed", None, None), ("model", index, None))],
@@ -58,13 +54,10 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
             ("relation", index, "turn"),
         ]
 
-    # Turn 0 ran six scripted steps and a final reply; turn 1 ran one and a final.
     lines = view["lines"]
     assert [(x["stream"], x.get("turn"), x.get("pairing")) for x in lines] == turn(0, 7) + turn(
         1, 2
     )
-    # Each line's seq and t are its frame's. A relation line carries the seq of the reply it
-    # measures, as its LanguageProfile's `source_seq`.
     by_seq = {f["seq"]: f for f in frames}
     seqs = {
         stream: [x["seq"] for x in lines if x["stream"] == stream]
@@ -93,7 +86,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
             "normal" if line["seq"] < changed["seq"] else "terse",
             "standard",
         )
-    # The first user line: the text "go", measured.
     first = lines[0]
     assert list(first) == [
         "topology",
@@ -156,7 +148,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
         "window_words": 1,
         "window_texts": 1,
     }
-    # A relation line holds the relation measures and the window's lsm, and no `text` or `window`.
     relation = next(x for x in lines if x["stream"] == "relation")
     assert list(relation["values"]) == [
         "length_ratio",
@@ -168,8 +159,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
         "lsm",
         "window_lsm",
     ]
-    # Lanes: the user and model streams, each with the thirteen watched measures; one point per
-    # text.
     assert list(view["lanes"]) == ["user", "model"]
     for stream in ("user", "model"):
         assert list(view["lanes"][stream]) == WATCHED
@@ -183,7 +172,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
             {"seq": seqs["user"][1], "turn": 1, "value": 1.0, "window": 1.0, "deviation": None},
         ],
     }
-    # The model lane holds each turn's final reply (stop reason end_turn), at that reply's seq.
     finals = [x for x in lines if x["stream"] == "model" and x["stop_reason"] == "end_turn"]
     points = view["lanes"]["model"]["words"]["points"]
     assert [(p["seq"], p["turn"]) for p in points] == [(x["seq"], x["turn"]) for x in finals]
@@ -191,9 +179,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
 
 
 def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_path: Path) -> None:
-    """Twenty-two short user messages warm the detector up (20 values); a 300-word one raises an
-    alarm on `words` and on `sentence_length_mean`, each recorded as a LanguageDrift and answered as
-    a shift."""
     app.install_registry(base=tmp_path / "sessions")
     with serving(app) as base:
         _s, made = call(
@@ -227,11 +212,8 @@ def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_
         {"seq": drifts[0]["seq"], "measure": "words", **common},
         {"seq": drifts[1]["seq"], "measure": "sentence_length_mean", **common},
     ]
-    # A shift row is the drift frame's payload, with its seq and the turn its source text belongs
-    # to.
     for shift, frame in zip(view["shifts"], drifts, strict=True):
         assert {k: v for k, v in shift.items() if k not in ("seq", "turn")} == frame["payload"]
-    # The lane's warm-up is the first 20 values.
     words = view["lanes"]["user"]["words"]
     assert words["warmup_span"] == 20
     assert words["warmup_end_seq"] == user_seqs[19]
@@ -247,12 +229,10 @@ def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         sid = made["session_id"]
-        # No turn yet, so no record: the empty view, with no `warmup` key.
         assert call("GET", f"{base}/api/session/{sid}/language") == (200, empty)
         call("POST", f"{base}/api/session/{sid}/turn", {"text": "one"}, timeout=60)
         status, on = call("GET", f"{base}/api/session/{sid}/language")
         assert status == 200 and on["lines"] and "warmup" in on
-        # The module off: the empty view again, though the record holds the frames.
         status, _p = call("PATCH", f"{base}/api/session/{sid}", {"language": False})
         assert status == 200
         assert call("GET", f"{base}/api/session/{sid}/language") == (200, empty)

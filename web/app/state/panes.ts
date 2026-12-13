@@ -11,12 +11,9 @@ type Handler = (ev?: { preventDefault(): void }) => void;
 
 export interface PaneCellView {
   id: number;
-  /** CSS grid placement, "1 / span 2". */
   gridCol: string;
   gridRow: string;
-  /** The unfocused panes dim when there are several. */
   opacity: string;
-  /** A pane with a session, or bound to a folder, draws the session; an unbound one its picker. */
   session: boolean;
   focus: Handler;
 }
@@ -24,14 +21,12 @@ export interface PaneCellView {
 export interface PanesView {
   cols: string;
   rows: string;
-  /** The transcript's type size, px. */
   fontSize: number;
   panes: PaneCellView[];
   colGutters: { left: string; grab: Handler }[];
   rowGutters: { top: string; grab: Handler }[];
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substratePanes";
 const scope = globalThis as unknown as Record<
   string,

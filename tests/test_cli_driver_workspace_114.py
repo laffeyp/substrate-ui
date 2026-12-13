@@ -19,8 +19,6 @@ from substrate_boundary import api
 import server  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
 
-# Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
-# profile reads `--output-format stream-json`, whose closing `result` event is the reply).
 _PWD = [
     sys.executable,
     "-c",

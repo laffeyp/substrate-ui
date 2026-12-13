@@ -15,7 +15,6 @@ import {
 import type { BindingHooks } from "./codemirror/key_bindings";
 import type { BufferHandle } from "../app/editor/buffers";
 
-/** The mounted centre's find, for the inspector's section. */
 let activeFind: {
   set(spec: FindSpec, how: FindChange): void;
   step(back: boolean): void;
@@ -32,7 +31,6 @@ export const find = {
   focusCode: () => activeFind?.focusCode(),
 };
 
-/** The mounted centre's save, for the menu's ⌘S and the bindings' `:w` and ⌃O. */
 let activeSave: ((command: EditorFileSavedCommand) => void) | null = null;
 export const HOOKS: BindingHooks = {
   leave: () => sendCommand("leave-editor"),
@@ -45,14 +43,12 @@ export const HOOKS: BindingHooks = {
       command === "vim_w" ? EditorFileSavedCommand.VIM_W : EditorFileSavedCommand.NANO_SAVE,
     ),
 };
-/** The key a refusal names, by the command that asked (EDITOR_KEY_REFUSED.key). */
 export const SAVE_KEY: Record<EditorFileSavedCommand, string> = {
   [EditorFileSavedCommand.MENU_S]: "Meta+s",
   [EditorFileSavedCommand.VIM_W]: ":w",
   [EditorFileSavedCommand.NANO_SAVE]: "Control+o",
 };
 
-/** File ▸ Save in the editor: the shown buffer, or refused when no file is open. */
 export function requestSave(paneId: number): void {
   if (activeSave) activeSave(EditorFileSavedCommand.MENU_S);
   else
@@ -63,20 +59,15 @@ export function requestSave(paneId: number): void {
     );
 }
 
-/** HISTORY's step text: the inspector, which holds the rows, answers what a step back or forward
- *  writes, or null when there is no step that way. */
 export let historyStep: ((back: boolean) => string | null) | null = null;
 export function setHistoryStep(fn: ((back: boolean) => string | null) | null): void {
   historyStep = fn;
 }
-/** The mounted centre's undo and redo. */
 let activeUndo: ((direction: "undo" | "redo") => UndoRoutedTo) | null = null;
-/** Edit ▸ Undo or Redo in the editor: where it went (the buffer, a HISTORY step, or nowhere). */
 export function routeUndo(direction: "undo" | "redo"): UndoRoutedTo {
   return activeUndo ? activeUndo(direction) : UndoRoutedTo.NONE;
 }
 
-/** The focused group's buffer: its selection, its rendered Markdown. */
 export let activeBuffer: BufferHandle | null = null;
 
 export function bindActiveGroup(

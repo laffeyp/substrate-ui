@@ -43,7 +43,6 @@ export interface FollowFile {
   search: string | null;
 }
 export interface FollowItem {
-  /** The call's seq: EDITOR_FOLLOW_MARKED's, and its resolution's (S10). */
   callSeq: number;
   tool: string;
   files: FollowFile[];
@@ -51,8 +50,6 @@ export interface FollowItem {
   ok: boolean | null;
 }
 
-/** A call's result: the first result of its kind after it with its call_id (ids repeat per turn).
- */
 function resultFor(
   envs: readonly RecordEnvelope[],
   call: RecordEnvelope,
@@ -96,7 +93,7 @@ export function followItems(
       resultKind = EnvelopeKind.HarnessToolResult;
     } else continue;
     const kept = (files ?? []).filter((f): f is FollowFile => insideWorkspace(f.path));
-    if (!kept.length) continue; // not a file edit, or outside the workspace
+    if (!kept.length) continue;
     const res = resultFor(envs, e, resultKind);
     out.push({
       callSeq: e.seq,
@@ -109,8 +106,6 @@ export function followItems(
   return out;
 }
 
-/** What an edit call changes: its tool, the workspace files it names and the kind of result it
- *  waits for; null for a call that is not a file edit or names no workspace file. */
 interface EditCall {
   tool: string;
   files: FollowFile[];
@@ -157,7 +152,7 @@ function editCall(e: RecordEnvelope, workspace: string | null): EditCall | null 
         : null;
   if (call === null) return null;
   const files = call.files.filter((f): f is FollowFile => insideWorkspace(f.path));
-  if (!files.length) return null; // not a file edit, or outside the workspace
+  if (!files.length) return null;
   return {
     tool: call.tool,
     files,
@@ -180,7 +175,6 @@ export class FollowView {
     private readonly afterSeq: number,
   ) {}
 
-  /** The items new or resolved since the last call, in the order of their calls. */
   take(envs: readonly RecordEnvelope[]): FollowItem[] {
     const index = recordIndexFor(envs);
     if (envs !== this.source || envs.length < this.read) {
@@ -195,7 +189,6 @@ export class FollowView {
     return Array.from(touched).sort((a, b) => a.callSeq - b.callSeq);
   }
 
-  /** Every item, as `followItems` lists them. */
   items(): FollowItem[] {
     return Array.from(this.all.values()).sort((a, b) => a.callSeq - b.callSeq);
   }
@@ -205,7 +198,6 @@ export class FollowView {
     else if (e.seq > this.afterSeq) this.open(e, index, touched);
   }
 
-  /** A result lands: every item of its call id and kind that was waiting for one takes it. */
   private land(e: RecordEnvelope, touched: Set<FollowItem>): void {
     const key = resultKey(e.kind, e.payload.call_id);
     const items = key === null ? undefined : this.waiting.get(key);

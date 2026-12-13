@@ -26,9 +26,6 @@ import server  # noqa: E402
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
-    """http.client over a Unix socket. Passes the socket path in place of a
-    host; connects via socket.AF_UNIX instead of AF_INET."""
-
     def __init__(self, socket_path: str) -> None:
         super().__init__("localhost")
         self._socket_path = socket_path
@@ -41,10 +38,6 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
 
 @pytest.fixture
 def dual_transport(app: server.App, tmp_path: Path) -> tuple[str, str]:
-    """Bind TCP + UDS. Return (tcp_base_url, uds_socket_path). Uses `/tmp` for
-    the socket path because macOS caps AF_UNIX paths at ~104 chars and
-    `tmp_path` is longer than that. Registry base stays on `tmp_path`; only
-    the socket file goes to a short path."""
     import uuid
 
     app.install_registry(base=tmp_path)
@@ -98,13 +91,11 @@ def _uds_get(socket_path: str, path: str) -> tuple[int, dict]:
 def test_uds_socket_file_exists_after_bind(dual_transport: tuple[str, str]) -> None:
     _tcp, uds_path = dual_transport
     assert Path(uds_path).exists()
-    # It's a socket, not a regular file.
     st = Path(uds_path).stat()
-    assert (st.st_mode & 0o170000) == 0o140000  # S_IFSOCK
+    assert (st.st_mode & 0o170000) == 0o140000
 
 
 def test_uds_post_create_session_succeeds(dual_transport: tuple[str, str]) -> None:
-    """Client posts to UDS; daemon creates the session through the same handler."""
     _tcp, uds_path = dual_transport
     status, body = _uds_post_json(uds_path, "/api/session", {"driver": "deterministic"})
     assert status == 200
@@ -112,18 +103,14 @@ def test_uds_post_create_session_succeeds(dual_transport: tuple[str, str]) -> No
 
 
 def test_tcp_still_works_alongside_uds(dual_transport: tuple[str, str]) -> None:
-    """Adding UDS does not disturb TCP. The list endpoint returns the same
-    bucketed shape regardless of transport."""
     tcp_url, uds_path = dual_transport
     _uds_post_json(uds_path, "/api/session", {"driver": "deterministic", "name": "uds-created"})
-    # Read back via TCP.
     from urllib.request import urlopen
 
     with urlopen(tcp_url + "/api/session", timeout=10) as r:
         body = json.loads(r.read())
     ids = [entry["session_id"] for entry in body["live"] + body["parked"]]
     assert any(sid.startswith("s_") for sid in ids)
-    # Same catalog from UDS:
     _status, uds_body = _uds_get(uds_path, "/api/session")
     uds_ids = [entry["session_id"] for entry in uds_body["live"] + uds_body["parked"]]
     assert set(ids) == set(uds_ids)

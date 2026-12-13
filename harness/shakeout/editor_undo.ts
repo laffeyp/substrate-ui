@@ -71,7 +71,6 @@ async function main(): Promise<void> {
     const cart = join(ws, "src/cart.ts");
     const before = sha(cart);
 
-    // The page's undo: typing in the input bar, then Undo.
     await bar.click();
     await win.keyboard.type("draft");
     await untilSettled(
@@ -90,7 +89,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // The buffer's undo and redo.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
@@ -101,7 +99,6 @@ async function main(): Promise<void> {
       (l) => l[0] === "export const a = 1;",
       10_000,
     );
-    // standard is the default (sprint 427); the keys below are vim's
     await chooseKeyLayout(win, "vim");
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.type("0ixy ");
@@ -137,7 +134,6 @@ async function main(): Promise<void> {
       (l) => l[0] === "export const a = 1;",
       10_000,
     );
-    // Clean: nowhere to go.
     await clickMenuItem(app, "menu-undo");
     await settled(win);
     if ((await lines(win))[0] !== "export const a = 1;")

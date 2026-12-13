@@ -34,7 +34,7 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> st
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
@@ -44,8 +44,6 @@ def _get(url: str) -> tuple[int, dict]:
 
 
 def test_async_run_transitions_running_then_finalised(base: str) -> None:
-    """Fire best_of_n_verified with await_completion=false; poll the
-    status endpoint; assert transition to finalised within the timeout."""
     status, body = _post(
         base + "/api/topology/best_of_n_verified/run",
         {
@@ -63,7 +61,6 @@ def test_async_run_transitions_running_then_finalised(base: str) -> None:
     assert body["status"] == "running"
     run_id = body["run_id"]
 
-    # Poll until finalised or timeout.
     deadline = time.time() + 30.0
     final_body: dict = {}
     while time.time() < deadline:
@@ -100,8 +97,6 @@ def test_missing_run_id_returns_400(base: str) -> None:
 def test_a_run_whose_worker_died_reports_failed_not_running(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    # UI sprint 102: a background run that raised left no RunFinalised, and status read
-    # "running" forever. A dead worker with no finalised record is a failed run.
     dead = threading.Thread(target=lambda: None)
     dead.start()
     dead.join()

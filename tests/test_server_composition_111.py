@@ -59,7 +59,6 @@ def test_a_workspace_role_prompt_rides_the_record(
     manifest = app.registry.get(sid)
     fragments = [
         e["payload"]
-        # The default bundle's fragments are large enough to be stored as blobs (UI sprint 121).
         for e in api.read_record(Path(manifest.record_root), resolve_blobs=True)
         if e["kind"] == "PromptFragment" and e["payload"]["source"] == "role"
     ]
@@ -173,7 +172,7 @@ def test_the_records_index_rereads_only_a_changed_record(
 
     seg = sorted((runs / "two.record").glob("events-*.jsonl"))[-1]
     with seg.open("ab") as f:
-        f.write(b"")  # same bytes; bump only the mtime
+        f.write(b"")
     import os
 
     st = seg.stat()
@@ -183,7 +182,6 @@ def test_the_records_index_rereads_only_a_changed_record(
 
 
 def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -> None:
-    """F298: an unknown model ran the deterministic stub without a word."""
     status, body = call("POST", base + "/api/agent?model=codex-typo&task=hi")
     assert status == 400, body
     assert "unknown model 'codex-typo'" in body["error"]
@@ -193,7 +191,6 @@ def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -
 
 
 def test_two_apps_share_no_state(tmp_path: Path) -> None:
-    """F318/F412: each server answers from the App it was built with; nothing is module-wide."""
     one, two = server.App(), server.App()
     one.install_registry(tmp_path / "one")
     two.install_registry(tmp_path / "two")

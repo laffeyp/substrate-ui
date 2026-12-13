@@ -50,15 +50,11 @@ const TYPED = "abcdefghijklmnopqrst";
 const PROMPT = "Enter code: ";
 const BOUND = 5_000;
 
-/** Stops the planted relay when there is one (a function of its own: `main` is at the complexity
- * bound). */
 const stopPlant = (plant: HangPlant | null): void => {
   plant?.stop();
 };
-/** The daemon relay, holding LOAD_PLANT_HANG's route when it is set. */
 const planted = (launch: Parameters<typeof watchDaemon>[0]): HangPlant | DaemonWatch =>
   watchDaemon(launch, "daemon_events_probe");
-/** The relay's record of the daemon's side, when the plant is a relay. */
 const relayOf = (plant: HangPlant | DaemonWatch): DaemonWatch | null =>
   "seen" in plant ? plant : null;
 
@@ -68,8 +64,6 @@ function check(label: string, ok: boolean, detail = ""): void {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 }
 
-/** The stand-in `codex`: card 653's scripted child behind a wrapper (it prints `Enter code: `,
- * reads a line, prints it, exits 0). */
 function standIn(): string {
   const bin = scratchDir("events-bin-");
   const python = spawnSync("/bin/sh", ["-c", "command -v python3"], {
@@ -93,8 +87,6 @@ function standIn(): string {
   return bin;
 }
 
-/** The element's own click handler, dispatched in the page (a resize gutter can lie over a row in a
- * narrow pane). */
 const domClick = (win: Page, selector: string) =>
   win
     .locator(selector)
@@ -103,8 +95,6 @@ const domClick = (win: Page, selector: string) =>
       (element as HTMLElement).click();
     });
 
-/** In an unbound pane: the sandbox row, the CLI's row, then guidance, length and tone (the picks
- * bind the pane). */
 async function pickCli(win: Page, pane: number): Promise<void> {
   const inPane = (selector: string) => `[data-pane="${pane}"] ${selector}`;
   await win.locator(inPane(`[data-ws-input="${pane}"]`)).click();
@@ -122,8 +112,6 @@ async function pickCli(win: Page, pane: number): Promise<void> {
   await domClick(win, inPane('[data-tone-row="neutral"]'));
 }
 
-/** The sign-in card in `pane`: its text, whether it shows the exit (`retry`), or null while there
- * is none. */
 const readCard = (win: Page, pane: number) =>
   win.evaluate<{ text: string; exited: boolean } | null>(`(function () {
   var root = document.querySelector('[data-pane="${pane}"]');
@@ -135,8 +123,6 @@ const readCard = (win: Page, pane: number) =>
   return { text: card.textContent || '', exited: Array.prototype.slice.call(card.querySelectorAll('button')).some(function (b) { return b.textContent === 'retry'; }) };
 })()`);
 
-/** Starts timing in the page: each keydown, and the moment the card's text first holds the prompt
- * and the typed prefix of each length. */
 const watchEchoes = (win: Page) =>
   win.evaluate(`(function () {
   var typed = ${JSON.stringify(TYPED)}, prompt = ${JSON.stringify(PROMPT)};
@@ -149,7 +135,6 @@ const watchEchoes = (win: Page) =>
   document.addEventListener('keydown', function (ev) { if (ev.key.length === 1) rec.keys.push(performance.now()); }, true);
 })()`);
 
-/** Each typed byte's echo, in ms from its keydown (null for one that never echoed). */
 const echoDelays = (win: Page) =>
   win.evaluate<Array<number | null>>(`(function () {
   var rec = window.__echoes;
@@ -161,9 +146,6 @@ const shownRows = (win: Page): Promise<string[]> =>
     `Array.from(document.querySelectorAll("[data-tree-row]")).map(function (e) { return e.getAttribute("data-tree-row"); })`,
   );
 
-/** Sprint 712: the watch is the service host's. The editor's two watches (tree and search tab) ran,
- *  and the daemon, which still has the route until stage 9, was asked for neither; it was asked for
- *  the session's manifest, which names the workspace the service host watches. */
 function checkWatchesNotAtDaemon(plant: HangPlant | DaemonWatch): void {
   const relay = relayOf(plant);
   const watchesAtDaemon = relay?.seen({ path: /^\/api\/session\/[^/]+\/files\/watch$/ }) ?? [];
@@ -197,19 +179,16 @@ async function main(): Promise<number> {
   launch.options.env.PATH = `${standIn()}:${process.env.PATH ?? ""}`;
   launch.options.env.SHELL = "/usr/bin/true";
   launch.options.env.SUBSTRATE_CLI_ADAPTERS = CLI;
-  // The relay in front of the daemon's socket (sprint 712): it records every request the hosts send
-  // the daemon, so the probe can say that none was a watch.
   const plant = planted(launch);
   const net = new Network();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
-    await net.watchClient(win, 1); // before the page's own scripts run where they can
+    await net.watchClient(win, 1);
     await waitForApp(win);
     await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
 
-    // Every request and every server-sent message the page's network sees, from here to the end.
     const cdp = await win.context().newCDPSession(win);
     const seen: Seen[] = [];
     let messages = 0;
@@ -224,8 +203,6 @@ async function main(): Promise<number> {
     });
     await cdp.send("Network.enable");
 
-    // Pane 1 stays unbound for the sign-in card; pane 2 is attached to a session whose workspace is
-    // the repo, for the editor.
     const origin = new URL(win.url()).origin;
     const sessionId = await createSession(daemonAt(origin), "events-probe", repo, false);
     await splitPane(win, 2);
@@ -247,7 +224,6 @@ async function main(): Promise<number> {
       (ok) => ok,
     );
 
-    // E03: the sign-in card. Its pty stream runs in the host; the card draws what arrives.
     await pickCli(win, 1);
     const prompted = await untilSettled(
       win,
@@ -296,7 +272,6 @@ async function main(): Promise<number> {
       `${Date.now() - enterAt} ms from Enter`,
     );
 
-    // E01 and E02: the editor on pane 2's workspace.
     await clickPane(win, 2);
     await win.keyboard.press("Meta+Shift+E");
     await untilSettled(
@@ -349,7 +324,6 @@ async function main(): Promise<number> {
     );
     await settled(win);
 
-    // The verdict: no EventSource opened by the page, in any form.
     const eventSources = seen.filter((entry) => entry.type === "EventSource");
     const streamRoutes = seen.filter((entry) =>
       /\/files\/watch(\?|$)|\/pty\/stream\//.test(new URL(entry.url).pathname),
@@ -372,7 +346,6 @@ async function main(): Promise<number> {
       `${messages} message(s)`,
     );
 
-    // Control: an EventSource the page does open is recorded by the session.
     const before = seen.length;
     await win.evaluate(
       "(function () { var es = new EventSource('/api/bundles'); es.onerror = function () { es.close(); }; })()",

@@ -6,8 +6,6 @@
 // in there"). Pure: which language a call's args and its output are in, a read's line-number
 // prefixes as a gutter, JSON, and which text the terminal model draws.
 
-/** What a piece of tool text is drawn as: code of the file named `path` (its language by its name),
- *  shell, JSON, or text, whose ANSI colours the terminal model keeps. */
 export type TextFormat =
   | { kind: "code"; path: string }
   | { kind: "shell" }
@@ -20,20 +18,14 @@ const READS = new Set(["read_file", "Read", "NotebookRead"]);
 const WRITES = new Set(["write_file", "Write"]);
 const EDITS = new Set(["edit_file", "Edit", "MultiEdit"]);
 const SHELLS = new Set(["bash", "Bash"]);
-/** The arg keys that name a file, as the kernel's tools and Claude Code's name them. */
 const PATH_KEYS = ["file_path", "path", "notebook_path"];
-/** The arg keys whose value is the file's own text. */
 const BODY_KEYS = new Set(["content", "text", "search", "replace", "old_string", "new_string"]);
 
-/** An arg as the controller writes it: `key=value` for a harness call, the bare value for a kernel
- * call. */
 export function splitArg(arg: string): { key: string | null; value: string } {
   const m = /^([a-z_][a-z0-9_]*)=([\s\S]*)$/i.exec(arg);
   return m ? { key: m[1], value: m[2] } : { key: null, value: arg };
 }
 
-/** The file a call names: a harness call's `file_path`/`path`, or a kernel file tool's first arg.
- */
 export function pathOf(toolName: string, args: readonly string[]): string | null {
   for (const a of args) {
     const { key, value } = splitArg(a);
@@ -48,8 +40,6 @@ export function pathOf(toolName: string, args: readonly string[]): string | null
   return null;
 }
 
-/** The format of arg `index` of a call. A file tool's body args are that file's code; a shell
- * command is shell. */
 export function argFormat(toolName: string, args: readonly string[], index: number): TextFormat {
   const { key } = splitArg(args[index] ?? "");
   const path = pathOf(toolName, args);
@@ -62,9 +52,6 @@ export function argFormat(toolName: string, args: readonly string[], index: numb
   return { kind: "text" };
 }
 
-/** The format of a call's output: a read is its file's code; a shell command's output is what that
- *  command prints (sprint 510, `commandFormat`) when the output has that shape; output that parses
- *  as JSON is JSON; the rest is text. */
 export function outputFormat(
   toolName: string,
   args: readonly string[],
@@ -75,7 +62,6 @@ export function outputFormat(
   if (SHELLS.has(toolName)) {
     const cmd = args.map(splitArg).find((a) => a.key === "command" || a.key === null);
     const fmt = cmd ? commandFormat(cmd.value) : null;
-    // A JSON file shown by `cat` is laid out as JSON is, not left on its one line.
     if (fmt?.kind === "code")
       return /\.json$/i.test(fmt.path) && jsonText(output) !== null ? { kind: "json" } : fmt;
     if (fmt?.kind === "diff" && isDiff(output)) return fmt;
@@ -85,8 +71,6 @@ export function outputFormat(
   return { kind: "text" };
 }
 
-/** A command line's words, quotes removed; enough of the shell's rules to find a command's name and
- * its file. */
 export function shellWords(cmd: string): string[] {
   const out: string[] = [];
   const re = /'([^']*)'|"((?:[^"\\]|\\.)*)"|((?:\\.|[^\s'"\\])+)/g;
@@ -105,12 +89,6 @@ export function shellWords(cmd: string): string[] {
   return out;
 }
 
-/** Break a shell command onto new lines at its top-level `&&`, `||` and `;`, the operator kept at
- *  the end of its line, so a long chained command reads as a column instead of one flat line
- *  (sprint 538; the Architect, 2026-11-21: "a new line whenever there's an 'and'"). Quotes (`'`,
- *  `"`, `` ` ``) and nesting (`$(...)`, `(...)`, `${...}`, `{...}`) are tracked, so an operator or
- *  pipe inside them is left alone — the pipes in `$(git log | wc -l)` stay on the line. A single
- *  `|` (pipe) and a single `&` (background) are left where they are. */
 export function formatShellCommand(cmd: string): string {
   let out = "";
   let quote: string | null = null;
@@ -169,7 +147,6 @@ export function formatShellCommand(cmd: string): string {
   return out;
 }
 
-/** Commands whose output is a file's text, and the flags of each that take a value. */
 const SHOWS: Record<string, Set<string>> = {
   cat: new Set(),
   bat: new Set(["-l", "--language", "-r", "--line-range"]),
@@ -184,11 +161,6 @@ const DIFFS = (words: string[]) =>
 const GREPS = (words: string[]) =>
   ["grep", "egrep", "rg", "ag"].includes(words[0]) || (words[0] === "git" && words[1] === "grep");
 
-/** What a shell command prints (sprint 510): `cat`, `head`, `tail`, `sed -n`, `less`, `nl` or `bat`
- *  of one file is that file's code; `git diff`, `git show`, `git log -p` and `diff` a diff; `grep`,
- *  `rg`, `git grep` hits; null for any other command. A list (`&&`, `;`, `||`) is read by its last
- *  command and a pipeline by its last stage; a `head` or `tail` reading a pipe takes the file of
- *  the stage before it. */
 export function commandFormat(cmd: string): TextFormat | null {
   const last =
     cmd
@@ -228,7 +200,6 @@ export function commandFormat(cmd: string): TextFormat | null {
       if (word.startsWith("-")) continue;
       rest.push(word);
     }
-    // `sed -n '1,40p' f`: the script is the first word left, the file after it.
     if (name === "sed") rest.shift();
     if (rest.length === 1) file = rest[0];
     else if (rest.length > 1) file = null;
@@ -236,7 +207,6 @@ export function commandFormat(cmd: string): TextFormat | null {
   return file ? { kind: "code", path: file } : null;
 }
 
-/** Flags of grep, rg and ag that take a value. */
 const GREP_VALUE = new Set([
   "-e",
   "-f",
@@ -255,9 +225,6 @@ const GREP_VALUE = new Set([
   "--context",
 ]);
 
-/** A grep command's format (sprint 511): searching one named file, not recursively, its hits carry
- *  no path (`59:class …`, as Claude Code's `grep -n` of one file printed), so the file is kept for
- *  their language. */
 function grepFormat(words: string[]): TextFormat {
   const rest: string[] = [];
   let pattern = false,
@@ -280,7 +247,6 @@ function grepFormat(words: string[]): TextFormat {
   return !recursive && rest.length === 1 ? { kind: "grep", file: rest[0] } : { kind: "grep" };
 }
 
-/** Whether text reads as a unified diff: a hunk header, or a file header pair. */
 export function isDiff(text: string): boolean {
   return /^@@ -\d/m.test(text) || (/^--- /m.test(text) && /^\+\+\+ /m.test(text));
 }
@@ -293,10 +259,6 @@ export interface GrepRow {
   file: string | null;
 }
 
-/** Grep hits, `path:line:text` (or `path:text`, `path-line-text` for context), each line split
- *  apart; with `file`, a search of that one file, hits are `line:text`. `file` on a row names the
- *  file whose language its text is in. Null when fewer than four lines in five read as hits. `--`
- *  separators and blank lines stay as they are. */
 export function grepLines(text: string, file?: string): GrepRow[] | null {
   const rows = text.replace(/\n$/, "").split("\n");
   const out: GrepRow[] = rows.map((r) => {
@@ -304,8 +266,6 @@ export function grepLines(text: string, file?: string): GrepRow[] | null {
       const one = /^(\d+)([:-])(.*)$/.exec(r);
       if (one) return { path: null, line: one[1], sep: one[2], text: one[3], file };
     }
-    // A path starts with neither a space nor "(": a shell's own error, `(eval):1: no matches
-    // found`, is not a hit.
     const m = /^([^\s:(][^:\n]*?)([:-])(\d+)\2(.*)$/.exec(r) ?? null;
     if (m) return { path: m[1], line: m[3], sep: m[2], text: m[4], file: m[1] };
     const p = /^([^\s:][^:\n]*\.[A-Za-z0-9]+):(.*)$/.exec(r);
@@ -318,10 +278,6 @@ export function grepLines(text: string, file?: string): GrepRow[] | null {
   return out;
 }
 
-/** A read's line-number prefixes (`     1→` from Claude Code, `1\t` from the kernel) split off as a
- *                                       gutter, when at
- *  least four lines in five carry one; null otherwise. The code keeps its own text, so a parser
- *  reads it as the file. */
 export function splitNumbered(text: string): { numbers: string[]; code: string } | null {
   const lines = text.split("\n");
   const re = /^\s*(\d+)(?:→|\t)/;
@@ -338,8 +294,6 @@ export function splitNumbered(text: string): { numbers: string[]; code: string }
   return { numbers, code: code.join("\n") };
 }
 
-/** The text pretty-printed when it is JSON (an object or an array, as tools return); null when it
- *  is not. Already laid out on several lines, it is kept as it is. */
 export function jsonText(text: string): string | null {
   const t = text.trim();
   if (!(t.startsWith("{") && t.endsWith("}")) && !(t.startsWith("[") && t.endsWith("]")))
@@ -354,16 +308,10 @@ export function jsonText(text: string): string | null {
   return t.includes("\n") ? t : JSON.stringify(parsed, null, 2);
 }
 
-/** Whether text needs the terminal model (`transcript/ansi.ts`, the login card's): it holds an
- *  escape, a carriage return or a backspace. Text without them is drawn as it is, since the
- *  terminal builds a cell per character. */
 export function needsTerminal(text: string): boolean {
   return /[\x1b\r\b]/.test(text);
 }
 
-/** A kernel `bash` call's result, `{exit, stdout, stderr}` as JSON, read apart so the card draws
- *  what the command printed; null for any other output (Claude Code's `Bash` returns the printed
- *  text itself). */
 export function shellResult(
   toolName: string,
   output: string,
@@ -387,9 +335,6 @@ export function shellResult(
   };
 }
 
-/** What a closed card's summary shows after the tool's name (sprint 509): a shell call's command, a
- *  file tool's path, any other call's first arg, each without the `key=` a harness call carries
- *  (before, a Claude Code `Bash` card read `command=ls -la`). */
 export function summaryOf(
   toolName: string,
   args: readonly string[],
@@ -403,7 +348,6 @@ export function summaryOf(
       ? pathOf(toolName, args)
       : null;
   if (path) return { text: path, format: "path" };
-  // A search shows what it looks for (`Grep`, `Glob`), not where.
   const pattern = args.map(splitArg).find((a) => a.key === "pattern");
   if (pattern) return { text: pattern.value, format: "text" };
   return { text: args.length ? splitArg(args[0]).value : "", format: "text" };

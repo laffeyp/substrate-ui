@@ -23,13 +23,9 @@ import { daemonFetch } from "../transport/daemon_requests";
 export interface FollowFrom {
   paneId: number;
   sessionId: string;
-  /** The workspace path of the file the link is in. */
   file: string;
-  /** That file's text as shown, for a `#heading` in it. */
   text: string;
   view: EditorLinkFollowedView;
-  /** A rendered view brings its own heading into view; the source view moves its caret to the
-   * heading's line. */
   showHeading?: (slug: string) => boolean;
 }
 
@@ -41,7 +37,6 @@ function done(from: FollowFrom, kind: EditorLinkFollowedKind, found: boolean): v
   );
 }
 
-/** Moves the pane's editor to `line` of `rel`, as a search result does (`jump`). */
 function jumpTo(paneId: number, rel: string, line: number): void {
   const editor = editorFor(paneId);
   editor.set({ jump: { path: rel, line, n: (editor.getSnapshot().jump?.n ?? 0) + 1 } });
@@ -84,6 +79,5 @@ export async function followLink(target: string, from: FollowFrom): Promise<void
   const line =
     to.anchor && typeof facts.text === "string" ? headingLine(facts.text, to.anchor) : null;
   openFile(to.path, from.paneId, EditorFileOpenedHow.LINK, line ?? undefined);
-  // The editor shows a file as source; a link into a rendered tab moves its jump there too.
   done(from, EditorLinkFollowedKind.FILE, !to.anchor || line !== null);
 }

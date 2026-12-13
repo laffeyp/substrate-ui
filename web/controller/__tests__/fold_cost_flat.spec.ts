@@ -30,8 +30,6 @@ interface Handle {
 
 type Env = { seq: number; kind: string; payload: Record<string, unknown>; t: number };
 
-/** `turns` replayed turns: a message, a tool call with one progress chunk and its result, and a
- * reply. */
 function turns(count: number, firstSeq = 0): Env[] {
   const out: Env[] = [];
   let seq = firstSeq;
@@ -111,8 +109,6 @@ void test("a batch that changes one collection leaves the other versions alone",
   const ctl = new RunController(client);
   fold(ctl, turns(1));
   const before = ctl.snapshot();
-  // A ToolProgress for a call that has no ToolCall row changes the envelopes and the progress map
-  // only.
   fold(ctl, [
     {
       seq: 500,
@@ -190,7 +186,6 @@ void test("the envelope queue is read by index: order kept, no shift, compaction
     return undefined;
   };
 
-  // 40,000 envelopes queued before the first frame, as a long session's backlog is
   const envs = turns(8000);
   fold(ctl, envs);
   assert.strictEqual(shifts, 0, "the drain never shifts");

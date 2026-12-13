@@ -10,7 +10,6 @@ import { scratchDir } from "./scratch_folders";
 import { pollUntil, READ_BOUND, type Steps } from "./step_verdicts";
 
 export const STREAM_LINES = 1_500;
-// One line every 0.2 s for 5 minutes: the turn is still running when the last step ends.
 export const STREAM_COMMAND = `i=0; while [ $i -lt ${STREAM_LINES} ]; do i=$((i+1)); echo "budget tick $i abcdefghijklmnopqrstuvwxyz"; sleep 0.2; done`;
 export const ATTACH_BOUND = 10_000;
 export const REPLY_BOUND = 10_000;
@@ -24,8 +23,6 @@ export function smallWorkspace(tag: string): string {
 export interface Session {
   origin: string;
   post(path: string, body: unknown): Promise<Record<string, unknown>>;
-  /** A GET from this process, outside the window: the answer's JSON (sprint 704: a gate that read
-   * the daemon through the page's `fetch` reads it here). */
   get(path: string): Promise<Record<string, unknown>>;
 }
 
@@ -45,12 +42,8 @@ export async function createSession(
   return made.session_id as string;
 }
 
-/** Who starts the streaming turns: `node` the gate's own process (a request outside the window's
- *  pool), `window` the pane's input bar, as a person does. */
 export type TurnStart = "node" | "window";
 
-/** The session panes of one window, one stream each, then every session's turn running. `prefix`
- *  names the window in the steps ("w2 "); empty for a gate with one window. */
 export async function startStreams(
   win: Page,
   api: Session,
@@ -75,13 +68,9 @@ export async function startStreams(
   }
   const before = await Promise.all(sessions.map((_, index) => paneState(win, index + 1)));
   if (turns === "node") {
-    // POST /turn answers when the turn parks, which is after the five minutes the script runs: not
-    // awaited.
     for (const id of sessions)
       void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
   } else {
-    // From the window, as a person sends it: the input bar of the pane, so RunController.sendTurn
-    // posts the turn and the request stays open until the turn parks.
     for (let pane = 1; pane <= sessions.length; pane++)
       await steps.step(`${prefix}pane ${pane} sends its message`, READ_BOUND, () =>
         sendFromPane(win, pane, "run the script"),
@@ -103,7 +92,6 @@ export async function startStreams(
   }
 }
 
-/** One more session in a new pane, `pane` of the window, takes a turn; its reply must stream in. */
 export async function extraSession(
   win: Page,
   steps: Steps,

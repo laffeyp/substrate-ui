@@ -18,10 +18,8 @@ export type DialogState =
   | { open: null }
   | { open: "settings" }
   | { open: "export" }
-  /** `title` is the session's name as the pane header shows it. */
   | { open: "end-session"; title: string };
 
-// One instance per window, as in shell.ts and settings.ts (sprints 212, 213).
 const KEY = "__substrateDialogs";
 const scope = globalThis as unknown as Record<
   string,
@@ -29,8 +27,6 @@ const scope = globalThis as unknown as Record<
 >;
 export const dialogs = scope[KEY] ?? (scope[KEY] = createStore<DialogState>({ open: null }));
 
-// Sprint 365: each open and close is written, DIALOG_OPENED and DIALOG_CLOSED, with the dialog's
-// id.
 function open(next: Exclude<DialogState, { open: null }>): void {
   dialogs.set(next);
   emit(Signal.DIALOG_OPENED, { dialog: next.open });
@@ -40,8 +36,6 @@ export function openSettings(): void {
   open({ open: "settings" });
 }
 
-/** The export dialog's flag, held as the dc-runtime template (`web/reveal.html` at `d4322e1`) held
- *  it; no control sets it. */
 export function openExport(): void {
   open({ open: "export" });
 }
@@ -50,8 +44,6 @@ export function openEndSession(title: string): void {
   open({ open: "end-session", title });
 }
 
-/** Closes whichever dialog is open; closing settings clears its theme note. `outcome` is how it
- *  closed: its confirm control, a cancel or close control or the backdrop, or Escape. */
 export function closeDialog(outcome: DialogClosedOutcome): void {
   const was = dialogs.getSnapshot().open;
   if (was === "settings") clearNote();

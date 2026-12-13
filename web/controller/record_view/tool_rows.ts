@@ -7,9 +7,6 @@ import type { RowParts } from "./record_view";
 
 export function projectToolCall(parts: RowParts, _sessionId: string, env: RecordEnvelope): void {
   const payload = env.payload ?? {};
-  // Carry the tool name, call_id, args, and step
-  // onto the row so the shell can preview the first arg and
-  // open the card without a second envelope walk.
   const toolName = payload.tool ? String(payload.tool) : "";
   const callId = payload.call_id ? String(payload.call_id) : "";
   const args = Array.isArray(payload.args)
@@ -19,8 +16,6 @@ export function projectToolCall(parts: RowParts, _sessionId: string, env: Record
   const preview = args.length ? args[0] : "";
   const callKey = callId ? `${callId}@${env.seq}` : "";
   if (callId) parts.view.openCallKey.set(callId, callKey);
-  // A harness driver's call to Substrate's tools over MCP is Substrate's own
-  // ToolCall with origin `mcp`; the row says so.
   const route = payload.origin === "mcp" ? "mcp" : undefined;
   const name = route ? `${toolName} (mcp)` : toolName;
   parts.port.append({
@@ -37,15 +32,13 @@ export function projectToolCall(parts: RowParts, _sessionId: string, env: Record
   });
   parts.view.replyRowSeq.clear();
   parts.view.thinkingRowSeq.clear();
-  // A delegate call made now (not read back from an old record) opens its
-  // children's panes as they start.
   if (
     toolName === "delegate" &&
     callId &&
     typeof env.t === "number" &&
     Date.now() / 1000 - env.t < 60
   ) {
-    parts.view.delegateCalls.set(callId, env.t - 1); // a second's slack for clock rounding
+    parts.view.delegateCalls.set(callId, env.t - 1);
     void parts.listing.refreshChildren();
   }
   return;
@@ -57,8 +50,6 @@ export function projectHarnessToolCall(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // A harness driver's call to its OWN tool inside one model step,
-  // read from its stream. Same card as a ToolCall; the row says `(harness)`.
   const toolName = payload.tool ? String(payload.tool) : "";
   const callId = payload.call_id ? String(payload.call_id) : "";
   const route = "harness";
@@ -124,9 +115,6 @@ export function projectToolProgress(
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
-  // Append a chunk under the ToolCall row's card.
-  // The chunk may be empty on eof (marker only). Outside a batch drain, a fresh
-  // progressByCallId map is built so a re-render follows.
   const callId = payload.call_id ? String(payload.call_id) : "";
   if (!callId) return;
   const key = parts.view.openCallKey.get(callId) ?? callId;
@@ -138,8 +126,6 @@ export function projectToolProgress(
 
 export function projectToolResult(parts: RowParts, _sessionId: string, env: RecordEnvelope): void {
   const payload = env.payload ?? {};
-  // Carry the output/error onto the row. The
-  // matching ToolCall row is looked up by call_id at render.
   const toolName = payload.tool ? String(payload.tool) : "";
   const callId = payload.call_id ? String(payload.call_id) : "";
   {
@@ -160,7 +146,6 @@ export function projectToolResult(parts: RowParts, _sessionId: string, env: Reco
         : JSON.stringify(rawOutput);
   const step = typeof payload.step === "number" ? payload.step : undefined;
   const callKey = parts.view.openCallKey.get(callId) ?? callId;
-  // a bash call may start a background task
   if (toolName.startsWith("bash")) void parts.listing.refreshTasks();
   parts.port.append({
     seq: env.seq,
@@ -175,9 +160,6 @@ export function projectToolResult(parts: RowParts, _sessionId: string, env: Reco
     toolOk: ok,
     toolStep: step,
   });
-  // Seal any ToolProgress stream for this callId — the paired
-  // ToolResult is the definitive close, regardless of whether the
-  // tool emitted an explicit eof=true chunk.
   parts.port.sealProgress(callKey);
   return;
 }

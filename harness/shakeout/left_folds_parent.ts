@@ -11,7 +11,6 @@ import type { Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 
-// Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const STATE = `(() => {
   const half = Array.from(document.querySelectorAll("[data-model-half]")).find((e) => e.offsetParent !== null);
   const row = half.querySelector('[data-lit="1"]');

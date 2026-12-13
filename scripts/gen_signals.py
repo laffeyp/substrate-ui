@@ -42,7 +42,6 @@ def pascal(s: str) -> str:
 
 
 def parse_type(spec: str) -> tuple[str, list[str], bool]:
-    """(base, enum values, nullable) from a field type such as "enum a | b or null (note)"."""
     t = re.sub(r"\s*\([^)]*\)", "", spec).strip()
     nullable = t.endswith(" or null")
     if nullable:
@@ -63,11 +62,6 @@ def live_tags(vocab: dict) -> list[dict]:
 
 
 def enum_fields(vocab: dict) -> list[tuple[dict, str, list[str]]]:
-    # All tags, not only live ones (sprint 532): a deprecated tag's enum values stay part of the
-    # vocabulary and are still referenced by the replacement code (TranscriptRowSkippedReason, from
-    # the retired TRANSCRIPT_ROW_SKIPPED, names the keys of TRANSCRIPT_ROWS_SKIPPED.reasons). The
-    # Signal enum and SignalPayloads still drop retired tags (live_tags); only the standalone field
-    # enums keep the deprecated ones.
     out = []
     for t in vocab["tags"]:
         for f, spec in t.get("field_types", {}).items():
@@ -91,8 +85,6 @@ def render_ts(vocab: dict) -> str:
     q = json.dumps
     lines = [*("// " + h for h in HEADER.splitlines()), *("// " + n for n in NOTE.splitlines()), ""]
     lines.append(f"export const VOCAB_VERSION = {q(vocab['vocabulary_version'])};")
-    # Each Layer-4 rule's window, by id, for the runtime checker (electron/main/invariants, sprint
-    # 375).
     windows = ", ".join(
         f"{i['id']}: {i['within_ms']}" for i in vocab["temporal_invariants"]["invariants"]
     )
@@ -101,7 +93,6 @@ def render_ts(vocab: dict) -> str:
         "/** Each temporal rule's window in ms, by its id in temporal_invariants. */",
         f"export const TEMPORAL_WITHIN_MS = {{ {windows} }} as const;",
     ]
-    # String enums: a plain string is not assignable to a member, so a raw tag or value fails tsc.
     lines += ["", "export enum Signal {"]
     lines += [f"  {t['name']} = {q(t['name'])}," for t in live_tags(vocab)]
     lines += ["}", ""]

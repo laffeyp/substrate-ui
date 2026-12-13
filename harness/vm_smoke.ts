@@ -38,8 +38,6 @@ async function smoke(BASE: string) {
     if (!ok && !failed) failed = `${name}: ${detail || "assertion failed"}`;
   }
 
-  // Subscribe to events BEFORE the first loader fires so
-  // DRIVER_ROSTER_LOADED lands in the tape.
   const emittedTags: string[] = [];
   controller.onEvent((ev) => {
     emittedTags.push(ev.tag);
@@ -82,10 +80,8 @@ async function smoke(BASE: string) {
   );
   step("park reason recorded", !!afterTurn.parkReason, afterTurn.parkReason || "(none)");
 
-  // Slash commands routed through submitLine.
   await controller.submitLine("/help");
   const helpSnap = controller.snapshot();
-  // /help is one SlashHelp row; its commands are in `helpRows`.
   const helpRow = helpSnap.transcript.find((r) => r.kind === "SlashHelp") as
     ((typeof helpSnap.transcript)[number] & { helpRows?: { usage: string }[] }) | undefined;
   const helpCount = helpRow?.helpRows?.length ?? 0;

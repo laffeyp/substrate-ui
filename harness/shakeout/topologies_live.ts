@@ -29,7 +29,6 @@ type Run = { run_id: string; topology: string; running: boolean; outcome: string
 type Snap = { sessionId: string | null; transcript: Row[]; viewOnly: string | null; runs: Run[] };
 type Vm = { get(id: number): { snapshot(): Snap } | null; paneIds(): number[] };
 
-// The live roster's default model, as `editor_follow` uses; TOPOLOGIES_LIVE_MODEL overrides it.
 const MODEL_OVERRIDE = process.env.TOPOLOGIES_LIVE_MODEL || "";
 const CHECKS = [
   "python3 -m unittest -q test_text",
@@ -101,7 +100,6 @@ async function main(): Promise<void> {
       await win.keyboard.press("Enter");
     };
 
-    // 1. The ask.
     await send(
       [
         "Two jobs, both with your tools. First, call the review tool on the branch `feature` with the defects style.",
@@ -111,7 +109,6 @@ async function main(): Promise<void> {
       ].join("\n"),
     );
 
-    // 2. The runs and their panes.
     const started = Date.now();
     let paneCount = 0;
     let runs: Run[] = [];
@@ -143,7 +140,6 @@ async function main(): Promise<void> {
     if (paneCount < 2) throw new Error(`only ${paneCount} run pane(s) opened`);
     console.log(`topologies_live: runs ${JSON.stringify(runs)}`);
 
-    // 3, 5. Ask again: the record holds each run's end, and the reply reads them.
     await send("Both runs have ended. What did the review find, and did the build's checks pass?");
     await win.waitForFunction(
       () => {
@@ -172,7 +168,6 @@ async function main(): Promise<void> {
     const reply = rows.filter((r) => r.role === "model").pop()?.text ?? "";
     console.log(`topologies_live: the model's reply: ${reply.slice(0, 600)}`);
 
-    // The review's report, read from its run record with the kernel's reader.
     const reviewText = execFileSync(
       "uv",
       [
@@ -189,10 +184,8 @@ async function main(): Promise<void> {
     console.log(`topologies_live: the review: ${reviewText.slice(0, 1500)}`);
     if (!reviewText.includes("mean")) throw new Error("the review does not name mean");
 
-    // 4. The card's commands on the build's branch, in a worktree made here.
     const branch = `build/${build.run_id}`;
     const check = join(scratchDir("topologies-live-check-"), "wt");
-    // the branch is checked out in the build's worktree
     git(repo, "worktree", "add", "-q", "--detach", check, branch);
     const commits = git(repo, "log", "--oneline", `main..${branch}`);
     if (!commits) throw new Error(`the branch ${branch} has no commit past main`);

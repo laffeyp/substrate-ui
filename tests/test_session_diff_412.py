@@ -50,9 +50,9 @@ def feature(tmp_path: Path) -> Path:
     git(root, "checkout", "-q", "-b", "fix")
     (root / "src" / "menu.ts").write_text("m2\n")
     commit_all(root, "on the branch")
-    (root / "src" / "cart.ts").write_text("a2\n")  # working-tree edit
-    (root / "src" / "new.ts").write_text("n\n")  # untracked
-    (root / "gone.txt").unlink()  # deleted
+    (root / "src" / "cart.ts").write_text("a2\n")
+    (root / "src" / "new.ts").write_text("n\n")
+    (root / "gone.txt").unlink()
     (root / "debug.log").write_text("ignored\n")
     return root
 
@@ -60,8 +60,6 @@ def feature(tmp_path: Path) -> Path:
 def test_a_branch_lists_its_uncommitted_edits_new_and_deleted_files_not_its_commits(
     feature: Path,
 ) -> None:
-    # Sprint 483: the base is the branch's own last commit; menu.ts, committed on the branch, is not
-    # a change.
     index_before = (feature / ".git" / "index").read_bytes()
     out = workspace_diff(feature)
     assert out["base"] == "head"
@@ -70,7 +68,6 @@ def test_a_branch_lists_its_uncommitted_edits_new_and_deleted_files_not_its_comm
         ("src/cart.ts", "M"),
         ("src/new.ts", "A"),
     ]
-    # Read-only: the workspace's own index is unchanged and new.ts is still untracked.
     assert (feature / ".git" / "index").read_bytes() == index_before
     assert "?? src/new.ts" in git(feature, "status", "--porcelain")
 
@@ -87,13 +84,11 @@ def test_a_subfolder_workspace_lists_its_own_paths(feature: Path) -> None:
 
 
 def test_a_commit_clears_the_changes(feature: Path) -> None:
-    # Sprint 483: commit on the branch, and nothing is left to mark.
     commit_all(feature, "the rest")
     assert workspace_diff(feature) == {"base": "head", "files": [], "repos": [""]}
 
 
 def test_no_main_compares_with_the_last_commit(tmp_path: Path) -> None:
-    # Sprint 450: not the first commit, which marked everything since it added.
     root = repo(tmp_path / "trunk", branch="trunk")
     (root / "a.txt").write_text("1\n")
     commit_all(root, "one")
@@ -109,8 +104,6 @@ def test_no_main_compares_with_the_last_commit(tmp_path: Path) -> None:
 
 
 def test_a_repository_with_no_commit_has_no_base(tmp_path: Path) -> None:
-    # Sprint 450: git's empty tree as the base marked every line added, and the editor drew the text
-    # teal.
     root = repo(tmp_path / "empty")
     (root / "x.txt").write_text("x\n")
     assert workspace_diff(root) == {"base": "no_commit", "files": [], "repos": [""]}

@@ -162,7 +162,6 @@ const PLANTS: [string, number, ReturnType<typeof rec>[]][] = [
       }),
     ],
   ],
-  // The server pairings (sprint 376): window records the server's records do not back.
   [
     "S7",
     941,
@@ -181,8 +180,6 @@ const PLANTS: [string, number, ReturnType<typeof rec>[]][] = [
   ],
   ["S8", 942, [rec(942, "TURN_ACK", { session_id: "plant-942" })]],
   ["S9", 943, [rec(943, "TURN_REFUSED", { failure_class: "http_error", detail: "plant" })]],
-  // The timing rules (sprint 375): waits no record answers. T4 breaks after 1 s, T5 and T6 after 10
-  // s.
   ["T4", 931, [rec(931, "STREAM_BATCH_FOLDED", { count: 1, first_seq: 7, last_seq: 7 })]],
   [
     "T5",
@@ -235,7 +232,6 @@ async function main(): Promise<void> {
     while (brokenIn(launch).length < PLANTS.length + 2 && Date.now() < deadline)
       await new Promise((r) => setTimeout(r, 100));
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const got = brokenIn(launch);
     const lines = got.map((r) => {
@@ -243,8 +239,6 @@ async function main(): Promise<void> {
         state: Record<string, unknown>;
         recent: { pane_id?: number; name: string }[];
       };
-      // A timing break names the record that opened the wait; an ordering break ends its recent
-      // records with the one that broke it.
       const last =
         (ctx.state.from as { pane_id?: number; name: string } | undefined) ??
         ctx.recent[ctx.recent.length - 1];
@@ -255,12 +249,8 @@ async function main(): Promise<void> {
           : "";
       return `${String(r.payload.rule)} window=${String(r.window_id)} pane=${String(ctx.state.pane_id)} last=${last?.name}@${String(last?.pane_id)}${late}`;
     });
-    // The record that broke an ordering rule, or that opened a timing rule's wait: the plant's last
-    // record, except pane 908's (S8), whose turn is answered after it so that it opens no T6 wait.
     const breaking = (pane: number, recs: ReturnType<typeof rec>[]) =>
       (pane === 908 ? recs[recs.length - 2] : recs[recs.length - 1]).name;
-    // Pane 906's ack and pane 908's ack also answer nothing the server wrote, so S7 and S8 break
-    // for them too, ahead of the pane's own rule.
     const also: Record<number, string> = {
       906: `S7 window=1 pane=906 last=SESSION_OPEN_ACKED@906`,
       908: `S8 window=1 pane=908 last=TURN_ACK@908`,

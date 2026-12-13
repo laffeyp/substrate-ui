@@ -70,7 +70,6 @@ def test_large_files_read_save_compare_and_search_as_small_ones(
             before = (ws / name).read_bytes()
             assert read["text"] == before.decode(codec)
             assert "too_large" not in read
-            # One character changed: the third, "e" in the text files, byte 2 in blob.bin.
             text = read["text"][:2] + "Q" + read["text"][3:]
             status, out = call(
                 "PUT",
@@ -82,12 +81,10 @@ def test_large_files_read_save_compare_and_search_as_small_ones(
             assert len(after) == len(before)
             assert [k for k in range(len(before)) if before[k] != after[k]] == [2]
             saved[name] = after
-        # The base comparison of each, in its text.
         for name in ("big.txt", "latin.txt", "blob.bin"):
             status, hunks = call("GET", base + f"/api/session/{sid}/diff?path={name}")
             assert status == 200, hunks
             assert [h["new_start"] for h in hunks["hunks"]] == [1], name
-        # Another request over the cap is still refused.
         status, _ = call_raw(
             "POST",
             base + "/api/session",
@@ -100,7 +97,6 @@ def test_large_files_read_save_compare_and_search_as_small_ones(
     assert reads == ["utf8", "latin1", "binary"]
     written = [e["payload"]["encoding"] for e in events if e["name"] == "FILE_WRITTEN"]
     assert written == ["utf8", "latin1", "bytes"]
-    # The search reads the 5 MB UTF-8 file too (it searches UTF-8 text, as ripgrep does by default).
     found = workspace_search(ws, "neQdle", regex=False, case=True)
     got = [f"{f['path']}:{ln['line']}" for f in found["files"] for ln in f["lines"]]  # type: ignore[index, union-attr]
     assert got == ["big.txt:1"]

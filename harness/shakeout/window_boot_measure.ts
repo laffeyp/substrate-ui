@@ -9,14 +9,8 @@ import { chromiumConnections } from "../library/process_lookup";
 import { isTurnPost, type Network } from "../library/request_tracker";
 import { sleep } from "../library/step_verdicts";
 
-/** From WINDOW_OPENED (or the reload call) to WINDOW_BOOTED, and to the four boot loaders settled.
- */
 export const BOOT_BOUND = 5_000;
-/** How long after the bound the files are read for a record that was written late; the times judged
- * are the records'. */
 const BOOT_GRACE = 1_000;
-/** The requests web/reveal.ts makes at boot (`loadDriverRoster`, `loadLiveSessions`,
- * `loadRecentWorkspaces`, `loadBundleRoster`). */
 const BOOT_LOADERS = ["/api/models", "/api/session", "/api/workspaces", "/api/bundles"];
 
 export interface BootProbe {
@@ -27,23 +21,14 @@ export interface BootProbe {
 
 export interface BootWindow {
   no: number;
-  /** The BrowserWindow id main gave it: the number in the window's trace file name. */
   id: number;
-  /** The page Playwright reports for the window. A window whose page is held in the connection
-   *  queue has none yet: Playwright reports a window once its document is loaded, so a starved
-   *  window is known by main's trace alone. */
   page: Page | null;
-  /** What main says of a window whose boot missed: its page still loading, and the connections the
-   * daemon holds then. */
   note: string;
 }
 
 export const bootedWalls = (launch: Launch, host: BootWindow) =>
   wallsOf(launch, `window-${host.id}.jsonl`, Signal.WINDOW_BOOTED);
 
-/** The signal the controller writes when each boot loader's answer is handled
- *  (web/controller/run_controller.ts `loadDriverRoster`, `loadLiveSessions`,
- *  `loadRecentWorkspaces`, `loadBundleRoster`). */
 const LOADER_SIGNAL: Record<string, Signal> = {
   "/api/models": Signal.DRIVER_ROSTER_LOADED,
   "/api/session": Signal.SESSIONS_LOADED,
@@ -51,11 +36,6 @@ const LOADER_SIGNAL: Record<string, Signal> = {
   "/api/bundles": Signal.BUNDLE_ROSTER_LOADED,
 };
 
-/** The boot loaders the window has finished since `ref`, by path, as the time each was answered, in
- *  ms since the epoch: the earliest of the page's resource timing (a request the page itself sent),
- *  the client boundary (the tracker, when it was in place before the loader ran) and the
- *  controller's signal for it in the window's trace. Each loader runs once per document, so the
- *  first reading at or after `ref` is the document's. */
 async function loadersDone(
   probe: BootProbe,
   launch: Launch,
@@ -84,8 +64,6 @@ async function loadersDone(
   return done;
 }
 
-/** The boot loaders' paths the page's own resource timing holds, each with the end of its response.
- */
 async function resourceEnds(page: Page | null): Promise<{ path: string; end: number }[]> {
   if (!page) return [];
   const entries = await page
@@ -108,8 +86,6 @@ interface BootRead {
   missing: string[];
 }
 
-/** One look at a boot: the `nth` WINDOW_BOOTED record of the window's file and the four boot
- * loaders, as ms after `ref`. */
 async function readBoot(
   probe: BootProbe,
   launch: Launch,
@@ -133,7 +109,6 @@ async function readBoot(
   return { bootedMs, loadersMs, each, missing };
 }
 
-/** The boot's misses: a record or a loader absent, or later than BOOT_BOUND. */
 function bootMisses(read: BootRead): string[] {
   const late = [];
   if (read.bootedMs !== null && read.bootedMs > BOOT_BOUND)
@@ -143,9 +118,6 @@ function bootMisses(read: BootRead): string[] {
   return [...read.missing, ...late];
 }
 
-/** One boot, measured from `ref` (ms since the epoch): the `nth` WINDOW_BOOTED record of the
- *  window's file, and the four boot loaders. Both must be at most BOOT_BOUND after `ref`; a miss
- *  names which, and the window's requests still without a response. */
 export async function measureBoot(
   probe: BootProbe,
   app: ElectronApplication,
@@ -171,9 +143,6 @@ export async function measureBoot(
   }
 }
 
-/** What a missed boot says: which parts, the window's requests without a response, and what main
- *  and the operating system show of the connections. A window whose page never loaded is known by
- *  main alone, and its note is kept for the report. */
 async function bootMissMessage(
   probe: BootProbe,
   app: ElectronApplication,

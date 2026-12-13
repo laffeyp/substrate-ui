@@ -6,8 +6,6 @@ import { TaskStatus } from "../vocabulary/statuses.gen";
 import { formatClock } from "./event_time";
 import { controller, type PaneView, useSnapshot } from "./SessionBarLine";
 
-/** UI sprint 105: one line per running bash background task, with a stop link (Claude Code's
- * /tasks). */
 export function BackgroundTaskRows({
   paneId,
   view,

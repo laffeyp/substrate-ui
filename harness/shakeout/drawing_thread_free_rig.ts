@@ -20,8 +20,6 @@ export const codeText = (win: Page) =>
     "(function () { var host = Array.from(document.querySelectorAll('[data-editor-code]')).filter(function (e) { return e.offsetParent !== null; })[0]; var r = host && host.shadowRoot; var c = r && r.querySelector('.cm-content'); return c ? c.textContent : ''; })()",
   );
 
-/** The window with pane 1 streaming and the editor open on its workspace; the sampler is not yet
- * installed. */
 export interface Rig {
   win: Page;
   net: Network;
@@ -33,7 +31,7 @@ export interface Rig {
 export async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
   const net = new Network();
-  await net.watchClient(win, 1); // before the page's own scripts run where they can (sprint 707)
+  await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
   await setContentSize(app);
@@ -41,8 +39,6 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
   net.watch(win, origin, 1);
   const api = daemonAt(origin);
 
-  // Pane 1: a streaming session whose workspace the editor opens; its turn starts from this
-  // process, outside the page's pool.
   const root = smallWorkspace("drawing-free");
   const original = "save me, first line\nsecond line\n";
   writeFileSync(join(root, "save_me.txt"), original);
@@ -66,8 +62,6 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
     (state) => (state?.envelopes ?? 0) >= 5,
   );
 
-  // The editor on pane 1, save_me.txt shown, before the load: the file open is a request and must
-  // not wait on the pool.
   await clickPane(win, 1);
   await setEditor(win, true, READ_BOUND);
   await pollUntil(

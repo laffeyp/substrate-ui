@@ -26,7 +26,6 @@ const ON = "#d7dade";
 const OFF = "#62676f";
 const LIT_BG = "#2e3138";
 
-/** The lens chips, in the order the design gives them. */
 export const LENSES: readonly { mode: MetaMode; label: string }[] = [
   { mode: GraphMode.Stream, label: "stream+graph" },
   { mode: GraphMode.IO, label: "i/o" },
@@ -46,7 +45,6 @@ const controller = (paneId: number): Controller | null => {
 
 function pickLens(mode: MetaMode, paneId: number): void {
   setMode(mode, paneId, controller(paneId)?.snapshot?.().sessionId ?? null);
-  // The language lens asks for a fresh measure of the record when it opens.
   if (mode === GraphMode.Language) controller(paneId)?.refreshLanguage?.();
 }
 
@@ -75,7 +73,6 @@ function Lens({ mode, paneId }: { mode: MetaMode; paneId: number }): React.React
   return null;
 }
 
-/** `gutter`: the meta view's split handle; the editor's record column (sprint 430) has none. */
 export function MetaView({
   paneId,
   gutter = true,
@@ -87,7 +84,6 @@ export function MetaView({
   const side = mt.mode === GraphMode.Stream && mt.dir === GraphDirection.Side;
   const streamEl = useRef<HTMLDivElement | null>(null);
   const graphEl = useRef<HTMLDivElement | null>(null);
-  // Set while one scroller moves the other, so the other's scroll event does not move it back.
   const syncing = useRef(false);
   const release = () =>
     requestAnimationFrame(() => {
@@ -98,7 +94,6 @@ export function MetaView({
     if (el) followBottom(el);
   }, []);
 
-  // In the side direction the graph scrolls across as the stream scrolls down, in proportion.
   const onStreamScroll = (el: HTMLDivElement) => {
     const graph = graphEl.current;
     if (syncing.current || !side || !graph) return;
@@ -116,7 +111,6 @@ export function MetaView({
     release();
   };
 
-  // The gutter: a drag moves the split while the button is down.
   const dragging = useRef(false);
   useEffect(() => {
     const move = (ev: MouseEvent) => {

@@ -4,8 +4,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-/** One trace file's state: its descriptor, byte and loss counts, and the lines waiting to be
- *  written. */
 type TraceFile = {
   fd: number | null;
   bytes: number;
@@ -72,12 +70,6 @@ function loseOne(file: TraceFile): void {
   lost += 1;
 }
 
-// A line is accepted into the file's queue synchronously, so the cap, byte and loss accounting stay
-// synchronous, and drained to disk with async fs.write, one write in flight per file so lines keep
-// their order. Electron's guidance is to keep synchronous file I/O off the main thread; a
-// 25,000-chunk streaming session stays responsive. `sealing` is set at the quit flush: the async
-// drain stops continuing and `seal` writes what is left, so the trace is whole before the fds
-// close.
 function drain(file: TraceFile): void {
   if (sealing) return;
   if (file.fd === null) {
@@ -105,12 +97,9 @@ export function append(name: string, record: unknown): boolean {
   try {
     line = JSON.stringify(record) + "\n";
   } catch {
-    // A record too large to serialize as one string (RangeError: Invalid string length) must not
-    // throw out of the writer and crash main; count it as a lost write, like a failed write.
     loseOne(file);
     return false;
   }
-  // The test cap binds window files only: main.jsonl must stay whole to report their losses.
   const cap = name.startsWith("window-") ? windowCap : Infinity;
   if (file.fd !== null && !file.capped && file.bytes + line.length <= cap) {
     file.bytes += line.length;
@@ -124,8 +113,6 @@ export function append(name: string, record: unknown): boolean {
   return false;
 }
 
-// A file's losses reach main.jsonl as TRACE_LOST: the first loss at once, later ones as one count
-// when that file next writes (a capped file never does; its total is on APP_QUIT_COMPLETED).
 export function takeUnreported(name: string, wrote: boolean): number {
   const file = files.get(name);
   if (!file || file.unreported === 0) return 0;
@@ -136,10 +123,6 @@ export function takeUnreported(name: string, wrote: boolean): number {
   return count;
 }
 
-// At quit, drain every file's queue synchronously so the trace is whole and the written/lost counts
-// are final before the closing record (S2) and the fd close. `sealing` stops the async drain from
-// racing these writes; a single in-flight async write (already handed to libuv) completes on its
-// own.
 export function seal(): void {
   sealing = true;
   for (const file of files.values()) {
@@ -164,8 +147,6 @@ export function closeFiles(): void {
     if (file.fd === null) continue;
     try {
       fs.closeSync(file.fd);
-    } catch {
-      /* closing at exit */
-    }
+    } catch {}
   }
 }

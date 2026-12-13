@@ -27,7 +27,6 @@ from daemon.runs import records  # noqa: E402
 
 @pytest.fixture
 def base(app: server.App) -> object:
-    """A server per test, serving the test's own App (UI sprint 111)."""
     with serving(app) as base:
         yield base
 
@@ -62,7 +61,7 @@ def test_records_index_carries_real_run_level_status(base: str) -> None:
     names = {r["name"] for r in recs}
     assert {"code_review", "debate", "natural_conversation"} <= names
     cr = next(r for r in recs if r["name"] == "code_review")
-    assert cr["status"] == "finalised"  # the REAL run-level status, not a guess
+    assert cr["status"] == "finalised"
     assert cr["application_events"]["CritiquePosted"] == 3
     assert cr["producers_failed"] == 0
 
@@ -73,10 +72,8 @@ def test_run_graph_endpoint_matches_the_projection(base: str) -> None:
     assert served["status"] == direct.status == "finalised"
     assert len(served["instances"]) == len(direct.instances) == 6
     judge = next(i for i in served["instances"] if i["kind"] == "judge")
-    # the firing anchor the run-as-graph renders on, served correctly:
     assert judge["fired_seq"] is not None and judge["fired_seq"] < judge["started_seq"]
     assert judge["trigger_id"] == "adjudicate"
-    # cancel-others: exactly the 2 slow reviewers cancelled
     assert sum(1 for i in served["instances"] if i["status"] == "cancelled") == 2
 
 
@@ -86,8 +83,6 @@ def test_topology_graph_endpoint_nodes_and_edges(base: str) -> None:
     assert any(p["kind"] == "judge" and not p["is_initial"] for p in g["producers"])
     adj = next(t for t in g["triggers"] if t["id"] == "adjudicate")
     assert adj["starts"] == "judge" and adj["on"] == ["CritiquePosted"]
-    # UI sprint 138: no kind in code_review comes from outside the topology; the manifest's
-    # exports, baseline and config ride along.
     assert g["outside"] == [] and g["exports"] == [] and isinstance(g["config"], dict)
 
 
@@ -103,9 +98,7 @@ def test_explain_endpoint_serves_provenance(base: str) -> None:
     prov = get(base, f"/api/records/code_review/explain/{judge['instance']}")
     assert prov["explanation"]["kind"] == "judge"
     assert prov["explanation"]["trigger_id"] == "adjudicate"
-    assert any(
-        a["kind"] == "judge" for a in prov["ancestry"]
-    )  # the chain includes the judge itself
+    assert any(a["kind"] == "judge" for a in prov["ancestry"])
 
 
 def test_full_record_endpoint_has_events_and_manifest(base: str) -> None:
@@ -116,29 +109,21 @@ def test_full_record_endpoint_has_events_and_manifest(base: str) -> None:
 
 
 def test_failure_statuses_serialize_over_the_wire(base: str) -> None:
-    # review #32 finding 2: the §7.2 failure states must serialize correctly over HTTP, on REAL
-    # records (the bundled set is all clean). gen_demo_records.py produces these by running
-    # topologies.
     failed = get(base, "/api/records/demo_failed/run_graph")
     assert failed["status"] == "failed" and failed["final_reason"] == "view_failure"
     paused = get(base, "/api/records/demo_paused/run_graph")
     assert paused["status"] == "paused" and paused["paused_on"] == "HumanApproval"
-    # the finished-!=-worked case: the RUN finalised cleanly, but a Producer failed inside it.
     broken = get(base, "/api/records/demo_broken/run_graph")
     assert broken["status"] == "finalised"
     assert get(base, "/api/records/demo_broken/summary")["producers_failed"] == 1
 
 
 def test_diff_endpoint_first_divergence(base: str) -> None:
-    # the diff surface (#30 Q-E1: first_divergence / D-8). demo_diff_a/b are two runs of one
-    # topology emitting [1,2,3] vs [1,2,9] -> equivalent to themselves, diverge at the 3rd event.
     assert get(base, "/api/diff?a=demo_diff_a&b=demo_diff_a")["equivalent"] is True
     div = get(base, "/api/diff?a=demo_diff_a&b=demo_diff_b")
     assert div["equivalent"] is False
     assert div["divergence"]["seq"] == 5 and div["divergence"]["kind_a"] == "Num"
     assert div["divergence"]["hash_a"] != div["divergence"]["hash_b"]
-    # cross-topology: two unrelated topologies diverge immediately at the differing RunStarted
-    # manifest (NOT a false "equivalent") — pin it so a change can't silently break it (review #34).
     cross = get(base, "/api/diff?a=code_review&b=debate")
     assert cross["equivalent"] is False
     assert (
@@ -147,18 +132,12 @@ def test_diff_endpoint_first_divergence(base: str) -> None:
 
 
 def test_io_endpoint_derives_input_and_outputs(base: str) -> None:
-    # the I/O surface, derived from the record (§7.1): a real seed -> Message out (demo_solo_chat);
-    # a build-parameterized run has null input but rich application-event artifacts (code_review).
     solo = get(base, "/api/records/demo_solo_chat/io")
     assert solo["input"]["prompt"].startswith("Summarize")
-    # the baseline channel (b.baseline) — the OTHER designated input, surfaced by io (review #34).
     assert solo["baseline"] == {"dataset": "q3_incidents", "seed": 42}
     assert [o["kind"] for o in solo["outputs"]] == ["Message"]
     cr = get(base, "/api/records/code_review/io")
-    assert cr["input"] is None  # no runtime seed (parameterized at build), honestly null
-    # substrate review C-7 (2026-08-03): code_review now METERS each model call, so a ModelUsage
-    # precedes each reviewer's critique and the judge's verdict on the record — the I/O outputs
-    # interleave them.
+    assert cr["input"] is None
     assert [o["kind"] for o in cr["outputs"]] == [
         "ModelUsage",
         "CritiquePosted",
@@ -169,7 +148,7 @@ def test_io_endpoint_derives_input_and_outputs(base: str) -> None:
         "ModelUsage",
         "VerdictRendered",
     ]
-    assert all("seq" in o for o in cr["outputs"])  # every artifact cites its producing seq
+    assert all("seq" in o for o in cr["outputs"])
 
 
 def test_unknown_record_is_404(base: str) -> None:
@@ -177,9 +156,6 @@ def test_unknown_record_is_404(base: str) -> None:
 
 
 def _finished(base: str, name: str) -> dict:
-    """A launch is backgrounded (review #35) and returns once RunStarted is on the record; poll
-    its run_graph until the run reaches a terminal. UI sprint 107: three tests read the status
-    straight after the launch call and passed only when the run won the race (CI lost it)."""
     import time
 
     deadline = time.monotonic() + 30
@@ -191,8 +167,6 @@ def _finished(base: str, name: str) -> dict:
 
 
 def _topology_run(app: server.App, base: str, await_completion: bool = True) -> dict:
-    """One deterministic best_of_n_verified run through POST /api/topology/<name>/run, with the
-    application catalog loaded into the test's App first."""
     from substrate_boundary import load_manifests
 
     app.applications = load_manifests()
@@ -215,9 +189,6 @@ def _topology_run(app: server.App, base: str, await_completion: bool = True) -> 
 def test_run_graph_reports_server_authoritative_liveness(
     app: server.App, base: str, monkeypatch
 ) -> None:
-    """review #36: the server spawned a topology run, so it knows whether it is still being
-    written. run_graph carries `live`: True while the run's thread is alive, False once it is not.
-    A static record and a torn record (no terminal, nothing writing it) are never live."""
     import threading
 
     done = _topology_run(app, base)
@@ -240,8 +211,6 @@ def test_run_graph_reports_server_authoritative_liveness(
 
 
 def test_topology_runs_are_records_with_their_real_status(app: server.App, base: str) -> None:
-    """Lens audit F295/F296: a topology run is `<run_id>.record` under runs/, listed by
-    /api/records and served by name; the response carries the run's own status."""
     done = _topology_run(app, base)
     name = Path(done["record_root"]).stem
     assert done["record_root"].endswith(".record")
@@ -251,10 +220,6 @@ def test_topology_runs_are_records_with_their_real_status(app: server.App, base:
 
 
 def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) -> None:
-    # B: git-worktree-per-session. Driving against a repo puts the session in its OWN worktree — a
-    # checkout on branch substrate/<session>, adjacent to the repo, so the agent works isolated from
-    # the user's working tree and its changes are a diffable branch. Idempotent. (Base monkeypatched
-    # so it doesn't pollute ~/.substrate.)
     import subprocess
 
     _sb = tmp_path / "sessions"
@@ -274,23 +239,20 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     from substrate_boundary import workspace
 
     branch = "substrate/sess-abc"
-    wt = workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc")  # kernel K315
-    assert wt.is_dir() and (wt / "a.txt").read_text() == "hello"  # repo content, isolated copy
+    wt = workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc")
+    assert wt.is_dir() and (wt / "a.txt").read_text() == "hello"
     head = subprocess.run(
         ["git", "-C", str(wt), "rev-parse", "--abbrev-ref", "HEAD"],
         capture_output=True,
         text=True,
     ).stdout.strip()
-    assert head == "substrate/sess-abc"  # on the session branch, not the repo's working tree
-    assert workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc") == wt  # idempotent
-    # the diff surface: what the agent changed in the worktree — an edit AND a new (write_file'd)
-    # file.
+    assert head == "substrate/sess-abc"
+    assert workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc") == wt
     (wt / "a.txt").write_text("changed")
     (wt / "new.py").write_text("print('hi')\n")
     d = records.session_worktree_diff(wt)
-    assert "a.txt" in d["diff"] and "new.py" in d["diff"]  # both surface in the diff
-    assert any("new.py" in f for f in d["files"])  # the new file is listed
-    # a non-repo path is refused (falls back to a plain session dir at the handler).
+    assert "a.txt" in d["diff"] and "new.py" in d["diff"]
+    assert any("new.py" in f for f in d["files"])
     import pytest as _pytest
 
     with _pytest.raises(ValueError, match="not a git repo"):
@@ -300,14 +262,6 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
 def test_models_endpoint_lists_drivers_with_a_default(
     base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The model picker's roster: Ollama models + the CI stand-in under `models`, installed CLI
-    drivers under `cli`, and a default drawn from them.
-
-    UI sprint 107: the test ran against the host. `/api/models` asked the real Ollama for its
-    tags and ran every installed CLI's model listing (`cursor-agent --list-models` rewrote
-    ~/.cursor/cli-config.json on each run), so what it checked depended on the machine. It now
-    fixes the machine: one CLI on PATH, two Ollama tags, a canned version tree. That also lets it
-    check the default rule, which a host-dependent run could not."""
     import io
     import shutil
     import urllib.request
@@ -342,20 +296,6 @@ def test_models_endpoint_lists_drivers_with_a_default(
 
 
 def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
-    # review #43: protect the UI->substrate boundary MECHANICALLY. substrate enforces its own
-    # kernel/app boundary with a CI gate (import-linter + an AST test); the UI's was convention + a
-    # grep. The UI may import ONLY substrate's PUBLIC surfaces — the kernel surfaces, the Responders
-    # in substrate.models, the bundled topologies, and the assay PROJECTION readers — never a kernel
-    # internal (runtime/sequencer/record/encoding/attach/...).
-    #
-    # C-3 (2026-08-03): this test used to scan `Path(__file__).parent` == tests/, which holds only
-    # this file — so it opened NOTHING it was meant to check and stayed green over an empty scan
-    # (Addendum B4: verify the verifier). It now scans the actual UI source at the REPO ROOT. That
-    # immediately surfaced server.py's real dependency on `substrate.assay.cells`; `substrate.assay`
-    # is added to the sanctioned set as a decision, not a workaround — its `cells` module is a
-    # READ-ONLY projection over committed assay result files (read_meta / read_rows /
-    # report_from_cells), the same kind of public read surface as records, and the assay VIEW
-    # (sprint 013/014) legitimately consumes it. Kernel internals stay out.
     import ast
 
     sanctioned = {
@@ -363,9 +303,7 @@ def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
         "substrate.topologies",
         "substrate.assay",
     }
-    ui_root = Path(__file__).resolve().parent.parent  # the repo root, where the UI source lives
-    # The repo-root modules and scripts/ (lens audit F420: scripts/gen_kinds.py imported
-    # substrate.constants, unseen because only the root was scanned).
+    ui_root = Path(__file__).resolve().parent.parent
     sources = [
         p
         for p in [*sorted(ui_root.glob("*.py")), *sorted((ui_root / "scripts").glob("*.py"))]
@@ -379,9 +317,6 @@ def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
             mods: list[str] = []
             if isinstance(node, ast.ImportFrom) and node.module:
                 mods = [node.module]
-                # UI sprint 107: a private NAME is a kernel internal too, even from a sanctioned
-                # module, and `from substrate import _x` passed the module check below
-                # (`substrate._daemon`, `delegate._prefix_context_slice` both did).
                 if node.module == "substrate" or node.module.startswith("substrate."):
                     offenders += [
                         f"{py.name}: {node.module}.{a.name}"
@@ -403,16 +338,12 @@ def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
 def test_static_index_is_served(base: str) -> None:
     with urlopen(base + "/", timeout=10) as r:
         body = r.read().decode()
-    # `/` serves the reveal shell (the classic "run console" retired to _deprecated/ on 2026-09-22).
     assert "<title>substrate · reveal</title>" in body
 
 
 def test_clear_runs_prunes_generated_runs_but_keeps_demos_and_fixtures(
     app: server.App, base: str
 ) -> None:
-    # the prune (sprint 012, item C2): POST /api/runs/clear deletes ONLY generated runs (s_topo_
-    # topology runs; launch_/build_/resume_ records from before 2026-10-08); bundled demos and the
-    # named demo_* fixtures are KEPT. An explicit user action, not a silent clobber.
     demos_before = {r["name"] for r in get(base, "/api/records") if r["source"] == "demo"}
     generated = Path(_topology_run(app, base)["record_root"]).stem
     assert generated.startswith("s_topo_")

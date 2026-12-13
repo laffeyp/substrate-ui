@@ -4,7 +4,6 @@
 import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
 import type { Unsubscribe } from "../../transport/substrate_client";
 
-/** The connection lifecycle the transcript reflects. */
 export type ConnectionState = PaneDrawnConnection;
 
 export class Follower {

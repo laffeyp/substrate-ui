@@ -46,8 +46,6 @@ async function main(): Promise<void> {
       for (const t of ["one", "two", "three"])
         if (!(await post(`/api/session/${sid}/turn`, { text: t })).ok)
           throw new Error(`turn ${t} refused`);
-      // Attach and send in one tick: the replay of the three turns has not landed when the turn is
-      // sent.
       await win.evaluate(
         `(function () { var c = window.__vm.get(1); return c.attachExisting(${JSON.stringify(sid)}).then(function () { return c.sendTurn("four"); }); })()`,
       );

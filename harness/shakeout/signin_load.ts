@@ -112,8 +112,6 @@ const FRAME_BOUND = 5_000;
 const ECHO_BOUND = 2_000;
 const EXIT_BOUND = 2_000;
 const ANSWER_BOUND = 5_000;
-/** How long a step that missed its bound is still waited for, so the steps after it are measured
- * when they can be. */
 const LATE = 30_000;
 const ECHO_GRACE = 10_000;
 const KEYS = 20;
@@ -127,9 +125,6 @@ const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 const pool = new PoolOccupancy(net, "signin_load");
 
-// ── the requests the card makes
-// ───────────────────────────────────────────────────────────────────
-
 const ROUTES = {
   status: new RegExp(`^/api/cli/${CLI}/status$`),
   start: new RegExp(`^/api/cli/${CLI}/pty/start$`),
@@ -138,7 +133,6 @@ const ROUTES = {
   close: new RegExp(`^/api/cli/${CLI}/pty/close/[^/]+$`),
 };
 
-/** The window's requests to `route` sent at or after `since`, oldest first. */
 const sent = (route: keyof typeof ROUTES, method: string, since: number): Tracked[] =>
   net.tracked
     .filter(
@@ -166,9 +160,6 @@ const verdictOf = (name: string, bound: number, ms: number | null, what: string)
   });
 };
 
-// ── the set-up
-// ────────────────────────────────────────────────────────────────────────────────────
-
 interface Rig {
   win: Page;
   api: Session;
@@ -177,8 +168,6 @@ interface Rig {
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the
-  // controller's, in the window host.
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
@@ -213,9 +202,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   return { win, api, sessions };
 }
 
-// ── what a person does in a card pane
-// ─────────────────────────────────────────────────────────────
-
 interface Opened {
   pickAt: number;
   startAt: number | null;
@@ -234,8 +220,6 @@ const missedStep = (name: string, bound: number, why: string) =>
     pending: waitingLines(),
   });
 
-/** The card's first frame, timed from the pty start's send; the start and the stream are named
- * either way. */
 async function firstFrame(
   win: Page,
   pane: number,
@@ -264,8 +248,6 @@ async function firstFrame(
   return frame;
 }
 
-/** Picks the CLI in `pane`, then times the card's draw and first frame; both are waited for up to
- * LATE so later steps can be measured. */
 async function openCard(win: Page, pane: number, label: string): Promise<Opened | null> {
   let pickAt = 0;
   pool.record(`${label}: before the pick`);
@@ -297,7 +279,6 @@ async function openCard(win: Page, pane: number, label: string): Promise<Opened 
   return { pickAt, startAt: sent("start", "POST", pickAt)[0]?.t0 ?? null, drawn, frame };
 }
 
-/** The verdicts a card with no first frame leaves unmeasured, each a miss. */
 function skipTyping(label: string): void {
   missedStep(
     `${label}: each typed byte echoes within 2 s`,
@@ -316,8 +297,6 @@ function skipTyping(label: string): void {
   );
 }
 
-/** Twenty keystrokes at 50 ms; each echo timed from its keydown, the stdin requests counted, the
- * card photographed. */
 async function typeKeys(win: Page, pane: number, shots: string, label: string): Promise<void> {
   await win.locator(`[data-signin-gate-card="${pane}"]`).evaluate((card) => {
     (card as HTMLElement).focus();
@@ -359,8 +338,6 @@ async function typeKeys(win: Page, pane: number, shots: string, label: string): 
   );
 }
 
-/** Enter ends the line: the child prints it back and exits; the exit and the second status are
- * timed. */
 async function pressEnter(win: Page, pane: number, label: string): Promise<void> {
   const enterAt = Date.now();
   await win.keyboard.press("Enter");
@@ -376,9 +353,6 @@ async function pressEnter(win: Page, pane: number, label: string): Promise<void>
     .pop();
   const exitMs = exited?.exitAt != null ? exited.exitAt - (enterKey?.at ?? enterAt) : null;
   verdictOf(`${label}: the exit shows within 2 s of Enter`, EXIT_BOUND, exitMs, "the exit");
-  // The exit shows when the card draws its retry button; the card asks for the status as the
-  // stream's `exit` event arrives, so the request can be sent or answered a few ms after the card
-  // shows it. The answer is waited for, up to the bound, before it is read.
   const secondStatus = () => Promise.resolve(sent("status", "GET", enterAt)[0]);
   const second = await pollUntil(
     `${label}: the second status answered`,
@@ -408,7 +382,6 @@ async function typeAndExit(win: Page, pane: number, shots: string, opened: Opene
   await pressEnter(win, pane, label);
 }
 
-/** The cancel button, and the close it sends. */
 async function cancelCard(win: Page, pane: number, opened: Opened): Promise<void> {
   const label = `card ${pane}`;
   const name = `${label}: the cancel's close answers within 5 s`;
@@ -432,9 +405,6 @@ async function cancelCard(win: Page, pane: number, opened: Opened): Promise<void
   pool.record(`${label}: after the cancel`);
 }
 
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
-
 async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   const { win } = await setUp(app);
   pool.record("the streams open");
@@ -446,7 +416,6 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
   console.log("signin_load: the pool's occupancy at each step:");
   for (const line of pool.log) console.log(`  ${line}`);
-  // before the quit, while the requests can still answer (sprint 707)
   await reportTracker("signin_load", net, steps, [1], plant);
   return net
     .pendingNow()
@@ -454,10 +423,6 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
     .map((entry) => pendingLine(entry));
 }
 
-// ── the trace, the verdicts, the exit code
-// ────────────────────────────────────────────────────────
-
-/** What the window wrote, read after the app has closed. */
 function printTrace(launch: Launch): void {
   const records = windowRecords(launch);
   const named = (name: Signal) =>
@@ -506,8 +471,6 @@ function poolSum(): string {
   return `${PANES} streaming pane(s) hold ${PANES} streams${held}; each card adds its status probe, its pty start and its pty stream, and a keystroke its stdin POST, against the pool of six (Chromium held at most ${pool.peak})`;
 }
 
-/** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending.
- */
 function finish(pending: string[]): number {
   const missed = steps.verdicts.filter((entry) => !entry.ok);
   if (missed.length === 0) {
@@ -535,9 +498,6 @@ const BREAKS: BreakJudgement = {
   failure: 2,
 };
 
-// ── running itself at other pane counts
-// ───────────────────────────────────────────────────────────
-
 const SWEEP: SweepGate = {
   name: "signin_load",
   script: __filename,
@@ -546,11 +506,8 @@ const SWEEP: SweepGate = {
   timeoutMinutes: 15,
 };
 
-/** The launch with the stand-in CLI first on the daemon's PATH, no login shell to undo it, and the
- * roster limited to it. */
 function standInLaunch(): Launch {
   const bin = standInCli(CLI, "signin-bin-", "signin_load");
-  // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   launch.options.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
   launch.options.env.SHELL = "/usr/bin/true";
@@ -558,8 +515,6 @@ function standInLaunch(): Launch {
   return launch;
 }
 
-/** Drives the app to its end and closes it; the requests still pending, and the exit code of the
- * verdicts. */
 async function drive(launch: Launch, shots: string): Promise<number> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let pending: string[] = [];

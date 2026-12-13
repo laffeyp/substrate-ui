@@ -7,21 +7,16 @@
 
 import type { SlashCatalogEntry } from "../../controller";
 
-/** A pick sends the line, or, for a command that takes free text, fills the bar with it. */
 export type SlashAction = { send: string } | { fill: string };
 
 export interface SlashRow {
   cmd: string;
   desc: string;
-  /** The command's current choice. */
   current: boolean;
-  /** A row of a command's choices, which the keys walk (UI sprint 164). */
   choice: boolean;
   action: SlashAction;
 }
 
-/** The menu over the bar: a command's choices once its name and a space are typed, else the
- *  commands the text starts; one matching command closes the menu (its hint shows instead). */
 export function slashRows(
   raw: string,
   catalog: readonly SlashCatalogEntry[],
@@ -56,9 +51,6 @@ export function slashRows(
   }));
 }
 
-/** The hint for the one command the text names: its argument part and description, never its name,
- *  in one column (in ch) right of the longest command with its longest choice, so typing never
- *  moves it; text that reaches the column hides it. */
 export function slashHint(
   raw: string,
   catalog: readonly SlashCatalogEntry[],
@@ -83,8 +75,6 @@ export function slashHint(
   return { text: args ? args + " · " + c.about : c.about, left: col + "ch" };
 }
 
-/** Tab on "/<part>": one match becomes "/<name> "; several complete to their longest common prefix;
- *  null when the text stays as it is. */
 export function tabComplete(raw: string, catalog: readonly SlashCatalogEntry[]): string | null {
   if (!/^\/\S*$/.test(raw)) return null;
   const typed = raw.slice(1).toLowerCase();

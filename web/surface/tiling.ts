@@ -25,14 +25,11 @@ export interface Grid {
 }
 export type SplitDir = "right" | "down";
 
-/** Each split adds one pane, up to eight. */
 export const MAX_PANES = 8;
 export const SINGLE: Grid = { cols: 1, rows: 1, colW: [1], rowW: [1] };
 
 const doubled = (weights: readonly number[]) => weights.flatMap((wt) => [wt, wt]);
 
-/** The grid and panes after `focused` splits; the new pane takes the right or lower half and the
- *  fields of `fresh`. Null at the cap. A pane with no geometry yet covers the whole grid. */
 export function splitPane<T extends Cell>(
   grid: Grid,
   panes: readonly T[],
@@ -80,10 +77,6 @@ export function splitPane<T extends Cell>(
   return { grid: { cols, rows, colW: [...colW], rowW: [...rowW] }, panes: [...next, made], made };
 }
 
-/** The grid and panes after `closed` goes, and the pane that takes the focus. The last pane is
- *  never closed (null). One pane left takes the whole grid; otherwise the neighbour sharing the
- *  closed pane's whole right, left, upper or lower edge grows over it, and with none the space
- *  stays empty. */
 export function closePane<T extends Cell>(
   grid: Grid,
   panes: readonly T[],
@@ -129,8 +122,6 @@ export function closePane<T extends Cell>(
   return { grid, panes: rest, focused: rest[0].id };
 }
 
-/** Track weights after the gutter before track `at` (1-based, the second track's gutter is 1) moves
- *  by `delta` of the axis: the two tracks beside it trade weight, neither under `floor`. */
 export function dragTracks(
   weights: readonly number[],
   at: number,
@@ -144,18 +135,14 @@ export function dragTracks(
   return out;
 }
 
-/** A column gutter moves by the drag's share of the window (at least 300px); a row gutter by its
- *  share of 600px, as before. Columns keep a quarter of a track, rows three tenths. */
 export const dragCols = (colW: readonly number[], at: number, dx: number, winW: number) =>
   dragTracks(colW, at, dx / Math.max(300, winW), 0.25);
 export const dragRows = (rowW: readonly number[], at: number, dy: number) =>
   dragTracks(rowW, at, dy / 600, 0.3);
 
-/** The CSS track list, "1.000fr 1.000fr". */
 export const trackList = (weights: readonly number[]): string =>
   weights.map((wt) => wt.toFixed(3) + "fr").join(" ");
 
-/** Each inner gutter's place along its axis, as a percentage to two decimals. */
 export function gutterStops(weights: readonly number[]): string[] {
   const total = weights.reduce((a, b) => a + b, 0);
   return weights

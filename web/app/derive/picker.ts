@@ -10,15 +10,8 @@ import { sessionStatusLook } from "../../reveal/session_status";
 import type { TreeItem } from "./tree_key";
 import { PaneDrawnPickerLine } from "../../vocabulary/signals.gen";
 
-/** The shared sandbox as the UI names it. The server reads this exact string as the sandbox under
- *  its own state root (daemon/workspace/target.py `resolve_workspace_arg`), so a gate's home keeps
- *  its own (F337: the string was typed out in five places). */
 export const SHARED_SANDBOX = "~/.substrate/sandbox";
 
-/** A pane's workspace shape before the server reports one: the default per-session sandbox, the
- *  shared sandbox, or a folder the user picked. The server's own shapes are `worktree` (a folder
- *  with a git repository), `sandbox` and `path` (daemon/sessions/workspaces.py
- *  `_classify_workspace_shape`). */
 export type PaneShape = "isolated" | "sandbox" | "flat";
 
 export function paneShape(ws: string, isDefault: boolean): PaneShape {
@@ -26,14 +19,10 @@ export function paneShape(ws: string, isDefault: boolean): PaneShape {
   return ws === SHARED_SANDBOX ? "sandbox" : "flat";
 }
 
-/** A shape as the UI writes it. `worktree` means a git folder (no session gets a worktree of its
- *  own: UI sprint 154), so it reads "git", as on the records page. */
 export function shapeLabel(shape: string): string {
   return shape === "worktree" ? "git" : shape;
 }
 
-/** Rows the picker never offers: the per-session sandboxes' collapse, scratch folders, the shared
- *  sandbox (it has its own row). Those live on the records page. */
 export function skipInPicker(row: WorkspaceRow | null | undefined): boolean {
   return (
     !row ||
@@ -54,14 +43,10 @@ export type RowKind = "typed" | "default" | "inherit" | "sandbox" | "recent" | "
 
 export interface PickerInput {
   recentWorkspaces: readonly WorkspaceRow[];
-  /** The first other bound pane with a folder, which a new pane can inherit. */
   inherit: { path: string; name: string } | null;
-  /** The path typed in the column's box. */
   typed: string;
   armed: { ws: string; isDefault: boolean } | null;
-  /** The column the keys work: the folder column until a folder is armed. */
   pickerHalf: PaneDrawnPickerLine;
-  /** The lit place in `flat`. */
   sel: number;
   expanded: Readonly<Record<string, boolean>>;
   paged: Readonly<Record<string, { rows: SessionRow[]; total: number }>>;
@@ -82,13 +67,10 @@ export interface PickerRow {
   path: string;
   meta: string;
   expandable: boolean;
-  /** The path an open row's sessions are read for. */
   expandKey: string;
   expanded: boolean;
-  /** The folder the model column waits on. */
   armed: boolean;
   lit: boolean;
-  /** The key shown at the row's end. */
   key: string;
   sessions: PickerSession[];
 }
@@ -97,7 +79,6 @@ export type PickerFlat =
   | (TreeItem & { kind: "row"; at: number })
   | (TreeItem & { kind: "session"; at: number; row: SessionRow });
 
-/** At most this many sessions under an open row. */
 export const ROW_SESSIONS = 5;
 
 export function workspaceRows(input: PickerInput): { rows: PickerRow[]; flat: PickerFlat[] } {
@@ -206,7 +187,6 @@ export function workspaceRows(input: PickerInput): { rows: PickerRow[]; flat: Pi
   return { rows, flat };
 }
 
-/** ⇥ fills the typed box from the nearest recent, inherited or sandbox folder; null when none. */
 export function tabFill(rows: readonly PickerRow[]): string | null {
   const first = rows.find(
     (r) => r.kind === "recent" || r.kind === "inherit" || r.kind === "sandbox",
@@ -214,8 +194,6 @@ export function tabFill(rows: readonly PickerRow[]): string | null {
   return first ? first.path : null;
 }
 
-/** A control line's keys (guidance, length, tone): → ← move and wrap; ↵ picks; Escape and ↑ step
- *  back a line. */
 export type LineStep = { move: number } | { pick: number } | { back: true } | null;
 
 export function lineStep(n: number, at: number, key: string): LineStep {

@@ -7,8 +7,6 @@
 
 import type { TopologyGraph } from "../controller";
 
-/** One or two sentences per heading and tag, from Substrate's docs (docs/api.md, docs/tutorial.md,
- *  docs/adding-a-topology.md, kernel/topology.py). */
 export const STRUCTURE_DEFS = {
   events:
     "An event is a typed record a producer emits. The run’s record is its events in order, and every other part reads them. Runtime: lifecycle events the runtime writes. Outside: written into the record by the app, for the user.",
@@ -29,15 +27,11 @@ export const STRUCTURE_DEFS = {
     "A deterministic producer gives the same events for the same input, so replay can run it again.",
 } as const;
 
-/** The runtime's own lifecycle kinds carry the kernel's namespace (`substrate.RunStarted`); a
- *  topology's kinds do not. */
 export const isLifecycleKind = (kind: string): boolean => kind.startsWith("substrate.");
 
-/** A break point after `substrate.`, for display only, so a narrow panel never splits a word. */
 export const kindLabel = (kind: string): string => kind.replace(/^substrate\./, "substrate.​");
 
 export interface StructureView {
-  /** No topology, or one with no producers: the lens says so. */
   empty: boolean;
   producers: {
     name: string;
@@ -63,13 +57,11 @@ export function structureView(graph: TopologyGraph | null): StructureView {
   const producers = graph ? graph.producers : [];
   const triggers = graph ? graph.triggers : [];
   const outside = new Set(graph?.outside ?? []);
-  // b.instrument registers a trigger named after the producer it starts (kernel/topology.py).
   const instruments = new Set(triggers.filter((t) => t.id === t.starts).map((t) => t.starts));
   const kinds = new Set<string>();
   producers.forEach((p) => p.emits.forEach((k) => kinds.add(k)));
   triggers.forEach((t) => (t.on || []).forEach((k) => kinds.add(k)));
   outside.forEach((k) => kinds.add(k));
-  // The topology's kinds first, then the runtime's, each in code-unit order.
   const order = [...kinds].sort((a, b) =>
     isLifecycleKind(a) === isLifecycleKind(b)
       ? a < b

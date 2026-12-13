@@ -15,7 +15,6 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
-// Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const STATE = `(() => {
   const lit = document.querySelector('[data-records-lit="1"]');
   const sessions = document.querySelectorAll('[data-records-session]');
@@ -88,7 +87,6 @@ async function main(): Promise<void> {
     });
     s = await press(win, "ArrowDown");
     if (!s.litIsSession) throw new Error(`↓ after ⇧↵ lit ${JSON.stringify(s)}`);
-    // The session's name is the row's second span (after the status dot).
     const name = (await win.evaluate(
       `(document.querySelector('[data-records-lit="1"][data-records-session] > span:nth-child(2)') || {}).textContent || ""`,
     )) as string;

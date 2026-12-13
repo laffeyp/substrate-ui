@@ -13,7 +13,6 @@ import { settled, waitForApp, waitForExpression } from "../library/window_readin
 import { daemonOf } from "../library/daemon_client";
 import { repositoryScratchDir } from "../library/scratch_folders";
 
-// Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const STATE = `(() => {
   const rows = Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).filter((e) => e.offsetParent !== null);
   const lit = rows.find((e) => e.getAttribute("data-ws-lit") === "1");

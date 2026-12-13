@@ -5,10 +5,6 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Signal, type SignalPayloads } from "../../electron/signals.gen";
 
-/** Read a JSONL file line by line without building one giant string. A streaming window trace can
- *  exceed V8's ~512 MB string limit, so `readFileSync(file, "utf8").split("\n")` throws
- *  ERR_STRING_TOO_LONG; reading the file as a Buffer and slicing on newline bytes decodes one line
- *  at a time instead. */
 export function forEachJsonlLine(file: string, fn: (line: string) => void): void {
   const buf = readFileSync(file);
   let start = 0;
@@ -21,14 +17,11 @@ export function forEachJsonlLine(file: string, fn: (line: string) => void): void
   if (start < buf.length) fn(buf.toString("utf8", start, buf.length));
 }
 
-/** The folder of the launch's latest boot, under its state root. */
 export function traceFolder(state: string): string {
   const traces = join(state, "electron", "logs", "traces");
   return join(traces, readdirSync(traces).sort().pop() as string);
 }
 
-/** A trace file of the launch's latest boot as written so far; empty before the folder or the file
- *  exists. */
 export function writtenRecords<T>(launch: { state: string }, file: string): T[] {
   const traces = join(launch.state, "electron", "logs", "traces");
   if (!existsSync(traces)) return [];
@@ -41,8 +34,6 @@ export function writtenRecords<T>(launch: { state: string }, file: string): T[] 
   return out;
 }
 
-/** The records of one file of the launch's latest boot (`main.jsonl`, `window-1.jsonl`), in the
- *  order written. */
 export function traceRecords<T>(state: string, file: string): T[] {
   const text = readFileSync(join(traceFolder(state), file), "utf8");
   return text
@@ -96,7 +87,6 @@ function describeRecent(record: RecentRecord): string {
   return `${record.process}${pane} ${record.name}${seq}`;
 }
 
-/** Every INVARIANT_BROKEN in a launch's main.jsonl files, as "rule state" lines. */
 export function brokenRules(state: string): string[] {
   return brokenPayloads(state).map((payload) => {
     const last = payload.context.recent.slice(-8).map(describeRecent).join(", ");
@@ -105,8 +95,6 @@ export function brokenRules(state: string): string[] {
   });
 }
 
-/** A window's records from the launch's latest boot (sprint 360). Read after the app has closed, so
- *  the file is complete. */
 export interface WindowRecord {
   proc_seq: number;
   pane_id: number | null;
@@ -169,8 +157,6 @@ export function recordsOf<K extends Signal>(all: MainRec[], tag: K): MainRec<K>[
   return all.filter((rec): rec is MainRec<K> => rec.name === tag);
 }
 
-/** The `wall` times, in ms since the epoch, of the records named `tag` in one trace file; none
- *  when the file is not written yet. */
 export function wallsOf(
   launch: { state: string },
   file: string,
@@ -194,8 +180,6 @@ export function wallsOf(
   return walls;
 }
 
-/** main.jsonl's WINDOW_OPENED records, in the order main wrote them: the window id and the wall
- *  time of each. */
 export function openedWindows(launch: { state: string }): { id: number; wall: number }[] {
   let text: string;
   try {
@@ -215,19 +199,12 @@ export function openedWindows(launch: { state: string }): { id: number; wall: nu
   return found;
 }
 
-/** A record of a launch's trace, as a gate reads it from `main.jsonl` or `server.jsonl`. */
 interface TraceRecord {
   name: string;
   wall: string;
   payload: Record<string, unknown>;
 }
 
-/** Sprints 713 to 717: the records of the last launch's trace named `names`. The service host
- *  reports the file service's tags (the watch's, the read group's, the listing group's, the diff
- *  group's, the search group's) and main writes them, so they are in `main.jsonl`; the daemon
- *  writes the same tags for a request it answers itself, in `server.jsonl`. A gate that reads one
- *  of them reads both files, in the order written (wall time; a file's own records keep their
- *  order). */
 export function fileServiceRecords(
   launch: { state: string },
   names: readonly Signal[],

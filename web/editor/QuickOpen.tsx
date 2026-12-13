@@ -11,7 +11,6 @@
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { quickMatches, type QuickMatch } from "./quick_open_match";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
@@ -29,7 +28,6 @@ const BRIGHT = "#e2e5e9";
 const ACCENT = "#82a5c8";
 const RECENT_MAX = 8;
 
-/** ⌘P and Go ▸ Quick Open: the box opens. */
 export function openQuick(): void {
   editor.set({ quickOpen: editor.getSnapshot().quickOpen + 1 });
 }
@@ -98,8 +96,6 @@ export function QuickOpen({
   const close = () => setOn(false);
   const choose = (path: string, show: boolean) => {
     close();
-    // The code takes the focus: at once when the file is already placed, else when the centre
-    // places it.
     if (show) editor.set({ focusOnOpen: path });
     openFile(path, paneId, EditorFileOpenedHow.QUICK_OPEN, undefined, show);
     if (show)

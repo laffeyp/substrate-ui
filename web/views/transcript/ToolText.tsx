@@ -23,10 +23,8 @@ import {
   type TextFormat,
 } from "./tool_text_format";
 
-/** Text past this many characters is drawn plain: a parse of it would hold the window. */
 const HIGHLIGHT_MAX = 200_000;
 
-/** The classes of `editor/EditorCentre.tsx` `highlightFor`, each a `--syntax-<class>` colour. */
 const CLASSES = tagHighlighter([
   { tag: t.comment, class: "comment" },
   { tag: [t.keyword, t.modifier, t.self], class: "keyword" },
@@ -48,7 +46,6 @@ const CLASSES = tagHighlighter([
   { tag: [t.heading, t.link, t.url], class: "keyword" },
 ]);
 
-/** The fallbacks are sprint 481's palette, for a container that sets no variables. */
 const FALLBACK: Record<string, string> = {
   comment: "#62676f",
   keyword: "#7da3ca",
@@ -71,8 +68,6 @@ const remember = (key: string, drawn: Drawn) => {
   CACHE.set(key, drawn);
 };
 
-/** The language description for a format: a file's by its name, shell's, JSON's; null for plain
- * text. */
 function descOf(format: TextFormat): LanguageDescription | null {
   const name =
     format.kind === "code"
@@ -89,8 +84,6 @@ function plainLines(text: string): Token[][] {
   return text.split("\n").map((l) => [{ t: l }]);
 }
 
-/** Parses per text, for gates (sprint 512: a reply's block is parsed once, not per streamed chunk).
- */
 const PARSES = ((
   globalThis as unknown as Record<string, Record<string, number>>
 ).__substrateCodeParses ??= {});
@@ -114,8 +107,6 @@ async function highlight(code: string, desc: LanguageDescription): Promise<Token
   return lines;
 }
 
-/** Text drawn through the terminal model: its colours kept, carriage returns and cursor moves
- * applied. */
 export function TerminalText({ text }: { text: string }): React.ReactElement {
   const rows = React.useMemo(() => {
     const term = new AnsiTerminal();
@@ -143,13 +134,10 @@ export function TerminalText({ text }: { text: string }): React.ReactElement {
   );
 }
 
-/** `code`'s tokens in `format`: plain until its parse lands, then highlighted; kept by text across
- * remounts. */
 function useDrawn(code: string, format: TextFormat, named?: LanguageDescription | null): Drawn {
   const desc = code.length > HIGHLIGHT_MAX ? null : named !== undefined ? named : descOf(format);
   const key = `${desc?.name ?? "-"}\u0000${code}`;
   const [made, setDrawn] = React.useState<Drawn | null>(() => CACHE.get(key) ?? null);
-  // A drawing made for other text is never shown: until this text's parse lands, it is drawn plain.
   const drawn =
     made && made.key === key
       ? made
@@ -168,9 +156,7 @@ function useDrawn(code: string, format: TextFormat, named?: LanguageDescription 
         remember(key, next);
         if (live) setDrawn(next);
       },
-      () => {
-        /* no parser: the text stays plain */
-      },
+      () => {},
     );
     return () => {
       live = false;
@@ -192,9 +178,6 @@ const tokenSpan = (tok: Token, j: number) =>
     <span key={j}>{tok.t}</span>
   );
 
-/** A closed card's summary text (sprint 509), inline so the summary's three-line clamp holds: a
- *  shell command in the editor's palette, a path with its folders dim and its name bright, anything
- *  else in the preview's grey. */
 export function SummaryText({
   text,
   format,
@@ -232,8 +215,6 @@ export function SummaryText({
   );
 }
 
-/** The editor's change colours (`editor/EditorCentre.tsx`): an added line's teal +, a removed line
- * in red (D7). */
 const ADDED = "#7fb3b8";
 const REMOVED = "#c26058";
 const DIM = "#62676f";
@@ -242,7 +223,6 @@ const MARK: React.CSSProperties = { flex: "none", width: "1.4em", userSelect: "n
 
 type DiffLine = { sign: "+" | "-" | " " | "h" | "@"; text: string };
 
-/** A diff split by file, so each file's lines are parsed in that file's language. */
 function diffFiles(text: string): { path: string | null; lines: DiffLine[] }[] {
   const files: { path: string | null; lines: DiffLine[] }[] = [{ path: null, lines: [] }];
   for (const raw of text.replace(/\n$/, "").split("\n")) {
@@ -272,9 +252,6 @@ function diffFiles(text: string): { path: string | null; lines: DiffLine[] }[] {
   return files;
 }
 
-/** One file of a diff: its changed and context lines highlighted in its language, a teal + or a red
- *  − in a mark column; a removed line in red, as the editor draws one; headers dim, hunk headers in
- *  the meta colour. */
 function DiffFile({ path, lines }: { path: string | null; lines: DiffLine[] }): React.ReactElement {
   const body = lines.filter((l) => l.sign !== "h" && l.sign !== "@");
   const drawn = useDrawn(
@@ -327,7 +304,6 @@ function DiffFile({ path, lines }: { path: string | null; lines: DiffLine[] }): 
   );
 }
 
-/** Grep hits of one file in a row: the matched text highlighted in that file's language. */
 function GrepRun({ rows }: { rows: GrepRow[] }): React.ReactElement {
   const drawn = useDrawn(
     rows.map((r) => r.text).join("\n"),
@@ -348,7 +324,6 @@ function GrepRun({ rows }: { rows: GrepRow[] }): React.ReactElement {
               {r.line}
             </span>
           ) : null}
-          {/* One file searched: its line numbers in a gutter, as a read draws them. */}
           {!r.path && r.line ? (
             <span
               data-grep-line="1"
@@ -385,7 +360,6 @@ function GrepRun({ rows }: { rows: GrepRow[] }): React.ReactElement {
   );
 }
 
-/** One piece of a tool card's text, drawn in its format. */
 export function ToolText({
   text,
   format,
@@ -397,7 +371,6 @@ export function ToolText({
   const code = format.kind === "json" ? (jsonText(text) ?? text) : numbered ? numbered.code : text;
   const drawn = useDrawn(code, format);
   if (format.kind === "text" && needsTerminal(text)) return <TerminalText text={text} />;
-  // Sprint 510: a diff by file, grep hits by run of one file.
   if (format.kind === "diff") {
     return (
       <div
@@ -463,11 +436,6 @@ export function ToolText({
   );
 }
 
-/** A fenced block in a reply (sprint 512; the Architect, 2026-11-15: "Each block may highlight once
- *  its closing fence arrives, but it must be built in the correct format while that happens"). The
- *  box, label, font and wrap are the reply's own and do not change; the text is one `pre`, plain
- *  while the fence is open and coloured once it closes, so no line moves when the colours land. The
- *  fence's language is named as the editor names one (`c++`, `sh`, `ts`). */
 export function ReplyCode({
   text,
   lang,

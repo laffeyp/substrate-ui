@@ -88,8 +88,6 @@ export const flow: Flow = {
           Boolean,
           10_000,
         );
-        // Sprint 374: main holds a record asked for before its trace opens, and writes it after
-        // APP_BOOTED, which stays main's first record (S1); the link is in the trace, not dropped.
         await app.close();
         const traces = join(launch.state, "electron", "logs", "traces");
         const boot = readdirSync(traces).sort().pop()!;

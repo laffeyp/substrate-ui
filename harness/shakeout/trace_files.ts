@@ -67,7 +67,6 @@ async function main(): Promise<void> {
       .first()
       .waitFor({ state: "visible", timeout: 5_000 });
     if (plant === "cap" || plant === "") {
-      // The model, guidance, length and tone picks (more window records than the cap holds).
       await win.locator('[data-model-row="deterministic"] > span').first().click();
       for (const [line, pos] of [
         ["guidance", "auto"],
@@ -81,8 +80,6 @@ async function main(): Promise<void> {
       await win.locator("[data-input-bar]").first().waitFor({ state: "visible", timeout: 15_000 });
     }
     if (plant === "") {
-      // Sprint 357: a first message, so the server's SESSION_CREATED and TURN_ACCEPTED can be read
-      // against the window's SESSION_OPEN_ACKED and TURN_ACK (S7, S8).
       await win.locator("[data-input-bar]").first().click();
       await win.keyboard.type("hello");
       await win.keyboard.press("Enter");
@@ -94,7 +91,6 @@ async function main(): Promise<void> {
         undefined,
         { timeout: 30_000 },
       );
-      // The reply on screen before quitting: its row drawn (T4).
       await win
         .waitForFunction(
           () =>
@@ -108,8 +104,7 @@ async function main(): Promise<void> {
           undefined,
           { timeout: 15_000 },
         )
-        .catch(() => undefined); // not drawn: T4 below names the entry
-      // The turn drawn over (sprint 362): the pane's PANE_DRAWN reaches parked.
+        .catch(() => undefined);
       await win
         .waitForFunction(
           () =>
@@ -123,11 +118,8 @@ async function main(): Promise<void> {
           undefined,
           { timeout: 15_000 },
         )
-        .catch(() => undefined); // not drawn: the PANE_DRAWN check below names it
+        .catch(() => undefined);
     }
-    // The boot scan runs in the background (STORE_SCANNED); quit only after it has ended. The
-    // server's stdout, which main copies to its stderr, prints the scan's line in every run, capped
-    // or not.
     const scanDeadline = Date.now() + 30_000;
     while (!/\[server\] boot_scan: /.test(mainErr)) {
       if (Date.now() > scanDeadline)
@@ -150,7 +142,6 @@ async function main(): Promise<void> {
     ]) {
       if (!(f in (main[0].payload ?? {}))) throw new Error(`APP_BOOTED lacks ${f}`);
     }
-    // Sprint 354: the vocabulary the launch speaks is the one in the tree it was built from.
     const vocab = (
       JSON.parse(
         readFileSync(
@@ -159,8 +150,6 @@ async function main(): Promise<void> {
         ),
       ) as { vocabulary_version: string }
     ).vocabulary_version;
-    // v0.68: a gate names its own SUBSTRATE_HOME, so the app runs as "Substrate Dev"
-    // (electron/main.ts).
     if (main[0].payload?.app_name !== "Substrate Dev")
       throw new Error(
         `APP_BOOTED.app_name ${String(main[0].payload?.app_name)}; a gate launch runs as Substrate Dev`,
@@ -169,8 +158,6 @@ async function main(): Promise<void> {
       throw new Error(
         `APP_BOOTED.vocab_version ${String(main[0].payload?.vocab_version)}; current.json is ${vocab}`,
       );
-    // Sprint 354: the commit names the code that ran; "+dirty" when the tree had uncommitted
-    // changes.
     const appCommit = String(main[0].payload?.app_commit);
     if (!/^[0-9a-f]{12,40}(\+dirty)?$/.test(appCommit))
       throw new Error(`APP_BOOTED.app_commit is ${appCommit}`);
@@ -190,9 +177,6 @@ async function main(): Promise<void> {
           `APP_BOOTED.app_commit ${appCommit}; the tree is ${head}${dirty ? "+dirty" : ""}`,
         );
     } else {
-      // The packaged app reports what its Info.plist recorded at build time, read here with
-      // PlistBuddy: the UI commit as built, the kernel commit with "+dirty" when the build marked
-      // the kernel not releasable (built from uncommitted changes).
       const plistPath = join(process.env.SHAKEOUT_APP ?? "", "Contents", "Info.plist");
       const key = (k: string) =>
         execFileSync("/usr/libexec/PlistBuddy", ["-c", `Print ${k}`, plistPath], {
@@ -217,9 +201,6 @@ async function main(): Promise<void> {
     if (main.some((r, i) => r.proc_seq !== i || r.boot_id !== newest))
       throw new Error("main.jsonl proc_seq or boot_id out of order");
 
-    // The server's file. v0.8: SERVER_STARTED, written at the port bind before the server serves,
-    // opens it (S1); STORE_SCANNED follows when the boot scan ends; SERVER_STOPPED, at its SIGTERM
-    // shutdown, closes it.
     const server = existsSync(join(traceDir, "server.jsonl"))
       ? readJsonl(join(traceDir, "server.jsonl"))
       : [];
@@ -304,8 +285,6 @@ async function main(): Promise<void> {
       throw new Error("a window record lacks its context");
     if (!recs.some((r) => r.name === "PICKER_FOLDER_ARMED"))
       throw new Error("the picker's PICKER_FOLDER_ARMED is not in the window file");
-    // Sprint 352: the pane controller stamps its pane. v0.14 (sprint 360): so does window code
-    // about a pane, the picker among it, which also names the pane in its payload.
     const fromController = recs.filter((r) =>
       [
         "SESSIONS_LOADED",
@@ -324,12 +303,8 @@ async function main(): Promise<void> {
       throw new Error(
         `PICKER_FOLDER_ARMED should carry pane 1 in context and payload: ${JSON.stringify([armed.pane_id, armed.payload?.pane_id])}`,
       );
-    // The gate picks the first row, the default sandbox: no path, so workspace is null (sprint
-    // 355).
     if (armed && (armed.payload?.is_default !== true || armed.payload?.workspace !== null))
       throw new Error(`PICKER_FOLDER_ARMED for the default row: ${JSON.stringify(armed.payload)}`);
-    // S7 and S8 across processes (sprint 357): the server's create and turn pair with the window's
-    // ack of each, on one session id.
     const created = server.filter((r) => r.name === "SESSION_CREATED");
     const acked = recs.filter((r) => r.name === "SESSION_OPEN_ACKED");
     if (
@@ -342,10 +317,6 @@ async function main(): Promise<void> {
       );
     }
     const sid = created[0].payload?.session_id;
-    // T4 (sprint 358; sprint 532 reads the batched tags): every seq the pane folded is drawn or
-    // skipped. The appended high-water is the greatest STREAM_BATCH_FOLDED.last_seq; the answered
-    // high-water is the greatest TRANSCRIPT_ROW_DRAWN.seq or TRANSCRIPT_ROWS_SKIPPED.last_seq. At
-    // rest the pane has caught up, so answered >= appended.
     const maxOf = (rs: Rec[], field: string) =>
       rs.reduce((m, r) => {
         const v = Number(r.payload?.[field]);
@@ -382,9 +353,6 @@ async function main(): Promise<void> {
     }
     if (process.env.TRACE_PRINT)
       for (const r of [...main, ...server, ...recs]) console.log(JSON.stringify(r));
-    // PANE_DRAWN (v0.15, sprint 362): after the turn's ack, pane 1 draws the hello turn parked,
-    // connected, on the session. A deterministic turn's entries land in one commit (about 4 ms
-    // apart), so its live state is never drawn and is not asked for here.
     const drawn = recs.filter(
       (r) => r.name === "PANE_DRAWN" && r.pane_id === 1 && r.payload?.session_id === sid,
     );

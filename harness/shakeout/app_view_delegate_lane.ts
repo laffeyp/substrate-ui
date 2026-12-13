@@ -13,7 +13,6 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 type Row = { seq: string; kind: string; lanes: string[] };
-// Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const ROWS = `Array.from(document.querySelectorAll('div[title="click to inspect · click again to close"]')).filter((el) => el.offsetParent !== null).map((el) => ({
   seq: (el.children[1] || {}).textContent ? el.children[1].textContent.trim() : "",
   kind: (el.children[3] || {}).textContent ? el.children[3].textContent.trim() : "",

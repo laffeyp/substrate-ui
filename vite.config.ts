@@ -3,10 +3,6 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
 
-// Build config for substrate-ui. The one entry is web/reveal.html; output goes to web/dist/.
-// React and ReactDOM are bundled from node_modules. The dev server on port 5173 forwards /api
-// to the server at 127.0.0.1:8765.
-
 export default defineConfig({
   root: "web",
   build: {

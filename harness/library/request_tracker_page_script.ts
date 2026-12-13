@@ -1,31 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-/** The page's end of the tracker. Runs in the page's main world, before the page's own scripts when
- *  installed as an init script and at once in a document that is already up; the second run in one
- *  document does nothing.
- *
- *  Pane clients: every pane's `ElectronSubstrateClient` shares one prototype, reached through
- *  `window.__vm.get(1).client` (a setter on `window.__vm` catches the registry the moment
- *  web/reveal.ts assigns it, which is before pane 1's loaders run). `fetchJson` is wrapped to
- *  report the call and its settle; `streamRecord` and `streamRecordByPath` to report the call, the
- *  handler's `onOpen` (the first answer), and `onClose`, `onError` or the unsubscribe (the end).
- *  The wrappers call the original with the same arguments and return what it returns; the handlers
- *  object passed on forwards to the caller's own.
- *
- *  The window link (web/transport/window_link.ts): `windowFetch` and `openWindowEvents` are module
- *  exports the page's bundle binds, so no code outside the bundle can wrap them; their only exit is
- *  `port.postMessage` of `{ op, id }` with an id of `w<n>` or `e<n>` (a pane client's ids start `f`
- *  and `s`), and their only entry is the port's `message` events.
- *  `MessagePort.prototype.postMessage` is wrapped to report such a message and to attach a listener
- *  to the port it was posted on, which reports the host's answers and the port's close.
- *
- *  The window link's queue (sprint 707): before the port arrives the module queues a request and
- *  calls `windowLinkObserver.queued`; the module puts that object on `window.__windowLinkObserver`
- *  when it loads, and calls its two methods through the object, so wrapping them there sees every
- *  call. The queued request is reported as sent at the call (`queued`), `dequeued(id, "sent")`
- *  reports it left (`left`; the port's `postMessage` that follows is not reported again), and
- *  `"timeout"` and `"aborted"` end it. */
 export const TRACKER_SCRIPT = `(function () {
   if (window.__loadTracker) return "already";
   var tk = window.__loadTracker = { doc: String(Math.round(performance.timeOrigin)), buf: [], seq: 0, open: {}, ports: [], known: {} };

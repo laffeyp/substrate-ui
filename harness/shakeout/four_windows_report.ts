@@ -38,7 +38,6 @@ export class FourWindowsReport {
     private readonly run: ReportRun,
   ) {}
 
-  /** Streams open now, per window and in total, as one line. */
   streamLine(): string {
     const per = this.wins
       .filter((host) => !host.page?.isClosed())
@@ -47,11 +46,6 @@ export class FourWindowsReport {
     return `streams open: ${per}; total ${this.net.streamsOpen().length}`;
   }
 
-  /** The window and pane a request belongs to. A path that names a session
-   *  (`/api/session/<id>/...`, `/api/records/<id>/...`) names its pane. A request with no session
-   *  in its path (`/api/models`, `/api/bundles`, `/api/workspaces`) is the window's own; when the
-   *  same window sent a pane's session read (`GET /api/session/<id>`, which the controller makes
-   *  when it attaches) within ATTACH_WINDOW_MS of it, the pane's attach is named. */
   whose(entry: { win: number; path: string; t0: number }): string {
     const named = /^\/api\/(?:session|records)\/([^/?]+)/.exec(entry.path);
     const found = named ? this.owner.get(decodeURIComponent(named[1])) : undefined;
@@ -70,9 +64,6 @@ export class FourWindowsReport {
     return `w${entry.win} app-level (no session in the path)`;
   }
 
-  /** The requests without a response now, each named by window and pane; the held turn POSTs are
-   *  not among them (a running turn's POST is answered when the turn parks, so it is held by
-   *  design, and the report counts them apart). */
   pendingNames(): string[] {
     const unloaded = this.wins
       .filter((host) => !host.booted && host.note)
@@ -100,8 +91,6 @@ export class FourWindowsReport {
       );
   }
 
-  /** How long each request that was answered waited for its response, by window, and the slowest of
-   * all. */
   printQueueTimes(): void {
     const answered = this.net.tracked.filter(
       (entry) => entry.tResponse !== null && entry.type !== "eventsource",
@@ -133,7 +122,6 @@ export class FourWindowsReport {
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop() as string;
     const names = (file: string) => {
-      // A window that never loaded its page wrote no file.
       try {
         return readFileSync(join(traces, boot, file), "utf8")
           .split("\n")
@@ -190,9 +178,6 @@ export class FourWindowsReport {
     });
   }
 
-  /** The exit code and what is printed for it. `pending` is what was without a response at the end;
-   *  each missed step also holds what was without a response when it missed, read then, since a
-   *  later step (the reload, the close) ends some of them. */
   verdict(verdicts: Verdict[], pending: string[], endStreams: string): number {
     const missed = verdicts.filter((entry) => !entry.ok);
     if (missed.length === 0) {
@@ -201,8 +186,6 @@ export class FourWindowsReport {
       );
       return 0;
     }
-    // A request seen pending at several steps is one request: keep its last reading, which has the
-    // greatest age.
     const byRequest = new Map<string, string>();
     for (const line of [...missed.flatMap((entry) => entry.pending ?? []), ...pending])
       byRequest.set(line.split(", pending ")[0], line);

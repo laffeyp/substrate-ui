@@ -73,7 +73,6 @@ test("rows keep the wire kind for logic and write the kind without its prefix (F
       [11, EnvelopeKind.SessionEnded, "runtime", "end · user_end", "m"],
     ],
   );
-  // The written kind drops the prefix the wire kind carries.
   assert.strictEqual(rows[2].kind, bareKind(EnvelopeKind.TriggerFired));
   assert.notStrictEqual(rows[2].kind, rows[2].rawKind);
   assert.strictEqual(rows[3].payload.instance, "m1");
@@ -147,7 +146,6 @@ test("the inspector shows the record's payload as it arrived; the producer has i
   assert.deepStrictEqual(JSON.parse(view.payload), ENVS[3].payload);
   assert.strictEqual(view.kind, bareKind(EnvelopeKind.ProducerStarted));
   assert.strictEqual(view.producer, "runtime");
-  // The lanes still read the merged payload.
   assert.strictEqual(rows[3].payload.kind, "model");
   assert.ok(!("kind" in rows[3].record));
 });

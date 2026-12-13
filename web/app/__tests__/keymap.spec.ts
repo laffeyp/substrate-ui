@@ -174,7 +174,6 @@ test("the arrows go to the records list, the picker, or the language lens, by wh
   );
 });
 
-// Sprint 406: the editor view's keys (spec r6 §4, D73 (c), frame 24a's footer).
 test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascade, then the interrupt (sprint 447)", () => {
   assert.deepStrictEqual(windowKey(key("E", { metaKey: true, shiftKey: true }), CTX), {
     kind: "toggle-editor",
@@ -215,7 +214,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     kind: "close-dialog",
   });
   assert.strictEqual(windowKey(key("Escape"), { ...ed, vimCode: true }), null);
-  // Sprint 430: ⌘M in the editor is meta's key still; App opens the meta pane inside the editor.
   assert.deepStrictEqual(
     windowKey(
       { key: "m", code: "KeyM", metaKey: true, ctrlKey: false, shiftKey: false, altKey: false },
@@ -223,8 +221,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     { kind: "toggle-meta" },
   );
-  // Sprint 428: ⌘F and ⌥⌘F find and replace in the open file; in the terminal ⌘F is the
-  // transcript's find.
   assert.deepStrictEqual(
     windowKey(
       { key: "f", code: "KeyF", metaKey: true, ctrlKey: false, shiftKey: false, altKey: false },
@@ -246,8 +242,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     { kind: "toggle-find" },
   );
-  // Sprint 434: ⌘⇧F in the editor is the workspace search, from the terminal too; outside it, the
-  // find bar.
   assert.deepStrictEqual(
     windowKey(
       { key: "F", code: "KeyF", metaKey: true, ctrlKey: false, shiftKey: true, altKey: false },
@@ -269,8 +263,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     { kind: "toggle-find" },
   );
-  // Sprint 456: ⌥A (macOS gives the key as "å") with the code focused adds the selection; outside
-  // the code it is the typed character; ⌘⇧A is nothing here.
   assert.deepStrictEqual(
     windowKey(
       { key: "å", code: "KeyA", metaKey: false, ctrlKey: false, shiftKey: false, altKey: true },
@@ -299,7 +291,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     null,
   );
-  // Sprint 441: ⌘P in the editor is quick open; outside it the key is the page's.
   assert.deepStrictEqual(
     windowKey(
       { key: "p", code: "KeyP", metaKey: true, ctrlKey: false, shiftKey: false, altKey: false },
@@ -314,7 +305,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     null,
   );
-  // Sprint 437: ⌥⌘F in the tree finds by name; elsewhere in the editor it replaces in the file.
   assert.deepStrictEqual(
     windowKey(
       { key: "ƒ", code: "KeyF", metaKey: true, ctrlKey: false, shiftKey: false, altKey: true },
@@ -322,8 +312,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     { kind: "tree-find" },
   );
-  // Sprint 423: with vim bound and the code focused, Escape is vim's; a find or dialog still closes
-  // first.
   assert.strictEqual(windowKey(key("Escape"), { ...ed, vimCode: true }), null);
   assert.deepStrictEqual(windowKey(key("Escape"), { ...ed, vimCode: true, findOpen: true }), {
     kind: "close-find",
@@ -346,7 +334,6 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
   });
 });
 
-// Sprint 415: the column keys, in the editor only; ⌥ chords read the physical key.
 test("⌥⌘L, ⌥⌘R and ⌘J fold the editor's columns, and do nothing outside it", () => {
   const ed = { ...CTX, editor: true };
   assert.deepStrictEqual(
@@ -372,8 +359,6 @@ test("⌥⌘L, ⌥⌘R and ⌘J fold the editor's columns, and do nothing outsid
   assert.strictEqual(windowKey(key("j", { metaKey: true }), CTX), null);
 });
 
-// Sprint 504 (superseding sprint 417): ⌘D and ⌘⇧D split the editor itself in the editor and split
-// the pane elsewhere.
 test("⌘D and ⌘⇧D split the editor in the editor and the pane outside it", () => {
   const ed = { ...CTX, editor: true };
   assert.deepStrictEqual(windowKey(key("d", { metaKey: true }), ed), {
@@ -407,7 +392,6 @@ test("sprint 457: with the right-click menu open, Escape closes it before anythi
   });
   for (const k of ["ArrowUp", "ArrowDown", "Enter"])
     assert.deepStrictEqual(windowKey(key(k), open), { kind: "menu" });
-  // ⌘ chords keep their meaning; with the menu shut, Escape interrupts the running turn again.
   assert.deepStrictEqual(windowKey(key("p", { metaKey: true }), open), { kind: "quick-open" });
   assert.deepStrictEqual(windowKey(key("Escape"), { ...CTX, editor: true, running: true }), {
     kind: "interrupt",

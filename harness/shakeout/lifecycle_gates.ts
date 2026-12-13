@@ -30,7 +30,6 @@ import { launchArgs } from "../library/launch";
 import { backendPids } from "../library/process_lookup";
 import { scratchDir } from "../library/scratch_folders";
 
-// SHAKEOUT_APP is the one variable every Electron gate reads (library/launch.ts).
 const APP = process.env.SHAKEOUT_APP || "";
 const fails: string[] = [];
 const check = (ok: boolean, what: string) => {
@@ -39,7 +38,6 @@ const check = (ok: boolean, what: string) => {
 };
 
 type Rec = { name: string; payload: Record<string, unknown> };
-/** The launch's main.jsonl under a usable state root. */
 function mainTrace(state: string): Rec[] {
   const root = join(state, "electron", "logs", "traces");
   const boot = readdirSync(root).sort().pop();
@@ -70,7 +68,6 @@ async function f6AndF5(): Promise<void> {
     const daemon = daemonAt(`http://127.0.0.1:${port}`);
     const before = backendPids(state);
 
-    // F6: close every window, then activate.
     await app.evaluate(({ BrowserWindow }) => {
       for (const w of BrowserWindow.getAllWindows()) w.close();
     });
@@ -96,9 +93,6 @@ async function f6AndF5(): Promise<void> {
       `F6 one backend, unchanged (before ${before}, after ${after})`,
     );
 
-    // F5: deep link to a real record.
-    // A deterministic topology run (POST /api/topology/<name>/run; /api/launch was deleted on
-    // 2026-10-08). Its record is `<run_id>.record` under runs/, attachable by path.
     const run = (await daemon.post("/api/topology/best_of_n_verified/run", {
       inputs: {
         task: "double 3",
@@ -120,9 +114,7 @@ async function f6AndF5(): Promise<void> {
       a.emit(
         "open-url",
         {
-          preventDefault() {
-            /* test */
-          },
+          preventDefault() {},
         },
         u,
       );
@@ -149,8 +141,6 @@ async function f6AndF5(): Promise<void> {
       );
     check(attached, `F5 deep link attached the record and streamed its events (${launched.name})`);
 
-    // F5, sprint 496: a session link attaches that session; sprint 498: and binds the pane to its
-    // folder, so the workspace chip names it.
     const wsDir = scratchDir("lifecycle-f5-ws-");
     const created = (await daemon.post("/api/session", {
       driver: "deterministic",
@@ -162,9 +152,7 @@ async function f6AndF5(): Promise<void> {
         a.emit(
           "open-url",
           {
-            preventDefault() {
-              /* test */
-            },
+            preventDefault() {},
           },
           u,
         );
@@ -214,13 +202,11 @@ async function f6AndF5(): Promise<void> {
 }
 
 async function f7(): Promise<void> {
-  // SUBSTRATE_HOME pointing at a FILE: the backend cannot create its state dirs and exits.
   const dir = scratchDir("lifecycle-badstate-");
   const state = join(dir, "not-a-dir");
   writeFileSync(state, "x");
   const launch = launchArgs({ home: state });
   const app = await electron.launch(launch.options);
-  // The app quits right after the dialog, so the stub reports through stderr, which outlives it.
   let err = "";
   app.process().stderr?.on("data", (b) => {
     err += b.toString("utf8");
@@ -262,7 +248,7 @@ async function f8(): Promise<void> {
     await app.evaluate(({ dialog }) => {
       dialog.showMessageBox = (async (opts: { title?: string; detail?: string }) => {
         process.stderr.write(`MSGBOX ${JSON.stringify([opts.title, opts.detail])}\n`);
-        return { response: 1, checkboxChecked: false }; // Quit
+        return { response: 1, checkboxChecked: false };
       }) as typeof dialog.showMessageBox;
     });
     const pids = backendPids(state);
@@ -278,8 +264,6 @@ async function f8(): Promise<void> {
     !!box && /backend stopped/.test(box[0]),
     `F8 dialog shown when the backend died (${box ? box[0] : "none"})`,
   );
-  // packaged: Electron's child is python itself (killed by SIGKILL); source: it is `uv run`,
-  // which exits with a code when its python child dies
   check(
     !!box && /was killed \(SIGKILL\)|exited with code/.test(box[1]),
     `F8 dialog says how it stopped (${box ? box[1].split("\n")[0] : ""})`,
@@ -301,8 +285,6 @@ async function f8(): Promise<void> {
     t[t.length - 1]?.name === "APP_QUIT_COMPLETED" && t[t.length - 1]?.payload.signals_lost === 0,
     `F8 trace: closed by APP_QUIT_COMPLETED, nothing lost (last ${t[t.length - 1]?.name})`,
   );
-  // Every window opened is closed before the closing record, so no WINDOW_CLOSED is written after
-  // it.
   check(
     named(t, "WINDOW_CLOSED").length === named(t, "WINDOW_OPENED").length,
     `F8 trace: a WINDOW_CLOSED for each window, before the close (${t.map((r) => r.name).join(" ")})`,

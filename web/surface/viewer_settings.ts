@@ -20,8 +20,6 @@ import {
 
 export type Theme = "dark" | "light" | "system";
 export const THEMES: readonly Theme[] = ["dark", "light", "system"];
-/** The editor's key binding (roadmap 2026-11-09-code-editor E4; D53): a normal editor by default;
- *  vim and nano are options (the Architect, 2026-11-09; sprint 427). */
 export type Binding = "standard" | "vim" | "nano";
 export const BINDINGS: readonly Binding[] = ["standard", "vim", "nano"];
 export type RevealUnit = "char" | "word";
@@ -37,27 +35,13 @@ const LIGHT_NOTE = "noted — the light theme ships with the build; the prototyp
 
 export interface SettingsState {
   theme: Theme;
-  /** The type size the viewer chose; null means the app's default. */
   fontOverride: number | null;
-  /** The line under the theme chips after a pick the build does not draw yet. */
   settingsNote: string;
   binding: Binding;
-  /** The look (sprint 478): `new`, or `original`, the look before the appearance work, kept to
-   * compare against. */
   look: Look;
-  /** Sprint 484: selecting text in code highlights its other occurrences in view (on by default).
-   */
   selectionMatches: boolean;
-  /** Sprint 485: the code's colours, `colour` or `ghost`. */
   scheme: Scheme;
-  /** Sprint 517: how a tool call draws its output — `cards` (the boxed card), `text` (plain, on the
-   *  inset's ground), or `raw` (sprint 538: the plain terminal column, no box, on the pane's
-   *  ground). Mirrored into `web/display_settings/tool_view.ts` for the transcript, which imports
-   *  no web/app. */
   toolView: ToolView;
-  /** Sprint 539: the terminal window's typography (DESIGN-2026-11-21-terminal-typography-r1). Each
-   *  of the nine parameters is null until the viewer moves its control; `transcriptVars` writes the
-   *  `--term-*` variables the transcript reads, falling back to today's values when null. */
   terminalType: TerminalType;
   revealRate: number;
   revealUnit: RevealUnit;
@@ -68,8 +52,6 @@ export interface SettingsState {
   thinkingGen: number;
 }
 
-// One instance per window, kept on globalThis as in shell.ts. The page once loaded two copies of
-// this module (sprint 213); Vite now bundles one, and the shared key costs nothing.
 const KEY_SHARED = "__substrateSettings";
 const scope = globalThis as unknown as Record<
   string,
@@ -96,7 +78,6 @@ export const settings =
     thinkingGen: 0,
   }));
 
-/** The saved fields that pass their checks; anything else is left at its default. */
 export function readSaved(raw: string | null): Partial<SettingsState> {
   if (!raw) return {};
   let s: unknown;
@@ -148,13 +129,10 @@ export function readSaved(raw: string | null): Partial<SettingsState> {
   return patch;
 }
 
-/** Load once at mount. localStorage may be unavailable; the defaults then stand. */
 export function loadSettings(): void {
   try {
     settings.set(readSaved(window.localStorage.getItem(KEY)));
-  } catch {
-    /* defaults stand */
-  }
+  } catch {}
   setToolView(settings.getSnapshot().toolView);
 }
 
@@ -195,9 +173,7 @@ function save(): void {
         thinkingOpen,
       }),
     );
-  } catch {
-    /* not saved */
-  }
+  } catch {}
 }
 
 export function pickTheme(theme: Theme): void {
@@ -205,12 +181,10 @@ export function pickTheme(theme: Theme): void {
   save();
 }
 
-/** The size shown: the viewer's choice, else the app's default. */
 export function fontSize(fallback: number): number {
   return settings.getSnapshot().fontOverride ?? fallback;
 }
 
-/** Step the size by `delta` px from what is shown, within FONT_MIN..FONT_MAX. */
 export function stepFont(delta: number, fallback: number): void {
   const next = Math.min(FONT_MAX, Math.max(FONT_MIN, fontSize(fallback) + delta));
   settings.set({ fontOverride: next });
@@ -222,9 +196,6 @@ export function pickScheme(scheme: Scheme): void {
   save();
 }
 
-/** Sprint 517: the tool output's presentation. Mirrored into
- *  `web/display_settings/tool_view.ts`, which the transcript reads (it imports no web/app
- *  module). */
 export function pickToolView(toolView: ToolView): void {
   settings.set({ toolView });
   setToolView(toolView);
@@ -246,21 +217,16 @@ export function pickBinding(binding: Binding): void {
   save();
 }
 
-/** Sprint 539: move one or more terminal-type parameters. A field set to its own value stays as the
- *  viewer chose it; `resetTerminalType` returns every parameter to null (today's value). */
 export function setTerminalType(patch: Partial<TerminalType>): void {
   settings.set({ terminalType: { ...settings.getSnapshot().terminalType, ...patch } });
   save();
 }
 
-/** Sprint 539: every parameter back to null — the transcript draws today's values again. */
 export function resetTerminalType(): void {
   settings.set({ terminalType: { ...DEFAULT_TERMINAL_TYPE } });
   save();
 }
 
-/** Sprint 539: the "dense" preset — tight leading and negative tracking at once (the Architect's
- *  "tight," "dense"). Leaves the other parameters as they are. */
 export function denseTerminalType(): void {
   setTerminalType(DENSE_PRESET);
 }

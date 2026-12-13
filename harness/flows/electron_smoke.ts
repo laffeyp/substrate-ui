@@ -30,8 +30,6 @@ export const flow: Flow = {
     try {
       const win = await app.firstWindow({ timeout: 20_000 });
       await waitForApp(win);
-      // Bind as a user does. The launch's roster is offline, so the one model row is
-      // `deterministic`, the driver this turn runs on.
       await bindPaneAsUser(win);
       const prompt = win.locator("[data-input-bar]").first();
       await prompt.click();

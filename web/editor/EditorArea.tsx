@@ -40,7 +40,6 @@ import { MetaView } from "../views/MetaView";
 import { ADD_HINT } from "../surface/control_notes";
 import { editor as shownEditor, editorFor, showEditorFor } from "./editor_pane_state";
 import { focusGroup, groupLayout } from "./editor_groups";
-/** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
 import { settings } from "../surface/viewer_settings";
 import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./column_sizes";
@@ -62,7 +61,6 @@ const GLYPH: React.CSSProperties = {
   flex: "none",
 };
 
-/** A folded side column: 26 px of the sunk surface with its unfold mark and a vertical label. */
 function Rail({
   column,
   label,
@@ -124,7 +122,6 @@ const storage = (): Storage | null => {
   }
 };
 
-/** A divider's grab zone: 6 px over the 1 px line between two areas. */
 function Handle({
   column,
   across,
@@ -157,13 +154,9 @@ function Handle({
   );
 }
 
-/** The pixel anchor (web/editor/instrumentation/pixel_anchor.ts): the last EDITOR_DRAWN record
- *  painted as a strip of cells at the view's bottom-left corner, a step off the sunk surface. */
 function AnchorStrip(): React.ReactElement | null {
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   if (!st.anchor) return null;
-  // The second row, one cell above the first, carries the tab and inspector counts; the third,
-  // above it, the buffer's state.
   return (
     <div
       data-editor-anchor={String(st.anchor.seq)}
@@ -238,9 +231,6 @@ const LABEL: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-/** The editor's sizes, in CSS px. `centreMin`: the centre, which holds the prompt, narrows last;
- *  below 210 + 300 + 240 px the side columns shrink in proportion to their widths, since at the
- *  window's 504 px minimum they would cover the prompt. */
 export const EDITOR_SIZES = {
   left: 210,
   right: 300,
@@ -249,8 +239,6 @@ export const EDITOR_SIZES = {
   centreMin: 240,
 } as const;
 
-/** The left column's foot: the workspace, home written `~`, and its shape (`~/code/crumb ·
- * worktree`). */
 export function workspaceFoot(path: string | null, shape: string | null): string {
   const where = (path || "").replace(/^\/Users\/[^/]+/, "~");
   return [where, shape].filter(Boolean).join(" · ");
@@ -271,8 +259,6 @@ export function EditorArea({
 }): React.ReactElement {
   showEditorFor(paneId, sessionId);
   const editor = editorFor(paneId);
-  // Each side column's width and the terminal's height follow a drag of their edge, are kept per
-  // mode, and each finished drag is one EDITOR_COLUMN_RESIZED.
   const [sizes, setSizes] = React.useState<EditorSizes>(() => loadSizes("code", storage()));
   const ed = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const { look, scheme, terminalType } = React.useSyncExternalStore(
@@ -285,8 +271,6 @@ export function EditorArea({
     .snapshots[paneId];
   const parked = !!snap?.parkReason;
   const viewRef = React.useRef<HTMLDivElement>(null);
-  // Which edge of the view each side column sits on: files at the start unless the sides are
-  // swapped.
   const atStart = { left: !swapped, right: swapped };
   const grab = (column: keyof EditorSizes, ev: React.PointerEvent) => {
     ev.preventDefault();
@@ -317,10 +301,6 @@ export function EditorArea({
       };
       setSizes(now);
     };
-    // The drag ends when the pointer capture ends, which follows a pointerup and also any loss of
-    // capture without one (MDN, lostpointercapture). Ended only by a pointerup, a drag whose
-    // pointerup never reached the handle would keep its listeners, and a later hover over the
-    // handle would go on resizing.
     let released = false,
       cancelled = false;
     const up = () => {
@@ -342,8 +322,6 @@ export function EditorArea({
             ? EditorColumnResizedEnded.BLURRED
             : EditorColumnResizedEnded.CAPTURE_LOST;
       saveSizes("code", now, storage());
-      // The terminal's size is reported as `bottom` docked either way (vocabulary v0.29,
-      // EDITOR_COLUMN_RESIZED).
       emitSignal(
         Signal.EDITOR_COLUMN_RESIZED,
         {
@@ -360,9 +338,6 @@ export function EditorArea({
     el.addEventListener("lostpointercapture", end);
   };
 
-  // The left column's tabs: files, search, open and activity. Files and search stay mounted, so the
-  // tree keeps its open folders and the search its results while another is shown; open and
-  // activity read the store and the record each time they draw.
   const tab = ed.leftTab;
   const tabStyle = (lit: boolean): React.CSSProperties => ({
     padding: "1px 5px",
@@ -508,8 +483,6 @@ export function EditorArea({
         )}
       </div>
     );
-  // The right column: the inspector (its width the column's, 300 px at first), or, with ⌘M, the
-  // meta pane opened inside the editor view at 400 px.
   const metaOpen = ed.showing === "meta";
   const events = snap?.envelopeCount ?? 0;
   const inspectorColumn = (start: boolean) =>
@@ -602,15 +575,11 @@ export function EditorArea({
         )}
       </div>
     );
-  // The sill: the input stays; typing a character reopens the history.
   const sill = (
     <div
       data-editor-sill="1"
       onKeyDownCapture={(e) => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-        // The sill's box leaves the screen as the panel opens: the character goes into the pane's
-        // text (web/surface/input/input_draft.ts) and the caret into the panel's bar, so nothing
-        // typed is lost.
         e.preventDefault();
         setText(paneId, paneInput(paneId).text + e.key);
         foldColumn("bottom", false, EditorColumnFoldedCause.KEY, paneId);
@@ -646,8 +615,6 @@ export function EditorArea({
       </span>
     </div>
   );
-  // The terminal: below the centre, or docked right as a column between the centre and the end
-  // column.
   const terminal = (
     <div
       data-editor-area="bottom"
@@ -674,7 +641,6 @@ export function EditorArea({
             }
       }
     >
-      {/* The header's hint, as its tooltip. */}
       <div
         data-editor-terminal-head="1"
         title={ADD_HINT}
@@ -710,7 +676,6 @@ export function EditorArea({
         }
       >
         <div data-vm-transcript-mount="editor" data-pane-id={String(paneId)}>
-          {/* The reveal's scroll anchor: meta and the editor are never shown together. */}
           <div data-vm-atom-root="editor" data-pane-id={String(paneId)}>
             <TranscriptView paneId={paneId} view="reveal" />
           </div>
@@ -775,8 +740,6 @@ export function EditorArea({
   );
 }
 
-/** The editor's groups, laid out by the pane grid's own rules (editor_groups.ts). Each group takes
- *  the focus on pointerdown, before any click inside it runs, and takes a dragged tab. */
 function Groups({
   paneId,
   sessionId,

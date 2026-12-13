@@ -101,14 +101,10 @@ const BINDINGS: readonly [string, string][] = [
   ["full-line divider drag", "⌥ drag"],
 ];
 
-// A click inside a panel stops there, so the backdrop closes only on clicks outside it (sprint
-// 203).
 const swallow = (ev: React.MouseEvent) => ev.stopPropagation();
-// The backdrop and the cancel and close controls (sprint 365: DIALOG_CLOSED cancelled).
 const cancelDialog = () => closeDialog(DialogClosedOutcome.CANCELLED);
 const confirmDialog = () => closeDialog(DialogClosedOutcome.CONFIRMED);
 
-/** A section's heading in Settings (sprint 484), quieter than the rows it heads. */
 const section: React.CSSProperties = {
   fontSize: 9,
   letterSpacing: ".14em",
@@ -161,8 +157,6 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
         style={{ ...panel, gap: 14, fontSize: 12, maxHeight: "85vh", overflowY: "auto" }}
       >
         <div style={{ fontSize: 9.5, letterSpacing: ".14em", color: "#62676f" }}>SETTINGS · ⌘,</div>
-        {/* Sprint 484: the tweaks in sections, so each new one has its place (the Architect,
-         * 2026-11-11). */}
         <div data-settings-section="appearance" style={section}>
           APPEARANCE
         </div>
@@ -248,8 +242,6 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
             ))}
           </span>
         </div>
-        {/* Sprint 517: the tool output's presentation (roadmap 2026-11-17-daily-driver-fixes E3).
-         */}
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span style={label}>tool output</span>
           <span
@@ -293,11 +285,6 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
             +
           </span>
         </div>
-        {/* Sprint 539: the terminal window's typography (DESIGN-2026-11-21-terminal-typography-r1).
-            Each control writes a `--term-*` CSS variable the transcript reads; a parameter the
-            viewer has not moved stays null, so the default appearance is unchanged. A slider per
-            numeric parameter, a segmented control for alignment, and the reset and dense presets.
- */}
         <div data-settings-section="terminal-type" style={section}>
           TERMINAL TYPE
         </div>
@@ -549,7 +536,6 @@ function SettingsDialog({ defaultFontSize }: { defaultFontSize: number }): React
   );
 }
 
-// 19f, as the template drew it (sprint 334). Its export button closes it, as the template's did.
 function ExportDialog(): React.ReactElement {
   return (
     <div onClick={cancelDialog} style={backdrop}>
@@ -632,7 +618,6 @@ function ExportDialog(): React.ReactElement {
   );
 }
 
-/** D68: a session with a turn in flight has the turn interrupted first, then ends. */
 async function endSession(): Promise<void> {
   confirmDialog();
   const vm = (window as unknown as { __vm?: VmLike }).__vm;
@@ -648,9 +633,7 @@ async function endSession(): Promise<void> {
   if (isLive && typeof vm.interruptTurn === "function") {
     try {
       await vm.interruptTurn();
-    } catch {
-      /* end regardless */
-    }
+    } catch {}
   }
   vm.endSession("user_end");
 }

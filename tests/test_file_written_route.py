@@ -71,7 +71,7 @@ def test_the_edit_goes_on_the_record_as_the_daemons_own_write_puts_it(daemon: Da
     own, asked = daemon.entries()
     assert (own["payload"]["old_text"], own["payload"]["new_text"]) == (readme, "# Own\n")
     assert asked["seq"] == out["seq"]
-    assert asked["payload"] == {  # same fields, same order, as the daemon's own entry
+    assert asked["payload"] == {
         **{k: own["payload"][k] for k in own["payload"]},
         "old_text": "# Own\n",
         "new_text": "# Asked\n",
@@ -135,5 +135,5 @@ def test_the_body_is_the_files_old_and_new_text_and_has_no_cap(daemon: Daemon) -
         {"path": "big.txt", "old_text": text, "new_text": text + "y", "view": "editor"},
     )
     assert status == 200 and out["written"] == FileWrittenWritten.AT_REST
-    [entry] = daemon.entries()  # a text this large is held on the record as a blob, not inline
+    [entry] = daemon.entries()
     assert entry["seq"] == out["seq"]

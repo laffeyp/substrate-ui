@@ -28,30 +28,22 @@ export const flow: Flow = {
     const emitted: EmittedRecord[] = [];
     const defects: Defect[] = [];
 
-    // Read the CLI list the server just probed.
     const daemon = daemonAt(ctx.server.baseUrl);
     const roster = await daemon.json<{ cli?: string[] }>("/api/models");
     const cli = Array.isArray(roster.cli) ? roster.cli : [];
 
     if (cli.length === 0) {
-      // No CLI on the box. Honest empty case — no defects, no emits.
       return { emitted, defects };
     }
 
     for (const driver of cli) {
-      // Sprint 085a — probe the server's status endpoint. Not authed →
-      // skip the turn drive and record an observation, not a defect.
-      // A box with claude authed but codex/aider/cursor-agent/opencode
-      // unauthed then reports honestly.
       try {
         const status = await daemon.json<{ authed: boolean | null }>(`/api/cli/${driver}/status`);
         if (status.authed === false) {
           console.log(`    cli_discovery: ${driver} is not authenticated; skipped`);
           continue;
         }
-      } catch {
-        /* status probe unreachable — try the turn anyway */
-      }
+      } catch {}
       const client = new NodeSubstrateClient(ctx.server.baseUrl);
       const controller = new RunController(client);
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
@@ -76,8 +68,6 @@ export const flow: Flow = {
           });
         }
         const modelRow = snap.transcript.find((r) => r.kind === "ModelReply");
-        // A CLI that failed ends the turn with Returned model_error and a ModelError row naming its
-        // exception (run_controller.ts); that is the CLI's failure, not an empty reply.
         const failed =
           snap.parkReason === "model_error"
             ? snap.transcript.find((r) => r.kind === "ModelError")

@@ -20,8 +20,6 @@ import {
 
 const OVERSCAN = 8;
 
-/** Sprint 529's computeVisibleRange, as it stood, split into helpers only to keep each function's
- * complexity in bounds. */
 function scan(
   rows: TranscriptRow[],
   heightCache: Map<string, number>,
@@ -50,9 +48,7 @@ function scan(
     i < rows.length &&
     ((lastVisible = i), (runningTop += heightOf(rows[i])), runningTop < scrollTop + viewportHeight);
     i++
-  ) {
-    /* the viewport's rows */
-  }
+  ) {}
   const startIndex = Math.max(0, firstVisible - OVERSCAN);
   const endIndex = Math.min(rows.length - 1, lastVisible + OVERSCAN);
   const sum = (from: number, to: number): number =>
@@ -65,7 +61,6 @@ function scan(
   };
 }
 
-// A deterministic generator, so a failure names its case.
 function rng(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -103,8 +98,6 @@ function makeTranscript(count: number, rand: () => number, from = 0): Transcript
   return out;
 }
 
-/** A measured row: the index takes the height at every position the key names, as the row observer
- * does for the rows drawn. */
 function note(index: RowIndex, key: string, height: number): void {
   index.rows.forEach((r, at) => {
     if (keyForRow(r) === key) index.setHeight(at, height);
@@ -177,7 +170,6 @@ void test("the visible range equals the whole-transcript scan over random transc
     for (const r of drawn(transcript))
       if (rand() < 0.5) measured.set(keyForRow(r), 20 + rand() * 300);
     index.sync(transcript);
-    // Rows measured after they were indexed.
     for (const r of drawn(transcript))
       if (rand() < 0.3) {
         const height = 20 + rand() * 300;
@@ -315,7 +307,6 @@ void test("a long run of rows is put into the tree in one build, and totalHeight
         `${count} rows, scrollTop ${scrollTop}`,
       );
   }
-  // A long run after rows already indexed, with heights set between.
   const first = makeTranscript(200, rand);
   const index = new RowIndex(new Map());
   index.sync(first);

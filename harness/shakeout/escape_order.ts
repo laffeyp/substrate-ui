@@ -52,7 +52,6 @@ async function main(): Promise<void> {
     );
     await win.locator("body").click({ position: { x: 5, y: 300 } });
 
-    // Find over the settings dialog: find closes first.
     await press(win, "Meta+,");
     await press(win, "Meta+f");
     await expect(
@@ -68,7 +67,6 @@ async function main(): Promise<void> {
     await expect("the second Escape should close the settings dialog", !(await settingsOpen(win)));
     seen.push("find, then the dialog");
 
-    // The settings dialog over the records page: the dialog closes first, then the page.
     await win
       .locator("[data-top-bar] span", { hasText: /^records$/ })
       .first()
@@ -93,11 +91,9 @@ async function main(): Promise<void> {
     );
     seen.push("the dialog, then the records page");
 
-    // With nothing open and the turn running, Escape interrupts: hard, or soft with Shift.
     await win.evaluate(() => {
       const w = window as any;
       w.__interruptCalls = [] as string[];
-      // The focused pane's controller takes the interrupt (web/app/keymap.ts, sprint 327).
       w.__vm.get(1).interruptTurn = (tier: string) => {
         w.__interruptCalls.push(tier);
         return Promise.resolve();

@@ -7,16 +7,11 @@
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../controller";
 
-/** A HISTORY step (sprint 429): a save with this view moves the lit row and adds no row. */
 export const HISTORY_VIEW = "history";
-/** A save made before a turn was posted (sprint 444; roadmap r13 E10.0): a hand edit, listed like
- * any save. */
 export const SEND_VIEW = "send";
 
 export const FILE_TOOLS = new Set(["read_file", "edit_file", "write_file"]);
 
-/** A read_file result: its numbered lines, and the file's text when the window is the whole file.
- */
 export function readResult(output: string): { count: number; first: number; text: string | null } {
   if (output === "(file is empty)") return { count: 0, first: 1, text: "" };
   const rows = output.split("\n");
@@ -32,8 +27,6 @@ export function readResult(output: string): { count: number; first: number; text
   return { count: body.length, first, text: !cut && first === 1 ? body.join("\n") + "\n" : null };
 }
 
-/** A tool's path argument as the workspace names it: relative, no "./", the workspace's own prefix
- * gone. */
 export function relPath(arg: unknown, workspace: string | null): string | null {
   if (typeof arg !== "string" || !arg) return null;
   let p = arg;
@@ -43,7 +36,6 @@ export function relPath(arg: unknown, workspace: string | null): string | null {
   return p;
 }
 
-/** Turn index of each seq: the last UserMessage before it. */
 export function turnOf(envs: readonly RecordEnvelope[]): (seq: number) => number | null {
   const marks = envs
     .filter((e) => e.kind === EnvelopeKind.UserMessage)
@@ -58,9 +50,6 @@ export function turnOf(envs: readonly RecordEnvelope[]): (seq: number) => number
   };
 }
 
-/** A call's result: the first ToolResult after it with its call_id. The kernel numbers call ids per
- *  turn (`c1`, `c2`, …), so the same id comes back in every turn (sprint 431, found by
- *  editor_follow). */
 export function resultOf(
   envs: readonly RecordEnvelope[],
   call: RecordEnvelope,

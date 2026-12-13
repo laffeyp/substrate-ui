@@ -23,11 +23,6 @@ import { RESULT_PREFIX } from "./baseline_settings";
 const SESSION_TURNS = 2500;
 const OPEN_BUDGET_MS = 120_000;
 
-// ── the W1 gate's record, and opening it
-// ──────────────────────────────────────────────────────────
-
-/** Builds the gate's record once and keeps the launch's folders: its `sessions/` is what each run
- * opens. */
 export async function w1Build(): Promise<void> {
   const launch = launchArgs();
   const sessionId = await buildLongRecord(launch, SESSION_TURNS);
@@ -67,8 +62,6 @@ export async function w1Build(): Promise<void> {
   );
 }
 
-/** Reads the new complete lines of one file since `offset`; a cut-short last line waits for the
- * next read. */
 function newLines(file: string, tail: { offset: number; rest: string }): string[] {
   const size = statSync(file).size;
   if (size <= tail.offset) return [];
@@ -91,12 +84,7 @@ interface Scrolled {
   cause: string;
 }
 
-/** What the window's trace and the page held when the open ended (sprint 708): the record the
- *  window drew from, read from the window's own trace after the app closed, and the page's state
- *  read before it closed. A run that draws no last row keeps this and its launch folders. */
 interface OpenEvidence {
-  /** Envelopes the window folded (the sum of STREAM_BATCH_FOLDED counts) against the record's
-   * envelopes. */
   folded: number;
   rowsDrawn: number;
   maxDrawnSeq: number | null;
@@ -117,14 +105,10 @@ export interface OpenResult {
   invariantBroken: number;
   evidence: OpenEvidence | null;
   kept: string | null;
-  /** The wall time the link was followed (the origin of `evidence.scrolled[].atMs`) and the page's
-   * state when the wait ended. */
   startedAt: number;
   pageAtEnd: Record<string, unknown> | null;
 }
 
-/** Follows the window traces of one boot for the TRANSCRIPT_ROW_DRAWN records of the opened
- * session, by their `wall`. */
 class RowWatch {
   firstWall: number | null = null;
   lastWall: number | null = null;
@@ -155,8 +139,6 @@ class RowWatch {
   }
 }
 
-/** The renderer's working set in KB, as the gate reads it: main's own metrics for the first
- * window's process. */
 const workingSetKb = (app: ElectronApplication): Promise<number | null> =>
   app
     .evaluate(({ app: electronApp, BrowserWindow }) => {
@@ -167,7 +149,6 @@ const workingSetKb = (app: ElectronApplication): Promise<number | null> =>
     })
     .catch(() => null);
 
-/** How many records of `tag` the boot's traces hold, and how many INVARIANT_BROKEN main's holds. */
 function countTags(boot: string, tag: Signal): { tagged: number; broken: number } {
   const counts = { tagged: 0, broken: 0 };
   for (const name of readdirSync(boot).filter((file) => file.endsWith(".jsonl"))) {
@@ -180,9 +161,6 @@ function countTags(boot: string, tag: Signal): { tagged: number; broken: number 
   return counts;
 }
 
-/** The pane's state and its transcript scroller as the page holds them: how many envelopes and rows
- *  it has, where the scroller sits, how many rows are mounted and how tall the spacer under them is
- *  (web/views/transcript/TranscriptView.tsx windows the rows). */
 const PAGE_STATE = `(function () {
   var c = window.__vm && window.__vm.get(1);
   var s = c ? c.snapshot() : null;
@@ -208,8 +186,6 @@ const pageState = (page: Page): Promise<Record<string, unknown> | null> =>
     sleep(10_000).then(() => null),
   ]).catch(() => null);
 
-/** The window's own trace of one boot, read once the app has closed: what it drew and how it
- * scrolled, by `wall` from `t0`. */
 function openEvidence(
   boot: string,
   t0: number,
@@ -251,8 +227,6 @@ function openEvidence(
   return evidence;
 }
 
-/** Opens the session from its link, as the gate does, and waits for the last row, the page's death
- * or the budget. */
 async function openAndWatch(
   app: ElectronApplication,
   page: Page,
@@ -311,9 +285,6 @@ export function w1Open(from: string, sessionId: string, envelopes: number): Prom
     } finally {
       await app.close().catch(() => undefined);
       if (result) {
-        // The window's trace is complete once the app has closed. A run that drew no last row keeps
-        // its launch folders (sprint 708), so its trace can be read with scripts/read_trace.py
-        // afterwards; the evidence is printed either way.
         result.evidence = openEvidence(
           latestBoot(launch.state),
           result.startedAt,

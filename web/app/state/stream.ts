@@ -11,19 +11,12 @@ import type { RawEnvelope } from "../../views/stream_rows";
 import type { LanguageView, TopologyGraph } from "../../controller/projections/projection_types";
 
 export interface StreamState {
-  /** The focused session's envelopes, the snapshot's own array, so a render that changes nothing
-   *  notifies no one. */
   envelopes: readonly RawEnvelope[];
-  /** The snapshot's `envelopesVersion` (sprint 723). The array grows in place, so a reader that
-   *  memoizes on `envelopes` compares this as well. */
   envelopesVersion: number;
-  /** The focused session's topology, which the structure lens lists. */
   topology: TopologyGraph | null;
-  /** The focused session's language view, which the language lens draws. */
   language: LanguageView | null;
 }
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateStream";
 const scope = globalThis as unknown as Record<
   string,

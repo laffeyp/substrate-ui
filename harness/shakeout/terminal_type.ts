@@ -53,11 +53,7 @@ type Read = {
   paragraph: string;
 };
 
-/** Read the container's computed typography, every `--term-*` variable, and the three probes'
- *  resolved per-element values. */
 async function readAll(win: Page): Promise<Read> {
-  // The body avoids inner function declarations: tsx wraps a named arrow in a `__name` helper the
-  // page lacks (library/binding.ts bindPaneAsUser notes the same).
   return win.evaluate(() => {
     const sc = document.querySelector('[data-vm-transcript-scroller="1"]') as HTMLElement;
     const cs = getComputedStyle(sc);
@@ -88,7 +84,6 @@ async function readAll(win: Page): Promise<Read> {
   });
 }
 
-/** Set a range control the React-compatible way (native value setter, then an input event). */
 async function slide(win: Page, key: string, value: number): Promise<void> {
   await win.evaluate(
     ({ key, value }) => {
@@ -145,8 +140,6 @@ async function main(): Promise<void> {
     );
     await settled(win);
 
-    // Three probes inside the live container, each carrying the exact style string its real element
-    // reads. The blocks are unrolled to avoid an inner function literal (the `__name` trap above).
     await win.evaluate(() => {
       const sc = document.querySelector('[data-vm-transcript-scroller="1"]') as HTMLElement;
       const b = document.createElement("span");
@@ -166,7 +159,6 @@ async function main(): Promise<void> {
       sc.appendChild(p);
     });
 
-    // Default: no variable set; the container draws today's values.
     const def = await readAll(win);
     const emptyVars = (r: Read) =>
       [
@@ -184,15 +176,11 @@ async function main(): Promise<void> {
     if (def.fontSize !== "13px") errs.push(`default font-size ${def.fontSize}, want 13px`);
     if (def.fontWeight !== "400") errs.push(`default font-weight ${def.fontWeight}, want 400`);
     if (def.textAlign !== "left") errs.push(`default text-align ${def.textAlign}, want left`);
-    // letter/word-spacing `normal` serialise to "normal" or "0px" per browser; the strong default
-    // proof is that no --term-* variable is emitted (above) and that reset returns to these
-    // captured values.
     if (def.paragraph !== "10px") errs.push(`default paragraph margin ${def.paragraph}, want 10px`);
     seen.push(
       `default: no --term-* set, ${def.fontSize}/${def.fontWeight}/${def.textAlign}, paragraph ${def.paragraph}, body ${def.brightness}, emphasis ${def.emphasis}`,
     );
 
-    // Move every control off its default.
     await win.keyboard.press("Meta+,");
     await win
       .locator('[data-settings-section="terminal-type"]')
@@ -208,7 +196,6 @@ async function main(): Promise<void> {
     await win.locator('[data-term-align="center"]').click();
     await settled(win);
     const set = await readAll(win);
-    // The variables carry the picks.
     const wantVars: [keyof Read, string][] = [
       ["vSize", "18px"],
       ["vLeading", "2.2"],
@@ -222,7 +209,6 @@ async function main(): Promise<void> {
       if (set[k] !== want) errs.push(`${k} ${set[k]}, want ${want}`);
     if (!set.vBrightness.startsWith("oklch")) errs.push(`--term-brightness ${set.vBrightness}`);
     if (!set.vEmphasis.startsWith("oklch")) errs.push(`--term-emphasis-value ${set.vEmphasis}`);
-    // The rendered text follows.
     if (set.fontSize !== "18px") errs.push(`font-size followed to ${set.fontSize}, want 18px`);
     if (set.textAlign !== "center")
       errs.push(`text-align followed to ${set.textAlign}, want center`);
@@ -241,7 +227,6 @@ async function main(): Promise<void> {
       `set: ${set.fontSize}/${set.fontWeight}/${set.textAlign}, tracking ${set.letterSpacing}, paragraph ${set.paragraph}, body ${set.brightness}, emphasis ${set.emphasis}`,
     );
 
-    // Reset: every variable clears, every computed value returns to the default.
     await win.locator("[data-term-reset]").click();
     await settled(win);
     const reset = await readAll(win);
@@ -262,7 +247,6 @@ async function main(): Promise<void> {
       `reset: no --term-* set, back to ${reset.fontSize}/${reset.fontWeight}/${reset.textAlign}`,
     );
 
-    // Dense preset: tight leading and negative tracking at once.
     await win.locator('[data-term-preset="dense"]').click();
     await settled(win);
     const dense = await readAll(win);

@@ -13,9 +13,7 @@ import type { PaneView } from "../../controller/pane_view";
 import { createStore } from "../../surface/store";
 
 export interface ShellState {
-  /** Each pane's latest controller snapshot, by pane id. */
   snapshots: Record<number, PaneView>;
-  /** The pane whose snapshot changed last; null before the first. */
   changedPane: number | null;
 }
 

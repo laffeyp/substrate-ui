@@ -71,19 +71,14 @@ import {
   splitLines,
 } from "./daemon_forms";
 
-/** What a diff that succeeded reports to the trace, as the daemon wrote it. */
 export type DiffReport = { name: Signal.DIFF_READ; payload: SignalPayloads[Signal.DIFF_READ] };
 
-/** A diff that succeeded: the daemon's body, and the tag the daemon wrote with it. */
 export interface DiffSuccess {
   body: string;
   report: DiffReport;
 }
 
-/** `daemon/workspace/git.py` `_git_out` and `_git_bytes`: each run's deadline. */
 export const GIT_DEADLINE_MS = 30_000;
-/** `daemon/workspace/git.py` `_REPO_SCAN_SKIP` and `_REPO_SCAN_DEPTH`: the folders a scan for
- * repositories does not enter, and how deep it goes. */
 const REPO_SCAN_SKIP: ReadonlySet<string> = new Set([
   "node_modules",
   ".venv",
@@ -95,27 +90,17 @@ const REPO_SCAN_SKIP: ReadonlySet<string> = new Set([
 ]);
 const REPO_SCAN_DEPTH = 4;
 
-/** The read was cancelled: its answer is nobody's. */
 class Cancelled extends Error {}
 
-// ── running git
-// ───────────────────────────────────────────────────────────────────────────────────
-
-/** One read's git: `out` is `_git_out` (text, or null), `bytes` is `_git_bytes` (bytes, or null
- * when the exit code is not in `ok`). */
 interface Git {
   out(root: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<string | null>;
   bytes(root: string, args: readonly string[], ok?: readonly number[]): Promise<Buffer | null>;
-  /** Runs a program that is not git (`touch`), failing the read when it fails. */
   other(program: string, args: readonly string[]): Promise<void>;
 }
 
-/** `bytes` decoded as UTF-8, strictly, the byte-order mark kept (Python's `utf-8` codec). */
 const utf8Strict = (data: Buffer): string =>
   new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
 
-/** What a finished run gave: its stdout, and how it failed (`code` is the exit status, or a name
- * such as ENOENT; `killed` is a run past its deadline), if it did. */
 interface Finished {
   error: { code?: unknown } | null;
   stdout: Buffer;
@@ -150,7 +135,6 @@ function runProgram(
           else resolve({ error, stdout });
         },
       );
-      // a child that is gone before its stdin closes is no fault of the read
       child.stdin?.on("error", () => undefined);
       child.stdin?.end();
     } catch (err) {
@@ -200,11 +184,6 @@ const exists = (target: string): Promise<boolean> =>
     () => false,
   );
 
-// ── the base
-// ──────────────────────────────────────────────────────────────────────────────────────
-
-/** `_diff_base`: the kind of base and, for HEAD, its id; `none` outside a work tree and `no_commit`
- * before the first commit. */
 async function diffBase(
   git: Git,
   root: string,
@@ -219,12 +198,6 @@ async function diffBase(
   };
 }
 
-/** `_scratch_index`: runs `use` with an environment whose GIT_INDEX_FILE is a scratch copy of the
- *  workspace's index, every new file marked intent-to-add, so a diff counts new files and the
- *  workspace's own index is untouched. The copy keeps the index's modification time to the
- *  nanosecond (Python's `copy2`; `touch -r` sets both times from the original's, where `fs.utimes`
- *  rounds to a double of seconds and loses hundreds of nanoseconds), so git's racy-clean rule still
- *  sees a file rewritten in the second the index was written. */
 async function withScratchIndex<T>(
   git: Git,
   root: string,
@@ -247,9 +220,6 @@ async function withScratchIndex<T>(
   }
 }
 
-// ── the whole workspace
-// ───────────────────────────────────────────────────────────────────────────
-
 interface Changed {
   path: string;
   status: string;
@@ -260,10 +230,6 @@ interface WholeDiff {
   repos: string[];
 }
 
-/** `_repositories_under`: the repositories inside a workspace that is not itself in one, as
- *  workspace-relative folders in the walk's order: a folder holding `.git` is one and is not
- *  entered; hidden folders and `REPO_SCAN_SKIP` are not entered; the walk goes `REPO_SCAN_DEPTH`
- *  folders deep. */
 async function repositoriesUnder(root: string): Promise<string[]> {
   const found: string[] = [];
   const walk = async (dir: string, rel: string, depth: number): Promise<void> => {
@@ -283,8 +249,6 @@ async function repositoriesUnder(root: string): Promise<string[]> {
   return found;
 }
 
-/** `workspace_diff`. A plain workspace is read through the repositories inside it, each against its
- * own HEAD. */
 async function workspaceDiff(git: Git, root: string): Promise<WholeDiff> {
   const { kind, id } = await diffBase(git, root);
   if (kind === DiffReadBase.NONE) {
@@ -312,9 +276,6 @@ async function workspaceDiff(git: Git, root: string): Promise<WholeDiff> {
   return { base: kind, files, repos: [""] };
 }
 
-// ── one file's hunks
-// ──────────────────────────────────────────────────────────────────────────────
-
 interface Hunk {
   old_start: number;
   old_count: number;
@@ -330,8 +291,6 @@ interface FileHunks {
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
-/** `_parse_hunks`: each header's ranges (a count of 0 for a pure insertion or removal) and its `-`
- * and `+` lines. */
 function parseHunks(lines: readonly string[]): Hunk[] {
   const hunks: Hunk[] = [];
   for (const line of lines) {
@@ -356,24 +315,16 @@ function parseHunks(lines: readonly string[]): Hunk[] {
   return hunks;
 }
 
-/** `_plain_utf8`: UTF-8 with no byte-order mark and no NUL byte in its first 8 KiB, which git diffs
- * as the editor shows it. */
 function plainUtf8(data: Buffer): boolean {
   const decoded = decodeAny(data);
   return decoded !== null && decoded.name === "UTF-8" && !hasUtf8Mark(data);
 }
 
-/** `_shown_text`: text as the editor shows it, line ends as `\n`; a file that is not text, every
- * byte one character (Latin-1). */
 function shownText(data: Buffer): string {
   const decoded = decodeAny(data);
   return decoded === null ? data.toString("latin1") : decoded.text.replace(/\r\n?/g, "\n");
 }
 
-/** `_decoded_hunks`: the hunks of a file that is not plain UTF-8, or whose base is not, in the text
- *  the editor shows: each side decoded and git comparing the two texts written in UTF-8 (`git diff
- *  --no-index -U0 --text`). Null for a plain UTF-8 file and base (git diffs those); a file not in
- *  the base reads as all added, in any encoding, and an ignored one has no hunk. */
 async function decodedHunks(
   git: Git,
   root: string,
@@ -402,8 +353,6 @@ async function decodedHunks(
   }
 }
 
-/** `_repository_of`: the repository inside a plain workspace that holds `rel`, the nearest folder
- * above it with `.git`; null when no folder on its path is one. */
 async function repositoryOf(root: string, rel: string): Promise<string | null> {
   const parts = rel
     .replace(/^\/+|\/+$/g, "")
@@ -416,9 +365,6 @@ async function repositoryOf(root: string, rel: string): Promise<string | null> {
   return null;
 }
 
-/** `workspace_hunks`: one file's changes against the base `workspaceDiff` uses. Throws
- *  `Unsupported` for a path outside the workspace, which the daemon refuses with 400 and its text.
- */
 async function workspaceHunks(git: Git, root: string, rel: string): Promise<FileHunks> {
   const target = await resolveWithin(root, rel);
   if (target === null) throw new Unsupported("a path outside the workspace");
@@ -453,13 +399,6 @@ async function workspaceHunks(git: Git, root: string, rel: string): Promise<File
   return { base: kind, path: rel, hunks: parseHunks(splitLines(out ?? "")) };
 }
 
-// ── the route
-// ─────────────────────────────────────────────────────────────────────────────────────
-
-/** `session_diff` for a resolved workspace folder: the whole workspace's changes, or with `rel` one
- *  file's hunks. Null for whatever the daemon is to answer, and for a read cancelled through
- *  `signal`. `deadlineMs` is each git run's deadline (the daemon's 30 s; a test passes a short
- *  one). */
 export async function readDiff(
   base: string,
   rel: string,

@@ -121,7 +121,6 @@ async function main(): Promise<void> {
           .snapshot().workspacePath,
     );
 
-    // Two files open, the first with unsaved typing.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/menu.ts"]').first().click();
@@ -139,11 +138,9 @@ async function main(): Promise<void> {
       (r) => r.name === "EDITOR_FILE_OPENED",
     ).length;
 
-    // The files tab carries no search text (the Architect, 2026-11-10).
     if (await win.locator("[data-editor-search-box]").count())
       throw new Error("the files tab shows search text");
 
-    // open: the tabs in tab order, cart.ts lit with its dot; a click shows menu.ts.
     await win.locator('[data-editor-left-tab="open"]').first().click();
     await untilSettled(
       win,
@@ -168,8 +165,6 @@ async function main(): Promise<void> {
       (a) => a === "src/menu.ts",
     );
 
-    // A turn that reads one file (one call: a live model asked for two in one turn once made only
-    // the first); README.md saved by hand, which the activity tab lists too.
     await turn(win, "Use read_file on src/tax.ts. Then reply done.");
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="README.md"]').first().click();
@@ -199,7 +194,6 @@ async function main(): Promise<void> {
       (t) => t === "# demo app\n",
     );
 
-    // activity: the record's touched files, newest first; a click opens tax.ts.
     await win.locator('[data-editor-left-tab="activity"]').first().click();
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`))
       .record as string;

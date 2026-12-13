@@ -68,18 +68,7 @@ def test_delete_returns_204_and_removes_manifest(
 
 
 def test_delete_leaves_the_record_directory_intact(base: str, tmp_path: Path) -> None:
-    """SDD hard rule 12: the audit trail is the work. A deleted session removes
-    the manifest hint but keeps the record — every envelope the session wrote
-    stays on disk for later inspection.
-
-    Piece-B review finding 8: the earlier shape guarded on `events-000001.jsonl`
-    which never exists on a real record (segments are named `events-NNNNNN.open`
-    while hot, `.sealed` after seal); the guard was silently false and the
-    content-preservation check never ran. `api.read_record` is the canonical
-    reader shape and matches whatever segments the record carries.
-    """
     sid = _create(base, tmp_path / "wsp", name="audited")
-    # Fire one turn so the record has real envelopes.
     _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
     record_root = tmp_path / sid / "record"
     assert record_root.exists()
@@ -88,8 +77,6 @@ def test_delete_leaves_the_record_directory_intact(base: str, tmp_path: Path) ->
 
     _status, _ = _delete(base + f"/api/session/{sid}")
 
-    # Manifest gone; record dir untouched; every envelope still readable and
-    # byte-identical to the pre-delete read (seq + kind + payload preserved).
     assert not (tmp_path / sid / "manifest.json").exists()
     assert record_root.exists()
     envs_after = list(api.read_record(record_root))
@@ -104,11 +91,6 @@ def test_delete_on_unknown_session_returns_404(base: str) -> None:
 
 
 def test_post_turn_on_deleted_session_returns_410(base: str, tmp_path: Path) -> None:
-    """Sprint 216 tightened this from 404 to 410: DELETE preserves the
-    record dir per SDD rule 12, so the was-live-and-is-now-gone shape
-    is 410 Gone, not 404 Not Found. A never-existed session id (no
-    record dir) still returns 404.
-    """
     sid = _create(base, tmp_path / "wsp")
     _delete(base + f"/api/session/{sid}")
     status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
@@ -121,7 +103,6 @@ def test_deleted_name_can_be_reused_by_a_new_session(
 ) -> None:
     sid1 = _create(base, tmp_path / "wsp1", name="recycled")
     _delete(base + f"/api/session/{sid1}")
-    # A brand-new session claims the same name without collision.
     sid2 = _create(base, tmp_path / "wsp2", name="recycled")
     assert sid2 != sid1
     assert app.registry.by_name("recycled") == sid2

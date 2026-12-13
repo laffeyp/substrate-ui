@@ -46,48 +46,33 @@
 
 import { Unsupported } from "./daemon_forms";
 
-/** A node of the pattern read so far: its JavaScript source, whether it can match nothing, and
- * whether a quantifier may follow it. */
 interface Node {
   src: string;
   nullable: boolean;
   quantifiable: boolean;
 }
 
-/** The result of reading a pattern. */
 export interface Pattern {
   source: string;
   groups: number;
-  /** The pattern names `i` or `I` (a literal, a class member or a range that holds one). */
   mentionsI: boolean;
-  /** The pattern reads Python's `\w`, `\d` or `\b`. */
   usesWord: boolean;
   capturesQuantified: boolean;
 }
 
-/** The code points Unicode 17 (Node 24.22.0, ICU 78.2) assigns as a letter or a number and Unicode
- *  16 (Python 3.14.4) does not, plus U+0345, which `iu` folds to a letter: the characters on which
- *  `\w`, `\d` and `\b` differ (measured over every code point, 2026-12-05). */
 export const WORD_VERSIONS_DIFFER =
   /[\u{345}\u{88F}\u{C5C}\u{CDC}\u{A7CE}-\u{A7CF}\u{A7D2}\u{A7D4}\u{A7F1}\u{10940}-\u{10959}\u{10EC5}-\u{10EC7}\u{11DB0}-\u{11DDB}\u{11DE0}-\u{11DE9}\u{16EA0}-\u{16EB8}\u{16EBB}-\u{16ED3}\u{16FF2}-\u{16FF6}\u{187F8}-\u{187FF}\u{18D09}-\u{18D1E}\u{18D80}-\u{18DF2}\u{1E6C0}-\u{1E6DE}\u{1E6E0}-\u{1E6E2}\u{1E6E4}-\u{1E6E5}\u{1E6E7}-\u{1E6ED}\u{1E6F0}-\u{1E6F4}\u{1E6FE}-\u{1E6FF}\u{2B73A}-\u{2B73F}\u{2CEA2}-\u{2CEAD}\u{323B0}-\u{33479}]/u;
-/** The two characters Python's `re.IGNORECASE` folds with `i` and `I` and `iu` does not. */
 export const DOTTED_DOTLESS = /[İı]/u;
 
 const WORD = "[\\p{L}\\p{N}_]";
 const NOT_WORD = "[^\\p{L}\\p{N}_]";
-/** `str.isspace`'s 29 code points, as the body of a class. */
 const SPACE_BODY =
   "\\t-\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
-/** Python's `\b`: a place between a word character and anything else, the ends counting as anything
- * else. */
 export const BOUNDARY = `(?:(?<=${WORD})(?!${WORD})|(?<!${WORD})(?=${WORD}))`;
 
 const SYNTAX = /[\\^$.*+?()[\]{}|/]/;
-/** A character as a JavaScript pattern takes it literally. */
 export const literal = (char: string): string => (SYNTAX.test(char) ? `\\${char}` : char);
 
-/** `re.match(r"\w", char)` for one character, or a refusal for one on which the two versions of
- * Unicode differ. */
 export function isWordCharacter(char: string): boolean {
   if (WORD_VERSIONS_DIFFER.test(char))
     throw new Unsupported("a character whose word class the two Unicode versions give differently");
@@ -99,14 +84,11 @@ const ASCII_PUNCTUATION = /^[\x20-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]$/;
 const CONTROLS: Record<string, string> = { t: "\\t", n: "\\n", r: "\\r", f: "\\f", v: "\\v" };
 const CONTROL_CODES: Record<string, number> = { t: 9, n: 10, r: 13, f: 12, v: 11 };
 
-/** A quantifier as read: its source and its smallest count. */
 interface Quantifier {
   src: string;
   min: number;
 }
 
-/** `{m}`, `{m,}` or `{m,n}` at `at`, as Python reads a `{`: the text it spans and its parts, or
- * null for a `{` that is a literal. */
 function bracesAt(
   chars: readonly string[],
   at: number,
@@ -195,8 +177,6 @@ class Parser {
     return found;
   }
 
-  /** `*`, `+`, `?` or a brace form at the cursor, consumed; null (nothing consumed) when there is
-   * none. */
   private firstQuantifier(): Quantifier | null {
     const next = this.peek();
     if (next === "*" || next === "?") {
@@ -210,7 +190,6 @@ class Parser {
     return next === "{" ? this.braces() : null;
   }
 
-  /** `{m}`, `{m,}`, `{m,n}`; null (nothing consumed) for a `{` that is a literal. */
   private braces(): Quantifier | null {
     const found = bracesAt(this.chars, this.at);
     if (found === null) return null;
@@ -245,8 +224,6 @@ class Parser {
     }
   }
 
-  /** The atoms that read no further: `.`, an anchor, a `}` or `]` that stands for itself, any other
-   * character. */
   private simple(next: string): Node {
     if (next === ".") return { src: ".", nullable: false, quantifiable: true };
     if (next === "^" || next === "$") return { src: next, nullable: true, quantifiable: false };
@@ -263,8 +240,6 @@ class Parser {
     return { src: "\\{", nullable: false, quantifiable: true };
   }
 
-  /** A character that stands for itself. Under `i`, the two Python folds and JavaScript does not
-   * are the daemon's; `i` and `I` are told. */
   private character(char: string): Node {
     if (this.ignoreCase && (char === "İ" || char === "ı"))
       throw new Unsupported("a character Python folds with `i` and JavaScript does not");
@@ -311,7 +286,6 @@ class Parser {
     throw new Unsupported("an escape the host does not read");
   }
 
-  /** `\d \D \w \W \s \S` outside a class. */
   private classEscape(letter: string): string | null {
     if (letter === "d") {
       this.usesWord = true;
@@ -334,9 +308,6 @@ class Parser {
     return null;
   }
 
-  // ── a class
-  // ───────────────────────────────────────────────────────────────────────────────────────
-
   private charClass(): Node {
     const negated = this.peek() === "^";
     if (negated) this.at += 1;
@@ -356,8 +327,6 @@ class Parser {
     };
   }
 
-  /** One member of a class, or a range, as the body of a JavaScript class: `char` is its first
-   * character, `atStart` true for the class's first member. */
   private member(char: string, atStart: boolean): string {
     if (char === "]" || char === "[") throw new Unsupported("a class form the host does not read");
     if (char === "\\") return this.classBackslash();
@@ -371,7 +340,6 @@ class Parser {
     return code;
   }
 
-  /** A `-` read as a member: only the first or the last stands for itself. */
   private dash(atStart: boolean): string {
     if (!atStart && this.peek() !== "]")
       throw new Unsupported("a dash in a class the host does not read");
@@ -402,8 +370,6 @@ class Parser {
     return body;
   }
 
-  /** The member whose first character is `lo`: itself, or the range `lo-hi`. Under `i`, a member or
-   * a range that holds `i` or `I` is told. */
   private range(lo: number): string {
     let hi = lo;
     if (this.peek() === "-" && this.peek(1) !== "]" && this.peek(1) !== undefined) {
@@ -415,7 +381,6 @@ class Parser {
     return lo === hi ? hex(lo) : `${hex(lo)}-${hex(hi)}`;
   }
 
-  /** The upper end of a range: one ASCII character, or an escape of one. */
   private rangeEnd(): number {
     const next = this.peek() as string;
     this.at += 1;
@@ -434,7 +399,6 @@ class Parser {
 
 const hex = (code: number): string => `\\x${code.toString(16).padStart(2, "0")}`;
 
-/** A Python pattern as a JavaScript pattern for the flags `gsu` (and `i`), or `Unsupported`. */
 export function translatePattern(pattern: string, ignoreCase: boolean): Pattern {
   const parser = new Parser(Array.from(pattern), ignoreCase);
   const node = parser.parse();
@@ -448,8 +412,6 @@ export function translatePattern(pattern: string, ignoreCase: boolean): Pattern 
   };
 }
 
-/** `re.escape(query)` as a JavaScript pattern: every character itself. Under `i`, U+0130 and U+0131
- * are the daemon's and `i` and `I` are told. */
 export function literalPattern(query: string, ignoreCase: boolean): Pattern {
   const chars = Array.from(query);
   if (ignoreCase && chars.some((char) => char === "İ" || char === "ı"))

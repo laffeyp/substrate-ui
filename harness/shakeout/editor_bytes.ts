@@ -79,8 +79,6 @@ async function main(): Promise<void> {
     },
   });
   const launch = launchArgs();
-  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it;
-  // the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_bytes");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -101,7 +99,6 @@ async function main(): Promise<void> {
     );
     await win.keyboard.press("Meta+Shift+E");
 
-    // 1, 2. pic.jpg in each form.
     await win.locator('[data-tree-row="pic.jpg"]').first().click();
     const forms: Record<string, string | null> = {};
     forms.hex = await untilSettled(
@@ -139,7 +136,6 @@ async function main(): Promise<void> {
       )
     )[0];
     await win.screenshot({ path: join(shots, "pic-text.png") });
-    // 3. sound.wav, hex.
     await win.locator('[data-tree-row="sound.wav"]').first().click();
     const wav = await untilSettled(
       win,
@@ -147,7 +143,6 @@ async function main(): Promise<void> {
       () => row(win, "sound.wav", 0),
       (t) => !!t && t.endsWith("|RIFF$...WAVEfmt |"),
     );
-    // 4. big.bin: the end and the middle.
     await win.locator('[data-tree-row="big.bin"]').first().click();
     await untilSettled(
       win,
@@ -184,7 +179,6 @@ async function main(): Promise<void> {
     const midBytes = (midRow * 16).toString(16).padStart(8, "0").match(/../g)!.join(" ");
     if (!midText || !midText.includes(midBytes))
       throw new Error(`big.bin row ${midRow} does not hold its offset: ${midText}`);
-    // 5. No line in place of a file.
     if (await win.locator("[data-editor-unreadable]").count())
       throw new Error("an unreadable line is drawn");
     await app.close();
@@ -207,9 +201,6 @@ async function main(): Promise<void> {
       throw new Error(`EDITOR_BYTES_VIEWED ${JSON.stringify(viewed)}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ
-    // and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's
-    // other tags are in server.jsonl.
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
       readFileSync(join(traces, boot, file), "utf8")
         .split("\n")

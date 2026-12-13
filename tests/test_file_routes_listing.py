@@ -35,17 +35,11 @@ from _file_routes import (
 )
 
 
-# ------------------------------------------------------------------ /files
-
-
 def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -> None:
     mark = trace_mark()
     status, root = daemon.get("files")
     assert status == 200
     assert root["dir"] == ""
-    # Directories first, then the rest, each group by lower-cased name; the link is listed, not
-    # followed; ignored files and folders are listed too (the walk-based routes hide them, this one
-    # does not).
     assert [(e["name"], e["kind"]) for e in root["entries"]] == [
         (".git", "dir"),
         ("build", "dir"),
@@ -61,7 +55,6 @@ def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -
         ("utf16.txt", "file"),
     ]
     assert {e["modified"] for e in root["entries"]} == {FIXED_MTIME}
-    # A folder's and a link's size is the filesystem's; a file's is its bytes.
     top = {**COMMITTED, **IGNORED}
     assert {e["name"]: e["size"] for e in root["entries"] if e["kind"] == "file"} == {
         name: len(data) for name, data in top.items() if "/" not in name
@@ -123,8 +116,6 @@ def test_a_session_unknown_or_without_its_folder_has_no_files(
         status, body = call("GET", f"{base}/api/session/{sid}/files")
         assert (status, body) == (404, {"error": f"the workspace {str(ws)!r} does not exist"})
         assert call("GET", f"{base}/api/session/{sid}/files/watch")[0] == 404
-    # The files routes refuse under `files`; `/lines` and `/bytes` are in no area of the table, so
-    # `session`.
     assert traced_refusals(mark) == [(FILES, 404)] * 9 + [(SESSION, 404)] * 2 + [(FILES, 404)] * 2
 
 
@@ -146,9 +137,6 @@ def test_a_folder_the_server_cannot_read_is_a_500_that_names_the_error(daemon: D
     assert traced_refusals(mark) == [(FILES, 500)]
 
 
-# ------------------------------------------------------------ /files/list
-
-
 def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemon: Daemon) -> None:
     mark = trace_mark()
     expected = [
@@ -168,9 +156,6 @@ def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemo
     assert traced_events(mark, daemon.sid, Signal.FILES_LISTED_ALL) == [
         (Signal.FILES_LISTED_ALL, {"files": 8, "truncated": False, "unreadable": 0})
     ]
-
-
-# ------------------------------------------------------------ /files/find
 
 
 def test_files_find_matches_names_of_files_and_folders(daemon: Daemon) -> None:

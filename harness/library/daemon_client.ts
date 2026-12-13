@@ -22,30 +22,18 @@ export interface DaemonAnswer {
   status: number;
   ok: boolean;
   text: string;
-  /** The answer's body as JSON, or null when it is not JSON (a 204, an HTML error page). */
   data: unknown;
 }
 
 export interface Daemon {
   origin: string;
-  /** One request. Never throws on an HTTP status: the caller reads `status`. `body` is sent as
-   *  JSON; none sends none. `timeoutMs` bounds the whole answer (a request the daemon holds rejects
-   *  at it instead of waiting for the gate's own bound). */
   call(method: string, path: string, body?: unknown, timeoutMs?: number): Promise<DaemonAnswer>;
-  /** POST a JSON body; throws unless the answer is 2xx; the answer's JSON object. */
   post(path: string, body: unknown): Promise<Record<string, unknown>>;
-  /** GET; throws unless the answer is 2xx; the answer's JSON object. */
   get(path: string): Promise<Record<string, unknown>>;
-  /** GET a JSON array or any JSON value; throws unless the answer is 2xx. */
   json<T>(path: string): Promise<T>;
-  /** Open an event stream and resolve once an event named `event` arrives; the stream is then
-   * closed. Rejects at `timeoutMs`. */
   waitForEvent(path: string, event: string, timeoutMs?: number): Promise<void>;
 }
 
-/** One request over `node:http`, which sets no timeout of its own: a turn on a live model answers
- *  when the turn parks, which can be minutes, and Node's `fetch` gives up on a missing answer
- *  header at 300 s (undici's default `headersTimeout`) where the page's did not. */
 function send(
   origin: string,
   method: string,
@@ -64,9 +52,7 @@ function send(
         let data: unknown = null;
         try {
           data = JSON.parse(text);
-        } catch {
-          /* not JSON: `data` stays null */
-        }
+        } catch {}
         const status = res.statusCode ?? 0;
         resolve({ status, ok: status >= 200 && status < 300, text, data });
       });
@@ -76,7 +62,6 @@ function send(
   });
 }
 
-/** The daemon at `origin` (`http://127.0.0.1:<port>`, the origin a window's `win.url()` names). */
 export function daemonAt(origin: string): Daemon {
   const call = async (
     method: string,
@@ -159,12 +144,10 @@ export function daemonAt(origin: string): Daemon {
   };
 }
 
-/** The daemon the window `win` was loaded from. */
 export function daemonOf(win: Page): Daemon {
   return daemonAt(new URL(win.url()).origin);
 }
 
-/** Read up to `maxFrames` SSE frames from `url`, parsing each frame's `id:` and `data:` seq. */
 export async function readSse(
   url: string,
   headers: Record<string, string>,

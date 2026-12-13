@@ -80,12 +80,10 @@ export function judgeBreaks(state: string, code: number, judgement: BreakJudgeme
   return other.length > 0 && code === 0 ? judgement.failure : code;
 }
 
-/** A check and what to say when it fails; `failed` keeps the messages of those that did. */
 export type Finding = [boolean, string];
 export const failed = (findings: Finding[]): string[] =>
   findings.filter(([ok]) => !ok).map(([, message]) => message);
 
-/** One step's verdict: what failed, and one line of what held. */
 export interface Step {
   problems: string[];
   seen: string;
@@ -107,16 +105,11 @@ export interface Verdict {
 
 export class Steps {
   readonly verdicts: Verdict[] = [];
-  /** `probe`: a line recorded at the start of each step (a gate that reports the streams open
-   *  then). `onMiss`: the requests waiting when a step misses, read then, since a later step may
-   *  leave the pane and end them. */
   constructor(
     private readonly probe: () => string = () => "",
     private readonly onMiss: () => string[] = () => [],
   ) {}
 
-  /** One named step with a bound. Returns whether it held; a miss is recorded, never thrown, so the
-   *  steps that do not depend on it still run and the report holds every miss. */
   async step(name: string, bound: number, fn: () => Promise<void>): Promise<boolean> {
     const started = Date.now();
     const streams = this.probe();
@@ -139,8 +132,6 @@ export class Steps {
   }
 }
 
-/** Polls `read` every 50 ms until `ok` holds or `bound` ms pass; throws naming what was last read.
- */
 export async function pollUntil<T>(
   what: string,
   bound: number,

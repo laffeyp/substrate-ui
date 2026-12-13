@@ -163,7 +163,6 @@ import { daemonAt } from "./library/daemon_client";
 import { scratchDir } from "./library/scratch_folders";
 import { ServerHandle } from "./flows/test_server";
 
-/** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
 const SOCKET_PATH_LIMIT = 104;
 const BOUND = 20_000;
 const local = new ServerHandle();
@@ -180,14 +179,6 @@ function row(route: string, name: string, daemon: string, service: string): void
   table.push({ route, case: name, daemon, service });
 }
 
-// ── timing (sprint 719): a line per case and per group, and a table at the end
-// ───────────────────── Each line is written as the case ends, so a hung run shows where it
-// stopped. A write to a pipe is asynchronous in Node, and `process.exit` drops what the pipe has
-// not taken: measured here, a script that logged 400,000 lines and called `process.exit` into `|
-// tail -n 1` lost its last line. The run therefore exits through `exitAfterFlush`, which waits for
-// stdout to drain.
-
-/** Exits with `code` once everything written to stdout and stderr has reached the pipe or file. */
 function exitAfterFlush(code: number): void {
   process.stderr.write("", () => process.stdout.write("", () => process.exit(code)));
 }
@@ -206,7 +197,6 @@ function noteTime(group: string, name: string, began: number): void {
   console.log(`TIME  ${group} | ${name} | ${ms.toFixed(0)} ms`);
 }
 
-/** Runs `fn` and writes its elapsed time as a TIME line under the current group. */
 async function timed<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
   const began = performance.now();
   try {
@@ -216,7 +206,6 @@ async function timed<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
   }
 }
 
-/** The per-group table, with the slowest cases of each group. */
 function printTimings(): void {
   const groups = [...new Set(timings.map((t) => t.group))];
   console.log("\ntiming table: group | cases timed | total (s)");
@@ -234,9 +223,6 @@ function printTimings(): void {
     .slice(0, 25))
     console.log(`  ${t.group} | ${t.name} | ${t.ms.toFixed(0)}`);
 }
-
-// ── the fixture workspaces (tests/fixtures/workspace_builder.py's repository workspace, written
-// here) ──────────────────
 
 const COMMITTED: Record<string, string | Buffer> = {
   ".gitignore": "*.log\nbuild/\nnode_modules/\n/link_out\n",
@@ -269,9 +255,6 @@ interface Fixture {
   ws: string;
   outside: string;
 }
-/** A git repository holding the shapes of 652's fixture: the committed files, the changed one, the
- *  ignored ones, a link out of the workspace. It is a real repository (`git init`); the watch reads
- *  no history. */
 function repoWorkspace(base: string): Fixture {
   const ws = join(base, "ws");
   const outside = join(base, "outside");
@@ -284,18 +267,12 @@ function repoWorkspace(base: string): Fixture {
   return { ws, outside };
 }
 
-// ── the daemon
-// ────────────────────────────────────────────────────────────────────────────────────
-
-/** What one answerer gave: the head, and every byte of the body read until `stop` held. */
 interface Answer {
   status: number;
   headers: Record<string, string>;
   raw: string;
 }
 
-/** Opens the daemon's watch, runs `act` once the ready event is in, and reads until `stop` holds of
- * the body. */
 async function daemonWatch(
   session: string,
   act: () => Promise<void> | void,
@@ -341,10 +318,6 @@ async function daemonWatch(
   });
 }
 
-// ── the service host, as a window host speaks to it
-// ───────────────────────────────────────────────
-
-/** A Node `MessagePort` end as the structural port the host code uses. */
 function hostEnd(port: NodePort): HostPort {
   const end: HostPort = {
     on(event: "message" | "close", listener: ((ev: { data: unknown }) => void) & (() => void)) {
@@ -359,7 +332,6 @@ function hostEnd(port: NodePort): HostPort {
   return end;
 }
 
-/** A counting `fs.watch`. */
 function countingWatch(): { watch: WatchFn; opened: () => number; closed: () => number } {
   let opened = 0;
   let closed = 0;
@@ -391,8 +363,6 @@ function newService(): Harness {
   };
 }
 
-/** One window's raw link to the file service: the window host's end is a plain Node port the test
- * reads and writes. */
 function rawLink(service: FileService, window: number): { port: NodePort; close(): void } {
   const channel = new MessageChannel();
   service.attachHostLink(window, hostEnd(channel.port2));
@@ -400,8 +370,6 @@ function rawLink(service: FileService, window: number): { port: NodePort; close(
   return { port: channel.port1, close: () => channel.port1.close() };
 }
 
-/** Opens the service host's watch on `root` over a raw link, runs `act` once the ready event is in
- * and reads until `stop` holds. */
 async function serviceWatch(
   link: { port: NodePort },
   session: string,
@@ -460,9 +428,6 @@ async function serviceWatch(
   });
 }
 
-// ── the cases' pieces
-// ─────────────────────────────────────────────────────────────────────────────
-
 const frames = (raw: string): string[] =>
   raw
     .split("\n\n")
@@ -489,9 +454,6 @@ const seen =
   (raw: string): boolean =>
     flat(raw).some((c) => c.path === path);
 
-/** 652's script of writes: what the watch leaves out first, then what it reports, the last in the
- *  folder the walk reads first. Each change lands whole (written outside and renamed in), so no
- *  walk sees half of one. */
 function writeScript({ ws, outside }: Fixture): void {
   writeFileSync(join(ws, ".git", "note"), "git's own\n");
   writeFileSync(join(ws, ".substrate-write-x"), "the server's own temporary file\n");
@@ -517,8 +479,6 @@ const EXPECTED_CHANGES: Change[] = [
 ];
 const READY_12 = `event: ready\ndata: ${JSON.stringify({ files: 12, truncated: false })}\n\n`;
 
-/** The facts of a watch answer that are bytes: its head, its ready frame, and each change frame
- * re-encoded from its own JSON. */
 function checkAnswer(label: string, answer: Answer, ready: string): void {
   check(
     `${label}: status 200, text/event-stream, no-cache, no buffering`,
@@ -552,15 +512,10 @@ function checkAnswer(label: string, answer: Answer, ready: string): void {
   );
 }
 
-/** What a run's answer comes to for the table: the head, the ready frame and the sorted union of
- * its changes. */
 const answerHash = (answer: Answer): string =>
   hash(
     JSON.stringify([answer.status, answer.headers, readyOf(answer.raw), sorted(flat(answer.raw))]),
   );
-
-// ── the window host's own routing, as the page's EventSource uses it
-// ──────────────────────────────
 
 interface Observed {
   opened: boolean;
@@ -630,9 +585,6 @@ const eventChanges = (events: SseEvent[]): Change[] =>
     .filter((e) => e.type === "message")
     .flatMap((e) => (JSON.parse(e.data) as { changes: Change[] }).changes);
 
-// ── main
-// ──────────────────────────────────────────────────────────────────────────────────────────
-
 async function session(workspace: string): Promise<string> {
   const made = await daemonAt(local.baseUrl).post("/api/session", {
     driver: "deterministic",
@@ -684,8 +636,6 @@ async function caseChanges(daemonSocket: string): Promise<void> {
   );
   link.close();
 
-  // The same script through the window host's routing: the page's EventSource sees the events the
-  // daemon's stream gave a window host.
   const real = new DaemonRequests({ socketPath: daemonSocket });
   const hostLink = new ServiceLink();
   const channel = new MessageChannel();
@@ -731,7 +681,6 @@ async function caseChanges(daemonSocket: string): Promise<void> {
     hash(JSON.stringify(sorted(eventChanges(routed.events)))),
   );
 
-  // The tags the service host reports.
   await sleep(100);
   const opened = svc.reports.filter((x) => x.name === Signal.FILES_WATCH_OPENED);
   check(
@@ -812,9 +761,6 @@ async function caseCap(): Promise<void> {
   const svc = newService();
   const link = rawLink(svc.service, 1);
   const READY_CUT = `event: ready\ndata: ${JSON.stringify({ files: 20_000, truncated: true })}\n\n`;
-  // f20000 is the 20,001st file in walk order and is not in the snapshot; f19999 is the last that
-  // is. Touching the dropped one first must report nothing; touching the kept one reports it, and
-  // the later event proves the earlier write was seen and ignored.
   const touch = (root: string) => async (): Promise<void> => {
     writeFileSync(join(root, "f20000"), "dropped");
     await sleep(1_500);
@@ -988,8 +934,6 @@ async function caseSharing(): Promise<void> {
     svc.service.stats().watchers === 0 && svc.counter.closed() === 1,
     `fs.watch closed ${svc.counter.closed()}`,
   );
-  // A window's link that closes under an open watch ends it and reports its closing tag; the other
-  // window's watch goes on.
   const kept = serviceWatch(second, sid, f.ws, () => undefined, seen("after.txt"));
   const lost = new Promise<string>((resolve) => {
     const id = "lost1";
@@ -1040,8 +984,6 @@ async function until(read: () => boolean, what: string, bound = 10_000): Promise
 }
 
 async function caseLinks(daemonSocket: string): Promise<void> {
-  // The window host's routing when the service link is missing and when it closes under an open
-  // watch.
   const base = scratchDir("fsp-links-");
   const f = repoWorkspace(join(base, "one"));
   const sid = await session(f.ws);
@@ -1092,7 +1034,6 @@ async function caseLinks(daemonSocket: string): Promise<void> {
 }
 
 function checkIgnored(): void {
-  // The events the walk leaves out start no walk; one that could matter does.
   const ignored = (name: string | null): boolean =>
     name !== null && name !== "" && name.split("/").slice(0, -1).includes(".git");
   check(
@@ -1101,8 +1042,6 @@ function checkIgnored(): void {
   );
 }
 
-/** The floor under FSEvents: a watch whose `fs.watch` reports nothing still finds a change, by the
- * 0.5 s walk the daemon's own poll made. */
 async function caseFloor(): Promise<void> {
   const base = scratchDir("fsp-floor-");
   const f = repoWorkspace(join(base, "one"));
@@ -1129,11 +1068,6 @@ async function caseFloor(): Promise<void> {
   link.close();
 }
 
-// ── the read group (sprint 713): /file, /lines, /bytes
-// ────────────────────────────────────────────
-
-/** What an answerer gave a read: the status line's number and phrase, the three headers the
- * daemon's `send` writes, and the body's bytes. */
 interface Raw {
   status: number;
   statusText: string;
@@ -1143,8 +1077,6 @@ interface Raw {
   body: Buffer;
 }
 
-/** The same request line the window host sends: the WHATWG parse of the path, as `requestTarget`
- * makes it. */
 const targetOf = (target: string): { path: string; query: string } => {
   const url = new URL(target, "http://daemon.invalid");
   return {
@@ -1153,11 +1085,8 @@ const targetOf = (target: string): { path: string; query: string } => {
   };
 };
 
-/** One GET to the daemon over its TCP port, every byte of the answer kept. */
 const daemonGet = (target: string): Promise<Raw> => daemonCall(target);
 
-/** One request to the daemon over its TCP port (a POST carries a JSON body), every byte of the
- * answer kept. */
 function daemonCall(
   target: string,
   method: "GET" | "POST" | "PUT" = "GET",
@@ -1218,8 +1147,6 @@ const sameAnswer = (a: Raw, b: Raw): boolean =>
 const answerHashOf = (a: Raw): string =>
   hash(`${a.status} ${a.statusText} ${a.type} ${a.cache} ${a.length}\n`) + hash(a.body);
 
-/** A read posted over a raw link: the service host's answer built as the window host builds it, or
- * null when the service host refused. */
 async function rawRead(
   link: { port: NodePort },
   route: string,
@@ -1282,9 +1209,6 @@ const utf16 = (text: string, bigEndian: boolean, mark = true): Buffer => {
 const rows = (count: number): string =>
   Array.from({ length: count }, (_, i) => `row ${i}\n`).join("");
 
-/** Files the read group's 652 cases do not reach: every encoding and ending, odd names and text,
- *  links, a whole-second modified time, lines past 64 KiB, and files that cross the scan's 1 MiB
- *  blocks. */
 const READ_EXTRAS: Record<string, string | Buffer> = {
   "bom.txt": Buffer.concat([BOM, Buffer.from("bom text é\n")]),
   "bom_bad.txt": Buffer.concat([BOM, Buffer.from([0x61, 0xe3, 0x81, 0x0a, 0x62, 0xff, 0x0a])]),
@@ -1323,7 +1247,6 @@ const READ_EXTRAS: Record<string, string | Buffer> = {
   "big.bin": Buffer.from(Array.from({ length: 256 * 1200 }, (_, i) => i % 256)),
 };
 
-/** Links inside the workspace, outside it, broken and circular. */
 function readLinks(ws: string, outside: string): void {
   symlinkSync("README.md", join(ws, "link_file"));
   symlinkSync("src", join(ws, "link_dir"));
@@ -1335,11 +1258,6 @@ function readLinks(ws: string, outside: string): void {
   fs.utimesSync(join(ws, "frac_mtime.txt"), 1_700_000_000.123456, 1_700_000_000.123456);
 }
 
-/** Who answers a case: the service host (`serves`), the daemon because it refuses the request
- *  (`refuses`: a 400 or a 404 with its own text and tag), the daemon because it cannot read the
- *  folder (`faults`: a 500 that names the error), or the daemon because the service host does not
- *  read the request as Python does (`delegates`: a number, a pattern or a name Python reads that
- *  the host does not). */
 interface ReadCase {
   name: string;
   target: string;
@@ -1349,8 +1267,6 @@ interface ReadCase {
 }
 const CASE_SESSION = "{sid}";
 
-/** The 652 cases for the three routes, then every shape the port itself must read as Python does.
- */
 function readCases(): ReadCase[] {
   const make =
     (route: string): Make =>
@@ -1544,8 +1460,6 @@ interface ReadWorld {
   routed: ReturnType<typeof routedDaemon>;
 }
 
-/** The route names of the service host's read op, from the request's path: `files/list` is `list`,
- * `files/find` is `find`, `files` is `files`. */
 const ROUTE_PATH =
   /\/api\/session\/[^/?]+\/(files\/list|files\/find|files|file|lines|bytes|diff|search\/replace|search)(\?|$)/;
 const ROUTE_NAMES: Record<string, string> = {
@@ -1558,13 +1472,9 @@ function routeOf(target: string): string {
   return ROUTE_NAMES[named] ?? named;
 }
 
-/** The first value of a query name that is not blank, as Python's `parse_qs(...)[name][0]` has it.
- */
 const firstValue = (query: URLSearchParams, name: string): string | undefined =>
   query.getAll(name).find((value) => value !== "");
 
-/** The listing group's tag from the daemon's own answer: the payload the daemon's trace would hold.
- */
 function expectedListing(
   route: string,
   session: string,
@@ -1604,9 +1514,6 @@ function expectedListing(
   };
 }
 
-/** The diff's tag from the daemon's own answer: a one-file read counts its hunks (`files` is 1 when
- *  there are any), a whole read counts its files, and the repositories of a plain workspace's read.
- */
 function expectedDiff(
   session: string,
   body: Record<string, unknown>,
@@ -1639,7 +1546,6 @@ function expectedDiff(
 
 const flagOn = (value: unknown): boolean => value === true || value === "1";
 
-/** The JSON object a harness request sent, or {} for a body that is not one. */
 function sentObject(request: string | undefined): Record<string, unknown> {
   const parsed = request === undefined || request === "" ? null : (JSON.parse(request) as unknown);
   return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
@@ -1647,8 +1553,6 @@ function sentObject(request: string | undefined): Record<string, unknown> {
     : {};
 }
 
-/** The search group's tag from the daemon's own answer and the request the harness sent: the
- * payload the daemon's trace would hold. */
 function expectedSearch(
   route: string,
   session: string,
@@ -1687,8 +1591,6 @@ function expectedSearch(
   return { name: Signal.FILES_SEARCHED, payload };
 }
 
-/** The tag a success reports, from the daemon's own answer: the payload the daemon's trace would
- * hold. */
 function expectedReport(
   route: string,
   session: string,
@@ -1705,7 +1607,6 @@ function expectedReport(
   return expectedRead(route, session, body, query);
 }
 
-/** The read group's and the diff group's tag from the daemon's own answer. */
 function expectedRead(
   route: string,
   session: string,
@@ -1738,8 +1639,6 @@ function expectedRead(
   };
 }
 
-/** What one case gave: the three answers, the daemon requests the window host made for a read, and
- * the tags the service host reported. */
 interface ReadOutcome {
   label: string;
   route: string;
@@ -1752,9 +1651,6 @@ interface ReadOutcome {
   reports: TraceReport[];
 }
 
-/** A case the service host answers: its answer and the window host's equal the daemon's, the daemon
- *  was asked for no read, and the tag it reported is the daemon's, once for each of the two reads.
- */
 function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
   const { label, direct, raw, routed } = outcome;
   check(
@@ -1790,9 +1686,6 @@ function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
   );
 }
 
-/** A case the daemon answers: it refuses it with a 400 or a 404 (`refuses`) or answers 200
- *  (`delegates`); the service host does not answer, the window host's answer is the daemon's with
- *  its text and status, the daemon was asked once, and no tag was reported. */
 function checkDaemons(kind: ReadCase["kind"], outcome: ReadOutcome): void {
   const { label, direct, raw, routed } = outcome;
   const said =
@@ -1869,8 +1762,6 @@ async function runReadCaseTimed(world: ReadWorld, c: ReadCase): Promise<void> {
   );
 }
 
-/** What a read for a session or a workspace the daemon cannot serve comes to through the window
- * host: the daemon's own refusal, byte for byte. */
 const READ_REFUSALS: ReadonlyArray<readonly [string, string]> = [
   ["file", "file?path=a.txt"],
   ["lines", "lines?path=a.txt"],
@@ -1938,8 +1829,6 @@ async function caseReadRefusals(
   }
 }
 
-/** The line indexes: one scan a version, shared by reads at once, eight kept, a changed file
- * scanned again. */
 async function caseLineIndexes(): Promise<void> {
   const base = scratchDir("fsp-index-");
   const ws = join(base, "ws");
@@ -1990,8 +1879,6 @@ async function caseLineIndexes(): Promise<void> {
   link.close();
 }
 
-/** The window host's own behaviour around the link: no link, a cancelled request, a link that
- * closes under a read. */
 async function caseReadLinks(daemonSocket: string): Promise<void> {
   const base = scratchDir("fsp-read-links-");
   const f = repoWorkspace(join(base, "one"));
@@ -2059,8 +1946,6 @@ async function caseReadLinks(daemonSocket: string): Promise<void> {
   real.destroy();
 }
 
-/** One workspace's world: a session on it, the service host with a raw link and the window host's
- * routing, and the daemon requests the routing makes. */
 interface Opened {
   world: ReadWorld;
   real: DaemonRequests;
@@ -2118,11 +2003,6 @@ async function caseReads(daemonSocket: string): Promise<void> {
   await timed("read links", () => caseReadLinks(daemonSocket));
 }
 
-// ── the listing group (sprint 714): /files, /files/list, /files/find
-// ──────────────────────────────
-
-/** The root `.ignore` of the listing workspace: one of each form of line the daemon reads
- * (`_ignore_rules`). */
 const ROOT_IGNORE = [
   "# a comment",
   "",
@@ -2151,9 +2031,6 @@ const ROOT_IGNORE = [
   "multi/**/leaf.txt",
 ].join("\n");
 
-/** Files of the listing workspace, beside `repoWorkspace`'s: what the rules above and each folder's
- *  own ignore file take, the names the walk always skips, names that sort and match by Python's
- *  `lower`, names with a line break, and a folder with 600 files. */
 const LISTING_FILES: Record<string, string | Buffer> = {
   ".ignore": ROOT_IGNORE,
   "#hash.txt": "x",
@@ -2303,9 +2180,6 @@ const LISTING_FILES: Record<string, string | Buffer> = {
   "empty/.keep": "x",
 };
 
-/** The listing workspace: `repoWorkspace`'s tree and the files above, a folder of 600, links of
- *  each kind, a pipe, files with set modified times and a folder the server cannot read (restored
- *  by `unlockListing`). */
 function listingWorkspace(base: string): Fixture {
   const fixture = repoWorkspace(base);
   const { ws } = fixture;
@@ -2476,7 +2350,6 @@ function findCases(q: Make): ReadCase[] {
   return served.map((query) => q(query));
 }
 
-/** One workspace's cases, the three answerers and the checks of the read group. */
 async function listingWorld(
   daemonSocket: string,
   fixture: Fixture,
@@ -2490,8 +2363,6 @@ async function listingWorld(
   opened.close();
 }
 
-/** What the host does not read as Python does: each form is the daemon's, and only the folders and
- * the walks it touches. */
 function oddCases(): ReadCase[] {
   const make =
     (route: string): Make =>
@@ -2541,8 +2412,6 @@ function oddWorkspace(base: string): Fixture {
   return fixture;
 }
 
-/** Names the walk lists whatever Python's `lower` does with them (U+A7CE: only `find` and a folder
- * listing lower a name), and names it cannot (U+FFFD). */
 function lowerCases(): ReadCase[] {
   const make =
     (route: string): Make =>
@@ -2558,7 +2427,6 @@ function lowerCases(): ReadCase[] {
   ];
 }
 
-/** The 50,000-file cut and the 512-file cut of the find. */
 function capCases(): ReadCase[] {
   const make =
     (route: string): Make =>
@@ -2619,9 +2487,6 @@ async function caseListings(daemonSocket: string): Promise<void> {
   await listingWorld(daemonSocket, cap, capCases());
 }
 
-// ── the diff group (sprint 715): /diff
-// ────────────────────────────────────────────────────────────
-
 const GIT_IDENTITY = [
   "-c",
   "user.email=fixture@example.invalid",
@@ -2631,7 +2496,6 @@ const GIT_IDENTITY = [
   "commit.gpgsign=false",
 ];
 
-/** `git -C cwd ...` for building a fixture: the run must succeed. */
 function git(cwd: string, ...args: string[]): void {
   const done = spawnSync("git", ["-C", cwd, ...GIT_IDENTITY, ...args], { encoding: "utf8" });
   if (done.status !== 0) throw new Error(`git ${args.join(" ")} in ${cwd}: ${done.stderr}`);
@@ -2641,7 +2505,6 @@ const commitAll = (cwd: string): void => {
   git(cwd, "commit", "-q", "-m", "base");
 };
 
-/** A repository at `ws` holding `files`, committed, and then `changes` written over it. */
 function repository(
   ws: string,
   files: Record<string, string | Buffer>,
@@ -2662,7 +2525,6 @@ const PIC = Buffer.concat([
 const numbered = (marks: Record<number, string> = {}): string =>
   Array.from({ length: 2500 }, (_, i) => `${marks[i + 1] ?? `line ${i + 1}`}\n`).join("");
 
-/** What the diff repository commits. */
 const DIFF_COMMITTED: Record<string, string | Buffer> = {
   ".gitignore": "*.log\nbuild/\n",
   "README.md": "# Fixture\nfind the needle here\n",
@@ -2694,7 +2556,6 @@ const DIFF_COMMITTED: Record<string, string | Buffer> = {
   "nonl.txt": "a",
 };
 
-/** What changes after the commit: the shapes `workspace_diff` and `workspace_hunks` tell apart. */
 function diffChanges({ ws, outside }: Fixture): void {
   put(ws, {
     "src/app.py": "def main():\n    return 2\n",
@@ -2815,8 +2676,6 @@ const DIFF_PATHS = [
   "README.md/",
 ];
 
-/** The repository's cases: the whole read, every path above, the query forms, and what the daemon
- * refuses or faults on. */
 function repoDiffCases(): ReadCase[] {
   const refused = [
     "..",
@@ -2845,8 +2704,6 @@ function repoDiffCases(): ReadCase[] {
   ];
 }
 
-/** A repository with no commit, a folder outside every repository, and a folder that holds a `.git`
- * that is not a repository. */
 function shapesWorkspaces(base: string): Record<"uncommitted" | "plain" | "broken", Fixture> {
   const uncommitted = join(base, "uncommitted");
   mkdirSync(uncommitted, { recursive: true });
@@ -2877,8 +2734,6 @@ function shapeCases(): ReadCase[] {
   ];
 }
 
-/** A folder holding repositories: at each depth the scan reaches and not past it, in places it does
- * not enter, one inside another, and a `.git` that is not one. */
 function repositoriesWorkspace(base: string): Fixture {
   const ws = join(base, "ws");
   put(ws, { "loose.txt": "loose\n" });
@@ -2893,8 +2748,6 @@ function repositoriesWorkspace(base: string): Fixture {
   for (const skipped of ["node_modules/r", ".hidden/r", "dist/r"])
     repository(join(ws, skipped), { "s.txt": "s\n" }, { "s.txt": "S\n" });
   repository(join(ws, "café", "p"), { "u.txt": "u\n" }, { "u.txt": "U\n" });
-  // The scan's order is the walk's, not the paths' own: `a/z` is met before `a-b`, and `a-b` sorts
-  // before `a/z`.
   repository(join(ws, "a", "z"), { "q.txt": "q\n" }, { "q.txt": "Q\n" });
   repository(join(ws, "a-b"), { "r.txt": "r\n" }, { "r.txt": "R\n" });
   repository(join(ws, "proj", "vendor", "lib"), { "v.py": "v\n" }, { "v.py": "V\n" });
@@ -2938,8 +2791,6 @@ function repositoriesCases(): ReadCase[] {
   ];
 }
 
-/** A repository that holds another (untracked, so the outer repository adds it as a link to a
- * commit), and a workspace inside a repository. */
 function innerWorkspaces(base: string): { outer: Fixture; sub: Fixture; linked: Fixture } {
   const outer = join(base, "outer");
   repository(
@@ -2970,8 +2821,6 @@ const OUTER_PATHS = [
 ];
 const SUB_PATHS = ["a.py", "new.py", "../top.txt", "../other/b.py", "nope.py", "."];
 
-/** A repository whose paths git does not quote (`core.quotepath` false): non-ASCII names come out
- * raw, and Python splits a line at U+2028 and U+0085. */
 function quotepathWorkspace(base: string): Fixture {
   const ws = join(base, "ws");
   const names = ["é.txt", "a b.txt", "n\u0085l.txt", "plain.txt", "tab\tname.txt"];
@@ -2984,9 +2833,6 @@ function quotepathWorkspace(base: string): Fixture {
   return { ws, outside: base };
 }
 
-/** A file rewritten, to the same size and the same modified time, after the commit: git sees it
- *  only by the racy-time rule against the index's own time, which the scratch copy of the index
- *  must keep. The harness makes it until the commit and the file share a second. */
 function racyWorkspace(base: string): Fixture {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const ws = join(base, `try${attempt}`);
@@ -3007,7 +2853,6 @@ function racyWorkspace(base: string): Fixture {
   throw new Error("the harness could not make a file and an index share a second");
 }
 
-/** A repository of 2,000 untracked files and 200 changed ones. */
 function bulkWorkspace(base: string): Fixture {
   const ws = join(base, "ws");
   const committed: Record<string, string> = {};
@@ -3047,8 +2892,6 @@ const PYTHON_DIFF = [
   "print(json.dumps(git.workspace_hunks(root, rel) if rel else git.workspace_diff(root)))",
 ].join("\n");
 
-/** The daemon's own `workspace_diff` or `workspace_hunks`, run in Python under `env`, as JSON text.
- */
 function daemonFunction(root: string, rel: string, env: NodeJS.ProcessEnv, timeout = 0): string {
   const done = spawnSync(
     "uv",
@@ -3060,8 +2903,6 @@ function daemonFunction(root: string, rel: string, env: NodeJS.ProcessEnv, timeo
   return JSON.stringify(JSON.parse(done.stdout.trim().split("\n").pop() ?? ""));
 }
 
-/** The service host's `readDiff` under a PATH, for a folder and a path; its body as normalised
- * JSON. */
 async function hostFunction(
   root: string,
   rel: string,
@@ -3096,8 +2937,6 @@ const pidAlive = (pid: number): boolean => {
   }
 };
 
-/** The places a git failure case needs: a PATH with no git (and uv, which runs the daemon's
- * Python), and a PATH whose git is a script that records its pid and sleeps. */
 interface FailureWorld {
   fixture: Fixture;
   empty: string;
@@ -3134,8 +2973,6 @@ const pythonEnv = (path: string): NodeJS.ProcessEnv => ({
 const pidsOf = (file: string): number[] =>
   fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map(Number);
 
-/** git missing and git past its deadline: the daemon's answer is its own Python run under the same
- * PATH, or with its 30 s deadline shortened to the host's. */
 async function caseGitMissingAndSlow(world: FailureWorld): Promise<void> {
   const { fixture, empty, uvPath, slow } = world;
   const slowPath = `${slow}:${process.env.PATH ?? ""}`;
@@ -3168,8 +3005,6 @@ async function caseGitMissingAndSlow(world: FailureWorld): Promise<void> {
   );
 }
 
-/** A cancelled read: the window host's `{ op: "cancel" }` kills the git the read started, and
- * nothing is answered or reported. */
 async function caseGitCancel(world: FailureWorld): Promise<void> {
   fs.rmSync(world.pidFile);
   const svc = newService();
@@ -3212,7 +3047,6 @@ async function caseGitCancel(world: FailureWorld): Promise<void> {
   link.close();
 }
 
-/** The repository's object files and whether an index lock is left. */
 function gitObjects(ws: string): { objects: string[]; locked: boolean } {
   const names = (dir: string): string[] =>
     fs
@@ -3228,12 +3062,8 @@ function gitObjects(ws: string): { objects: string[]; locked: boolean } {
   };
 }
 
-/** What a file's change is called in the whole read: git's name-status letters. */
 const CHANGE = { ADDED: "A", MODIFIED: "M", DELETED: "D" } as const;
 
-/** The diff repository means what its comments say: the daemon's own answers name each kind of
- *  change, and read each odd text as the port must (so a case that held nothing would not pass for
- *  one that held a shape). */
 async function checkDiffFacts(fixture: Fixture): Promise<void> {
   const sid = await session(fixture.ws);
   const read = async (query: string): Promise<Record<string, unknown>> =>
@@ -3361,13 +3191,6 @@ async function caseDiffs(daemonSocket: string): Promise<void> {
   await timed("diff git cancel", () => caseGitCancel(failures));
 }
 
-// ── the search group (sprint 716): /search and /search/replace
-// ────────────────────────────────────
-
-/** Files of the search workspace, beside `repoWorkspace`'s (README.md and `src/deep/nested/util.py`
- *  hold `needle`; `big_lines.txt` holds 2,500 lines of `line N`): every line ending, an unreadable
- *  kind of file, lines past 1,000 code points beside an astral character, words, case,
- *  regular-expression text, and 600 names. */
 const SEARCH_FILES: Record<string, string | Buffer> = {
   "notes/crlf.txt": "alpha needle\r\nbeta\r\nneedle gamma\r\n",
   "notes/cr_only.txt": "one needle\rtwo needle\r",
@@ -3399,8 +3222,6 @@ const SEARCH_FILES: Record<string, string | Buffer> = {
   "dollar.txt": "cost $5 and $10\nback\\slash tab\\t\n",
 };
 
-/** The search workspace: `repoWorkspace`'s tree, the files above, a folder of 600 names, a file
- * link (the walk leaves links out) and a folder the server cannot read. */
 function searchWorkspace(base: string): Fixture {
   const fixture = repoWorkspace(base);
   const { ws } = fixture;
@@ -3414,8 +3235,6 @@ function searchWorkspace(base: string): Fixture {
   return fixture;
 }
 
-/** What the host reads differently from Python: text holding U+0130, U+0131 and a code point
- * Unicode 17 assigns and 16 does not (`py_regex.ts`). */
 function oddSearchWorkspace(base: string): Fixture {
   const fixture = repoWorkspace(base);
   put(fixture.ws, {
@@ -3862,8 +3681,6 @@ function replaceCases(): ReadCase[] {
   ];
 }
 
-/** The cases the host reads and answers differently from Python and so leaves to the daemon: a text
- * with U+0130, U+0131 or a word-class difference. */
 function oddSearchCases(): ReadCase[] {
   return [
     sget("?q=i&exclude=big_lines.txt", "?q=i, a text holding U+0130 and U+0131", "delegates"),
@@ -3896,7 +3713,6 @@ function oddSearchCases(): ReadCase[] {
   ];
 }
 
-/** One workspace's cases, the three answerers and the checks of the read group. */
 async function searchWorld(
   daemonSocket: string,
   fixture: Fixture,
@@ -3910,8 +3726,6 @@ async function searchWorld(
   opened.close();
 }
 
-/** The cases the host answers whatever the daemon's answer is for a request it refuses: a session
- * or a workspace the daemon cannot serve, for a POST. */
 async function caseSearchRefusals(daemonSocket: string): Promise<void> {
   const base = scratchDir("fsp-search-gone-");
   const gone = join(base, "gone");
@@ -3955,14 +3769,8 @@ async function caseSearchRefusals(daemonSocket: string): Promise<void> {
   real.destroy();
 }
 
-// ── a body past the daemon's 4 MiB cap, and a body under it
-// ───────────────────────────────────────
-
-/** The daemon's `_MAX_BODY_BYTES`. */
 const DAEMON_BODY_CAP = 4 * 1024 * 1024;
 
-/** `n` lines of about 60 bytes each, every seventh holding `needle`, and one holding
- * `zz_unique_716` at line 100,000. */
 function bigText(lines: number): string {
   return (
     Array.from({ length: lines }, (_, i) =>
@@ -3973,8 +3781,6 @@ function bigText(lines: number): string {
   );
 }
 
-/** What the daemon says to a POST declared over its cap: the head only is sent, as the
- * characterization sends it, since the daemon answers before it reads a byte. */
 function daemonRefusesSize(
   route: string,
   sid: string,
@@ -4015,8 +3821,6 @@ const PYTHON_SEARCH = [
   "print(json.dumps(out))",
 ].join("\n");
 
-/** The daemon's own `workspace_search` or `workspace_replace`, run in Python on a request file, as
- * JSON text: the oracle for a body the daemon refuses. */
 function daemonSearchFunction(root: string, request: Record<string, unknown>): string {
   const dir = scratchDir("fsp-search-oracle-");
   const file = join(dir, "request.json");
@@ -4034,8 +3838,6 @@ function daemonSearchFunction(root: string, request: Record<string, unknown>): s
 const normalised = (raw: Raw | null): string =>
   raw === null ? "refused" : JSON.stringify(JSON.parse(raw.body.toString("utf8")));
 
-/** One 7 MB request: the daemon's 413, the service host's answer against the daemon's own function,
- * the window host's routing and the tags. */
 async function checkLargeRequest(
   world: ReadWorld,
   fixture: Fixture,
@@ -4092,9 +3894,6 @@ async function checkLargeRequest(
   row(route, `the 7 MB body: ${String(body.q).slice(0, 28)}`, hash(want), hash(normalised(raw)));
 }
 
-/** A search or a replace carrying a 7 MB unsaved buffer: the daemon refuses it with a 413 before it
- *  reads a byte; the service host answers it, equal to the daemon's own function run on the same
- *  request; the window host's routing answers the same with the daemon asked for no search. */
 async function caseSearchLarge(daemonSocket: string): Promise<void> {
   const fixture = searchWorkspace(join(scratchDir("fsp-search-large-"), "one"));
   try {
@@ -4145,7 +3944,6 @@ async function caseSearchLarge(daemonSocket: string): Promise<void> {
         checkLargeRequest(world, fixture, request),
       );
     opened.close();
-    // A body just under the cap is the daemon's to answer, and the host answers it equal.
     const under = Math.floor((DAEMON_BODY_CAP - 200) / 70);
     const near = await openWorld(daemonSocket, fixture);
     await runReadCase(
@@ -4166,8 +3964,6 @@ async function caseSearchLarge(daemonSocket: string): Promise<void> {
   }
 }
 
-/** A search the window host cancels answers nothing and reports nothing. The workspace is 40,000
- * files, so the search is still walking when the cancel arrives. */
 async function caseSearchCancel(): Promise<void> {
   const base = scratchDir("fsp-search-cancel-");
   const ws = join(base, "ws");
@@ -4209,8 +4005,6 @@ async function caseSearchCancel(): Promise<void> {
   );
   link.close();
 }
-
-// ── the pattern: the daemon's `search_regex` against the host's, over generated patterns ─────────
 
 const PYTHON_PATTERNS = [
   "import json, random, signal, sys",
@@ -4276,10 +4070,6 @@ interface PatternCase {
   error?: string;
 }
 
-/** The daemon's `search_regex` (3.14.4, `re`) and the host's pattern (`py_regex.ts`, V8) over
- *  generated patterns, flags and lines: every pattern the host answers matches every line as Python
- *  does (the same ranges, in UTF-16 units), and the host answers no pattern Python refuses. What
- *  the host does not read is the daemon's, and counted by its reason. */
 function caseSearchPatterns(): void {
   const reasons = new Map<string, number>();
   const totals = {
@@ -4341,7 +4131,6 @@ interface PatternTotals {
   bad: number;
 }
 
-/** One generated case: the host's compile and matches against Python's. */
 function comparePattern(
   item: PatternCase,
   totals: PatternTotals,
@@ -4412,13 +4201,6 @@ async function caseSearches(daemonSocket: string): Promise<void> {
   });
 }
 
-// ── the write group (sprint 717): PUT /file
-// ───────────────────────────────────────────────────────
-
-/** Files of the write workspace, beside `repoWorkspace`'s (README.md, `latin.txt`, `data/pic.bin`,
- *  `src/app.py` and `src/deep/nested/util.py` are there): every encoding and mark, an empty file,
- *  one with no final newline, CRLF, an executable, a file with NUL in it and one that is not UTF-16
- *  though its mark says so. */
 const WRITE_EXTRAS: Record<string, string | Buffer> = {
   "bom.txt": Buffer.concat([BOM, Buffer.from("bom é\n")]),
   "be16.txt": utf16("old be\n", true),
@@ -4436,8 +4218,6 @@ const WRITE_EXTRAS: Record<string, string | Buffer> = {
   "even.txt": "abcd",
 };
 
-/** One world: a copy of the workspace, a session on it that has had a turn (unless `record` is
- * false), and what its record holds afterwards. */
 interface WriteWorld {
   name: string;
   fixture: Fixture;
@@ -4445,8 +4225,6 @@ interface WriteWorld {
   record: string;
 }
 
-/** Every file under `ws` outside `.git` by path: its mode and the hash of its bytes (a link by its
- * target), what a refused save must leave as it was. */
 function treeOf(fixture: Fixture): Record<string, string> {
   const ws = fixture.ws;
   const out: Record<string, string> = {};
@@ -4493,10 +4271,6 @@ async function writeWorld(name: string, base: string, record = true): Promise<Wr
   return { name, fixture, session, record: String(made.record) };
 }
 
-/** A save as a case states it: the file, the body (a function of the workspace for a hash the case
- *  takes from the file), what the daemon does with it and, for a save the service host answers,
- *  whether the file is new and the name FILE_WRITTEN gives the encoding. `query` is the request's
- *  query where it is not `path=<rel>`. */
 interface WriteCase {
   name: string;
   rel: string;
@@ -4506,8 +4280,6 @@ interface WriteCase {
   encoding?: string;
   query?: string;
 }
-/** A body as an object (sent as JSON), as the text to send, or as a function of the workspace that
- * makes the object. */
 type WriteBody = string | object;
 
 const hashOfFile = (ws: string, rel: string): string =>
@@ -4515,7 +4287,6 @@ const hashOfFile = (ws: string, rel: string): string =>
     .update(fs.readFileSync(join(ws, rel)))
     .digest("hex");
 const asText = (body: unknown): string => (typeof body === "string" ? body : JSON.stringify(body));
-/** A case's body for the workspace `ws`. */
 const bodyFor = (c: WriteCase, ws: string): unknown =>
   typeof c.body === "function" ? (c.body as (dir: string) => unknown)(ws) : c.body;
 const served = (
@@ -4538,12 +4309,10 @@ const delegated = (name: string, rel: string, body: WriteCase["body"]): WriteCas
   body,
   kind: "delegates",
 });
-/** A hash taken from the file as it is in the world the case runs in. */
 const hashed =
   (rel: string, body: Record<string, unknown>) =>
   (ws: string): unknown => ({ ...body, base_sha256: hashOfFile(ws, rel) });
 
-/** 652's cases and the forms the host reads as Python does. */
 function writeCases(): WriteCase[] {
   const bytesOf =
     (rel: string) =>
@@ -4791,8 +4560,6 @@ function writeCases(): WriteCase[] {
   ];
 }
 
-/** What the harness records of one ask for the record: the service host's appender, counted, and
- * the daemon's answer to each. */
 interface Asked {
   session: string;
   edit: RecordEdit;
@@ -4812,8 +4579,6 @@ function countingAppender(
   };
 }
 
-/** The window host's routing of the page's PUT, and the daemon requests it makes (the manifest
- * read, and the save when the host does not answer it). */
 interface WriteSide {
   link: { port: NodePort; close(): void };
   routed: ReturnType<typeof routedDaemon>;
@@ -4860,8 +4625,6 @@ function writeSide(daemonSocket: string): WriteSide {
 const saveTarget = (session: string, rel: string, query?: string): string =>
   `/api/session/${session}/file?${query ?? `path=${encodeURIComponent(rel)}`}`;
 
-/** The three worlds and the service host's two sides (the raw link and the window host's routing
- * share one service host and one count of asks per session). */
 interface WriteTrio {
   daemon: WriteWorld;
   service: WriteWorld;
@@ -4869,8 +4632,6 @@ interface WriteTrio {
   side: WriteSide;
 }
 
-/** One case: the same save sent to the daemon, to the service host over its link, and through the
- * window host. */
 async function runWriteCase(trio: WriteTrio, c: WriteCase): Promise<void> {
   const began = performance.now();
   try {
@@ -4963,10 +4724,6 @@ interface WriteOutcome {
   sent: string;
 }
 
-/** A save the service host answers: its answer and the window host's equal the daemon's, the daemon
- *  was asked for no PUT, the record was asked once for each of the two saves with the file's new
- *  text and the view (the old text and the rest of the entry are checked against the daemon's own
- *  entry when the records are read), and the tag reported is the daemon's. */
 function checkWriteServed(got: WriteOutcome): void {
   const { label, c, direct, raw, via, trio } = got;
   check(
@@ -5027,7 +4784,6 @@ function checkWriteServed(got: WriteOutcome): void {
   );
 }
 
-/** The view a case's body names: `editor` for none, an empty one or null. */
 function viewOf(c: WriteCase): string {
   const body =
     typeof c.body === "object" && !Array.isArray(c.body) ? (c.body as { view?: unknown }) : {};
@@ -5049,10 +4805,6 @@ interface WriteRefused {
   text: string;
 }
 
-/** A save the daemon answers: it refuses it (`refuses`) or answers 200 (`delegates`); the service
- *  host does not answer, writes nothing, asks nothing of the record and reports nothing, and the
- *  window host's answer is the daemon's with its text and status, the daemon asked once for the
- *  PUT. */
 async function checkWriteDaemons(got: WriteRefused): Promise<void> {
   const { label, c, direct, raw, via } = got;
   const said =
@@ -5073,11 +4825,8 @@ async function checkWriteDaemons(got: WriteRefused): Promise<void> {
     `raw ${raw === null ? "refused" : "answered"}; ${got.reports} tag(s); ${got.edits} ask(s); PUTs at the daemon ${JSON.stringify(got.writesAtDaemon)}`,
   );
   if (c.kind === "delegates")
-    // the service world follows the daemon's own write
     await daemonCall(saveTarget(got.trio.service.session, c.rel, c.query), "PUT", got.text);
 }
-
-// The record: the FileWritten entries each world's record holds, from the kernel's own reader.
 
 const PYTHON_RECORD = [
   "import json, sys",
@@ -5105,7 +4854,6 @@ async function newTrio(daemonSocket: string, tag: string, record = true): Promis
   return { daemon, service, routed, side: writeSide(daemonSocket) };
 }
 
-/** The cases against three worlds with a record at rest, then the same record check at the end. */
 async function caseWrites(daemonSocket: string): Promise<void> {
   const trio = await timed("write worlds built", () => newTrio(daemonSocket, "main"));
   for (const c of writeCases()) await runWriteCase(trio, c);
@@ -5129,8 +4877,6 @@ async function caseWrites(daemonSocket: string): Promise<void> {
   trio.side.close();
 }
 
-/** A session with no record: the file is written all the same, `off_record` with no seq, in all
- * three. */
 async function caseWriteOffRecord(daemonSocket: string): Promise<void> {
   const trio = await newTrio(daemonSocket, "off", false);
   const cases = [
@@ -5151,8 +4897,6 @@ async function caseWriteOffRecord(daemonSocket: string): Promise<void> {
   trio.side.close();
 }
 
-/** Sessions and workspaces the daemon cannot serve: the window host asks the daemon, and the answer
- * is the daemon's, byte for byte. */
 async function caseWriteRefusals(daemonSocket: string): Promise<void> {
   const base = scratchDir("fsp-write-gone-");
   const gone = join(base, "gone");
@@ -5190,7 +4934,6 @@ async function caseWriteRefusals(daemonSocket: string): Promise<void> {
   side.close();
 }
 
-/** The window host's table: PUT /file is the service host's, nothing else of that path is. */
 function checkWriteRouting(): void {
   const put = movedRequest("PUT", "/api/session/s_a1/file?path=a.txt", '{"text":"x"}');
   const read = movedRequest("GET", "/api/session/s_a1/file?path=a.txt");
@@ -5220,9 +4963,6 @@ function checkWriteRouting(): void {
   );
 }
 
-// What the host cannot finish. The record is a stand-in here, so each failure is the one named; the
-// host's folder is a scratch one.
-
 interface Scratch {
   ws: string;
   file: string;
@@ -5246,7 +4986,6 @@ const appended =
     Promise.resolve<RecordAppend>({ kind: "appended", written, seq });
 const noSignal = (): AbortSignal => new AbortController().signal;
 
-/** The record is busy: the daemon's 503 is the answer as it gave it, and the file is as it was. */
 async function caseWriteBusy(): Promise<void> {
   const place = scratchWorkspace("record-busy");
   const refusal: RecordAppend = {
@@ -5274,8 +5013,6 @@ async function caseWriteBusy(): Promise<void> {
   );
 }
 
-/** The record does not answer, or the ask throws: nothing is answered, the daemon is to be asked,
- * the file is as it was. */
 async function caseWriteSilent(): Promise<void> {
   const place = scratchWorkspace("record-silent");
   const silent = await writeInWorkspace(
@@ -5303,8 +5040,6 @@ async function caseWriteSilent(): Promise<void> {
   );
 }
 
-/** A cancel that arrives before the record is asked stops the write and removes the temporary file.
- */
 async function caseWriteCancelBefore(): Promise<void> {
   const place = scratchWorkspace("cancel-before");
   const stopped = new AbortController();
@@ -5330,8 +5065,6 @@ async function caseWriteCancelBefore(): Promise<void> {
   );
 }
 
-/** The host's own handling of a record that fails to answer as it should, a cancel, and a rename
- * that fails: each leaves the file whole or as it was. */
 async function caseWriteFailures(): Promise<void> {
   await caseWriteBusy();
   await caseWriteSilent();
@@ -5340,8 +5073,6 @@ async function caseWriteFailures(): Promise<void> {
   await caseWriteCancelAfter();
 }
 
-/** The record has the edit and the temporary file is gone before the rename: a 500 with the code,
- * nothing left behind, the file as it was. */
 async function caseWriteRenameFails(): Promise<void> {
   const d = scratchWorkspace("rename");
   const gone: RecordAppender = () => {
@@ -5365,8 +5096,6 @@ async function caseWriteRenameFails(): Promise<void> {
   );
 }
 
-/** A cancel that arrives once the record has been asked does not stop the write: the file is whole,
- * the tag is reported, nothing is answered. */
 async function caseWriteCancelAfter(): Promise<void> {
   const e = scratchWorkspace("cancel-after");
   const reports: TraceReport[] = [];
@@ -5424,9 +5153,6 @@ async function watchCases(socketPath: string): Promise<void> {
   await timed("watch floor", () => caseFloor());
 }
 
-/** FILE_PARITY_ONLY=watch runs the watch group alone, =reads the read group alone, =listing the
- * listing group alone, =diff the diff group alone and =search the search group alone, =write the
- * write group alone (the watch's cases take about two minutes, the 15 s ping among them). */
 async function runGroup(name: string, run: () => Promise<void>): Promise<void> {
   currentGroup = name;
   const began = performance.now();

@@ -49,18 +49,11 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-# Run as a script (`python scripts/read_trace.py`, from the runbook and from the trace_reader gate),
-# sys.path[0] is scripts/, not the repo root, so `substrate_boundary` (sprints 541-543 routed the
-# kernel imports through it) is not importable. Put the root on the path first; the same fix
-# `scripts/gen_kinds.py` carries (BLACKBOARD 2026-11-28).
 sys.path.insert(0, str(ROOT))
 
 from substrate_boundary import read_record  # noqa: E402
 
 VOCAB = ROOT / "web" / "vocabulary" / "signals" / "versions" / "current.json"
-# Sprint 532: STREAM_ENVELOPE_APPENDED and TRANSCRIPT_ROW_SKIPPED became per-batch summaries
-# (STREAM_BATCH_FOLDED, TRANSCRIPT_ROWS_SKIPPED) that carry no single per-row seq or session, so
-# only the per-row TRANSCRIPT_ROW_DRAWN joins to the kernel record.
 JOINED = {"TRANSCRIPT_ROW_DRAWN"}
 
 
@@ -77,8 +70,6 @@ def paths(home: str | None) -> tuple[Path, Path]:
 def load_boot(
     folder: Path, unreadable: dict[str, list[int]] | None = None
 ) -> list[list[dict[str, Any]]]:
-    """Each file's records in proc_seq order. A line that is not a JSON record is skipped, and its
-    1-based line number is added to `unreadable[file name]` when that dict is given."""
     chains = []
     for f in sorted(folder.glob("*.jsonl")):
         recs = []
@@ -101,8 +92,7 @@ def load_boot(
 
 
 def merge(chains: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
-    """Each file's records in proc_seq order; the causal pairs across files; wall time between."""
-    deps: dict[int, list[int]] = defaultdict(list)  # id(record) -> ids it must follow
+    deps: dict[int, list[int]] = defaultdict(list)
     by_name: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for chain in chains:
         for r in chain:
@@ -150,19 +140,14 @@ def merge(chains: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
         heads[c] += 1
         for k in range(len(chains)):
             offer(k)
-    # A pair the trace cannot satisfy (a dependency never written) leaves records; they follow in
-    # file order.
     for c, chain in enumerate(chains):
         out.extend(chain[heads[c] :])
     return out
 
 
 class Kernel:
-    """Each session's kernel record, read once, by seq."""
-
     def __init__(self, sessions: Path) -> None:
         self.sessions = sessions
-        # session id -> (entries by seq, record root), or the reason the record could not be read
         self.cache: dict[str, tuple[dict[int, dict[str, Any]], str] | str] = {}
 
     def _load(self, session_id: str) -> tuple[dict[int, dict[str, Any]], str] | str:
@@ -179,8 +164,6 @@ class Kernel:
             return f"the record of {session_id} at {root} could not be read ({type(exc).__name__})"
 
     def entry(self, session_id: str, seq: int) -> tuple[dict[str, Any] | None, str]:
-        """The entry at seq, or None and why: the seq is not in the record, or the record is not
-        there."""
         if session_id not in self.cache:
             self.cache[session_id] = self._load(session_id)
         got = self.cache[session_id]

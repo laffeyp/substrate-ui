@@ -23,20 +23,15 @@ export interface RawEnvelope {
 
 export interface StreamRow {
   seq: number;
-  /** The kind as it arrives, e.g. "substrate.TriggerFired". */
   rawKind: string;
-  /** The kind as the stream writes it, without the `substrate.` prefix. */
   kind: string;
   t: number | null;
   schema: string;
   prod: string;
   producerInstance: string;
   gist: string;
-  /** The lanes the row touches: m(odel), t(ool). */
   lanes: "mt" | "m" | "";
-  /** The record's payload with the producer's kind and instance merged in, which the lanes read. */
   payload: Record<string, unknown>;
-  /** The record's payload as it arrived, which the inspector shows (F328). */
   record: Record<string, unknown>;
 }
 
@@ -44,11 +39,8 @@ export const str = (v: unknown): string => (typeof v === "string" ? v : "");
 export const bareKind = (k: string): string =>
   k.startsWith("substrate.") ? k.slice("substrate.".length) : k;
 export const isTurnEnd = (k: string) => k === EnvelopeKind.Returned || k === EnvelopeKind.Park;
-/** A turn ends with `Returned` from the `return` producer (vocabulary v0.3); older records with
- *  `Park` from the `park` producer. */
 export const isReturnProducer = (k: unknown) => k === "return" || k === "park";
 
-/** Participant messages are bright; runtime plumbing grey (shown only at the `all` level). */
 export const KIND_COLOR: Readonly<Record<string, string>> = {
   [EnvelopeKind.ToolCall]: "#a08fc9",
   [EnvelopeKind.ToolResult]: "#7fb3b8",
@@ -71,8 +63,6 @@ export const KIND_COLOR: Readonly<Record<string, string>> = {
   [EnvelopeKind.LanguageDrift]: "#62676f",
 };
 
-/** Runtime plumbing: the rows the `app` level hides. Kept as its own set so a colour change cannot
- *  move a kind in or out of view. */
 export const PLUMBING: ReadonlySet<string> = new Set([
   EnvelopeKind.TriggerFired,
   EnvelopeKind.ProducerStarted,
@@ -100,7 +90,6 @@ const RUNTIME_KINDS: ReadonlySet<string> = new Set([
   EnvelopeKind.SessionStarted,
 ]);
 
-/** The `prod` column. */
 export function producerLabel(
   kind: string,
   producerKind: string,
@@ -115,7 +104,6 @@ export function producerLabel(
   return producerKind || "runtime";
 }
 
-/** The row's gist, from the fields the envelope carries. */
 export function envelopeGist(kind: string, payload: Record<string, unknown>): string {
   if (kind === EnvelopeKind.UserMessage)
     return String(payload.text || payload.assembled_prompt || "").slice(0, 160);
@@ -160,11 +148,8 @@ export function envelopeGist(kind: string, payload: Record<string, unknown>): st
   return "";
 }
 
-/** One envelope's row (sprint 724: the stream index adds a row per arriving envelope). */
 export function streamRow(env: RawEnvelope): StreamRow {
   const raw = env.payload || {};
-  // ProducerStarted and ProducerCompleted carry the producer on `payload.producer` (the wire); the
-  // lanes read it as `payload.kind` and `payload.instance`.
   const fromPayload = raw.producer as { kind?: string; instance?: string } | undefined;
   const producerKind = env.producer?.kind || fromPayload?.kind || "";
   const producerInstance = env.producer?.instance || fromPayload?.instance || "";
@@ -199,7 +184,6 @@ export function streamRows(envs: readonly RawEnvelope[]): StreamRow[] {
   return envs.map(streamRow);
 }
 
-/** Find's text for a row: its kind, producer and gist, lowercased. */
 export function findText(row: StreamRow): string {
   return (row.kind + " " + row.prod + " " + row.gist).toLowerCase();
 }

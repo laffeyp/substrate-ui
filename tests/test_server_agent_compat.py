@@ -31,7 +31,7 @@ def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
 
 def _post(url: str) -> tuple[int, dict]:
     status, payload = call("POST", url, timeout=60)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
@@ -44,7 +44,6 @@ def test_first_call_creates_session_and_returns_record(
     assert body["ok"] is True
     assert body["session_id"].startswith("s_")
     assert body["record"], "record path missing"
-    # Registry now holds this session.
     m = app.registry.get(body["session_id"])
     assert m is not None
     assert m.name == "demo"
@@ -55,7 +54,6 @@ def test_second_call_same_session_reuses_it(app: server.App, base: tuple[str, Pa
     _, first = _post(url + "/api/agent?session=demo&task=hello")
     _, second = _post(url + "/api/agent?session=demo&task=again")
     assert first["session_id"] == second["session_id"]
-    # Two UserMessages on the one record.
     record_root = Path(app.registry.get(first["session_id"]).record_root)
     ums = [e for e in api.read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
     assert len(ums) == 2, f"expected two UserMessages, got {len(ums)}"
@@ -69,8 +67,6 @@ def test_model_param_maps_to_driver(app: server.App, base: tuple[str, Path]) -> 
 
 
 def test_legacy_true_gets_the_bridge(base: tuple[str, Path]) -> None:
-    """The `legacy=true` launch shape was deleted on 2026-10-08 (roadmap: Studio and legacy
-    endpoints); the flag is ignored and the request is an ordinary bridged session turn."""
     url, _ = base
     status, body = _post(url + "/api/agent?legacy=true&model=deterministic")
     assert status == 200, body
@@ -79,10 +75,6 @@ def test_legacy_true_gets_the_bridge(base: tuple[str, Path]) -> None:
 
 
 def test_concurrent_same_session_serializes(app: server.App, base: tuple[str, Path]) -> None:
-    """Two threads hit /api/agent for the same session name. Both must land;
-    the record must have two UserMessages, not one dropped and not a race
-    that creates two sessions.
-    """
     url, _ = base
     results: list[dict] = []
 

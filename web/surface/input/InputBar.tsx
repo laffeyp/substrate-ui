@@ -25,8 +25,6 @@ import { shell } from "../../app/state/shell";
 import { carriesChip, dropChip } from "./attachment_chips";
 import "../hover.css";
 
-/** `compact`: the editor's sill (sprint 415; frame 16c, 28 px tall) draws the same bar with less
- * padding. */
 export function InputBar({
   paneId,
   compact = false,
@@ -35,16 +33,12 @@ export function InputBar({
   compact?: boolean;
 }): React.ReactElement {
   useSyncExternalStore(inputBar.subscribe, inputBar.getSnapshot, inputBar.getSnapshot);
-  // The catalog's current choices and the placeholder read the pane's controller snapshot.
   const snaps = useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot);
   const pane = paneInput(paneId);
   const rows = rowsFor(paneId);
   const hint = slashHint(pane.text, catalogFor(paneId));
-  // UI sprint 182: a run's pane says why it takes no typing.
   const placeholder = snaps.snapshots[paneId]?.viewOnly || INPUT_HINT;
   let choiceAt = -1;
-  // Sprint 458 (D94: drag a thing into the prompt): a chip dragged over the bar outlines it;
-  // dropped, it is added, and its path never goes into the draft as text.
   const [over, setOver] = React.useState(false);
   const dragOver = (e: React.DragEvent) => {
     if (!carriesChip(e.dataTransfer)) return;
@@ -99,7 +93,6 @@ export function InputBar({
           })}
         </div>
       ) : null}
-      {/* UI sprint 141: the one input bar. */}
       <div
         data-drop-over={over ? "1" : undefined}
         onDragEnter={dragOver}
@@ -117,8 +110,6 @@ export function InputBar({
         }}
       >
         <span style={{ color: "#82a5c8", lineHeight: 1.4 }}>›</span>
-        {/* Sprint 443 (D94; 24k): the chips that go with the next message; the path on hover, ×
-         * removes one. */}
         {pane.chips.length > 0 && (
           <div
             data-input-chips="1"
@@ -157,8 +148,6 @@ export function InputBar({
           </div>
         )}
         <div style={{ position: "relative", flex: 1, display: "flex", minWidth: 0 }}>
-          {/* UI sprints 163, 166: the slash hint, in one column (in ch of the bar's font) behind
-           * the textarea. */}
           {hint ? (
             <div
               style={{

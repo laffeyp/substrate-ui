@@ -51,12 +51,10 @@ async function main(): Promise<void> {
     })) as { session_id: string };
     await attach(win, sid);
 
-    // Turn 1, from outside the window; it parks.
     await daemon.post(`/api/session/${sid}/turn`, { text: "first" });
     await waitForExpression(win, "window.__vm.get(1).snapshot().parkReason", { timeout: 30_000 });
     seen.push(`turn 1 parked (${String(await parked(win))})`);
 
-    // Turn 2, from outside the window; the window learns of it from the record.
     const t2 = daemon.post(`/api/session/${sid}/turn`, { text: "second" });
     const started = Date.now();
     await waitForExpression(

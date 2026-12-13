@@ -19,10 +19,6 @@ import type { CentreContext } from "./centre_context";
 
 export function useFind(ctx: CentreContext) {
   const { paneId, editor, view } = ctx;
-  // FIND / REPLACE. A new query selects the first match at or after the caret, as editors find
-  // while typing. The record gets one EDITOR_FIND_QUERIED per find: when the person acts on it (↵,
-  // ⇧↵, a replace, Aa or .* switched) or when typing pauses, whichever comes first; the replacement
-  // is not a find.
   const findTimer = React.useRef<number | null>(null);
   const pendingFind = React.useRef<FindSpec | null>(null);
   const flushFind = () => {
@@ -50,8 +46,6 @@ export function useFind(ctx: CentreContext) {
       const v = view.current;
       if (!v) return;
       if (how === "toggle") flushFind();
-      // sel switched on takes the selection as the scope (the caret's line when it is empty); off
-      // drops it.
       const has = !!v.state.field(scopeField, false);
       if (spec.inSelection && !has) {
         const sel = v.state.selection.main,
@@ -93,12 +87,10 @@ export function useFind(ctx: CentreContext) {
         doc = v.state.doc;
       const sel = v.state.selection.main;
       const onMatch = findMatches(v.state).some((m) => m.from === sel.from && m.to === sel.to);
-      // replaceNext replaces the selected match, or selects the next one first.
       if (!all && !onMatch) {
         this.step(false);
         return;
       }
-      // Preserve case: the centre writes each replacement in its match's case.
       const spec = editor.getSnapshot().find;
       if (spec.preserveCase) {
         const q = getSearchQuery(v.state),

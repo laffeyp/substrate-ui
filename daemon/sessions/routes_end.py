@@ -24,13 +24,6 @@ from daemon.sessions.lifecycle import interrupt_then_end
 
 
 def session_end(h: Exchange, session_id: str) -> None:
-    """POST /api/session/<id>/end, optional body {"source": "user_end"?}. Ends the session's
-    descendants, then the session: SessionEndRequested(session_id, source) goes in as the
-    resume event, the session topology's `end-on-user-end` trigger routes it to the
-    `session_end` producer, which emits SessionEnded, and `turn_sync` sets the manifest to
-    "ended". Returns {seq, status: "ended", final_seq, record}; 404 for an unknown session,
-    410 for one that ended mid-request.
-    """
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -38,8 +31,6 @@ def session_end(h: Exchange, session_id: str) -> None:
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
-    # The body is optional; {"source": "..."} names the source, which lands on the
-    # SessionEndRequested payload.
     source = "user_end"
     try:
         body = h.read_json_body()
@@ -49,8 +40,6 @@ def session_end(h: Exchange, session_id: str) -> None:
         h.error(400, str(exc))
         return
 
-    # End the descendants first (delegate children nest; deepest first). A failure on one
-    # child is logged and skipped, so a stuck child does not block the parent's SessionEnded.
     children = h.app.registry.descendants(session_id)
     for child_manifest in children:
         try:
@@ -60,7 +49,6 @@ def session_end(h: Exchange, session_id: str) -> None:
         except Exception:  # noqa: BLE001 — a child's failure must not block the parent
             traceback.print_exc()
 
-    # The record's tail seq before the request.
     seq_at_start = tail_seq(Path(manifest.record_root))
 
     try:
@@ -69,9 +57,6 @@ def session_end(h: Exchange, session_id: str) -> None:
         h.json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
         return
     except FreshSessionRequiresUserMessage:
-        # A fresh session that never opened its record cannot take a SessionEndRequested (not
-        # a UserMessage), so the manifest goes to "ended" here without opening it, as
-        # shutdown_all_sessions does.
         h.app.registry.update_status(session_id, SessionStatus.ENDED)
         h.json(
             {
@@ -101,21 +86,6 @@ def session_end(h: Exchange, session_id: str) -> None:
 
 
 def session_interrupt(h: Exchange, session_id: str) -> None:
-    """POST /api/session/<id>/interrupt: cancel the running turn's model producer.
-
-    Dispatches `Runtime.cancel_producer`, then polls the record for the `ProducerCancelled`
-    envelope for up to `?max_wait_ms=` (default 3000, capped at 30000; 0 skips the poll).
-    `?tier=soft|hard` (default hard) picks the interrupt tier. `?record_root=<path>` routes it
-    to a delegate child's runtime instead of the session's.
-
-    Response, with `producer` the dispatched ref and `session_id`:
-      `{"interrupted": true, "landed": true, ...}`: the envelope is on the record.
-      `{"interrupted": true, "landed": false, ...}`: dispatched, envelope not on the record
-        within the wait; the client watches `/events` for it.
-      `{"interrupted": false, "landed": false, ...}`: no live producer (an idle session).
-
-    404 on an unknown session_id.
-    """
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -123,22 +93,17 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
-    # A non-integer max_wait_ms is a 400.
     try:
         raw = parse_qs(urlparse(h.path).query).get("max_wait_ms", ["3000"])[0]
         max_wait_ms = max(0, min(30000, int(raw)))
     except ValueError:
         h.error(400, f"max_wait_ms must be an integer, got {raw!r}")
         return
-    # `?tier=soft|hard`; an absent tier is "hard".
     qs = parse_qs(urlparse(h.path).query)
     tier_raw = qs.get("tier", ["hard"])[0]
     if tier_raw not in ("soft", "hard"):
         h.error(400, f"tier must be 'soft' or 'hard', got {tier_raw!r}")
         return
-    # `?record_root=<path>` routes the interrupt to a delegate child's runtime; the client
-    # sends it when the pane is descended into a delegate. Empty or absent means the
-    # session's own record.
     record_root_raw = qs.get("record_root", [""])[0].strip()
     record_root_arg = record_root_raw or None
     record_root = Path(record_root_arg) if record_root_arg else Path(manifest.record_root)
@@ -150,7 +115,7 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
                 for env in api.read_record(record_root)
                 if env.get("kind") == api.PRODUCER_CANCELLED
             ]
-        except RECORD_IO_ERRORS:  # the record may be mid-write
+        except RECORD_IO_ERRORS:
             return []
 
     cancels_before = len(_cancels())
@@ -158,17 +123,11 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
     if ref is None:
         h.json({"interrupted": False, "landed": False, "session_id": session_id})
         return
-    # The turn is in flight but its loop cannot take the cancel yet (a bootstrap is reading the
-    # record). The cancel runs once the loop frees; it names no instance, so the poll below
-    # looks for any ProducerCancelled that lands after the request.
     pending = isinstance(ref, dict) and ref.get("kind") == "pending"
-    # Poll every 50 ms, up to max_wait_ms. landed=true means a ProducerCancelled naming the
-    # dispatched instance is on disk.
     landed = False
     if max_wait_ms > 0:
         deadline = time.monotonic() + (max_wait_ms / 1000.0)
         target_instance = str(ref.get("instance", ""))
-        # record_root is the child's record in descent scope, the session's otherwise.
         while time.monotonic() < deadline:
             cancels = _cancels()
             if pending:
@@ -182,8 +141,6 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
             if landed:
                 break
             time.sleep(0.05)
-    # A soft tier (ref kind "signal") is received while a tool runs; the model reads the
-    # InterruptRequested envelope on its next turn. It counts as landed.
     is_signal = isinstance(ref, dict) and ref.get("kind") == "signal"
     h.json(
         {

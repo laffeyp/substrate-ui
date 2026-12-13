@@ -82,7 +82,6 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().waitFor({ timeout: 10_000 });
     const before = await rows(win);
 
-    // ⌥⌘F with the tree focused.
     await win.locator("[data-editor-tree-rows]").first().focus();
     await win.keyboard.press("Meta+Alt+F");
     await untilSettled(
@@ -112,7 +111,6 @@ async function main(): Promise<void> {
     if (litText !== "Cart") throw new Error(`lit letters ${JSON.stringify(litText)}`);
     await win.screenshot({ path: join(shots, "filter.png") });
 
-    // Highlight: the tree as it was, src badged.
     await win.locator('[data-tree-find-toggle="filter"]').first().click();
     await untilSettled(
       win,
@@ -166,7 +164,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Fuzzy, then continuous.
     await win.locator('[data-tree-find-toggle="filter"]').first().click();
     await win.locator("[data-tree-find-input]").first().fill("ckt");
     await untilSettled(
@@ -185,7 +182,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Escape: the find closes; the folders it opened stay open.
     await win.locator("[data-tree-find-input]").first().focus();
     await win.keyboard.press("Escape");
     await untilSettled(

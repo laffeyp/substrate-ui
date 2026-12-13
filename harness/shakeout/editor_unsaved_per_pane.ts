@@ -50,8 +50,6 @@ async function main(): Promise<void> {
   const markA = "// edited in pane 1, sprint 500",
     markB = "// edited in pane 2, sprint 500";
   const launch = launchArgs();
-  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a
-  // save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_unsaved_per_pane");
   const shots = runFolder("sprint-500-unsaved", buildKind());
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -95,7 +93,6 @@ async function main(): Promise<void> {
     seen.push(`unsaved dots: pane 1 ${JSON.stringify(d1)}, pane 2 ${JSON.stringify(d2)}`);
     await leaveEditor(win);
 
-    // S5: send from pane 1.
     await focusPane(win, 1);
     await win.locator(`[data-pane="1"] textarea[data-input-bar]`).first().fill("go on");
     await win.keyboard.press("Enter");

@@ -103,7 +103,7 @@ def test_create_turn_refusal_and_fault(
             "session_id": sid,
             "driver": "deterministic",
             "workspace_shape": "isolate",
-            "continued_from": "none",  # v0.69, sprint 494
+            "continued_from": "none",
         }
     ]
     assert [p for n, p in recs if n == "TURN_ACCEPTED"] == [
@@ -120,7 +120,6 @@ def test_create_turn_refusal_and_fault(
     assert re.fullmatch(r"session_turn:\d+", refused[2]["cause"])
     faulted = [p for n, p in recs if n == "SERVER_FAULTED"]
     assert faulted == [{"area": "turn", "error_type": "RuntimeError", "where": "session_turn"}]
-    # The fault precedes its 500's refusal; nothing the client sent reaches the trace (E1).
     names = [n for n, _ in recs]
     assert names.index("SERVER_FAULTED") < len(names) - 1 and names[-1] == "API_REFUSED"
     assert "hello" not in json.dumps(recs) and "again" not in json.dumps(recs)

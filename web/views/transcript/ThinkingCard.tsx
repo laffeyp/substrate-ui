@@ -29,9 +29,6 @@ interface Props {
   seq: number | null;
 }
 
-// Open state per seq, outliving a remount, as ToolCard's `openByCallId` does: the panes view and
-// meta's transcript column each draw their own <TranscriptView>, so a per-instance useState would
-// lose the flag on a view switch.
 const openBySeq: Map<number, RowOverride> = new Map();
 
 const subscribeSettings = (listener: () => void): (() => void) => settings.subscribe(listener);
@@ -71,8 +68,6 @@ const ThinkingCardInner: React.FC<Props> = ({ text, seq }) => {
           ...(isOpen
             ? {}
             : {
-                // Collapsed: one line of the rendered text, ellipsised. No separate summary text,
-                // so the first line is not duplicated when the row expands.
                 display: "-webkit-box",
                 WebkitBoxOrient: "vertical",
                 WebkitLineClamp: 1,

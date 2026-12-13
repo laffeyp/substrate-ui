@@ -7,7 +7,6 @@
 // below its minimum, where the prompt lives (D90), nor a column below what its header needs.
 
 export type EditorMode = "code";
-/** `bottom` is the terminal's height docked below; `side` its width docked right (sprint 416). */
 export interface EditorSizes {
   left: number;
   right: number;
@@ -17,24 +16,18 @@ export interface EditorSizes {
 
 export const DEFAULT_SIZES: EditorSizes = { left: 210, right: 300, bottom: 176, side: 380 };
 export const MIN_SIDE = 120;
-/** The bottom panel's least height: its header, one transcript line, the activity line and the
- * input bar. */
 export const MIN_BOTTOM = 96;
 export const CENTRE_MIN = 240;
-/** The centre's least height above the bottom panel. */
 export const CENTRE_MIN_HEIGHT = 120;
 
 const key = (mode: EditorMode) => `substrate.editor.sizes.${mode}`;
 
-/** The sizes kept for `mode`, or 24a's when none are kept or the stored value is not three numbers.
- */
 export function loadSizes(mode: EditorMode, store: Pick<Storage, "getItem"> | null): EditorSizes {
   try {
     const raw = store?.getItem(key(mode));
     if (!raw) return { ...DEFAULT_SIZES };
     const v = JSON.parse(raw) as Partial<EditorSizes>;
     const ok = (n: unknown) => typeof n === "number" && Number.isFinite(n);
-    // A value kept before the terminal could dock right has no `side`: it takes the default.
     if ([v.left, v.right, v.bottom].every(ok))
       return {
         left: v.left!,
@@ -42,9 +35,7 @@ export function loadSizes(mode: EditorMode, store: Pick<Storage, "getItem"> | nu
         bottom: v.bottom!,
         side: ok(v.side) ? v.side! : DEFAULT_SIZES.side,
       };
-  } catch {
-    /* storage refused or the value is not JSON: the defaults */
-  }
+  } catch {}
   return { ...DEFAULT_SIZES };
 }
 
@@ -55,14 +46,9 @@ export function saveSizes(
 ): void {
   try {
     store?.setItem(key(mode), JSON.stringify(sizes));
-  } catch {
-    /* storage refused: the sizes last for this window */
-  }
+  } catch {}
 }
 
-/** `want` held to the view's room: a side column between MIN_SIDE and what leaves the other column
- *  and the centre their minimums; the bottom panel between MIN_BOTTOM and what leaves the centre
- *  its height. */
 export function clampSize(
   column: keyof EditorSizes,
   want: number,
@@ -72,8 +58,6 @@ export function clampSize(
 ): number {
   if (column === "bottom")
     return Math.round(Math.max(MIN_BOTTOM, Math.min(want, view.height - CENTRE_MIN_HEIGHT)));
-  // The other columns across the view: the two side columns, and the terminal when it is docked
-  // right.
   const across = (["left", "right", "side"] as const).filter(
     (c) => c !== column && (c !== "side" || dockRight),
   );

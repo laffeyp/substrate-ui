@@ -29,8 +29,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-/** Every element whose own text is non-empty, grouped by its computed type; the first example of
- * each. */
 const metrics = (win: Page, scope: string) =>
   win.evaluate(`(function (scope) {
   var out = {}; var roots = [document];

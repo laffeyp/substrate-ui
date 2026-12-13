@@ -39,18 +39,12 @@ sys.exit(language_child.main(sys.argv))
 
 
 def busy_work(sorts: int) -> None:
-    """CPU work that holds the interpreter lock for most of its time: each `sorted` of three million
-    unsorted integers is one call into C that runs about 0.7 s without letting another thread in. In
-    a child process it costs the daemon nothing; run in the daemon's own process it stalls every
-    other thread for as long as each call takes."""
     data = [(i * 2654435761) % 4294967296 for i in range(3_000_000)]
     for _ in range(sorts):
         sorted(data)
 
 
 class StandIn:
-    """The command and the record of its launches."""
-
     def __init__(
         self, folder: Path, *, delay: float, sorts: int, raises: str, exit_code: int | None
     ) -> None:
@@ -73,7 +67,6 @@ class StandIn:
         return [sys.executable, str(self.script), str(record_root), str(os.getpid())]
 
     def pids(self) -> list[int]:
-        """The pid of each child launched so far, in launch order."""
         return [int(line) for line in self.log.read_text().split()]
 
 
@@ -85,14 +78,10 @@ def stand_in(
     raises: str = "",
     exit_code: int | None = None,
 ) -> StandIn:
-    """A `StandIn` that waits `delay` seconds, runs `busy_work(sorts)`, then either ends with
-    `exit_code` and no answer, raises `raises` (the text after `raise`, such as `ValueError("x")`)
-    in place of the view, or answers as the real child does."""
     return StandIn(folder, delay=delay, sorts=sorts, raises=raises, exit_code=exit_code)
 
 
 def alive(pid: int) -> bool:
-    """Whether a process with this pid exists (a zombie counts; the daemon reaps its own)."""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -103,7 +92,6 @@ def alive(pid: int) -> bool:
 
 
 def wait_until(condition: Callable[[], bool], seconds: float) -> bool:
-    """Poll `condition` every 20 ms until it holds or `seconds` pass."""
     import time
 
     deadline = time.monotonic() + seconds

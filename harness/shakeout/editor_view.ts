@@ -60,15 +60,11 @@ async function main(): Promise<void> {
   const packaged = buildKind() === "packaged";
   const shots = runFolder("sprint-407", buildKind());
   const launch = launchArgs();
-  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it;
-  // the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_view");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   try {
-    // Adversarial: a native menu item holding ⌘⇧E would take the key before the window.
     const claimed = await app.evaluate(({ Menu }) => {
-      // A loop, not a named function: tsx wraps named functions in a __name helper main lacks.
       const out: string[] = [];
       const stack: Electron.MenuItem[] = [...(Menu.getApplicationMenu()?.items ?? [])];
       while (stack.length) {
@@ -83,7 +79,6 @@ async function main(): Promise<void> {
 
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    // 1. At the picker the key is refused and nothing changes.
     await visible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
     await win.keyboard.press("Meta+Shift+E");
     await settled(win);
@@ -91,7 +86,6 @@ async function main(): Promise<void> {
       throw new Error("the editor opened over a pane with no session");
     if (!(await shown(win, "input[data-ws-input]")))
       throw new Error("the picker left after a refused ⌘⇧E");
-    // 2. A session, bound as a user binds it, with one turn.
     await bindPaneAsUser(win, "deterministic");
     await visible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
@@ -107,7 +101,6 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 30_000 },
     );
-    // 3. ⌘⇧E: the four areas, the input bar in the bottom one, the panes gone.
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E on a session");
     for (const area of ["left", "centre", "right", "bottom"])
@@ -125,7 +118,6 @@ async function main(): Promise<void> {
         }),
       ),
     );
-    // 4. Screenshots at the widths the Architect works at.
     await size(app, win, 1512, 945);
     await win.screenshot({ path: join(shots, "editor-1512x945.png") });
     await size(app, win, 504, 945);
@@ -141,7 +133,6 @@ async function main(): Promise<void> {
         scrollX: document.documentElement.scrollWidth > window.innerWidth,
       };
     });
-    // At the window's minimum the prompt must still be there (D90): the centre narrows last.
     if (narrow.centre < 240 || narrow.wrapped || narrow.scrollX)
       throw new Error(
         `at 504 px: centre ${narrow.centre} px, labels wrapped ${narrow.wrapped}, sideways scroll ${narrow.scrollX}`,
@@ -149,8 +140,6 @@ async function main(): Promise<void> {
     if (!(await shown(win, '[data-editor-area="bottom"] textarea[data-input-bar]')))
       throw new Error("at 504 px the input bar is not shown");
     await size(app, win, 1512, 945);
-    // 5. Escape from the input bar, no turn running: the editor stays (sprint 447); ⌘⇧E returns to
-    //    the panes.
     await visible(win, '[data-editor-area="bottom"] textarea[data-input-bar]').click();
     await win.keyboard.press("Escape");
     await settled(win);
@@ -159,12 +148,10 @@ async function main(): Promise<void> {
     await expectView(win, false, "⌘⇧E after Escape");
     if (!(await shown(win, '[data-vm-transcript-mount="terminal"]')))
       throw new Error("the panes did not return");
-    // 6. ⌘⇧E twice.
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E again");
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, false, "⌘⇧E in the editor");
-    // 7. A page over the editor, and back.
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E a third time");
     await win.keyboard.press("Meta+3");
@@ -173,7 +160,6 @@ async function main(): Promise<void> {
     await expectView(win, true, "Escape on the assay page over the editor");
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, false, "⌘⇧E in the editor after the page");
-    // 8. Sprint 409: the chip and the footer name the way back, and the chip takes it.
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E a fourth time");
     const chrome = await win.evaluate(() => ({
@@ -206,9 +192,6 @@ async function main(): Promise<void> {
             ? `CLOSED(${String(r.payload.tab_count)})`
             : r.name.replace("EDITOR_", ""),
       );
-    // Sprint 411: the files tree draws after the server's listing arrives, so an open writes
-    // EDITOR_DRAWN once with 0 rows and again with the listing's; a run of DRAWN records is one
-    // step here, and tree_rows is checked against the disk by harness/shakeout/editor_tree.ts.
     for (let i = editor.length - 1; i > 0; i--)
       if (editor[i] === "DRAWN" && editor[i - 1] === "DRAWN") editor.splice(i, 1);
     const wantEditor = [
@@ -229,8 +212,6 @@ async function main(): Promise<void> {
     if (editor.join(" ") !== wantEditor.join(" "))
       throw new Error(`pane 1's editor records: ${editor.join(" ")}; want ${wantEditor.join(" ")}`);
     const drawn = recs.find((r) => r.name === "EDITOR_DRAWN")!.payload;
-    // The first record of a fresh editor, every field of the current vocabulary's EDITOR_DRAWN,
-    // compared by field.
     const wantDrawn: Record<string, unknown> = {
       tab_count: 0,
       left_folded: false,
@@ -252,7 +233,7 @@ async function main(): Promise<void> {
       hunks: 0,
       activity_rows: 0,
       history_rows: 0,
-      groups: 1 /* v0.73, sprint 504 */,
+      groups: 1,
     };
     const sorted = (o: Record<string, unknown>) =>
       JSON.stringify(

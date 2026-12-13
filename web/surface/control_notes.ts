@@ -8,11 +8,7 @@
 
 import { LengthPosition, TonePosition } from "../vocabulary/controls.gen";
 
-/** The input bar's placeholder; a run's pane shows why it takes no typing instead (UI sprint 182).
- */
 export const INPUT_HINT = "type to input · / for commands · ↵ to send";
-/** Sprint 458 (24k's terminal header; D40, a hint is a tooltip): how a thing is added to the
- * message. */
 export const ADD_HINT =
   "⌥-click or drag to add · right-click › Add to message · ⌥A adds the selection · ⌫ removes the last chip";
 
@@ -37,14 +33,12 @@ export const TONE_META: Record<string, string> = {
   [TonePosition.DRY]: "understated and factual",
 };
 
-/** Sprint 553 — the thinking switch's three positions: what each asks the model for. */
 export const THINK_META: Record<string, string> = {
   on: "the model thinks before it answers; costs more tokens and time",
   off: "answer directly; the cheapest and fastest call",
   auto: "the per-model probe decides (on for every daily driver today)",
 };
 
-/** The notes the slash menu shows beside a command's choices, by command name. */
 export const CHOICE_NOTES: Record<string, Record<string, string>> = {
   guidance: { auto: GUIDANCE_AUTO_META, ...GUIDANCE_META },
   length: LENGTH_META,

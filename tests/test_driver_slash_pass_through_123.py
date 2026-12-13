@@ -18,8 +18,6 @@ from daemon.drivers import resolver
 
 
 class _Echo:
-    """Stands in for a CLI with slash commands: replies with what it received."""
-
     name = "echo"
 
     def __init__(self) -> None:

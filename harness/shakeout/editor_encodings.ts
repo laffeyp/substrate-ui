@@ -28,7 +28,6 @@ import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
 const WORDS = "café crème";
-// The code's lines joined: a file that ends in a newline draws an empty last line.
 const SHOWN = `${WORDS}\n`;
 const codeText = (win: Page) =>
   win.evaluate(
@@ -67,8 +66,6 @@ async function main(): Promise<void> {
     },
   });
   const launch = launchArgs();
-  // Sprint 713: a relay in front of the daemon's socket records every request the hosts send it;
-  // the file reads are the service host's and must not be among them.
   const relay = watchDaemon(launch, "editor_encodings");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -121,8 +118,6 @@ async function main(): Promise<void> {
       (e) => e === "Latin-1",
     );
     await win.screenshot({ path: join(shots, "latin.png") });
-    // plain.txt: as before, typed and saved. The files hold the same words, so the text alone does
-    // not show which file is placed; INFO names its encoding.
     await open("plain.txt");
     await untilSettled(
       win,
@@ -152,7 +147,6 @@ async function main(): Promise<void> {
       async () => readFileSync(join(repo, "plain.txt"), "utf8"),
       (t) => t === `${WORDS}Z\n`,
     );
-    // img.bin: its line, as before.
     await open("img.bin");
     await untilSettled(
       win,
@@ -173,9 +167,6 @@ async function main(): Promise<void> {
     if (saved !== 1) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
-    // Sprint 713: the file reads are the service host's, which reports FILE_READ, FILE_LINES_READ
-    // and FILE_BYTES_READ to main; main writes them, so they are in main.jsonl, and the daemon's
-    // other tags are in server.jsonl.
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
       readFileSync(join(traces, boot, file), "utf8")
         .split("\n")

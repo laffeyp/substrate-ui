@@ -115,10 +115,6 @@ const FIRST_STREAM_PANE = 3;
 
 let plant: HangPlant | null = null;
 
-// ── the set-up
-// ────────────────────────────────────────────────────────────────────────────────────
-
-/** How many times the window's GET of `route` has been answered since the network was watched. */
 const loadersSettled = (route: string) =>
   Promise.resolve(
     allTracked().filter(
@@ -129,8 +125,6 @@ const loadersSettled = (route: string) =>
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the
-  // controller's, in the window host.
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
@@ -139,9 +133,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
   const api = daemonAt(origin);
-  // Pane 1's loaders ran at boot, before the page's network was watched; its roster's arrival is
-  // the window's own signal. Pane 2's run after `net.watch`, so each of its three requests is seen
-  // to answer.
   await win.waitForFunction(
     () =>
       ((window as unknown as { __vmSignals?: { name: string }[] }).__vmSignals ?? []).some(
@@ -159,10 +150,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
       (answered) => answered >= 1,
     );
   }
-  // The Records page and the recents leave out $TMPDIR paths (daemon/sessions/workspaces.py
-  // _is_temp_workspace), so the folder the picker arms and the link's target runs in is under the
-  // repo's git-ignored gate scratch folder, as records_workspace_box.ts does; it is removed when
-  // the run ends.
   const workspace = join(__dirname, ".scratch", `controls-ws-${process.pid}`);
   mkdirSync(workspace, { recursive: true });
   writeFileSync(join(workspace, "note.txt"), "the workspace the picker arms\n");
@@ -171,15 +158,10 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
       createSession(api, `controls-${index + 1}`, smallWorkspace(`controls${index + 1}`), true),
     ),
   );
-  // The link's target: an idle session in the workspace pane 1 will arm, so the Records page lists
-  // it.
   const target = await createSession(api, "controls-link-target", workspace, false);
   await streamPanes(win, api, sessions, FIRST_STREAM_PANE, TURNS, steps);
   return { app, win, api, sessions, target, workspace };
 }
-
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
 
 async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   const rig = await setUp(app);
@@ -196,7 +178,6 @@ async function run(app: ElectronApplication, shots: string): Promise<string[]> {
   await studioPage(rig);
   await interrupt(rig);
   await endSession(rig);
-  // before the quit, while the requests can still answer (sprint 707)
   await reportTracker("controls_load", net, steps, [1], plant);
   await win.screenshot({ path: join(shots, "end.png") }).catch(() => undefined);
   return pendingAll()
@@ -209,8 +190,6 @@ function poolSum(): string {
   return `${PANES} streaming pane(s) hold ${PANES} streams${held}, against the pool of six (Chromium held at most ${pool.peakOccupied})`;
 }
 
-/** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending.
- */
 function finish(pending: string[]): number {
   const missed = steps.verdicts.filter((entry) => !entry.ok);
   if (missed.length === 0) {
@@ -239,9 +218,6 @@ const BREAKS: BreakJudgement = {
   failure: 2,
 };
 
-// ── running itself at other pane counts
-// ───────────────────────────────────────────────────────────
-
 const SWEEP: SweepGate = {
   name: "controls_load",
   script: __filename,
@@ -250,8 +226,6 @@ const SWEEP: SweepGate = {
   timeoutMinutes: 20,
 };
 
-/** Drives the app to its end and closes it; the requests still pending, and the exit code of the
- * verdicts. */
 async function drive(launch: Launch, shots: string): Promise<number> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let pending: string[] = [];
@@ -302,7 +276,6 @@ async function main(): Promise<void> {
     process.exit(failing === null ? 0 : 1);
   }
   const shots = runFolder("sprint-672", `${PANES}-panes-${TURNS}`);
-  // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = watchDaemon(launch);
   const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);

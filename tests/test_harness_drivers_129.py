@@ -44,7 +44,6 @@ def test_each_harness_profile_streams() -> None:
 def test_the_resolver_builds_a_streaming_responder(app: server.App) -> None:
     responder = resolver.daemon_driver_resolver(app, "codex", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder) and responder.stream_format == "codex-json"
-    # Kernel K348: the prompt goes on standard input; the stream flags end the command line.
     argv, stdin_text = responder._call("P", "")
     assert argv[-1] == "--json" and stdin_text == "P"
 
@@ -58,7 +57,6 @@ def test_mcp_flags_per_driver(
     assert flags[0] == "--mcp-config"
     assert json.loads(flags[1]) == {"mcpServers": {"substrate": {"type": "http", "url": url}}}
     assert resolver.mcp_flags(app, "codex", "s_1") == ["-c", f'mcp_servers.substrate.url="{url}"']
-    # No session, no TCP address, or an Ollama model: no MCP.
     assert resolver.mcp_flags(app, "claude", None) == []
     assert resolver.mcp_flags(app, "kimi-k2.7-code:cloud", "s_1") == []
     app.mcp_base = None
@@ -68,9 +66,6 @@ def test_mcp_flags_per_driver(
 def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """cursor-agent reads MCP servers only from `.cursor/mcp.json` in its workspace (a parent
-    folder's was not read, tested 2026-10-10). Substrate writes that file only where Substrate
-    alone works: a per-session sandbox. A folder the operator picked gets the stream only."""
     app.mcp_base = "http://127.0.0.1:9999"
     sessions = tmp_path / "sessions"
     monkeypatch.setattr(paths, "sessions_base", lambda: sessions)
@@ -110,7 +105,6 @@ def test_the_mcp_endpoint(app: server.App, base: str) -> None:
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
     )
     assert status == 202
-    # No harness step is running, so a call is refused, not left waiting.
     status, body = call(
         "POST",
         base + f"/api/session/{sid}/mcp",

@@ -167,7 +167,6 @@ async function main(): Promise<void> {
     );
     const disk = (rel: string) => readFileSync(join(ws, rel), "utf8");
 
-    // ⌘⇧F: the search tab, the query focused.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator("[data-editor-area=left]").first().waitFor({ timeout: 10_000 });
     await win.keyboard.press("Meta+Shift+F");
@@ -189,7 +188,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Sprint 442, the one search bar: names, extensions, folders and paths as well as text.
     const names = () =>
       win.evaluate(
         `Array.from(document.querySelectorAll("[data-search-name]")).map(function (e) { return e.getAttribute("data-kind") + ":" + e.getAttribute("data-search-name"); })`,
@@ -280,7 +278,6 @@ async function main(): Promise<void> {
     await win.keyboard.press("Backspace");
     await win.keyboard.type("priceCents");
 
-    // Case folded: one row per match, every one lit, the ignored copy absent.
     await untilSettled(
       win,
       "the folded rows",
@@ -304,7 +301,6 @@ async function main(): Promise<void> {
       throw new Error(`the anchor's third row with the search tab: ${JSON.stringify(px.anchor3)}`);
     const row3 = px.anchor3;
 
-    // Aa, then ab: the four whole words in the exact case.
     await win.locator('[data-search-toggle="case"]').first().click();
     await untilSettled(
       win,
@@ -321,7 +317,6 @@ async function main(): Promise<void> {
       (r) => same(r, exact),
       10_000,
     );
-    // .*: \s and \d.
     await win.locator('[data-search-toggle="word"]').first().click();
     await win.locator('[data-search-toggle="regexp"]').first().click();
     await win.locator('[data-search-input="query"]').first().fill("priceCents:\\s\\d+");
@@ -342,7 +337,6 @@ async function main(): Promise<void> {
       (r) => same(r, folded),
       10_000,
     );
-    // …: exclude tests.
     await win.locator("[data-search-details]").first().click();
     await win.locator('[data-search-input="exclude"]').first().fill("tests");
     await untilSettled(
@@ -366,7 +360,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // ↵: the first match, then the next; a click on another file's match.
     await win.locator('[data-search-input="query"]').first().focus();
     await win.keyboard.press("Enter");
     await untilSettled(
@@ -393,7 +386,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Sprint 436: an unsaved edit in cart.ts is searched in place of the disk.
     await win.locator('[data-editor-tab="src/lib/cart.ts"]').first().click();
     await untilSettled(
       win,
@@ -418,7 +410,6 @@ async function main(): Promise<void> {
     if (disk("src/lib/cart.ts").includes("/*"))
       throw new Error("the unsaved edit reached the disk before a save");
 
-    // Replace one match (from the buffer, which is then saved), then one file, then the rest.
     await win.locator('[data-search-input="replace"]').first().fill("amountCents");
     await win.locator('[data-search-match="src/lib/cart.ts:4:0"]').first().hover();
     await win.locator('[data-search-replace-one="src/lib/cart.ts:4:0"]').first().click();
@@ -492,7 +483,6 @@ async function main(): Promise<void> {
       (l) => l.some((x) => x.includes("amountCents")) && !l.some((x) => x.includes("priceCents")),
       10_000,
     );
-    // Undo the last replace in one step.
     await win.locator("[data-search-undo]").first().click();
     await untilSettled(
       win,
@@ -521,8 +511,6 @@ async function main(): Promise<void> {
     if (await win.locator("[data-search-undo]").count())
       throw new Error("undo still offered after it ran");
 
-    // A search with a 7 MB unsaved buffer: the daemon refuses a body over 4 MiB (413); the pane's
-    // request goes to the service host over the ports and is answered.
     const hay = Array.from({ length: 135_000 }, (_, i) =>
       i === 99_999 ? `row ${i} zz_unique_716 ${"x".repeat(40)}` : `row ${i} hay ${"x".repeat(40)}`,
     ).join("\n");
@@ -550,7 +538,6 @@ async function main(): Promise<void> {
     if (refused.status === 200)
       throw new Error("the daemon answered a 7 MB body, so the step proves nothing about the port");
 
-    // The files tab.
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await untilSettled(
       win,
@@ -625,13 +612,11 @@ async function main(): Promise<void> {
       Signal.FILES_SEARCHED,
       Signal.FILES_REPLACE_PREPARED,
     ]);
-    // The one POST the daemon saw is this gate's own control: the 7 MB body, refused with its 413.
     const atDaemon = readsNotAtDaemon(
       relay,
       (request) => request.method === "POST" && request.status === 413,
     );
     if (atDaemon.length) throw new Error(atDaemon.join("; "));
-    // The daemon wrote none of them: the service host reported each and main wrote it.
     const daemonWrote = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)

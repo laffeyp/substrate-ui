@@ -25,16 +25,11 @@ export interface Activity {
   pulseOn: boolean;
 }
 
-// F350: the scan over the record's envelopes depends on the snapshot alone, and the clock only
-// moves a live turn's seconds. So the scan runs once per snapshot (snapshots are replaced, never
-// changed, on every controller patch) and the 500 ms tick only formats the seconds again.
 type Scan =
   | { kind: "done"; activity: Activity }
   | { kind: "live"; turnWord: string; umT: number | null; tools: number; liveToolName: string };
 const scans = new WeakMap<object, Scan | null>();
 
-/** What the strip shows at `nowSec` (unix seconds), from a pane's snapshot. The parameter is
- *  untyped, as it was when the dc-runtime component passed it. */
 export function liveActivity(snap: any, nowSec: number = Date.now() / 1000): Activity | null {
   if (!snap || typeof snap !== "object") return null;
   let scan = scans.get(snap);
@@ -45,9 +40,6 @@ export function liveActivity(snap: any, nowSec: number = Date.now() / 1000): Act
   if (!scan) return null;
   if (scan.kind === "done") return scan.activity;
   const secs = scan.umT === null ? 0 : Math.max(0, Math.floor(nowSec - scan.umT));
-  // "turn N" is the head word and pulses. The tail always names the same three fields — seconds,
-  // tool count, running tool (if any) — so the strip never gains or loses columns as a turn
-  // progresses. Zero tools reads "no tools"; the field is always present.
   const restParts = [formatClock(secs)];
   restParts.push(
     scan.tools === 0 ? "no tools" : `${scan.tools} tool${scan.tools === 1 ? "" : "s"}`,
@@ -112,7 +104,6 @@ function scanActivity(snap: any): Scan | null {
       liveToolName,
     };
   }
-  // Recap for the completed turn between lastUM and lastPark.
   const tools = typeof snap.turnToolCount === "number" ? snap.turnToolCount : 0;
   const startT = typeof lastUM.t === "number" ? lastUM.t : 0;
   const endT = typeof lastPark.t === "number" ? lastPark.t : 0;
@@ -140,10 +131,6 @@ function scanActivity(snap: any): Scan | null {
   };
 }
 
-// The bar line's settings tail (UI sprint 172; design sheet 22b, D76, D79): each setting named,
-// and each language shift since the last setting change written right after the setting its
-// measure answers to, as its short name and ↑/↓ in that group's colour. More than two in one group
-// collapse to a count. `/language clear` hides the shifts so far; `/language off` hides them all.
 export interface TailSeg {
   text: string;
   color: string;
@@ -159,8 +146,6 @@ const HANDOFF_NOTE =
 const THINK_NOTE =
   "whether the model's thinking output is asked for: on, off, or auto (the per-model probe decides); /think on|off|auto";
 
-/** The text between two settings; sprint 461: the bar line may wrap at it, and nowhere else in the
- * tail. */
 export const TAIL_SEPARATOR = " · ";
 
 export function settingsTail(opts: {
@@ -168,7 +153,6 @@ export function settingsTail(opts: {
   length: string;
   tone: string;
   handoff: string;
-  /** Sprint 553 — the model's thinking switch: on, off, or auto (the per-model probe decides). */
   think: string;
   language: LanguageView | null;
   off: boolean;
@@ -211,11 +195,9 @@ export function settingsTail(opts: {
       });
     }
   }
-  // UI sprint 184 (kernel K334): handoff has no language measure, so it carries no shifts.
   segs.push({ text: TAIL_SEPARATOR, color: NAME, title: "", shift: false });
   segs.push({ text: "handoff ", color: NAME, title: HANDOFF_NOTE, shift: false });
   segs.push({ text: opts.handoff, color: VALUE, title: HANDOFF_NOTE, shift: false });
-  // Sprint 553 — the model's thinking switch, after handoff; it carries no language measure either.
   segs.push({ text: TAIL_SEPARATOR, color: NAME, title: "", shift: false });
   segs.push({ text: "think ", color: NAME, title: THINK_NOTE, shift: false });
   segs.push({ text: opts.think, color: VALUE, title: THINK_NOTE, shift: false });

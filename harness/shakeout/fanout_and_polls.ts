@@ -99,12 +99,9 @@ import {
 const PANES = Number(process.env.PANES ?? 2);
 const TURNS = (process.env.FANOUT_TURNS ?? "node") as TurnStart;
 const STAGE = process.env.FANOUT_STAGE ?? "";
-/** How long the task's 3 s poll chain is watched before the task is stopped. */
 const OBSERVE_MS = Number(process.env.FANOUT_OBSERVE_MS ?? 9_000);
 const STOP_BOUND = 5_000;
 const CHILDREN = 3;
-/** Builds in the script; each opens a run pane. FANOUT_BUILDS=0 or 1 leaves room in the pool of six
- * to read the polls on a pool that is not full. */
 const RUNS = Number(process.env.FANOUT_BUILDS ?? 2);
 const MAX_PANES = 8;
 const BACKGROUND_SECONDS = 30;
@@ -116,11 +113,6 @@ let plant: HangPlant | null = null;
 const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 
-// ── the fan-out session
-// ───────────────────────────────────────────────────────────────────────────
-
-/** `delegate` with three children, two builds, one background `bash` of 30 s (Bash's positional
- *  args: cmd, timeout_s, run_in_background; DelegateArgs takes one dict). */
 const FAN_SCRIPT = [
   [
     "delegate",
@@ -139,9 +131,6 @@ const FAN_SCRIPT = [
   ["bash", [`sleep ${BACKGROUND_SECONDS}`, 120, true]],
 ];
 
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
-
 interface Rig {
   win: Page;
   api: Session;
@@ -154,8 +143,6 @@ interface Rig {
 
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the
-  // controller's, in the window host.
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
@@ -210,7 +197,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   };
 }
 
-/** The panes the app can open for the fan-out: the window holds eight. */
 function capacity(): { children: number; runs: number } {
   const room = Math.max(0, MAX_PANES - (PANES + 1));
   return { children: Math.min(CHILDREN, room), runs: Math.min(RUNS, Math.max(0, room - CHILDREN)) };
@@ -235,8 +221,6 @@ const verdictOf = (
   });
 };
 
-/** The fan-out message, then every child and run pane timed from the window's own start event to
- * its stream. */
 async function fanOut(rig: Rig): Promise<void> {
   const { win, api, fan, fanPane, timeline } = rig;
   const room = capacity();
@@ -262,8 +246,6 @@ async function fanOut(rig: Rig): Promise<void> {
       pool.record(`${CHILDREN} children announced, ${Date.now() - sentAt} ms after the message`);
     },
   );
-  // The stop is asked for the moment the window lists a run as running: a deterministic build is
-  // short.
   const runs =
     RUNS > 0
       ? steps
@@ -278,8 +260,6 @@ async function fanOut(rig: Rig): Promise<void> {
           .then(() => undefined)
       : Promise.resolve();
   await Promise.all([children, RUNS > 0 ? stopRun(rig) : Promise.resolve(), runs]);
-  // Each pane is given its bound from its own start; waiting for the last bound to pass settles all
-  // of them.
   const lastStart = Math.max(
     ...[...timeline.children.values()].map((born) => born.startAt),
     ...timeline.runs.map((run) => run.born.startAt),
@@ -296,7 +276,6 @@ async function fanOut(rig: Rig): Promise<void> {
   );
 }
 
-/** The panes the fan-out opened, each with its start event, as [name, born]. */
 function bornPanes(timeline: Timeline): [string, Born][] {
   return [
     ...[...timeline.children].map(
@@ -306,7 +285,6 @@ function bornPanes(timeline: Timeline): [string, Born][] {
   ];
 }
 
-/** One pane's line and, when the app had room for it, its verdict. */
 function judgeOne(name: string, born: Born, fits: boolean, t0: number): void {
   const opened =
     born.paneSeen === null
@@ -325,7 +303,6 @@ function judgeOne(name: string, born: Born, fits: boolean, t0: number): void {
     );
 }
 
-/** Verdicts for the panes the fan-out opened, read after the timeline has run. */
 function judgePanes(): void {
   const { timeline, t0 } = rigRef;
   const room = capacity();
@@ -375,10 +352,6 @@ function judgePanes(): void {
   });
 }
 
-/** The stop request for a run, as the window sends it: `/run stop` on the input line while the pane
- *  lists the run as running; when the run has already ended (a deterministic build ends in under
- *  half a second, and nothing here can hold one open) the controller's own `stopRun`, the call
- *  `/run stop` makes, so the request still crosses the pool and is timed. */
 async function stopRun(rig: Rig): Promise<void> {
   const { win, fan, fanPane, timeline } = rig;
   const listed = await pollUntil(
@@ -409,8 +382,6 @@ async function stopRun(rig: Rig): Promise<void> {
         entry.t0 >= since &&
         entry.path === `/api/session/${fan}/runs/${target}/stop`,
     );
-  // The input line's own route (`submitLine`): the fan-out pane is one of eight and its bar may not
-  // be drawn.
   if (live)
     await win.evaluate(
       `(function () { void window.__vm.get(${fanPane}).submitLine("/run stop"); return null; })()`,
@@ -439,8 +410,6 @@ async function stopRun(rig: Rig): Promise<void> {
   pool.record("after the run stop");
 }
 
-/** Waits for a background task to be listed as running, lets its 3 s chain run, then clicks the
- * activity line's stop. */
 async function stopTask(rig: Rig, shots: string): Promise<void> {
   const { win, fan, timeline } = rig;
   const listed = await steps.step(
@@ -460,8 +429,6 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
   if (!listed) return;
   await sleep(OBSERVE_MS);
   const since = Date.now();
-  // The link's own click handler, dispatched in the page: with eight panes the fan-out pane's
-  // activity line can lie under a sibling pane.
   const task = await win.evaluate<string>(
     `(function () { var link = document.querySelector("[data-vm-task-stop]"); if (!link) return ""; var id = link.getAttribute("data-vm-task-stop"); link.click(); return id; })()`,
   );
@@ -506,7 +473,6 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
   pool.record("after the task stop");
 }
 
-/** The editor in pane 1, as a person uses it while the fan-out's streams are open. */
 async function editorReads(rig: Rig, app: ElectronApplication): Promise<void> {
   const { win, editorRoot, editorSession } = rig;
   const ctx = { win, net, steps, save: () => clickMenuItem(app, "menu-save") };
@@ -522,11 +488,6 @@ async function editorReads(rig: Rig, app: ElectronApplication): Promise<void> {
 
 let rigRef: Rig & { t0: number };
 
-// ── the report
-// ────────────────────────────────────────────────────────────────────────────────────
-
-/** What the window and the file service wrote, after the app has closed. The service host's tags
- * are written by main (`main.jsonl`), the daemon's own in `server.jsonl`: both are read. */
 function printTrace(launch: Launch): void {
   const records = windowRecords(launch);
   const count = (tag: Signal) => records.filter((record) => record.name === String(tag)).length;
@@ -578,7 +539,6 @@ const BREAKS: BreakJudgement = {
   failure: 2,
 };
 
-/** The pool's arithmetic for this run: what the fan-out holds against the six. */
 function poolSum(): string {
   const room = capacity();
   const streams = PANES + 1 + room.children + room.runs;
@@ -589,8 +549,6 @@ function poolSum(): string {
   return `the fan-out needs ${PANES} streaming + 1 fan-out + ${room.children} child + ${room.runs} run = ${streams} streams${held}, against the pool of six (Chromium held at most ${pool.peak})`;
 }
 
-/** The exit code: 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending.
- */
 function finish(pending: string[]): number {
   const missed = steps.verdicts.filter((entry) => !entry.ok);
   if (missed.length === 0) {
@@ -611,7 +569,6 @@ function finish(pending: string[]): number {
   return waiting ? 1 : 2;
 }
 
-/** A phase that throws is a missed step, so the phases after it still run. */
 async function guarded(name: string, fn: () => Promise<void>): Promise<void> {
   try {
     await fn();
@@ -655,8 +612,6 @@ async function run(
       streams: "",
     });
   }
-  // Before the pending list is read: it waits for a request in flight to answer, and a held one
-  // then fails the gate (sprint 707).
   await reportTracker("fanout_and_polls", net, steps, [1], plant);
   const pending = net
     .pendingNow()
@@ -673,8 +628,6 @@ async function main(): Promise<void> {
       `PANES=${String(process.env.PANES)}: one streaming pane at least, the editor's`,
     );
   const shots = runFolder("sprint-670", `${PANES}-panes-${TURNS}`);
-  // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor;
-  // judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });

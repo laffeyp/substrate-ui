@@ -40,12 +40,8 @@ import { scratchDir } from "./library/scratch_folders";
 import { NO_MATCH, WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
 
 const PLANTED = process.env.SEARCH_STALL_PLANT === "loop";
-/** What the card asks of window 2 while window 1's search runs, and of a cancel. */
 const PROBE_BOUND_MS = 500;
 const THREAD_GONE_MS = 100;
-
-// ── this script's end of it
-// ───────────────────────────────────────────────────────────────────────
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ""): void {
@@ -53,21 +49,14 @@ function check(label: string, ok: boolean, detail = ""): void {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail === "" ? "" : ` — ${detail}`}`);
 }
 
-// ── the fixtures
-// ──────────────────────────────────────────────────────────────────────────────────
-
-/** A line whose match of `(a+)+$` takes about 2^n steps: a run of `a` and a `b` the `$` cannot
- * take. */
 const bombLine = (runLength: number): string => `${"a".repeat(runLength)}b\n`;
 
-/** Time of the pattern on a run of `runLength`, in this thread. */
 function timedMatch(runLength: number): number {
   const began = performance.now();
   /(a+)+$/su.exec(bombLine(runLength));
   return performance.now() - began;
 }
 
-/** The run length at which one match takes about `targetMs`: each more `a` doubles the work. */
 function runFor(targetMs: number): number {
   let runLength = 18;
   let ms = timedMatch(runLength);
@@ -83,8 +72,6 @@ interface Workspaces {
   other: string;
 }
 
-/** Window 1's workspace holds the line the search backtracks on; window 2's holds files to read and
- * a word to search for. */
 function workspaces(runLength: number): Workspaces {
   const base = scratchDir("search-stall-");
   const searched = join(base, "searched");
@@ -99,10 +86,6 @@ function workspaces(runLength: number): Workspaces {
 }
 
 const BOMB_QUERY = `q=${encodeURIComponent("(a+)+$")}&regex=1`;
-/** What a search with no match answers. */
-
-// ── window 2's probes
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface Probe {
   readMs: number[];
@@ -111,8 +94,6 @@ interface Probe {
   watchMs: number | null;
 }
 
-/** Opens window 2's watch on its workspace and waits for the ready event. Returns the watch's id.
- */
 async function openWatch(link: WindowLink, root: string): Promise<string> {
   const id = link.newId();
   link.port.postMessage({ op: "watch", id, session: "s_stall", root });
@@ -129,7 +110,6 @@ async function openWatch(link: WindowLink, root: string): Promise<string> {
   return id;
 }
 
-/** Waits for the watch's frame that names `file`; how long after `since`. */
 async function changeSeen(
   link: WindowLink,
   id: string,
@@ -149,8 +129,6 @@ async function changeSeen(
   return message === null ? null : performance.now() - since;
 }
 
-/** While window 1's search runs: window 2 writes a file and waits for its watch to say so, reads a
- * file five times, and searches its own workspace. */
 async function probeWindow2(
   link: WindowLink,
   root: string,
@@ -200,11 +178,6 @@ function checkProbe(label: string, probe: Probe): void {
   );
 }
 
-// ── the cases
-// ─────────────────────────────────────────────────────────────────────────────────────
-
-/** A. A search that ends after about two seconds. Returns window 2's slowest read, for the table at
- * the end. */
 async function caseBounded(runLength: number): Promise<number> {
   const rooms = workspaces(runLength);
   const hostThread = await startHost(PLANTED);
@@ -242,7 +215,6 @@ async function caseBounded(runLength: number): Promise<number> {
   }
 }
 
-/** Polls the pool until a cancelled Worker's exit is counted; the wait from `since`, or null. */
 async function threadGoneAfter(
   hostThread: Host,
   since: number,
@@ -257,8 +229,6 @@ async function threadGoneAfter(
   return null;
 }
 
-/** B, after the probes: window 1 cancels. Its Worker's thread is gone within 100 ms, nothing is
- * answered, and the next search runs. */
 async function checkCancel(
   hostThread: Host,
   one: WindowLink,
@@ -298,7 +268,6 @@ async function checkCancel(
   );
 }
 
-/** B. A search that never ends, then its cancel. */
 async function caseUnbounded(): Promise<void> {
   const rooms = workspaces(70);
   const hostThread = await startHost(PLANTED);
@@ -326,8 +295,6 @@ async function caseUnbounded(): Promise<void> {
   }
 }
 
-/** A window host's stub daemon: the session's manifest names the workspace; any other request is
- * recorded as one the daemon was asked. */
 function stubDaemon(workspace: string, asked: string[]): DaemonLike {
   const manifest: RequestResult = {
     kind: "response",
@@ -356,7 +323,6 @@ function stubDaemon(workspace: string, asked: string[]): DaemonLike {
   };
 }
 
-/** C. The request's deadline, through the window host's routing. */
 async function caseDeadline(): Promise<void> {
   const rooms = workspaces(70);
   const hostThread = await startHost(PLANTED);

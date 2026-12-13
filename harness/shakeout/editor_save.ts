@@ -59,8 +59,6 @@ async function main(): Promise<void> {
     },
   });
   const launch = launchArgs();
-  // Sprint 717: a relay in front of the daemon's socket records every request the hosts send it; a
-  // save is the service host's and the daemon must not have written a file.
   const relay = watchDaemon(launch, "editor_save");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -105,7 +103,6 @@ async function main(): Promise<void> {
     const cart = join(ws, "src/cart.ts");
     const disk = (f: string) => readFileSync(f, "utf8");
 
-    // ⌘S outside the editor: refused.
     await clickMenuItem(app, "menu-save");
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
@@ -117,9 +114,8 @@ async function main(): Promise<void> {
       (l) => l.length === 7,
       10_000,
     );
-    await chooseKeyLayout(win, "vim"); // standard is the default (sprint 427); `:w` is vim's
+    await chooseKeyLayout(win, "vim");
 
-    // vim `:w`.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line2 = 2" }).first().click();
     await win.keyboard.type("0i// a ");
     await win.keyboard.press("Escape");
@@ -140,7 +136,6 @@ async function main(): Promise<void> {
       (u) => u.length === 0,
       10_000,
     );
-    // `u` after the save still undoes.
     await win.keyboard.type("u");
     await untilSettled(
       win,
@@ -156,7 +151,6 @@ async function main(): Promise<void> {
       (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]),
       10_000,
     );
-    // File ▸ Save writes the undone text back.
     await clickMenuItem(app, "menu-save");
     await untilSettled(
       win,
@@ -166,7 +160,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // CRLF kept.
     await win.locator('[data-tree-row="crlf.txt"]').first().click();
     await untilSettled(
       win,
@@ -188,7 +181,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Stale, then overwrite.
     await win.locator('[data-editor-tab="src/cart.ts"]').first().click();
     await untilSettled(
       win,
@@ -228,7 +220,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Stale, then reload.
     await win.locator("[data-editor-code] .cm-line", { hasText: "line4 = 4" }).first().click();
     await win.keyboard.type("0iC ");
     await win.keyboard.press("Escape");
@@ -244,7 +235,7 @@ async function main(): Promise<void> {
       () => lines(win),
       (l) => l.join("\n") === behind2,
       10_000,
-    ); // a final newline is CodeMirror's empty last line
+    );
     await untilSettled(
       win,
       "unsaved after reload",
@@ -254,7 +245,6 @@ async function main(): Promise<void> {
     );
     if (disk(cart) !== behind2) throw new Error("reload wrote the file");
 
-    // nano ⌃O.
     await win.keyboard.press("Meta+,");
     await win.locator('[data-setting-binding="nano"]').first().click();
     await win.keyboard.press("Escape");
@@ -271,7 +261,6 @@ async function main(): Promise<void> {
     );
     const final = disk(cart);
 
-    // ⌘W with no tab open: refused, the session lives.
     for (let i = 0; i < 2; i++) await clickMenuItem(app, "menu-close-pane");
     await untilSettled(
       win,
@@ -293,7 +282,6 @@ async function main(): Promise<void> {
           .snapshot().sessionId,
     );
     if (!live) throw new Error("⌘W with no tab open ended the session");
-    // After the session ended: typing and ⌘S still write the file, off the record.
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
     await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/end`);
     await win.waitForFunction(
@@ -328,7 +316,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // The kernel record: each save is a FileWritten whose text is what the disk held after it.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`))
       .record as string;
     await app.close();
@@ -378,8 +365,6 @@ async function main(): Promise<void> {
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    // Sprint 717: a save the service host answers is reported by it and written by main
-    // (main.jsonl); a refusal is the daemon's (server.jsonl).
     const writtenHow = fileServiceRecords(launch, [Signal.FILE_WRITTEN]).map((r) =>
       String(r.payload.written),
     );

@@ -67,8 +67,6 @@ export const flow: Flow = {
         severity: "medium",
       });
     }
-    // Any transcript row that stringifies as "[object Object]" is the
-    // classic UI-side render defect from finding 40.
     for (const row of afterTurn.transcript) {
       const s =
         typeof (row as unknown as { text?: unknown }).text === "string"

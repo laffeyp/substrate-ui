@@ -31,8 +31,6 @@ const read = (win: Page, label: string, pane: number, shots: string) => {
 };
 const MARK = "SPRINT_500_S8_MARKER";
 
-/** A workspace whose `rel` holds one marker line, and a session whose every turn adds a line under
- * it. */
 async function scripted(
   base: string,
   root: string,
@@ -41,8 +39,6 @@ async function scripted(
   readFirst: boolean,
 ): Promise<string> {
   writeFileSync(join(root, rel), `// ${MARK}\n` + readFileSync(join(root, rel), "utf8"));
-  // A reads its file first, so its calls sit at other seqs than B's and a mark names whose call it
-  // is.
   const script = [
     ...(readFirst ? [["read_file", [rel]]] : []),
     ["edit_file", [rel, `// ${MARK}`, `// ${MARK}\n${added}`]],

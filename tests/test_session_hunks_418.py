@@ -37,9 +37,9 @@ def ws(tmp_path: Path) -> Path:
     git(root, "commit", "-q", "-m", "base")
     git(root, "checkout", "-q", "-b", "fix")
     lines = [f"line {i}\n" for i in range(1, 11)]
-    lines[2] = "line 3 changed\n"  # one line replaced
-    lines[6:7] = ["line 7\n", "added a\n", "added b\n"]  # two lines inserted after line 7
-    lines.remove("line 10\n")  # line 10 removed (by value: the insertion shifted the indexes)
+    lines[2] = "line 3 changed\n"
+    lines[6:7] = ["line 7\n", "added a\n", "added b\n"]
+    lines.remove("line 10\n")
     (root / "cart.ts").write_text("".join(lines))
     (root / "gone.ts").write_text("a\nc\n")
     (root / "new.ts").write_text("x\ny\n")
@@ -48,7 +48,7 @@ def ws(tmp_path: Path) -> Path:
 
 def test_an_edited_file_has_gits_own_hunks(ws: Path) -> None:
     out = workspace_hunks(ws, "cart.ts")
-    assert out["base"] == "head"  # sprint 483: the branch's own last commit
+    assert out["base"] == "head"
     got = [
         (h["old_start"], h["old_count"], h["new_start"], h["new_count"], h["lines"])
         for h in out["hunks"]
@@ -58,7 +58,6 @@ def test_an_edited_file_has_gits_own_hunks(ws: Path) -> None:
         (7, 0, 8, 2, ["+added a", "+added b"]),
         (10, 1, 11, 0, ["-line 10"]),
     ]
-    # The same ranges git prints itself.
     headers = [
         ln
         for ln in git(ws, "diff", "-U0", "HEAD", "--", "cart.ts").splitlines()

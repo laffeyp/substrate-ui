@@ -30,9 +30,6 @@ import {
   steps,
 } from "./held_request_rig";
 
-// ── part 3: a window reload
-// ───────────────────────────────────────────────────────────────────────
-
 async function openSecondWindow(app: ElectronApplication): Promise<{ page: Page; id: number }> {
   const arrived = new Promise<Page>((resolve) => app.once("window", resolve));
   await clickMenuItem(app, "menu-new-window");
@@ -57,18 +54,12 @@ export async function reloadReleases(
   const base = occupancy(1).chromium;
   const entry = await attachAndHold(second.page, 2, 1, large, true);
   const before = occupancy(2);
-  // What the page had in flight when it was reloaded: its record stream and its held request. The
-  // reloaded page restores its pane and asks again, so the pool is full again afterwards; what the
-  // reload must release is the old page's own connections.
   const old = net.tracked.filter(
     (item) =>
       item.win === 2 &&
       item.tEnd === null &&
       (item.type === "eventsource" || item.path === languagePath(large)),
   );
-  // Closing the old page's ports ends what the host holds for it (the pane link's close cancels a
-  // read, as the window link's cancels all); the tracker marks the old document's entries ended at
-  // the reload, so this step reads the page's own end, not the host's.
   const daemonOpenAtReload = daemonOpen(large, rig.attachedAt);
   const startedAt = Date.now();
   await app.evaluate(({ BrowserWindow }, id) => {
@@ -109,16 +100,12 @@ export async function reloadReleases(
   ).catch(() => undefined);
 }
 
-// ── part 4: closing the window (sprint 697)
-// ───────────────────────────────────────────────────────
-
 interface MainRecord {
   name: string;
   window_id: number | null;
   payload: Record<string, unknown>;
 }
 
-/** The launch's main.jsonl as written so far. */
 const mainTrace = (launch: Launch) => writtenRecords<MainRecord>(launch, "main.jsonl");
 
 const windowClosedTags = (launch: Launch, windowId: number) =>
@@ -131,11 +118,6 @@ const windowClosedTags = (launch: Launch, windowId: number) =>
 
 const families = (names: string[]) => [...names].sort().join(", ") || "none";
 
-/** The reloaded page of window `second` has restored its pane and asks again: the window then
- *  closes. The daemon sees each of its open requests cut, and main's trace holds one
- *  REQUEST_CANCELLED (window_closed) for each, by route family. After the reload and before the
- *  close, main has written none: a page that navigated closes its ports as a closed window's do,
- *  and its window lives. */
 async function windowCloseReleases(
   app: ElectronApplication,
   launch: Launch,

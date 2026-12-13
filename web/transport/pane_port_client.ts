@@ -53,7 +53,6 @@ import {
 } from "../vocabulary/signals.gen";
 import type { RecordEnvelope } from "../controller/record_view/record_types";
 
-/** What the page posts to a pane's host. */
 type ToHost =
   | { op: "stream"; id: string; session: string; since: number }
   | { op: "stream_path"; id: string; root: string; since: number }
@@ -71,8 +70,6 @@ type ToHost =
       survives: boolean;
     };
 
-/** What the host posts for a stream: `ev` is the call `EventSource` would have made on the client.
- *  For a request, `ev` is `response` (`status`, `text`) or `failed` (`failure`, `detail`). */
 interface FromHost {
   id?: unknown;
   ev?: unknown;
@@ -85,21 +82,12 @@ interface FromHost {
   timedOut?: unknown;
 }
 
-/** The host's answer tags for a request, and its two failure kinds (electron/window_host/main.ts
- * posts them). */
 const HostAnswer = { Response: "response", Failed: "failed" } as const;
 const HostFailure = { Network: "network", Timeout: "timeout", Cancelled: "cancelled" } as const;
-/** The host's answer to a pane's `close`: what it cancelled. */
 const HostClosed = "closed";
-/** The route families the vocabulary names: what the host may report as cancelled. */
 const FAMILIES: ReadonlySet<string> = new Set(Object.values(RequestTimedOutRouteFamily));
-/** How long a closing pane waits for the host's `closed` before it ends its side of the port
- * anyway. */
 export const CLOSE_ACK_BOUND_MS = 5_000;
 
-/** What `fetch` rejects with in Chromium when it cannot reach the server (`TypeError: Failed to
- *  fetch`): the detail of a request the host could not answer, because the host died or its port
- *  closed under it. */
 const FAILED_TO_FETCH_DETAIL = "Failed to fetch";
 const FAILED_TO_FETCH: FromHost = {
   ev: HostAnswer.Failed,
@@ -107,8 +95,6 @@ const FAILED_TO_FETCH: FromHost = {
   detail: FAILED_TO_FETCH_DETAIL,
 };
 
-/** The `FetchResult` for the host's answer: the reading of a `Response`, applied to the status and
- * body text the host posted. */
 function readAnswer<T>(m: FromHost): FetchResult<T> {
   if (m.ev === HostAnswer.Failed || typeof m.status !== "number" || typeof m.text !== "string")
     return unanswered(m);
@@ -116,8 +102,6 @@ function readAnswer<T>(m: FromHost): FetchResult<T> {
   return readBody<T>(m.status, m.text);
 }
 
-/** A request that got no answer: the connect failed, its deadline passed, or the host could not
- * tell. */
 function unanswered(m: FromHost): FetchResult<never> {
   const failure = m.ev === HostAnswer.Failed ? m.failure : undefined;
   const failureClass =
@@ -134,9 +118,6 @@ function unanswered(m: FromHost): FetchResult<never> {
   };
 }
 
-/** A status outside 200 to 299. The server's refusals are `{"error": "<message>"}`
- *  (daemon/exchange.py `Exchange.error`); a body that names `failure_class` or `detail` is read as
- *  the client always read it, and any other body is the detail as it is. */
 function refusal(status: number, bodyText: string): FetchResult<never> {
   let failureClass = "http_error";
   let detail = bodyText;
@@ -149,14 +130,10 @@ function refusal(status: number, bodyText: string): FetchResult<never> {
     if (typeof fields.failure_class === "string") failureClass = fields.failure_class;
     if (typeof fields.detail === "string") detail = fields.detail;
     else if (typeof fields.error === "string") detail = fields.error;
-  } catch {
-    /* keep raw text */
-  }
+  } catch {}
   return { ok: false, status, failureClass, detail };
 }
 
-/** A status in 200 to 299: no body is `null`, JSON is its value, anything else is a `json_parse`
- * failure. */
 function readBody<T>(status: number, bodyText: string): FetchResult<T> {
   if (!bodyText) return { ok: true, data: null as unknown as T };
   try {
@@ -167,14 +144,9 @@ function readBody<T>(status: number, bodyText: string): FetchResult<T> {
   }
 }
 
-/** Panes whose clients exist, by pane id. A port is taken only for a pane in this table. */
 const clients = new Map<number, ElectronSubstrateClient>();
 let listening = false;
 
-/** Installs the one `message` listener that takes each pane's port from the preload. Any script in
- *  the page can post the same shape to the window, so a port counts only when the event's `source`
- *  is this window (the preload's own `window.postMessage`), it carries exactly one port, it names a
- *  pane link, and a client for that pane exists. */
 function listenForPorts(): void {
   if (listening) return;
   listening = true;
@@ -186,8 +158,6 @@ function listenForPorts(): void {
   });
 }
 
-/** The pane is gone: closes its end of the port, which is the host's signal to cancel what the pane
- * held. */
 export function releasePaneClient(paneId: number): void {
   const client = clients.get(paneId);
   if (!client) return;
@@ -197,29 +167,22 @@ export function releasePaneClient(paneId: number): void {
 
 interface OpenStream {
   handlers: StreamHandlers;
-  /** The timer of a stream still waiting for the port: the open's deadline. */ timer: ReturnType<
-    typeof setTimeout
-  > | null;
+  timer: ReturnType<typeof setTimeout> | null;
 }
 
-/** A request this pane sent and has not had answered. `timer` runs only while the request waits for
- * the port. */
 interface HeldFetch {
   resolve(m: FromHost): void;
   family: RouteFamily;
-  /** The deadline from the call, in ms, or null for none: what REQUEST_TIMED_OUT names. */
   deadlineMs: number | null;
   calledAt: number;
   timer: ReturnType<typeof setTimeout> | null;
 }
 
-/** The answer a request gets when its deadline passes. */
 const timedOutAnswer = (what: string, deadlineMs: number): FromHost => ({
   ev: HostAnswer.Failed,
   failure: HostFailure.Timeout,
   detail: `timed out after ${deadlineMs} ms (${what})`,
 });
-/** The answer a request gets when its pane closes. */
 const CANCELLED: FromHost = {
   ev: HostAnswer.Failed,
   failure: HostFailure.Cancelled,
@@ -228,15 +191,10 @@ const CANCELLED: FromHost = {
 
 export class ElectronSubstrateClient implements SubstrateClient {
   private port: MessagePort | null = null;
-  /** Posts made before the port arrived, in order. */
   private queue: ToHost[] = [];
   private readonly streams = new Map<string, OpenStream>();
-  /** The requests sent and not answered, by id: what answers each. An answer comes on this pane's
-   *  port only, so it can reach no other pane's caller. */
   private readonly fetches = new Map<string, HeldFetch>();
-  /** The pane is gone and its port stays open until its requests are answered (see `close`). */
   private closing = false;
-  /** The pane told its host it is closing and the host has not yet said what it cancelled. */
   private awaitingClosed = false;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
   private nextId = 0;
@@ -274,8 +232,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     };
     if (this.port) this.port.postMessage(message);
     else {
-      // The port has not arrived: the request waits, and its deadline runs from now, not from the
-      // post.
       this.queue.push(message);
       const held = this.fetches.get(id);
       if (held && deadlineMs !== null)
@@ -284,8 +240,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     return readAnswer<T>(await answered);
   }
 
-  /** A request that waited for the port passed its deadline: it leaves the queue unsent and answers
-   * a typed timeout. */
   private expireQueued(id: string, what: string): void {
     const held = this.fetches.get(id);
     if (!held) return;
@@ -313,7 +267,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     return this.openStream({ op: "stream", session: sessionId, since: sinceSeq }, handlers);
   }
 
-  /** Posts one stream request and returns its unsubscribe. */
   private openStream(
     request:
       | { op: "stream"; session: string; since: number }
@@ -325,26 +278,21 @@ export class ElectronSubstrateClient implements SubstrateClient {
     this.streams.set(id, stream);
     this.post({ ...request, id });
     if (!this.port) {
-      // Waiting for the port: the open has the deadline an open has once the host has it (a
-      // stream's family value).
       const deadlineMs = deadlineOf(RequestTimedOutRouteFamily.STREAM);
       if (deadlineMs !== null)
         stream.timer = setTimeout(() => this.expireQueuedStream(id, deadlineMs), deadlineMs);
     }
     return () => {
       if (stream.timer) clearTimeout(stream.timer);
-      if (!this.streams.delete(id)) return; // it ended already, or was cancelled
+      if (!this.streams.delete(id)) return;
       const waiting = this.queue.findIndex(
         (m) => (m.op === "stream" || m.op === "stream_path") && m.id === id,
       );
-      if (waiting >= 0)
-        this.queue.splice(waiting, 1); // never sent: nothing to cancel
+      if (waiting >= 0) this.queue.splice(waiting, 1);
       else this.post({ op: "cancel", id });
     };
   }
 
-  /** A stream still waiting for the port passed its open deadline: it ends as a stream that could
-   * not open ends. */
   private expireQueuedStream(id: string, deadlineMs: number): void {
     const stream = this.streams.get(id);
     if (!stream) return;
@@ -357,8 +305,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     stream.handlers.onError?.(new Error(`no link to the window host within ${deadlineMs} ms`));
   }
 
-  /** Called with the pane's port, once per link. A second port for the pane means the first link
-   *  was replaced: what the first held is over. */
   setPort(port: MessagePort): void {
     if (this.port) this.drop(this.port, "the pane's link was replaced");
     this.port = port;
@@ -376,8 +322,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     }
   }
 
-  /** A queued message as it goes out: its timer stops and a request carries what is left of its
-   * deadline. */
   private leaveQueue(message: ToHost): ToHost | null {
     if (message.op === "stream" || message.op === "stream_path") {
       const stream = this.streams.get(message.id);
@@ -403,14 +347,10 @@ export class ElectronSubstrateClient implements SubstrateClient {
     return { ...message, timeoutMs: left };
   }
 
-  /** The pane is gone (`releasePaneClient`). */
   close(): void {
-    // The controller has unsubscribed its streams before the pane goes; none is told of the close.
     for (const stream of this.streams.values()) if (stream.timer) clearTimeout(stream.timer);
     this.streams.clear();
     if (!this.port) {
-      // Nothing was sent to a host (its port never came): what waits is cancelled here and nothing
-      // else holds it.
       this.queue = [];
       for (const [id, held] of [...this.fetches]) {
         if (held.timer) clearTimeout(held.timer);
@@ -420,10 +360,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
       }
       return;
     }
-    // The host cancels what only reads and says what it cancelled (`closed`), and the pane writes
-    // that. A request the pane sent as it closed (⌘W posts `/end` and drops the pane in the same
-    // tick) is still answered, as a page's `fetch` outlived its pane: the port stays open until the
-    // host has answered and the last answer has landed, and then closes.
     this.closing = true;
     this.awaitingClosed = true;
     const port = this.port;
@@ -450,22 +386,16 @@ export class ElectronSubstrateClient implements SubstrateClient {
     else this.queue.push(message);
   }
 
-  /** A port that closed or was replaced: its streams end as a dropped connection ends an
-   *  `EventSource`, which the controller answers with its reconnect. */
   private drop(port: MessagePort, why: string): void {
     this.port = null;
     port.onmessage = null;
     try {
       port.close();
-    } catch {
-      /* already closed */
-    }
+    } catch {}
     const ended = [...this.streams.values()];
     for (const stream of ended) if (stream.timer) clearTimeout(stream.timer);
     this.streams.clear();
     this.queue = [];
-    // A request the port took with it never answers: it fails as a request to a daemon that dropped
-    // it does.
     const unanswered = [...this.fetches.values()];
     for (const held of unanswered) if (held.timer) clearTimeout(held.timer);
     this.fetches.clear();
@@ -479,9 +409,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     for (const stream of ended) stream.handlers.onError?.(new Error(why));
   }
 
-  /** The envelopes of one socket read, in order. Each reaches `onEnvelope` as `EventSource`'s
-   *  message events do: a handler that throws does not stop the next, and the stream's own
-   *  unsubscribe, made inside a handler, ends the rest. */
   private deliver(id: string, stream: OpenStream, envelopes: unknown): void {
     if (!Array.isArray(envelopes)) return;
     for (const envelope of envelopes as RecordEnvelope[]) {
@@ -500,13 +427,11 @@ export class ElectronSubstrateClient implements SubstrateClient {
       return;
     }
     const id = m?.id;
-    if (typeof id !== "string") return; // not a message about a stream or a request
+    if (typeof id !== "string") return;
     if (m.ev === HostAnswer.Response || m.ev === HostAnswer.Failed) this.answerFetch(id, m);
     else this.receiveStream(id, m);
   }
 
-  /** The host's account of what a closing pane's close cancelled: each is written, and a request
-   * among them answers as cancelled. */
   private receiveClosed(m: FromHost): void {
     if (!this.awaitingClosed) return;
     this.awaitingClosed = false;
@@ -517,8 +442,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
     if (this.fetches.size === 0 && this.port) this.drop(this.port, "the pane closed");
   }
 
-  /** One thing the host cancelled for the pane's close: written as REQUEST_CANCELLED, and a request
-   * of this pane answers `cancelled`. */
   private cancelOne(entry: { id?: unknown; family?: unknown }): void {
     if (typeof entry?.family !== "string" || !FAMILIES.has(entry.family)) return;
     this.writeCancelled(entry.family as RouteFamily);
@@ -531,7 +454,7 @@ export class ElectronSubstrateClient implements SubstrateClient {
 
   private receiveStream(id: string, m: FromHost): void {
     const stream = this.streams.get(id);
-    if (!stream) return; // cancelled, already ended, or not a stream message
+    if (!stream) return;
     if (m.ev === "envelopes") {
       this.deliver(id, stream, m.envelopes);
       return;
@@ -542,10 +465,9 @@ export class ElectronSubstrateClient implements SubstrateClient {
     callHandler(stream.handlers, m);
   }
 
-  /** The host's answer to one request. The last answer for a closed pane closes its port. */
   private answerFetch(id: string, m: FromHost): void {
     const held = this.fetches.get(id);
-    if (!held) return; // already failed with its port, or not a request of this pane
+    if (!held) return;
     this.fetches.delete(id);
     if (m.ev === HostAnswer.Failed && m.failure === HostFailure.Timeout)
       this.writeTimedOut(held.family, held.deadlineMs ?? 0);
@@ -555,7 +477,6 @@ export class ElectronSubstrateClient implements SubstrateClient {
   }
 }
 
-/** The client call `EventSource` would have made for one host event. */
 function callHandler(handlers: StreamHandlers, m: FromHost): void {
   switch (m.ev) {
     case "open":

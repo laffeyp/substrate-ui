@@ -18,12 +18,7 @@ export interface TreeKeyEvent {
   altKey: boolean;
 }
 
-export type TreeStep =
-  | { move: number }
-  | { toggle: number }
-  /** Light the parent row and fold it. */
-  | { fold: number }
-  | { pick: number };
+export type TreeStep = { move: number } | { toggle: number } | { fold: number } | { pick: number };
 
 export function treeKey(flat: readonly TreeItem[], cur: number, ev: TreeKeyEvent): TreeStep | null {
   if (!flat.length) return null;
@@ -33,7 +28,6 @@ export function treeKey(flat: readonly TreeItem[], cur: number, ev: TreeKeyEvent
   if (ev.key === "ArrowRight" && item.expandable && !item.expanded) return { toggle: cur };
   if (ev.key === "ArrowLeft" && item.expandable && item.expanded) return { toggle: cur };
   if (ev.key === "ArrowLeft" && item.parent !== null) return { fold: item.parent };
-  // ⇧↵ on a session is taken and does nothing: the lit row stays.
   if (ev.key === "Enter" && (ev.shiftKey || ev.altKey))
     return item.expandable ? { toggle: cur } : { move: cur };
   if (ev.key === "Enter") return { pick: cur };

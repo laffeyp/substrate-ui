@@ -75,7 +75,6 @@ export function EditorCentre({
   tabRow: number;
   group?: number;
 }): React.ReactElement {
-  // This group's editor; the pane's own store while the group has the focus.
   const editor = groupEditor(paneId, group);
   const layout = groupLayout(paneId);
   const focused = React.useSyncExternalStore(
@@ -91,7 +90,6 @@ export function EditorCentre({
   );
   const host = React.useRef<HTMLDivElement>(null);
   const view = React.useRef<EditorView | null>(null);
-  /** The path the view shows, so a read again of the same file keeps the caret. */
   const shown = React.useRef<string | null>(null);
   const key = (rel: string) => `${sessionId}\n${rel}`;
   const now = React.useRef<{ binding: Binding; look: Look; matches: boolean; scheme: Scheme }>({
@@ -103,7 +101,6 @@ export function EditorCentre({
   now.current = { binding, look, matches: selectionMatches, scheme };
   const outlineTimer = React.useRef<number | null>(null);
   const recount = React.useRef(false);
-  /** The last jump the view took, so a read again of the file does not take it twice. */
   const jumped = React.useRef(0);
   const takeJump = () => {
     const j = editor.getSnapshot().jump,
@@ -116,8 +113,6 @@ export function EditorCentre({
       effects: EditorView.scrollIntoView(at, { y: "center" }),
     });
   };
-  // The record's tool results and hand writes: when one lands, the open file is read again, so the
-  // centre and the inspector never describe a file the session has since changed.
   const writes =
     React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[
       paneId
@@ -129,7 +124,6 @@ export function EditorCentre({
     if (on === list.includes(rel)) return;
     editor.set({ unsaved: on ? [...list, rel] : list.filter((x) => x !== rel) });
   };
-  /** The buffer against the file's base, or null outside git. */
   const against = (rel: string, text: string) => {
     const b = BASES.get(key(rel));
     return b ? { base: b.name, ...vsBase(b.text, text) } : null;
@@ -152,8 +146,6 @@ export function EditorCentre({
   const { save, resolve, undoRedo, reloads } = useSave(ctx);
 
   const { facts, park } = useShownFile(ctx, st, writes, reloads, listener, configured);
-  // The session's edits in flight on the file shown, marked where they will land and brought into
-  // view; the marks go when the edit resolves.
   const followHere = st.follow.filter((f) => f.path === st.active);
   const followKey = JSON.stringify(followHere.map((f) => f.seq));
   React.useEffect(() => {
@@ -167,13 +159,10 @@ export function EditorCentre({
       ],
     });
   }, [followKey, st.active]);
-  // A search result on the file already shown moves the caret at once.
   React.useEffect(takeJump, [st.jump?.n]);
-  // The binding chosen in settings applies to the buffer shown at once.
   React.useEffect(() => {
     view.current?.dispatch({ effects: CONF.binding.reconfigure(bindingExtension(binding, HOOKS)) });
   }, [binding]);
-  // Match highlight, switched in settings, applies to the buffer shown at once.
   React.useEffect(() => {
     const rel = shown.current;
     const lang = rel ? languageOf(rel) : null;
@@ -181,7 +170,6 @@ export function EditorCentre({
       effects: CONF.matches.reconfigure(matchesFor(selectionMatches, lang?.name ?? null)),
     });
   }, [selectionMatches]);
-  // The look chosen in settings applies to the buffer shown at once.
   React.useEffect(() => {
     view.current?.dispatch({ effects: CONF.look.reconfigure(lookTheme(look, scheme)) });
   }, [look, scheme]);
@@ -203,7 +191,6 @@ export function EditorCentre({
       MOUNTED.delete(handle);
     };
   }, [handle]);
-  // The keys and the menu's save, undo and find act on the focused group.
   React.useEffect(() => {
     setStoreSession(sessionId);
     if (!focused) return;
@@ -215,16 +202,13 @@ export function EditorCentre({
   });
   React.useEffect(
     () => () => {
-      // Leaving the editor: the buffer on screen is kept for its tab (every file; unsaved edits in
-      // BUFFERS).
       park();
       view.current?.destroy();
       view.current = null;
     },
     [],
-  ); // the centre's own lifetime
+  );
 
-  // The shown buffer as bytes, for hex, binary and octal: each byte one character.
   const byteBuffer = React.useMemo<ByteBuffer>(
     () => ({
       length: () => view.current?.state.doc.length ?? 0,
@@ -243,15 +227,10 @@ export function EditorCentre({
     [sessionId],
   );
   const showing = facts && facts.path === st.active ? facts.file : null;
-  // A file that is not text opens as its bytes, at any size. Up to the read limit it is the code's
-  // buffer, shown as the code in its text form and as the bytes view in the others; over it the
-  // bytes view reads the server. A text file over the read limit shows in the lines view,
-  // read-only.
   const bytesFile = showing && showing.encoding === "binary" ? showing : null;
   const inBuffer = !!bytesFile && bytesFile.text !== null && shown.current === st.active;
   const asCode = inBuffer && st.active !== null && formOf(st.active) === "text";
   const largeText = !!showing && showing.text === null && !bytesFile;
-  // The shown Markdown tab drawn rendered, from the buffer's text as it is now.
   const mdShown = !!st.active && st.rendered.includes(st.active) && !largeText && !bytesFile;
   const mdText = mdShown
     ? ((activeBuffer?.path() === st.active ? activeBuffer.text() : null) ?? showing?.text ?? null)
@@ -340,9 +319,6 @@ export function EditorCentre({
             const chip = selectionChip();
             if (chip) openMenu(e, ContextMenuOpenedSource.CODE, [addItem(paneId, chip)], paneId);
           }}
-          // A chip's drag is not for the code; stopped here, before the editor's own drop puts its
-          // path in the file. A dragged tab never reaches the code (CodeMirror would paste its
-          // path); it moves to this group.
           onDragOverCapture={(e) => {
             if (Array.from(e.dataTransfer.types).includes(TAB_TYPE)) {
               e.preventDefault();
@@ -372,8 +348,6 @@ export function EditorCentre({
               st.active && !largeText && (!bytesFile || asCode) && !mdShown ? "block" : "none",
           }}
         />
-        {/* A Markdown tab switched to its rendered form; the code stays mounted under it, holding
-         * the buffer. */}
         {mdShown && st.active && (
           <MarkdownView
             key={st.active}
@@ -383,8 +357,6 @@ export function EditorCentre({
             file={st.active}
           />
         )}
-        {/* A file within the limit waits for its buffer to be placed, so the view mounts (and
-         * records its opening) once. */}
         {bytesFile && st.active && (bytesFile.text === null || inBuffer) && (
           <BytesView
             sessionId={sessionId}

@@ -39,11 +39,6 @@ def repo(root: Path) -> Path:
 
 
 def test_a_same_second_same_size_edit_is_always_seen(tmp_path: Path) -> None:
-    # The edit lands in the second the index was written, at the same size; the comparison runs a
-    # second later, as an editor's does. Measured 2026-11-11: the index copied with a new time
-    # missed the change 8 times in 8, in the one file's diff and in the tree's list; the index's own
-    # time kept, and the own index read, 0 in 8. The pause is the precondition (the clock must pass
-    # a second), not a wait on the app.
     roots = []
     for k in range(3):
         root = repo(tmp_path / f"ws{k}")
@@ -80,5 +75,4 @@ def test_one_file_uses_no_scratch_index(tmp_path: Path, monkeypatch: pytest.Monk
         "new.ts": [(0, 0, 1, 2, ["+x", "+y"])],
         "skip.txt": [],
     }
-    # The workspace's own index is read, never written.
     assert (root / ".git" / "index").read_bytes() == index

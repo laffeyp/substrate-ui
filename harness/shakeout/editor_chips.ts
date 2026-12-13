@@ -88,7 +88,6 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/lib"]').first().click();
 
-    // ⌥-click a file and a folder; the file again adds nothing.
     await win
       .locator('[data-tree-row="src/lib/cart.ts"]')
       .first()
@@ -116,7 +115,6 @@ async function main(): Promise<void> {
     const shot = join(shots, "chips.png");
     await win.screenshot({ path: shot });
 
-    // ⌫ in the empty draft, then ×.
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
     await win.keyboard.press("Backspace");
@@ -143,7 +141,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // cart.ts again, and a message with it.
     await win
       .locator('[data-tree-row="src/lib/cart.ts"]')
       .first()

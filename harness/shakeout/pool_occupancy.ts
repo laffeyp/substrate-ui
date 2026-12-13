@@ -4,8 +4,6 @@
 import { chromiumConnections } from "../library/process_lookup";
 import { Network, isTurnPost, type Tracked } from "../library/request_tracker";
 
-/** The most requests of one list held open at once, each from its send to its answer (or to now).
- */
 export function mostAtOnce(entries: Tracked[]): number {
   const now = Date.now();
   const edges = entries
@@ -26,7 +24,6 @@ export function mostAtOnce(entries: Tracked[]): number {
   return peak;
 }
 
-/** The pool of six, as the window sees it and as the operating system does. */
 export class PoolOccupancy {
   port = "";
   readonly log: string[] = [];

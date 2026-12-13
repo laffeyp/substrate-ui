@@ -27,7 +27,7 @@ def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
 
 def _delete(url: str) -> int:
     status, payload = call_raw("DELETE", url, timeout=15)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status
 
 
@@ -65,7 +65,6 @@ def test_delete_parent_cascades_to_child_and_preserves_records(
     from urllib.request import urlopen as _urlopen
 
     builder_id, reviewer_id = _create_pair(app.registry, base_path)
-    # Give each a record on disk so the rule-12 preservation is real.
     for sid in (builder_id, reviewer_id):
         _urlopen(
             _Req(
@@ -81,9 +80,7 @@ def test_delete_parent_cascades_to_child_and_preserves_records(
 
     assert _delete(url + f"/api/session/{builder_id}") == 204
 
-    # Both manifests are gone from the registry.
     assert app.registry.get(builder_id) is None
     assert app.registry.get(reviewer_id) is None
-    # Rule 12: both record dirs stay on disk.
     assert builder_record.is_dir()
     assert reviewer_record.is_dir()

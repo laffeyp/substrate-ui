@@ -42,7 +42,6 @@ const NEXT = {
   logs: join(HOME, "Library", "Logs", "Substrate Next"),
 };
 
-/** The main process of the app whose executable is `exe`: no --type= switch (helpers carry one). */
 function mainPid(exe: string): number | null {
   const out = execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8" });
   for (const line of out.split("\n")) {
@@ -54,7 +53,6 @@ function mainPid(exe: string): number | null {
 const workingPid = () => mainPid("/Applications/Substrate.app/Contents/MacOS/Substrate");
 const nextPid = () => mainPid(join(NEXT_APP, "Contents", "MacOS", "Substrate"));
 
-/** Each session's status, by id, from its manifest. */
 function statuses(store: string): Map<string, string> {
   const out = new Map<string, string>();
   const base = join(store, "sessions");
@@ -104,7 +102,6 @@ async function main(): Promise<void> {
   const logLen0 = existsSync(nextLog) ? readFileSync(nextLog, "utf8").length : 0;
   execFileSync("open", ["-g", "-n", "--env", "SUBSTRATE_GATE_ISOLATE=1", NEXT_APP]);
   try {
-    // Its server's port, from the lines its log gains after this launch.
     let port = 0;
     for (let k = 0; k < 120 && !port; k++) {
       await wait(250);
@@ -112,14 +109,10 @@ async function main(): Promise<void> {
       port = Number(/server up on http:\/\/127\.0\.0\.1:(\d+)/.exec(added)?.[1] ?? 0);
     }
     if (!port) throw new Error(`no "server up" in ${nextLog} within 30 s`);
-    // SingletonLock is a symlink to `<host>-<pid>`, not a file: existsSync follows it and reports
-    // false.
     let lockHeld = false;
     try {
       lockHeld = lstatSync(join(NEXT.data, "SingletonLock")).isSymbolicLink();
-    } catch {
-      /* absent */
-    }
+    } catch {}
     report.push(`next pid ${String(nextPid())}, data folder lock ${lockHeld ? "held" : "missing"}`);
     if (!lockHeld) throw new Error(`no SingletonLock in ${NEXT.data}`);
     const controller = new RunController(new NodeSubstrateClient(`http://127.0.0.1:${port}`));
@@ -188,9 +181,7 @@ async function main(): Promise<void> {
     if (nextPid()) {
       try {
         execFileSync("osascript", ["-e", 'tell application "Substrate Next" to quit']);
-      } catch {
-        /* best-effort */
-      }
+      } catch {}
     }
   }
   process.exit(status);

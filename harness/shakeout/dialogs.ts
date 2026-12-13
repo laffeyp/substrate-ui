@@ -56,8 +56,6 @@ async function main(): Promise<void> {
       { timeout: 30_000 },
     );
 
-    // End session: the confirm names the session, as the footer does (F351: it named a fixed
-    // example).
     await openEnd(win);
     const heading = await win.getByText(/^End session/).innerText();
     const footer = await win
@@ -70,7 +68,6 @@ async function main(): Promise<void> {
       throw new Error(`the confirm reads "${heading}"; the footer reads "${footer}"`);
     seen.push(`end confirm names ${named}`);
 
-    // End session: cancel ends nothing.
     await win.getByText("cancel esc", { exact: true }).filter({ visible: true }).first().click();
     await settled(win);
     if (await endOpen(win)) throw new Error("cancel esc left the end-session dialog open");
@@ -78,7 +75,6 @@ async function main(): Promise<void> {
       throw new Error("cancel esc requested an end");
     seen.push("end cancel closes, no request");
 
-    // End session: confirm ends it.
     await openEnd(win);
     await win.getByText("end session", { exact: true }).filter({ visible: true }).first().click();
     await win.waitForFunction(
@@ -99,11 +95,9 @@ async function main(): Promise<void> {
       );
     seen.push("end confirm: SESSION_END_REQUESTED, SESSION_ENDED_LOCAL");
 
-    // Settings: open, raise the size, close with Escape.
     await win.keyboard.press("Meta+,");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
     const before = await sizeLabel(win);
-    // The dialog's + is in the "type size" row; the window has other + controls.
     const sizeRow = win
       .locator("div")
       .filter({ has: win.getByText("type size", { exact: true }), visible: true })
@@ -123,7 +117,6 @@ async function main(): Promise<void> {
     if (await settingsOpen(win)) throw new Error("Escape left the settings dialog open");
     seen.push(`settings ${before} → ${raised}, Escape closes`);
 
-    // The size survives a reload.
     await win.reload();
     await waitForApp(win);
     await win.keyboard.press("Meta+,");
@@ -133,7 +126,6 @@ async function main(): Promise<void> {
       throw new Error(`after a reload the type size reads ${after}; expected ${raised}`);
     seen.push(`after reload ${after}`);
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const want: [string, string, string | null][] = [
       ["DIALOG_OPENED", "end-session", null],
@@ -168,8 +160,6 @@ async function main(): Promise<void> {
     console.log(`dialogs: ok — ${seen.join("; ")}`);
     code = 0;
   } catch (e) {
-    // What the window wrote since its last boot (the reload): whether ⌘, reached the App's keys
-    // (KEY_ROUTED Meta+, and its action) and whether a dialog opened, so a failure names its step.
     await app.close().catch(() => undefined);
     let after = "";
     try {

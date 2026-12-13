@@ -19,7 +19,6 @@ const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: t
 const signals = (win: Page) =>
   win.evaluate(() => (window as unknown as { __vmSignals?: Signal[] }).__vmSignals ?? []);
 
-/** The footer's three spans: status, record, hint. */
 const footer = (win: Page) =>
   win.evaluate(() => {
     const bar = document.querySelector("[data-footer]");
@@ -94,8 +93,6 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 15_000 },
     );
-    // The end is complete when the controller has unbound the session (forceClose); read the footer
-    // then.
     await win.waitForFunction(
       () => (window as any).__vm?.get?.(1)?.snapshot().sessionId === null,
       undefined,
@@ -109,7 +106,6 @@ async function main(): Promise<void> {
     );
     seen.push(`after the end ${JSON.stringify(ended)}`);
 
-    // First run, as the pixel capture opens it: the same window with ?firstrun=1.
     const url = new URL(win.url());
     url.searchParams.set("firstrun", "1");
     await win.goto(url.toString());
@@ -139,7 +135,6 @@ async function main(): Promise<void> {
       }
       return out;
     });
-    // The list ends with the built-in deterministic driver whether or not the roster names it.
     if (rows[rows.length - 1] !== "deterministic")
       throw new Error(`first run's last row is not deterministic: ${JSON.stringify(rows)}`);
     const missing = roster.filter(
@@ -162,7 +157,6 @@ async function main(): Promise<void> {
     seen.push("first run shows the template's texts");
 
     const before = (await signals(win)).length;
-    // The row in the first-run list; the window behind it has its own "deterministic" text.
     await win
       .getByText("DRIVERS ON THIS MACHINE", { exact: true })
       .locator("xpath=following-sibling::*")

@@ -107,14 +107,12 @@ async function main(): Promise<void> {
       (t) => t === "export const total = 1;",
     );
 
-    // Line 3 typed into, unsaved.
     await win.locator("[data-editor-code] .cm-line", { hasText: "return a + b;" }).first().click();
     await press(win, "Meta+ArrowRight");
     await win.keyboard.type(" // three");
     const typedLines = (await win.evaluate(
       `Array.from(document.querySelector("[data-editor-code]").shadowRoot.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; })`,
     )) as string[];
-    // Lines 2–3, whole.
     await press(win, "Meta+ArrowUp");
     await press(win, "ArrowDown");
     await press(win, "Shift+ArrowDown", 2);
@@ -125,7 +123,6 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => JSON.stringify(c) === JSON.stringify(["cart.ts 2–3"]),
     );
-    // Line 1, columns 8–22.
     await press(win, "Meta+ArrowUp");
     await press(win, "ArrowRight", 7);
     await press(win, "Shift+ArrowRight", 15);
@@ -136,9 +133,6 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => c.length === 2 && c[1] === "cart.ts 1:8–22",
     );
-    // No selection: the file. This ⌥A comes as macOS sends it, one key-down whose key and text are
-    // the composed "å" (the DevTools Protocol's Input.dispatchKeyEvent), so a keystroke the app did
-    // not cancel would type "å" into the code.
     await press(win, "ArrowRight");
     const cdp = await win.context().newCDPSession(win);
     await cdp.send("Input.dispatchKeyEvent", {
@@ -163,7 +157,6 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => c.length === 3 && c[2] === "cart.ts",
     );
-    // Lines 2–3 again: one chip still.
     await press(win, "Meta+ArrowUp");
     await press(win, "ArrowDown");
     await press(win, "Shift+ArrowDown", 2);

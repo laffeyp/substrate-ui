@@ -15,19 +15,16 @@ export function modeLabel(mode: VimMode | null): string | null {
   return mode ? `-- ${mode.toUpperCase()} --` : null;
 }
 
-/** The base's text: `text` (the file as read) with each -U0 hunk undone. */
 export function baseText(text: string, hunks: readonly Hunk[]): string {
   const out = text === "" ? [] : text.replace(/\n$/, "").split("\n");
   for (const hunk of [...hunks].sort((x, y) => y.new_start - x.new_start)) {
     const removed = hunk.lines.filter((l) => l.startsWith("-")).map((l) => l.slice(1));
-    // git's new_start: the first new line; for a pure removal, the line the removed ones followed.
     const at = hunk.new_count > 0 ? hunk.new_start - 1 : hunk.new_start;
     out.splice(at, hunk.new_count, ...removed);
   }
   return out.length ? out.join("\n") + "\n" : "";
 }
 
-/** The buffer's lines added and removed against the base. */
 export function vsBase(base: string, buffer: string): { plus: number; minus: number } {
   return lineDelta(base, buffer);
 }

@@ -13,7 +13,6 @@ const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 export interface Image {
   width: number;
   height: number;
-  /** 8-bit RGBA, row by row, `width * height * 4` bytes. */
   data: Uint8Array;
 }
 
@@ -101,7 +100,6 @@ function chunk(type: string, body: Buffer): Buffer {
   return Buffer.concat([head, body, crc]);
 }
 
-/** An 8-bit RGBA PNG, every row with filter 0. */
 export function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
   if (rgba.length !== width * height * 4)
     throw new Error(`png: ${rgba.length} bytes of RGBA, expected ${width * height * 4}`);

@@ -123,20 +123,14 @@ import {
 
 const SWITCH = process.env.LANGUAGE_LOAD_SWITCH ?? "on";
 
-/** The floor the card sets: the first /language answer takes at least this long. */
 const FLOOR_MS = 10_000;
-/** The route answers the empty view in under this (off), and a cached answer in under CACHED_MS. */
 const EMPTY_MS = 100;
 const CACHED_MS = 1_000;
-/** Two requests sent together share one computation when both are back in under this multiple of
- * one answer's time. */
 const SHARED_FACTOR = 1.5;
 
 const STREAM_BOUND = 10_000;
 
 const net = new Network();
-/** The daemon's side of every request the window host makes (set in main, before the app starts).
- */
 let relay: DaemonWatch | null = null;
 const steps = new Steps(
   () => `${net.streamsOpen(1).length} streams open`,
@@ -149,9 +143,6 @@ const steps = new Steps(
       ),
 );
 const verdicts = steps.verdicts;
-
-// ── the route, from outside the window
-// ─────────────────────────────────────────────────────────────
 
 async function routeSwitchOn(
   api: Session,
@@ -206,7 +197,6 @@ async function routeSwitchOn(
         `the pair took ${wall} ms, over ${SHARED_FACTOR} times one answer (${firstMs} ms): the computation was not shared`,
       );
   });
-  // The loaded phase attaches to a record whose size no cache holds.
   console.log(
     `language_load: the record grown to ${await grow(api, session, launch)} bytes; no cached view holds this size`,
   );
@@ -241,9 +231,6 @@ async function routeSwitchOff(origin: string, session: string): Promise<void> {
   );
 }
 
-// ── the window
-// ─────────────────────────────────────────────────────────────────────────────────────
-
 const connected = (win: Page, pane: number, session: string) =>
   pollUntil(
     `pane ${pane} connected`,
@@ -261,8 +248,6 @@ async function attachStreaming(win: Page, pane: number, session: string): Promis
   });
 }
 
-/** The three triggers round 2 names, spaced apart so the controller's 200 ms debounce does not
- * merge them. */
 async function triggers(win: Page): Promise<void> {
   await steps.step(
     "a message sent in the large pane ends its turn at once",
@@ -290,8 +275,6 @@ async function triggers(win: Page): Promise<void> {
     await win.locator(`[data-lens-chip="${GraphMode.Language}"]`).first().click();
     await win.locator('[data-lang="1"]').first().waitFor({ state: "visible", timeout: READ_BOUND });
   });
-  // `/language open` reveals the meta view in place of the panes; the editor step needs the panes
-  // back (⌘M toggles it).
   await steps.step("the meta view closed, the panes drawn again", READ_BOUND, async () => {
     await win.keyboard.press("Meta+m");
     await win.locator('[data-pane="2"]').first().waitFor({ state: "visible", timeout: READ_BOUND });
@@ -305,7 +288,6 @@ const lensText = (win: Page) =>
     .textContent({ timeout: 2_000 })
     .then((text) => text ?? "");
 
-/** The language lens draws its off state: its header says "language off". */
 async function lensDrawsOff(win: Page): Promise<void> {
   await pollUntil(
     "the lens header reads language off",
@@ -374,13 +356,6 @@ async function loadedPhase(
       "every /language request of the large pane settles within 100 ms",
       EMPTY_MS,
       () => {
-        // A request holds a connection from the request line to the answer at the daemon's socket,
-        // which is what the route's property is about (it reads no record). The page's own time to
-        // settle one also carries what the drawing thread is doing then: the attach of the large
-        // pane replays its record, and one answer the daemon gave in 0 ms reached the controller
-        // 127 ms later in a run of sprint
-        // 701. So the page's time is held to the 5 s every other read has, and the 100 ms is the
-        //      daemon's.
         const slow = languageRequests(net, large).filter((entry) => heldMs(entry) > READ_BOUND);
         if (slow.length > 0)
           return Promise.reject(
@@ -420,10 +395,6 @@ async function loadedPhase(
   return mark;
 }
 
-/** Switch on, at the end: the toggle in the lens header, as a person turns it off; then the route
- * and the lens. */
-/** Nothing outstanding and nothing sent for 600 ms (the controller's debounce is 200 ms and a
- * cached answer takes a few): no answer is on its way. */
 async function languageQuiet(session: string): Promise<void> {
   const lastTouch = () =>
     Math.max(
@@ -473,13 +444,6 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
       );
     },
   );
-  // The header follows the switch (sprint 703: `LanguageView.tsx` reads `languageEnabled` through
-  // `useLanguageEnabled`, a `useSyncExternalStore` over the controller's `subscribe`), so a flip
-  // redraws it with no envelope, topology or language change. Before sprint 703 the lens
-  // re-rendered only when the stream store changed (App.tsx `publish`), so what redrew the header
-  // in a passing run was an answer to a /language request sent just before the flip. The step still
-  // clicks with no /language request outstanding or about to be sent (`languageQuiet`), so no
-  // answer can redraw the header and what a person sees is what is read.
   await steps.step(
     "the switch turned off from the lens header: the lens draws its off state",
     READ_BOUND,
@@ -501,9 +465,6 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
   );
 }
 
-// ── the verdict
-// ────────────────────────────────────────────────────────────────────────────────────
-
 function printFailure(session: string, language: boolean): void {
   const requests = languageRequests(net, session);
   const held = requests.filter((entry) => heldMs(entry) >= FLOOR_MS);
@@ -522,9 +483,6 @@ function printFailure(session: string, language: boolean): void {
     );
 }
 
-/** 0 when every step held; 1 when a step missed while a /language request of the large pane held a
- *  connection for at least 10 s and another request waited behind it; 2 otherwise (a miss the
- *  language does not explain). A missed quit alone is 2. */
 function verdict(session: string): number {
   const requests = languageRequests(net, session);
   if (verdicts.every((entry) => entry.ok)) {
@@ -544,8 +502,6 @@ function verdict(session: string): number {
 
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: the controller's requests are the window
-  // host's, which Chromium never sees.
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
@@ -560,9 +516,6 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   if (SWITCH === "on") await routeSwitchOn(api, origin, launch, large);
   else await routeSwitchOff(origin, large);
   const mark = await loadedPhase(app, win, api, large, shots);
-  // Whatever the window left computing finishes before the switch is turned off and before the
-  // quit, so the toggle's re-render is not one a late answer causes, and the quit step times the
-  // quit.
   await pollUntil(
     "no /language request still outstanding",
     240_000,
@@ -595,8 +548,6 @@ async function main(): Promise<void> {
   const shots = join(__dirname, "..", "..", "runs", "packaged", `sprint-663-${stamp}-${SWITCH}`);
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
-  // the daemon relay (sprint 697): also holds a route when LOAD_PLANT_HANG is set, and writes the
-  // pool peaks when SUBSTRATE_POOL_STATS_DIR is set
   const probe = watchDaemon(launch);
   relay = probe;
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });

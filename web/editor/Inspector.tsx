@@ -44,8 +44,6 @@ function when(modified: number): string {
   return day(d) === day(y) ? "yesterday" : d.toISOString().slice(0, 10);
 }
 
-/** Sprint 462 (roadmap r13 E14): the file API's encoding as INFO names it; a text file in any
- *  encoding but plain UTF-8 opens read-only, and INFO says so. */
 const ENCODING_NAMES: Record<string, string> = {
   "utf-8": "UTF-8",
   "utf-8-bom": "UTF-8 with BOM",
@@ -53,8 +51,6 @@ const ENCODING_NAMES: Record<string, string> = {
   "latin-1": "Latin-1",
   binary: "binary",
 };
-/** Sprint 465: every file the editor reads as text edits and saves in its own encoding, so no name
- * says read-only. */
 function encodingName(encoding: string | null): string {
   if (encoding === null) return "binary";
   return ENCODING_NAMES[encoding] ?? encoding;
@@ -76,9 +72,6 @@ export function Inspector({
   const [openRow, setOpenRow] = React.useState<number | null>(null);
   const file = st.file && st.file.path === st.active ? st.file : null;
   const path = file?.path ?? null;
-  // Sprint 723: the array grows in place. Sprint 724: the fold reads the envelopes appended since
-  // it last read and answers with the same rows and the same history object until the record or the
-  // file's text changes.
   const fold = React.useRef<FileHistoryView | null>(null);
   if (
     path &&
@@ -89,15 +82,11 @@ export function Inspector({
   const activity: ActivityRow[] = path && fold.current ? fold.current.activity() : NO_ROWS;
   const state = path && fold.current ? fold.current.history(file?.text ?? null) : null;
   const history = state?.rows ?? [];
-  // Sprint 429: the lit row is the one the file's text now is; ⌘Z and ⌘⇧Z step from it.
   const lit = state ? litRow(state.rows, state.opened, file?.text ?? null) : null;
   React.useEffect(() => {
     setHistoryStep(state ? (back) => stepText(state.rows, state.opened, lit, back) : null);
     return () => setHistoryStep(null);
   }, [state, lit]);
-  // Sprint 455: with unsaved edits, the buffer's hunks (the centre's marks, the status line's
-  // count); a hunk equal line for line to a saved one keeps that one's author, any other is the
-  // person's unsaved typing.
   const saved = file ? st.hunks : [];
   const hunks = file ? (st.bufferHunks ?? st.hunks) : [];
   const outline = file ? st.outline : [];
@@ -110,8 +99,6 @@ export function Inspector({
     return same ? hunkAuthor(same, lineAuthors, history) : "unsaved";
   });
 
-  // The drawn counts, for EDITOR_DRAWN and the anchor's second row; each newly drawn hunk set is
-  // written.
   const counts = {
     outlineRows: outline.length,
     hunks: hunks.length,
@@ -164,7 +151,6 @@ export function Inspector({
         ? 0
         : file.text.replace(/\n$/, "").split("\n").length;
   const latest = history[0] ?? null;
-  // OUTLINE's current symbol: the innermost one whose lines hold the caret (24a: `lineTotal … 85`).
   let current = -1;
   outline.forEach((row, i) => {
     if (row.line <= st.caretLine && st.caretLine <= row.end) current = i;
@@ -208,8 +194,6 @@ export function Inspector({
           ))}
         </Plain>
       )}
-      {/* Sprint 450: the base the hunks are against (the status line's), not a fixed "vs main";
-          none outside git or before a first commit. */}
       <Plain name="changes in this file" meta={st.vsBase ? `vs ${st.vsBase.base}` : "no base"}>
         {hunks.length === 0 && (
           <div style={{ padding: "2px 14px 6px", color: DIM, fontSize: 10.5 }}>

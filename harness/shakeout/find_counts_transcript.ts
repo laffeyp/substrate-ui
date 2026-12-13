@@ -72,8 +72,6 @@ async function main(): Promise<void> {
     if (miss !== "0 matching lines · scope: transcript")
       throw new Error(`for a missing word the bar reads ${JSON.stringify(miss)}`);
 
-    // Meta's stream: a click on it moves the scope; the count is the events left undimmed (sprint
-    // 273).
     await win.keyboard.press("Meta+m");
     const stream = win.locator("[data-stream-scroll]").first();
     await stream.waitFor({ state: "visible", timeout: 10_000 });

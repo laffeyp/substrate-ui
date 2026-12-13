@@ -55,7 +55,6 @@ async function main(): Promise<void> {
     await settled(win);
     const envs = await envelopes(win);
 
-    // Inspector.
     const user = envs.find((e) => e.kind === "UserMessage");
     if (!user) throw new Error(`no UserMessage among ${envs.length} envelopes`);
     const row = win
@@ -86,8 +85,6 @@ async function main(): Promise<void> {
     } catch {
       throw new Error(`inspector payload is not JSON: ${shown.payload.slice(0, 120)}`);
     }
-    // The inspector shows the record's payload as it arrived (plan row D2, F328); before, the
-    // stream merged the producer's kind and instance into it.
     if (JSON.stringify(payload) !== JSON.stringify(user.payload))
       throw new Error(
         `inspector payload ${shown.payload.slice(0, 200)}; the envelope's ${JSON.stringify(user.payload).slice(0, 200)}`,
@@ -96,7 +93,6 @@ async function main(): Promise<void> {
     await inspect.waitFor({ state: "hidden", timeout: 5_000 });
     seen.push(`inspector UserMessage seq ${user.seq}, the record's payload exactly, closes`);
 
-    // i/o.
     await chip(win, "i/o");
     const want = envs.filter((e) => IO_KINDS.includes(e.kind) && e.payload).map((e) => e.seq);
     const docs = await win.evaluate(() => {
@@ -107,8 +103,6 @@ async function main(): Promise<void> {
       if (!list) return [];
       return Array.from(list.querySelectorAll("pre")).map((pre) => {
         const head = pre.previousElementSibling as HTMLElement;
-        // The head's first node is the title; the seq is the span floated right
-        // (web/views/InputOutputView.tsx).
         const seqText = head.querySelector('span[style*="float"]')?.textContent ?? "";
         return {
           title: (head.firstChild?.textContent ?? "").trim(),
@@ -131,7 +125,6 @@ async function main(): Promise<void> {
       `i/o ${docs.length} documents, seqs ${JSON.stringify(got)}, first "UserMessage · input" hello`,
     );
 
-    // Scene.
     await chip(win, "scene");
     await win
       .getByText(/^no 2-D grid on this record\./)

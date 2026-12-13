@@ -10,8 +10,6 @@ export const FIXTURES = readdirSync(FIX).filter(
   (f) => !f.startsWith("README") && !f.startsWith(".") && statSync(join(FIX, f)).isFile(),
 );
 
-/** A workspace: the fixtures under `<tag>/a/b/c`, `<tag>/d/e`, `<tag>/f/g/h/i`, and two long files.
- */
 export function bigWorkspace(tag: string): { root: string; files: string[] } {
   const root = scratchDir(`multipane-${tag}-`);
   const dirs = [`${tag}/a/b/c`, `${tag}/d/e`, `${tag}/f/g/h/i`];

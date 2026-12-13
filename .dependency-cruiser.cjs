@@ -1,13 +1,3 @@
-// dependency-cruiser 17.4.3 (pinned in package.json): the import graph of web/, electron/ and harness/ against rules.
-// Docs: https://github.com/sverweij/dependency-cruiser/blob/v17.4.3/doc/rules-reference.md and
-// .../doc/options-reference.md. Run as `npm run cycles` (`depcruise web electron harness --config --ignore-known`).
-//
-// `no-circular` (rules-reference, "circular": `to: { circular: true }`) fails a module that can reach itself
-// through its imports. Cycles that exist today are in `.dependency-cruiser-known-violations.json` (written by
-// `depcruise-baseline`, read by `--ignore-known`); the command fails on a cycle that is not in that file, whose
-// entries name module paths and move with the code they name. The forbidden-edge rules hold a split file's
-// layers: each names the import it forbids. `harness-imports-listed-product-only` holds the harness to the
-// product modules named in harness/library/product_imports.json, which the config reads with `require`.
 const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
@@ -20,7 +10,6 @@ const productImports = entryNames.reduce((listed, name) => {
 }, require("./harness/library/product_imports.json"));
 const listedProductPaths = `^(${productImports.map((path) => path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`;
 
-/** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
     {
@@ -163,14 +152,9 @@ module.exports = {
     },
   ],
   options: {
-    // Edges into node_modules are kept in the graph but not followed: the cycle check is over this repository.
     doNotFollow: { path: "node_modules" },
-    // harness/fixtures/ holds test inputs the gates read as given; web/dist and dist-main are build output.
-    exclude: { path: "^(harness/fixtures|harness/shakeout/\\.scratch|harness/\\.scratch|web/dist|dist-main)/" }, // .scratch: files the gates write while running
-    // Resolve imports the way the compiler does (moduleResolution Bundler in tsconfig.json; harness/ extends it).
+    exclude: { path: "^(harness/fixtures|harness/shakeout/\\.scratch|harness/\\.scratch|web/dist|dist-main)/" },
     tsConfig: { fileName: "tsconfig.json" },
-    // options-reference, tsPreCompilationDeps: false (the default) drops an import the compiler erases, such as
-    // `import type`, so a cycle through one is not seen; true keeps it.
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ["exports"],

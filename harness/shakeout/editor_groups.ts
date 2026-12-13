@@ -55,7 +55,6 @@ interface Group {
   bottom: number;
 }
 
-/** Every group as drawn: its tabs, active file, code text and rectangle. */
 const groups = (win: Page) =>
   win.evaluate(`(function () {
   return Array.from(document.querySelectorAll("[data-editor-group-cell]")).map(function (cell) {
@@ -72,7 +71,6 @@ const groups = (win: Page) =>
   });
 })()`) as Promise<Group[]>;
 
-/** The most groups a line across (or down) crosses, from the drawn rectangles. */
 function crossed(gs: Group[], across: boolean): number {
   let most = 0;
   for (const g of gs) {
@@ -86,8 +84,6 @@ function crossed(gs: Group[], across: boolean): number {
   return most;
 }
 
-/** A drag by the mouse, in steps (as editor_drag_chips.ts drives it), released at `at` inside the
- * target. */
 async function drag(
   win: Page,
   from: Locator,
@@ -103,9 +99,6 @@ async function drag(
   await win.mouse.up();
 }
 
-/** Of each group's active tab, whether the 2-pixel bar along its top is the accent #82a5c8 (blue
- *  over red by 45 or more, as editor_markdown_links.ts reads it), sampled from a screenshot at the
- *  window's pixel ratio. */
 async function accentBars(win: Page): Promise<Record<number, boolean>> {
   const tabs =
     (await win.evaluate(`Array.from(document.querySelectorAll("[data-editor-group-cell]")).map(function (cell) {
@@ -128,7 +121,6 @@ const firstLine = (root: string, rel: string) =>
     .trim()
     .slice(0, 40);
 
-/** Opens `rel` from the tree; waits until group `group` shows it active with its code. */
 async function openIn(win: Page, root: string, rel: string, group: number): Promise<void> {
   const parts = rel.split("/");
   for (let i = 1; i < parts.length; i++) {
@@ -175,7 +167,6 @@ async function main(): Promise<void> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const errs: string[] = [];
   const seen: string[] = [];
-  /** The group count the DOM drew after each grouping record's step, in order. */
   const counts: { name: string; groups: number }[] = [];
   let code = 1;
   try {
@@ -186,8 +177,6 @@ async function main(): Promise<void> {
     await firstTurn(win, 1);
     await openEditor(win);
     await openFile(win, ws.root, fileA);
-    // ⌘W is the menu's accelerator, which a synthetic key press does not reach; the gate clicks the
-    // menu item it fires.
     const closeKey = () => clickMenuItem(app, "menu-close-pane");
     const step = async (label: string, name?: string) => {
       await settled(win);
@@ -200,13 +189,11 @@ async function main(): Promise<void> {
       return gs;
     };
 
-    // ⌘D: a second group, empty and focused.
     await win.keyboard.press("Meta+d");
     let gs = await step("cmd-d", "EDITOR_GROUP_OPENED");
     if (gs.length !== 2 || !gs[1].focused || !gs[1].empty || gs[1].left <= gs[0].left)
       errs.push(`⌘D: ${JSON.stringify(gs.map((g) => [g.id, g.focused, g.empty]))}`);
     await openIn(win, ws.root, fileB, 2);
-    // ⌘⇧D: a third, below the second.
     await win.keyboard.press("Meta+Shift+D");
     gs = await step("cmd-shift-d", "EDITOR_GROUP_OPENED");
     const g3 = gs.find((g) => g.id === 3);
@@ -220,7 +207,6 @@ async function main(): Promise<void> {
     seen.push(`accent bars ${JSON.stringify(bars)}`);
     if (JSON.stringify(bars) !== JSON.stringify({ 1: false, 2: false, 3: true }))
       errs.push(`the accent bar is not on the focused group's tab alone: ${JSON.stringify(bars)}`);
-    // Out of the editor and back (⌘⇧E twice): the same groups, tabs, focus and code.
     await leaveEditor(win);
     await openEditor(win);
     for (const g of gs)
@@ -241,7 +227,6 @@ async function main(): Promise<void> {
         if (g.tabs.includes(own[other])) errs.push(`group ${g.id} holds group ${other}'s tab`);
     }
 
-    // Opening a file group 1 holds, from group 3: group 1 takes the focus, group 3 gains no tab.
     await openIn(win, ws.root, fileA, 1);
     gs = await step("reopen-a");
     if (!gs.find((g) => g.id === 1)?.focused || gs.find((g) => g.id === 3)?.tabs.length !== 2)
@@ -249,7 +234,6 @@ async function main(): Promise<void> {
         `reopening ${fileA}: ${JSON.stringify(gs.map((g) => [g.id, g.focused, g.tabs.length]))}`,
       );
 
-    // The tab menu's split right: a fourth group, focused.
     await win
       .locator(`[data-editor-group-cell="1"] [data-editor-tab="${fileA}"]`)
       .click({ button: "right" });
@@ -258,8 +242,6 @@ async function main(): Promise<void> {
     if (gs.length !== 4 || !gs.find((g) => g.id === 4)?.focused)
       errs.push(`menu split: ${JSON.stringify(gs.map((g) => [g.id, g.focused]))}`);
 
-    // Typing in D (group 3), then D's tab dragged onto group 1's code: it moves with the typing;
-    // group 1's code keeps its text.
     const mark = "typed_in_group_three_504";
     await win
       .locator(`[data-editor-group-cell="3"] [data-editor-code]`)
@@ -291,14 +273,12 @@ async function main(): Promise<void> {
     if ((await groups(win)).find((g) => g.id === 1)!.code !== before1)
       errs.push(`drag D: group 1's ${fileA} changed under the drop`);
 
-    // C's tab, group 3's last, dragged onto group 4's placeholder: group 3 closes.
     await drag(
       win,
       win.locator(`[data-editor-group-cell="3"] [data-editor-tab="${fileC}"]`),
       win.locator('[data-editor-group-cell="4"]'),
     );
     gs = await step("drag-c-to-4");
-    // The move is recorded with the groups at the move, before its emptied source closes.
     counts.push(
       { name: "EDITOR_TAB_MOVED", groups: gs.length + 1 },
       { name: "EDITOR_GROUP_CLOSED", groups: gs.length },
@@ -310,7 +290,6 @@ async function main(): Promise<void> {
     )
       errs.push(`drag C: ${JSON.stringify(gs.map((g) => [g.id, g.active]))}`);
 
-    // The limit: ⌘D, then ⌘⇧D, until each is refused.
     const refusedBefore = async () =>
       win.evaluate(
         "(window.__vmSignals || []).filter(function (s) { return s.name === 'EDITOR_KEY_REFUSED'; }).length",
@@ -330,8 +309,6 @@ async function main(): Promise<void> {
     if (crossed(gs, true) !== 3 || crossed(gs, false) !== 3)
       errs.push(`at the limit: ${crossed(gs, true)} across, ${crossed(gs, false)} down`);
 
-    // ⌘W on the focused empty group closes it; ⌘W on group 2's only tab closes the tab and the
-    // group.
     const focusedEmpty = gs.find((g) => g.focused);
     if (!focusedEmpty?.empty) errs.push("at the limit the focused group is not the new empty one");
     await closeKey();

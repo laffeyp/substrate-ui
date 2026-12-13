@@ -18,7 +18,6 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
-// Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const STREAM = `Array.from(document.querySelectorAll("[data-stream-scroll]")).find((e) => e.offsetParent !== null)`;
 const GRAPH = `document.querySelector("[data-side-scroll]")`;
 const POS = `(() => { const s = ${STREAM}, g = ${GRAPH}; return {
@@ -34,7 +33,6 @@ async function send(win: Page, text: string): Promise<void> {
   await settled(win);
 }
 
-/** Scrolls one side and waits for the other to reach its share, within a pixel's worth. */
 async function scrollAndWait(
   win: Page,
   side: "stream" | "graph",

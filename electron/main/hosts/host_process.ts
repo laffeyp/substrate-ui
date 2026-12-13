@@ -51,7 +51,6 @@ export function forkHost<Reason extends string>(wiring: HostWiring<Reason>): Hos
   return host;
 }
 
-/** Resolves once every host has exited, or after `timeoutMs`. */
 export function hostsGone(hosts: Iterable<{ exited: Promise<void> }>, timeoutMs: number) {
   const pending = [...hosts].map((host) => host.exited);
   if (pending.length === 0) return Promise.resolve();

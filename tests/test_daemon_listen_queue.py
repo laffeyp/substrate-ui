@@ -42,8 +42,6 @@ from pathlib import Path
 import server  # noqa: E402
 
 CONNECTS = 100
-# Above one SYN retransmit (about 1 s), so a dropped SYN is still dropped when the wait ends; the
-# held-back accept loop means a retransmit cannot succeed in the meantime either.
 CONNECT_DEADLINE_S = 3.0
 ANSWER_DEADLINE_S = 20.0
 THROUGH = "answered 200"
@@ -70,8 +68,6 @@ async def _answer(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, ho
 async def _burst(
     kind: str, target: str, host: str, start_serving: threading.Thread
 ) -> Counter[str]:
-    """Open CONNECTS connections at once, wait for the connects to settle, start the accept loop,
-    then collect every answer."""
     tasks = [asyncio.ensure_future(_open(kind, target)) for _ in range(CONNECTS)]
     done, pending = await asyncio.wait(tasks, timeout=CONNECT_DEADLINE_S)
     outcomes: Counter[str] = Counter()
@@ -96,7 +92,6 @@ async def _burst(
 def _listening_unix(
     app: server.App, cls: type[server.UnixHTTPServer]
 ) -> Iterator[tuple[str, threading.Thread]]:
-    # A short /tmp path: macOS caps an AF_UNIX path near 104 bytes and `tmp_path` is longer.
     path = Path(f"/tmp/substrate-test-{uuid.uuid4().hex[:8]}.sock")
     srv = cls(str(path), app)
     serve = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -138,7 +133,7 @@ def _tcp_burst(app: server.App, cls: type[server.AppHTTPServer]) -> Counter[str]
 
 
 class _UnixQueueOf5(server.UnixHTTPServer):
-    request_queue_size = 5  # socketserver's default, which the class had before sprint 674
+    request_queue_size = 5
 
 
 class _TcpQueueOf5(server.AppHTTPServer):

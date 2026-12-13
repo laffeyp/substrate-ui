@@ -28,7 +28,6 @@ import {
 export const MAX_GROUPS_ACROSS = 3;
 export const MAX_GROUPS_DOWN = 3;
 
-/** The most groups a vertical line (across: false) or a horizontal line (across: true) crosses. */
 export function crossed(grid: Grid, cells: readonly Cell[], across: boolean): number {
   const tracks = across ? grid.rows : grid.cols;
   let most = 0;
@@ -41,7 +40,6 @@ export function crossed(grid: Grid, cells: readonly Cell[], across: boolean): nu
   return most;
 }
 
-/** The layout after `focused` splits, or null past three across or three down. */
 export function splitGroup(
   grid: Grid,
   cells: readonly Cell[],
@@ -59,7 +57,6 @@ export function splitGroup(
   return { grid: out.grid, cells: out.panes };
 }
 
-/** The layout after `gone` closes, and the group that takes the focus; null for the last group. */
 export function closeGroup(
   grid: Grid,
   cells: readonly Cell[],
@@ -68,15 +65,6 @@ export function closeGroup(
   const out = closePane(grid, cells, gone);
   return out ? { grid: out.grid, cells: out.panes, focused: out.focused } : null;
 }
-
-// Sprint 504: the editor's groups. A pane's editor holds one group or more, laid out as the pane
-// grid lays out panes (`splitGroup`, `closeGroup`). The fields in GROUP_FIELDS belong to a group;
-// every other field to the pane. `editorFor(paneId)` is the pane's store, and its group fields are
-// the focused group's, so the tree, quick open, the inspector, search and save-before-send act on
-// the focused group as they acted on the one editor before. Each other group keeps its own fields
-// in its own store; `groupEditor(paneId, group)` is a store for one group (its own fields over the
-// pane's), stable for the group's life, so a closure kept by a group's code view writes to that
-// group whether or not it has the focus. `focusGroup` swaps the fields.
 
 export const GROUP_FIELDS = [
   "tabs",
@@ -132,7 +120,6 @@ function groupsOf(paneId: number): PaneGroups {
       own: new Map(),
       facades: new Map(),
     };
-    // Listeners of `editor` (App's EDITOR_DRAWN) hear the shown pane's groups change.
     pg.layout.subscribe(() => notifyShownEditor(paneId));
     groupMap().set(paneId, pg);
   }
@@ -148,13 +135,10 @@ function ownOf(pg: PaneGroups, group: number): Store<GroupFields> {
   return made;
 }
 
-/** The pane's group layout, for drawing it. */
 export function groupLayout(paneId: number): Store<GroupLayout> {
   return groupsOf(paneId).layout;
 }
 
-/** One group's editor: its own fields over the pane's; the pane's store itself while the group has
- * the focus. */
 export function groupEditor(paneId: number, group: number): Store<EditorState> {
   const pg = groupsOf(paneId);
   const had = pg.facades.get(group);
@@ -197,8 +181,6 @@ export function groupEditor(paneId: number, group: number): Store<EditorState> {
   return facade;
 }
 
-/** Gives `group` the focus: the focused group's fields go to its own store, and `group`'s come into
- * the pane's. */
 export function focusGroup(paneId: number, group: number): void {
   const pg = groupsOf(paneId),
     lay = pg.layout.getSnapshot();
@@ -209,8 +191,6 @@ export function focusGroup(paneId: number, group: number): void {
   pane.set(ownOf(pg, group).getSnapshot());
 }
 
-/** Splits the focused group; the new group opens empty and takes the focus. Null past three across
- * or down. */
 export function splitEditorGroup(
   paneId: number,
   dir: "right" | "down",
@@ -226,7 +206,6 @@ export function splitEditorGroup(
   return { group, groups: out.cells.length };
 }
 
-/** Closes `group`; its space goes to a neighbour. False for the last group. */
 export function closeEditorGroup(paneId: number, group: number): boolean {
   const pg = groupsOf(paneId),
     lay = pg.layout.getSnapshot();
@@ -243,7 +222,6 @@ export function closeEditorGroup(paneId: number, group: number): boolean {
   return true;
 }
 
-/** The group whose tabs hold `rel`, or null. */
 export function groupHolding(paneId: number, rel: string): number | null {
   const pg = groupsOf(paneId),
     lay = pg.layout.getSnapshot();

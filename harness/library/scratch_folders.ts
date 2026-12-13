@@ -19,13 +19,10 @@ process.on("exit", () => {
   for (const folder of made) {
     try {
       rmSync(folder, { recursive: true, force: true });
-    } catch {
-      /* a child still holds it open */
-    }
+    } catch {}
   }
 });
 
-/** Keep `dir` past the process's exit (a failed gate's trace): the exit handler leaves it. */
 export function keepScratch(dir: string): void {
   const index = made.indexOf(dir);
   if (index >= 0) made.splice(index, 1);

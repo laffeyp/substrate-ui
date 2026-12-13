@@ -62,10 +62,6 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
         });
       }
 
-      // Verify the ToolCall + ToolResult envelope pair landed in the
-      // transcript. We read the snapshot's transcript (sprint 532: the
-      // folded envelopes are summarised per frame as STREAM_BATCH_FOLDED,
-      // not one record per envelope, so the snapshot is the row source).
       const toolCalls = snap.transcript.filter((r) => r.kind === "ToolCall");
       const toolResults = snap.transcript.filter((r) => r.kind === "ToolResult");
       const calledOurTool = toolCalls.some((r) => {
@@ -94,8 +90,6 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
           severity: "high",
         });
       }
-      // The `[object Object]` render defect (finding 40) surfaces on
-      // dict-shaped tool outputs. Guard for it explicitly here.
       for (const row of snap.transcript) {
         const s =
           typeof (row as unknown as { text?: unknown }).text === "string"

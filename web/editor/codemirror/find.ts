@@ -14,9 +14,6 @@ import {
 import { SearchQuery, getSearchQuery, setSearchQuery } from "@codemirror/search";
 import { preserveCase } from "./preserve_case";
 
-/** FIND / REPLACE: the query is @codemirror/search's, in each buffer's state; its panel is not used
- *  (the inspector draws the fields). Every match is marked, the one the selection is on more
- *  strongly; at most FIND_CAP are marked and counted. */
 const FIND_CAP = 5000;
 export function findMatches(state: EditorState): { from: number; to: number }[] {
   const query = getSearchQuery(state);
@@ -56,7 +53,6 @@ export const findMarks = ViewPlugin.fromClass(
   },
   { decorations: (v) => v.decorations },
 );
-/** The counts the section draws, for a state. */
 export function findCount(state: EditorState): { total: number; current: number } {
   const ms = findMatches(state),
     sel = state.selection.main;
@@ -75,10 +71,6 @@ export interface FindSpec {
   inSelection: boolean;
 }
 
-/** The range the find is held to (as VS Code's Find in Selection does), taken from the selection
- *  when `sel` is switched on (the caret's line when nothing is selected), moved with each edit, and
- *  drawn faintly. The query's `test` reads it, so CodeMirror's counts, steps and replaces all keep
- *  to it. */
 export const setFindScope = StateEffect.define<{ from: number; to: number } | null>();
 const SCOPE = Decoration.mark({ class: "cm-find-scope", attributes: { "data-find-scope": "1" } });
 export const scopeField = StateField.define<{ from: number; to: number } | null>({
@@ -94,7 +86,6 @@ export const scopeField = StateField.define<{ from: number; to: number } | null>
       sc && sc.to > sc.from ? Decoration.set([SCOPE.range(sc.from, sc.to)]) : Decoration.none,
     ),
 });
-/** The find spec as CodeMirror's query: whole word, and the scope as its test. */
 export function queryOf(spec: FindSpec): SearchQuery {
   return new SearchQuery({
     search: spec.search,
@@ -108,8 +99,6 @@ export function queryOf(spec: FindSpec): SearchQuery {
     },
   });
 }
-/** A match's replacement as CodeMirror writes it (`\n`, `\t`, `\\` read; with .*, `$&`, `$1`,
- *  `$$`), then in the match's case (VS Code's preserve-case rule, preserve_case.ts). */
 export function caseReplacement(
   spec: FindSpec,
   matched: string,
@@ -124,6 +113,4 @@ export function caseReplacement(
     );
   return preserveCase(matched, text);
 }
-/** How the spec changed: the query typed, Aa or .* switched, or the replacement typed (not a new
- * find). */
 export type FindChange = "typed" | "toggle" | "replace";

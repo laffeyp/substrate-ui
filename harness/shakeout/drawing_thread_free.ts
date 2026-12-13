@@ -106,56 +106,26 @@ const MIN_STREAM_CHUNKS = 10_000;
 const PLANT_BLOCK_MS = Number(process.env.DRAWFREE_PLANT_BLOCK_MS ?? 0);
 const BASELINE_MS = Number(process.env.BASELINE_MS ?? 5000);
 const MIN_KEYS = 50;
-// Sprint 723: the open is judged over at least this long. A fold that ends sooner (a
-// 37,606-envelope record folds in 2.3 s since the controller's per-frame cost stopped growing with
-// the record, 5.2 s before) leaves fewer than MIN_KEYS keypresses to sample, so the typing goes on
-// to this floor and the keypresses and frames of that stretch are judged with the fold's, against
-// the same bounds.
 const OPEN_FLOOR_MS = 5000;
 const OPEN_BUDGET_MS = 240_000;
 const FRAME_BOUND = 100;
 const KEY_P99_BOUND = 50;
-// The RAIL model's task budget (web.dev, "Measure performance with the RAIL model"); the page's
-// `longtask` observer reports only tasks over it.
 const LONG_TASK_BOUND = 50;
 const LAST_ROW_SLACK = 500;
 const SETTLE_MS = 1000;
-// Sprint 724: the views phase holds a view open on a long pane to the same keypress bound as typing
-// (KEY_P99_BOUND, RAIL's 50 ms). Card 724's 15 ms was below what frame timing allows:
-// keypress-to-draw waits for the next frame, up to two frame periods (16.7 ms at 120 Hz), and with
-// about 67 keys p99 is the slowest single key (milestone 2: one key at 15.9 ms, p50 7.2 ms). The
-// claim that the cost does not grow with the record is card 724's measured result across three
-// sizes, on the BLACKBOARD.
 const VIEW_KEY_P99_BOUND = KEY_P99_BOUND;
 
-// ── statistics
-// ────────────────────────────────────────────────────────────────────────────────────
-
-// ── the record: built once in a first launch, the way long_session_open.ts and card 658 build it
-// ──
-
 async function buildRecord(): Promise<LongRecord> {
-  // The build window is not under test (it folds the whole record while the turn runs, and at
-  // 200,000 seqs T4 breaks for it), so its launch does not fail on a rule break; the measured
-  // launch reads every break (judgeBreaks).
   const launch = launchArgs({ plantsBreaks: true });
   await buildLongRecord(launch, LONG_TURNS);
-  // The launch's state folder stays: the session's manifest names its record by absolute path
-  // (record_root), so a copy of `sessions/` in another launch reads the record where it was
-  // written, and an emptied folder reads as an empty record.
   launch.cleanup({ keep: true });
   return describeRecord(launch.state);
 }
-
-// ── typing and scrolling, as a person does them
-// ───────────────────────────────────────────────────
 
 class Hands {
   typed = "";
   constructor(private readonly win: Page) {}
 
-  /** A character every KEY_MS and a wheel step on pane 1's transcript with every other one, until
-   * `stop` says so. */
   async work(stop: () => Promise<boolean>, maxMs: number): Promise<void> {
     const box = await this.win.locator('[data-editor-area="bottom"]').first().boundingBox();
     if (!box) throw new Error("the editor's bottom dock has no box");
@@ -172,9 +142,6 @@ class Hands {
   }
 }
 
-// ── one measurement
-// ───────────────────────────────────────────────────────────────────────────────
-
 interface Timeline {
   baseFrom: number;
   baseTo: number;
@@ -188,8 +155,6 @@ interface Timeline {
   atPeak: string[];
 }
 
-/** The baseline (the same typing and scrolling with pane 2 unbound), then the load: pane 2 attaches
- *  the long record and the hands go on until its last envelope is folded. */
 async function drive(rig: Rig, hands: Hands, rec: LongRecord): Promise<Timeline> {
   const { win, net } = rig;
   await win.evaluate("window.__df.recording = true; null");
@@ -205,8 +170,6 @@ async function drive(rig: Rig, hands: Hands, rec: LongRecord): Promise<Timeline>
     (vm.get(2) || vm.spawn(2)).attachExisting(${JSON.stringify(rec.sessionId)});
     return null;
   })()`);
-  // A planted fault, to see the gate fail: the page's thread blocked for PLANT_BLOCK_MS (a busy
-  // loop) 1.5 s into the open.
   if (PLANT_BLOCK_MS > 0)
     await win.evaluate(
       `setTimeout(function () { var end = performance.now() + ${PLANT_BLOCK_MS}; while (performance.now() < end) { /* busy */ } }, 1500); null`,
@@ -252,7 +215,6 @@ interface Typed {
   expected: string;
 }
 
-/** What the editor holds and what the save wrote, against what was typed. */
 async function checkText(app: ElectronApplication, rig: Rig, typed: string): Promise<Typed> {
   await sleep(500);
   const after = await codeText(rig.win);
@@ -273,7 +235,6 @@ interface Switch {
   drawn: number | null;
 }
 
-/** Leaves the editor, focuses pane 2 and waits for its last row to be drawn. */
 async function viewSwitch(win: Page, rec: LongRecord, shots: string): Promise<Switch> {
   const from = await pageNow(win);
   await setEditor(win, false, READ_BOUND);
@@ -288,8 +249,6 @@ async function viewSwitch(win: Page, rec: LongRecord, shots: string): Promise<Sw
   })()`),
     (ts) => ts !== null,
   ).catch(() => null);
-  // A frame the thread blocked is recorded when it ends, after the row that was drawn in it: settle
-  // before reading.
   await sleep(SETTLE_MS);
   const to = await pageNow(win);
   await win.screenshot({ path: join(shots, "open.png") });
@@ -298,7 +257,6 @@ async function viewSwitch(win: Page, rec: LongRecord, shots: string): Promise<Sw
 
 const over = (values: number[], bound: number) => values.filter((v) => v > bound).length;
 
-/** Prints every number the card names and returns the page's own sampler data for the verdict. */
 function printReport(
   rec: LongRecord,
   data: SamplerReading,
@@ -356,18 +314,12 @@ function printReport(
   console.log(`drawing_thread_free: screenshot ${join(shots, "open.png")}`);
 }
 
-/** Why the run cannot be judged, or null: too few keys typed to sample. The pool is not a reason:
- *  neither the frame gaps nor the keypress-to-draw wait on a socket (see the header), so they are
- *  judged however many connections the page needed. */
 function noVerdict(keys: { late: number[] }): string | null {
   if (keys.late.length < MIN_KEYS)
     return `${keys.late.length} keypresses during the open, need ${MIN_KEYS}; the open ended too soon to sample`;
   return null;
 }
 
-/** The view switch (sprint 676): the longest task the page's observer reports between leaving the
- *  editor and the end of the settle, which the pane's first mount falls in, and whether the pane's
- *  last row was drawn. */
 function judgeSwitch(data: SamplerReading, sw: Switch): { ok: boolean; said: string } {
   const longest = slowest(between(data.long, sw.from, sw.to));
   const ok = longest <= LONG_TASK_BOUND && sw.drawn !== null;
@@ -377,7 +329,6 @@ function judgeSwitch(data: SamplerReading, sw: Switch): { ok: boolean; said: str
   };
 }
 
-/** The open phase's bounds: frames, keypress-to-draw and the typed text. */
 function judgeOpen(
   data: SamplerReading,
   time: Timeline,
@@ -399,7 +350,6 @@ function judgeOpen(
   };
 }
 
-/** The exit code: 0 every bound holds, 1 one broke, 2 no verdict. */
 function judge(data: SamplerReading, time: Timeline, text: Typed, sw: Switch): number {
   const keys = keyLatency(data.keys, data.marks.loadStart, time.openTo);
   const why = noVerdict(keys);
@@ -427,8 +377,6 @@ const BREAKS: BreakJudgement = {
 };
 
 async function measure(rec: LongRecord, shots: string): Promise<number> {
-  // plantsBreaks: cleanup must not exit on the T4 break above; judgeBreaks reads every break and
-  // fails on any other.
   const launch = launchArgs({ plantsBreaks: true });
   cpSync(join(rec.dir, "sessions"), join(launch.state, "sessions"), { recursive: true });
   const plant = watchDaemon(launch);
@@ -455,14 +403,6 @@ async function measure(rec: LongRecord, shots: string): Promise<number> {
     const viewed = judgeViews(views, VIEW_KEY_P99_BOUND);
     console.log(`drawing_thread_free: ${viewed.ok ? "PASS" : "FAIL"} — ${viewed.said}`);
     if (!viewed.ok && code === 0) code = 1;
-    // The view switch is the run's last step; the quit follows in `finally`, so this is the last
-    // moment a request can still answer (sprint 707). Pane 2 opens a 37,606-envelope record, and
-    // each time its envelopes change the view asks the daemon for `/language`, which re-profiles
-    // the record and has no deadline by design (web/transport/route_family.ts: 128.5 s on a 370 MB
-    // record). Those requests are still computing when the view switch ends: they are what loads
-    // the daemon in this gate, and the drawing thread is what it judges (gate:language-load judges
-    // the language request itself). They are named here, not hidden: only a `/language` request of
-    // the long session still without an answer.
     const computing = (entry: Tracked): boolean =>
       entry.tEnd === null &&
       entry.method === "GET" &&

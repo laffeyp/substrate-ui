@@ -11,12 +11,6 @@ import { sleep } from "../library/step_verdicts";
 const SAMPLE_MS = 100;
 const FRAME_MS = 500;
 
-// ── the flood: one child process of this script
-// ───────────────────────────────────────────────────
-
-/** `--flood <origin> <session> <workers>`: GET /bytes in a loop on `workers` keep-alive connections
- *  until killed. Prints `FLOOD <answered> <refused>` every second; the parent reads the request
- *  rate from it. */
 export function floodChild(origin: string, session: string, workers: number): void {
   const url = new URL(origin);
   const agent = new http.Agent({ keepAlive: true, maxSockets: workers });
@@ -91,9 +85,6 @@ export class Flood {
   }
 }
 
-// ── the probes
-// ────────────────────────────────────────────────────────────────────────────────────
-
 export interface Sample {
   at: number;
   late: number;
@@ -102,7 +93,6 @@ export interface Sample {
   phase: string;
 }
 
-/** The round trip of a no-op through the Electron app handle, every SAMPLE_MS. */
 export class LoopProbe {
   readonly samples: Sample[] = [];
   phase = "idle";
@@ -140,8 +130,6 @@ export class LoopProbe {
   }
 }
 
-/** A `monitorEventLoopDelay` histogram made in main through the app handle, read and reset every
- * second. */
 export class HistProbe {
   readonly reads: { phase: string; p99: number; max: number; mean: number }[] = [];
   phase = "idle";
@@ -203,7 +191,6 @@ export class HistProbe {
   }
 }
 
-/** Moves the window by a point and waits for the page's next animation frame. */
 export class FrameProbe {
   readonly times: { ms: number; phase: string }[] = [];
   phase = "idle";
@@ -246,10 +233,6 @@ export class FrameProbe {
   }
 }
 
-// ── the trace folder
-// ──────────────────────────────────────────────────────────────────────────────
-
-/** Counts the records (newlines) appended to each trace file, reading only the new bytes. */
 export class TraceCount {
   readonly counts = { server: 0, window: 0, main: 0 };
   private readonly offsets = new Map<string, number>();
@@ -261,7 +244,6 @@ export class TraceCount {
     }
   }
 
-  /** The newlines in the bytes `name` has gained since the last read. */
   private appended(name: string): number {
     const from = this.offsets.get(name) ?? 0;
     let fd: number | null = null;
@@ -279,7 +261,6 @@ export class TraceCount {
       }
       this.offsets.set(name, at);
     } catch {
-      /* the file is not there yet */
     } finally {
       if (fd !== null) closeSync(fd);
     }

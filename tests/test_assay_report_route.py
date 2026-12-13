@@ -16,8 +16,6 @@ from substrate_boundary import ReportFile, report_path, write_report
 
 
 class _Answer:
-    """The part of `Exchange` that `assay_get` uses: the app's cache and the JSON answer."""
-
     def __init__(self) -> None:
         self.app = SimpleNamespace(assay_cache={})
         self.body: object = None

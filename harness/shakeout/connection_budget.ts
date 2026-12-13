@@ -98,10 +98,6 @@ function printVerdicts(): void {
     );
 }
 
-/** The tags the run left: the window's STREAM_ATTACHED and the file service's tags. The service
- *  host reports its tags and main writes them (sprints 712 to 717), so they are in `main.jsonl`;
- *  the daemon writes the same tags for a request it answers itself, in `server.jsonl`: both files
- *  are read. */
 function printTrace(launch: Launch): void {
   const attached = windowRecords(launch).filter(
     (record) => record.name === String(Signal.STREAM_ATTACHED),
@@ -122,19 +118,13 @@ function printTrace(launch: Launch): void {
   );
 }
 
-/** The held turn POSTs, one line each with its age: requests the daemon answers when the turn
- * parks. */
 function heldLines(): string[] {
   return net.heldTurns().map((entry) => pendingLine(entry));
 }
 
-/** What a step's miss found waiting, apart from the held turn POSTs, which the step recorded with a
- * `HELD ` prefix. */
 const waited = (entry: { pending?: string[] }) =>
   (entry.pending ?? []).filter((line) => !line.startsWith("HELD "));
 
-/** The first miss names every request waiting then (the held turn POSTs among them); later misses
- * are the same queue, longer. */
 function printWaiting(missed: { name: string; pending?: string[] }[]): void {
   const first = missed.find((entry) => waited(entry).length > 0);
   for (const line of first?.pending ?? [])
@@ -143,9 +133,6 @@ function printWaiting(missed: { name: string; pending?: string[] }[]): void {
     console.error(`  waiting when "${entry.name}" missed: ${waited(entry).length} request(s)`);
 }
 
-/** The exit code and what is printed for it. The pending list is read before the quit changes it;
- *  the held turn POSTs are listed beside it and are not what makes a miss a budget miss: a miss is
- *  the budget's when some other request waited. */
 function verdict(pending: string[], open: string[], held: string[]): number {
   const missed = verdicts.filter((entry) => !entry.ok);
   if (missed.length === 0) {
@@ -168,10 +155,6 @@ function verdict(pending: string[], open: string[], held: string[]): number {
   return budget ? 1 : 2;
 }
 
-/** Save before send, on a session that runs no turn, before the streams open: the check is the
- *  order of two requests, the edit's PUT then the turn's POST, and a message to a streaming session
- *  would start its five-minute turn. The PUT is the request round 1's "type and save" loads under
- *  six streams. */
 async function quietSaveBeforeSend(ctx: Ctx, api: Session): Promise<void> {
   const win = ctx.win;
   const quiet = await createSession(api, "budget-send", smallWorkspace("send"), false);
@@ -192,8 +175,6 @@ async function quietSaveBeforeSend(ctx: Ctx, api: Session): Promise<void> {
   });
 }
 
-/** A second message while pane 1's turn runs: the daemon serializes on the session's lock, so its
- * POST holds a connection too. */
 async function queueSecondMessage(win: Page): Promise<void> {
   const before = net.tracked.filter(isTurnPost).length;
   await steps.step("a second message queues behind pane 1's running turn", READ_BOUND, async () => {
@@ -207,7 +188,6 @@ async function queueSecondMessage(win: Page): Promise<void> {
   });
 }
 
-/** The editor in panes 1 and 2, each on its own workspace. */
 async function driveEditors(ctx: Ctx, roots: string[], sessions: string[]): Promise<void> {
   for (let index = 0; index < 2; index++) {
     const state = await paneState(ctx.win, index + 1);
@@ -222,18 +202,12 @@ async function driveEditors(ctx: Ctx, roots: string[], sessions: string[]): Prom
 
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the
-  // controller's, in the window host.
   await net.watchClient(win, 1);
   await waitForApp(win);
-  // A click or fill on an element a queued request never drew fails in a step's bound, not in
-  // Playwright's 30 s.
   win.setDefaultTimeout(10_000);
   await setContentSize(app);
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
-  // ⌘S is the File ▸ Save menu item (menu-save): a native accelerator, which the page's key events
-  // do not reach.
   const ctx: Ctx = { win, net, steps, save: () => clickMenuItem(app, "menu-save") };
   ctx.after = (ws) => exerciseFamilies(ctx, ws);
   const api = daemonAt(origin);
@@ -259,8 +233,6 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   await extraSession(win, steps, extra, PANES + 1, "");
   await win.screenshot({ path: join(shots, "end.png") });
 
-  // Before the pending list is read: it waits for a request in flight to answer, and a held one
-  // then fails the gate (sprint 707).
   await reportTracker("connection_budget", net, steps, [1], plant);
   const pending = pendingNow()
     .filter((entry) => !isTurnPost(entry))

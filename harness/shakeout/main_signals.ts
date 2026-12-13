@@ -74,9 +74,7 @@ async function main(): Promise<void> {
       a.emit(
         "open-url",
         {
-          preventDefault() {
-            /* test */
-          },
+          preventDefault() {},
         },
         "substrate://record/no-such-record",
       );
@@ -144,7 +142,6 @@ async function main(): Promise<void> {
       ["SERVER_EXITED", (r) => r.payload.expected === true],
       ["APP_QUIT_COMPLETED", () => true],
     ];
-    // The wanted records in this order; other records may sit between them.
     let i = 0;
     for (const r of m) if (i < want.length && r.name === want[i][0] && want[i][1](r)) i += 1;
     if (i < want.length) {

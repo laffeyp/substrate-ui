@@ -7,25 +7,16 @@ import { daemonAt } from "./daemon_client";
 import type { Launch } from "./launch";
 import { createSession, smallWorkspace, type Session } from "./streaming_sessions";
 
-/** What the record is sized for: 1.5 times the floor, so a machine a third faster than the
- * calibration still clears it. */
 export const TARGET_S = 15;
 const CAL_TURNS = 4;
 const CAL_CHARS = 250_000;
-/** One message's length: under the daemon's 4 MiB body cap (daemon/exchange.py _MAX_BODY_BYTES)
- * with room. */
 export const TURN_CHARS = 1_000_000;
-
-// ── the record
-// ─────────────────────────────────────────────────────────────────────────────────────
 
 const WORDS = (
   "the of and to in is that for it as was with be by on not he this are or his from at which but have an had they you were their one " +
   "all we can her has there been if more when will would who so no session record frame turn reply measure window stream pane"
 ).split(" ");
 
-/** `chars` characters of seeded prose: sentences of 6 to 18 words from a fixed list plus 500 coined
- *  terms, so the text profiles as prose and no two turns repeat. */
 function prose(chars: number, seed: number): string {
   let state = Math.imul(seed + 1, 2654435761) >>> 0 || 1;
   const next = () => {
@@ -68,7 +59,6 @@ export interface Reply {
   body: string;
 }
 
-/** One request from this process, outside the window's pool; the time is to the whole body. */
 export async function call(
   origin: string,
   method: string,
@@ -112,9 +102,6 @@ export interface Sizing {
   chars: number;
 }
 
-/** The route's cost per character a turn's message carries, measured on a small session: the
- *  message is profiled as a UserMessage and again inside the composed prompt, so a sent character
- *  is paid for twice. */
 export async function calibrate(api: Session, origin: string, launch: Launch): Promise<Sizing> {
   const session = await createSession(api, "language-load-cal", smallWorkspace("lang-cal"), false);
   const generated = await takeTurns(api, session, CAL_TURNS, CAL_CHARS, 1_000);
@@ -136,7 +123,6 @@ export async function calibrate(api: Session, origin: string, launch: Launch): P
   return { usPerChar, turns, chars };
 }
 
-/** The large session: the sized turns, with the switch on (a session measures by default). */
 export async function generate(api: Session, launch: Launch, sizing: Sizing): Promise<string> {
   const session = await createSession(
     api,
@@ -151,8 +137,6 @@ export async function generate(api: Session, launch: Launch, sizing: Sizing): Pr
   return session;
 }
 
-/** A turn short enough to end at once: the record grows by a few frames, so its size, the cache's
- * key, changes. */
 export async function grow(api: Session, session: string, launch: Launch): Promise<number> {
   await api.post(`/api/session/${session}/turn`, { text: "ok" });
   return recordBytes(launch, session);

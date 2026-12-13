@@ -19,7 +19,6 @@ const IO_KINDS: ReadonlySet<string> = new Set([
   EnvelopeKind.ToolResult,
 ]);
 
-/** A tool's output as text: a string as it is, else its stdout or text, else its JSON. */
 function outputText(output: unknown): string {
   if (typeof output === "string") return output;
   if (!output) return "";

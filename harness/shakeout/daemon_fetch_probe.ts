@@ -26,8 +26,6 @@ import { Network, heldRequests } from "../library/request_tracker";
 import { scratchRepository } from "../library/scratch_repository";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-/** The routes `daemonFetch` calls: the editor's tree, file, diff, bytes, lines and search, the
- *  sign-in card's pty and status, and a session read by the deep link. */
 const DAEMON_FETCH_ROUTES =
   /^\/api\/(session\/[^/?]+\/(file|files|files\/list|files\/find|diff|bytes|lines|search|search\/replace)(\?|$)|session\/[^/?]+$|cli\/)/;
 
@@ -62,7 +60,7 @@ async function main(): Promise<number> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
-    await net.watchClient(win, 1); // before the page's own scripts run where they can
+    await net.watchClient(win, 1);
     await waitForApp(win);
     await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });
@@ -93,7 +91,6 @@ async function main(): Promise<number> {
     );
     const cart = join(ws, "src/cart.ts");
 
-    // From here every request Chromium starts in the page is recorded.
     const cdp = await win.context().newCDPSession(win);
     const seen: Seen[] = [];
     cdp.on(
@@ -109,9 +106,9 @@ async function main(): Promise<number> {
     );
     await cdp.send("Network.enable");
 
-    await win.keyboard.press("Meta+Shift+E"); // the editor opens: tree lists
-    await win.locator('[data-tree-row="src"]').first().click(); // a folder read
-    await win.locator('[data-tree-row="src/cart.ts"]').first().click(); // a file read, and its diff
+    await win.keyboard.press("Meta+Shift+E");
+    await win.locator('[data-tree-row="src"]').first().click();
+    await win.locator('[data-tree-row="src/cart.ts"]').first().click();
     await untilSettled(
       win,
       "the file's lines",
@@ -119,9 +116,8 @@ async function main(): Promise<number> {
       (l) => l.length === 7,
     );
     await win.locator("[data-editor-code] .cm-line", { hasText: "line2 = 2" }).first().click();
-    await win.keyboard.type("// probe "); // typed into the buffer
-    await clickMenuItem(app, "menu-save"); // File > Save: a PUT
-    // A click puts the caret at the end of the line it hit; the typed text lands there.
+    await win.keyboard.type("// probe ");
+    await clickMenuItem(app, "menu-save");
     const saved = base.replace("export const line2 = 2;", "export const line2 = 2;// probe ");
     await untilSettled(
       win,
@@ -129,7 +125,7 @@ async function main(): Promise<number> {
       () => readFileSync(cart, "utf8"),
       (t) => t === saved,
     );
-    await win.locator('[data-editor-left-tab="search"]').first().click(); // a search
+    await win.locator('[data-editor-left-tab="search"]').first().click();
     const box = win.locator('[data-search-input="query"]').first();
     await box.waitFor({ state: "visible", timeout: 10_000 });
     await box.fill("line4");
@@ -154,10 +150,6 @@ async function main(): Promise<number> {
       readFileSync(cart, "utf8") === saved,
     );
 
-    // Control: a request the page does start is seen by the session. A `fetch` cannot be it (sprint
-    // 707): the shipped CSP's `connect-src 'none'` refuses it before Chromium starts a request, so
-    // the session records none; an image load of the same path is allowed (`img-src 'self'`) and
-    // Chromium starts it.
     await win.evaluate("(function () { var image = new Image(); image.src = '/api/bundles'; })()");
     await untilSettled(
       win,

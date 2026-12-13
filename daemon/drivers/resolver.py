@@ -28,9 +28,6 @@ if TYPE_CHECKING:
 
 
 def _params_cache_key(params: dict[str, Any] | None) -> tuple[tuple[str, Any], ...]:
-    """A hashable, order-independent cache key for a driver_params dict; None and {} agree.
-
-    `script` is left out: it is the session's tool calls, not the responder's."""
     if not params:
         return ()
     return tuple(sorted((k, v) for k, v in params.items() if k != DriverParamKey.SCRIPT))
@@ -41,7 +38,6 @@ def _mcp_url(app: App, session_id: str) -> str:
 
 
 def _owned_workspace(workspace: str | None) -> bool:
-    """Whether a workspace is a per-session sandbox, which only Substrate uses."""
     if not workspace:
         return False
     try:
@@ -53,11 +49,6 @@ def _owned_workspace(workspace: str | None) -> bool:
 def mcp_flags(
     app: App, name: str, session_id: str | None, workspace: str | None = None
 ) -> list[str]:
-    """The flags that hand a harness driver this daemon's MCP endpoint for one session.
-
-    Empty when the driver's profile names no MCP style, there is no session, or the daemon has no
-    TCP address. cursor-agent reads MCP servers only from `.cursor/mcp.json` in its own workspace,
-    so it gets MCP only in a per-session sandbox, where `write_mcp_config` writes that file."""
     style = KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style")
     if not style or not session_id or not app.mcp_base:
         return []
@@ -73,7 +64,6 @@ def mcp_flags(
 
 
 def write_mcp_config(app: App, name: str, session_id: str, workspace: str) -> None:
-    """cursor-agent's MCP config, in a per-session sandbox only (see `mcp_flags`)."""
     if KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style") != "cursor-workspace-file":
         return
     if not app.mcp_base or not _owned_workspace(workspace):
@@ -92,17 +82,8 @@ def daemon_driver_resolver(
     workspace: str | None = None,
     session_id: str | None = None,
 ) -> Any:
-    """The responder for driver `name`, built once per cache key and cached.
-
-    `deterministic` gives a seeded stub (never cached: its seed is state); a name in
-    `KNOWN_CLI_ADAPTERS` gives a CommandLineResponder; anything else gives an OllamaResponder.
-    `params` holds the per-session knobs: `think`, `max_tokens`, `timeout`, `num_ctx` (Ollama) and
-    `driver_version` (CLI); the other branches ignore the rest. `workspace` is the CLI
-    subprocess's working directory. `session_id` selects the MCP flags a CLI driver is given.
-    """
     cli_workspace = workspace if name in KNOWN_CLI_ADAPTERS else None
     mcp_argv = mcp_flags(app, name, session_id, cli_workspace)
-    # A responder carrying a session's MCP address belongs to that session alone.
     key = (name, _params_cache_key(params), cli_workspace, session_id if mcp_argv else None)
     cached = app.responder_cache.get(key)
     if cached is not None:
@@ -110,8 +91,6 @@ def daemon_driver_resolver(
     if name == "deterministic":
         return DeterministicResponder(seed=0)
     if name in KNOWN_CLI_ADAPTERS:
-        # `driver_version` names a model version; the cache key folds params in, so two
-        # versions of one CLI are two Responders.
         version = None
         if isinstance(params, dict):
             raw = params.get("driver_version")
@@ -124,7 +103,6 @@ def daemon_driver_resolver(
             effort = params.get(DriverParamKey.REASONING_EFFORT)
             if isinstance(effort, str):
                 cli_cmd = cli_versions.effort_argv(name, effort, cli_cmd)
-        # The name carries the version so errors name the exact model.
         display_name = f"{name}:{version}" if version else name
         profile = KNOWN_CLI_ADAPTERS[name]
         responder: Any = CommandLineResponder(
@@ -138,21 +116,15 @@ def daemon_driver_resolver(
         )
     else:
         p = params or {}
-        # Ollama silently truncates a prompt that exceeds num_ctx (num_ctx=512 kept 258 tokens of
-        # a ~2000-token prompt), so num_ctx defaults to the model's advertised context, capped at
-        # 262144. A smaller num_ctx in params overrides it, for VRAM.
-        probe = OllamaResponder(model=name)  # for the /api/show probe only
+        probe = OllamaResponder(model=name)
         try:
             advertised = probe.context_tokens()
         except Exception:  # noqa: BLE001 — /api/show unreachable → fall back
             advertised = 32768
         num_ctx_default = min(advertised, 262144)
-        # Ollama returns 400 when think:true is sent to a non-thinking model, so the model's
-        # /api/show capabilities decide the default.
         think_default = _model_supports_thinking(app, name)
         responder = OllamaResponder(
             model=name,
-            # An explicit driver_params["think"] wins over the probe.
             think=bool(p.get("think", think_default)),
             max_tokens=int(p.get("max_tokens", 0)),
             num_ctx=int(p.get("num_ctx", num_ctx_default)),
@@ -167,9 +139,6 @@ _MODEL_CLASS_CACHE: dict[str, str] = {}
 
 
 def model_class(name: str) -> str:
-    """The model class: harness_agent for a CLI adapter; for an Ollama model, small below 14B
-    parameters, medium below 70B (from /api/show `details.parameter_size`), else large. Cached per
-    model; an unreachable Ollama answers large for this call only."""
     if name in KNOWN_CLI_ADAPTERS:
         return classify(is_cli=True)
     if name == "deterministic":
@@ -195,10 +164,6 @@ def model_class(name: str) -> str:
 
 
 def _model_supports_thinking(app: App, name: str) -> bool:
-    """Whether Ollama's /api/show lists "thinking" among the model's capabilities. Cached per model
-    for the process lifetime, since capabilities change only on a re-pull. A failed probe answers
-    True, the default for the cloud reasoning models, for this call only and is not cached: while
-    Ollama is unreachable the turn's chat call fails anyway, and the next turn probes again."""
     if name in app.model_thinking_cache:
         return app.model_thinking_cache[name]
     import urllib.request as _u

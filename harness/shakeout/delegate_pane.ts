@@ -58,7 +58,6 @@ async function main(): Promise<void> {
     await input1.fill("delegate it");
     await win.keyboard.press("Enter");
 
-    // 2. The child's pane.
     let child = "";
     for (const deadline = Date.now() + 30_000; !child && Date.now() < deadline;) {
       const kids = (await daemonOf(win).get(`/api/session/${sid}/children`)).children as {
@@ -104,7 +103,6 @@ async function main(): Promise<void> {
     const cs = (await snap(childPane))!;
     if (cs.viewOnly) throw new Error(`the child's pane is view-only: ${cs.viewOnly}`);
 
-    // 3. The caller's call returned; the child's pane stays.
     await win.waitForFunction(
       () => {
         const t = (window as unknown as { __vm: Vm }).__vm.get(1)?.snapshot().transcript ?? [];
@@ -120,7 +118,6 @@ async function main(): Promise<void> {
     )
       throw new Error("the child's pane closed");
 
-    // 4. A typed line reaches the child.
     const panes = await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.paneIds());
     const childInput = win.locator("[data-input-bar]").nth(panes.indexOf(childPane));
     await childInput.click();
@@ -144,7 +141,6 @@ async function main(): Promise<void> {
         );
       });
     const record = await daemonOf(win).get(`/api/session/${child}`);
-    // 5. The trace.
     await app.close();
     const mine = windowRecords(launch).filter(
       (r) => r.pane_id === childPane && r.payload.pane_id === childPane,

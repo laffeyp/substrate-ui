@@ -27,21 +27,14 @@ import {
 } from "./http_framing";
 import type { Launch } from "./launch";
 
-/** The planted removal of a gate's stubs and waits: `GATE_PLANT_NO_STUB=<gate>` makes that gate's
- *  relay install no stub and report no request to a wait, so the gate must fail on the step the
- *  stub or wait serves (sprint 704: each of the five gates is run once with it). */
 export const PLANT_NO_STUB_ENV = "GATE_PLANT_NO_STUB";
 
-/** What is read so far of one answer: its head (until the blank line) and the body bytes still to
- * come, null when the head names no length. */
 interface AnswerState {
   head: string;
   bodyLeft: number | null;
   headDone: boolean;
 }
 
-/** Folds one chunk of the daemon's answer into `request`: when the first byte came, the status, and
- * whether the body is whole. */
 function readAnswer(request: RelayRequest, state: AnswerState, chunk: Buffer): void {
   request.answeredAt ??= Date.now();
   let body = chunk;
@@ -66,7 +59,6 @@ const noQuery = (target: string): string => target.split("?")[0];
 const describeMatch = (match: RequestMatch): string =>
   `${match.method ?? "ANY"} ${String(match.path)}`;
 
-/** A request being collected for a stub: the head's bytes and text, and the body as it arrives. */
 interface Collected {
   request: RelayRequest;
   stub: Stub;
@@ -88,8 +80,6 @@ interface Waiter {
   done(found: RelayRequest[]): void;
 }
 
-/** The relay. `gate` names the gate that holds it, which `GATE_PLANT_NO_STUB` (the planted removal
- * of its stubs and waits) is read against. */
 export function watchDaemon(launch: Launch, gate?: string): DaemonWatch {
   const spec = process.env.LOAD_PLANT_HANG;
   const holdRoute = spec ? (spec === "1" ? "GET /api/session" : spec) : null;
@@ -155,11 +145,6 @@ export function watchDaemon(launch: Launch, gate?: string): DaemonWatch {
       if (!holding && bytes.length > 0) up.write(bytes);
     };
 
-    // How the host's bytes are cut into requests: a head (to the blank line), then Content-Length
-    // body bytes (the host never chunks a request body: requests.ts sets Content-Length). A request
-    // no stub matches is forwarded as it arrives; one a stub matches is collected whole, and the
-    // stub decides. A head the relay cannot frame (an unknown method, a chunked body) sends the
-    // rest of the connection through unframed, as the relay did before sprint 704.
     let framing: "head" | "body" | "raw" = "head";
     let headBuf: Buffer = Buffer.alloc(0);
     let bodyLeft = 0;
@@ -285,8 +270,6 @@ export function watchDaemon(launch: Launch, gate?: string): DaemonWatch {
       else if (collecting) settle();
     };
 
-    /** Reads a head off the front of the bytes held and `rest`; returns what follows it, or null
-     * when the head is not whole yet. */
     const takeHead = (rest: Buffer): Buffer | null => {
       headBuf = headBuf.length > 0 ? Buffer.concat([headBuf, rest]) : rest;
       const end = headBuf.indexOf("\r\n\r\n");
@@ -305,8 +288,6 @@ export function watchDaemon(launch: Launch, gate?: string): DaemonWatch {
       return after;
     };
 
-    /** Takes the body bytes of the request being read off the front of `rest`; returns what follows
-     * them. */
     const takeBody = (rest: Buffer): Buffer => {
       const take = rest.subarray(0, bodyLeft);
       bodyLeft -= take.length;
@@ -463,9 +444,7 @@ export function watchDaemon(launch: Launch, gate?: string): DaemonWatch {
       for (const socket of sockets) socket.destroy();
       try {
         rmSync(real, { force: true });
-      } catch {
-        /* best-effort */
-      }
+      } catch {}
     },
   };
 }

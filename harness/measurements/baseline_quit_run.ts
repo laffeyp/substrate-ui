@@ -30,8 +30,6 @@ const CPU_SAMPLE_MS = 500;
 const CALL_TRIALS = 20_000;
 const TIMER_CALLS_PER_S = 4;
 
-// ── trace files
-// ───────────────────────────────────────────────────────────────────────────────────
 interface Stamped {
   wall: number;
   line: string;
@@ -39,8 +37,6 @@ interface Stamped {
   file: string;
 }
 
-/** Every record of the launch's latest boot with its `wall` time, in file order within each file.
- */
 function stampedRecords(state: string): Stamped[] {
   const boot = latestBoot(state);
   const out: Stamped[] = [];
@@ -54,10 +50,6 @@ function stampedRecords(state: string): Stamped[] {
   return out;
 }
 
-// ── main's CPU, read from outside
-// ─────────────────────────────────────────────────────────────────
-
-/** CPU seconds main has used so far, from `ps -o time=` (centisecond resolution: [[h:]m:]s.cc). */
 function cpuSeconds(pid: number): number | null {
   const text = (
     spawnSync("ps", ["-p", String(pid), "-o", "time="], { encoding: "utf8" }).stdout || ""
@@ -82,8 +74,6 @@ class CpuSampler {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
-  /** Main's CPU seconds per wall second between the first sample at or after `since` and the last,
-   * and the span in seconds. */
   rate(since = 0): { cpuPerSecond: number; seconds: number; cpuSeconds: number } {
     const first = this.samples.find((sample) => sample.at >= since) ?? this.samples[0];
     const last = this.samples[this.samples.length - 1];
@@ -95,9 +85,6 @@ class CpuSampler {
     };
   }
 }
-
-// ── the busy page
-// ─────────────────────────────────────────────────────────────────────────────────
 
 interface Win {
   no: number;
@@ -118,13 +105,7 @@ async function adopt(
   const bw = await app.browserWindow(page);
   await setHandleContentSize(bw);
   net.watch(page, new URL(page.url()).origin, no);
-  // The window's requests run in its window host (cards 681 to 691), so Chromium's network carries
-  // none of them. The editor's watch stream is one of them, and the step that waits for it reads
-  // the client boundary (library/request_tracker.ts `Network.watchClient`): without this the step
-  // threw "the client boundary ... is not watched" in every window of every run (sprint 708).
   await net.watchClient(page, no);
-  // File > Save reaches the window main calls current; a gate's windows take no focus, so main's
-  // own send is aimed at this one.
   const save = () =>
     bw.evaluate((handle) => {
       (
@@ -178,7 +159,6 @@ export interface QuitResult {
   fullMs: number;
   stepsMissed: number;
   stepsTotal: number;
-  /** Each step that missed its bound, by name, with the reason the step gave (sprint 708). */
   missed: { name: string; why: string }[];
   busySeconds: number;
   mainCpuPerSecond: number;
@@ -196,8 +176,6 @@ export interface QuitResult {
   invariantBroken: number;
 }
 
-/** What main did from `from` to `to`: records checked, and the cost of readServerRecords and of
- * `see`, rebuilt from outside. */
 function mainLoad(
   launch: Launch,
   from: number,
@@ -226,11 +204,8 @@ function mainLoad(
       Math.floor(rec.wall / 1000),
       (perSecond.get(Math.floor(rec.wall / 1000)) ?? 0) + 1,
     );
-  // Each record main writes or receives goes through checkRecord, which calls readServerRecords
-  // first; server records do not.
   const serverIn = inside.filter((rec) => rec.process === "server").length;
   const callsPerSecond = TIMER_CALLS_PER_S + (inside.length - serverIn) / seconds;
-  // The early-return path of readServerRecords: open, fstat, size <= offset, close.
   const server = join(latestBoot(launch.state), "server.jsonl");
   const t0 = performance.now();
   for (let trial = 0; trial < CALL_TRIALS; trial++) {
@@ -239,7 +214,6 @@ function mainLoad(
     closeSync(fd);
   }
   const callUs = ((performance.now() - t0) * 1000) / CALL_TRIALS;
-  // Parse and `see` over the run's own records, server's alone and all, in wall order.
   const checker = createChecker();
   let serverUs = 0;
   let serverCount = 0;
@@ -308,16 +282,12 @@ export async function quitRun(count: number): Promise<QuitResult> {
     );
     const last = wins[wins.length - 1];
     await extraSession(last.page, steps, last.extra as string, PANES + 1, `w${last.no} `);
-    // A pane with the editor open again, as a person leaves a window, so the quit meets its watch
-    // stream.
     await Promise.all(
       wins.map(async (host) => {
         await clickPane(host.page, 1).catch(() => undefined);
         await setEditor(host.page, true, 5_000).catch(() => undefined);
       }),
     );
-    // The load stays up for HOLD_MS (streams still ticking, editors open), so main's rates are read
-    // over more than the setup.
     const holdFrom = Date.now();
     await sleep(HOLD_MS);
     const busyTo = Date.now();
@@ -357,8 +327,6 @@ export async function quitRun(count: number): Promise<QuitResult> {
     };
   } finally {
     await app.close().catch(() => undefined);
-    // The result is printed before cleanup: cleanup exits 1 when the launch broke a rule of the
-    // vocabulary.
     if (result) console.log(RESULT_PREFIX + JSON.stringify(result));
     launch.cleanup({ keep: false });
   }

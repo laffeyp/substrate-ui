@@ -22,9 +22,6 @@ const FAMILIES: [string, (entry: Tracked) => boolean][] = [
   ["/search", (entry) => entry.method === "POST" && /\/search$/.test(entry.path)],
 ];
 
-/** Requests per second by route family while the writes ran, and the total per write. Only the
- *  writing session's requests count: the second pane's file read is the same family and is not
- *  the editor's. */
 export function rates(net: Network, writes: number, writer: string, storm: Storm): number {
   const seconds = (storm.tEnd - storm.tStart) / 1000;
   const mine = (entry: Tracked) =>
@@ -56,8 +53,6 @@ export function rates(net: Network, writes: number, writer: string, storm: Storm
     `  total: ${total} requests, ${perSecond(total)} per second, ${perWrite(total)} per write; ` +
       `peak ${storm.peakWaiting} request(s) sent and not answered at once`,
   );
-  // The controller's own re-reads on the same writes (inventory row C11: one /tasks per bash
-  // ToolResult, no in-flight guard); not the editor's, so not in the total.
   const tasks = inStorm.filter(get(/\/tasks$/));
   console.log(
     "  beside it, not the editor's: /tasks (the controller, one per bash result): " +
@@ -67,8 +62,6 @@ export function rates(net: Network, writes: number, writer: string, storm: Storm
   return total;
 }
 
-/** The file service's tags and the window's, after the app has closed. The service host's tags
- *  are written by main (`main.jsonl`), the daemon's own in `server.jsonl`: both are read. */
 export function printTrace(launch: Launch): void {
   const records = windowRecords(launch);
   const count = (tag: Signal) => records.filter((record) => record.name === String(tag)).length;

@@ -43,10 +43,6 @@ const returned = (win: Page) =>
       ).filter((e) => e.kind === "Returned").length,
   );
 
-/** The message row's text box (right of its glyph) inside the container `scope`, in CSS pixels: the
- *  row brought into its scroller's view by the wheel, as a person reads it (the transcript puts a
- *  script's scroll back at the bottom while it follows; library/transcript_reveal.ts), and the box
- *  cut to what the scroller shows. */
 const messageBox = async (win: Page, scope: string, mark = "›") => {
   const marked = await win.evaluate(
     ([selector, glyphText]) => {
@@ -94,7 +90,6 @@ const messageBox = async (win: Page, scope: string, mark = "›") => {
   }
 };
 
-/** The code's box in the editor: the content, cut to what its scroller shows. */
 const codeBox = (win: Page) =>
   win.evaluate(() => {
     const root = document.querySelector("[data-editor-code]")?.shadowRoot;
@@ -156,8 +151,6 @@ async function main(): Promise<void> {
     for (let k = 0; k < 300 && (await returned(win)) < 1; k++) await settled(win);
     if ((await returned(win)) < 1) throw new Error("the message's turn did not return");
     const report: string[] = [];
-    // Each look's pitch per place (sprint 478): `new` 20 px everywhere; `original` as drawn before
-    // sprint 477.
     const WANTS: Record<string, Record<string, number>> = {
       new: { pane: WANT, meta: WANT, "editor terminal": WANT, code: 20 },
       original: { pane: 26, meta: 25.35, "editor terminal": 22.1, code: 23 },
@@ -216,7 +209,6 @@ async function main(): Promise<void> {
           );
         if (pitch.some((p) => Math.abs(p - want) > 1))
           throw new Error(`${look} ${name}: line pitch ${pitch.join(", ")} px, want ${want} ± 1`);
-        // Sprint 479 (E19): in the pane, the reply against the message, decoded from the pixels.
         if (name === "pane") {
           const reply = await messageBox(win, scope, "◆");
           if (!reply) throw new Error(`${look} pane: no reply row`);
@@ -226,15 +218,12 @@ async function main(): Promise<void> {
           const replyShot = await capture(win);
           const r = textLightness(replyShot.image, replyShot.scale, reply);
           report.push(`${look} pane message L* ${m.toFixed(1)}, reply L* ${r.toFixed(1)}`);
-          // The reply brighter than the message was reverted (the Architect, 2026-11-11: "too
-          // bright"): both looks draw the message brighter than the reply, as before sprint 479.
           if (!(m - r >= 8))
             throw new Error(
               `${look} pane: the message L* ${m.toFixed(1)} is not 8 above the reply's ${r.toFixed(1)}`,
             );
         }
       }
-      // Sprint 479 (E18): the code's lines, in the editor (open from the terminal step).
       await win.locator('[data-tree-row="notes.md"]').first().click();
       let cb = await codeBox(win);
       for (let k = 0; k < 100 && !(cb && cb.height > 100); k++) {
@@ -253,7 +242,6 @@ async function main(): Promise<void> {
         throw new Error(
           `${look} code: line pitch ${code.pitch.join(", ")} px, want ${WANTS[look].code} ± 1`,
         );
-      // Back to the pane for the next look.
       await win.keyboard.press("Meta+Shift+E");
       await settled(win);
     };

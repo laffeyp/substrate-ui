@@ -22,7 +22,6 @@ for (const name of ["window", "document", "HTMLElement", "Node", "MutationObserv
   if (!(name in globals) || name === "window" || name === "document")
     globals[name] = (dom.window as unknown as Record<string, unknown>)[name];
 }
-// jsdom has no ResizeObserver; the module only observes, and the spec drives the layout itself.
 globals.ResizeObserver = class {
   observe(): void {}
   unobserve(): void {}
@@ -41,15 +40,11 @@ interface Rig {
   view: HTMLElement;
   scroller: HTMLElement;
   row: HTMLElement;
-  /** An inspector's worth of content opens under the row: the scroller grows, as a selection makes
-   * it. */
   grow(by: number): Promise<void>;
-  /** The person scrolls to `top`: the view moves and its scroll event fires. */
   scrollTo(top: number): void;
   top(): number;
 }
 
-/** A meta view holding a stream scroller of `height` px, followed, with its view at the bottom. */
 function rig(height: number): Rig {
   const doc = dom.window.document;
   const view = doc.createElement("div");
@@ -72,14 +67,13 @@ function rig(height: number): Rig {
     },
     configurable: true,
   });
-  mod.followBottom(scroller); // at the bottom: scrollTop = scrollHeight - CLIENT_HEIGHT
+  mod.followBottom(scroller);
   return {
     view,
     scroller,
     row,
     async grow(by: number) {
       content += by;
-      // the inspector's nodes: the mutation the follow reacts to
       scroller.appendChild(doc.createElement("div"));
       await settleMutations();
     },
@@ -109,7 +103,7 @@ void test("a scroll back to the bottom follows again", async () => {
   const r = rig(1000);
   mod.stopFollowingStream(r.row);
   await r.grow(300);
-  r.scrollTo(1100); // the bottom of the grown content
+  r.scrollTo(1100);
   await r.grow(100);
   assert.strictEqual(r.top(), 1200, "back at the bottom, new content is followed");
 });

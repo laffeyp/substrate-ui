@@ -70,7 +70,6 @@ async function main(): Promise<void> {
       win.evaluate((p) => (window as any).__vm.get(p)?.snapshot().sessionId as string | null, pane);
 
     await pickPane(win, folder);
-    // The session opens with the pane's first message.
     await say(win, "hello");
     await win.waitForFunction(
       () => !!(window as any).__vm.get(1)?.snapshot().parkReason,
@@ -145,7 +144,6 @@ async function main(): Promise<void> {
     });
     tasks.remove();
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const names = new Set<string>([
       Signal.CONTROLS_PICKED,

@@ -9,7 +9,6 @@ import { at, openTabNamed, searchRows, type Ctx, type Workspace } from "./editor
 import type { Tracked } from "./request_tracker";
 import { pollUntil, READ_BOUND, sleep } from "./step_verdicts";
 
-/** Files the families open, written into the workspace beside `editorWorkspace`'s. */
 export function addFamilyFiles(root: string): void {
   writeFileSync(
     join(root, "app.ts"),
@@ -32,8 +31,6 @@ export function addFamilyFiles(root: string): void {
   );
 }
 
-/** A request the window sent since `since` that the daemon answered; throws naming what is still
- * pending. */
 async function answered(
   ctx: Ctx,
   since: number,
@@ -68,15 +65,11 @@ const diskText = (root: string, rel: string) =>
 const leftTab = (win: Page, tab: string) =>
   win.locator(`[data-editor-left-tab="${tab}"]`).first().click();
 
-/** Search ▸ replace on a file on disk and undo; then on an unsaved buffer and undo (rows D09, D10,
- * D11, D12, D04). */
 async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   const query = win.locator('[data-search-input="query"]').first();
   const replace = win.locator('[data-search-input="replace"]').first();
   await steps.step(at(ws, "replace on a file on disk, then undo"), READ_BOUND * 2, async () => {
-    // Round 1 left big.txt shown; the replace works on save_me.txt, which is shown while its buffer
-    // is typed in.
     await leftTab(win, "files");
     await openTabNamed(win, "save_me.txt", "second line");
     await leftTab(win, "search");
@@ -102,8 +95,6 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
       () => diskText(ws.root, "save_me.txt"),
       (text) => text.includes("second line") && !text.includes("2nd line"),
     );
-    // The undo's write lands on the record and the centre reads the file again; typing before that
-    // read lands races it.
     await pollUntil(
       "the code after the undo's re-read",
       READ_BOUND,
@@ -146,12 +137,9 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
       (text) => text.includes("buffer-only third line"),
     );
   });
-  // The next steps start with no replacement typed; a pane that never drew the field is already a
-  // miss above.
   await replace.fill("", { timeout: 1_000 }).catch(() => undefined);
 }
 
-/** ⌥⌘F in the tree, and ⌘P (rows D03, D15, D16). */
 async function familyFindAndOpen(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   await steps.step(at(ws, "tree find (⌥⌘F)"), READ_BOUND, async () => {
@@ -203,8 +191,6 @@ const languageName = (win: Page) =>
     "(function () { var e = document.querySelector('[data-status-language]'); return e ? e.textContent : null; })()",
   );
 
-/** A file in a language the editor loads a grammar for (row P02): the chunk comes from the daemon's
- * origin. */
 async function familyGrammar(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, net, steps } = ctx;
   const no = ctx.no ?? 1;
@@ -218,8 +204,6 @@ async function familyGrammar(ctx: Ctx, ws: Workspace): Promise<void> {
       () => languageName(win),
       (name) => !!name,
     );
-    // The chunk's request starts with the placement; give it a moment to be sent, then it must not
-    // be waiting.
     await sleep(500);
     const chunks = () =>
       net.tracked.filter(
@@ -247,7 +231,6 @@ async function familyGrammar(ctx: Ctx, ws: Workspace): Promise<void> {
   });
 }
 
-/** The code position of `label` in the shown code, for a click. */
 const labelInCode = (win: Page, label: string) =>
   win.evaluate<{ x: number; y: number } | null>(`(function () {
   var root = (Array.from(document.querySelectorAll("[data-editor-code]")).filter(function (e) { return e.offsetParent !== null; })[0] || document.querySelector("[data-editor-code]")).shadowRoot;
@@ -259,7 +242,6 @@ const labelInCode = (win: Page, label: string) =>
   return null;
 })()`);
 
-/** A link followed from code (⌘-click) and from rendered Markdown (a click), row D17. */
 async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   const opened = (rel: string) =>
@@ -317,11 +299,6 @@ async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
   });
 }
 
-/** The two views the card names, reached through the window. The server reads every file whole
- *  (`workspace_read`: no size bound, no `too_large`), and the centre asks for Latin-1 text
- *  (`EditorCentre.tsx:861`), so `text` is null only for no file: `LinesView` never mounts, and
- *  `BytesView` is handed the centre's buffer and issues no `/bytes` request. What the window does
- *  for a 3 MiB file the centre shows by its bytes is the whole-file read, which this step loads. */
 async function familyBytes(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, net, steps } = ctx;
   const no = ctx.no ?? 1;
@@ -367,7 +344,6 @@ async function familyBytes(ctx: Ctx, ws: Workspace): Promise<void> {
   );
 }
 
-/** Everything the card names that no round-1 step drives, in one editor, with the editor open. */
 export async function exerciseFamilies(ctx: Ctx, ws: Workspace): Promise<void> {
   await familyReplace(ctx, ws);
   await familyFindAndOpen(ctx, ws);

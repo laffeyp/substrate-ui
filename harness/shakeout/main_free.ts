@@ -99,9 +99,6 @@ const QUIT_BOUND = 2507;
 const MAIN_QUIT_BOUND = Number(process.env.MAIN_QUIT_BOUND ?? 1000);
 const TRACE_BYTES = TRACE_MB * 1024 * 1024;
 
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
-
 interface Win {
   no: number;
   page: Page;
@@ -110,7 +107,7 @@ interface Win {
 }
 
 async function adopt(app: ElectronApplication, page: Page, no: number): Promise<Win> {
-  await net.watchClient(page, no); // before the page's own scripts run where they can (sprint 707)
+  await net.watchClient(page, no);
   await waitForApp(page);
   const bw = await app.browserWindow(page);
   await setHandleContentSize(bw);
@@ -125,9 +122,6 @@ async function openWindows(app: ElectronApplication, count: number): Promise<Win
   return wins;
 }
 
-/** A bash that prints STREAM_PER_S lines a second: one line every 1/STREAM_PER_S s up to 20 a
- *  second (card 658's load is 5 a second, a line every 0.2 s), above that bursts of lines every
- *  0.05 s or so. */
 const streamCommand = (): string => {
   const burst = Math.max(1, Math.round(STREAM_PER_S * 0.05));
   const tick = (burst / STREAM_PER_S).toFixed(4);
@@ -166,7 +160,6 @@ interface StageResult {
 const git = (...args: string[]) =>
   (spawnSync("git", args, { encoding: "utf8" }).stdout || "").trim();
 
-/** Everything one run holds, so its steps are small functions. */
 interface Rig {
   app: ElectronApplication;
   launch: Launch;
@@ -188,8 +181,6 @@ const setPhase = (rig: Rig, label: string) => {
   rig.frame.phase = label;
 };
 
-/** Opens the windows, starts the probes, lets main idle, then loads the page as card 658 loads it.
- */
 async function setUp(app: ElectronApplication, launch: Launch, steps: Steps): Promise<Rig> {
   const wins = await openWindows(app, WINDOWS);
   const origin = new URL(wins[0].page.url()).origin;
@@ -251,8 +242,6 @@ async function setUp(app: ElectronApplication, launch: Launch, steps: Steps): Pr
   return rig;
 }
 
-/** One stage of the flood: starts WORKERS clients, and returns when the stage's end condition
- * holds. */
 async function floodStage(
   rig: Rig,
   stage: Stage,
@@ -320,9 +309,6 @@ async function floodAll(rig: Rig): Promise<{ results: StageResult[]; target: boo
   return { results, target };
 }
 
-/** The backend's own shutdown in a quit, from main's trace: APP_QUIT_REQUESTED (written in
- *  before-quit, just before main signals the backend) to SERVER_EXITED, and the closing record's
- *  lag after it. Null when a record is missing. */
 function quitSplit(serverFile: string): { backendMs: number; closeMs: number } | null {
   const walls = new Map<string, number>();
   forEachJsonlLine(join(serverFile, "..", "main.jsonl"), (line) => {
@@ -342,7 +328,6 @@ function quitSplit(serverFile: string): { backendMs: number; closeMs: number } |
     : { backendMs: exited - req, closeMs: done - exited };
 }
 
-/** The probes stop, the report prints, the bounds judge; then ⌘Q on the same launch. */
 async function finish(
   rig: Rig,
   flooded: { results: StageResult[]; target: boolean },
@@ -355,8 +340,6 @@ async function finish(
   rig.hist.stop();
   report(rig.probe.samples, rig.hist.reads, rig.frame.times, flooded.results, flooded.target);
   let code = judge(rig.probe.samples, flooded.target).code;
-  // Before the quit, while the windows are up: a request open at the quit has no answer by the
-  // quit's own doing (sprint 707).
   const held = await heldRequests(
     "main_free",
     net,
@@ -412,9 +395,6 @@ async function run(): Promise<number> {
   if (code === 0) console.log("main_free: ok");
   return code;
 }
-
-// ── the report and the verdict
-// ────────────────────────────────────────────────────────────────────
 
 function report(
   samples: Sample[],

@@ -7,25 +7,15 @@
 // bottom, it follows again. Rows are only appended below, so holding scrollTop holds the row being
 // read.
 
-// Distance from the bottom, in px, that still counts as "at the bottom": the transcript
-// (useScrollAnchor, sprint 102) and the meta view's stream (followBottom, sprint 158) share it.
 export const STICK_PX = 24;
 
 const attached = new WeakSet<HTMLElement>();
 const stops = new WeakMap<HTMLElement, () => void>();
 
-/** Sprint 430: stop following now, as a scroll up does; for a jump to a row (the editor's ACTIVITY
- *  ◂), where the scroll event that would say so comes a frame later than the rows the jump draws.
- */
 export function stopFollowing(scroller: HTMLElement): void {
   stops.get(scroller)?.();
 }
 
-/** Sprint 710: stop following before a seq is selected inside the meta view `from` sits in (a
- *  stream row, a side-graph segment). The inspector opens under the row; a scroller still following
- *  would carry the view to the bottom as it grew, 298 px in the gate's run, and the row selected
- *  would move up the view or out of it. A click is not a scroll, so no scroll event says the follow
- *  ended; the follow resumes when the view is scrolled to the bottom. */
 export function stopFollowingStream(from: Element): void {
   const scroller = from
     .closest("[data-meta-view]")
@@ -37,7 +27,7 @@ export function followBottom(scroller: HTMLElement): void {
   if (attached.has(scroller)) return;
   attached.add(scroller);
   let following = true;
-  let own = -1; // the scrollTop this module last wrote, so its scroll event is not the user's
+  let own = -1;
   stops.set(scroller, () => {
     following = false;
   });

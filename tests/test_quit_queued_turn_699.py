@@ -69,14 +69,14 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
         sid, UserMessage(text="hello", turn_index=0, assembled_prompt="hello", slash_source="user")
     )
     lock = reg._turn_threading_locks.setdefault(sid, threading.Lock())
-    lock.acquire()  # the running turn
+    lock.acquire()
     built: list[int] = []
     raised: list[BaseException] = []
 
     def queued_post() -> None:
         def build(_manifest: Any, _root: Path) -> Any:
             lifecycle.refuse_turn_while_stopping(app)
-            built.append(1)  # the handler's TURN_ACCEPTED is emitted here
+            built.append(1)
             return UserMessage(
                 text="and then this", turn_index=1, assembled_prompt="", slash_source="daemon"
             )
@@ -88,8 +88,8 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
 
     waiting = threading.Thread(target=queued_post)
     waiting.start()
-    app.shutdown_started.set()  # `_claim_shutdown` sets it before the sweep's first interrupt
-    lock.release()  # the sweep's interrupt parked the running turn
+    app.shutdown_started.set()
+    lock.release()
     waiting.join(timeout=10)
     assert not waiting.is_alive()
     assert built == []
@@ -101,4 +101,4 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
 
 
 def test_a_turn_before_the_shutdown_is_not_refused(app: server.App) -> None:
-    lifecycle.refuse_turn_while_stopping(app)  # no raise while the daemon runs
+    lifecycle.refuse_turn_while_stopping(app)

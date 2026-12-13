@@ -30,13 +30,10 @@ export interface VisibleRange {
   bottomSpacerHeight: number;
 }
 
-/** The fewest heights `appendAll` builds the tree again for. */
 const BULK_MIN = 64;
 
-/** Row heights with prefix sums: `set`, `append`, `prefix` and `firstBeyond` are O(log n). */
 export class HeightTree {
   private values: number[] = [];
-  /** 1-based Fenwick tree: tree[i] is the sum of the `i & -i` values ending at index i - 1. */
   private tree: number[] = [0];
 
   get length(): number {
@@ -60,12 +57,6 @@ export class HeightTree {
     this.tree.push(sum);
   }
 
-  /** Appends every height. A run that is long and at least half the heights held is put in with one
-   *  linear build of the tree (each entry added to the one that covers it), where `append` costs
-   *  O(log n) a height. A smaller run, such as a frame's rows while a long record folds, is
-   *  appended one by one: building the whole tree again for each frame allocated 3 GB over a fold
-   *  and left the collector working long after it (a frame at 193,605 envelopes cost 20 ms against
-   *  6). */
   appendAll(heights: readonly number[]): void {
     if (heights.length <= BULK_MIN || heights.length * 2 < this.values.length) {
       for (const height of heights) this.append(height);
@@ -73,9 +64,6 @@ export class HeightTree {
     }
     for (const height of heights) this.values.push(height);
     const n = this.values.length;
-    // The array grows by push: setting its length far past its capacity turns it into a dictionary,
-    // and every later read and write of the tree is then a hash lookup (a frame at 193,605
-    // envelopes cost 20 ms against 6 ms).
     this.tree.length = 1;
     for (let i = 1; i <= n; i++) this.tree.push(this.values[i - 1]);
     for (let i = 1; i <= n; i++) {
@@ -91,15 +79,12 @@ export class HeightTree {
     for (let i = index + 1; i < this.tree.length; i += i & -i) this.tree[i] += delta;
   }
 
-  /** The sum of the first `count` heights. */
   prefix(count: number): number {
     let sum = 0;
     for (let i = count; i > 0; i -= i & -i) sum += this.tree[i];
     return sum;
   }
 
-  /** The smallest index whose height ends past `offset` (prefix(i + 1) > offset); the last index
-   * when none does. */
   firstBeyond(offset: number): number {
     const n = this.values.length;
     let pos = 0;
@@ -132,25 +117,19 @@ export function estimateHeight(row: TranscriptRow): number {
 const OVERSCAN = 8;
 
 export class RowIndex {
-  /** The drawn rows, in order. The same array for as long as the source is. */
   readonly rows: TranscriptRow[] = [];
   private readonly heights = new HeightTree();
   private source: readonly TranscriptRow[] | null = null;
   private read = 0;
-  /** `source` read so far by `takeFolded`. */
   private foldedRead = 0;
   private foldedSource: readonly TranscriptRow[] | null = null;
 
   constructor(private readonly measured: ReadonlyMap<string, number>) {}
 
-  /** Brings the index up to `source`: the rows appended since the last call, or all of them when
-   *  `source` is another array than the last. */
   sync(source: readonly TranscriptRow[]): void {
     if (source !== this.source || source.length < this.read) this.reset(source);
     if (this.read === source.length) return;
     const heights: number[] = [];
-    // A height is measured for a row once it is drawn, so a pane that never drew a row has none to
-    // look up.
     const looked = this.measured.size > 0;
     for (let i = this.read; i < source.length; i++) {
       const row = source[i];
@@ -169,18 +148,14 @@ export class RowIndex {
     this.read = 0;
   }
 
-  /** A drawn row's height was measured: the row at `index` takes it. */
   setHeight(index: number, height: number): void {
     if (index >= 0 && index < this.rows.length) this.heights.set(index, height);
   }
 
-  /** The height of every row together. */
   totalHeight(): number {
     return this.heights.prefix(this.rows.length);
   }
 
-  /** The tool results of `source` not read before, in order (all of them when `source` is another
-   *  array). The caller dedupes by seq, as a result already counted is not counted again. */
   takeFolded(source: readonly TranscriptRow[]): TranscriptRow[] {
     if (source !== this.foldedSource || source.length < this.foldedRead) {
       this.foldedSource = source;
@@ -193,7 +168,6 @@ export class RowIndex {
     return out;
   }
 
-  /** The rows near the viewport and the spacers for the rest (sprint 529's window). */
   visibleRange(scrollTop: number, viewportHeight: number): VisibleRange {
     const n = this.rows.length;
     if (n === 0) return { startIndex: 0, endIndex: -1, topSpacerHeight: 0, bottomSpacerHeight: 0 };

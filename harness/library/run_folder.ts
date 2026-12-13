@@ -14,9 +14,6 @@ export function runFolder(label: string, suffix: string): string {
   return folder;
 }
 
-/** Where one shakeout run writes its report and its server log: SHAKEOUT_OUT_DIR (release.sh sets
- * its own log dir), else one directory per run under the OS temp dir, never inside the repo
- * (lens audit F371). The server log lands here too (UI sprint 107). */
 const RUN_STAMP = new Date().toISOString().replace(/[:.]/g, "-");
 export function shakeoutOutDir(): string {
   return process.env.SHAKEOUT_OUT_DIR || join(tmpdir(), `substrate-shakeout-${RUN_STAMP}`);

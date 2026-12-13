@@ -59,7 +59,6 @@ async function main(args: string[]): Promise<number> {
       deviceScaleFactor: 1,
     });
     await page.goto(pathToFileURL(parsed.sheet).href, { waitUntil: "load" });
-    // The sheet draws its frames from support.js after load; wait for the cards, not a fixed time.
     await page.waitForFunction(
       () => document.querySelectorAll(".dv-opt .dv-card").length > 0,
       undefined,

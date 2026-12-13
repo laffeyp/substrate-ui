@@ -54,7 +54,6 @@ async function main(): Promise<void> {
     if (JSON.stringify(all) !== JSON.stringify(catalog))
       throw new Error(`"/" lists ${JSON.stringify(all)}; the table is ${JSON.stringify(catalog)}`);
 
-    // UI sprint 163: one match closes the menu; its hint sits in the input row instead.
     await fill(win, "/to");
     const to = (await rows(win)).map((r) => r.cmd);
     const toHint = (await win.evaluate(

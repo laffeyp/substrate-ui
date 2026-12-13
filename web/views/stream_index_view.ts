@@ -48,10 +48,6 @@ const MODEL_COLORS = { color: "#3d5166", bright: "#82a5c8" } as const;
 const TOOL_COLORS = { color: "#4d6b6e", bright: "#7fb3b8" } as const;
 const DELEGATE_COLORS = { color: "#665f7d", bright: "#a08fc9" } as const;
 
-/** Spans in start order. `first(seq)` is `spans.find(s => s.start <= seq && seq <= s.end)` of the
- *  sorted list: a prefix maximum of the ends makes the first span whose end reaches `seq` a binary
- *  search, and that span holds `seq` when it also starts at or before it (any later span starts
- *  later still). */
 class IntervalLane {
   readonly spans: Span[] = [];
   private readonly reach: number[] = [];
@@ -61,7 +57,6 @@ class IntervalLane {
     this.reach.length = 0;
   }
 
-  /** After the spans that start at the same seq, as a stable sort leaves them. */
   insert(span: Span): void {
     let lo = 0;
     let hi = this.spans.length;
@@ -94,15 +89,11 @@ interface Open {
 }
 
 export class StreamIndex {
-  /** The rows, in order. The same array for as long as the source is. */
   readonly rows: StreamRow[] = [];
   readonly times: ReadonlyMap<number, EventTime>;
-  /** The seq of every row that ends a wait (a message that closes a park): `connector`'s
-   * `closesPark`. */
   readonly closesPark = new Set<number>();
   private readonly timeFold = new TimeFold();
   private readonly rowOf = new Map<number, number>();
-  /** The positions in `rows` of the rows the `app` level shows. */
   private readonly appRows: number[] = [];
   private source: readonly RawEnvelope[] | null = null;
   private read = 0;
@@ -118,8 +109,6 @@ export class StreamIndex {
   private readonly calls = new Map<string, { start: number; tool: string }>();
   private openCache: Record<Lane, Span[]> | null = null;
 
-  /** The side graph's inputs: each tool result's call id, each turn end's seq, and the lanes built
-   * from them. */
   private readonly results: { seq: number; id: string }[] = [];
   private readonly ends: number[] = [];
   private toolLanes: SideLane[] | null = null;
@@ -134,8 +123,6 @@ export class StreamIndex {
     this.times = this.timeFold.times;
   }
 
-  /** Brings the index up to `source`: the envelopes appended since the last call, or all of them
-   *  when `source` is another array than the last. */
   sync(source: readonly RawEnvelope[]): void {
     if (source !== this.source || source.length < this.read) this.reset(source);
     for (let i = this.read; i < source.length; i++) this.add(source[i]);
@@ -186,7 +173,6 @@ export class StreamIndex {
     }
   }
 
-  /** `streamSpans`' two loops over the rows, one row at a time. */
   private addSpans(row: StreamRow): void {
     this.addModel(row);
     if (this.addProducer(row)) return;
@@ -194,8 +180,6 @@ export class StreamIndex {
     this.addCall(row);
   }
 
-  /** One model span per stretch the session was open: each SessionEnded closes one, the next row (a
-   * resume) opens the next. */
   private addModel(row: StreamRow): void {
     if (this.modelOpen === null) this.modelOpen = row.seq;
     if (row.rawKind !== EnvelopeKind.SessionEnded) return;
@@ -203,8 +187,6 @@ export class StreamIndex {
     this.modelOpen = null;
   }
 
-  /** A producer's start and its completion, which closes a delegation span; true for a completion
-   * `streamSpans` ends the row at. */
   private addProducer(row: StreamRow): boolean {
     const pkind = str(row.payload.kind);
     const instance = row.producerInstance;
@@ -229,7 +211,6 @@ export class StreamIndex {
     return true;
   }
 
-  /** The wait from the trigger that starts the return producer to the next message. */
   private addPark(row: StreamRow): void {
     if (
       row.rawKind === EnvelopeKind.TriggerFired &&
@@ -248,8 +229,6 @@ export class StreamIndex {
     this.parkOpen = null;
   }
 
-  /** A tool call to its result, which closes a delegation span; the call map keeps the last call of
-   * each id. */
   private addCall(row: StreamRow): void {
     if (row.rawKind === EnvelopeKind.ToolCall)
       this.calls.set(str(row.payload.call_id), { start: row.seq, tool: str(row.payload.tool) });
@@ -266,7 +245,6 @@ export class StreamIndex {
     });
   }
 
-  /** The spans still open, as `streamSpans` ends them: at the record's last seq. */
   private open(): Record<Lane, Span[]> {
     if (this.openCache) return this.openCache;
     const lastSeq = this.rows.length ? this.rows[this.rows.length - 1].seq : 0;
@@ -289,8 +267,6 @@ export class StreamIndex {
     return this.openCache;
   }
 
-  /** `spans[lane].find(s => s.start <= seq && seq <= s.end)` over the closed and the open spans, in
-   * start order. */
   private spanAt(lane: Lane, seq: number): Span | null {
     const closed = this.lanes[lane].first(seq);
     const open = this.open()[lane].find((s) => s.start <= seq && seq <= s.end) ?? null;
@@ -299,8 +275,6 @@ export class StreamIndex {
     return open.start < closed.start ? open : closed;
   }
 
-  /** `laneCells`: each lifeline's cell on a row, the span's colour where one covers it, bright on
-   * the row's own lane. */
   cellsFor(row: StreamRow): string[] {
     const own = laneOf(row);
     return LANES.map((ld) => {
@@ -313,12 +287,10 @@ export class StreamIndex {
     return connector(row, this.closesPark);
   }
 
-  /** One row of the lens, as `lensRows` builds it. */
   lensRow(row: StreamRow, input: LensInput): LensRow {
     return lensRow(row, this.times.get(row.seq), this.cellsFor(row), this.connectorFor(row), input);
   }
 
-  /** The number of rows the level shows. */
   shownCount(app: boolean): number {
     return app ? this.appRows.length : this.rows.length;
   }
@@ -327,7 +299,6 @@ export class StreamIndex {
     return this.rows[app ? this.appRows[position] : position];
   }
 
-  /** The position among the shown rows of the row with this seq, or -1 when it is not shown. */
   shownPosition(app: boolean, seq: number): number {
     const at = this.rowOf.get(seq);
     if (at === undefined) return -1;
@@ -347,8 +318,6 @@ export class StreamIndex {
     return at === undefined ? undefined : this.rows[at];
   }
 
-  /** Find's match count: the rows whose text holds `query` (lowercased). The rows read for the last
-   * query are not read again. */
   matches(query: string): number {
     if (query !== this.findQuery) {
       this.findQuery = query;
@@ -361,10 +330,6 @@ export class StreamIndex {
     return this.findCount;
   }
 
-  /** `sideLanes`: the model's spans, one lane per tool by name, and the turn ends. A result takes
-   *  its call from the call map as it stands at the record's end, as `sideLanes` reads
-   *  `spans.calls`, so a later call with the same id moves the earlier results to it: the tool
-   *  lanes are built again when a call or a result arrived, from the results alone. */
   sideLanes(): SideLane[] {
     const out: SideLane[] = [];
     const model = [...this.lanes.model.spans, ...this.open().model];
@@ -430,13 +395,10 @@ export class StreamIndex {
     return this.returnedLane;
   }
 
-  /** The tool lanes and the turn-end lane change only when a call, a result or a turn end arrives;
-   *  the model lane's open span moves with every row. This number changes when they do. */
   get laneVersion(): number {
     return this.toolVersion;
   }
 
-  /** The side graph's seq axis, as `sideAxis` reads it. */
   axis(): { first: number; last: number } {
     if (!this.rows.length) return { first: 0, last: 1 };
     const first = this.rows[0].seq;
@@ -444,8 +406,6 @@ export class StreamIndex {
   }
 }
 
-/** The index of an envelope array, shared by every view of it (the lens and the graph read one
- * pane's record). */
 const indexes = new WeakMap<readonly RawEnvelope[], StreamIndex>();
 
 export function streamIndexFor(envelopes: readonly RawEnvelope[]): StreamIndex {

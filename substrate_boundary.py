@@ -142,19 +142,9 @@ TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
 
 
 def session_topology(**settings):
-    """Build a session topology from today's keyword arguments.
-
-    substrate's `session_topology` takes one `SessionConfig`; this wrapper builds it from the
-    keyword arguments `server.py`, `scripts/gen_kinds.py` and the tests pass, so those callers
-    stay unchanged.
-    """
     return _session_topology(config=SessionConfig(**settings))
 
 
-# `api` — a namespace that stands in for the retired `substrate.api` facade. Substrate's
-# public types now live in their owning modules (kernel/, record_views, replay, termination,
-# etc.); substrate-ui's server.py reads them through this one handle so the rename stays
-# local to this file.
 import types as _types  # noqa: E402
 
 from substrate import (  # noqa: E402

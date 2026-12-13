@@ -66,7 +66,6 @@ async function check(win: Page, shots: string, n: number, what: string, want: Wa
     throw new Error(
       `${what}: the pixels say ${JSON.stringify(px.anchor)}; want ${JSON.stringify(want)}`,
     );
-  // A string, not a function: tsx wraps named functions in a __name helper the page lacks.
   const dom = (await win.evaluate(`(() => {
     var r = function (q) { var e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
     var v = r("[data-editor-view]"), c = r('[data-editor-area="centre"]'), t = r('[data-editor-area="bottom"]');
@@ -111,8 +110,6 @@ async function check(win: Page, shots: string, n: number, what: string, want: Wa
     );
   if (want.dock === "bottom" && !want.bottom && !(dom.t && dom.t.top >= dom.c.bottom - 1))
     throw new Error(`${what}: the terminal is not below the centre: ${JSON.stringify(dom.t)}`);
-  // The vertical lines: each column's edge that faces the centre, from the layout, found in the
-  // pixels.
   const wantXs = [dom.f, dom.i, ...(want.dock === "right" && !want.bottom && dom.t ? [dom.t] : [])]
     .map((b) => (b === (want.swapped ? dom.i : dom.f) ? b.right - 1 : b.left))
     .map(Math.round)

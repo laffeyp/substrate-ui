@@ -20,13 +20,10 @@ export interface Paged {
 
 export interface RecordsInput {
   workspaces: readonly WorkspaceRow[];
-  /** The sessions the server lists, for the counts before a group is opened. */
   liveSessions: readonly SessionRow[];
   pagedByWs: Readonly<Record<string, Paged>>;
   expandedWs: Readonly<Record<string, boolean>>;
-  /** The lit row, an index into `flat`. */
   sel: number;
-  /** Now, in unix seconds, for the relative times. */
   now: number;
 }
 
@@ -61,7 +58,6 @@ export interface Records {
   flat: FlatRow[];
 }
 
-/** Scratch folders are not workspaces: per-session sandboxes, temp dirs, harness fixtures. */
 export function isScratchPath(path: string): boolean {
   return (
     /\.substrate\/sessions\/[^/]+\/workspace$/.test(path) ||
@@ -72,10 +68,6 @@ export function isScratchPath(path: string): boolean {
   );
 }
 
-/** As the dc-runtime template (`web/reveal.html` at `d4322e1`) wrote it: the floored clock less
- *  `createdAt`, which is fractional, so a time under a minute keeps the fraction ("11.5s ago").
- *  Sprint 241 had floored it to whole seconds; sprint 334 restores the template's output
- *  (BLACKBOARD, 2026-11-05 failure entry). */
 export function relTime(unixSeconds: number, now: number): string {
   if (!unixSeconds || typeof unixSeconds !== "number") return "";
   const seconds = Math.max(0, Math.floor(now) - unixSeconds);
@@ -93,7 +85,6 @@ const SANDBOXES = "__PER_SESSION_SANDBOXES__";
 const PER_SESSION = /\.substrate\/sessions\/[^/]+\/workspace$/;
 
 function shapeLabel(shape: string): string {
-  // UI sprint 154: sessions do not get worktrees, so a git folder reads only "git".
   if (shape === "worktree") return "git";
   if (shape === "sandbox") return "sandbox";
   if (shape === "per-session-sandboxes") return "per-session sandboxes · substrate-managed";
@@ -101,7 +92,6 @@ function shapeLabel(shape: string): string {
 }
 
 export function records(input: RecordsInput): Records {
-  // Counts before a group is opened: the listed sessions, per-session sandboxes all under one key.
   const counts = new Map<string, number>();
   for (const row of input.liveSessions) {
     const raw = row.workspacePath || "(unknown)";

@@ -18,7 +18,6 @@ from daemon import paths  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
 from daemon.sessions import build as sessions_build  # noqa: E402
 
-# A CLI that sleeps before it answers, so the build is still running when it is stopped.
 _SLEEPS = [
     sys.executable,
     "-c",

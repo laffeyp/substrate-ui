@@ -73,9 +73,6 @@ async function look(
     await win.locator(`[data-tree-row="${file}"]`).first().click();
     const deadline = Date.now() + 15_000;
     let lines = await drawn(win);
-    // The text shows before its comparison lands (sprint 473), and the workspace's comparison fills
-    // the changes header before the file's own marks the lines: the lines are read once (b)'s added
-    // line is marked, or (a)'s `no base` shows.
     const meta = () =>
       win.evaluate(
         `(function () { var hs = Array.from(document.querySelectorAll("[data-editor-area=right] *")).filter(function (e) { return e.children.length === 0 && /^(vs |no base)/.test(e.textContent || ""); }); return hs.length ? hs[0].textContent : null; })()`,
@@ -111,8 +108,6 @@ async function look(
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    // Sprint 715: DIFF_READ is the service host's, which reports it to main (main.jsonl); the
-    // daemon writes it for a read it answers itself (server.jsonl).
     const diffReads = [...server, ...main].filter((r) => r.name === "DIFF_READ");
     bootedPayload(launch.state);
     ok = true;
@@ -134,7 +129,6 @@ async function main(): Promise<void> {
   const shots = runFolder("sprint-450", buildKind());
   let status = 1;
   try {
-    // (a) No commit.
     const noCommit = scratchRepository("editor-base-colours-no-commit", {
       commit: false,
       files: { "notes.txt": "line one\nline two\nline three\n" },
@@ -150,7 +144,6 @@ async function main(): Promise<void> {
         `(a) the status line's vs ${JSON.stringify(seenA.status)}, the changes header ${JSON.stringify(seenA.changesMeta)}`,
       );
 
-    // (b) No main: one commit on trunk, then one line changed.
     const trunk = scratchRepository("editor-base-colours-trunk", {
       branch: "trunk",
       files: { "notes.txt": "line one\nline two\nline three\n" },

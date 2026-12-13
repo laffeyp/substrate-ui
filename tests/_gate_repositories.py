@@ -26,7 +26,6 @@ def git(root: Path, *arguments: str) -> None:
 
 
 def write_tracked(root: Path, files: dict[str, str]) -> None:
-    """Write each file under `root`, creating the repository if need be, and stage them all."""
     root.mkdir(parents=True, exist_ok=True)
     if not (root / ".git").exists():
         git(root, "init", "-q")

@@ -13,9 +13,6 @@ from daemon.workspace.target import WRITE_TEMP_PREFIX, workspace_target
 
 
 def workspace_list(root: Path, rel: str) -> dict[str, object]:
-    """A directory's entries, directories first, each by name: kind (`dir`, `file`, `link`), size,
-    modified time. A symlink is listed as `link` and not followed; a write's temp file is not
-    listed."""
     target = workspace_target(root, rel or ".")
     if not target.is_dir():
         raise NotADirectoryError(f"{rel!r} is not a directory")
@@ -33,12 +30,6 @@ def workspace_list(root: Path, rel: str) -> dict[str, object]:
     return {"dir": str(target.relative_to(base)) if target != base else "", "entries": entries}
 
 
-# The workspace search: the server's own walk and match, as VS Code's ripgrep does it, with no git.
-# The walk skips VS Code's files.exclude names and its search.exclude folders, applies each
-# folder's .gitignore and .ignore whether or not the workspace is a git repository (ripgrep
-# --no-require-git), searches hidden files, follows no symlink, and skips a file with a NUL byte
-# (binary, as ripgrep decides) or that is not UTF-8. Lines split on \n, as the editor counts them;
-# a match never spans lines.
 WORKSPACE_SKIP_NAMES = frozenset({".git", ".svn", ".hg", ".jj", ".DS_Store", "Thumbs.db"})
 WORKSPACE_SKIP_DIRS = frozenset({"node_modules", "bower_components"})
 WORKSPACE_IGNORE_FILES = (".gitignore", ".ignore")
@@ -46,13 +37,10 @@ WORKSPACE_WALK_MAX_FILES = 50_000
 
 
 class SearchQueryError(ValueError):
-    """The query does not compile, or a glob is malformed."""
+    pass
 
 
 def _glob_regex(pat: str) -> str:
-    """A gitignore(5) glob as a regex over a /-separated path: `*` and `?` stop at `/`, `**/` is any
-    run of folders, a trailing `**` everything below, `[...]` a class (`[!...]` negated), `\\x` the
-    literal x."""
     out: list[str] = []
     i = 0
     while i < len(pat):
@@ -91,10 +79,6 @@ def _glob_regex(pat: str) -> str:
 
 
 class _Glob:
-    """One gitignore-style pattern, read from a file in folder `base` (or given as a search glob,
-    base ""). A pattern with a `/` before its end is anchored to `base`; one without matches a name
-    at any depth."""
-
     def __init__(self, line: str, base: str) -> None:
         self.negate = line.startswith("!")
         pat = line[1:] if self.negate else line
@@ -131,12 +115,11 @@ def _ignore_rules(folder: Path, base: str) -> list[_Glob]:
             try:
                 rules.append(_Glob(line, base))
             except re.error:
-                continue  # a line git would not read either
+                continue
     return rules
 
 
 def _ignored(rules: list[_Glob], rel: str, is_dir: bool) -> bool:
-    """gitignore's rule: the last pattern that matches decides; `!` re-includes."""
     out = False
     for r in rules:
         if r.matches(rel, is_dir):
@@ -145,8 +128,6 @@ def _ignored(rules: list[_Glob], rel: str, is_dir: bool) -> bool:
 
 
 def _globs(spec: str) -> list[_Glob]:
-    """VS Code's "files to include / exclude": comma-separated globs, read as ripgrep's -g reads
-    them, the way .gitignore patterns are read; a leading `./` anchors to the workspace."""
     out: list[_Glob] = []
     for part in spec.split(","):
         p = part.strip()
@@ -163,10 +144,6 @@ def _globs(spec: str) -> list[_Glob]:
 def workspace_files(
     root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
 ) -> tuple[list[str], bool]:
-    """The workspace's searchable files, relative and /-separated, in path order, and whether the
-    walk stopped at WORKSPACE_WALK_MAX_FILES. An include glob keeps a file when it or one of its
-    folders matches. A folder the walk cannot read is added to `unreadable` (its relative path) and
-    skipped."""
     base = root.resolve(strict=True)
     inc, exc = _globs(include), _globs(exclude)
     found: list[str] = []
@@ -219,9 +196,6 @@ def workspace_files(
     return found, cut
 
 
-# The tree's find by name, as VS Code's ExplorerFindProvider (explorerViewer.ts): files whose name
-# matches, at most 512, and folders whose name matches, both from the same walk as the search (so
-# ignored files are not found), case ignored; fuzzy reads `abc` as `*a*b*c*`, else `*abc*`.
 WORKSPACE_FIND_MAX_FILES = 512
 
 
@@ -231,8 +205,6 @@ def _name_regex(query: str, *, fuzzy: bool) -> re.Pattern[str]:
 
 
 def workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> dict[str, object]:
-    """The files and folders whose name matches `query`, relative and in path order;
-    `truncated` when more than WORKSPACE_FIND_MAX_FILES files matched or the walk was cut."""
     if not query:
         return {"files": [], "folders": [], "truncated": False, "unreadable": 0}
     rx = _name_regex(query, fuzzy=fuzzy)

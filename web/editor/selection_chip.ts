@@ -8,11 +8,6 @@ import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { EditorChipAddedHow, EditorKeyRefusedReason, Signal } from "../vocabulary/signals.gen";
 import { activeBuffer } from "./focused_group";
 
-/** The code's selection as a chip in the pane's input bar. Whole lines make "cart.ts 85–89" (one
- *  line "cart.ts 85"); a range inside lines "cart.ts 85:4–20" or "cart.ts 85:4–89:12" (columns from
- *  1, both ends included); no selection adds the file, as Claude Code's ⌥K adds "the current file
- *  and selection". A selection ending at the start of a line covers the lines above it. The chip
- *  carries the text the buffer shows, not the file on disk. Null with no file shown. */
 export function selectionChip(): Chip | null {
   const rel = activeBuffer?.path() ?? null,
     state = activeBuffer?.state() ?? null;
@@ -51,8 +46,6 @@ export function selectionChip(): Chip | null {
   };
 }
 
-/** ⌥A (how key) or right-click › Add to message in the code (how menu): the selection's chip added.
- */
 export function addSelection(
   paneId: number,
   how: EditorChipAddedHow = EditorChipAddedHow.KEY,

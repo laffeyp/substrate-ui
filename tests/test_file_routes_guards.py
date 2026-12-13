@@ -23,9 +23,6 @@ from _file_routes import (
 )
 
 
-# --------------------------------------------------- routing and the guards
-
-
 def test_the_file_routes_have_one_method_each_and_other_methods_are_refused(daemon: Daemon) -> None:
     mark = trace_mark()
     sid = daemon.sid

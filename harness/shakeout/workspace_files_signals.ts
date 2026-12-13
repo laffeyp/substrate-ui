@@ -73,10 +73,8 @@ async function main(): Promise<void> {
     });
     if (stale.status !== 409)
       throw new Error(`a stale write answered ${stale.status}, expected 409`);
-    // The watch: open, see its ready event, close; the server notices the hang-up on its next poll.
     await daemonOf(win).waitForEvent(`${s}/files/watch`, "ready");
     const record = await call(win, "GET", s);
-    // The server sees the close at its next watch poll (WATCH_POLL_S 0.5 s): wait for its record.
     const traces = join(launch.state, "electron", "logs", "traces");
     const boot = readdirSync(traces).sort().pop()!;
     const serverFile = join(traces, boot, "server.jsonl");
@@ -121,7 +119,6 @@ async function main(): Promise<void> {
     if (JSON.stringify(recs).includes("edited by the gate") || JSON.stringify(recs).includes(name))
       throw new Error("a path or text reached the trace (E1)");
 
-    // The kernel record holds the edit at that seq.
     const root = record.data.record as string;
     const lines = readdirSync(root)
       .filter((f) => f.startsWith("events-"))

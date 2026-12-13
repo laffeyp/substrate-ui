@@ -30,7 +30,6 @@ export interface RowProps {
   progressEof: boolean;
   droppedLines: number;
   registerRow?: (seq: number, el: HTMLElement | null) => void;
-  /** The pane and its session, for TRANSCRIPT_ROW_DRAWN (v0.12); absent outside a pane. */
   paneId?: number;
   sessionId?: string | null;
   shown?: number;
@@ -53,9 +52,6 @@ function styleFor(row: TranscriptRow): Style {
         marginTop: "12px",
       };
     case "model":
-      // Sprint 539: the body text's value is the `brightness` control (`--term-brightness`); unset,
-      // it falls back to the reply colour (`--transcript-reply`, #b9bec5), so the default is
-      // unchanged.
       return {
         glyph: "◆",
         glyphColor: "#7fb3b8",
@@ -74,8 +70,6 @@ function styleFor(row: TranscriptRow): Style {
     case "park":
       return { glyph: "◐", glyphColor: "#82a5c8", textColor: "#82a5c8", marginTop: "10px" };
     case "thinking":
-      // Sprint 555: the model's thinking, dimmed below the reply. Same text container as model
-      // output at one step dimmer (the plumbing grey family), live while the step runs.
       return { glyph: "✎", glyphColor: "#4a4e55", textColor: "#62676f", marginTop: "4px" };
     case "ended":
       return { glyph: "◇", glyphColor: "#62676f", textColor: "#62676f", marginTop: "10px" };
@@ -86,8 +80,6 @@ function styleFor(row: TranscriptRow): Style {
   }
 }
 
-// A row the window made itself (a local echo, a note, help, a model-error line) has a negative or
-// fractional seq: it carries no record seq, and its kind says it is local.
 function drawnSeq(row: TranscriptRow): { seq: number | null; kind: string } {
   return Number.isInteger(row.seq) && row.seq >= 0
     ? { seq: row.seq, kind: row.kind }
@@ -113,8 +105,6 @@ const RowInner: React.FC<RowProps> = ({
   const isThinking = row.role === "thinking";
   const isAuthPrompt = row.role === "system" && row.kind === "AuthPrompt";
   const streamingShow = progressText.length > 0;
-  // T4 (v0.12): a row on screen is TRANSCRIPT_ROW_DRAWN, once per mount; Transcript keys rows by
-  // seq or call, so a local echo replaced by its record entry mounts again with the record's seq.
   React.useEffect(() => {
     if (paneId === undefined) return;
     const { seq, kind } = drawnSeq(row);
@@ -164,7 +154,6 @@ const RowInner: React.FC<RowProps> = ({
       ) : isAuthPrompt ? (
         <SignInTerminal cli={text} paneId={paneId} />
       ) : row.helpRows ? (
-        // UI sprint 162: /help as the menu draws commands: usage, then its description in grey.
         <span style={{ display: "inline-block", verticalAlign: "top" }}>
           {row.helpRows.map((help) => (
             <span key={help.usage} data-help-row="1" style={{ display: "flex", gap: 16 }}>
@@ -183,10 +172,6 @@ const RowInner: React.FC<RowProps> = ({
   );
 };
 
-/** Sprint 452 (ADD-TO-MESSAGE-2026-11-10-r3, what you see; D94): a sent message's chips beside its
- *  text, as the input bar draws them, the path on hover; one that went as its reference line is
- *  dashed, its hover adding the reason. A recorded message's chips are TRANSCRIPT_CHIPS_DRAWN,
- *  once. */
 function SentChips({ row, paneId }: { row: TranscriptRow; paneId?: number }): React.ReactElement {
   const chips = row.attachments ?? [];
   const recorded = Number.isInteger(row.seq) && row.seq >= 0;

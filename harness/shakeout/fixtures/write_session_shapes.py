@@ -22,10 +22,6 @@ from typing import Any
 
 from msgspec import Struct
 
-# Run as a script (`uv run ... python harness/shakeout/fixtures/write_session_shapes.py`),
-# sys.path[0] is fixtures/, not the repo root, so `substrate_boundary` (sprints 541-543 routed the
-# kernel imports through it) is not importable. Put the root on the path first; the same fix
-# `scripts/gen_kinds.py` carries (BLACKBOARD 2026-11-28).
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from substrate_boundary import all_completed, api
@@ -46,9 +42,6 @@ from substrate_boundary import SessionRegistry
 
 
 class _V2:
-    """The ModelReply sessions wrote before v0.3 (one per answer, no stop_reason); the session's
-    own ModelReply has the v0.3 fields since sprint K262."""
-
     class ModelReply(Struct, frozen=True):
         text: str
         model_usage: dict[str, Any]

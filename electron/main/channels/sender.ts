@@ -6,9 +6,6 @@ import { daemonPort } from "../daemon_process";
 import { trustedSender } from "../sender_check";
 import { openWindows } from "../windows/window_table";
 
-/** The window whose page sent this IPC message, or null when it is not one to act for
- * (`trustedSender`). Every channel
- *  asks this before it does anything. */
 export function senderWindow(
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
 ): BrowserWindow | null {

@@ -20,16 +20,9 @@ from daemon.exchange import Exchange
 
 
 def session_delete(h: Exchange, session_id: str) -> None:
-    """DELETE /api/session/<id>: remove the manifest, the by-name entry and the session lock.
-
-    The record directory stays: it is the durable evidence of what the session did. Answers
-    204, or 404 for an unknown id; a later POST /turn on the id is 404.
-    """
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    # Delete the child sub-agents first, deepest first; their record directories stay. A
-    # KeyError means the child was dropped between listing and delete, and is ignored.
     children = h.app.registry.descendants(session_id)
     for child_manifest in children:
         try:
@@ -41,21 +34,12 @@ def session_delete(h: Exchange, session_id: str) -> None:
     except KeyError:
         h.error(404, f"unknown session_id {session_id!r}")
         return
-    # A 204 carries no body; an explicit Content-Length of 0 keeps a keep-alive HTTP/1.1 client
-    # from reading until close.
     h.send_response(204)
     h.send_header("Content-Length", "0")
     h.end_headers()
 
 
 def session_patch(h: Exchange, session_id: str) -> None:
-    """PATCH /api/session/<id>. The body may carry any of `driver`, `name`, `tools`,
-    `per_turn`, `bundle` and `driver_params`; an absent key leaves that field alone. Returns
-    the updated manifest shape.
-
-    `workspace`, `workspace_shape` and `seed` are fixed at create: a body carrying one gets
-    400 naming it. Any other key gets 400 as unknown.
-    """
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -74,7 +58,7 @@ def session_patch(h: Exchange, session_id: str) -> None:
         "tools",
         "per_turn",
         "bundle",
-        "guidance",  # a level, set as its bundle
+        "guidance",
         "language",
         "driver_params",
         *Control,
@@ -126,7 +110,6 @@ def session_patch(h: Exchange, session_id: str) -> None:
         if not isinstance(tools_raw, list) or not all(isinstance(t, str) and t for t in tools_raw):
             h.error(400, "tools must be a list of non-empty strings")
             return
-        # An empty list means no restriction (None).
         tools_value: tuple[str, ...] | None = tuple(tools_raw) if tools_raw else None
         updated = h.app.registry.set_tools(session_id, tools_value)
     if "per_turn" in body:
@@ -140,9 +123,6 @@ def session_patch(h: Exchange, session_id: str) -> None:
             return
         updated = h.app.registry.set_per_turn(session_id, per_turn_value)
     if "bundle" in body:
-        # null clears; a string is validated by `SessionRegistry.set_bundle`, which loads the
-        # bundle so a typo fails before it reaches the manifest. Takes effect in the next
-        # turn's UserMessage.assembled_prompt.
         bundle_raw = body["bundle"]
         if bundle_raw is not None and not isinstance(bundle_raw, str):
             h.error(400, f"bundle must be a string or null; got {type(bundle_raw).__name__}")
@@ -153,13 +133,10 @@ def session_patch(h: Exchange, session_id: str) -> None:
         except api.BundleNotFoundError as exc:
             h.error(400, f"unknown bundle {bundle_value!r}: {exc}")
             return
-        except ValueError as exc:  # a name that is not one path component (substrate.naming)
+        except ValueError as exc:
             h.error(400, str(exc))
             return
     if "guidance" in body:
-        # A guidance level is its bundle. `auto` is the model's default level, resolved as at
-        # open; the bundle path records SessionChanged and writes the level's text again at
-        # the next turn.
         level_raw = body["guidance"]
         if not isinstance(level_raw, str) or not level_raw:
             h.error(400, f"guidance must be a level name; got {level_raw!r}")
@@ -176,17 +153,12 @@ def session_patch(h: Exchange, session_id: str) -> None:
             h.error(400, f"unknown guidance level {level_raw!r}; one of {levels}")
             return
     if "language" in body:
-        # Switches the language module on or off. False stops the per-turn LanguageProfile
-        # write and the /language view; the next turn's topology build reads manifest.language.
-        # Frames already on the record stay.
         lang = body["language"]
         if not isinstance(lang, bool):
             h.error(400, "language must be a boolean")
             return
         updated = h.app.registry.set_language(session_id, lang)
     if any(control in body for control in Control):
-        # Either control; null returns it to the default. The next turn records SessionChanged
-        # and writes the `control` text again.
         values: dict[str, str | None] = {
             Control.LENGTH: updated.length,
             Control.TONE: updated.tone,
@@ -210,9 +182,6 @@ def session_patch(h: Exchange, session_id: str) -> None:
             h.error(400, str(exc))
             return
     if "driver_params" in body:
-        # Per-session driver params (think, max_tokens, timeout, num_ctx); null clears every
-        # override. `SessionRegistry.set_driver_params` validates them: an unknown key or a
-        # wrong type raises ValueError, answered 400.
         params_raw = body["driver_params"]
         if params_raw is not None and not isinstance(params_raw, dict):
             h.error(

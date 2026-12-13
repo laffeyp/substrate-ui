@@ -8,8 +8,6 @@
 
 export type LinkKind = "external" | "file" | "heading";
 
-/** A link's kind by its target: a scheme (`https:`, `mailto:`) is external; `#…` a heading in this
- *  file; anything else a path, which may carry its own `#heading`. */
 export function linkKind(target: string): LinkKind {
   if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return "external";
   if (target.startsWith("#")) return "heading";
@@ -20,9 +18,6 @@ const INLINE = /\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 const ANGLE = /<((?:https?|mailto):[^>\s]+)>/g;
 const BARE = /\bhttps?:\/\/[^\s<>()\]]+[^\s<>()\].,;:!?'"]/g;
 
-/** The target of the link that column `col` (0-based) of `line` falls in: an inline
- *  `[text](target)` link when `markdown`, an `<https://…>` link, or a bare `https://…` address;
- *  null on none. */
 export function linkAt(line: string, col: number, markdown = true): string | null {
   const patterns: [RegExp, number][] = [
     ...(markdown ? [[INLINE, 2] as [RegExp, number]] : []),
@@ -39,8 +34,6 @@ export function linkAt(line: string, col: number, markdown = true): string | nul
   return null;
 }
 
-/** A heading's anchor as GitHub writes it: lower case, markup and punctuation gone, spaces as
- * hyphens. */
 export function headingSlug(text: string): string {
   return text
     .replace(/[`*_]/g, "")
@@ -51,8 +44,6 @@ export function headingSlug(text: string): string {
     .replace(/\s/g, "-");
 }
 
-/** The 1-based line of the heading whose anchor is `slug` in Markdown `text`, or null. Lines in
- *  fenced code are not headings. Repeated headings take `-1`, `-2` as GitHub does. */
 export function headingLine(text: string, slug: string): number | null {
   const seen = new Map<string, number>();
   let fenced = false;
@@ -74,8 +65,6 @@ export function headingLine(text: string, slug: string): number | null {
   return null;
 }
 
-/** The workspace path a relative link in `fromFile` names, and its `#heading` if any; a path that
- *  climbs above the workspace is null. A leading `/` is the workspace's top. */
 export function resolveLink(
   fromFile: string,
   target: string,

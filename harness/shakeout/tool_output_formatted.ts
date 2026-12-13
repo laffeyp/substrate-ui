@@ -61,8 +61,6 @@ async function main(): Promise<void> {
     'export interface Gate {\n  name: string;\n  runs: number;\n}\n\nexport const gate: Gate = { name: "tool_output_formatted", runs: 1 };\n';
   const shellCmd =
     "printf '\\033[31mfailed\\033[0m and \\033[1mbold\\033[0m plain\\n50%%\\r100%% done\\n'";
-  // Sprint 510: the workspace a repository, one Go file then changed, so `git diff` prints a real
-  // diff.
   const rs = ws.files.find((f) => f.endsWith(".rs"))!,
     go = ws.files.find((f) => f.endsWith(".go"))!;
   const git = (...a: string[]) => execFileSync("git", ["-C", ws.root, ...a], { encoding: "utf8" });
@@ -136,7 +134,6 @@ async function main(): Promise<void> {
         await card.locator("summary").click();
     }
     await settled(win);
-    // Each parse lands after its language loads.
     await win
       .waitForFunction(
         () => {
@@ -204,13 +201,9 @@ async function main(): Promise<void> {
       win.locator('[data-tool-text="shell"] [data-tk="string"]').first(),
       TOOL_GROUND,
     );
-    // The stream block, while and after the command ran, draws through the terminal too: no escape
-    // left as text.
     const streams = await win.evaluate(
       () => Array.from(document.querySelectorAll("[data-tool-card-body] [data-tool-text]")).length,
     );
-    // The command\'s own text holds "\\033[31m", so only the terminal blocks (the stream and the
-    // output) are read.
     const terminals = await win.evaluate(() =>
       Array.from(document.querySelectorAll('[data-tool-text="terminal"]')).map(
         (e) => e.textContent ?? "",
@@ -253,7 +246,6 @@ async function main(): Promise<void> {
     if (red.pixels < 10 || dRed > 12)
       errs.push(`red ink ${JSON.stringify(red.rgb)}: ΔE ${dRed.toFixed(1)}`);
 
-    // Sprint 510: plain bash output formatted by the command that printed it.
     await win
       .waitForFunction(
         () => {
@@ -299,7 +291,6 @@ async function main(): Promise<void> {
       errs.push(
         `510 diff: ${added} added, ${removed} removed, language ${String(diffLang)}; want 2, 1, Go`,
       );
-    // The dim grey stands 24.8 from the box's ground, so its ink is read with a cut of 15.
     const inks: [string, Locator, string, number?][] = [
       ["cat .rs keyword", catRs.locator('[data-tk="keyword"]').first(), KEYWORD],
       ["diff + mark", diff.locator('[data-diff-mark="+"]').first(), "#7fb3b8"],

@@ -64,13 +64,9 @@ import {
   Signal,
 } from "../vocabulary/signals.gen";
 
-/** The host's answer tags for a request and its timeout kind (electron/window_host/main.ts posts
- * them). */
 const HostAnswer = { Failed: "failed" } as const;
 const HostFailure = { Timeout: "timeout" } as const;
 
-/** What the page posts to the window's host: the `fetch` op `electron/window_host/main.ts` reads,
- * with `raw` set, the `events` op, and the cancel of either. */
 type ToHost =
   | {
       op: "fetch";
@@ -87,7 +83,6 @@ type ToHost =
   | { op: "events"; id: string; path: string; lastEventId: string }
   | { op: "cancel"; id: string };
 
-/** What the host posts for a request or an event stream. */
 interface FromHost {
   id?: unknown;
   ev?: unknown;
@@ -104,60 +99,39 @@ interface FromHost {
   timedOut?: unknown;
 }
 
-/** One event of an event stream, as the host read it. */
 export interface WindowEvent {
   type: string;
   data: string;
   lastEventId: string;
 }
 
-/** What an event stream tells its caller, in the order the host posts. `onEnded` is last, once. */
 export interface WindowEventsHandlers {
   onOpen(): void;
   onEvents(events: WindowEvent[]): void;
   onRetry(ms: number): void;
-  /** The stream's last event ID moved with no event (a blank line after an `id` field). */
   onId(lastEventId: string): void;
-  /** `fatal`: an answer an `EventSource` does not reconnect after. Not fatal: the stream was cut,
-   * or never opened. */
   onEnded(fatal: boolean, reason: string): void;
 }
 
-/** The methods the host sends (`FETCH_METHODS`, electron/window_host/main.ts): any other it drops
- * without an answer. */
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
-/** Statuses whose `Response` has no body: `new Response(bytes, { status: 204 })` throws. */
 const NULL_BODY_STATUS = new Set([101, 204, 205, 304]);
-/** Header names are RFC 9110 tokens and values carry no control character other than a tab (the
- * host's own rule). */
 const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 const FIELD_VALUE = /^[\t\x20-\x7e\x80-\xff]*$/;
-/** What `fetch` sends as the `Content-Type` of a string body that names none. */
 const TEXT_BODY_TYPE = "text/plain;charset=UTF-8";
 
 const FAILED_TO_FETCH = "Failed to fetch";
 
 interface Pending {
   settle: (m: FromHost | null) => void;
-  /** True once its message went out on a port; a queued one is dropped from the queue on abort and
-   * never sent. */
   sent: boolean;
-  /** The deadline from the call in ms (null: none), when the call was made, and the timer that runs
-   * while the request is queued. */
   deadlineMs: number | null;
   calledAt: number;
   timer: ReturnType<typeof setTimeout> | null;
-  /** Ends the request with its deadline passed while it waited for the port. */
   expire: () => void;
 }
 
-/** The queue's observers. The module calls these through the object, so a wrapper installed on
- * `window.__windowLinkObserver` sees every call. */
 export interface WindowLinkObserver {
-  /** A request or an event stream's open entered the queue: the port has not arrived. */
   queued: (id: string, op: "fetch" | "events", method: string, path: string) => void;
-  /** It left the queue: `sent` (the port arrived), `timeout` (its deadline passed first), `aborted`
-   * (its caller cancelled first). */
   dequeued: (id: string, how: "sent" | "timeout" | "aborted") => void;
 }
 
@@ -167,13 +141,9 @@ export const windowLinkObserver: WindowLinkObserver = {
 };
 
 let port: MessagePort | null = null;
-/** The window's id, as the window-level port's meta named it; null until the first port arrives.
- * The tags a window's requests write carry it. */
 let windowId: number | null = null;
-/** Messages posted before the port arrived, in order. */
 let queue: ToHost[] = [];
 const pending = new Map<string, Pending>();
-/** The event streams the page holds, by id: `sent` is true once the open went out on a port. */
 const eventStreams = new Map<
   string,
   { handlers: WindowEventsHandlers; sent: boolean; timer: ReturnType<typeof setTimeout> | null }
@@ -181,7 +151,6 @@ const eventStreams = new Map<
 let nextId = 0;
 let listening = false;
 
-/** REQUEST_TIMED_OUT for a window-level request or stream open: the window, no pane. */
 function writeTimedOut(family: RouteFamily, deadlineMs: number): void {
   emit(Signal.REQUEST_TIMED_OUT, {
     window_id: windowId,
@@ -190,7 +159,6 @@ function writeTimedOut(family: RouteFamily, deadlineMs: number): void {
   });
 }
 
-/** REQUEST_CANCELLED for a window-level request its caller aborted. */
 function writeAborted(family: RouteFamily): void {
   emit(Signal.REQUEST_CANCELLED, {
     window_id: windowId,
@@ -213,9 +181,6 @@ function post(message: ToHost): void {
   } else queue.push(message);
 }
 
-/** A queued message as it goes out when the port arrives: its timer stops, the observer hears it
- *  left, and a request carries what is left of its deadline. Null when its deadline had passed (it
- *  was ended instead). */
 function leaveQueue(message: ToHost): ToHost | null {
   if (message.op === "cancel") return message;
   const id = message.id;
@@ -248,15 +213,11 @@ function leaveQueue(message: ToHost): ToHost | null {
   return { ...message, timeoutMs: left };
 }
 
-/** A port that closed or was replaced: the requests it held never answer, and fail as a request the
- *  daemon dropped fails. Requests still queued stay for the next port. */
 function drop(gone: MessagePort): void {
   gone.onmessage = null;
   try {
     gone.close();
-  } catch {
-    /* already closed */
-  }
+  } catch {}
   if (port === gone) port = null;
   const held = [...pending.values()].filter((entry) => entry.sent);
   for (const entry of held) entry.settle(null);
@@ -267,7 +228,6 @@ function drop(gone: MessagePort): void {
   }
 }
 
-/** The events of a host message that are events: a type, data and last event ID, each a string. */
 function wellFormedEvents(raw: unknown): WindowEvent[] {
   if (!Array.isArray(raw)) return [];
   return (raw as unknown[]).filter((e): e is WindowEvent => {
@@ -281,13 +241,10 @@ function wellFormedEvents(raw: unknown): WindowEvent[] {
   });
 }
 
-/** A stream the host ended because its open passed the deadline writes REQUEST_TIMED_OUT (the
- * host's `ended` names the deadline). */
 function writeStreamTimeout(m: FromHost): void {
   if (typeof m.timedOut === "number") writeTimedOut(RequestTimedOutRouteFamily.STREAM, m.timedOut);
 }
 
-/** One event stream's message from the host, to its handlers. */
 function receiveEvents(id: string, m: FromHost): boolean {
   const entry = eventStreams.get(id);
   if (!entry) return false;
@@ -350,9 +307,6 @@ function listen(): void {
 
 listen();
 
-/** The request's headers as the host reads them, or a `TypeError` for a name or value `fetch`
- *  refuses and the host would drop. A string body that names no `Content-Type` is sent as `fetch`
- *  sends it. */
 function readHeaders(
   init: RequestInit | undefined,
   hasStringBody: boolean,
@@ -369,8 +323,6 @@ function readHeaders(
   return headers;
 }
 
-/** The request as the host reads it, or a `TypeError` for what `fetch` itself refuses or the host
- * would drop. */
 function readRequest(
   input: string,
   init: RequestInit | undefined,
@@ -385,7 +337,6 @@ function readRequest(
   return { method, headers: readHeaders(init, body !== undefined), body };
 }
 
-/** The `Response` for the host's answer. */
 function responseOf(m: FromHost): Response {
   const status = m.status;
   if (typeof status !== "number" || !(m.bytes instanceof ArrayBuffer) || !Array.isArray(m.headers))
@@ -400,14 +351,10 @@ function responseOf(m: FromHost): Response {
   return new Response(NULL_BODY_STATUS.has(status) ? null : m.bytes, init);
 }
 
-/** Rejects with the abort signal's reason, whatever it is: `fetch` rejects with `signal.reason` as
- *  given (a `DOMException`, or any value the caller passed to `abort()`), and a caller tells its
- *  own abort by it. */
 function rejectWithReason(reject: (reason: unknown) => void, reason: unknown): void {
   reject(reason);
 }
 
-/** `fetch` of the daemon over the window's link to its host. */
 export function windowFetch(input: string, init?: RequestInit): Promise<Response> {
   const signal = init?.signal ?? undefined;
   return new Promise<Response>((resolve, reject) => {
@@ -439,8 +386,7 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
       if (waiting >= 0) {
         queue.splice(waiting, 1);
         windowLinkObserver.dequeued(id, "aborted");
-      } // never sent: nothing to cancel
-      else post({ op: "cancel", id });
+      } else post({ op: "cancel", id });
       writeAborted(family);
       rejectWithReason(reject, signal?.reason);
     };
@@ -495,8 +441,6 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
     };
     if (port) post(message);
     else {
-      // The port has not arrived: the request waits, and its deadline runs from now, not from the
-      // post.
       queue.push(message);
       windowLinkObserver.queued(id, "fetch", request.method, input);
       if (deadlineMs !== null) entry.timer = setTimeout(entry.expire, deadlineMs);
@@ -504,9 +448,6 @@ export function windowFetch(input: string, init?: RequestInit): Promise<Response
   });
 }
 
-/** Opens `path` as an event stream over the window's link. Returns the stream's cancel: it ends the
- *  stream in the host and the handlers hear nothing more. A stream whose open is still queued (the
- *  port has not arrived) is dropped from the queue. */
 export function openWindowEvents(
   path: string,
   lastEventId: string,
@@ -538,12 +479,11 @@ export function openWindowEvents(
   }
   return () => {
     if (entry.timer) clearTimeout(entry.timer);
-    if (!eventStreams.delete(id)) return; // it ended already, or was cancelled
+    if (!eventStreams.delete(id)) return;
     const waiting = queue.findIndex((m) => m.op === "events" && m.id === id);
     if (waiting >= 0) {
       queue.splice(waiting, 1);
       windowLinkObserver.dequeued(id, "aborted");
-    } // never sent: nothing to cancel
-    else post({ op: "cancel", id });
+    } else post({ op: "cancel", id });
   };
 }

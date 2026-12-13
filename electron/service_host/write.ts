@@ -91,15 +91,11 @@ import {
   resolveWithin,
 } from "./daemon_forms";
 
-/** What a write that succeeded reports to the trace, as the daemon wrote it. */
 export type WriteReport = {
   name: Signal.FILE_WRITTEN;
   payload: SignalPayloads[Signal.FILE_WRITTEN];
 };
 
-/** A write's answer: its body, and the tag the daemon wrote with it. An answer the daemon gave for
- *  the record (a refusal or a fault) has a `status`, its reason phrase, and no tag, the daemon
- *  having written its own. `status` is 200 when absent. */
 export interface WriteAnswer {
   body: string;
   report: WriteReport | null;
@@ -107,8 +103,6 @@ export interface WriteAnswer {
   statusText?: string;
 }
 
-/** The edit a save puts on the record: `server.py` `FileWritten(path, old_text, new_text, view)`.
- */
 export interface RecordEdit {
   path: string;
   old_text: string | null;
@@ -116,23 +110,15 @@ export interface RecordEdit {
   view: string;
 }
 
-/** What the daemon said to the ask to put an edit on the record. */
 export type RecordAppend =
   | { kind: "appended"; written: FileWrittenWritten; seq: number | null }
   | { kind: "answered"; status: number; statusText: string; body: string }
   | { kind: "unknown" };
 
-/** Puts an edit on the session's record. Not cancelled by the write's own signal: an ask that was
- * sent is answered. */
 export type RecordAppender = (session: string, edit: RecordEdit) => Promise<RecordAppend>;
 
-/** How long the daemon has to answer the ask for the record: the files family's deadline
- *  (`web/transport/route_family.ts`, 120 s). The daemon's own wait for a busy record is 30 s
- *  (`SessionRegistry.append_event`), which it answers as a 503 before this passes. */
 export const APPEND_DEADLINE_MS = 120_000;
 
-/** The ask for the record, as the daemon answers it: `{ written, seq }`, where `written` is one of
- * the vocabulary's and `seq` a whole number or null. */
 function appendOf(result: Awaited<ReturnType<DaemonRequests["request"]>>): RecordAppend {
   if (result.kind !== "response") return { kind: "unknown" };
   const text = result.body.toString("utf8");
@@ -146,15 +132,10 @@ function appendOf(result: Awaited<ReturnType<DaemonRequests["request"]>>): Recor
       (seq === null || (typeof seq === "number" && Number.isSafeInteger(seq) && seq >= 0))
     )
       return { kind: "appended", written: written as FileWrittenWritten, seq };
-  } catch {
-    /* not JSON */
-  }
+  } catch {}
   return { kind: "unknown" };
 }
 
-/** An appender over a connection to the daemon (`DaemonRequests`, the window host's own: Node
- *  `http` over `daemon.sock`). The connection is made on the first save, so a service host that is
- *  never asked to write holds none. */
 export function daemonAppender(
   connect: () => Pick<DaemonRequests, "request"> = () => new DaemonRequests(),
 ): RecordAppender {
@@ -172,15 +153,9 @@ export function daemonAppender(
   };
 }
 
-// ── the body
-// ──────────────────────────────────────────────────────────────────────────────────────
-
-/** `daemon/text_forms.py` WRITE_CODECS. */
 const CODECS = ["utf-8", "utf-8-bom", "utf-16", "latin-1"] as const;
 type Codec = (typeof CODECS)[number];
 
-/** What the body asks: the text, the encoding it is saved in, the hash the file must still have
- * (when it names one) and the view that saved it. */
 interface Save {
   text: string;
   encoding: Codec;
@@ -188,13 +163,8 @@ interface Save {
   view: string;
 }
 
-/** A UTF-16 unit of a surrogate pair with no other half: Python cannot encode such a text, and the
- * daemon's 400 is its to give. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-/** `str(body.get(name) or fallback)` for a field that is text, nothing or null: a string is itself
- *  (an empty one is the fallback); a value of another type is Python's `str()` of it, which the
- *  host does not write. */
 function textField(value: unknown, fallback: string): string {
   if (value === undefined || value === null) return fallback;
   if (typeof value !== "string")
@@ -202,7 +172,6 @@ function textField(value: unknown, fallback: string): string {
   return value === "" ? fallback : value;
 }
 
-/** The body as `session_file_write` reads it, or null for one the daemon refuses with a 400. */
 function readSave(bodyText: string): Save | null {
   const { body } = readJsonBody(bodyText);
   const { text } = body;
@@ -214,13 +183,8 @@ function readSave(bodyText: string): Save | null {
     : null;
 }
 
-// ── the bytes
-// ─────────────────────────────────────────────────────────────────────────────────────
-
 const strictUtf8 = (data: Buffer): string | null => (isUtf8(data) ? data.toString("utf8") : null);
 
-/** UTF-16 as Python's `utf-16` reads it: the mark picks the byte order and is not part of the text;
- * with no mark, little-endian; null for an odd byte or a lone surrogate. */
 function strictUtf16(data: Buffer): string | null {
   const big = data.length >= 2 && data[0] === 0xfe && data[1] === 0xff;
   const marked = big || (data.length >= 2 && data[0] === 0xff && data[1] === 0xfe);
@@ -235,13 +199,8 @@ const DECODERS: Record<Codec, (data: Buffer) => string | null> = {
   "utf-16": strictUtf16,
 };
 
-/** `decode_as`: the file's bytes read in the encoding named, strictly, or null where Python raises
- *  (`UnicodeDecodeError`). A UTF-8 mark and a UTF-16 mark are not part of the text; a UTF-16 file
- *  with no mark is read little-endian, as Python's `utf-16` reads it on this machine. */
 export const decodeAs = (data: Buffer, encoding: Codec): string | null => DECODERS[encoding](data);
 
-/** UTF-16 with its mark, in the byte order of the old file's mark (little-endian for a file with
- * none). */
 function utf16WithMark(text: string, old: Buffer): Buffer {
   const big = old.length >= 2 && old[0] === 0xfe && old[1] === 0xff;
   const units = Buffer.from(text, "utf16le");
@@ -251,7 +210,6 @@ function utf16WithMark(text: string, old: Buffer): Buffer {
   ]);
 }
 
-/** Latin-1, one byte a character; null for a character it cannot hold. */
 function latin1Bytes(text: string): Buffer | null {
   for (let at = 0; at < text.length; at += 1) if (text.charCodeAt(at) > 0xff) return null;
   return Buffer.from(text, "latin1");
@@ -265,16 +223,9 @@ const ENCODERS: Record<Codec, (text: string, old: Buffer) => Buffer | null> = {
   "latin-1": latin1Bytes,
 };
 
-/** `encode_as`: the text in the encoding named: UTF-8 with its mark; UTF-16 with its mark in the
- *  old file's byte order (little-endian for a new file); Latin-1 one byte a character, so a file
- *  that is not text saves byte for byte. Null where Python raises (`UnicodeEncodeError`: a
- *  character Latin-1 cannot hold). */
 export const encodeAs = (text: string, encoding: Codec, old: Buffer): Buffer | null =>
   ENCODERS[encoding](text, old);
 
-/** `written_encoding`: FILE_WRITTEN's name for a save; a Latin-1 save of a file that is not text (a
- *  NUL byte in its first 8 KiB, before the save or, for a new file, after it) is `bytes`. `data` is
- *  the old file's bytes, or the new bytes for a new file. */
 function writtenEncoding(encoding: Codec, data: Buffer): FileWrittenEncoding {
   if (encoding === "latin-1")
     return data.subarray(0, BINARY_SNIFF).includes(0)
@@ -287,20 +238,12 @@ function writtenEncoding(encoding: Codec, data: Buffer): FileWrittenEncoding {
   }[encoding];
 }
 
-// ── where it goes
-// ─────────────────────────────────────────────────────────────────────────────────
-
-/** A file the save may replace: its resolved path, its folder, and whether it exists. */
 interface Place {
   target: string;
   folder: string;
   exists: boolean;
 }
 
-/** `workspace_target` and the daemon's checks of the folder and the file: where `rel` leads inside
- *  the resolved folder `base`, or null when the daemon refuses it (outside the workspace, a folder,
- *  a folder that does not exist) or the host cannot be sure it reads the path as the daemon does
- *  (the resolved path must be the path `realpath` gives, for the file and for its folder). */
 async function placeOf(base: string, rel: string): Promise<Place | null> {
   const target = await resolveWithin(base, checked(rel));
   if (target === null || target === base) return null;
@@ -318,14 +261,10 @@ async function placeOf(base: string, rel: string): Promise<Place | null> {
   return { target, folder, exists: true };
 }
 
-/** `tempfile.mkstemp`'s eight characters. */
 const TEMP_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789_";
 const tempSuffix = (): string =>
   Array.from({ length: 8 }, () => TEMP_ALPHABET[randomInt(TEMP_ALPHABET.length)]).join("");
 
-/** The temporary file beside the target, created exclusively with mode 0600 (`mkstemp`) and holding
- *  `bytes`; its path, or null when it could not be made whole (no space, a folder that cannot be
- *  written): nothing is left behind. */
 async function tempFileWith(folder: string, bytes: Buffer): Promise<string | null> {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const tmp = path.join(folder, `${WRITE_TEMP_PREFIX}${tempSuffix()}`);
@@ -351,8 +290,6 @@ async function tempFileWith(folder: string, bytes: Buffer): Promise<string | nul
 
 const dropTemp = (tmp: string): Promise<void> => unlink(tmp).catch(() => undefined);
 
-/** What the file and the body say together: the old bytes and text (null for a new file) once
- *  `base_sha256` and the encoding are checked, or null when the daemon refuses (409). */
 async function oldFile(
   place: Place,
   save: Save,
@@ -371,8 +308,6 @@ async function oldFile(
   return text === null ? null : { data, text };
 }
 
-/** The 500 answer for a write whose record entry is made and whose file could not be renamed into
- * place. */
 function failedRename(err: unknown): WriteAnswer {
   const code = (err as NodeJS.ErrnoException).code ?? "Error";
   return {
@@ -385,8 +320,6 @@ function failedRename(err: unknown): WriteAnswer {
   };
 }
 
-/** What a save needs before anything is written: where it goes, the old file and the bytes to
- * write. Null for whatever the daemon refuses. */
 interface Prepared {
   place: Place;
   old: { data: Buffer; text: string | null };
@@ -404,8 +337,6 @@ async function prepare(base: string, rel: string, bodyText: string): Promise<Pre
     : { place, old, save, bytes };
 }
 
-/** The answer of a save whose edit is on the record and whose file is in place, and the tag the
- * daemon writes with it. */
 function writeResult(
   made: Prepared,
   relPath: string,
@@ -432,10 +363,6 @@ function writeResult(
   return { body, report: { name: Signal.FILE_WRITTEN, payload } };
 }
 
-/** `session_file_write` for a resolved workspace folder: the save in `bodyText` at `rel`, or null
- *  for whatever the daemon is to answer (every refusal, and a record that did not answer). `signal`
- *  is the caller's cancel: it stops a write that has not asked for the record yet, and no later
- *  one. */
 export async function writeInWorkspace(
   base: string,
   rel: string,

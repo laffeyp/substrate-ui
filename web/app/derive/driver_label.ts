@@ -9,9 +9,6 @@ import type { PaneView } from "../../controller/pane_view";
 
 type CliVersions = NonNullable<PaneView["cliVersions"]>;
 
-/** The model a driver runs, lowercase: a CLI with versions reads "<cli> <family> <pin>" for the
- *  pick (an explicit version, else the CLI's default family and its default pin); anything else
- *  reads as its name. */
 export function driverLabel(
   driver: string | null,
   cliVersions: CliVersions | null,
@@ -43,8 +40,6 @@ export function driverLabel(
   return base;
 }
 
-/** On a CLI's own Auto mode the chip names the CLI only; the model card says why (UI sprint 139).
- */
 export function chipLabel(driver: string | null, label: string): string {
   const d = String(driver || "").toLowerCase();
   return /^auto\b/.test(label.slice(d.length).trim()) ? d : label;
@@ -60,7 +55,6 @@ export interface ModelRow {
   isGroup: boolean;
   expandable: boolean;
   expanded: boolean;
-  /** A group's pick opens or folds it; every other row picks a driver, a family or a pin. */
   pick: ModelPick | ModelToggle;
   toggle: ModelToggle | null;
 }
@@ -72,12 +66,9 @@ export interface ModelInput {
   currentDriver: string | null;
   expandedGroups: Readonly<Record<string, boolean>>;
   expandedCli: string | null;
-  /** `<cli>:<family id>`. */
   expandedFamily: string | null;
 }
 
-/** Each group a row of its own, folded at first, its drivers one level in; a CLI with versions
- *  opens to its families, a family to its pins. */
 export function modelRows(input: ModelInput): ModelRow[] {
   const groups = input.groups.length
     ? input.groups

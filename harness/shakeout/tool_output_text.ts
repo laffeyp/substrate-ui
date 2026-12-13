@@ -88,7 +88,6 @@ async function main(): Promise<void> {
     });
     const { sessionId, daemon } = await openToolOutputSession(win, ws.root, script, "text");
     await daemon.post(`/api/session/${sessionId}/turn`, { text: "read, write, run" });
-    // The streaming call's block, while the loop runs: one element, growing.
     await win.waitForFunction(
       () =>
         Array.from(document.querySelectorAll("[data-tool-plain]")).some((e) =>
@@ -137,18 +136,7 @@ async function main(): Promise<void> {
     if (counts.args !== 0) errs.push(`${counts.args} arg rows under text`);
     if (counts.footer) errs.push("a plain block holds the call_id footer");
 
-    // A 9000-line stream is bounded, not drawn whole: the live stream keeps its last 1000 lines
-    // (run_controller.ts STREAM_LINE_LIMIT), writes "N earlier lines not shown", and holds the
-    // tail. The kernel's own stdout-cut note is a different note, on the model's copy: since kernel
-    // cbf54b3e raised the bash cap to 48,000 bytes, a 43,893-byte stream no longer trips it, and
-    // its JSON-encoded result trips the 48,000-byte inline guard instead ("too large to inline;
-    // narrow the request" — the caps item deferred on BLACKBOARD 2026-11-21). The window's bound is
-    // what this gate proves: the block is under 20,000 characters, says earlier lines were dropped,
-    // and ends at line 9000.
     const big = await win.evaluate(() => {
-      // Rows render as separate elements, so textContent carries no "\n"; measure the bound by
-      // size, not by counting newlines. The seq block drops its earlier lines to a note and holds
-      // the tail.
       const el = Array.from(document.querySelectorAll("[data-tool-plain]")).find((e) =>
         (e.textContent ?? "").includes("earlier lines not shown"),
       );
@@ -180,15 +168,9 @@ async function main(): Promise<void> {
       seen.push(`the kernel's inline guard stubs the stream's ${guardedBytes}-byte result`);
     }
 
-    // Open every card to read its output, as a person clicks one open. A completed tool defaults
-    // closed (web/display_settings/tool_output_mode.ts defaultOpen: auto opens a card only while
-    // its tool runs), in the text presentation as in the boxed one, so its body is hidden until
-    // opened — the same step tool_output_formatted takes before it inspects.
     await expandEveryToolCard(win);
     await settled(win);
 
-    // The formatting is alive without the box: the read's code, its gutter, a keyword's ink; the
-    // write's body.
     const read = win
       .locator('[data-tool-plain] [data-tool-text="code"][data-tool-lang="Python"]')
       .first();
@@ -222,7 +204,6 @@ async function main(): Promise<void> {
     );
     await win.screenshot({ path: join(shots, "text.png") });
 
-    // The cards return.
     await chooseToolView(win, "cards");
     const back = await win.evaluate(() => ({
       boxes: document.querySelectorAll("[data-tool-card-body]").length,

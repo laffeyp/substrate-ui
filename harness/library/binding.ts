@@ -3,11 +3,6 @@
 
 import type { Page } from "playwright";
 
-/** Bind the focused unbound pane the way a first-run user does: Enter in the path input picks the
- * first row, the per-session sandbox, and arms the bar's model half (UI sprint 124). The model
- * groups start folded (UI sprint 128), so the user opens them and clicks a model: `model`, or the
- * roster's default (`deterministic` on an offline roster). Resolves once the chat prompt is
- * visible. */
 export async function bindPaneAsUser(
   win: Page,
   model?: string,
@@ -18,16 +13,12 @@ export async function bindPaneAsUser(
   const path = win.locator("input[data-ws-input]").first();
   await path.waitFor({ state: "visible", timeout: 15_000 });
   await path.click();
-  // A typed folder becomes the first row, and ↵ picks it.
   if (opts.folder) await path.fill(opts.folder);
   await win.keyboard.press("Enter");
   await win
     .locator('[data-model-half][data-armed="1"]')
     .first()
     .waitFor({ state: "visible", timeout: 15_000 });
-  // The roster's default, once the roster has loaded; an offline roster has none, and its one row
-  // is `deterministic`. Sprint 460: a named model waits for the roster too; before it loads the
-  // picker shows only `deterministic`, so a CLI agent's group header is not there to open.
   const fallback = await win
     .waitForFunction(
       () => {
@@ -49,9 +40,6 @@ export async function bindPaneAsUser(
     const header = win.locator(`[data-model-row="${group}"] > span`).first();
     if (await header.isVisible()) await header.click();
   }
-  // Diagnosis (sprint 335): mark the page, and record where the click lands and when the folder's
-  // armed flag changes, so a miss says whether the page reloaded or what took the click.
-  // A plain string: tsx wraps named functions in a `__name` helper the page lacks.
   await win.evaluate(`(() => {
     window.__bindMark = Date.now(); window.__bindLog = [];
     var say = function (s) { window.__bindLog.push(Math.round(performance.now()) + " " + s); };
@@ -62,8 +50,6 @@ export async function bindPaneAsUser(
     say("armed=" + (half && half.getAttribute("data-armed")));
   })()`);
   await row.click();
-  // UI sprint 132: the guidance line under the model column opens next; `auto` leaves the level to
-  // the model, and picking it starts the session. On a miss the error names the picker's state.
   await win
     .locator('[data-guidance-half] [data-guidance-row="auto"][data-lit="1"]')
     .first()
@@ -97,8 +83,6 @@ export async function bindPaneAsUser(
       );
     });
   await win.locator('[data-guidance-row="auto"]').first().click();
-  // UI sprint 143: LENGTH and TONE follow; the defaults (normal, neutral) write no text, and the
-  // tone pick starts the session.
   await win
     .locator('[data-length-half] [data-length-row="normal"][data-lit="1"]')
     .first()

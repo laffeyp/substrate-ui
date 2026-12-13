@@ -64,7 +64,6 @@ def test_ranges_of_lines_equal_the_decoded_file(ws: Path, name: str, encoding: s
         got = [line["text"] for line in out["lines"]]  # type: ignore[attr-defined]
         assert got == want[first : first + count], (name, first)
         assert all(line["more"] == 0 for line in out["lines"])  # type: ignore[attr-defined]
-    # The editor's count: line breaks plus one, so a file ending in a break has an empty last line.
     assert want[-1] == ""
     assert (ws / name).stat().st_size > 0
 
@@ -80,9 +79,7 @@ def test_a_file_over_the_read_limit_reads_anywhere_after_one_pass(ws: Path) -> N
     assert last["lines"] == [{"text": "ligne é 149999", "more": 0}]
     texts = [line["text"] for line in middle["lines"]]  # type: ignore[attr-defined]
     assert texts == [f"ligne é {k}" for k in range(75_000, 77_000)]
-    # A request is held to LINES_MAX lines.
     assert len(workspace_lines(ws, "big.txt", 0, 10_000)["lines"]) == LINES_MAX  # type: ignore[arg-type]
-    # A changed file is a new version: its index is built again.
     with (ws / "big.txt").open("a", encoding="utf-8") as fh:
         fh.write("one more\n")
     again = workspace_lines(ws, "big.txt", 150_000, 2)
@@ -98,15 +95,12 @@ def test_a_line_past_64_kb_is_sent_in_part(ws: Path) -> None:
     assert len(line["text"]) == LINE_PIECE
     assert line["text"].startswith("[1,1,")
     assert line["more"] == size - LINE_PIECE
-    # Sprint 470: the byte the unsent part starts at, for the editor to read on.
     assert line["rest"] == LINE_PIECE
     assert out["codec"] == "utf-8"
     assert workspace_lines(ws, "wide.txt", 0, 1)["codec"] == "utf-16-le"
 
 
 def test_a_line_sent_in_part_is_cut_on_a_whole_character(ws: Path) -> None:
-    # "x" then two-byte characters: byte 65,535 is the first byte of one, so the cut keeps 65,535
-    # bytes.
     data = ("x" + "é" * 40_000 + "\nnext\n").encode()
     (ws / "accents.txt").write_bytes(data)
     out = workspace_lines(ws, "accents.txt", 0, 2)
@@ -123,7 +117,6 @@ def test_a_line_sent_in_part_is_cut_on_a_whole_character(ws: Path) -> None:
 def test_the_route_reads_lines_names_each_read_and_holds_paths_to_the_workspace(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
-    # The observation: 1,000,000 numbered lines (about 40 MB), read at its start, middle and end.
     (ws / "million.txt").write_text(
         "".join(f"line {k:07d} of the million\n" for k in range(1_000_000))
     )

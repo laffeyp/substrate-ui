@@ -10,7 +10,6 @@ import type { LanguageView } from "./projection_types";
 
 export class KernelProjections {
   private languageTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
 
   constructor(
@@ -29,7 +28,6 @@ export class KernelProjections {
     return { ...this.reset(), topologyGraph: null };
   }
 
-  /** Drop the fetch that waits, for a pane that is dropped. */
   dispose(): void {
     if (this.languageTimer) {
       clearTimeout(this.languageTimer);
@@ -37,8 +35,6 @@ export class KernelProjections {
     }
   }
 
-  /** Fetch the kernel's language view of this session's record. Calls within
-   *  200 ms collapse to one (a record's backlog replays many Returned events at attach). */
   refreshLanguage(): void {
     if (this.languageTimer) clearTimeout(this.languageTimer);
     this.languageTimer = setTimeout(() => {
@@ -54,15 +50,11 @@ export class KernelProjections {
     const result = await this.client.fetchJson<LanguageView>(
       `/api/session/${encodeURIComponent(sessionId)}/language`,
     );
-    // A slower, earlier fetch must not replace a later one's view.
     if (request !== this.languageRequest) return;
     if (!result.ok || this.store.snapshot().sessionId !== sessionId || !result.data) return;
     this.store.patch({ language: result.data });
   }
 
-  /** Fetch the record's topology graph off /api/records/<name>/topology_graph.
-   * `recordName` is `s_<session_id>` for a session record. Silent 404
-   * leaves `topologyGraph` at its previous value. */
   async loadTopologyGraph(recordName: string): Promise<void> {
     if (!recordName) return;
     const result = await this.client.fetchJson<Record<string, unknown>>(

@@ -16,7 +16,6 @@ import assert from "node:assert";
 import { JSDOM } from "jsdom";
 import { RunController } from "../../controller";
 
-// react-dom reads the DOM when it loads, so the DOM is set up first.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
 const globals = globalThis as unknown as Record<string, unknown>;
 for (const name of [
@@ -57,7 +56,6 @@ const answer = (data: unknown): Promise<{ ok: true; data: unknown }> =>
   Promise.resolve({ ok: true, data });
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
-/** A controller bound to a session whose PATCH answers the switch the request asked for. */
 async function boundController(): Promise<RunController> {
   const fetchJson: FetchJson = (path, opts) => {
     if (opts?.method === "PATCH")

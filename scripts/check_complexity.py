@@ -53,7 +53,7 @@ MODULES = [
 ]
 MESSAGE = re.compile(r"^`(?P<name>.+)` is too complex \((?P<complexity>\d+) > \d+\)$")
 
-Key = tuple[str, str]  # (path relative to the repository root, qualified function name)
+Key = tuple[str, str]
 
 
 def _collect_names(node: ast.AST, prefix: str, names: dict[int, str]) -> None:
@@ -68,15 +68,12 @@ def _collect_names(node: ast.AST, prefix: str, names: dict[int, str]) -> None:
 
 
 def qualified_names(path: Path) -> dict[int, str]:
-    """Map the line of each `def` in a file to its qualified name."""
     names: dict[int, str] = {}
     _collect_names(ast.parse(path.read_text(encoding="utf-8")), "", names)
     return names
 
 
 def run_ruff() -> list[dict]:
-    """Ruff's C901 findings as parsed JSON. `--exit-zero` so a nonzero exit means ruff itself
-    failed."""
     files = [
         *MODULES,
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "daemon").rglob("*.py")),
@@ -105,7 +102,6 @@ def run_ruff() -> list[dict]:
 
 
 def current_findings() -> dict[Key, tuple[int, int]]:
-    """(path, qualified name) -> (complexity, line) for every function over the limit."""
     found: dict[Key, tuple[int, int]] = {}
     cache: dict[str, dict[int, str]] = {}
     for item in run_ruff():
@@ -153,7 +149,6 @@ def failures(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> lis
 
 
 def pruned(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> dict[Key, int]:
-    """The baseline without stale entries, each entry lowered to today's number. Never adds."""
     return {key: min(number, found[key][0]) for key, number in baseline.items() if key in found}
 
 
@@ -161,7 +156,7 @@ def main(argv: list[str]) -> int:
     found = current_findings()
     baseline = load_baseline()
     if "--prune" in argv:
-        first_run = not BASELINE.exists()  # no baseline yet: today's findings become it
+        first_run = not BASELINE.exists()
         write_baseline(
             {k: n for k, (n, _line) in found.items()} if first_run else pruned(found, baseline)
         )

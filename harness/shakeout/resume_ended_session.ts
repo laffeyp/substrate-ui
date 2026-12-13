@@ -56,7 +56,6 @@ type Vm = {
   spawn(id: number): unknown;
 };
 
-// A failed check throws, so the finally below always closes the app and its backend.
 function die(msg: string): never {
   throw new Error(msg);
 }
@@ -75,10 +74,8 @@ async function main(): Promise<void> {
       { timeout: 30_000 },
     );
 
-    // Bind pane 1 the way a user does: Enter in the path input picks the per-session sandbox.
     await bindPaneAsUser(win);
 
-    // 1. Open + first turn.
     const defaults = await daemonOf(win).json<{ default?: string }>("/api/models");
     const sid = await win.evaluate(
       async ([first, override, fallback]) => {
@@ -111,12 +108,10 @@ async function main(): Promise<void> {
     });
     if (!firstReply) die("first turn produced no model reply");
 
-    // 2. Explicit end.
     await win.evaluate(async () => {
       await (window as unknown as { __vm: Vm }).__vm.get(1)!.endSession("user_end");
     });
 
-    // 3. Pick it back up.
     await win.evaluate(async (id) => {
       await (window as unknown as { __vm: Vm }).__vm.get(1)!.attachExisting(id);
     }, sid);
@@ -134,14 +129,12 @@ async function main(): Promise<void> {
       )
       .catch(() => die("attach did not replay the ended session's transcript"));
 
-    // 4. Type through the real prompt input.
     const prompt = win.locator("[data-input-bar]").first();
     await prompt.waitFor({ state: "visible", timeout: 15_000 });
     await prompt.click();
     await prompt.type(SECOND, { delay: 10 });
     await win.keyboard.press("Enter");
 
-    // 5. Same session, old reply kept, new reply, parked.
     await win
       .waitForFunction(
         (a) => {

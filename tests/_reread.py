@@ -64,8 +64,6 @@ def trace_mark() -> int:
 
 
 def traced_refusals(mark: int) -> list[tuple[str, int]]:
-    """Each API_REFUSED since `mark` as (area, status). Its `cause` (handler and line) is not
-    pinned."""
     if not TRACE.exists():
         return []
     records = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
@@ -84,10 +82,6 @@ def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, An
     return [f for f in frames if f["kind"] == kind]
 
 
-# ---------------------------------------------------------------- the busy session
-
-# Turn 0 runs this script: a command that exits, two that keep running, two delegate children, a
-# build.
 SCRIPT: list[list[Any]] = [
     ["bash", ["echo hi", 120, True]],
     ["bash", ["sleep 600", 120, True]],
@@ -100,16 +94,12 @@ SCRIPT: list[list[Any]] = [
 
 @dataclass
 class Busy:
-    """One served console and one session after two turns."""
-
     app: server.App
     base: str
     sid: str
     record_root: Path
     frames: list[dict[str, Any]]
-    tasks_started: list[
-        dict[str, Any]
-    ]  # the `output` of each background `bash` ToolResult, in order
+    tasks_started: list[dict[str, Any]]
 
     def url(self, rest: str) -> str:
         return f"{self.base}/api/session/{self.sid}/{rest}"

@@ -6,18 +6,10 @@ import type { ServiceHost } from "../hosts/service_host";
 import type { WindowHost } from "../hosts/window_hosts";
 import { traceEmit } from "../trace/trace";
 
-/** A window holds at most 8 panes (web/app/derive/panes.ts MAX_PANES). Eight times that is the most
- *  links one window's messages can make main keep, so a page that sends `open` for ids it never
- *  opens cannot grow main's table or its channels without bound. */
 export const MAX_PANE_LINKS_PER_WINDOW = 64;
 export type PaneLink = { host: WindowHost; posted: boolean };
 export type ServiceLink = { host: ServiceHost; posted: boolean };
-/** Sprint 689: the window's own link to its window host, for requests that belong to the window and
- * to no pane. */
 export type WindowLevelLink = { host: WindowHost; posted: boolean };
-/** Sprint 712: the link between a window's window host and the service host, which carries the
- *  window host's file requests (the watch first). It has no page end and does not end when the page
- *  navigates; it ends with either host or with the window. */
 export type HostLink = { windowHost: WindowHost; serviceHost: ServiceHost; posted: boolean };
 export type WindowLinks = {
   panes: Map<number, PaneLink>;
@@ -36,17 +28,13 @@ export function linksOf(windowId: number): WindowLinks {
   return links;
 }
 
-/** The links one window holds, or undefined for a window with none. */
 export const windowLinksOf = (windowId: number): WindowLinks | undefined =>
   windowLinks.get(windowId);
 
-/** A window closed: its row leaves the table. */
 export function dropWindowLinks(windowId: number): void {
   windowLinks.delete(windowId);
 }
 
-/** The windows that hold a link to this service host: the page's service port, and (sprint 712) the
- * window host's file link. */
 export function windowsLinkedToService(host: ServiceHost): { service: number[]; host: number[] } {
   const all = [...windowLinks];
   return {
@@ -107,7 +95,6 @@ export function closeHostLink(windowId: number, reason: PortClosedReason) {
     );
 }
 
-/** Every link of a window ends: its page navigated, or the window closed. */
 export function closeWindowLinks(
   windowId: number,
   paneReason: PortClosedReason,
@@ -120,8 +107,6 @@ export function closeWindowLinks(
   closeWindowLevelLink(windowId, serviceReason);
 }
 
-/** A host ended: every link that went to it ends with it, for `reason` (host_restarted when main
- *  replaces the host and posts new ports, host_stopped when it does not). */
 export function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClosedReason) {
   for (const [windowId, links] of [...windowLinks]) {
     for (const [pane, link] of [...links.panes])
@@ -132,6 +117,5 @@ export function closeHostLinks(host: WindowHost | ServiceHost, reason: PortClose
   }
 }
 
-/** True when `host` is one of the two ends of the window's host link. */
 const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean =>
   link.windowHost === host || link.serviceHost === host;

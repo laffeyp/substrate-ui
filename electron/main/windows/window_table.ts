@@ -3,8 +3,6 @@
 
 import { BrowserWindow } from "electron";
 
-/** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it.
- */
 const windows = new Map<number, BrowserWindow>();
 const loaded = new Set<number>();
 let lastFocused: BrowserWindow | null = null;
@@ -25,15 +23,12 @@ export function noteFocused(win: BrowserWindow): void {
   lastFocused = win;
 }
 
-/** A window joins the loaded set on did-finish-load. */
 export function noteLoaded(win: BrowserWindow): void {
   loaded.add(win.id);
 }
 
 export const hasLoaded = (win: BrowserWindow): boolean => loaded.has(win.id);
 
-// UI sprint 147: any number of windows share the one backend. Commands act on the focused window,
-// or the most recently focused one when none is (a menu click with every window minimised).
 export function currentWindow(): BrowserWindow | null {
   const focused = BrowserWindow.getFocusedWindow();
   if (focused) return focused;

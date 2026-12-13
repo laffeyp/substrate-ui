@@ -22,7 +22,6 @@ import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { CliLoginFinishedOutcome, Signal } from "../../vocabulary/signals.gen";
 import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 
-/** `paneId` is the pane whose transcript holds the card (CLI_LOGIN_FINISHED, sprint 370). */
 interface Props {
   cli: string;
   paneId?: number;
@@ -34,7 +33,7 @@ interface State {
   exitCode: number | null;
   postAuth: { authed: boolean | null; raw: string } | null;
   startError: string | null;
-  version: number; // forces re-render on grid change
+  version: number;
 }
 
 const CARD_BG = "#1a1c20";
@@ -55,8 +54,6 @@ function b64ToBytes(b: string): Uint8Array {
   }
 }
 
-// URL detection for the run rendering. Only pure-text runs get linkified
-// so we don't split a styled run mid-URL.
 const URL_RE = /https?:\/\/[^\s\u001b]+/g;
 function renderRun(text: string, sgr: Sgr, key: string): React.ReactNode {
   const style: React.CSSProperties = {
@@ -118,8 +115,6 @@ const SignInTerminalInner: React.FC<Props> = ({ cli, paneId }) => {
   const esRef = React.useRef<EventSource | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const sidRef = React.useRef<string | null>(null);
-  // CLI_LOGIN_FINISHED once per run of the flow: signed in or failed when it ends, dismissed when
-  // it is cancelled or the card goes before it ends. A retry starts a new run.
   const endedRef = React.useRef(false);
   const finish = React.useCallback(
     (outcome: CliLoginFinishedOutcome) => {
@@ -170,9 +165,6 @@ const SignInTerminalInner: React.FC<Props> = ({ cli, paneId }) => {
       es.onmessage = (ev) => {
         const bytes = b64ToBytes(ev.data);
         if (bytes.length === 0) return;
-        // Streaming UTF-8 decode across SSE frame boundaries so a
-        // multibyte character (e.g. opencode's box-drawing glyphs) that
-        // spans two frames does not produce replacement characters.
         const chunk = decoderRef.current.decode(bytes, { stream: true });
         if (!chunk) return;
         termRef.current.write(chunk);
@@ -203,9 +195,7 @@ const SignInTerminalInner: React.FC<Props> = ({ cli, paneId }) => {
           })
           .catch(() => finish(CliLoginFinishedOutcome.FAILED));
       });
-      es.onerror = () => {
-        /* server hangup — exit event usually fires first */
-      };
+      es.onerror = () => {};
     } catch (err) {
       setState((s) => ({ ...s, startError: err instanceof Error ? err.message : String(err) }));
       finish(CliLoginFinishedOutcome.FAILED);
@@ -219,8 +209,6 @@ const SignInTerminalInner: React.FC<Props> = ({ cli, paneId }) => {
       if (esRef.current) esRef.current.close();
       const sid = sidRef.current;
       if (sid) {
-        // Best-effort kill of the server-side pty on unmount (driver
-        // switch, transcript sweep, or full close). Fire-and-forget.
         void daemonFetch(`/api/cli/${encodeURIComponent(cli)}/pty/close/${sid}`, {
           method: "POST",
         }).catch(() => undefined);
@@ -231,7 +219,6 @@ const SignInTerminalInner: React.FC<Props> = ({ cli, paneId }) => {
   const onKeyDown = React.useCallback(
     (ev: React.KeyboardEvent<HTMLDivElement>) => {
       if (state.exited || !state.sid) return;
-      // Let the browser handle copy on Cmd/Ctrl+C when a selection exists.
       if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "c") {
         const sel = window.getSelection();
         if (sel && sel.toString().length > 0) return;

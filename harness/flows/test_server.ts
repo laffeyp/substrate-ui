@@ -16,17 +16,12 @@ const REPO_ROOT = join(__dirname, "..", "..");
 const SUBSTRATE_ROOT = join(REPO_ROOT, "..", "substrate");
 const SERVER_PATH = join(REPO_ROOT, "server.py");
 
-/** A running app's backend names its launch's trace folder, boot id and own pid in these; a
- * session's `bash` inherits them (sprint 487). A test server that kept them would append to the
- * running app's `server.jsonl` under its boot id and watch its pid, so they are dropped. */
 export const INHERITED_LAUNCH_VARS = [
   "SUBSTRATE_TRACE_DIR",
   "SUBSTRATE_BOOT_ID",
   "SUBSTRATE_PARENT_PID",
 ] as const;
 
-/** The test server's environment: the parent's, less the running app's launch variables, with its
- * own store. */
 export function serverEnv(
   parent: NodeJS.ProcessEnv,
   substrateHome: string,
@@ -39,16 +34,12 @@ export function serverEnv(
     SUBSTRATE_HOME: substrateHome,
     PYTHONUNBUFFERED: "1",
     PYTHONDONTWRITEBYTECODE: "1",
-    // the packaged interpreter is a symlink into Contents/Frameworks (F10); name its home
     ...(app ? { PYTHONHOME: join(app, "Contents", "Resources", "python") } : {}),
   };
 }
 
 export class ServerHandle {
   private proc: ChildProcess | null = null;
-  // The port is chosen at the first start (SHAKEOUT_PORT pins it) and kept across restarts, so the
-  // refused/reconnect flows reconnect to the same address. It is never the 8765 a standalone
-  // server.py and the CLI's TCP fallback default to (lens audit F370).
   private port = Number(process.env.SHAKEOUT_PORT || "0");
   private logPath = join(shakeoutOutDir(), "server.log");
   readonly substrateHome: string;
@@ -57,7 +48,6 @@ export class ServerHandle {
     this.substrateHome = scratchDir("shakeout-home-");
   }
 
-  /** The address the server answers on; read it at call time, after start(). */
   get baseUrl(): string {
     return `http://127.0.0.1:${this.port}`;
   }
@@ -67,13 +57,6 @@ export class ServerHandle {
     if (this.port) await this.requirePortFree();
     fs.mkdirSync(shakeoutOutDir(), { recursive: true });
     const out = fs.openSync(this.logPath, "a");
-    // detached:true puts the child in its own process group so we can
-    // signal the whole group (uv + python). Killing only uv leaves the
-    // python child running and holding the port.
-    // SHAKEOUT_APP=<path to Substrate.app> runs the flows against a PACKAGED bundle: its own
-    // interpreter and its own server.py, spawned the way electron/main.ts spawns them
-    // (Sprint 098; the parity gate Sprint 091 named and never built).
-    // PYTHONDONTWRITEBYTECODE: a .pyc written inside a signed bundle breaks its seal.
     const app = process.env.SHAKEOUT_APP;
     const portArgument = String(this.port);
     const [exe, args, cwd] = app
@@ -133,17 +116,13 @@ export class ServerHandle {
     if (!this.proc) return;
     const p = this.proc;
     this.proc = null;
-    // Negative pid targets the whole process group (uv wraps python;
-    // signalling only uv leaves python holding the port).
     if (p.pid) {
       try {
         process.kill(-p.pid, "SIGTERM");
       } catch {
         try {
           p.kill("SIGTERM");
-        } catch {
-          /* already dead */
-        }
+        } catch {}
       }
     }
     await new Promise<void>((resolve) => {
@@ -151,14 +130,10 @@ export class ServerHandle {
       setTimeout(() => resolve(), 3000);
     });
     await this.waitPortFree(5000);
-    // Belt and braces: if anything is still listening on the port,
-    // SIGKILL its group.
     if (p.pid) {
       try {
         process.kill(-p.pid, "SIGKILL");
-      } catch {
-        /* ok */
-      }
+      } catch {}
     }
   }
 
@@ -177,9 +152,7 @@ export class ServerHandle {
     let pid = "";
     try {
       pid = execSync(`lsof -iTCP:${this.port} -sTCP:LISTEN -t`, { encoding: "utf8" }).trim();
-    } catch {
-      /* lsof returns non-zero if empty */
-    }
+    } catch {}
     throw new Error(
       `port ${this.port} already bound${pid ? ` (pid ${pid})` : ""}. ` +
         `Refusing to start — a squatter subverts every refused/reconnect flow. ` +
@@ -214,10 +187,6 @@ export class ServerHandle {
     process.kill(-this.proc.pid, "SIGCONT");
   }
 
-  /** Immediate SIGKILL — no graceful shutdown, no SessionEnded envelope,
-   * socket RSTs. Use this to simulate a server crash mid-stream; a plain
-   * stop() sends SIGTERM and the server's shutdown handler emits
-   * SessionEnded before dying, which the client handles gracefully. */
   async kill(): Promise<void> {
     if (!this.proc) return;
     const p = this.proc;
@@ -228,9 +197,7 @@ export class ServerHandle {
       } catch {
         try {
           p.kill("SIGKILL");
-        } catch {
-          /* already dead */
-        }
+        } catch {}
       }
     }
     await new Promise<void>((resolve) => {
@@ -246,9 +213,7 @@ export class ServerHandle {
       try {
         const r = await fetch(this.baseUrl + "/api/models");
         if (r.ok) return;
-      } catch {
-        /* keep waiting */
-      }
+      } catch {}
       await sleep(100);
     }
     throw new Error(`server did not become healthy within ${timeoutMs}ms`);

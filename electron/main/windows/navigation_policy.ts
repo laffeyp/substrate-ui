@@ -8,13 +8,6 @@ import { traceEmit } from "../trace/trace";
 
 export function watchNavigation(win: BrowserWindow) {
   const windowId = win.id;
-  // Sprint 085b follow-up: route external links to the OS default browser
-  // instead of spawning a new Electron window. The SignInTerminal renders
-  // OAuth URLs (codex device page, cursor login page, opencode provider
-  // pages) as <a target="_blank">; users already have their vendor logins
-  // in Safari/Chrome/Firefox. Anything not on the app's own origin gets
-  // shell.openExternal + deny.
-  // Every refusal is NAVIGATION_BLOCKED with the target's kind, never its address (E1).
   const targetKind = (url: string) =>
     isOutsideApp(url)
       ? NavigationBlockedTargetKind.EXTERNAL

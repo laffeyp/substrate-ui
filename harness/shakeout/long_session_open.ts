@@ -22,7 +22,7 @@ const SESSION_TURNS = 2500;
 const MIN_ENVELOPES = 20_000;
 const MIN_STREAM_CHUNKS = 10_000;
 const MIN_STREAM_BYTES = 2 * 1024 * 1024;
-const WORKING_SET_BUDGET_KB = 1.5 * 1024 * 1024; // 1.5 GB in KB
+const WORKING_SET_BUDGET_KB = 1.5 * 1024 * 1024;
 const TIME_BUDGET_S = 60;
 
 interface Verdict {
@@ -44,9 +44,7 @@ function traceSignals(state: string): { name: string; payload: Record<string, un
         try {
           const r = JSON.parse(line) as { name: string; payload: Record<string, unknown> };
           out.push(r);
-        } catch {
-          /* skip malformed */
-        }
+        } catch {}
       });
     }
   }
@@ -54,15 +52,12 @@ function traceSignals(state: string): { name: string; payload: Record<string, un
 }
 
 function countEnvelopesAppended(state: string): number {
-  // Sprint 532: the window folds its stream per frame and writes one STREAM_BATCH_FOLDED per batch
-  // with the envelope count; the total is the sum of the counts.
   return traceSignals(state)
     .filter((s) => s.name === "STREAM_BATCH_FOLDED")
     .reduce((n, s) => n + (typeof s.payload.count === "number" ? s.payload.count : 0), 0);
 }
 
 async function main(): Promise<void> {
-  // Phase 1: create the session and run the turn to completion in a first launch.
   const launch1 = launchArgs();
   const sessionFile = join(launch1.state, "long-session.jsonl");
   writeSessionFile(sessionFile, SESSION_TURNS);
@@ -81,7 +76,6 @@ async function main(): Promise<void> {
         body: JSON.stringify(body),
       });
 
-    // Create the session, continuing from the hand-written Claude Code file.
     const createResp = await post("/api/session", {
       driver: "deterministic",
       workspace,
@@ -94,7 +88,6 @@ async function main(): Promise<void> {
     const { session_id } = (await createResp.json()) as { session_id: string };
     sessionId = session_id;
 
-    // Attach the pane so the SSE stream opens (the server needs a listener).
     await win1.evaluate(
       `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`,
     );
@@ -104,14 +97,10 @@ async function main(): Promise<void> {
       { timeout: 30_000 },
     );
 
-    // Send the turn.  The POST blocks until the turn finishes (server's turn_sync), so fire it
-    // without awaiting — the page may freeze or die processing the ToolProgress flood, but the
-    // server and kernel keep running.  Poll the session's HTTP status instead.
     const turnDone = post(`/api/session/${sessionId}/turn`, { text: "run the script" })
       .then((r) => ({ ok: r.ok, status: r.status }))
       .catch((e: Error) => ({ ok: false, status: 0, error: e.message }));
 
-    // Poll the server's status endpoint until the session parks.
     const deadline = Date.now() + 300_000;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
@@ -136,8 +125,6 @@ async function main(): Promise<void> {
     await app1.close().catch(() => undefined);
   }
 
-  // Validate the record size from the actual session record on disk (the trace is from the
-  // window, which may have crashed before recording everything).
   const sessDir = join(launch1.state, "sessions");
   const sidDir = readdirSync(sessDir).find((d) => d.startsWith("s_"))!;
   const recordDir = join(sessDir, sidDir, "record");
@@ -157,9 +144,7 @@ async function main(): Promise<void> {
         progressChunks++;
         streamBytes += (env.payload?.chunk ?? "").length;
       }
-    } catch {
-      /* skip malformed */
-    }
+    } catch {}
   }
 
   console.log(
@@ -192,8 +177,6 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Phase 2: open the session from a deep link in a fresh window.
-  // Reuse the same state root so the session's record is already there.
   const launch2 = launchArgs();
   const sessionsDir = join(launch1.state, "sessions");
   if (existsSync(sessionsDir)) {
@@ -223,13 +206,11 @@ async function main(): Promise<void> {
     await waitForApp(win2);
 
     const t0 = Date.now();
-    // Open the session via deep link, as the Architect does.
     await app2.evaluate(
       (m, u) => m.app.emit("open-url", { preventDefault: Boolean }, u),
       `substrate://session/${sessionId!}`,
     );
 
-    // Poll: wait for the last row to draw, the page to die, or the time budget to expire.
     const pollMs = 2000;
     let lastAppended = -1;
     let idleCount = 0;
@@ -251,22 +232,18 @@ async function main(): Promise<void> {
       sample = { s: elapsed, appended, working_set_kb: metrics.working_set_kb, gone };
       console.log(JSON.stringify(sample));
 
-      // Detect idle: appended count stopped growing and cpu is low.
       if (appended === lastAppended && appended > 0) idleCount++;
       else idleCount = 0;
       lastAppended = appended;
-      if (idleCount >= 3) break; // the replay finished
+      if (idleCount >= 3) break;
 
-      // The page died.
       if (gone) break;
     }
 
-    // Check the trace for RENDERER_GONE.
     const trace2 = traceSignals(launch2.state);
     const rendererGone = trace2.filter((s) => s.name === "RENDERER_GONE");
     verdict.no_renderer_gone = rendererGone.length === 0 ? "pass" : "fail";
 
-    // Check working set.
     if (
       sample &&
       sample.working_set_kb !== null &&
@@ -275,20 +252,15 @@ async function main(): Promise<void> {
       verdict.working_set = "pass";
     }
 
-    // Check the last row drawn: look for a TRANSCRIPT_ROW_DRAWN with a seq near the record's last.
     const rowsDrawn = trace2
       .filter((s) => s.name === "TRANSCRIPT_ROW_DRAWN")
       .map((s) => s.payload.seq as number)
       .filter((s) => s != null);
     const lastDrawn = rowsDrawn.length > 0 ? Math.max(...rowsDrawn) : 0;
-    // The record's last seq is roughly the envelope count from phase 1.
-    // Accept if the last drawn row is within 500 of the total: envelopes of hidden kinds draw no
-    // row.
     if (lastDrawn > 0 && lastDrawn >= envelopes - 500) {
       verdict.last_row_drawn = "pass";
     }
 
-    // Check time.
     const elapsed = sample ? sample.s : Math.round((Date.now() - t0) / 1000);
     if (elapsed <= TIME_BUDGET_S && verdict.last_row_drawn === "pass") {
       verdict.time_under_bound = "pass";
@@ -314,7 +286,6 @@ async function main(): Promise<void> {
     launch2.cleanup({ keep: Object.values(verdict).some((v) => v === "fail") });
   }
 
-  // Print the final verdict line.
   const checks = Object.entries(verdict)
     .map(([k, v]) => `${k}: ${v}`)
     .join(", ");

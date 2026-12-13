@@ -71,7 +71,6 @@ async function main(): Promise<void> {
       { kind: "file", label: "attached.txt", ref: "attached.txt" },
       { kind: "lines", label: "attached.txt 2–3", ref: "attached.txt", span: [2, 3] },
       { kind: "event", label: "turn 0", ref: `seq:${first.seq}` },
-      // Sprint 446: a file that is not there goes as its reference, and the message still goes.
       { kind: "file", label: "gone.txt", ref: "gone.txt" },
     ];
     const turn = await call(win, "POST", `${s}/turn`, { text: "look at these", attachments });

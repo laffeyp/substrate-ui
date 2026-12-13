@@ -38,10 +38,10 @@ def ws(tmp_path: Path) -> Path:
     (root / "README.md").write_text("cart total\n")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")
-    (root / "src" / "new.ts").write_text("let total = 1;\n")  # untracked
+    (root / "src" / "new.ts").write_text("let total = 1;\n")
     (root / "build").mkdir()
-    (root / "build" / "out.js").write_text("total\n")  # ignored
-    (root / "blob.bin").write_bytes(b"total\x00\x01\x02")  # binary
+    (root / "build" / "out.js").write_text("total\n")
+    (root / "blob.bin").write_bytes(b"total\x00\x01\x02")
     return root
 
 

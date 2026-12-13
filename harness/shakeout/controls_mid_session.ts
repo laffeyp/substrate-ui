@@ -42,8 +42,6 @@ async function turn(win: Page, text: string): Promise<void> {
   );
 }
 
-// UI sprint 167: what the model received with the message after each change, read from the record
-// through the kernel (long prompt text sits in blobs).
 type Delivery = {
   field: string;
   old: string;
@@ -123,7 +121,6 @@ async function main(): Promise<void> {
     if (!bundle || bundle.new !== "standard-low")
       throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
 
-    // UI sprint 184 (kernel K334): /handoff eager, as the other controls.
     await type(win, "/handoff eager");
     await waitForExpression(win, `/ · handoff eager · think auto$/.test(${BAR})`, {
       timeout: 5_000,
@@ -139,8 +136,6 @@ async function main(): Promise<void> {
     if (!handoff || handoff.old !== "normal" || handoff.new !== "eager")
       throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
 
-    // UI sprint 167: the prompt for the message after each change carries the new text, not the
-    // old.
     const sid = (await win.evaluate(SID)) as string;
     const got = deliveries(launch.state, sid).filter((d) =>
       ["tone", "bundle", "handoff"].includes(d.field),
@@ -150,7 +145,6 @@ async function main(): Promise<void> {
         `the record holds ${got.length} tone/bundle/handoff changes: ${JSON.stringify(got)}`,
       );
     for (const d of got) {
-      // A tone or bundle change writes text; with none written the check would pass on nothing.
       if (d.written === 0 || !d.new_text_in_prompt || d.old_text_in_prompt)
         throw new Error(
           `the prompt for ${JSON.stringify(d.message)} after ${d.field} ${d.old}→${d.new} lacks the new text or keeps the old: ${JSON.stringify(d)}`,

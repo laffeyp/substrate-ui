@@ -27,9 +27,6 @@ import {
 const CONTROL_PANE = 3;
 const OPEN_PANE = 1;
 
-// ── what a person does
-// ────────────────────────────────────────────────────────────────────────────
-
 const C07: RowSpec = {
   id: "C07",
   request: "POST /api/workspaces",
@@ -47,8 +44,6 @@ const C10: RowSpec = {
   match: (e) => e.method === "POST" && e.path === "/api/session",
 };
 
-/** In pane 1: the typed folder, the deterministic row, guidance, length; the clock starts at the
- *  tone click, the pick that binds the pane and records the folder. */
 export async function armFolder(rig: Rig): Promise<void> {
   const { win, workspace } = rig;
   const inPane = (selector: string) => win.locator(`[data-pane="${OPEN_PANE}"] ${selector}`);
@@ -105,8 +100,6 @@ export async function armFolder(rig: Rig): Promise<void> {
   });
 }
 
-/** The first message in pane 1: openSession posts /api/session; the window shows it when the pane
- * holds the session. */
 export async function firstMessage(rig: Rig): Promise<void> {
   const { win } = rig;
   await row(C10, async (probe) => {
@@ -115,7 +108,6 @@ export async function firstMessage(rig: Rig): Promise<void> {
   });
 }
 
-/** The slash commands that change a bar's control, in pane 3: each a PATCH. */
 export async function controls(rig: Rig): Promise<void> {
   const { win } = rig;
   const sessionId = encodeURIComponent(await idOf(win, CONTROL_PANE));
@@ -174,8 +166,6 @@ export async function controls(rig: Rig): Promise<void> {
     thinkNote = (err as Error).message.split("\n")[0];
   }
   record(getSpec, think, null, thinkNote);
-  // The PATCH is the second PATCH-shaped request after the four above; the one after the /think
-  // line was typed is this one.
   record(putSpec, think, thinkShown, thinkNote);
   const nameSpec: RowSpec = {
     id: "C28",
@@ -209,8 +199,6 @@ export async function controls(rig: Rig): Promise<void> {
   });
 }
 
-/** Escape while pane 3's turn runs: the interrupt. Frees the turn's held POST in window mode, so it
- * runs after every other row. */
 export async function interrupt(rig: Rig): Promise<void> {
   const { win } = rig;
   const spec: RowSpec = {
@@ -232,8 +220,6 @@ export async function interrupt(rig: Rig): Promise<void> {
   });
 }
 
-/** /exit in pane 3: POST .../end, and the pane unbinds. Frees the session's stream, so it is the
- * last row. */
 export async function endSession(rig: Rig): Promise<void> {
   const { win } = rig;
   const spec: RowSpec = {

@@ -16,12 +16,9 @@
 
 export interface WorkspaceCardInput {
   unbound: boolean;
-  /** The folder the pane was bound to; empty for the default per-session sandbox. */
   ws: string;
-  /** The pane's shape: isolated, sandbox or flat until a session reports one (picker.ts). */
   shape: string;
   name: string;
-  /** The session's folder as the server reports it; null before a session opens. */
   workspacePath: string | null;
 }
 

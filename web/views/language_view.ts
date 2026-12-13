@@ -35,14 +35,13 @@ import {
   type LanguageViewModeValue,
 } from "./language_series";
 
-// Deviation view: ±4 warm-up SDs fill the lane; guides at ±2 SD; a value past them is emphasised.
 const SD_SPAN = 4;
 const SD_GUIDE = 2;
 
 export const LANE_W = 84;
 export const ROW_H = 18;
 export const TURN_COL = 46;
-const BAR_X = 6; // the bar's baseline inside its lane
+const BAR_X = 6;
 const BAR_MAX = LANE_W - 14;
 const DIM = "#4a4e55";
 
@@ -54,7 +53,6 @@ export interface LanguageCell {
   barW: number;
   hairLeft: number;
   hairW: number;
-  /** Side by side: the reply's bar, right of the centre line (the message's is `bar*`). */
   bar2Left: number;
   bar2W: number;
   color: string;
@@ -77,12 +75,9 @@ export interface LanguageRow {
 export interface LanguageLane {
   key: string;
   short: string;
-  /** The group header the lane sits under. */
   group: string;
   unit: string;
-  /** Hover on the unit: what a full-width bar stands for now. */
   scaleTitle: string;
-  /** The value a full-width bar stands for: the lane's highest value so far, rounded up. */
   top: number;
   explanation: string;
   color: string;
@@ -97,9 +92,7 @@ export interface LanguageLayout {
   rows: LanguageRow[];
   paths: { d: string; stroke: string }[];
   guides: { left: number; color: string }[];
-  /** Fine lines at each lane's left edge, stronger where a group starts. */
   dividers: { left: number; color: string }[];
-  /** A line above the rows; the deviation view says when its warm-up ends. */
   note: string;
   width: number;
   height: number;
@@ -107,13 +100,10 @@ export interface LanguageLayout {
   turns: { turn: number; seq: number }[];
 }
 
-/** Each lane runs from zero to its highest value or window so far, rounded up, so it grows as a
- *  session's replies do and no bar is clipped. Every measure the lens draws is zero or above. */
 function scaled(top: number, v: number): number {
   return top > 0 ? Math.max(0, Math.min(1, v / top)) : 0;
 }
 
-// The header's unit, short enough for a lane; the hover keeps the catalog's full unit.
 const UNIT_SHORT: Record<string, string> = { "per 1,000 words": "per 1k words" };
 
 function wordCount(n: number): string {
@@ -148,7 +138,6 @@ export function buildLanguageLayout(
   const mode = languageView(opts.stream, opts.view);
   const sides = mode === LanguageViewMode.Sides;
   const relation = opts.stream === LanguageStreamId.Relation;
-  // Side by side reads the replies' and the messages' lanes; the measures view reads the turns'.
   const keys: readonly string[] = relation && !sides ? LANGUAGE_RELATION_LANES : LANGUAGE_WATCHED;
   const s =
     relation && !sides
@@ -330,7 +319,6 @@ export function buildLanguageLayout(
         };
       }
       if (relation && lane.key === "window_lsm" && v === null) {
-        // Style match before each side's window holds its minimum: the shorter side's progress.
         const seqAt = s.seqOf(lane.key, turn) ?? seq;
         const mw = windowWords(view, LanguageStreamId.User, seqAt);
         const rw = windowWords(view, LanguageStreamId.Model, seqAt);

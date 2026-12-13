@@ -51,12 +51,6 @@ async function historyDrawn(
   );
 }
 
-/** The hold, in the page. A `fetch` the window posts on its port is noted by its id; the answer's
- *  message is held when the request is a GET of the file or its diff for a path, and delivered when
- *  a save's reply has been delivered 10 ms before, or after a second. A save's own reply is
- *  delivered at once and lets the held answers go 10 ms later (sprint 438: after a save the page
- *  reads the file again; the answer to that read reaches the page after the next save's reply,
- *  before the next keys). Installed by the first `fetch` the port carries after the script runs. */
 const HOLD_SCRIPT = `(function () {
   var holds = { file: 0, diff: 0, releases: [] };
   window.__holds = holds;
@@ -155,13 +149,6 @@ async function main(): Promise<void> {
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
 
-    // Three saves by hand, in the order a loaded machine produced (sprint 438; BLACKBOARD
-    // 2026-11-10): after a save its FileWritten reaches the page, which reads the file again; the
-    // server answers that read at once, but the answer reaches the page only 10 ms after the next
-    // save's reply, before the next keys. The stale read must not put back the text and hash the
-    // newer save replaced. A last hold is let go after a second. The hold is on the window's port
-    // (sprint 713, `HOLD_SCRIPT`): a read's answer is made at once and delivered when it is let go;
-    // a save's reply is delivered at once and lets the held answers go 10 ms after it.
     const holdsInstalled = await win.evaluate<string>(HOLD_SCRIPT);
     if (holdsInstalled !== "installed")
       throw new Error(`the hold did not install: ${holdsInstalled}`);
@@ -202,8 +189,6 @@ async function main(): Promise<void> {
         10_000,
       );
     }
-    // A hold that served no read is not a witness of the race (Addendum A4, B4): the gate fails the
-    // step it serves.
     const held = await win.evaluate<{ file: number; diff: number }>(
       "({ file: window.__holds.file, diff: window.__holds.diff })",
     );
@@ -222,7 +207,6 @@ async function main(): Promise<void> {
     if (saved.footer !== "⌘Z steps back · ⌘⇧Z forward")
       throw new Error(`the footer reads ${JSON.stringify(saved.footer)}`);
 
-    // Back three, then nowhere.
     const back: [string, string][] = [
       [texts[2], r2],
       [texts[1], r1],
@@ -245,7 +229,6 @@ async function main(): Promise<void> {
     await clickMenuItem(app, "menu-undo");
     await settled(win);
     if (disk() !== texts[0]) throw new Error("a step back past the opening text changed the file");
-    // Forward three, then nowhere.
     const forward: [string, string][] = [
       [texts[1], r1],
       [texts[2], r2],
@@ -266,7 +249,6 @@ async function main(): Promise<void> {
     await settled(win);
     if (disk() !== texts[3]) throw new Error("a step forward past the newest changed the file");
 
-    // The kernel record.
     const record = (
       await daemonAt(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)
     ).record as string;

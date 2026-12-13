@@ -23,8 +23,6 @@
 // else, so it never interrupts a turn, and the arrows and ↵ are the menu's.
 
 import { TurnInterruptedTier } from "../vocabulary/signals.gen";
-/** `code`, the physical key: with ⌥ held, macOS gives `key` a symbol (⌥L is "¬"), so ⌥ chords read
- * the code. */
 export interface KeyLike {
   key: string;
   code?: string;
@@ -35,40 +33,22 @@ export interface KeyLike {
 }
 
 export interface KeyContext {
-  /** The focused element is a text box. */
   typing: boolean;
-  /** The key's target is a text box (the Enter that runs `/language` has unmounted its box by now).
-   */
   targetTyping: boolean;
-  /** The focused text box has a caret and no selection. */
   caretOnly: boolean;
-  /** The records, assay or studio page is open. */
   surface: "records" | "assay" | "studio" | null;
-  /** The meta view is open. */
   revealed: boolean;
-  /** The editor view is open, with no page over it. */
   editor: boolean;
-  /** The editor's code has the focus with vim bound: Escape is vim's (BLACKBOARD 2026-11-09, esc
-   * stays in vim). */
   vimCode?: boolean;
-  /** In the editor, the focus is in the substrate terminal (its input or transcript): ⌘F is the
-   * transcript's. */
   editorTerminal?: boolean;
-  /** Sprint 437: the focus is in the editor's files tree. */
   editorTree?: boolean;
-  /** Sprint 454: the focus is in the editor's code (any binding). */
   editorCode?: boolean;
-  /** The focused pane has no session: its picker takes the arrows. */
   pickerFocused: boolean;
-  /** The meta view shows the language lens and the lens has turns. */
   languageTurns: boolean;
   findOpen: boolean;
   dialogOpen: boolean;
-  /** The top bar's model or workspace card is open. */
   cardOpen: boolean;
-  /** The focused pane's turn is in flight. */
   running: boolean;
-  /** Sprint 457: the right-click menu is open (web/surface/context_menu.ts). */
   menuOpen?: boolean;
 }
 
@@ -101,11 +81,8 @@ export type KeyAction =
   | { kind: "close-surface" }
   | { kind: "interrupt"; tier: TurnInterruptedTier };
 
-/** The list keys: the arrows and Enter. With Escape and the ⌘ and Ctrl chords, the keys this map
- * reads. */
 export const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"];
 
-/** The action a key takes, or null to leave it to the page (⌘C among them). */
 export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
   if (ctx.menuOpen && !ev.metaKey && !ev.ctrlKey) {
     if (ev.key === "Escape") return { kind: "close-menu" };
@@ -137,41 +114,24 @@ export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
     return { kind: "reveal-rate", dir: bracket, channel: ev.shiftKey ? "thinking" : "reply" };
   if (!ctx.editor && cmd && !ev.altKey && ev.code === "Period")
     return { kind: "reveal-flow", op: ev.shiftKey ? "head" : "hold" };
-  // ⌘M: the menu's Minimize gives up the key (electron/menu.ts).
   if (plainCmd && key === "m") return { kind: "toggle-meta" };
   if (plainCmd && key === "e") return { kind: "toggle-tools" };
   if (plainCmd && key === "t") return { kind: "toggle-thinking" };
-  // ⌘⇧E: the editor view, from anywhere; the same key returns to the pane (D86).
   if (cmd && ev.shiftKey && !ev.altKey && key === "e") return { kind: "toggle-editor" };
-  // Sprint 415 (R6; spec r6 §5.1 (1)): in the editor, one key each folds or unfolds a column: ⌥⌘L
-  // the files, ⌥⌘R the inspector, ⌘J the substrate terminal (BLACKBOARD 2026-11-09, the column
-  // keys).
   if (ctx.editor && cmd && ev.altKey && !ev.shiftKey && ev.code === "KeyL")
     return { kind: "fold-editor", column: "left" };
   if (ctx.editor && cmd && ev.altKey && !ev.shiftKey && ev.code === "KeyR")
     return { kind: "fold-editor", column: "right" };
   if (ctx.editor && plainCmd && key === "j") return { kind: "fold-editor", column: "bottom" };
-  // Sprint 417 (roadmap r8, E1): the editor does not split (D49 (c), spec r6 §4); ⌘D and ⌘⇧D are
-  // refused there. Sprint 504 (the Architect, 2026-11-14, superseding D49 (c)): in the editor ⌘D
-  // and ⌘⇧D split the editor itself.
   if (ev.metaKey && key === "d")
     return ctx.editor
       ? { kind: "editor-split", dir: ev.shiftKey ? "down" : "right" }
       : { kind: "split", dir: ev.shiftKey ? "down" : "right" };
-  // Sprint 428 (roadmap r10 key table): in the editor, ⌘F finds in the open file and ⌥⌘F replaces
-  // there, in the inspector's FIND / REPLACE; with the focus in the terminal, ⌘F is the
-  // transcript's find. Sprint 437: ⌥⌘F with the tree focused finds in the tree by name; elsewhere
-  // it is replace in the file (VS Code splits the key by focus the same way).
   if (ctx.editor && ctx.editorTree && cmd && ev.altKey && !ev.shiftKey && ev.code === "KeyF")
     return { kind: "tree-find" };
-  // Sprint 441 (roadmap r10 E9): ⌘P in the editor is quick open.
   if (ctx.editor && plainCmd && key === "p") return { kind: "quick-open" };
-  // Sprint 434 (roadmap r10 E8): ⌘⇧F in the editor is the workspace search in the left column.
   if (ctx.editor && cmd && ev.shiftKey && !ev.altKey && ev.code === "KeyF")
     return { kind: "editor-search" };
-  // Sprint 454, sprint 456 (the Architect, 2026-11-10: a key under the left hand, and ⌥ as for
-  // ⌥-click; ⌘⇧ is kept for switching views): ⌥A adds the code's selection to the message. The
-  // physical key, since ⌥A types "å" on macOS.
   if (
     ctx.editor &&
     ctx.editorCode &&
@@ -186,7 +146,6 @@ export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
     return { kind: "editor-find", field: ev.altKey ? "replace" : "query" };
   if (ev.metaKey && key === "f") return { kind: "toggle-find" };
   if (ev.metaKey && ev.key === ",") return { kind: "settings" };
-  // D86: ⌘3 opens the assay page, and the same key returns to the panes.
   if (plainCmd && ev.key === "3") return { kind: "toggle-assays" };
 
   if (ev.key === "Escape") {

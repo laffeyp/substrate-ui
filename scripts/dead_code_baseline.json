@@ -15,7 +15,7 @@
     {
       "file": "gen_demo_records.py",
       "kind": "unreachable code",
-      "symbol": "yield Ping(n=1)  # unreachable; makes this an async generator",
+      "symbol": "yield Ping(n=1)",
       "note": "the yield after the raise makes boomer an async generator; unreachable by construction"
     },
     {

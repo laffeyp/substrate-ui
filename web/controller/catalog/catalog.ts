@@ -21,8 +21,6 @@ import type {
 } from "./catalog_wire";
 
 export class Catalog {
-  /** The subset of driverGroups.cli that the AuthPromptCard supports (the server sends
-   *  cli_login_supported). pickDriver opens the card only for names in this list. */
   cliLoginSupported: string[] = [];
 
   constructor(
@@ -87,8 +85,6 @@ export class Catalog {
     this.store.emit(Signal.SESSIONS_LOADED, { count: rows.length });
   }
 
-  /** The machine's assays, from /api/assays. Returned to the page that asked; the listing is the
-   * machine's, not this pane's, so it is not kept in the snapshot. */
   async loadAssays(): Promise<AssayRow[]> {
     const result = await this.client.fetchJson<unknown[]>("/api/assays");
     if (!result.ok) {
@@ -100,7 +96,6 @@ export class Catalog {
     return rows;
   }
 
-  /** One assay's report, from /api/assay/<name>; null when the server has none by that name. */
   async loadAssayReport(name: string): Promise<AssayReport | null> {
     const result = await this.client.fetchJson<Record<string, unknown>>(
       `/api/assay/${encodeURIComponent(name)}`,
@@ -117,8 +112,6 @@ export class Catalog {
   async loadRecentWorkspaces(): Promise<void> {
     const result = await this.client.fetchJson<RecentWorkspaceRow[]>("/api/workspaces");
     if (!result.ok) {
-      // /api/workspaces is optional on the server side; a 404 leaves the
-      // recentWorkspaces empty rather than surfacing an error.
       return;
     }
     const rows: WorkspaceRow[] = Array.isArray(result.data)
@@ -130,20 +123,11 @@ export class Catalog {
     this.store.emit(Signal.WORKSPACES_LOADED, { count: rows.length });
   }
 
-  /** POST /api/workspaces {path}. Server appends the path
-   *  to ~/.substrate/recent-workspaces.json (LRU, dedup) after classifying
-   *  its shape. Response carries the fresh workspace list, which this
-   *  patches into snapshot.recentWorkspaces on success. */
   async addWorkspace(path: string): Promise<void> {
     const result = await this.client.fetchJson<{
       ok: boolean;
       workspaces?: RecentWorkspaceRow[];
-    }>(
-      // The client encodes the body; a body encoded here as well reaches the server as a JSON
-      // string, which it refuses (400).
-      "/api/workspaces",
-      { method: "POST", body: { path } },
-    );
+    }>("/api/workspaces", { method: "POST", body: { path } });
     const added = result.ok && !!result.data?.ok;
     const paneId = this.store.paneId;
     if (paneId !== null)
@@ -160,10 +144,6 @@ export class Catalog {
     this.store.patch({ recentWorkspaces: rows });
   }
 
-  /** GET /api/sessions/by-workspace?path=&offset=&limit=.
-   *  Newest-first paginated session list for one workspace. Returns
-   *  {rows: SessionRow[], total, offset, limit}. Does not touch
-   *  Snapshot; the caller owns pagination state. */
   async loadSessionsByWorkspace(
     workspacePath: string,
     offset: number,

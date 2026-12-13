@@ -79,7 +79,7 @@ async function main(): Promise<void> {
 
     await win.reload();
     await waitForApp(win);
-    await waitForReattached(win, sid); // the reload reattaches the session from the URL
+    await waitForReattached(win, sid);
     await win.evaluate(async () => {
       await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("three");
     });
@@ -99,7 +99,6 @@ async function main(): Promise<void> {
     const rowSel = 'div[title="click to inspect · click again to close"]';
     await win.locator(rowSel).first().waitFor({ state: "visible", timeout: 15_000 });
 
-    // Down view: each row's first lane cell is the model lane.
     const rows = await win.locator(rowSel).evaluateAll((els) =>
       els.map((el) => {
         const lanes = el.querySelector("span");
@@ -122,7 +121,6 @@ async function main(): Promise<void> {
       );
     }
 
-    // Side view: the model lane's segments.
     await win.getByText("side", { exact: false }).filter({ hasText: /side$/ }).first().click();
     const modelSegs = await win.evaluate(() => {
       const labels = Array.from(document.querySelectorAll("span")).filter(
@@ -137,8 +135,6 @@ async function main(): Promise<void> {
         `side graph model lane has ${modelSegs} segments; expected 3 (two ended stretches and the open one)`,
       );
 
-    // Sprint 377: after the reload, pane 1 is opened before its session is attached (Layer 3), in
-    // the trace read once the app has closed.
     await closeWithin(app, 15_000);
     const recs = windowRecords(launch);
     const boots = recs.map((r, i) => (r.name === "WINDOW_BOOTED" ? i : -1)).filter((i) => i >= 0);

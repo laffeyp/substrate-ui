@@ -32,9 +32,6 @@ import {
   type Occupancy,
 } from "./held_request_rig";
 
-// ── the window's trace
-// ────────────────────────────────────────────────────────────────────────────
-
 interface TraceRecord {
   name: string;
   wall: string;
@@ -42,19 +39,12 @@ interface TraceRecord {
   payload: Record<string, unknown>;
 }
 
-/** A window's trace file as written so far; empty before it exists. */
 const traceOf = (launch: Launch, windowId: number) =>
   writtenRecords<TraceRecord>(launch, `window-${windowId}.jsonl`);
 
 const tagged = (records: TraceRecord[], tag: Signal, pane: number) =>
   records.filter((record) => record.name === String(tag) && record.pane_id === pane);
 
-// ── part 1: closing a pane
-// ────────────────────────────────────────────────────────────────────────
-
-/** `languageHeld`: the pane's /language requests the tracker read unanswered at the close (the
- *  attach's, and with turns sent from the window the `Returned` that follows each turn asks again:
- *  the daemon shares one computation, so each stays held). */
 export interface Closed {
   pane: number;
   session: string;
@@ -113,7 +103,6 @@ export async function closeReleases(
         });
       },
     );
-    // The pane's stream goes with it; a held request goes too.
     const fall = held ? 2 : 1;
     await steps.step(
       `part 1: closing pane ${pane} frees its stream${held ? " and its request" : ""} within ${RELEASE_BOUND} ms`,
@@ -136,7 +125,6 @@ export async function closeReleases(
       },
     );
     if (held) await daemonSawCut("part 1", "pane close", daemonOpenAtClose, closedAt);
-    // The daemon's side of the /end the close sent: answered with 200, not cut.
     await steps.step(
       `part 1: the daemon answered the /end of pane ${pane} (status 200) and its connection was not cut`,
       RELEASE_BOUND + 2_000,
@@ -168,8 +156,6 @@ export async function closeReleases(
           );
       },
     );
-    // ⌘W posts `/end` and drops the pane in one tick: the end is a request that can change the
-    // session, so the close does not cancel it.
     const sender = `pane ${pane}`;
     await steps.step(
       `part 1: the /end sent as pane ${pane} closed is answered, not cancelled`,
@@ -201,9 +187,6 @@ export async function closeReleases(
   return { pane, session, entry, held, languageHeld };
 }
 
-// ── part 2: the deadline
-// ──────────────────────────────────────────────────────────────────────────
-
 export async function deadlineHolds(
   win: Page,
   api: Session,
@@ -220,8 +203,6 @@ export async function deadlineHolds(
   const deadline = DEADLINE_MS;
   await grow(api, large, launch);
   const pane = (await paneCount(win)) + 1;
-  // /language has no deadline in the table: this part gives its family one, as the table is the
-  // page's own.
   await setLanguageDeadline(win, deadline);
   const entry = await attachAndHold(win, 1, pane, large, true);
   const sentAt = entry?.t0 ?? Date.now();
@@ -284,9 +265,6 @@ export async function deadlineHolds(
   await setLanguageDeadline(win, null);
 }
 
-// ── the trace after the app has closed
-// ────────────────────────────────────────────────────────────
-
 export function traceChecks(launch: Launch, windowId: number, closed: Closed | null): void {
   if (!closed) return;
   const records = traceOf(launch, windowId);
@@ -310,8 +288,6 @@ export function traceChecks(launch: Launch, windowId: number, closed: Closed | n
     paneClosed.length === 1,
     `window-${windowId}.jsonl holds ${paneClosed.length}`,
   );
-  // The host owns the request, so its account of the cancel is the evidence; the /end the close
-  // sent is session-family and must not be in it.
   if (closed.held) {
     verdict(
       `the trace holds one REQUEST_CANCELLED (pane_closed, language) for each of pane ${closed.pane}'s ${closed.languageHeld} held /language request(s)`,

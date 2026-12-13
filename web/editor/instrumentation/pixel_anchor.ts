@@ -17,7 +17,6 @@ export const ANCHOR_ONE = "#1a1c24";
 export const ANCHOR_MAGIC = 0xb4;
 
 export interface Anchor {
-  /** The proc_seq of the EDITOR_DRAWN record the strip paints. */
   seq: number;
   tree_rows: number;
   modified_dots: number;
@@ -43,13 +42,10 @@ const FIELDS: [keyof Anchor | "magic" | "check", number][] = [
   ["check", 8],
 ];
 
-/** Cells in the strip, calibration included. */
 export const ANCHOR_CELLS = 2 + FIELDS.reduce((n, [, width]) => n + width, 0);
 
 const num = (v: number | boolean): number => (typeof v === "boolean" ? (v ? 1 : 0) : v);
 
-/** CRC-8, polynomial 0x07, over the payload's bits in strip order: any one flipped cell changes it
- *  (a summed checksum did not: bit 10 of seq adds 1024, which is 0 mod 256). */
 function checksum(a: Anchor): number {
   let crc = 0;
   for (const [k, width] of FIELDS) {
@@ -65,7 +61,6 @@ function checksum(a: Anchor): number {
   return crc;
 }
 
-/** The strip's bits, calibration first. */
 export function encodeAnchor(a: Anchor): number[] {
   const bits = [0, 1];
   for (const [k, width] of FIELDS) {
@@ -77,8 +72,6 @@ export function encodeAnchor(a: Anchor): number[] {
   return bits;
 }
 
-/** The anchor the bits carry, or the reason they carry none: the magic or the checksum does not
- * match. */
 export function decodeAnchor(bits: readonly number[]): Anchor | { error: string } {
   if (bits.length !== ANCHOR_CELLS)
     return { error: `${bits.length} cells, expected ${ANCHOR_CELLS}` };
@@ -106,10 +99,6 @@ export function decodeAnchor(bits: readonly number[]): Anchor | { error: string 
   return a;
 }
 
-// Sprint 422: the anchor's second row (roadmap r8, "the anchor's room"), stacked above the first,
-// carrying what the centre and the inspector draw: the tab count and the inspector sections' rows
-// (vocabulary v0.32). Its own magic; the same proc_seq as the first row, naming the same
-// EDITOR_DRAWN.
 export const ANCHOR2_MAGIC = 0xb5;
 export interface Anchor2 {
   seq: number;
@@ -181,13 +170,6 @@ export function decodeAnchor2(bits: readonly number[]): Anchor2 | { error: strin
   return a;
 }
 
-// Sprint 424: the third row, above the second: the buffer's state the status line and the centre
-// draw (vocabulary v0.33): the vim mode, the binding, read-only, and the count of unsaved buffers.
-// Sprint 425 (v0.34) adds the stale-save offer's bit; the layout changed, so the magic did (0xB6 to
-// 0xB7). Sprint 427 (v0.36): the binding takes two bits (standard, vim, nano) and the read-only bit
-// goes (0xB8). Sprint 430 (v0.38): the meta pane open in the editor's right column takes a bit
-// (0xB9). Sprint 431 (v0.40): the session's edits marked and not yet resolved take four bits, 15
-// meaning 15 or more (0xBA). Sprint 434 (v0.41): the left column's tab takes two bits.
 export const ANCHOR3_MAGIC = 0xba;
 export const ANCHOR3_BINDINGS = ["standard", "vim", "nano"] as const;
 export const ANCHOR3_MODES = ["none", "normal", "insert", "visual", "replace"] as const;

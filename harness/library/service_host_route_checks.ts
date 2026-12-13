@@ -3,17 +3,6 @@
 
 import type { DaemonWatch, RelayRequest } from "./daemon_relay_contract";
 
-/** Sprints 713 to 716: the read group (`/file`, `/lines`, `/bytes`), the listing group (`/files`,
- *  `/files/list`, `/files/find`), the diff group (`/diff`, a whole read or one file's hunks) and
- *  the search group (GET and POST `/search`, POST `/search/replace`) are the service host's, not
- *  the daemon's. What the relay in front of the daemon's socket saw of them: the requests (none,
- *  when the editor's reads, listings and diffs went to the service host) and the session manifests
- *  the window host reads each workspace from (the control: the relay does see the daemon's
- *  requests). Returns the failures, one line each; empty when those routes stayed off the daemon.
- *  `expectedAtDaemon` names, in the gate's code and with its reason there, the requests a gate
- *  sends that the daemon is meant to answer (a path outside the workspace, which the service host
- *  refuses and the daemon answers with its 400). The writes are `writesNotAtDaemon`'s (sprint 717).
- */
 export function readsNotAtDaemon(
   relay: DaemonWatch,
   expectedAtDaemon: (request: RelayRequest) => boolean = () => false,
@@ -41,14 +30,6 @@ export function readsNotAtDaemon(
   return failed;
 }
 
-/** Sprint 717: a save (`PUT /api/session/<id>/file`) is the service host's, not the daemon's: it
- *  writes the file and asks the daemon, which owns the record, to put the edit on it (`POST
- *  /api/session/<id>/file/written`). What the relay in front of the daemon's socket saw: no PUT the
- *  daemon answered 200 (it wrote no file; a save it refused, with a 409 or a 400, reaches it and is
- *  not one), and, when the gate saves (`expectSaves`), the asks for the record (the control: the
- *  relay does see the daemon's requests, and the service host does ask it). `expectedAtDaemon`
- *  names, in the gate's code and with its reason there, a PUT the daemon is meant to write. Returns
- *  the failures, one line each. */
 export function writesNotAtDaemon(
   relay: DaemonWatch,
   expectSaves = true,

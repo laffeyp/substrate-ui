@@ -20,14 +20,12 @@ import {
   togglePage,
 } from "../derive/open_view";
 
-// The pair as App held it: revealed = meta is the base; surface = the open page.
 const pair = (st: typeof START) => ({ revealed: metaBase(st), surface: pageOf(st) });
 
 test("⌘M swaps panes and meta and closes a page, as revealed = !revealed, surface = null did", () => {
   assert.deepStrictEqual(pair(START), { revealed: false, surface: null });
   const meta = toggleMeta(START);
   assert.deepStrictEqual(pair(meta), { revealed: true, surface: null });
-  // A page open over meta: ⌘M goes to panes.
   assert.deepStrictEqual(pair(toggleMeta(togglePage(meta, Surface.Records))), {
     revealed: false,
     surface: null,
@@ -59,7 +57,6 @@ test("a split shows panes, the design tool's view prop and /language show meta, 
   assert.strictEqual(show("meta").view, "meta");
 });
 
-// Sprint 405: the editor is a third base view (spec r6 §4, D86, frame 24h).
 test("⌘⇧E goes straight to the editor from panes, meta or a page, and back to panes from the editor", () => {
   const ed = toggleEditor(START);
   assert.deepStrictEqual(ed, { view: "editor", base: "editor" });
@@ -79,7 +76,6 @@ test("a page opens over the editor and closes back to it; ⌘M leaves the editor
   const assays = togglePage(ed, Surface.Assay);
   assert.deepStrictEqual(assays, { view: Surface.Assay, base: "editor" });
   assert.strictEqual(editorBase(assays), true);
-  // ⌘⇧E with a page open over the editor shows the editor, not the panes.
   assert.deepStrictEqual(toggleEditor(assays), { view: "editor", base: "editor" });
   assert.deepStrictEqual(closePage(assays), ed);
   assert.deepStrictEqual(togglePage(assays, Surface.Assay), ed);

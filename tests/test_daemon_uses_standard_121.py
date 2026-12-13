@@ -43,8 +43,6 @@ def test_a_new_session_opens_on_standard(app: server.App, base: str) -> None:
 def test_a_model_change_mid_session_is_told(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`/model` is a PATCH of the driver. The next turn's first step records SessionChanged and
-    puts the update line after the message (kernel K274)."""
     real = resolver.daemon_driver_resolver
     monkeypatch.setattr(
         resolver,

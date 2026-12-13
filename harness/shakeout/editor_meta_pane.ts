@@ -120,7 +120,6 @@ async function main(): Promise<void> {
     );
     if (!readFileSync(join(ws, FILE), "utf8").includes("export const b = 20;"))
       throw new Error("the model did not make the edit");
-    // Truth: the kernel record on disk.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`))
       .record as string;
     const envs = readEnvelopes<{ seq: number; kind: string; payload: Record<string, unknown> }>(
@@ -140,7 +139,6 @@ async function main(): Promise<void> {
     if (insp.showing !== "inspector" || insp.chip !== null || Math.abs(insp.width - 300) > 2)
       throw new Error(`the inspector column: ${JSON.stringify(insp)}`);
 
-    // ⌘M: the meta pane, inside the editor.
     await win.keyboard.press("Meta+m");
     const rec = await untilSettled(
       win,
@@ -164,7 +162,6 @@ async function main(): Promise<void> {
         `the anchor's third row with the meta pane open: ${JSON.stringify(px.anchor3)}`,
       );
     const row3 = px.anchor3;
-    // ⌘M again: the inspector.
     await win.keyboard.press("Meta+m");
     await untilSettled(
       win,
@@ -173,8 +170,6 @@ async function main(): Promise<void> {
       (c) => c.showing === "inspector" && Math.abs(c.width - 300) <= 2,
     );
 
-    // The arrow on the edit's ACTIVITY row: the call's payload under the row, as the record holds
-    // it; the inspector stays.
     await win.locator(`[data-activity-open="${editSeq}"]`).first().click();
     const shownPayload = await untilSettled(
       win,
@@ -190,7 +185,6 @@ async function main(): Promise<void> {
       throw new Error(`the payload shown is not the record's: ${shownPayload}`);
     if ((await column(win)).showing !== "inspector")
       throw new Error("the arrow left the inspector");
-    // Its "meta ›" link: the meta pane, the stream lens, the seq lit, inspected and in view.
     await win.locator(`[data-activity-meta="${editSeq}"]`).first().click();
     const opened = await untilSettled(
       win,
@@ -200,10 +194,6 @@ async function main(): Promise<void> {
     );
     if (!opened.footer.includes(`seq ${editSeq} selected`))
       throw new Error(`the footer reads ${opened.footer}`);
-    // Sprint 710: the jump holds. The record's stream is longer than the column, so it followed the
-    // bottom when the pane opened, and the rows the inspector drew would carry the view back to the
-    // bottom after the jump; the jump stops the follow first. Two frames on, the seq's inspector is
-    // still in view and the view is not at the bottom.
     await settled(win);
     const stayed = await column(win);
     if (!stayed.inView || stayed.inspected !== String(editSeq))
@@ -216,7 +206,6 @@ async function main(): Promise<void> {
       .locator('[data-editor-area="right"]')
       .first()
       .screenshot({ path: join(shots, "meta-pane-column.png") });
-    // Folded, the rail says META; ⌘M unfolds the column.
     await win.keyboard.press("Meta+Alt+KeyR");
     await untilSettled(
       win,

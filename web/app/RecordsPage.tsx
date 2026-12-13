@@ -22,8 +22,6 @@ import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { PageDrawnPage, Signal } from "../vocabulary/signals.gen";
 import "../surface/hover.css";
 
-/** The relative times ("12s ago") read the clock; the page redraws every 500 ms while open, as the
- *  template did on the window's 500 ms redraw. */
 function useSecondTick(): number {
   const [now, setNow] = useState(() => Date.now() / 1000);
   useEffect(() => {
@@ -39,8 +37,6 @@ export function RecordsPage(): React.ReactElement {
   useSyncExternalStore(chrome.subscribe, chrome.getSnapshot, chrome.getSnapshot);
   const now = useSecondTick();
   const { groups, flat } = currentRecords(now);
-  // PAGE_DRAWN (sprint 372): the rows the page draws, a workspace's and each session's shown, when
-  // the page opens and when their count changes.
   useEffect(() => {
     emitSignal(Signal.PAGE_DRAWN, { page: PageDrawnPage.RECORDS, rows: flat.length });
   }, [flat.length]);
@@ -50,7 +46,6 @@ export function RecordsPage(): React.ReactElement {
     if (el.scrollHeight - (el.scrollTop + el.clientHeight) < 100) loadMore(path);
   };
   return (
-    // UI sprint 157: the column is the picker box's width (the pane less 22px a side).
     <div data-records-column="1">
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
         <div style={{ fontSize: 10, letterSpacing: ".14em", color: "#62676f" }}>WORKSPACES</div>
@@ -75,8 +70,6 @@ export function RecordsPage(): React.ReactElement {
           </span>
         ) : null}
       </div>
-      {/* UI sprint 153: the workspace bar's box (picker box border, radius, background; rows at
-       * 14px). */}
       <div
         data-records-workspaces="1"
         style={{

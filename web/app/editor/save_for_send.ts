@@ -24,13 +24,6 @@ import {
 } from "./buffers";
 import { activeBuffer } from "../../editor/focused_group";
 
-/** Before a turn of `sessionId` is posted, every buffer of that session whose text differs from the
- *  file as read is saved through PUT …/file with view `send`, the file's own line ends and the hash
- *  the buffer read, so the model reads the text on screen. Only that session's buffers: the kept
- *  ones, and the shown one when the centre shows that session. One at a time, so the record's order
- *  is the buffers' order. A file the server will not write keeps its buffer and its reason goes
- *  back to the turn; when it is the file shown, the centre draws its offer to reload or overwrite.
- */
 export async function saveForSend(
   sessionId: string,
   paneId: number | null,
@@ -41,7 +34,6 @@ export async function saveForSend(
   for (const [k, state] of BUFFERS)
     if (k.startsWith(prefix)) texts.set(k.slice(prefix.length), state.doc.toString());
   const shown = activeBuffer && activeBuffer.session() === sessionId ? activeBuffer.path() : null;
-  // Every group's shown buffer of this session, not the focused group's alone.
   for (const b of MOUNTED) {
     const path = b.path(),
       t = b.text();
@@ -53,8 +45,6 @@ export async function saveForSend(
   );
   const out: BeforeTurnResult = { saved: 0, refused: [] };
   if (!pending.length) return out;
-  // The sending pane's editor holds this session's marks; with no pane named, the shown one does
-  // only when it shows this session.
   const ours = paneId !== null || storeSession === sessionId;
   for (const [rel, text] of pending) {
     const k = bufferKey(sessionId, rel),
@@ -79,7 +69,6 @@ export async function saveForSend(
       SHAS.set(k, ((await r.json()) as { sha256: string }).sha256);
       out.saved++;
       if (!ours) continue;
-      // Typing during the save stays unsaved.
       const m = mountedBuffer(sessionId, rel);
       const now = m ? m.text() : BUFFERS.get(k)?.doc.toString();
       setUnsaved(rel, now !== text, editor);

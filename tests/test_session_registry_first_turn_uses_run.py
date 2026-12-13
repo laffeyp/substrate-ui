@@ -76,11 +76,6 @@ def _create_deterministic(registry: SessionRegistry, tmp_path: Path) -> str:
 def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
     registry: SessionRegistry, tmp_path: Path
 ) -> None:
-    """A fresh session (no record on disk) receives a UserMessage; the
-    record opens at `substrate.RunStarted@seq=0` and the UserMessage lands
-    at the next seq. The negative shape — record opens at UserMessage@0
-    with no RunStarted — is the pre-217a regression this test locks against.
-    """
     sid = _create_deterministic(registry, tmp_path)
     manifest = registry.get(sid)
     assert manifest is not None
@@ -103,18 +98,12 @@ def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
         f"first envelope must be substrate.RunStarted, got {first['kind']!r}. "
         f"pre-217a regression: Runtime.resume on empty record wrote UserMessage@0."
     )
-    # UserMessage lands next (seq=1 or 2 depending on substrate.* header envelopes;
-    # what matters is: it is NOT the seq-0 envelope).
     um_seqs = [int(e["seq"]) for e in envs if "UserMessage" in str(e.get("kind", ""))]
     assert um_seqs, "first-turn UserMessage did not land on the record"
     assert min(um_seqs) > 0, "UserMessage must not be the seq-0 envelope"
 
 
 def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_path: Path) -> None:
-    """A `SessionEndRequested` on an empty record raises
-    `FreshSessionRequiresUserMessage` — the only kind the `session_open`
-    producer can emit first is a `UserMessage`. `shutdown_all_sessions`
-    catches this and buckets under `skipped_fresh`."""
     sid = _create_deterministic(registry, tmp_path)
     with pytest.raises(FreshSessionRequiresUserMessage):
         registry.turn_sync(
@@ -127,16 +116,6 @@ def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_p
 def test_torn_record_raises_typed_and_flips_status_to_interrupted(
     registry: SessionRegistry, tmp_path: Path
 ) -> None:
-    """A record damaged past repair must NOT dispatch either primitive: `Runtime.run` would
-    double-head it with a fresh `RunStarted@0`; `Runtime.resume` would build on the damage. The
-    daemon halts in place: `TornRecordOnResume` raises and the manifest flips to "interrupted".
-    This is the fix for finding 1 in the piece-D fold review.
-
-    The damage is real: the hot segment becomes a SEALED segment with a cut final frame, which
-    `read_record` reports as data loss (a hot segment's cut tail is recovered instead). Since
-    lens audit F017 the registry reads only the first frame before dispatching, so this damage
-    surfaces from the resume's own read, and `turn_sync` maps it the same way.
-    """
     sid = _create_deterministic(registry, tmp_path)
     registry.turn_sync(
         sid,
@@ -149,7 +128,7 @@ def test_torn_record_raises_typed_and_flips_status_to_interrupted(
     assert _record_state(record_root)[0] == "has_envelopes"
     hot = next(record_root.glob("events-*.open.jsonl"))
     sealed = hot.with_name(hot.name.replace(".open", ""))
-    sealed.write_bytes(hot.read_bytes() + b'{"crc":"0000')  # a sealed segment cut mid-frame
+    sealed.write_bytes(hot.read_bytes() + b'{"crc":"0000')
     hot.unlink()
 
     with pytest.raises(TornRecordOnResume):
@@ -164,10 +143,6 @@ def test_torn_record_raises_typed_and_flips_status_to_interrupted(
 
 
 def test_populated_record_uses_resume_not_run(registry: SessionRegistry, tmp_path: Path) -> None:
-    """The second turn on a session must go through `Runtime.resume`, not
-    `Runtime.run`. Observable signal: exactly one `substrate.RunStarted`
-    on the record after two turns. Two would mean `.run` fired a second
-    time (the pre-217a shape's inverse regression)."""
     sid = _create_deterministic(registry, tmp_path)
     for i, text in enumerate(("hello", "again")):
         registry.turn_sync(

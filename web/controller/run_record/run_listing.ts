@@ -9,7 +9,6 @@ import type { TranscriptPort } from "../record_view/record_types";
 import type { PaneView, ViewStore } from "../pane_view";
 import type { SubstrateClient } from "../../transport/substrate_client";
 
-/** One poll's read: the one in flight, the session it asks for, and the one that follows it. */
 interface PollRead {
   sessionId: string | null;
   current: Promise<void> | null;
@@ -23,10 +22,8 @@ export class RunListing {
   private readonly tasksRead = idleRead();
   private readonly runsRead = idleRead();
   private readonly childrenRead = idleRead();
-  /** The refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
-  // The delegate children this pane has announced.
   private readonly childrenSeen = new Set<string>();
   private childrenTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
@@ -42,7 +39,6 @@ export class RunListing {
     return { backgroundTasks: [], runs: [] };
   }
 
-  /** Forget the session's delegate children, for a pane that moves to another session. */
   reset(): Pick<PaneView, "backgroundTasks" | "runs"> {
     this.childrenSeen.clear();
     if (this.childrenTimer) {
@@ -52,7 +48,6 @@ export class RunListing {
     return this.empty();
   }
 
-  /** Stop every poll, for a pane that is dropped. A read in flight arms none when it returns. */
   dispose(): void {
     this.disposed = true;
     this.reset();
@@ -66,8 +61,6 @@ export class RunListing {
     }
   }
 
-  /** Ask for a poll's read. While one is unanswered for the same session, a call sends nothing and
-   *  returns the one more read that runs when it ends; a call for another session reads at once. */
   private request(
     poll: PollRead,
     since: number | undefined,
@@ -102,7 +95,6 @@ export class RunListing {
     return current;
   }
 
-  /** Reload this session's background tasks; keep polling every 3 s while any runs. */
   refreshTasks(): Promise<void> {
     return this.request(this.tasksRead, undefined, (sessionId) => this.readTasks(sessionId));
   }
@@ -126,9 +118,6 @@ export class RunListing {
     }
   }
 
-  /** The runs this session started, as the server's run table holds them. While one
-   *  runs, read again every 2 s, so the caller's rows show a run ending before the caller's model
-   *  is told (which waits for the caller's next step). */
   refreshRuns(): Promise<void> {
     return this.request(this.runsRead, undefined, (sessionId) => this.readRuns(sessionId));
   }
@@ -152,9 +141,6 @@ export class RunListing {
     }
   }
 
-  /** The session's delegate children. A child created at or after
-   *  an open delegate call's record time is announced once, and the shell opens its pane. Read
-   *  every 500 ms while a delegate call is open, and once more after it returns. */
   refreshChildren(since?: number): Promise<void> {
     return this.request(this.childrenRead, since, (sessionId, earliest) =>
       this.readChildren(sessionId, earliest),
@@ -187,7 +173,6 @@ export class RunListing {
     }
   }
 
-  /** Stop a run this session started. Its session ends `caller_stop`. */
   async stopRun(runId: string): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
@@ -204,7 +189,6 @@ export class RunListing {
     void this.refreshRuns();
   }
 
-  /** Stop one background task from the app; the model hears about it. */
   async stopTask(taskId: string): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;

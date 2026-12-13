@@ -27,8 +27,6 @@ COMPUTE_SECONDS = 0.5
 
 @pytest.fixture(autouse=True)
 def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    """These tests count launches of the language child, and their records are small: no record is
-    computed in process (sprint 722, `LANGUAGE_IN_PROCESS_MAX_BYTES`)."""
     monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
 
 
@@ -47,7 +45,6 @@ def _session_with_a_turn(base: str) -> str:
 
 
 def _get_concurrently(url: str) -> list[tuple[int, Any]]:
-    """`THREADS` GETs of `url` released together; their answers in start order."""
     answers: list[tuple[int, Any]] = [(0, None)] * THREADS
     start = threading.Barrier(THREADS)
 
@@ -75,7 +72,6 @@ def test_ten_concurrent_requests_compute_the_view_once(
     first = answers[0][1]
     assert first["last_seq"] > 0 and first["lines"]
     assert all(body == first for _, body in answers)
-    # The one answer is the cached one: a later request computes nothing.
     assert call("GET", base + f"/api/session/{sid}/language") == (200, first)
     assert len(launches.pids()) == 1
 
@@ -94,7 +90,6 @@ def test_an_exception_reaches_every_waiter_and_leaves_no_cache_entry(
     assert [status for status, _ in answers] == [500] * THREADS
     assert all("planted language failure" in str(body) for _, body in answers)
     assert sid not in app.language_cache
-    # No entry and no flight left behind: the next request computes again and succeeds.
     monkeypatch.setattr(language_child, "child_command", real)
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert status == 200 and body["last_seq"] > 0

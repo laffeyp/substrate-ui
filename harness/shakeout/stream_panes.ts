@@ -7,8 +7,6 @@ import { paneState, sendFromPane, splitLargest, startAttach } from "../library/p
 import { READ_BOUND, pollUntil, type Steps } from "../library/step_verdicts";
 import { ATTACH_BOUND, type Session, type TurnStart } from "../library/streaming_sessions";
 
-/** The session panes, in panes `first` and up, one stream each, then every session's turn running.
- *  library/streaming_sessions.ts startStreams numbers its panes from 1. */
 export async function streamPanes(
   win: Page,
   api: Session,
@@ -35,8 +33,6 @@ export async function streamPanes(
   const panes = sessions.map((_, index) => first + index);
   const before = await Promise.all(panes.map((pane) => paneState(win, pane)));
   if (turns === "node") {
-    // POST /turn answers when the turn parks, which is after the five minutes the script runs: not
-    // awaited.
     for (const id of sessions)
       void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
   } else {

@@ -92,7 +92,6 @@ export type RouteFamily = RequestTimedOutRouteFamily;
 const SHORT_MS = 30_000;
 const SIZED_MS = 120_000;
 
-/** Milliseconds a request of the family may take from the call, or null for none. */
 export const ROUTE_DEADLINES_MS: Record<RouteFamily, number | null> = {
   [RequestTimedOutRouteFamily.SESSION]: SHORT_MS,
   [RequestTimedOutRouteFamily.WORKSPACE]: SHORT_MS,
@@ -118,14 +117,11 @@ if (typeof window !== "undefined")
   (window as unknown as { __routeDeadlines: typeof ROUTE_DEADLINES_MS }).__routeDeadlines =
     ROUTE_DEADLINES_MS;
 
-/** The vocabulary's cancelled-family value for a family: the two enums hold the same names. */
 export const cancelledFamily = (family: RouteFamily): RequestCancelledRouteFamily =>
   family as string as RequestCancelledRouteFamily;
 
 const Fam = RequestTimedOutRouteFamily;
 
-/** What follows `/api/session/<id>` decides the family, first matching rule. `rest` is "" for the
- * session itself. */
 const SESSION_RULES: ReadonlyArray<readonly [RegExp, RouteFamily]> = [
   [/^\/turn$/, Fam.TURN],
   [/^\/language$/, Fam.LANGUAGE],
@@ -138,7 +134,6 @@ const SESSION_RULES: ReadonlyArray<readonly [RegExp, RouteFamily]> = [
   [/^\/(files|file|lines|bytes|search)(\/|$)/, Fam.FILES],
 ];
 
-/** The rest of the daemon's routes, by the whole path (query removed), first matching rule. */
 const ROUTE_RULES: ReadonlyArray<readonly [RegExp, RouteFamily]> = [
   [/^\/api\/(sessions\/by-workspace|workspaces)$/, Fam.WORKSPACE],
   [/^\/api\/records\/by-path\/events$/, Fam.STREAM],
@@ -158,10 +153,6 @@ const firstMatch = (
   text: string,
 ): RouteFamily | undefined => rules.find(([rule]) => rule.test(text))?.[1];
 
-/** The route family of `path` (the request line's path and query; the method does not matter to the
- *  family). A session's own routes that no rule names (`/api/session`, a session's manifest, end,
- *  interrupt, rename) are `session`. A path outside the closed set is `other`: the set is the
- *  vocabulary's and a new name is its own change. */
 export function routeFamily(path: string): RouteFamily {
   const at = path.indexOf("?");
   const route = at < 0 ? path : path.slice(0, at);
@@ -171,21 +162,12 @@ export function routeFamily(path: string): RouteFamily {
   return firstMatch(ROUTE_RULES, route) ?? Fam.OTHER;
 }
 
-/** The deadline of a request: the caller's `timeoutMs` when it names one, else its family's; null
- * for none. */
 export function deadlineOf(family: RouteFamily, callerMs?: number): number | null {
   return callerMs !== undefined ? callerMs : ROUTE_DEADLINES_MS[family];
 }
 
-/** POSTs that only read: a search plans and reads, a validate checks. Every other request that is
- *  not a GET can change the daemon's state (a turn, an end, an interrupt, a stop, a rename, a
- *  write, a replace, a created session or workspace, a pty). */
 const READING_POSTS = /^\/api\/session\/[^/]+\/search$|^\/api\/validate$/;
 
-/** True when the request completes when its pane closes: it can change a session or the workspace,
- *  so cancelling it would leave the daemon having been asked and the window not knowing. ⌘W posts
- *  `/end` and drops the pane in one tick (App.tsx `closePaneNow`), and the `/end` must reach the
- *  daemon and be answered. Reads and streams are cancelled: a GET, and the POSTs that only read. */
 export function completesOnClose(method: string, path: string): boolean {
   if (method === "GET") return false;
   const at = path.indexOf("?");

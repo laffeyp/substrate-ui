@@ -25,7 +25,7 @@ def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
     (root / "src").mkdir(parents=True)
     (root / "src" / "a.py").write_text("x")
     (root / "b.txt").write_text("b")
-    os.symlink(tmp_path, root / "loop")  # a link to a folder above: a file here, not followed
+    os.symlink(tmp_path, root / "loop")
     (root / ".git" / "objects").mkdir(parents=True)
     (root / ".git" / "objects" / "ab").write_text("git's own")
     before, cut = routes_read._workspace_snapshot(root)

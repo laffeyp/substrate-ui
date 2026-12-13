@@ -90,9 +90,6 @@ async function main(): Promise<void> {
       BrowserWindow.getAllWindows()[0].setContentSize(1512, 945);
     });
     await bindPaneAsUser(win, "claude", { folder: ws.root });
-    // Raw is the default tool view (sprint 538); this gate reads the boxed cards' argument blocks,
-    // so pick them, as tool_output_formatted does. The gate had not run since 538 (it is not in
-    // gates:electron) and read raw cards.
     await renderEveryTranscriptRow(win);
     await chooseToolView(win, "cards");
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(ASK);
@@ -129,7 +126,6 @@ async function main(): Promise<void> {
       if (!results.has(String(c.payload.call_id)))
         errs.push(`${String(c.payload.tool)} has no result`);
 
-    // Every card opened, as a person opens one.
     const cards = win.locator("details:has([data-tool-summary])");
     const n = await cards.count();
     for (let i = 0; i < n; i++) {

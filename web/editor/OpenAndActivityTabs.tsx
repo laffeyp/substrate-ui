@@ -9,7 +9,6 @@
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { shell } from "../app/state/shell";
 import { ActivityView } from "../views/activity_view";
@@ -125,8 +124,6 @@ export function ActivityTab({
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot)
     .snapshots[paneId];
   const envs = paneSnap?.rawEnvelopes ?? NO_ENVELOPES;
-  // The array grows in place (sprint 723). Sprint 724: the fold reads the envelopes appended since
-  // it last read, and hands back the same list until another arrives.
   const fold = React.useRef<ActivityView | null>(null);
   if (fold.current === null) fold.current = new ActivityView();
   const files = fold.current.files(envs, workspace);

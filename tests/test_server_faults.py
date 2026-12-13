@@ -80,7 +80,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
         assert poll["status"] == "failed", poll
     faulted = [r["payload"] for r in _since(mark) if r["name"] == "RUN_FAULTED"]
     assert faulted == [{"run_id": run_id, "error_type": "RuntimeError", "where": "_run_background"}]
-    assert "planted" not in json.dumps(_since(mark))  # no message text (E1)
+    assert "planted" not in json.dumps(_since(mark))
 
 
 def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
@@ -111,7 +111,6 @@ def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
 
 
 def _raise_from(filename: str) -> BaseException:
-    """The exception a two-line function compiled under `filename` raises when called."""
     source = "def probe_function():\n    raise ValueError('probe')\n"
     namespace: dict[str, Any] = {}
     exec(compile(source, filename, "exec"), namespace)  # noqa: S102 - a fixed two-line probe
@@ -125,7 +124,6 @@ def _raise_from(filename: str) -> BaseException:
 def test_fault_where_names_a_function_in_a_file_under_daemon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Outside the repository: coverage has no source for a probe path inside it.
     daemon_dir = str(tmp_path / "daemon") + os.sep
     monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
     exc = _raise_from(daemon_dir + "probe.py")

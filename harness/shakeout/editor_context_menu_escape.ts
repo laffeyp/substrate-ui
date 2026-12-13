@@ -93,7 +93,6 @@ async function main(): Promise<void> {
     if (running.some((e) => e.seq > asked.seq && e.kind === "Returned"))
       throw new Error("the turn ended before the menu");
 
-    // The menu over the code, then Escape: the menu closes, the turn goes on.
     await win
       .locator("[data-editor-code] .cm-line", { hasText: "export const total = 1;" })
       .first()
@@ -124,7 +123,6 @@ async function main(): Promise<void> {
     if (windowRecords(launch).some((r) => r.name === "TURN_INTERRUPTED"))
       throw new Error("the menu's Escape interrupted the turn");
 
-    // The second Escape, from the code: the interrupt.
     const pressed = Date.now();
     await win.keyboard.press("Escape");
     const ended = await untilSettled(

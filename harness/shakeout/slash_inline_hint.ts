@@ -14,7 +14,6 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 
-// Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const READ = `(() => {
   const pane = document.querySelector('[data-pane="1"]');
   const rows = Array.from(pane.querySelectorAll("[data-slash-row]")).filter((e) => e.offsetParent !== null).map((e) => e.getAttribute("data-slash-row"));

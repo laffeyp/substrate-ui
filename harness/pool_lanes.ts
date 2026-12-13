@@ -45,8 +45,6 @@ const STREAMS = 40;
 const BURST = 100;
 const BOUND_MS = 50;
 
-/** The stub daemon: `/short` answers 200 at once, `/held` waits for `release()`, `/stream` sends a
- * comment then holds. */
 function stub(socket: string): { server: http.Server; release: () => void; held: () => number } {
   const waiting = new Set<http.ServerResponse>();
   const server = http.createServer((req, res) => {
@@ -92,8 +90,6 @@ async function shortBurst(requests: DaemonRequests, count: number): Promise<Burs
   return { answered, maxQueuedMs };
 }
 
-/** Holds `held` requests (as the lane's default says, or forced by `forceHeld`) and `streams`
- * streams open, then runs the burst. */
 async function underLoad(
   socket: string,
   statsDir: string | undefined,
@@ -128,8 +124,6 @@ async function underLoad(
   return { burst, stats: requests.poolStats(), requests };
 }
 
-/** What a burst did, as a check reads it: how many answered and the longest wait; a burst that
- * never finished answered none. */
 const outcome = (burst: Burst | "timed out"): Burst =>
   burst === "timed out" ? { answered: 0, maxQueuedMs: Infinity } : burst;
 const shown = (burst: Burst): string =>
@@ -137,7 +131,6 @@ const shown = (burst: Burst): string =>
 
 type Load = Awaited<ReturnType<typeof underLoad>>;
 
-/** 1: held requests and streams in flight, short requests answered at once. */
 function burstChecks(split: Load, heldAtStub: number): void {
   const burst = outcome(split.burst);
   const { held } = split.stats;
@@ -161,7 +154,6 @@ function burstChecks(split: Load, heldAtStub: number): void {
   );
 }
 
-/** 5: what the pool's measurements say of that load. */
 function statsChecks(stats: PoolStats): void {
   const { short, streams } = stats;
   check(
@@ -194,7 +186,6 @@ function statsChecks(stats: PoolStats): void {
   );
 }
 
-/** 5: the file the measuring tool reads. */
 function fileCheck(written: PoolStats | null): void {
   const ok =
     written?.pid === process.pid &&
@@ -225,7 +216,6 @@ async function splitLanes(
   split.requests.destroy();
 }
 
-/** The one `host-<pid>.json` in `dir`, or null. */
 function readStats(dir: string): PoolStats | null {
   const files = existsSync(dir)
     ? readdirSync(dir).filter((name) => name.startsWith("host-") && name.endsWith(".json"))
@@ -235,7 +225,6 @@ function readStats(dir: string): PoolStats | null {
     : null;
 }
 
-/** 2: the same load with the held requests on the short lane: the test must see the starvation. */
 async function sharedLane(daemon: { release: () => void }, socket: string): Promise<void> {
   const shared = await underLoad(socket, undefined, false, 1_500);
   const burst = outcome(shared.burst);
@@ -249,7 +238,6 @@ async function sharedLane(daemon: { release: () => void }, socket: string): Prom
   shared.requests.destroy();
 }
 
-/** 3 and 4: which lane a request takes, and the deadline that means "none". */
 async function laneChoice(daemon: { release: () => void }, socket: string): Promise<void> {
   const probe = new DaemonRequests({ socketPath: socket, maxSockets: SHORT_SOCKETS });
   void probe.request({ path: "/held", deadlineMs: 10_000 });

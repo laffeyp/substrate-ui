@@ -22,7 +22,6 @@
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { nameParts, searchRows, type SearchName, type SearchResult } from "./search_rows";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
@@ -58,10 +57,8 @@ const LIT: React.CSSProperties = {
   background: "rgba(130,165,200,.25)",
   borderRadius: 2,
 };
-/** The pause after typing before the search runs. */
 const SETTLE_MS = 200;
 
-/** ⌘⇧F (App's key route): the search tab shown, the column unfolded, the query focused. */
 export function openSearch(paneId: number): void {
   const editor = editorFor(paneId);
   if (editor.getSnapshot().folded.left)
@@ -70,8 +67,6 @@ export function openSearch(paneId: number): void {
 }
 
 type Target = { path: string; line?: number; index?: number };
-/** What the last replace changed, for its one undo: each file's text before it, whether it was a
- *  buffer, and the hash the write returned (the undo's conflict check). */
 type Done = {
   files: { path: string; before: string; buffer: boolean; sha: string | null }[];
   count: number;
@@ -95,11 +90,6 @@ export function SearchTab({
   const [done, setDone] = React.useState<Done | null>(null);
   const queryBox = React.useRef<HTMLInputElement>(null);
   const asked = React.useRef(0);
-  // S11 (BLACKBOARD 2026-11-21 drift, resolved 2026-11-30): every editor record of a pane must land
-  // inside the pane's editor run. A search's response can arrive after the editor view closed, and
-  // the late emit then breaks S11 — the run is over, and the search drew nothing, so it is
-  // swallowed. The layout-effect cleanup flushes in the same commit that removes the tab, before
-  // the response's continuation can run.
   const live = React.useRef(true);
   React.useLayoutEffect(() => {
     live.current = true;
@@ -166,7 +156,6 @@ export function SearchTab({
     const t = window.setTimeout(() => void run(), SETTLE_MS);
     return () => window.clearTimeout(t);
   }, [spec.query, spec.caseSensitive, spec.regexp, spec.word, spec.include, spec.exclude, run]);
-  // Sprint 436: an edit to the shown buffer runs the search again once typing pauses.
   React.useEffect(() => {
     let t: number | undefined;
     const off = onBufferEdit(() => {
@@ -178,8 +167,6 @@ export function SearchTab({
       window.clearTimeout(t);
     };
   }, [run]);
-  // Sprint 442: files changing on disk (the watch stream) run the search again, so a file the
-  // session writes appears without retyping.
   React.useEffect(() => {
     let t: number | undefined;
     const es = daemonEvents(`/api/session/${sid}/files/watch`);
@@ -202,8 +189,6 @@ export function SearchTab({
   }, [st.searchFocus]);
 
   const rows = React.useMemo(() => (result ? searchRows(result) : []), [result]);
-  // Sprint 442: the names come first in the results, and ↵ ↑ ↓ step through names and lines as one
-  // list.
   const names: SearchName[] = result?.names ?? [];
   const go = (i: number) => {
     const row = rows[i];
@@ -212,8 +197,6 @@ export function SearchTab({
     openFile(row.path, paneId, EditorFileOpenedHow.SEARCH, row.line);
     if (shut.has(row.path)) setShut(new Set([...shut].filter((p) => p !== row.path)));
   };
-  /** A file name opens the file with the code focused; a folder name opens the files tab at that
-   * folder. */
   const goName = (k: number) => {
     const n = names[k];
     if (!n) return;
@@ -327,8 +310,6 @@ export function SearchTab({
     setBusy(false);
     await run();
   };
-  /** The last replace undone in one step: a buffer put back (left unsaved), any other file written
-   * back. */
   const undoReplace = async () => {
     if (!done || busy) return;
     setBusy(true);

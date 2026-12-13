@@ -59,7 +59,6 @@ export const flow: Flow = {
       });
     }
 
-    // Assert ONE ToolCall(tool="delegate") with children on the transcript.
     const delegateCalls = snap.transcript.filter(
       (r) =>
         (r as unknown as { kind?: string }).kind === "ToolCall" &&
@@ -77,9 +76,6 @@ export const flow: Flow = {
     let sawChildren = 0;
     for (const call of delegateCalls) {
       const args = (call as unknown as { args?: string[] }).args ?? [];
-      // args is a JSON-stringified positional list from the runtime; the
-      // fan-out branch marks the presence of `children` by including it in
-      // the arg payload.
       for (const a of args) {
         if (typeof a === "string" && a.includes("children")) {
           sawChildren += 1;
@@ -105,7 +101,6 @@ export const flow: Flow = {
       });
     }
 
-    // Assert a paired ToolResult exists.
     const results = snap.transcript.filter(
       (r) =>
         (r as unknown as { kind?: string }).kind === "ToolResult" &&

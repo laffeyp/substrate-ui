@@ -4,9 +4,6 @@
 import { SseParser, daemonSocketPath } from "../electron/window_host/requests";
 import { check, runTest } from "./daemon_requests_rig";
 
-// ── parser, paths
-// ─────────────────────────────────────────────────────────────────────────────────
-
 function checkParser(): void {
   const feed = (chunks: Array<string | number[]>): string[] => {
     const parser = new SseParser();

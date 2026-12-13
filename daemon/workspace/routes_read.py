@@ -30,9 +30,6 @@ from daemon.workspace.read import (
 from daemon.workspace.target import WRITE_TEMP_PREFIX, WorkspaceEscapeError, resolve_workspace_arg
 
 
-# Watching a workspace. A snapshot maps each file's path (relative, "/"-separated) to its
-# modified time and size; two snapshots give the changes. Links are not followed, and `.git`
-# folders are left out. A tree past WATCH_MAX_FILES is cut there, and the snapshot says so.
 WATCH_MAX_FILES = 20_000
 WATCH_POLL_S = 0.5
 
@@ -40,15 +37,10 @@ WATCH_POLL_S = 0.5
 def _workspace_snapshot(
     root: Path, max_files: int = WATCH_MAX_FILES
 ) -> tuple[dict[str, tuple[int, int]], bool]:
-    """Each file under `root` with its (modified ns, size); True when the walk stopped at the
-    cap."""
     base = root.resolve(strict=True)
     files: dict[str, tuple[int, int]] = {}
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
-        # `.git` folders are git's own bookkeeping, rewritten on every commit; the session's
-        # workspace is a git repository (VS Code's watcher leaves `**/.git/objects/**` out too).
         dirnames[:] = sorted(d for d in dirnames if d != ".git")
-        # A link to a folder is listed among the folders and not followed; here it counts as a file.
         links = [d for d in dirnames if (Path(dirpath) / d).is_symlink()]
         dirnames[:] = [d for d in dirnames if d not in links]
         for name in sorted([*filenames, *links]):
@@ -68,7 +60,6 @@ def _workspace_snapshot(
 def _workspace_changes(
     before: dict[str, tuple[int, int]], after: dict[str, tuple[int, int]]
 ) -> list[dict[str, str]]:
-    """The files created, modified (time or size) and deleted between two snapshots, by path."""
     out = [{"path": p, "change": "created"} for p in after.keys() - before.keys()]
     out += [{"path": p, "change": "deleted"} for p in before.keys() - after.keys()]
     out += [
@@ -80,7 +71,6 @@ def _workspace_changes(
 
 
 def session_workspace_root(h: Exchange, session_id: str) -> Path | None:
-    """The session's workspace as a directory, or None after sending the 404 that says why."""
     manifest = h.app.registry.get(session_id) if h.app.registry is not None else None
     if manifest is None:
         h.error(404, f"unknown session {session_id!r}")
@@ -97,11 +87,6 @@ def session_workspace_root(h: Exchange, session_id: str) -> Path | None:
 
 
 def session_files_watch(h: Exchange, session_id: str) -> None:
-    """GET /api/session/<id>/files/watch, Server-Sent Events. The first event (`event: ready`)
-    carries the file count and whether the walk was cut at WATCH_MAX_FILES; each later `data:`
-    event carries `{"changes": [{path, change}]}`, change `created`, `modified` or `deleted`,
-    found by comparing snapshots every WATCH_POLL_S. A comment every 15 s keeps the stream
-    open; a client hanging up ends it."""
     root = session_workspace_root(h, session_id)
     if root is None:
         return
@@ -119,8 +104,6 @@ def session_files_watch(h: Exchange, session_id: str) -> None:
         last_write = time.monotonic()
         while True:
             time.sleep(WATCH_POLL_S)
-            # A client that hung up makes its socket readable with nothing to read; otherwise
-            # the hang-up shows only at the second write after it (TCP accepts the first).
             if waits.readable_within(h.connection, 0) and not h.connection.recv(1, socket.MSG_PEEK):
                 raise ConnectionResetError("the client closed the watch stream")
             after, _ = _workspace_snapshot(root)
@@ -141,8 +124,6 @@ def session_files_watch(h: Exchange, session_id: str) -> None:
 
 
 def session_bytes(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
-    """GET /api/session/<id>/bytes?path=<rel>&offset=<n>&length=<n>, a slice of a workspace file
-    for the editor's bytes view (FILE_BYTES_READ)."""
     root = session_workspace_root(h, session_id)
     if root is None:
         return
@@ -167,8 +148,6 @@ def session_bytes(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None
 
 
 def session_lines(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
-    """GET /api/session/<id>/lines?path=<rel>&from=<n>&count=<n>, a range of a text file's
-    lines for the editor's lines view (FILE_LINES_READ)."""
     root = session_workspace_root(h, session_id)
     if root is None:
         return
@@ -197,9 +176,6 @@ def session_lines(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None
 
 
 def session_files(h: Exchange, session_id: str, what: str, q: dict[str, list[str]]) -> None:
-    """GET /api/session/<id>/files?dir=<rel> lists a directory of the session's workspace;
-    GET /api/session/<id>/file?path=<rel> reads one file's facts and text. Each path is held
-    to the workspace (`workspace_target`)."""
     root = session_workspace_root(h, session_id)
     if root is None:
         return
@@ -228,9 +204,6 @@ def session_files(h: Exchange, session_id: str, what: str, q: dict[str, list[str
 
 
 def session_diff(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
-    """GET /api/session/<id>/diff, the workspace's changes against main (`workspace_diff`),
-    written as DIFF_READ with its base and file count. `?path=<rel>` reads that file's hunks
-    (`workspace_hunks`), DIFF_READ carrying their count."""
     root = session_workspace_root(h, session_id)
     if root is None:
         return
@@ -259,7 +232,6 @@ def session_diff(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
             "session_id": session_id,
             "base": diff["base"],
             "files": len(cast(list[Any], diff["files"])),
-            # The repositories read inside a plain workspace.
             **(
                 {"repositories": len(cast(list[Any], diff["repos"]))}
                 if diff["base"] == DiffReadBase.REPOSITORIES

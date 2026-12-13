@@ -25,8 +25,6 @@ from daemon.drivers import resolver  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
 from daemon.sessions import build as sessions_build  # noqa: E402
 
-# Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
-# profile reads `--output-format stream-json`, whose closing `result` event is the reply).
 _PWD = [
     sys.executable,
     "-c",
@@ -36,7 +34,6 @@ _PWD = [
 
 @pytest.fixture
 def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
-    """Every (driver name, responder) the launcher builds, through the real resolver."""
     monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_PWD))
     real = resolver.daemon_driver_resolver
     seen: list[tuple[str, Any]] = []
@@ -53,8 +50,6 @@ def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
 def test_each_reviewer_runs_in_its_own_worktree(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Kernel K331: a session's reviewers each
-    run on the session's model in a worktree of the session's repository at the target."""
     import subprocess
     import time
     from types import SimpleNamespace
@@ -63,7 +58,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(paths, "sessions_base", lambda: sb)
-    app.install_registry(base=sb)  # the App owns the run table the run and the drain share
+    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -86,7 +81,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
         wt = (sb / "wt" / rid).resolve()
         report = ended[rid].report
         assert ended[rid].outcome.value == "done"
-        assert Path(report.reply.strip()).resolve() == wt  # the stand-in printed its cwd
+        assert Path(report.reply.strip()).resolve() == wt
     assert {Path(r._cwd).resolve() for _, r in built} >= {
         (sb / "wt" / rid).resolve() for rid in run_ids
     }
@@ -95,8 +90,6 @@ def test_each_reviewer_runs_in_its_own_worktree(
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Kernel K332: a session's build works its task on the session's model in a new worktree and
-    branch of the session's repository; the repository's own branch does not move."""
     import subprocess
     import time
     from types import SimpleNamespace
@@ -105,7 +98,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(paths, "sessions_base", lambda: sb)
-    app.install_registry(base=sb)  # the App owns the run table the run and the drain share
+    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -126,7 +119,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     (ended,) = app.runs.drain_ended("s_build_115")
     wt = (sb / "wt" / run_id).resolve()
     assert ended.outcome.value == "done" and ended.report.branch == branch
-    assert Path(ended.report.reply.strip()).resolve() == wt  # the stand-in printed its cwd
+    assert Path(ended.report.reply.strip()).resolve() == wt
     assert wt in {Path(r._cwd).resolve() for _, r in built}
     git = ["git", "-C", str(repo)]
     branches = subprocess.run(

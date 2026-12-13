@@ -85,7 +85,6 @@ async function main(): Promise<void> {
       { timeout: 15_000 },
     );
     await settled(win);
-    // Closed, as the cards land with the default toggle; close any that opened.
     for (const d of await win.locator("details:has([data-tool-summary])").all())
       if (await d.evaluate((e) => (e as HTMLDetailsElement).open))
         await d.locator("summary").click();
@@ -134,7 +133,6 @@ async function main(): Promise<void> {
           `${what}: status ${b.statusGap.toFixed(1)} px off the last line, inside ${String(b.statusInside)}`,
         );
     });
-    // Sprint 509: the summaries in their formats.
     await win
       .waitForFunction(
         () =>
@@ -178,7 +176,6 @@ async function main(): Promise<void> {
           `${what}: ink ${JSON.stringify(got.rgb)} over ${got.pixels} px, ΔE ${d.toFixed(1)} to ${hex}`,
         );
     }
-    // The command name is not the string colour: the summary is not one colour.
     const cmdEl = grep.locator("[data-tool-summary-text] span").first();
     if (!(await cmdEl.count()))
       throw new Error(`${errs.join("; ")}; the grep summary draws no tokens`);

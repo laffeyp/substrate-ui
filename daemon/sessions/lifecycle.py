@@ -21,10 +21,6 @@ if TYPE_CHECKING:
 
 
 def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
-    """`{"turn_queue_cap": int}` read from `~/.substrate/config.toml`.
-
-    A missing file or key takes the default; a malformed file logs a warning and takes it too.
-    """
     import tomllib
 
     path = config_path if config_path is not None else api.substrate_home() / "config.toml"
@@ -52,10 +48,6 @@ def interrupt_then_end(
     timeout_seconds: float,
     lock_timeout_seconds: float | None = None,
 ) -> tuple[Any, Path]:
-    """End a session, hard-interrupting its running turn first; raises what `turn_sync` raises.
-
-    The end turn waits for the session's lock and turns have no time limit, so without the
-    interrupt, ending mid-turn waits for the model to finish."""
     from substrate_boundary import SessionEndRequested
 
     if app.registry is None:
@@ -74,10 +66,6 @@ def interrupt_then_end(
     )
 
 
-# The quit's clocks. The sweep stops starting sessions at SHUTDOWN_SWEEP_DEADLINE_S; the server
-# ends itself at SHUTDOWN_HARD_DEADLINE_S. Electron kills the process group at KILL_GRACE_MS
-# (electron/main.ts), which must be later: a server deadline after the kill never fires.
-# tests/test_quit_clocks_519.py holds the order.
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 
 
@@ -85,16 +73,10 @@ SHUTDOWN_HARD_DEADLINE_S = 40.0
 
 
 class DaemonStopping(Exception):
-    """A turn that was waiting for its session's lock got it after the shutdown began."""
+    pass
 
 
 def refuse_turn_while_stopping(app: App) -> None:
-    """Refuse a turn that takes its session's lock after shutdown began.
-
-    Called from `resume_event_builder`, under the lock. After the sweep (`shutdown_all_sessions`)
-    interrupts a turn, a queued POST /turn can take the lock first and start a turn the sweep never
-    interrupts; its tool thread then holds the interpreter until the hard deadline (40.2 s
-    measured). `shutdown_started` is set before the first interrupt (`_claim_shutdown`)."""
     if app.shutdown_started.is_set():
         raise DaemonStopping("the daemon is shutting down")
 
@@ -105,18 +87,6 @@ def shutdown_all_sessions(
     per_session_timeout: float = 10.0,
     deadline_s: float = SHUTDOWN_SWEEP_DEADLINE_S,
 ) -> dict[str, int]:
-    """End every running or parked session on daemon shutdown, one at a time; return the counts.
-
-    Each session not yet `ended` or `interrupted` gets `SessionEndRequested(source=
-    "daemon_shutdown")` through `SessionRegistry.turn_sync`, waiting up to `per_session_timeout`
-    seconds. A fresh session (manifest only, record never opened) is marked `ended` without
-    opening a record. An exception on one session does not stop the loop.
-
-    Counts: ended (clean SessionEnded), skipped_fresh, skipped_ended (already ended or
-    interrupted), failed (unexpected exception), busy (another turn held the lock past the
-    timeout), deferred (`deadline_s` passed first; its record says where it stands for the next
-    boot), background_stopped (bash background tasks stopped).
-    """
     from substrate_boundary import SessionBusy
 
     result = {
@@ -129,11 +99,9 @@ def shutdown_all_sessions(
         "background_stopped": 0,
     }
     started = time.monotonic()
-    # A language computation running as a child process does not outlive the daemon.
     app.language_children.stop_all()
     if app.registry is None:
         return result
-    # Background commands do not outlive the daemon; the sweep below cannot undo this.
     try:
         result["background_stopped"] = app.tasks.stop_all("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
@@ -158,7 +126,6 @@ def shutdown_all_sessions(
             print(f"[shutdown] busy {manifest.session_id}: a turn held its lock past {wait:.0f}s")
         except Exception as exc:  # noqa: BLE001 — best-effort; log and move on
             if isinstance(exc, FreshSessionRequiresUserMessage):
-                # A fresh session has no record to end; the manifest alone gets a terminal status.
                 try:
                     app.registry.update_status(manifest.session_id, SessionStatus.ENDED)
                     result["skipped_fresh"] += 1

@@ -20,7 +20,6 @@ from daemon.sessions import build
 from daemon.drivers import resolver
 from daemon.drivers import cli_versions
 
-# Prints its working directory as a Claude Code stream would end.
 _PWD = [
     sys.executable,
     "-c",
@@ -58,6 +57,5 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     )
     build.build_session_topology_from_manifest(server.App(), manifest)
     assert built, "the turn builder resolved no driver"
-    # macOS: $TMPDIR sits under /var, a link to /private/var; os.getcwd() reports the real path.
     reply = asyncio.run(built[0].respond(ModelRequest(prompt="where are you?")))
     assert reply.text == str(sandbox.resolve())

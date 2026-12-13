@@ -47,10 +47,6 @@ def _create(base: str, workspace: Path, name: str) -> str:
 
 
 def test_turn_after_delete_returns_410_not_404(base: str, tmp_path: Path) -> None:
-    """DELETE preserves the record dir (SDD rule 12) but pops the manifest.
-    A caller that resolved the session name before the DELETE and hits
-    /turn after gets 410, not 404 — the session existed once.
-    """
     sid = _create(base, tmp_path / "wsp", "gone")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
     assert _delete(base + f"/api/session/{sid}") == 204
@@ -64,9 +60,6 @@ def test_turn_after_delete_returns_410_not_404(base: str, tmp_path: Path) -> Non
 
 
 def test_turn_after_end_resumes_the_session(app: server.App, base: str, tmp_path: Path) -> None:
-    """Architect ruling 2026-09-25: POST /end leaves the session resumable; the next /turn
-    returns 200 on the SAME session and parks again. (Asserted 410 until Sprint 097; the
-    ruling and Sprint 089's resume fix changed the contract.)"""
     sid = _create(base, tmp_path / "wsp", "ended")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
     _post_json(base + f"/api/session/{sid}/end", None)
@@ -77,9 +70,6 @@ def test_turn_after_end_resumes_the_session(app: server.App, base: str, tmp_path
 
 
 def test_turn_on_never_existed_session_still_returns_404(base: str) -> None:
-    """A session id that has neither a manifest nor a record dir is a real
-    404, not a 410.
-    """
     status, body = _post_json(base + "/api/session/s_never_born/turn", {"text": "hi"})
     assert status == 404
     assert "unknown session_id" in body["error"]

@@ -8,14 +8,12 @@
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { settings } from "../surface/viewer_settings";
 import { modeLabel } from "./status_line_text";
 import { BYTES_FORMS } from "./bytes_rows";
 import { formOf, pickBytesForm } from "./BytesView";
 
-/** The nano keys this build has; ⌃W comes with FIND. */
 const NANO_KEYS = "^O save · ^K cut · ^U paste · ^X leave · ^G close this";
 
 export function StatusLine({ paneId }: { paneId?: number } = {}): React.ReactElement | null {
@@ -28,11 +26,6 @@ export function StatusLine({ paneId }: { paneId?: number } = {}): React.ReactEle
   ).binding;
   if (!st.active || !st.file || st.file.path !== st.active) return null;
   const name = st.active.slice(st.active.lastIndexOf("/") + 1);
-  // Sprint 463 (roadmap r13 E14): a file that is not text: its size, and the four forms to pick
-  // from. Sprint 465: in its text form the code edits it, and the line shows the caret too. Sprint
-  // 468: hex, binary and octal type into the same buffer, and the line shows the caret's byte
-  // offset; a file over the read limit is read-only (a save that size waits on the Architect's
-  // answer, BLACKBOARD 2026-11-11 surfaced).
   if (st.file.encoding === "binary") {
     const form = formOf(st.active),
       size = st.file.size,
@@ -81,7 +74,6 @@ export function StatusLine({ paneId }: { paneId?: number } = {}): React.ReactEle
       </div>
     );
   }
-  // Sprint 470: a text file over the read limit, in the lines view: its size, read-only.
   if (st.file.text === null) {
     return (
       <div
@@ -142,7 +134,6 @@ export function StatusLine({ paneId }: { paneId?: number } = {}): React.ReactEle
           )}
         </>
       )}
-      {/* Sprint 472: the language the code is highlighted as. */}
       {st.language && (
         <span data-status-language="1" style={{ marginLeft: "auto" }}>
           {st.language}

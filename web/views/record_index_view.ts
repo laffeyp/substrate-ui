@@ -19,9 +19,6 @@
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../controller";
 
-/** A call id as a key that is equal exactly when `===` says the ids are: a string, a number, a
- *  boolean, null or no id at all (`undefined === undefined`), and no key for an object (two objects
- *  are never `===`). */
 export function idKey(id: unknown): string | null {
   switch (typeof id) {
     case "string":
@@ -44,7 +41,6 @@ const RESULT_KINDS: ReadonlySet<string> = new Set([
   EnvelopeKind.HarnessToolResult,
 ]);
 
-/** `String(v ?? "")`: a payload field as the views read it as text. */
 export function textOf(v: unknown): string {
   if (v === undefined || v === null) return "";
   if (typeof v === "string") return v;
@@ -63,8 +59,6 @@ export class RecordIndex {
   private source: readonly RecordEnvelope[] | null = null;
   private read = 0;
 
-  /** Brings the index up to `source`: the envelopes appended since the last call, or all of them
-   * when `source` is another array. */
   sync(source: readonly RecordEnvelope[]): void {
     if (source !== this.source || source.length < this.read) {
       this.marks.length = 0;
@@ -88,7 +82,6 @@ export class RecordIndex {
     }
   }
 
-  /** The turn index of the last user message at or before `seq`, or null before the first. */
   turnAt(seq: number): number | null {
     let lo = 0;
     let hi = this.marks.length;
@@ -100,7 +93,6 @@ export class RecordIndex {
     return lo === 0 ? null : this.marks[lo - 1].turn;
   }
 
-  /** The first result of `kind` after `seq` that carries `callId`, or undefined. */
   resultAfter(kind: string, callId: unknown, seq: number): RecordEnvelope | undefined {
     const key = resultKey(kind, callId);
     const list = key === null ? undefined : this.results.get(key);
@@ -116,7 +108,6 @@ export class RecordIndex {
   }
 }
 
-/** The index of an envelope array, shared by every fold over it. */
 const indexes = new WeakMap<readonly RecordEnvelope[], RecordIndex>();
 
 export function recordIndexFor(envs: readonly RecordEnvelope[]): RecordIndex {
@@ -129,7 +120,6 @@ export function recordIndexFor(envs: readonly RecordEnvelope[]): RecordIndex {
   return index;
 }
 
-/** The envelope with this seq, or undefined: a binary search, since seqs rise along the array. */
 export function envelopeBySeq(
   envs: readonly RecordEnvelope[],
   seq: number,

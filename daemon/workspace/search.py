@@ -18,7 +18,6 @@ WORKSPACE_SEARCH_MAX_TEXT = 1000
 
 
 def _read_text(path: Path) -> tuple[str, str] | None:
-    """A file's text and its SHA-256, at any size, or None when it is binary or not UTF-8."""
     try:
         data = path.read_bytes()
     except OSError:
@@ -32,8 +31,6 @@ def _read_text(path: Path) -> tuple[str, str] | None:
 
 
 def search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Pattern[str]:
-    """The query as Python's `re` reads it: a pattern, or the text escaped. Whole word adds `\\b` at
-    an end that is a word character, as VS Code's createRegExp does."""
     src = query if regex else re.escape(query)
     if word:
         src = (
@@ -48,12 +45,10 @@ def search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Patte
 
 
 def utf16_index(s: str, i: int) -> int:
-    """Index i of s counted in UTF-16 units, as the page's strings count."""
     return i if s.isascii() else len(s[:i].encode("utf-16-le")) // 2
 
 
 def _lines(text: str) -> list[tuple[str, str]]:
-    """Each line's text and its end (`\\r\\n`, `\\n`, or "" for the last)."""
     out: list[tuple[str, str]] = []
     for part in text.split("\n"):
         out.append((part[:-1], "\r\n") if part.endswith("\r") else (part, "\n"))
@@ -72,13 +67,6 @@ def workspace_search(
     exclude: str = "",
     buffers: dict[str, str] | None = None,
 ) -> dict[str, object]:
-    """The workspace's matches. Each file is `{path, lines: [{line, text, ranges}]}`, ranges the
-    [start, end) of each match in UTF-16 units; `lines` and `matches` count them; `truncated` marks
-    a result cut at WORKSPACE_SEARCH_MAX_LINES or a walk cut at WORKSPACE_WALK_MAX_FILES.
-
-    `buffers`, the editor's unsaved text by path, is searched in place of the file on disk, as VS
-    Code searches an open editor's text (searchService.ts `getOpenEditorResults`); `buffers` in the
-    result counts the walked files read from them."""
     buffers = buffers or {}
     if not query:
         return {
@@ -134,15 +122,10 @@ def workspace_search(
     }
 
 
-# The search bar finds names as well as text, by the bar's one rule.
 WORKSPACE_SEARCH_MAX_NAMES = 500
 
 
 def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, object]]:
-    """The walked files and their folders whose name or path the query matches: `{path, kind,
-    ranges}`, kind `file` or `dir`, ranges the matches in the path in UTF-16 units. A match in the
-    name ranks above one only in the folders, a shorter path above a longer one, then the path's
-    order; at most WORKSPACE_SEARCH_MAX_NAMES. A binary file's name is matched like any other."""
     dirs = sorted({"/".join(p.split("/")[:n]) for p in paths for n in range(1, p.count("/") + 1)})
     found: list[tuple[int, int, str, dict[str, object]]] = []
     for path, kind in [*((d, "dir") for d in dirs), *((f, "file") for f in paths)]:
@@ -168,8 +151,6 @@ def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, objec
 
 
 def _expand_replacement(template: str, m: re.Match[str]) -> str:
-    """A regex replacement as editors write it: `$1`–`$99`, `$<name>`, `$&` the match, `$$` a
-    dollar, and `\\n`, `\\t`, `\\\\`; anything else as written."""
     out: list[str] = []
     i = 0
     while i < len(template):
@@ -215,9 +196,6 @@ def _replaced(
     line: int | None = None,
     index: int | None = None,
 ) -> tuple[str, int]:
-    """The text with its matches replaced line by line, as the search found them (so `^` and `$` are
-    each line's), and how many: every match, the matches on one line, or the index-th match on that
-    line."""
     out: list[str] = []
     done = 0
     for n, (body, end) in enumerate(_lines(text), 1):
@@ -255,13 +233,6 @@ def workspace_replace(
     index: int | None = None,
     buffers: dict[str, str] | None = None,
 ) -> dict[str, object]:
-    """The new text of each file a replace changes, not written: every file the search finds, the
-    one `path`, or one match (`path`, `line`, `index`).
-
-    Each file is `{path, text, before, sha256, replaced, buffer}`: `before` the text replaced in
-    (for the replace's one undo); `sha256` the hash of the file on disk, for the write's conflict
-    check; `buffer` true when the text came from the editor's unsaved buffer (`buffers`), which
-    the page then changes and saves."""
     buffers = buffers or {}
     rx = search_regex(query, regex=regex, case=case, word=word)
     base = root.resolve(strict=True)
@@ -294,7 +265,6 @@ def workspace_replace(
 
 
 def body_buffers(body: dict[str, Any]) -> dict[str, str]:
-    """A request body's `buffers`: the editor's unsaved text by workspace path, strings only."""
     raw = body.get("buffers")
     return (
         {str(k): v for k, v in raw.items() if isinstance(v, str)} if isinstance(raw, dict) else {}

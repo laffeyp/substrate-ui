@@ -6,9 +6,6 @@ import type { Page } from "playwright";
 export const KEY_MS = 60;
 export const CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
-// ── the sampler, installed in the page (plain strings: tsx's helper wrapper does not exist there)
-// ──
-
 export const FRAME_SAMPLER = `(function () {
   var df = window.__df = { frames: [], keys: [], long: [], marks: {}, folded: null, target: null, waiting: [], recording: false };
   var last = null;
@@ -50,8 +47,6 @@ export const WATCH_EDITOR = `(function () {
   return null;
 })()`;
 
-/** Installed once: a keydown's stamp, the `input` event that follows it, and the draw after the
- * next frame; and a stream of frames into pane 2. */
 export const VIEW_SAMPLER = `(function () {
   var vf = window.__vf = { keys: [], waiting: [], on: false, timer: null, seq: 0, n: 0 };
   document.addEventListener("keydown", function (ev) {

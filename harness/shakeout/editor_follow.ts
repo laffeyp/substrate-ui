@@ -141,7 +141,6 @@ async function main(): Promise<void> {
       (l) => l[0] === "export const line1 = 1;",
     );
 
-    // Turn 1: the open file and another file.
     await turn(
       win,
       "Use edit_file on src/cart.ts to replace exactly `export const line10 = 10;` with `export const line10 = 1000;`. Then use edit_file on src/other.ts to replace exactly `export const z = 0;` with `export const z = 9;`. Do not read the files first. Then reply done.",
@@ -171,9 +170,6 @@ async function main(): Promise<void> {
       (v) => v,
     );
 
-    // Turn 2: the message sent, then several lines typed and the last line deleted while the model
-    // waits on `sleep 3`; then the model's edit of two lines into three lands on the file under the
-    // unsaved buffer.
     const before2 = await returned(win);
     const box2 = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box2.click();
@@ -227,9 +223,6 @@ async function main(): Promise<void> {
       (l) => l.join("\n") === disk("src/cart.ts"),
     );
 
-    // Turn 3: an edit that fails. A model may answer the request in prose and make no call, so this
-    // turn runs on the deterministic driver, scripted to make the one edit_file call whose search
-    // text is not in the file.
     const switched = await daemonOf(win).call("PATCH", `/api/session/${sid}`, {
       driver: "deterministic",
       driver_params: {
@@ -241,14 +234,11 @@ async function main(): Promise<void> {
         `turn 3: the switch to the scripted driver: HTTP ${switched.status} ${switched.text}`,
       );
     await turn(win, "Edit src/cart.ts.");
-    // The record must hold that call: a model that answers without calling it leaves the failing
-    // path untested.
     const shot = join(shots, "after.png");
     const px = await readPixels(win, shot, 0);
     if ("error" in px.anchor3 || px.anchor3.follow_marks !== 0)
       throw new Error(`the anchor's third row after the turns: ${JSON.stringify(px.anchor3)}`);
 
-    // Truth: the kernel record.
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`))
       .record as string;
     await app.close();

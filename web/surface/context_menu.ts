@@ -17,8 +17,6 @@ import {
   Signal,
 } from "../vocabulary/signals.gen";
 
-/** One item: its words, what it acts on (the chip's label, drawn dim beside it), and what it does.
- */
 export interface MenuItem {
   label: string;
   detail?: string;
@@ -27,12 +25,10 @@ export interface MenuItem {
 
 export interface MenuState {
   open: boolean;
-  /** Where the pointer was, in the window's pixels. */
   x: number;
   y: number;
   source: ContextMenuOpenedSource | null;
   items: MenuItem[];
-  /** The lit item; -1 with none, as a macOS menu opens. */
   lit: number;
   paneId: number | null;
 }
@@ -48,8 +44,6 @@ const CLOSED: MenuState = {
 };
 export const contextMenu = createStore<MenuState>(CLOSED);
 
-/** The element that had the focus when the menu opened, looked for through shadow roots (the code's
- *  editor lives in one), so the focus goes back to the code itself. */
 let returnTo: HTMLElement | null = null;
 function deepActive(): HTMLElement | null {
   let el: Element | null = document.activeElement;
@@ -61,7 +55,6 @@ export function menuOpen(): boolean {
   return contextMenu.getSnapshot().open;
 }
 
-/** A source's right-click: the page's own menu cancelled, ours drawn at the pointer. */
 export function openMenu(
   ev: { clientX: number; clientY: number; preventDefault(): void; stopPropagation?(): void },
   source: ContextMenuOpenedSource,
@@ -81,8 +74,6 @@ export function openMenu(
   );
 }
 
-/** The menu closed. Escape and a pick give the focus back; a press outside or the window's blur
- *  leave it where that put it. */
 export function closeMenu(outcome: ContextMenuClosedOutcome): void {
   const was = contextMenu.getSnapshot();
   if (!was.open) return;
@@ -102,7 +93,6 @@ export function closeMenu(outcome: ContextMenuClosedOutcome): void {
     back.focus({ preventScroll: true });
 }
 
-/** An item picked by a click or ↵: the menu closes first, then the item runs. */
 export function pickMenu(index: number): void {
   const item = contextMenu.getSnapshot().items[index];
   if (!item) return;
@@ -110,7 +100,6 @@ export function pickMenu(index: number): void {
   item.run();
 }
 
-/** ↑ ↓ light the items, wrapping; ↵ picks the lit one, and does nothing with none lit. */
 export function menuKey(key: string): void {
   const s = contextMenu.getSnapshot();
   if (!s.open || !s.items.length) return;
@@ -120,7 +109,6 @@ export function menuKey(key: string): void {
   else if (key === "Enter" && s.lit >= 0) pickMenu(s.lit);
 }
 
-/** The pointer moving over an item lights it, as in a native menu. */
 export function lightMenu(index: number): void {
   if (contextMenu.getSnapshot().lit !== index) contextMenu.set({ lit: index });
 }

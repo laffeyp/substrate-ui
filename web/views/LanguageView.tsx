@@ -32,13 +32,6 @@ const line = (left: number, color: string): React.CSSProperties => ({
   pointerEvents: "none",
 });
 
-/** The pane's language switch, read from its controller. The controller's snapshot is the one place
- *  the switch lives (`setLanguage` patches `languageEnabled` there), so the lens subscribes to the
- *  controller and reads it from there, and keeps no copy. `useSyncExternalStore` compares the
- *  boolean it reads with `Object.is`: the controller notifies on every envelope, and only a flip of
- *  the switch redraws this lens. Sprint 703: the header stayed "language on" after the switch was
- *  turned off, because it was read from `snapshot()` during a render that only a change to the
- *  stream store caused, and a flip of the switch changes none of the fields that store holds. */
 function useLanguageEnabled(ctl: RunController | undefined): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => (ctl ? ctl.subscribe(onChange) : () => undefined),

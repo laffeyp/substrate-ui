@@ -37,7 +37,6 @@ export interface ActivityFile {
   touches: number;
 }
 
-/** Every workspace file the record's calls touched, newest touch first. */
 export function activityFiles(
   envs: readonly RecordEnvelope[],
   workspace: string | null,
@@ -88,9 +87,6 @@ export function activityFiles(
   return Array.from(by.values()).sort((a, b) => b.seq - a.seq);
 }
 
-/** A file's touches so far. `first` is where it was first touched: the call's place in the array,
- *  then its place among that call's files; `activityFiles` lists files that share a seq in the
- *  order a map holds them, which is this order. */
 interface Entry extends ActivityFile {
   first: [number, number];
 }
@@ -100,7 +96,6 @@ const before = (a: [number, number], b: [number, number]): boolean =>
 const byRecency = (a: Entry, b: Entry): number =>
   b.seq - a.seq || (before(a.first, b.first) ? -1 : before(b.first, a.first) ? 1 : 0);
 
-/** The workspace files a grep's result names, in the order its lines name them. */
 function grepFiles(output: string, workspace: string | null): Set<string | null> {
   return new Set(
     output
@@ -110,14 +105,11 @@ function grepFiles(output: string, workspace: string | null): Set<string | null>
   );
 }
 
-/** What a FileWritten is called in the list. */
 function writtenTool(view: unknown): string {
   if (view === HISTORY_VIEW) return "history step";
   return view === SEND_VIEW ? "saved with the message" : "saved by hand";
 }
 
-/** The files a harness call names: Claude's Read by its `file_path`, every other call by the shapes
- * web/workspace/file_changes.ts reads. */
 function harnessNamed(e: RecordEnvelope): { path: string | null }[] {
   const tool = textOf(e.payload.tool);
   const args = (
@@ -136,8 +128,6 @@ export class ActivityView {
   private readonly waiting = new Map<string, { env: RecordEnvelope; at: number }[]>();
   private listed: ActivityFile[] | null = null;
 
-  /** The files the record's calls touched, newest touch first. The same list until an envelope
-   * arrives. */
   files(envs: readonly RecordEnvelope[], workspace: string | null): ActivityFile[] {
     const index = recordIndexFor(envs);
     if (envs !== this.source || envs.length < this.read || workspace !== this.workspace)
@@ -209,7 +199,6 @@ export class ActivityView {
     } else if (tool === "grep") this.addGrep(e, i, index);
   }
 
-  /** A grep touches the files its result names: now when the result is here, else when it lands. */
   private addGrep(e: RecordEnvelope, i: number, index: RecordIndex): void {
     const res = index.resultAfter(EnvelopeKind.ToolResult, e.payload.call_id, e.seq);
     if (res) {
@@ -229,7 +218,6 @@ export class ActivityView {
       this.touch(relPath(f.path, this.workspace), e, textOf(e.payload.tool), [i, sub++], index);
   }
 
-  /** A result lands: the greps waiting for it touch the files it names. */
   private land(e: RecordEnvelope, index: RecordIndex): void {
     const key = resultKey(EnvelopeKind.ToolResult, e.payload.call_id);
     const calls = key === null ? undefined : this.waiting.get(key);

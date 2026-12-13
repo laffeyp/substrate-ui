@@ -170,13 +170,10 @@ function canvasGeometry(st: StudioState): {
 
 export function StudioPage(): React.ReactElement {
   const st = useSyncExternalStore(studio.subscribe, studio.getSnapshot);
-  // PAGE_DRAWN (sprint 372): the form's rows, its producers, views, triggers and routes, when the
-  // page opens and when their count changes. The page is inert: no endpoint stands behind it.
   const rows = st.prods.length + st.sviews.length + st.trigs.length + st.sroutes.length;
   useEffect(() => {
     emitSignal(Signal.PAGE_DRAWN, { page: PageDrawnPage.STUDIO, rows, inert: true });
   }, [rows]);
-  // A card dragged on the canvas follows the pointer while the button is down.
   const drag = useRef<string | null>(null);
   useEffect(() => {
     const move = (ev: MouseEvent) => {

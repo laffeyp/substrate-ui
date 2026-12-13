@@ -76,10 +76,6 @@ const EMPTY_SNAPSHOT: PaneView = {
 };
 
 export function usePaneView(paneId: number): PaneView {
-  // Subscribe at the registry level, filter by pane id. Reading
-  // controller fresh in getSnapshot means a late-arriving spawn is
-  // picked up on the next fire; a controller-level subscription
-  // that captured `null` at first render never recovered.
   const subscribe = useCallback(
     (onChange: () => void) => {
       const registry = (window as unknown as { __vm?: RegistryLike }).__vm ?? null;

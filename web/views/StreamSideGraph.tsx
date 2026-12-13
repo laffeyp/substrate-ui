@@ -31,15 +31,12 @@ const lanesCol: React.CSSProperties = {
 };
 const laneRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10 };
 
-/** The meta view ties the graph's scroll to the stream's (web/views/MetaView.tsx). */
 export interface SideGraphProps {
   scrollRef: React.Ref<HTMLDivElement>;
   onScroll(el: HTMLDivElement): void;
   paneId: number;
 }
 
-/** A segment's left edge and width as fractions of the axis, from the axis's own `--seq-span` (the
- * seqs from the first row to the last). */
 function box(sg: SideSeg, first: number): React.CSSProperties {
   return {
     left: `calc(${sg.from - first} / var(--seq-span) * 100%)`,
@@ -54,8 +51,6 @@ interface LaneProps {
   paneId: number;
 }
 
-/** One lane's track. A lane the index kept (the tool lanes, the turn ends) is the same object frame
- * to frame, so React leaves it. */
 const LaneTrack = memo(function LaneTrack({
   lane,
   first,
@@ -126,8 +121,6 @@ export function StreamSideGraph({
 }: SideGraphProps): React.ReactElement {
   const st = useSyncExternalStore(stream.subscribe, stream.getSnapshot);
   const sel = useSyncExternalStore(meta.subscribe, meta.getSnapshot).sel;
-  // The envelopes array grows in place (sprint 723): the index reads what was appended since it
-  // last read.
   const index = streamIndexFor(st.envelopes);
   const lanes = index.sideLanes();
   const axis = index.axis();

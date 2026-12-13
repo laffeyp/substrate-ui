@@ -24,7 +24,6 @@ function table(): Proc[] {
     .filter((p): p is Proc => p !== null);
 }
 
-/** server.py backends whose environment carries this state root. */
 export function backendPids(state: string): number[] {
   return table()
     .filter((p) => /server\.py --port/.test(p.command) && !/uv run/.test(p.command))
@@ -37,7 +36,6 @@ export function backendPids(state: string): number[] {
     );
 }
 
-/** Descendants of `roots` (any depth) whose command line matches `re`. */
 export function descendantsMatching(roots: number[], re: RegExp): number[] {
   const procs = table();
   const byPid = new Map(procs.map((p) => [p.pid, p]));
@@ -55,9 +53,6 @@ export function descendantsMatching(roots: number[], re: RegExp): number[] {
   return procs.filter((p) => re.test(p.command) && underRoot(p)).map((p) => p.pid);
 }
 
-/** Chromium's connections to the daemon, read from the operating system: the client ends of
- *  established TCP connections to `port`, minus the gate's own process (its POST /turn calls hold
- *  connections too). */
 export function chromiumConnections(port: string): number {
   const out =
     spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:ESTABLISHED", "-Fpn"], { encoding: "utf8" })

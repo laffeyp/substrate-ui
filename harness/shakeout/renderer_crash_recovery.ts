@@ -71,23 +71,18 @@ async function main(): Promise<void> {
       { timeout: 15_000 },
     );
 
-    // Mock dialog.showMessageBox in the main process to auto-pick the first button (Reopen).
-    // The render-process-gone handler awaits the dialog; the mock resolves it at once.
     await app.evaluate(async ({ dialog }) => {
       const held = dialog as unknown as { __origShowMessageBox?: typeof dialog.showMessageBox };
       held.__origShowMessageBox = dialog.showMessageBox;
       dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
     });
 
-    // Kill the renderer from main.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer();
     });
 
-    // The deferred reload fires after setTimeout(..., 0). Wait for the window to come back.
     await reloadedPage(app, "window.__vm != null", 30_000);
 
-    // Restore the original dialog.
     await app.evaluate(async ({ dialog }) => {
       const held = dialog as unknown as { __origShowMessageBox?: typeof dialog.showMessageBox };
       if (held.__origShowMessageBox) {
@@ -96,7 +91,6 @@ async function main(): Promise<void> {
       }
     });
 
-    // The reloaded window should show the pane (picker or restored session).
     await reloadedPage(
       app,
       'document.querySelector("[data-input-bar]") != null' +
@@ -104,7 +98,6 @@ async function main(): Promise<void> {
       15_000,
     );
 
-    // Close the app and read the trace.
     await app.close();
     const records = mainRecords(launch.state);
     const tags = records.map((rec) => rec.name);

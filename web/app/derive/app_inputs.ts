@@ -22,49 +22,32 @@ import type { ConnectionState } from "../../controller/record_view/record_follow
 
 type Snapshots = Record<number, PaneView>;
 
-/** The fields appInputs reads from a pane for showsBinding and paneDriver (App.tsx holds the rest
- *  of a pane's state — its picker typing, its armed folder — which changes through setState, not a
- *  snapshot). */
 export interface PaneRef {
   id: number;
   unbound: boolean;
   driver: string | null;
 }
 
-/** One pane's drawn projection: the snapshot-derived fields App draws for the pane. */
 export interface PaneInput {
   id: number;
-  /** showsBinding: the pane no longer shows its picker (App.tsx `showsBinding`). */
   showsSession: boolean;
   sessionId: string | null;
-  /** paneDriver: a bound session's own driver, else the pane's picked driver. */
   driver: string | null;
   sessionName: string | null;
   connection: ConnectionState | null;
   endedReason: string | null;
-  /** The top bar's `running` flag reads `!parkReason` (App.tsx topBarView): a parked focused
-   *  session must drop the render even when connection stays CONNECTED and no turn-end lands in the
-   *  snapshot. */
   parkReason: string | null;
-  /** The turn/activity state PANE_DRAWN reads through liveActivity, from sprint 530's indexed
-   *  fields — the seqs and kind that set the turn's kind (running / parked / failed), not the live
-   *  seconds. */
   umSeq: number;
   turnEndSeq: number;
   turnEndKind: string;
   turnFailAtT: number | null;
   turnToolCount: number;
   turnLiveToolName: string;
-  /** `/language open` bumps this; App opens the meta lens when it rises for the focused pane. */
   languageOpenTick: number;
 }
 
-/** The focused pane's fields the stream view, the picker and the top bar read; the arrays and maps
- *  are replaced on the controller patch that changes them, so they compare by reference. */
 export interface FocusedInput {
   rawEnvelopes: RecordEnvelope[] | null;
-  /** The snapshot's `envelopesVersion`: the array grows in place, so its reference does not say it
-   * changed. */
   envelopesVersion: number;
   topologyGraph: TopologyGraph | null;
   language: LanguageView | null;
@@ -85,14 +68,11 @@ export interface AppInputs {
   focusedInput: FocusedInput;
 }
 
-/** The driver App shows for a pane: a bound session's own driver, else the pane's picked one. */
 function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null {
   if (snap && snap.sessionId && snap.driver) return snap.driver;
   return pane.driver || null;
 }
 
-/** The projection of what App draws, from the pane snapshots, the focused pane id and the pane
- * list. */
 export function appInputs(
   snapshots: Snapshots,
   focused: number,
@@ -137,9 +117,6 @@ export function appInputs(
   return { focused, panes: paneInputs, focusedInput };
 }
 
-/** True when two projections draw the same window. Scalars by value; the roster maps by reference;
- *  rawEnvelopes by version and reference, so a batch that appended to the array in place counts as
- *  changed. */
 export function sameAppInputs(a: AppInputs, b: AppInputs): boolean {
   if (a.focused !== b.focused) return false;
   if (a.panes.length !== b.panes.length) return false;

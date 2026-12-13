@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-/** The kernel tools that change a file (substrate topologies/tool_loop/tools.py `_edit_file`,
- * `_write_file`). */
 export const EDIT_TOOLS = new Set(["edit_file", "write_file"]);
 
 export const insideWorkspace = (p: string | null): p is string =>
@@ -11,7 +9,6 @@ export const insideWorkspace = (p: string | null): p is string =>
 export type Args = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-/** The files a harness call changes, or null when it is not a file edit. */
 export function harnessFiles(
   tool: string,
   args: Args,

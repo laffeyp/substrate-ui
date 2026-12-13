@@ -27,33 +27,13 @@ import { backendPids } from "../library/process_lookup";
 const SOURCE = process.env.REPLAY_SESSION || "";
 const EVERY_MS = Number(process.env.REPLAY_EVERY_MS || 5000);
 const LIMIT_S = Number(process.env.REPLAY_LIMIT_S || 600);
-/** REPLAY_PAUSE_AT=<n>: once the window has taken in n envelopes, stop this launch's own backend
- *  (SIGSTOP, by the pid found from this launch's SUBSTRATE_HOME), so the page drains what it holds,
- *  goes idle, and answers DevTools. */
 const PAUSE_AT = Number(process.env.REPLAY_PAUSE_AT || 0);
-/** REPLAY_DUMP_AT_S=<s>: at s seconds, a Chromium memory-infra dump (Electron contentTracing) of
- *  the page's process, printed as its allocators' sizes. The dump providers do not wait for the
- *  page's main thread. */
 const DUMP_AT_S = Number(process.env.REPLAY_DUMP_AT_S || 0);
 const DUMP_FILE = process.env.REPLAY_DUMP_FILE || "";
-/** REPLAY_PROFILE_DIR=<dir>: a CPU profile and a sampling heap profile from the link to the pause
- *  (REPLAY_PAUSE_AT), written there as cpu.cpuprofile and heap.heapprofile, with the page's DOM
- *  counters at the pause. */
 const PROFILE_DIR = process.env.REPLAY_PROFILE_DIR || "";
-/** REPLAY_HEAP_SAMPLING=0 leaves out the heap profile (building it for a heap of 3 GB killed the
- * page). */
 const HEAP_SAMPLING = process.env.REPLAY_HEAP_SAMPLING !== "0";
-/** REPLAY_LAG=1: each sample also times five round trips of an empty `app.evaluate`, which main
- *  answers on its own thread — the thread that takes the menu and ⌘Q — and prints the longest as
- *  main_lag_ms. */
 const LAG = process.env.REPLAY_LAG === "1";
-/** REPLAY_ENVELOPES=<n>: the scratch copy keeps only the record's first n envelopes (each line is a
- *  whole frame with its own crc), so nothing is left in flight once the page has them: the page
- *  goes idle and answers DevTools. Then the heap before and after a full collection, what the page
- *  holds by count, and the DOM counters are printed. */
 const ENVELOPES = Number(process.env.REPLAY_ENVELOPES || 0);
-/** REPLAY_SNAPSHOT_FILE=<path>: with REPLAY_ENVELOPES, a heap snapshot after the full collection,
- * written there. */
 const SNAPSHOT_FILE = process.env.REPLAY_SNAPSHOT_FILE || "";
 
 function appended(state: string): number {
@@ -64,14 +44,10 @@ function appended(state: string): number {
     for (const f of readdirSync(join(traces, boot))) {
       if (!f.startsWith("window-")) continue;
       for (const line of readFileSync(join(traces, boot, f), "utf8").split("\n")) {
-        // Sprint 532: the window writes one STREAM_BATCH_FOLDED per frame batch, carrying the count
-        // of envelopes it folded; sum the counts for the envelope total.
         if (!line.includes('"STREAM_BATCH_FOLDED"')) continue;
         try {
           n += Number((JSON.parse(line) as { payload?: { count?: number } }).payload?.count) || 0;
-        } catch {
-          /* skip malformed */
-        }
+        } catch {}
       }
     }
   }
@@ -84,8 +60,6 @@ async function main(): Promise<void> {
   const sid = basename(SOURCE);
   const launch = launchArgs();
   cpSync(SOURCE, join(launch.state, "sessions", sid), { recursive: true });
-  // The session's manifest names its record by absolute path; point the copy at its own record, or
-  // the server streams the original (every run before 2026-11-19 10:20 did, read-only).
   {
     const manifestPath = join(launch.state, "sessions", sid, "manifest.json");
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { record_root: string };
@@ -109,7 +83,6 @@ async function main(): Promise<void> {
       gone = "crash";
     });
     await waitForApp(win);
-    // The JavaScript heap, beside the process's working set: live data, or memory outside V8.
     const cdp = await app.context().newCDPSession(win);
     const heap = async () => {
       const h = await Promise.race([
@@ -198,7 +171,6 @@ async function main(): Promise<void> {
           }),
         );
         if (gone) break;
-        // Is the page idle? Its CPU and working set for 30 s, read from main without DevTools.
         for (let i = 0; i < 6; i++) {
           await new Promise((r) => setTimeout(r, 5000));
           console.log(
@@ -217,7 +189,6 @@ async function main(): Promise<void> {
             }),
           );
         }
-        // Does the page run script at all? A trivial evaluate, its error printed.
         const t1 = Date.now();
         const trivial = await Promise.race([
           (
@@ -230,7 +201,6 @@ async function main(): Promise<void> {
           new Promise((r) => setTimeout(() => r({ timeout: 30_000 }), 30_000)),
         ]);
         console.log(JSON.stringify({ trivial, ms: Date.now() - t1 }));
-        // What the page holds, by count: the pane's snapshot, the DOM, the signal buffer.
         const held = await within(
           cdp.send("Runtime.evaluate", {
             returnByValue: true,
@@ -280,8 +250,6 @@ async function main(): Promise<void> {
             }),
           }),
         );
-        // The page's memory by region outside the heap: macOS footprint on its pid, the top
-        // categories by dirty size.
         {
           const pid = await app.evaluate(
             ({ BrowserWindow }) =>
@@ -352,8 +320,6 @@ async function main(): Promise<void> {
               JSON.stringify(heapProfile.profile),
             );
           }
-          // A page that dies here never answers; each call waits at most 60 s, so the run still
-          // resumes its backend.
           const within = <T>(p: Promise<T>) =>
             Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), 60_000))]).catch(
               () => null,
@@ -370,12 +336,9 @@ async function main(): Promise<void> {
         for (const pid of pids) process.kill(pid, "SIGCONT");
         break;
       }
-      // replay done, page idle
       if (n === last && n > 0 && metrics.cpu !== null && metrics.cpu < 5) break;
       last = n;
     }
-    // At the limit, a full collection: what survives it is held, not garbage the collector had not
-    // reached.
     if (!gone) {
       await Promise.race([
         cdp.send("HeapProfiler.collectGarbage"),
@@ -390,7 +353,6 @@ async function main(): Promise<void> {
       );
     }
   } finally {
-    // REPLAY_KEEP_TRACE=<dir>: the launch's trace files copied there before the scratch state goes.
     if (process.env.REPLAY_KEEP_TRACE) {
       const traces = join(launch.state, "electron", "logs", "traces");
       if (existsSync(traces)) cpSync(traces, process.env.REPLAY_KEEP_TRACE, { recursive: true });

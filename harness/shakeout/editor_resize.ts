@@ -32,7 +32,6 @@ import { setContentSize } from "../library/main_process_driving";
 type Col = "left" | "right" | "bottom";
 
 async function boxes(win: Page): Promise<Record<Col, number>> {
-  // No named function inside evaluate: tsx wraps it in a __name helper the page lacks.
   return win.evaluate(() => ({
     left: Math.round(
       document.querySelector('[data-editor-area="left"]')!.getBoundingClientRect().width,
@@ -46,8 +45,6 @@ async function boxes(win: Page): Promise<Record<Col, number>> {
   }));
 }
 
-/** The divider lines in a screenshot: x of each side divider on the view's middle row, y of the
- *  terminal's top edge down the centre, in CSS px. */
 async function dividers(win: Page, file: string): Promise<{ xs: number[]; y: number | null }> {
   const g = await win.evaluate(() => {
     const v = document.querySelector("[data-editor-view]")!.getBoundingClientRect();
@@ -67,9 +64,6 @@ async function dividers(win: Page, file: string): Promise<{ xs: number[]; y: num
   return { xs, y };
 }
 
-/** A drag of a divider. Sprint 448: a MutationObserver watches whether the handle's node is taken
- *  out of the page (removed, or moved, which removes and reinserts it) during the drag, which ends
- *  its pointer capture; what it saw is returned for the failure message. */
 async function drag(win: Page, col: Col, dx: number, dy: number): Promise<string> {
   const h = await win.locator(`[data-editor-resize="${col}"]`).boundingBox();
   if (!h) throw new Error(`no grab zone for ${col}`);
@@ -112,8 +106,6 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    // Sprint 464: a gate's window never holds the keyboard; nothing typed or dictated on the
-    // machine reaches it.
     const focus = await app.evaluate(({ BrowserWindow }) => ({
       focused: BrowserWindow.getFocusedWindow() !== null,
       any: BrowserWindow.getAllWindows().some((w) => w.isFocused()),
@@ -180,7 +172,6 @@ async function main(): Promise<void> {
         );
       lines.push(`${col} ${want[col]} px (pixels: dividers x ${px.xs.join(",")}, edge y ${px.y})`);
     }
-    // Kept: close and reopen the editor.
     await win.keyboard.press("Meta+Shift+E");
     await win.locator("[data-editor-view]").first().waitFor({ state: "detached", timeout: 10_000 });
     await win.keyboard.press("Meta+Shift+E");
@@ -192,9 +183,6 @@ async function main(): Promise<void> {
         `after ⌘⇧E out and back the sizes are ${JSON.stringify(again)}, not ${JSON.stringify(want)}`,
       );
 
-    // Sprint 448: a drag whose pointer capture is lost before its pointerup reaches the handle ends
-    // where it was (EDITOR_COLUMN_RESIZED ended capture_lost), and a later hover over the handle
-    // changes nothing.
     await win.evaluate(() => {
       document.querySelector('[data-editor-resize="left"]')!.addEventListener(
         "pointerdown",
@@ -238,8 +226,6 @@ async function main(): Promise<void> {
       .map(
         (r) => `${String(r.payload.column)}=${String(r.payload.size)}:${String(r.payload.ended)}`,
       );
-    // The record carries the stored size, which leaves out the area's 1 px divider line (24a: 210
-    // px + the line).
     const wantRecs = [
       ...drags.map(([col]) => `${col}=${want[col] - 1}:pointerup`),
       `left=${want.left + 30 - 1}:capture_lost`,

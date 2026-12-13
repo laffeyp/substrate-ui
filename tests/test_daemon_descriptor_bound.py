@@ -65,8 +65,6 @@ def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 15.0) -
 
 @pytest.fixture
 def fillers() -> Iterator[None]:
-    """1150 open descriptors, so the next ones the process makes are numbered above 1100. The soft
-    limit is lifted for the test and put back after."""
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     want = min(4096, hard)
     if soft < want:
@@ -85,7 +83,6 @@ def fillers() -> Iterator[None]:
 
 @pytest.fixture
 def watched(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """The descriptor number of each object `readable_within` is asked about, in order."""
     numbers: list[int] = []
     real = waits.readable_within
 
@@ -95,9 +92,6 @@ def watched(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
     monkeypatch.setattr(waits, "readable_within", record)
     return numbers
-
-
-# ------------------------------------------------------------------ the pty drain
 
 
 def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
@@ -133,9 +127,6 @@ def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
         assert watched and set(watched) == {master_fd}
     finally:
         login.cli_pty_close(app, sid)
-
-
-# ------------------------------------------------------------------ the watch stream
 
 
 def _workspace_session(base: str, ws: Path) -> str:
@@ -185,11 +176,8 @@ def test_a_watch_stream_on_a_socket_numbered_above_1100_reports_changes_and_ends
                     changes += json.loads(line[len(b"data: ") :])["changes"]
             assert {"path": "b.txt", "change": "created"} in changes
         finally:
-            # `makefile` holds a reference to the socket: it is closed only when both are.
             stream.close()
             sock.close()
-        # The hang-up is seen through the selector: the server's socket turns readable with nothing
-        # to read.
         _wait_for(
             lambda: any(
                 r["name"] == server.Signal.FILES_WATCH_CLOSED and r["payload"]["session_id"] == sid
@@ -200,9 +188,6 @@ def test_a_watch_stream_on_a_socket_numbered_above_1100_reports_changes_and_ends
     server_side = sorted(set(watched))
     print(f"descriptors watched: {server_side[:3]} ({len(watched)} waits)")
     assert watched and min(watched) > ABOVE
-
-
-# ------------------------------------------------------------------ the refused accept
 
 
 def _line_count(text: str) -> int:
@@ -229,8 +214,6 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
         first = capsys.readouterr().out
         assert _line_count(first) == 1, first
         assert "EMFILE" in first and f"soft {soft}" in first, first
-        # An accept that succeeds ends the run; the next failure starts another, and ENFILE is named
-        # too.
         with monkeypatch.context() as patch:
             patch.setattr(
                 socketserver.TCPServer, "get_request", lambda self: (object(), ("peer", 0))
@@ -243,7 +226,6 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
                     srv.get_request()
         second = capsys.readouterr().out
         assert _line_count(second) == 1 and "ENFILE" in second, second
-        # An accept that fails for another reason (the client left) is not named, and still raises.
         with monkeypatch.context() as patch:
             patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ECONNABORTED))
             with pytest.raises(OSError):
@@ -256,8 +238,6 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
 SOFT_LIMIT = 128
 HELD = 200
 
-# The daemon with its soft limit set by the shell and the raise removed, so it runs at 128
-# descriptors.
 _LAUNCHER = """\
 import sys
 sys.path.insert(0, {repo!r})
@@ -269,9 +249,6 @@ server.main()
 
 
 class _Daemon:
-    """The daemon in a child process at `SOFT_LIMIT`; its stdout is read by a thread into
-    `lines`."""
-
     def __init__(self, tmp_path: Path) -> None:
         home = tmp_path / "home"
         home.mkdir()
@@ -282,8 +259,6 @@ class _Daemon:
             "SUBSTRATE_HOME": str(home),
             "SUBSTRATE_DAEMON_SOCK": str(tmp_path / "d.sock"),
         }
-        # `ulimit -S -n` in the shell that execs the daemon: soft limit lowered, the hard limit
-        # untouched.
         self.proc = subprocess.Popen(
             [
                 "/bin/sh",
@@ -302,9 +277,6 @@ class _Daemon:
         self._reader = threading.Thread(target=self._read, daemon=True)
         self._reader.start()
         _wait_for(lambda: self.port() != 0, "the daemon's port line", 60)
-        # The boot scan lists the store's directories on its own thread after the port line, and
-        # each listing opens and closes a descriptor; a close during a burst lets one accept through
-        # and starts a second run of refusals. The daemon touches no descriptor once it has printed.
         _wait_for(
             lambda: any(ln.startswith("boot_scan:") for ln in self.lines), "the boot scan's end", 60
         )
@@ -368,13 +340,11 @@ def test_with_the_limit_forced_low_a_burst_of_refused_accepts_writes_exactly_one
         port = daemon.port()
         held = _hold(port, HELD)
         _wait_for(lambda: bool(daemon.refusals()), "the daemon naming a refused accept")
-        time.sleep(1.5)  # the accept loop fails thousands of times a second while the limit holds
+        time.sleep(1.5)
         burst = daemon.refusals()
         print(f"\nlines naming a refused accept after burst 1 of {HELD}: {burst}")
         assert len(burst) == 1, burst
         assert "EMFILE" in burst[0] and f"soft {SOFT_LIMIT}" in burst[0], burst[0]
-        # Let the daemon's descriptors go, show it accepts again, then a second burst gets its own
-        # line.
         _release(held)
         _wait_for(lambda: _answers(port), "the daemon accepting again")
         held = _hold(port, HELD)

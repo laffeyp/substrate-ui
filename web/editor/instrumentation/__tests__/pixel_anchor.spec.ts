@@ -41,7 +41,6 @@ test("a field too large for its cells is refused at encode", () => {
   assert.throws(() => encodeAnchor({ ...a, tree_rows: 70000 }), /tree_rows/);
 });
 
-// Sprint 422: the second row.
 import { ANCHOR2_CELLS, decodeAnchor2, encodeAnchor2 } from "../pixel_anchor";
 test("the second row survives encode and decode, and any one flipped cell decodes to an error", () => {
   const a2 = {
@@ -62,7 +61,6 @@ test("the second row survives encode and decode, and any one flipped cell decode
   }
 });
 
-// Sprint 424: the third row.
 import { ANCHOR3_CELLS, decodeAnchor3, encodeAnchor3 } from "../pixel_anchor";
 test("the third row survives encode and decode, and any one flipped cell decodes to an error", () => {
   const a3 = {

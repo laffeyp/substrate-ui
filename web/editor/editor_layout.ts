@@ -17,8 +17,6 @@ import { editorFor } from "./editor_pane_state";
 
 export type Column = "left" | "right" | "bottom";
 
-/** Fold a column to its rail, or the terminal to its sill, or unfold it: the store changes and one
- *  EDITOR_COLUMN_FOLDED says which, which way and why. */
 export function foldColumn(
   column: Column,
   folded: boolean,
@@ -28,7 +26,6 @@ export function foldColumn(
   const editor = editorFor(paneId);
   const st = editor.getSnapshot();
   if (st.folded[column] === folded) return;
-  // A person's own fold or unfold while focus is on ends focus; the layout stays as they left it.
   if (st.focus.on && cause !== EditorColumnFoldedCause.FOCUS) {
     editor.set({ focus: { on: false, before: null } });
     emitSignal(Signal.EDITOR_FOCUS_SET, { on: false }, { pane_id: paneId });
@@ -41,7 +38,6 @@ export function foldColumn(
   );
 }
 
-/** View ▸ Dock Terminal Right: below the centre, or a column right of it. */
 export function toggleDock(paneId: number): void {
   const editor = editorFor(paneId);
   const dock = editor.getSnapshot().dock === "bottom" ? "right" : "bottom";
@@ -49,7 +45,6 @@ export function toggleDock(paneId: number): void {
   emitSignal(Signal.EDITOR_DOCK_SET, { dock: dock as EditorDockSetDock }, { pane_id: paneId });
 }
 
-/** View ▸ Swap Sides: the files column and the inspector change sides. */
 export function toggleSwap(paneId: number): void {
   const editor = editorFor(paneId);
   const swapped = !editor.getSnapshot().swapped;
@@ -57,8 +52,6 @@ export function toggleSwap(paneId: number): void {
   emitSignal(Signal.EDITOR_SIDES_SWAPPED, { swapped }, { pane_id: paneId });
 }
 
-/** ⌘M and View ▸ Meta in the editor: the meta pane opens inside the editor view, in the right
- *  column where the inspector is, and closes again; the column unfolds if it was folded. */
 export function toggleMetaPane(paneId: number, to?: "inspector" | "meta"): void {
   const editor = editorFor(paneId);
   const st = editor.getSnapshot();
@@ -78,12 +71,10 @@ export function toggleMetaPane(paneId: number, to?: "inspector" | "meta"): void 
   );
 }
 
-/** ACTIVITY's ◂: the meta pane in the editor, its stream lens, the call's seq lit. */
 export function openSeq(seq: number, paneId: number, sessionId: string | null): void {
   toggleMetaPane(paneId, "meta");
   setMode(GraphMode.Stream, paneId, sessionId);
   selectSeqFromEditor(seq, paneId);
-  // The lit row and its inspector into view, once the lens has drawn them.
   const reveal = (tries: number) =>
     requestAnimationFrame(() => {
       const row = document.querySelector(
@@ -98,8 +89,6 @@ export function openSeq(seq: number, paneId: number, sessionId: string | null): 
   reveal(10);
 }
 
-/** View ▸ Focus: everything folds but the prompt; again, the folds focus made are undone and the
- *  layout before it returns. */
 export function toggleFocus(paneId: number): void {
   const editor = editorFor(paneId);
   const st = editor.getSnapshot();

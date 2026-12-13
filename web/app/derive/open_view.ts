@@ -20,7 +20,6 @@ export type OpenView = Base | Page;
 
 export interface ViewState {
   view: OpenView;
-  /** The view a page returns to, and the view itself when no page is open. */
   base: Base;
 }
 
@@ -28,47 +27,36 @@ export const START: ViewState = { view: "panes", base: "panes" };
 
 const isBase = (v: OpenView): v is Base => v === "panes" || v === "meta" || v === "editor";
 
-/** The page open over the base view, if any. */
 export function pageOf(st: ViewState): Page | null {
   return isBase(st.view) ? null : st.view;
 }
 
-/** Meta is the base view (a page may be open over it): what `revealed` said. */
 export function metaBase(st: ViewState): boolean {
   return st.base === "meta";
 }
 
-/** The editor is the base view (a page may be open over it). */
 export function editorBase(st: ViewState): boolean {
   return st.base === "editor";
 }
 
-/** ⌘M, View ▸ Meta and the top bar's view button: panes and meta swap and any page closes; from the
- *  editor, ⌘M goes straight to meta. */
 export function toggleMeta(st: ViewState): ViewState {
   const base: Base = st.base === "meta" ? "panes" : "meta";
   return { view: base, base };
 }
 
-/** ⌘⇧E and View ▸ Editor: from panes, meta or a page, straight to the editor; from the editor, back
- *  to the pane (spec r6 §4: the same key returns to the pane). Any page closes. */
 export function toggleEditor(st: ViewState): ViewState {
   const base: Base = st.base === "editor" && st.view === "editor" ? "panes" : "editor";
   return { view: base, base };
 }
 
-/** A page's key or button opens it over the base view, or closes it when it is the open page. */
 export function togglePage(st: ViewState, page: Page): ViewState {
   return pageOf(st) === page ? { view: st.base, base: st.base } : { view: page, base: st.base };
 }
 
-/** Escape, and a session opened from the records page: the page closes and the base view shows. */
 export function closePage(st: ViewState): ViewState {
   return { view: st.base, base: st.base };
 }
 
-/** A split, the design tool's `view` prop, and Escape in the editor (to panes): a base view, with
- * no page. */
 export function show(base: Base): ViewState {
   return { view: base, base };
 }

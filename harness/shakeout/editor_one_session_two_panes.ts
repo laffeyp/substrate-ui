@@ -121,8 +121,6 @@ async function main(): Promise<void> {
     });
     await attach(win, 2, created.session_id as string);
     await focusPane(win, 2);
-    // A session's editor opens once its record exists: one turn first, as a person's first message
-    // does.
     await firstTurn(win, 2);
     await openEditor(win);
     const rb = await read(win, "S9 pane 2 rebound, first open", 2, shots);

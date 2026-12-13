@@ -20,15 +20,10 @@ export const flow: Flow = {
     await controller.loadDriverRoster();
     await controller.openSession({ driver: "deterministic" });
 
-    // Kill the server while the session is still open on the client
-    // side. The next sendTurn hits a dead server; the fetch fails;
-    // the controller fires TURN_REFUSED with failure_class=network.
     await ctx.server.stop();
     try {
       await controller.sendTurn("hello — network is down");
-    } catch {
-      /* refusal lands as an emit */
-    }
+    } catch {}
 
     await ctx.server.start();
     await ctx.server.waitHealthy(5000);

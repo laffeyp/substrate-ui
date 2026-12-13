@@ -19,7 +19,6 @@ import type { TranscriptPort } from "../record_view/record_types";
 import type { Input, TurnAttachment } from "./input";
 import type { ManifestEdit } from "./manifest_edit";
 
-/** One slash command. */
 interface SlashCommand {
   names: string[];
   usage: string;
@@ -29,7 +28,6 @@ interface SlashCommand {
   run: (rest: string) => Promise<void> | void;
 }
 
-/** A slash command as the menu reads it. */
 export interface SlashCatalogEntry {
   name: string;
   aliases: string[];
@@ -57,10 +55,6 @@ export class SlashCommands {
     private readonly session: SessionCommands,
   ) {}
 
-  /** Route a prompt line. `/foo` goes to a slash handler, plain text
-   * to `sendTurn`. Returns true when the line was consumed as a
-   * slash so the caller can hand a residual back if it wants. `onRefused` runs when the server
-   * refuses the message's turn, so the input bar can put the draft back. */
   async submitLine(
     line: string,
     attachments: TurnAttachment[] = [],
@@ -72,7 +66,6 @@ export class SlashCommands {
       await this.input.sendTurn(text, { attachments, onRefused });
       return false;
     }
-    // `//<command>` passes `/<command>` to the driver itself (e.g. Claude's /context).
     if (text.startsWith("//")) {
       await this.input.sendTurn(text.slice(1), { driverCommand: true, onRefused });
       return true;
@@ -96,9 +89,6 @@ export class SlashCommands {
     return true;
   }
 
-  /** The slash commands: what the menu lists, what `/help` prints and what `submitLine` runs. One
-   * table serves the dispatch, `/help` and the menu (`slashCatalog`), with a description per
-   * command and, for a fixed set, its choices. */
   private slashCommands(): SlashCommand[] {
     const control = (
       field: "guidance" | "length" | "tone" | "handoff",
@@ -166,7 +156,6 @@ export class SlashCommands {
           });
         },
       },
-      // Guidance, length and tone, mid-session. No argument names the current value.
       control(
         "guidance",
         "how much of the working standard the model gets",
@@ -185,7 +174,6 @@ export class SlashCommands {
         Object.values(TonePosition),
         () => this.store.snapshot().tone ?? TONE_DEFAULT,
       ),
-      // How readily the model hands work to delegate, review or build.
       control(
         "handoff",
         "how readily the model hands work to delegate, review or build",
@@ -193,8 +181,6 @@ export class SlashCommands {
         () => this.store.snapshot().handoff ?? HANDOFF_DEFAULT,
       ),
       {
-        // The model's thinking switch. Tri-state: unset is "auto" (the
-        // per-model probe decides). The setter merges over the manifest's whole driver_params.
         names: ["think"],
         usage: thinkUsage,
         about:
@@ -240,8 +226,6 @@ export class SlashCommands {
         },
       },
       {
-        // Load the dellm skill for this session and send the text after it as the
-        // turn. The skill stays loaded for the rest of the session.
         names: ["dellm"],
         usage: "/dellm <text>",
         about: "load the plain-prose editing skill and send the text",
@@ -275,7 +259,6 @@ export class SlashCommands {
         run: () => this.input.interruptTurn(),
       },
       {
-        // The language lens and the bar line's shifts.
         names: ["language"],
         usage: "/language [open|clear|off|on]",
         about: "open the language lens; clear, hide or show the shifts on the bar line",
@@ -300,7 +283,6 @@ export class SlashCommands {
         },
       },
       {
-        // The runs this session started. No id picks the latest.
         names: ["run", "runs"],
         usage: "/run [stop|focus] [run id]",
         about: "list this session's runs; stop one, or show its pane",
@@ -343,7 +325,6 @@ export class SlashCommands {
             );
         },
       },
-      // Fold or unfold every tool card, as ⌘E does. /fold flips; /unfold unfolds.
       {
         names: ["fold"],
         usage: "/fold",
@@ -385,8 +366,6 @@ export class SlashCommands {
     ];
   }
 
-  /** The slash commands as the menu shows them: each command's name, usage and
-   * description, and for a fixed set its choices and the session's current value. */
   slashCatalog(): SlashCatalogEntry[] {
     return this.slashCommands().map((c) => ({
       name: c.names[0],

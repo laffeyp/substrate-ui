@@ -3,17 +3,11 @@
 
 import * as React from "react";
 import { editor as shownEditor } from "./editor_pane_state";
-/** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { find } from "./focused_group";
 import type { FindChange } from "./codemirror/find";
 import { BRIGHT, CARD, DIM, FAINT, Folding } from "./InspectorSection";
 
-/** FIND / REPLACE (sprint 428; 24a): the query and its count, Aa and .*, the replacement with ↵ and
- *  all. Sprint 438 (research r2, VS Code's find): ab (whole word) and sel (find in the selection)
- *  on the query, AB (preserve case) on the replacement.
- *  ↵ in the query goes to the next match, ⇧↵ the previous; ↵ in the replacement replaces one;
- *  Escape returns to the code. */
 export function FindSection(): React.ReactElement {
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const spec = st.find,

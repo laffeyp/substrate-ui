@@ -21,13 +21,8 @@ import type { CentreContext } from "../../../editor/centre/centre_context";
 
 export function useSave(ctx: CentreContext) {
   const { paneId, sessionId, editor, view, shown, key, unsaved, markUnsaved } = ctx;
-  /** The command whose save met the stale file, for an overwrite; a reload reads the file again. */
   const conflictCommand = React.useRef<EditorFileSavedCommand>(EditorFileSavedCommand.MENU_S);
   const [reloads, setReloads] = React.useState(0);
-  // Saving: on command only, one FileWritten per save, through PUT …/file with the SHA-256 the
-  // buffer read; a file changed on disk since is refused (409) and the offer to reload or overwrite
-  // is drawn. `step`: a HISTORY step, saved with view "history" and no EDITOR_FILE_SAVED (not a
-  // save command).
   const save = async (
     command: EditorFileSavedCommand,
     overwrite = false,
@@ -64,11 +59,8 @@ export function useSave(ctx: CentreContext) {
       const out = (await r.json()) as { sha256: string };
       DISK.set(key(rel), sent);
       SHAS.set(key(rel), out.sha256);
-      // The file is the saved text now, for the inspector, even when no record entry lands to read
-      // it again.
       const facts = editor.getSnapshot().file;
       if (facts && facts.path === rel) editor.set({ file: { ...facts, text: sent } });
-      // Typing during the save stays unsaved.
       if (view.current && shown.current === rel)
         markUnsaved(rel, view.current.state.doc.toString() !== sent);
       if (view.current && shown.current === rel && view.current.state.doc.toString() === sent)
@@ -89,15 +81,11 @@ export function useSave(ctx: CentreContext) {
       void save(conflictCommand.current, true);
       return;
     }
-    // Reload: the buffer is dropped and the file read again.
     BUFFERS.delete(key(rel));
     markUnsaved(rel, false);
     editor.set({ conflict: null });
     setReloads((n) => n + 1);
   };
-  // The undo boundary: the buffer's undo while it has unsaved changes, its redo while its redo
-  // stack has steps; after that, HISTORY's steps: the step's text goes into the buffer outside its
-  // own undo history and is saved with view "history".
   const undoRedo = (direction: "undo" | "redo"): UndoRoutedTo => {
     const v = view.current,
       rel = shown.current;
@@ -108,7 +96,6 @@ export function useSave(ctx: CentreContext) {
     if (unsaved(rel)) return UndoRoutedTo.NONE;
     const text = historyStep?.(direction === "undo") ?? null;
     if (text === null) return UndoRoutedTo.NONE;
-    // A file that is not text takes the step's bytes as they are.
     const bytes = editor.getSnapshot().file?.encoding === "binary";
     v.dispatch({
       changes: { from: 0, to: v.state.doc.length, insert: bytes ? text : normal(text) },

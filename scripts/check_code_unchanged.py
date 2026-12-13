@@ -36,7 +36,6 @@ SUFFIXES = (".py", ".ts", ".tsx")
 STATUS_REASONS = {"A": "added", "D": "deleted", "C": "added"}
 RENAMED_CHANGED = "renamed with changed code"
 
-# Reads [{path, base, work}] on stdin, prints the JSON list of paths whose emitted code differs.
 NODE_PROGRAM = """
 const ts = require("typescript");
 const pairs = JSON.parse(require("fs").readFileSync(0, "utf8"));
@@ -69,7 +68,6 @@ def revision_known(base: str) -> bool:
 
 
 def changed_entries(base: str) -> list[tuple[str, list[str]]]:
-    """Return (status letter, paths) for each differing file with a kept suffix."""
     out = git("diff", "--name-status", "-M", base).stdout
     entries = []
     for line in out.splitlines():
@@ -144,7 +142,6 @@ def renamed_reason(status: str, reason: str) -> str:
 
 
 def collect_failures(base: str, entries: list[tuple[str, list[str]]]) -> tuple[dict[str, str], int]:
-    """Return (path -> reason, number of files checked)."""
     failures: dict[str, str] = {}
     ts_moves: list[tuple[str, str]] = []
     for status, paths in entries:

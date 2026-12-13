@@ -20,12 +20,10 @@ if TYPE_CHECKING:
     from daemon.app_state import App
 
 
-_CLI_PTY_MAX_BUFFER = 512 * 1024  # 512KB per session — plenty for a login walk
+_CLI_PTY_MAX_BUFFER = 512 * 1024
 
 
 def cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
-    """Probe a CLI's authed state: {authed: bool, raw: str, detail?: str}. A CLI with no
-    status_command gives {authed: None}; the caller decides."""
     entry = KNOWN_CLI_ADAPTERS.get(cli_name)
     if entry is None:
         return {"authed": None, "raw": "", "detail": "unknown cli"}
@@ -43,16 +41,13 @@ def cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
     except FileNotFoundError:
         return {"authed": False, "raw": "", "detail": "cli binary not found"}
     combined = (proc.stdout + proc.stderr).strip()
-    # Per-CLI parse of the status output.
     if cli_name == "claude":
-        # Emits JSON; loggedIn:true means authed.
         try:
             j = msgspec.json.decode(proc.stdout.encode())
             return {"authed": bool(j.get("loggedIn")), "raw": combined}
         except (msgspec.DecodeError, ValueError):
             return {"authed": False, "raw": combined}
     if cli_name == "codex":
-        # `codex login status` prints "Not logged in" when unauthed.
         return {"authed": "Not logged in" not in combined, "raw": combined}
     if cli_name == "cursor-agent":
         return {"authed": "Not logged in" not in combined, "raw": combined}
@@ -60,11 +55,6 @@ def cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
 
 
 def cli_pty_start(app: App, cli_name: str) -> str:
-    """Fork a pty, spawn the CLI's login_command, return the session id.
-
-    Output accumulates in a rolling buffer truncated at _CLI_PTY_MAX_BUFFER; the SSE stream reads
-    from index 0 on connect, so a late subscriber sees the backlog and the growth. The master fd
-    is non-blocking and a background thread drains it."""
     import fcntl
     import pty
 
@@ -82,7 +72,6 @@ def cli_pty_start(app: App, cli_name: str) -> str:
     fcntl.fcntl(master_fd, fcntl.F_SETFL, flag | os.O_NONBLOCK)
 
     env = dict(os.environ)
-    # cursor-agent: keep the URL in stdout instead of also auto-opening the browser.
     if cli_name == "cursor-agent":
         env["NO_OPEN_BROWSER"] = "1"
 
@@ -121,14 +110,12 @@ def cli_pty_start(app: App, cli_name: str) -> str:
                     if chunk:
                         with session["lock"]:
                             session["output_bytes"].extend(chunk)
-                            # Cap the buffer — drop from the front on overflow.
                             over = len(session["output_bytes"]) - _CLI_PTY_MAX_BUFFER
                             if over > 0:
                                 del session["output_bytes"][:over]
                     else:
                         break
                 if proc.poll() is not None:
-                    # Final drain before exit.
                     try:
                         rest = os.read(master_fd, 65536)
                     except OSError:
@@ -154,7 +141,6 @@ def cli_pty_start(app: App, cli_name: str) -> str:
 
 
 def cli_pty_write(app: App, sid: str, data: bytes) -> bool:
-    """Forward user keystrokes to the pty's master fd; False if the session is gone or closed."""
     with app.cli_pty_lock:
         session = app.cli_pty_sessions.get(sid)
     if session is None:
@@ -170,8 +156,6 @@ def cli_pty_write(app: App, sid: str, data: bytes) -> bool:
         return False
 
 
-# A finished login pty stays readable this long, so a stream that connects late still gets the
-# backlog and the exit code; then it leaves the table.
 _CLI_PTY_LINGER_S = 60.0
 
 
@@ -186,8 +170,6 @@ def _cli_pty_forget_later(app: App, sid: str) -> None:
 
 
 def cli_pty_close(app: App, sid: str) -> bool:
-    """Kill the pty session and remove it from the table. Idempotent. A stream already reading
-    holds its own reference and still sees the exit."""
     with app.cli_pty_lock:
         session = app.cli_pty_sessions.pop(sid, None)
     if session is None:

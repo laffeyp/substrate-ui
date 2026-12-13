@@ -35,13 +35,13 @@ export interface RunResult {
 
 export interface FlowResult {
   flow: string;
-  declared: string[]; // tags this flow expects
+  declared: string[];
   runs: RunResult[];
 }
 
 export interface CoverageEntry {
   tag: string;
-  hits: number; // count of runs in which the tag fired ≥ 1 time
+  hits: number;
   runs: number;
   status: "green" | "warning" | "blocker" | "dead";
 }
@@ -137,8 +137,6 @@ export function printSummary(report: FullReport): void {
   );
 }
 
-/** 1 when any declared tag missed a run, any run threw, or any flow recorded a defect. A defect is
- * a failed check; a gate that exits 0 over defects verifies nothing (lens audit F365). */
 export function exitCodeFor(report: FullReport): 0 | 1 {
   const s = report.summary;
   const runsFailed = report.flowReports.some((f) => f.runOks < f.runs);

@@ -123,7 +123,7 @@ def test_a_write_goes_on_the_record_and_then_changes_the_file(
             },
         ),
     ]
-    assert "x = 2" not in json.dumps(recs) and "a.py" not in json.dumps(recs)  # E1
+    assert "x = 2" not in json.dumps(recs) and "a.py" not in json.dumps(recs)
 
 
 def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
@@ -137,7 +137,7 @@ def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
             base + f"/api/session/{sid}/file?path=src/a.py",
             {"text": "z", "base_sha256": "0" * 64},
         )
-        assert status == 409, body  # changed since read
+        assert status == 409, body
         status, body = call(
             "PUT", base + f"/api/session/{sid}/file?path=../secret.txt", {"text": "z"}
         )
@@ -168,7 +168,7 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path
             assert chunk, got
             got += chunk
         conn.close()
-        (ws / "later.txt").write_text("x")  # the next poll writes a change to the closed stream
+        (ws / "later.txt").write_text("x")
         deadline = time.time() + 10
         while time.time() < deadline and not any(
             r["name"] == "FILES_WATCH_CLOSED" for r in _since(mark)
@@ -184,9 +184,6 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path
 def test_a_session_that_is_off_still_has_its_file_written_off_the_record(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
-    """UI sprint 427 (the Architect, 2026-11-09: the editor is an editor whether the session is on
-    or off): a session with no record yet, and an ended one, have the file written; the record
-    takes nothing, and FILE_WRITTEN says `off_record` with no seq."""
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         fresh = _session(base, ws, turn=False)

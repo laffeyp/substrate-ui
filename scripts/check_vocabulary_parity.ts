@@ -56,22 +56,17 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "web", "vocabulary"),
   join(REPO_ROOT, "web", "display_settings"),
   join(REPO_ROOT, "web", "reveal.ts"),
-  // Sprint 200 (F359): the React trees. web/reveal/ holds the transcript's .tsx; web/app/ holds the
-  // window's components. (web/reveal_component.ts, scanned from sprint 058, retired with
-  // dc-runtime.)
   join(REPO_ROOT, "web", "reveal"),
   join(REPO_ROOT, "web", "app"),
   join(REPO_ROOT, "web", "surface"),
   join(REPO_ROOT, "web", "editor"),
   join(REPO_ROOT, "web", "views"),
-  // Sprint 355: Electron main and the server.
   join(REPO_ROOT, "electron"),
   join(REPO_ROOT, "server.py"),
   join(REPO_ROOT, "daemon"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);
 const UNEMITTED_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "unemitted.json");
-/** E1: field names that would carry content. */
 const TYPE_RE =
   /^(int|float|string|bool|object|list\b.*|enum [a-z0-9_]+( \| [a-z0-9_]+)*)( or null)?$/;
 const BANNED_FIELDS = new Set([
@@ -84,7 +79,6 @@ const BANNED_FIELDS = new Set([
   "key_value",
 ]);
 const SELF = "scripts/check_vocabulary_parity.ts";
-// __tests__: tests plant broken emits on purpose (sprint 355).
 const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "tools", "__tests__"]);
 
 const EMIT_FUNCTIONS = ["emit", "emitSignal", "sddEmit", "traceEmit", "mainRecord"];

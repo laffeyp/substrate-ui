@@ -69,8 +69,6 @@ export function rowFrom(s: RawSession, status: SessionRow["status"]): SessionRow
   };
 }
 
-// The assay endpoints send substrate's field names (daemon/runs/routes_records.py `_assays_index`,
-// `_assay_report`).
 export function isRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
@@ -144,17 +142,10 @@ export function assayReportFrom(d: Record<string, unknown>): AssayReport {
 }
 
 export function rosterFrom(data: ModelsRoster) {
-  // `deterministic` is a dev/CI stand-in with no reasoning ability;
-  // it does not belong in a user-facing driver picker. It stays
-  // available server-side for harness pins (?driver=deterministic).
   const rawModels = Array.isArray(data.models) ? data.models : [];
   const roster = rawModels.filter((m) => m !== "deterministic");
   const rawDefault = typeof data.default === "string" ? data.default : null;
   const defaultDriver = rawDefault === "deterministic" ? (roster[0] ?? null) : rawDefault;
-  // Grouped roster for the sectioned picker. The server returns cli / ollama_cloud /
-  // ollama_local / testing arrays alongside the flat `models` list. Groups render as
-  // headers in the dropdown; empty groups drop out. `driverRoster` stays flat for
-  // pickDriver and other consumers that expect a bare list.
   const cli = Array.isArray(data.cli) ? data.cli : [];
   const cliLoginSupported = Array.isArray(data.cli_login_supported)
     ? data.cli_login_supported
@@ -166,8 +157,6 @@ export function rosterFrom(data: ModelsRoster) {
     { label: "ollama · cloud", entries: ollamaCloud },
     { label: "ollama · local", entries: ollamaLocal },
   ].filter((grp) => grp.entries.length > 0);
-  // Per-CLI curated version catalog. Only CLIs installed
-  // on this box (and thus present in `cli`) appear here.
   const cliVersions =
     data.cli_versions && typeof data.cli_versions === "object" ? data.cli_versions : null;
   const reasoningLevels =
@@ -185,15 +174,11 @@ export interface SessionRow {
   createdAt: number;
 }
 
-/** One row a View renders in the workspace-picker list. */
 export interface WorkspaceRow {
   path: string;
   shape: string;
 }
 
-/** One assay on the machine: a cells file in the bench results folder and its provenance
- *  (`/api/assays`, daemon/runs/routes_records.py `_assays_index`). Null fields were absent from the
- *  file's meta. */
 export interface AssayRow {
   name: string;
   fingerprint: string | null;
@@ -205,21 +190,17 @@ export interface AssayRow {
   arms: string[];
 }
 
-/** One arm's line in an assay's report (substrate `assay/report.py` `ArmReport`). The delta, its
- *  interval and the verdict are null for the control arm and whenever the control did not run. */
 export interface AssayArm {
   arm: string;
   role: string;
   nCases: number;
   passes: number;
-  /** pass^k: a case counts only if every trial passed. */
   passRate: number;
   passAt1: number;
   complete: boolean;
   deltaPassK: number | null;
   ciLow: number | null;
   ciHigh: number | null;
-  /** superior | equivalent | inferior | inconclusive, against the margin. */
   equivalence: string | null;
   fdrSignificant: boolean | null;
   completionTokens: number;
@@ -228,25 +209,19 @@ export interface AssayArm {
   verdictCounts: Record<string, number>;
 }
 
-/** One assay's report (`/api/assay/<name>`, substrate `report_from_cells`). */
 export interface AssayReport {
   name: string;
   suite: string;
   primaryMetric: string;
   nullRule: string;
-  /** pass, fail or no-control-ran; with any but pass, no arm has a delta. */
   controlCheck: { state: string; detail: string };
   controlArm: string | null;
-  /** Arms whose graded rate fell below the pre-registered floor. */
   unpublishable: { arm: string; gradedRate: number; threshold: number; reason: string }[];
-  /** verified, tampered or unverified: whether the recorded config matches the cells. */
   provenance: string | null;
   margin: number | null;
   arms: AssayArm[];
 }
 
-/** One row a View renders in the bundle-picker list. `/api/bundles`
- * returns these; the reveal shell's bundle picker binds to them. */
 export interface BundleRow {
   name: string;
   description: string;

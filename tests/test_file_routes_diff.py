@@ -32,9 +32,6 @@ from _file_routes import (
 )
 
 
-# ------------------------------------------------------------------ /diff
-
-
 def test_diff_in_a_repository_with_one_change_names_it_and_its_hunks(daemon: Daemon) -> None:
     mark = trace_mark()
     head = DiffReadBase.HEAD
@@ -190,7 +187,6 @@ def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: 
 
 
 def _events_of_any(mark: int, name: str) -> list[tuple[str, dict[str, Any]]]:
-    """The tags named `name` since `mark` as (session id, payload less the id), across sessions."""
     out = []
     for rec in trace_records(mark):
         if rec["name"] == name:

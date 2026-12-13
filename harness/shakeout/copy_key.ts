@@ -35,7 +35,6 @@ async function main(): Promise<void> {
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;
   const seen: string[] = [];
-  /** The sessions named by the interrupts the daemon's socket has seen, in the order sent. */
   const interrupts = (): string[] =>
     relay
       .seen(INTERRUPT)

@@ -18,7 +18,6 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
-// Plain-string evaluates: esbuild's __name helper does not exist in the page.
 const MEASURE = `(() => {
   const input = Array.from(document.querySelectorAll("input[data-ws-input]")).find((e) => e.offsetParent !== null);
   const box = input.parentElement.parentElement;

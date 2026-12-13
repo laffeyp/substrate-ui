@@ -89,20 +89,10 @@ import {
 
 const WRITES = Number(process.env.WRITES ?? 100);
 const PANES = Number(process.env.PANES ?? 3);
-/** The tree, the open file and the search must show the last write within this many ms of it
- * landing on disk. */
 const FINAL_BOUND = 2_000;
-/** The second pane's file read. */
 const SECOND_READ_BOUND = 5_000;
-/** How long past the bound the final state is still waited for, so the report says how late it was.
- */
 const FINAL_GRACE = 8_000;
 const POLL = 20;
-/** Who starts the writing turn: `node` this process, so the turn's POST is outside the window's
- *  pool (with the default pane count the pool is full of streams before the writes start, and a
- *  POST sent from the window would wait behind them and no write would land); `window` the editor's
- *  input bar, as a person does, which holds one connection for the whole turn (inventory row C17).
- */
 const TURNS = (process.env.WRITE_TURNS ?? "node") as TurnStart;
 const QUERY = "wr-needle";
 const TAG = "w";
@@ -112,18 +102,12 @@ let plant: HangPlant | null = null;
 const waitingLines = () => net.pendingNow().map((entry) => pendingLine(entry));
 const steps = new Steps(undefined, waitingLines);
 
-// ── reading the window
-// ────────────────────────────────────────────────────────────────────────────
-
 interface Final {
   tree: boolean;
   file: boolean;
   search: boolean;
 }
 
-/** Whether the tree has the last file's row, the open file shows the last step, and the search
- *  lists the last file. The search and tree tabs are both mounted (one hidden), so each is read
- *  from the DOM, not from what is visible. */
 const finalState = (win: Page) =>
   win.evaluate<Final>(`(function () {
   var host = Array.from(document.querySelectorAll("[data-editor-code]")).filter(function (e) { return e.offsetParent !== null; })[0] || document.querySelector("[data-editor-code]");
@@ -156,8 +140,6 @@ async function openLast(win: Page): Promise<void> {
   );
 }
 
-/** The editor as a person leaves it before a turn that writes: the tree open over three folders, a
- *  file shown, the search tab holding a query. Pane 1's editor is open when this runs. */
 async function setUpEditor(win: Page): Promise<void> {
   for (const dir of [TAG, `${TAG}/a`, `${TAG}/d`]) {
     await pollUntil(
@@ -190,9 +172,6 @@ async function setUpEditor(win: Page): Promise<void> {
   await box.fill(QUERY);
 }
 
-// ── what the disk says
-// ────────────────────────────────────────────────────────────────────────────
-
 const lastText = (root: string) => {
   try {
     return readFileSync(join(root, "last.txt"), "utf8").trim();
@@ -201,9 +180,6 @@ const lastText = (root: string) => {
   }
 };
 
-/** The editor's requests (not streams, not the held turn POST) seen waiting longer than a second,
- *  by request, with the longest wait seen. A request that is answered once the writes end leaves no
- *  pending line to name; this keeps it. */
 const STUCK_MS = 1_000;
 const stuck = new Map<Tracked, number>();
 function sampleStuck(): void {
@@ -219,8 +195,6 @@ const stuckLines = () =>
       `${entry.method} ${entry.path} (${entry.type}), waited ${ms} ms [${entry.sender}]`,
   );
 
-/** Polls the workspace until the first write, the quarter mark (the second pane starts its work
- * there) and the last write. */
 async function watchWrites(root: string, onQuarter: () => void): Promise<Storm> {
   const quarter = Math.max(1, Math.ceil(WRITES / 4));
   const deadline = Date.now() + WRITES * 1_500 + 30_000;
@@ -251,23 +225,16 @@ async function watchWrites(root: string, onQuarter: () => void): Promise<Storm> 
   );
 }
 
-// ── the second pane
-// ───────────────────────────────────────────────────────────────────────────────
-
 interface Second {
   replyMs: number | null;
   readMs: number | null;
   replyDone: number | null;
 }
 
-/** A message to the second pane's session and a read of its file, started together; each is timed
- * to its answer. */
 async function secondPane(win: Page, pane: number, session: string): Promise<Second> {
   const out: Second = { replyMs: null, readMs: null, replyDone: null };
   const before = (await paneState(win, pane))?.envelopes ?? 0;
   const started = Date.now();
-  // The reply starts in the window; the file read is the gate's own, from its process (sprint 706:
-  // the page opens no connection).
   const sent = win.evaluate(`void window.__vm.get(${pane}).sendTurn("hello")`);
   const answered = daemonOf(win)
     .call(
@@ -300,9 +267,6 @@ async function secondPane(win: Page, pane: number, session: string): Promise<Sec
   return out;
 }
 
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
-
 interface Rig {
   win: Page;
   api: Session;
@@ -313,12 +277,8 @@ interface Rig {
   extraPane: number;
 }
 
-/** Sessions, panes, streams: pane 1 the writer (no turn yet), panes 2 to PANES streaming, one idle
- * pane for the second session. */
 async function setUp(app: ElectronApplication): Promise<Rig> {
   const win = await app.firstWindow({ timeout: 30_000 });
-  // Before the page's own scripts run where they can: its first requests (the boot loaders) are the
-  // controller's, in the window host.
   await net.watchClient(win, 1);
   await waitForApp(win);
   win.setDefaultTimeout(10_000);
@@ -364,8 +324,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
     });
   }
   const before = await Promise.all(streamers.map((_, index) => paneState(win, index + 2)));
-  // POST /turn answers when the turn parks, which is after the five minutes the script runs: not
-  // awaited.
   for (const id of streamers)
     void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
   for (let index = 0; index < streamers.length; index++) {
@@ -381,7 +339,6 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   return { win, api, writer, root, streamers, extra, extraPane: sessions.length };
 }
 
-/** The final-state delays after the last write, each polled until it holds or the grace ends. */
 async function settle(
   win: Page,
   tEnd: number,
@@ -443,7 +400,6 @@ async function drive(rig: Rig, shots: string): Promise<void> {
   report(storm, settled, answered, total);
 }
 
-/** Puts each measured time against its bound as a step verdict, and says what was measured. */
 function report(
   storm: Storm,
   settled: { tree: number | null; file: number | null; search: number | null },
@@ -496,8 +452,6 @@ const BREAKS: BreakJudgement = {
   failure: 2,
 };
 
-/** The pool's arithmetic at the end of the writes: six connections for the origin, shared by every
- * window. */
 function verdict(pending: string[], open: string[], held: string[]): number {
   const missed = steps.verdicts.filter((entry) => !entry.ok);
   const pool = `${open.length} streams open + ${held.length} turn POSTs held = ${open.length + held.length} of the pool's six`;
@@ -524,8 +478,6 @@ function verdict(pending: string[], open: string[], held: string[]): number {
 async function run(app: ElectronApplication, launch: Launch, shots: string): Promise<number> {
   const rig = await setUp(app);
   await drive(rig, shots);
-  // Before the pending list is read: it waits for a request in flight to answer, and a held one
-  // then fails the gate (sprint 707).
   await reportTracker("write_rate", net, steps, [1], plant);
   const pending = net
     .pendingNow()
@@ -549,8 +501,6 @@ async function main(): Promise<void> {
       `PANES=${String(process.env.PANES)}: one session pane at least, the writing one`,
     );
   const shots = runFolder("sprint-669", `${PANES}-panes`);
-  // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor;
-  // judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
   plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });

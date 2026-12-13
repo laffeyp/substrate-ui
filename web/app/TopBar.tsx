@@ -52,8 +52,6 @@ const card: React.CSSProperties = {
 const bright: React.CSSProperties = { color: "#e2e5e9" };
 const page: React.CSSProperties = { fontSize: 11.5, cursor: "pointer", flex: "none" };
 
-/** The name editor: ↵ names the session, Escape cancels, an empty name changes nothing (UI sprint
- * 145). */
 function NameInput({ start }: { start: string }): React.ReactElement {
   const [value, setValue] = useState(start);
   useEffect(() => {
@@ -155,8 +153,6 @@ export function TopBar(): React.ReactElement {
                 alignItems: "center",
               }}
             >
-              {/* UI sprint 139 (U125): the chip is an indicator; the model is picked in the
-               * workspace bar, or changed with /model. */}
               <span
                 data-model-chip="1"
                 className="hover-top-bar-model-chip"

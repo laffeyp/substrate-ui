@@ -20,50 +20,17 @@ import {
   type WindowLevelLink,
 } from "./link_table";
 
-// Sprint 679 (stage 3): a port per link. A pane's page talks to its window's host over one
-// MessagePort, and each window to the service host over another. Main makes the channel, posts one
-// end to the host with `postMessage(msg, [port])` and the other to the window with
-// `webContents.postMessage`, then relays nothing: the ports carry the traffic (design paper r5,
-// "Ports"). The preload hands the window's end to the page. The shape is the prototype's
-// (process/planning/2026-12-04-connection-architecture-refactor/prototype/main.cjs, `linkPane` and
-// `linkService`, measured in RESULTS.md section 6).
-//
-// Which windows get a port. Electron's checklist item 17 asks that an IPC message's sender be
-// checked (REVIEW-2026-12-04-electron-security-checklist.md, item 17). A port goes only to a window
-// main created: the message that asks for it must come from a `webContents` in `windows`, the table
-// createWindow fills, and from that window's main frame, at the app's own origin (`senderWindow`).
-// A page that main did not create, or a frame inside one, is given nothing.
-//
-// How main learns of a pane (card 685). The page's pane registry asks for it:
-// `native.paneLink(paneId, op)`, sent on its own channel, `native:pane-link`, where it opens or
-// closes a pane (`web/controller/binding/pane_registry.ts`). Card 679 read PANE_OPENED and
-// PANE_CLOSED off the window's trace instead, which made observation records a control channel: a
-// change to how a pane's signals are written, batched or sampled would have broken its port. A
-// signal reports what happened and does not cause it (sdd-kit-3 foundations/02, "Signal Is Not
-// Log"), so the trace records are written as before and nothing acts on them.
-//
-// Ends. The host's end closes when the page's end does: the host's `close` event is its signal
-// (prototype section 3), and a page that is gone closes its ends. Main cannot close an end it has
-// posted, so PORT_CLOSED records that main's table dropped the link, for the reason named; the page
-// closes its end when its pane or page goes.
 const HOST_PORT_CHANNEL = "host-port";
 
-/** True when the window's main frame is showing the app's own page. A port goes only to such a
- * page, the origin test
- *  `senderWindow` applies to a message a page sends. */
 function showsAppPage(win: BrowserWindow): boolean {
   return isAppUrl(win.webContents.mainFrame.url);
 }
 
-/** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits
- * first drops it. */
 function whenSpawned(host: { pid: number | null; onSpawn: Array<() => void> }, post: () => void) {
   if (host.pid !== null) post();
   else host.onSpawn.push(post);
 }
 
-/** A pane's link to its window's host, made once per pane per page: a second `open` for a linked
- * pane is ignored. */
 export function openPaneLink(
   win: BrowserWindow,
   pane: number,
@@ -110,7 +77,6 @@ export function openPaneLink(
   });
 }
 
-/** A window's link to the service host, made once per page load, when the page has loaded. */
 export function openServiceLink(
   win: BrowserWindow,
   reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED,
@@ -144,10 +110,6 @@ export function openServiceLink(
   });
 }
 
-/** Sprint 689: a window's own link to its window host, made once per page load, when the page has
- *  loaded (as the service link is), and again for a new host when main restarts it. The host serves
- *  it with the handler a pane's link has; the page tells it from a pane's port by its meta, `link:
- *  "window"`. It goes only to a window main created, showing the app's page. */
 export function openWindowLink(
   win: BrowserWindow,
   createdByMain: boolean,
@@ -183,10 +145,6 @@ export function openWindowLink(
   });
 }
 
-/** Sprint 712: a window's link between its window host and the service host, made when both hosts
- *  have spawned, and again when either is replaced. One end goes to each host as `{ type:
- *  "service_link" }` (the window host) and `{ type: "host_link", window }` (the service host); no
- *  page holds an end, so it is independent of the page's navigations. */
 export function openHostLink(windowId: number, reason: PortOpenedReason) {
   const windowHost = windowHostOf(windowId);
   const service = currentServiceHost();

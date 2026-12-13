@@ -20,9 +20,6 @@ from daemon.sessions.workspaces import (
 
 
 def session_list(h: Exchange) -> None:
-    """GET /api/session: every manifest bucketed by status as `{"live": [...], "parked": [...],
-    "ended": [...], "interrupted": [...]}`, read from the in-memory catalog the boot scan built.
-    """
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -30,8 +27,6 @@ def session_list(h: Exchange) -> None:
 
 
 def session_get(h: Exchange, session_id: str) -> None:
-    """GET /api/session/<id>: the manifest fields the UI needs to render a session header.
-    404 for an unknown id."""
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -50,7 +45,7 @@ def session_get(h: Exchange, session_id: str) -> None:
             Control.LENGTH: manifest.length,
             Control.TONE: manifest.tone,
             Control.HANDOFF: manifest.handoff,
-            "language": manifest.language,  # off switch of the language module
+            "language": manifest.language,
             "record": manifest.record_root,
             "created_at": manifest.created_at,
             "status": manifest.status,
@@ -59,15 +54,12 @@ def session_get(h: Exchange, session_id: str) -> None:
             if manifest.driver_params is not None
             else None,
             "tools": list(manifest.tools) if manifest.tools is not None else None,
-            # The index the next turn takes, so an attaching window counts from the record,
-            # not from 0.
             "next_turn_index": h.app.registry.next_turn_index(session_id),
         }
     )
 
 
 def session_by_name(h: Exchange, name: str) -> None:
-    """GET /api/session/by-name/<name>: the session_id for a case-sensitive name, or 404."""
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
@@ -79,9 +71,6 @@ def session_by_name(h: Exchange, name: str) -> None:
 
 
 def workspace_add(h: Exchange) -> None:
-    """A folder picked in the OS dialog is added to ~/.substrate/recent-workspaces.json,
-    which the Records surface offers.
-    """
     try:
         body = h.read_json_body()
     except ValueError as exc:
@@ -96,19 +85,10 @@ def workspace_add(h: Exchange) -> None:
 
 
 def workspaces_list(h: Exchange) -> None:
-    """Read-only list of workspace paths a UI can offer as a picker default. Falls back
-    to the distinct workspace fields across live sessions when
-    ~/.substrate/recent-workspaces.json is absent.
-    """
     h.json(recent_workspaces(h.app))
 
 
 def sessions_by_workspace(h: Exchange) -> None:
-    """Paginated session listing for one workspace: `?path=<workspace>&offset=<n>&limit=<m>`
-    returns the newest `limit` sessions (default 50, at most 500) whose workspace
-    matches exactly, from `offset`, sorted by created_at descending. Response:
-    {rows: [...], total: <n>, offset, limit}.
-    """
     q = parse_qs(urlparse(h.path).query)
     target = (q.get("path", [""])[0] or "").strip()
     if not target:
@@ -132,8 +112,6 @@ def sessions_by_workspace(h: Exchange) -> None:
             if not isinstance(ws, str):
                 continue
             ws_c = canonical_workspace(ws)
-            # A per-session sandbox root collapses every <root>/<id>/workspace into one
-            # query target.
             matches = ws_c == target_c or (
                 target_c == sessions_root_c and is_per_session_sandbox(ws_c)
             )

@@ -61,9 +61,6 @@ function check(label: string, ok: boolean, detail = ""): void {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 }
 
-// ── the page's side, in Node
-// ──────────────────────────────────────────────────────────────────────
-
 type PortListener = (ev: { source: unknown; ports: unknown[]; data: unknown }) => void;
 const portListeners: PortListener[] = [];
 const fakeWindow: Record<string, unknown> = {
@@ -73,8 +70,6 @@ const fakeWindow: Record<string, unknown> = {
 };
 (globalThis as unknown as { window: unknown }).window = fakeWindow;
 
-/** What the preload does with a port main posts: every listener the page installed sees the window
- * message. */
 function deliverPort(port: unknown, meta: Record<string, unknown>): void {
   for (const listener of portListeners)
     listener({ source: fakeWindow, ports: [port], data: { hostPort: meta } });
@@ -109,11 +104,6 @@ const written = (tag: Signal): Written[] =>
     (record) => record.name === String(tag),
   );
 
-// ── the daemon stub
-// ───────────────────────────────────────────────────────────────────────────────
-
-/** What the stub saw of each request: when it came, whether its connection was cut before it was
- * answered, and when. */
 const seen: Array<{ method: string; path: string; at: number; cutAt: number | null }> = [];
 
 function stubHandler(req: http.IncomingMessage, res: http.ServerResponse): void {
@@ -134,15 +124,11 @@ function stubHandler(req: http.IncomingMessage, res: http.ServerResponse): void 
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end('{"ok":true}');
       }, 400);
-    // every other route is held: answered never
   });
 }
 
-/** The stub's requests for a path since `from`. */
 const stubSaw = (path: string, from = 0) =>
   seen.filter((entry) => entry.path === path && entry.at >= from);
-
-// ── the host, with the specs it was handed kept ──────────────────────────────────────────────────
 
 function recording(
   socketPath: string,
@@ -182,8 +168,6 @@ function openPane(
 
 const languagePath = (session: string) => `/api/session/${session}/language`;
 
-/** True when every condition holds; the checks use it for their compound claims so no function here
- * takes a branch for each. */
 const all = (...conditions: boolean[]): boolean => conditions.every(Boolean);
 const within = (value: number, low: number, high: number): boolean => value >= low && value < high;
 const isTimeoutError = (err: unknown): boolean =>
@@ -198,9 +182,6 @@ interface Context {
   sock: string;
   dir: string;
 }
-
-// 1. the table
-//    ─────────────────────────────────────────────────────────────────────────────────────
 
 const Fam = RequestTimedOutRouteFamily;
 const CLASSIFY: Array<[string, RequestTimedOutRouteFamily]> = [
@@ -306,8 +287,6 @@ function tableChecks(): void {
   );
 }
 
-// 2. a deadline ends a held request ─────────────────────────────────────────────────────────────
-
 async function deadlineChecks(context: Context): Promise<void> {
   ROUTE_DEADLINES_MS[Fam.MODELS] = 300;
   const a = openPane(context.daemon);
@@ -343,8 +322,6 @@ async function deadlineChecks(context: Context): Promise<void> {
   ROUTE_DEADLINES_MS[Fam.MODELS] = 30_000;
 }
 
-// 3 and 4. a pane's close ───────────────────────────────────────────────────────────────────────
-
 async function closeChecks(context: Context): Promise<void> {
   const a = openPane(context.daemon);
   const lang = languagePath("s_close");
@@ -352,7 +329,6 @@ async function closeChecks(context: Context): Promise<void> {
   const timedOutBefore = written(Signal.REQUEST_TIMED_OUT).length;
   const heldFrom = Date.now();
   const held = a.client.fetchJson(lang);
-  // longer than any bound a family with a deadline would have given the held read in this test
   await sleep(1_200);
   const stillHeld = stubSaw(lang, heldFrom)[0];
   check(
@@ -363,7 +339,6 @@ async function closeChecks(context: Context): Promise<void> {
       written(Signal.REQUEST_TIMED_OUT).length === timedOutBefore,
     ),
   );
-  // ⌘W: the end is posted and the pane dropped in the same tick (App.tsx `closePaneNow`).
   const endOutcome = a.client
     .fetchJson("/api/session/s_close/end", { method: "POST", body: {} })
     .then((r) => ({ r, at: Date.now() }));
@@ -407,8 +382,6 @@ async function closeChecks(context: Context): Promise<void> {
     all(written(Signal.REQUEST_CANCELLED).length === before + 1, a.host.closed),
   );
 }
-
-// 5. queued before the port arrives ─────────────────────────────────────────────────────────────
 
 async function queuedChecks(context: Context): Promise<void> {
   ROUTE_DEADLINES_MS[Fam.MODELS] = 300;
@@ -464,8 +437,6 @@ async function queuedChecks(context: Context): Promise<void> {
   ROUTE_DEADLINES_MS[Fam.MODELS] = 30_000;
 }
 
-/** One record, written for a window-level request: its payload is exactly `expected` (so `pane_id`
- * is absent), and the record's own pane is null. */
 function windowTagCheck(
   label: string,
   records: Written[],
@@ -478,8 +449,6 @@ function windowTagCheck(
 
 const isAbortError = (err: unknown): boolean =>
   err instanceof DOMException && err.name === "AbortError";
-
-// 6. the window's link ─────────────────────────────────────────────────────────────────────────
 
 async function windowChecks(context: Context): Promise<void> {
   const { windowFetch, windowLinkObserver } = await import("../web/transport/window_link");
@@ -585,9 +554,6 @@ async function windowChecks(context: Context): Promise<void> {
   windowLinkObserver.dequeued = original.dequeued;
 }
 
-// 7. a dead daemon ─────────────────────────────────────────────────────────────────────────────
-
-/** A Unix socket file with nothing listening: a daemon that was killed. */
 async function staleSocket(path: string): Promise<void> {
   const child = spawn(
     process.execPath,

@@ -37,7 +37,6 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await bindPaneAsUser(win);
 
-    // Two turns, each followed by an end, through the server's own endpoints.
     const sid = await win.evaluate(async () => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
       await pane.openSession({ driver: "deterministic" });
@@ -51,7 +50,7 @@ async function main(): Promise<void> {
 
     await win.reload();
     await waitForApp(win);
-    await waitForReattached(win, sid); // the reload reattaches the session from the URL
+    await waitForReattached(win, sid);
 
     const shape = (rows: Row[]) =>
       rows.filter((r) => r.role === "user" || r.role === "ended").map((r) => `${r.role}:${r.text}`);
@@ -79,7 +78,6 @@ async function main(): Promise<void> {
       throw new Error(`replayed transcript out of order: ${JSON.stringify(replayed)}`);
     }
 
-    // One send; the reply must arrive without a second send, below the message.
     await win.evaluate(async () => {
       await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("three");
     });

@@ -77,7 +77,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     _session(reg, stuck, tmp_path)
     _session(reg, free, tmp_path)
     lock = reg._turn_threading_locks.setdefault(stuck, threading.Lock())
-    lock.acquire()  # a turn that never returns holds it
+    lock.acquire()
     try:
         t0 = time.monotonic()
         outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=10.0)

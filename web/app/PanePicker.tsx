@@ -14,8 +14,6 @@ import "../surface/hover.css";
 
 const head: React.CSSProperties = { padding: "0 14px", fontSize: 9.5, letterSpacing: ".14em" };
 
-/** The typed path keeps its own copy, so the caret stays put until App's view catches up; a change
- *  App makes (⇥ fills the path, a pick clears it) replaces it. */
 function WsInput({ paneId, view }: { paneId: number; view: PickerView }): React.ReactElement {
   const [text, setText] = useState(view.wsQ);
   useEffect(() => {

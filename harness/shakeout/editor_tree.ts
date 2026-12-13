@@ -43,8 +43,6 @@ interface Want {
   depth: number;
 }
 
-/** The rows the tree should draw for these open folders, from the disk, sorted as server.py
- *  workspace_list sorts: folders first, then by name without case, then by name. */
 function truth(root: string, open: Set<string>): Want[] {
   const out: Want[] = [];
   const walk = (rel: string, depth: number) => {
@@ -112,7 +110,6 @@ interface Reading {
   shot: string;
 }
 
-/** One screenshot, decoded: the anchor's cells and the tree's inked row bands. */
 async function domRows(win: Page): Promise<Want[]> {
   return win.evaluate(() =>
     Array.from(document.querySelectorAll("[data-tree-row]")).map((e) => ({
@@ -129,7 +126,6 @@ async function size(app: ElectronApplication, win: Page, w: number, h: number): 
   await settled(win);
 }
 
-/** Run one folder: bind, open the editor, open each folder in turn, read every step. */
 async function runTree(
   name: string,
   root: string,
@@ -145,8 +141,6 @@ async function runTree(
     await waitForApp(win);
     await size(app, win, 1512, 945);
     await bindPaneAsUser(win, "deterministic", { folder: root });
-    // A bound pane's session is created by its first message; until then ⌘⇧E is refused
-    // (no_session).
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
@@ -174,7 +168,6 @@ async function runTree(
         open.add(folder);
       }
       const want = truth(root, open);
-      // Settle: the DOM holds the rows the disk gives, and the screen's anchor carries that count.
       const file = join(shots, `${name}-${readings.length}.png`);
       const deadline = Date.now() + 15_000;
       let got = await readPixels(win, file, want.length);
@@ -224,7 +217,6 @@ async function runTree(
         );
     }
     await app.close();
-    // The signals, read once the files are complete.
     const recs = windowRecords(launch);
     for (const r of readings) {
       const rec = recs.find((x) => x.proc_seq === r.anchor.seq);

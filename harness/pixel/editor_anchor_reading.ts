@@ -23,9 +23,6 @@ import {
 
 const ROW = 16;
 
-/** `anchor2`: the second row, one cell above the first (sprint 422); an error when it is not
- * painted. */
-/** `anchor3`: the third row, above the second (sprint 424). */
 export interface Pixels {
   anchor: Anchor | { error: string };
   anchor2: Anchor2 | { error: string };
@@ -39,7 +36,6 @@ export async function readPixels(win: Page, file: string, rows: number): Promise
   const layout = () =>
     win.evaluate(() => {
       const v = document.querySelector("[data-editor-view]")!.getBoundingClientRect();
-      // A folded files column has no tree: its box reads empty and no row band is checked.
       const t = document.querySelector("[data-editor-tree]")?.getBoundingClientRect() ?? {
         left: 0,
         top: 0,
@@ -54,7 +50,6 @@ export async function readPixels(win: Page, file: string, rows: number): Promise
         firstTop: first ? first.top : null,
       };
     });
-  // The layout read before and after the screenshot must agree, or the picture is of another frame.
   let geo = await layout();
   for (;;) {
     await win.screenshot({ path: file });
@@ -67,8 +62,6 @@ export async function readPixels(win: Page, file: string, rows: number): Promise
     const i = (Math.round(y) * img.width + Math.round(x)) * 4;
     return [img.data[i], img.data[i + 1], img.data[i + 2]];
   };
-  // The anchor: cell centres along the view's bottom-left edge; the two calibration cells say what
-  // 0 and 1 look like.
   const y = (geo.v.bottom - ANCHOR_CELL / 2) * geo.dpr;
   const blue = Array.from(
     { length: ANCHOR_CELLS },
@@ -107,8 +100,6 @@ export async function readPixels(win: Page, file: string, rows: number): Promise
     const mid = (blue3[0] + blue3[1]) / 2;
     anchor3 = decodeAnchor3(blue3.map((b) => (b > mid ? 1 : 0)));
   }
-  // The tree: each 16 px row band wholly inside the tree's visible box that a row occupies (row
-  // index below `rows`), inked if any pixel is far brighter than the surface.
   let inked = 0,
     fit = 0,
     dotted = 0;
@@ -127,8 +118,6 @@ export async function readPixels(win: Page, file: string, rows: number): Promise
           }
         }
       if (ink) inked++;
-      // The dot: an accent pixel in the band (D7's one UI accent; nothing else in the tree draws
-      // it).
       let dot = false;
       for (let yy = top + 4; yy < top + ROW - 4 && !dot; yy++)
         for (let xx = geo.t.left + 4; xx < geo.t.left + geo.t.width - 4; xx += 0.5) {

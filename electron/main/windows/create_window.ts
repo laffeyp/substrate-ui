@@ -34,33 +34,17 @@ import {
   windowOf,
 } from "./window_table";
 
-/** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets
- *  SUBSTRATE_GATE_ISOLATE=1). The gates run while a person works on the same machine, and their
- *  windows open on the screen in use: each window takes no focus, so the person's keys stay in
- *  their own app, and lets the OS's mouse through, since a buttonless move ends a drag's pointer
- *  capture (BLACKBOARD 2026-11-10). Playwright's input is injected into the page and still arrives.
- */
 export const GATE_ISOLATED = process.env.SUBSTRATE_GATE_ISOLATE === "1";
 
-// cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
-/** Opens a window on the app's page. Opens none while the backend is down (its exit dialog leaves
- * the menu and the Dock
- *  live): the window would load a port nothing answers. */
 export function createWindow(cause: WindowOpenedCause, around: HostSurroundings) {
   if (!daemonUp()) {
     log("window not opened: the backend is not running");
     return;
   }
   noteWindowOpened();
-  // Sprint 088 — the reveal shell breaks below a certain floor. Lock
-  // the MINIMUM to a third of the primary display's work area; the
-  // user can grow the window from there, never shrink past it. Work
-  // area excludes menu bar + dock. Called at window-create time so a
-  // fresh monitor arrangement takes effect on next launch.
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const minimumWidth = Math.floor(workArea.width / 3);
   const minimumHeight = Math.floor(workArea.height / 3);
-  // A new window cascades from the focused one, as macOS document windows do.
   const from = currentWindow();
   const at = from ? (([left, top]) => ({ x: left + 22, y: top + 22 }))(from.getPosition()) : {};
   const win = new BrowserWindow({
@@ -70,10 +54,6 @@ export function createWindow(cause: WindowOpenedCause, around: HostSurroundings)
     minWidth: minimumWidth,
     minHeight: minimumHeight,
     title: "substrate",
-    // Sprint 464: a gate's window is made unfocusable and hidden, then shown without the focus.
-    // setFocusable(false) after the fact leaves a focused window focused on macOS (Electron: "it
-    // does not remove the focus from the window"), and the Architect's dictation reached a gate's
-    // code that way.
     ...(GATE_ISOLATED ? { focusable: false, show: false } : {}),
     backgroundColor: "#212327",
     titleBarStyle: "hiddenInset",
@@ -104,9 +84,6 @@ export function createWindow(cause: WindowOpenedCause, around: HostSurroundings)
     flushHeldRequests(windowId);
     stopWindowHost(windowId, WindowHostStoppedReason.WINDOW_CLOSED);
   });
-  // A page that loads, or reloads, has new ports: the old page's links end when its navigation
-  // starts, so the new page's `paneLink` calls link its panes afresh, and its service link is made
-  // when it has loaded.
   win.webContents.on("did-start-navigation", (details) => {
     if (details.isMainFrame && !details.isSameDocument)
       closeWindowLinks(windowId, PortClosedReason.PANE_CLOSED, PortClosedReason.WINDOW_CLOSED);

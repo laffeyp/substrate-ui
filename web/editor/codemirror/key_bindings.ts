@@ -21,18 +21,12 @@ import type { Binding } from "../../surface/viewer_settings";
 import type { VimMode } from "../status_line_text";
 
 export interface BindingHooks {
-  /** Leave the editor for the pane (nano ⌃X). */
   leave: () => void;
-  /** vim's mode, on each change and when the buffer is shown; null under nano. */
   mode: (mode: VimMode | null) => void;
-  /** nano ⌃G: show or hide the key list. */
   help: () => void;
-  /** Save the buffer (sprint 425): vim `:w`, nano ⌃O. */
   save: (command: "vim_w" | "nano_save") => void;
 }
 
-/** vim's `:w`: ex commands are the package's, one set for the window, so `write` is defined once
- *  and calls the buffer shown now (sprint 425). */
 let vimWrite: (() => void) | null = null;
 let writeDefined = false;
 function defineWrite(): void {
@@ -43,7 +37,6 @@ function defineWrite(): void {
   });
 }
 
-/** After vim's own plugin, which sets `view.cm`: its mode changes, as vim names them. */
 function modeWatch(report: (mode: VimMode) => void): Extension {
   return ViewPlugin.define((view) => {
     report("normal");
@@ -57,11 +50,9 @@ function modeWatch(report: (mode: VimMode) => void): Extension {
 
 const CUT = "delete.cut.nano";
 
-/** Nano's cut buffer: one per window, as nano keeps one per session. */
 let cutBuffer = "";
 let cutChain = false;
 
-/** ⌃K: the caret's line, newline included, into the cut buffer (appended while the cuts run on). */
 export function nanoCut(view: EditorView): boolean {
   const { state } = view;
   const line = state.doc.lineAt(state.selection.main.head);
@@ -69,8 +60,6 @@ export function nanoCut(view: EditorView): boolean {
   const from = line.to + 1 > state.doc.length && line.from > 0 ? line.from - 1 : line.from;
   const text = state.doc.sliceString(line.from, line.to) + "\n";
   cutBuffer = cutChain ? cutBuffer + text : text;
-  // The caret: the start of the line that moved up into the cut one's place, or the end of the
-  // text.
   view.dispatch({
     changes: { from, to },
     selection: { anchor: Math.min(line.from, state.doc.length - (to - from)) },
@@ -80,7 +69,6 @@ export function nanoCut(view: EditorView): boolean {
   return true;
 }
 
-/** ⌃U: the cut buffer, inserted at the start of the caret's line. */
 export function nanoPaste(view: EditorView): boolean {
   if (!cutBuffer) return true;
   const line = view.state.doc.lineAt(view.state.selection.main.head);
@@ -92,8 +80,6 @@ export function nanoPaste(view: EditorView): boolean {
   return true;
 }
 
-/** Any change or move that is not a cut ends the run of cuts; a transaction carrying only effects
- *  (the centre's recount of the change marks) is neither. */
 const chainWatch = EditorView.updateListener.of((up) => {
   const acts = up.transactions.filter((tr) => tr.docChanged || tr.selection);
   if (acts.length && !acts.some((tr) => tr.isUserEvent(CUT))) cutChain = false;
@@ -101,7 +87,6 @@ const chainWatch = EditorView.updateListener.of((up) => {
 
 export function bindingExtension(binding: Binding, hooks: BindingHooks): Extension {
   const base = [history(), drawSelection(), keymap.of([...defaultKeymap, ...historyKeymap])];
-  // The default (sprint 427): CodeMirror's own keys, click and type; no mode.
   if (binding === "standard") {
     hooks.mode(null);
     return base;
@@ -133,8 +118,6 @@ export function bindingExtension(binding: Binding, hooks: BindingHooks): Extensi
           },
           preventDefault: true,
         },
-        // A no-op transaction marked as help, so the centre's listener knows this action opened the
-        // list.
         {
           key: "Ctrl-g",
           run: (view) => {

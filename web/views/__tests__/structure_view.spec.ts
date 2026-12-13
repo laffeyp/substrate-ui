@@ -69,7 +69,6 @@ test("producers carry their tags; an instrument is a trigger named for what it s
       ["session_started", "—", "", "instrument", "deterministic"],
     ],
   );
-  // A trigger with no `on` list splits its `onKind`; no policy reads "—".
   assert.deepStrictEqual(
     view.triggers[1].onKinds.map((k) => k.name),
     [EnvelopeKind.SessionStarted],
@@ -85,8 +84,6 @@ test("events: the topology's kinds, then the runtime's; who emits each, what it 
   assert.deepStrictEqual([user.by, user.fires], [["first_message"], ["model-on-UserMessage"]]);
   const ended = view.events.find((e) => e.name === EnvelopeKind.SessionEnded)!;
   assert.deepStrictEqual([ended.by, ended.fires], [["outside"], ["—"]]);
-  // The runtime's kind sorts last, names the runtime as its emitter, and breaks after the
-  // namespace.
   const done = view.events[view.events.length - 1];
   assert.deepStrictEqual(
     [done.name, done.by, done.fires],

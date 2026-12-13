@@ -13,26 +13,17 @@ import { shell } from "../app/state/shell";
 
 const NO_ENVELOPES: RecordEnvelope[] = [];
 
-/** A follow fold and the workspace it reads. */
 interface HeldFold {
   fold: FollowView;
   workspace: string | null;
 }
 
-/** The follow fold for `workspace`: the one held, or a new one when the workspace is another (its
- * paths read differently). */
 function foldFor(held: HeldFold | null, workspace: string | null, since: number): HeldFold {
   return held !== null && held.workspace === workspace
     ? held
     : { fold: new FollowView(workspace, since), workspace };
 }
 
-/** Following the session: while the editor is open in the pane, each file-editing call on workspace
- *  files after the editor opened (the kernel's, and the harness drivers':
- *  web/workspace/file_changes.ts) is marked at its call and confirmed or withdrawn at its result
- *  (S10). The view never moves to another file (the person's focus wins): the centre marks and
- *  scrolls only the file it shows; the tree marks the others. Mounted with the editor view, so no
- *  editor record is written outside its run (S11); its marks go with it. */
 export function EditFollow({
   paneId,
   workspace,
@@ -44,14 +35,11 @@ export function EditFollow({
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot)
     .snapshots[paneId];
   const envs = paneSnap?.rawEnvelopes ?? NO_ENVELOPES;
-  // the array grows in place, so its version says when it changed
   const envsVersion = paneSnap?.envelopesVersion ?? 0;
   const since = React.useRef<number | null>(null);
   if (since.current === null) since.current = envs.length ? envs[envs.length - 1].seq : -1;
   const marked = React.useRef(new Set<number>()),
     resolved = React.useRef(new Set<number>());
-  // The fold reads the envelopes appended since it last read (a call that has no result yet waits
-  // for it), and hands over each edit once when it is new and once when its result lands.
   const held = React.useRef<HeldFold | null>(null);
   React.useEffect(() => {
     held.current = foldFor(held.current, workspace, since.current ?? -1);
@@ -79,8 +67,6 @@ export function EditFollow({
             { seq: it.callSeq, result_seq: it.resultSeq, conflict },
             { pane_id: paneId },
           );
-          // The file shown, when the call changed it, is the one whose landing the centre brings
-          // into view.
           const shownFile =
             it.files.find((f) => f.path === editor.getSnapshot().active) ?? it.files[0];
           editor.set({ followLanded: { path: shownFile.path, seq: it.callSeq } });

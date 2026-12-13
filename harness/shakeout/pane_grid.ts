@@ -19,7 +19,6 @@ import { dragCols } from "../../web/surface/tiling";
 type Box = { x: number; y: number; w: number; h: number };
 const PANES = `Array.from(document.querySelectorAll("[data-pane]")).filter((e) => e.offsetParent !== null)`;
 
-/** Each visible pane's box as a share of the grid's (0 to 1), by pane id. */
 async function boxes(win: Page): Promise<Record<string, Box>> {
   return (await win.evaluate(`(() => {
     const panes = ${PANES};
@@ -91,8 +90,6 @@ async function main(): Promise<void> {
     if (cols.length !== 1 || rows.length !== 1)
       throw new Error(`gutters: ${cols.length} column, ${rows.length} row; expected one of each`);
     const winW = (await win.evaluate("window.innerWidth")) as number;
-    // A quarter of the way down: the row gutter crosses the column gutter at its middle, the full
-    // width of the grid (it lies over pane 1 too), so a grab there takes the row gutter.
     await win.mouse.move(cols[0].x, cols[0].y);
     await win.mouse.down();
     for (let step = 1; step <= 12; step++) await win.mouse.move(cols[0].x + step * 10, cols[0].y);
@@ -127,7 +124,6 @@ async function main(): Promise<void> {
       );
     seen.push(`Close Pane on pane 3: pane 2 runs the full height`);
 
-    // A close focuses the first pane left (pane 1), so the next Close Pane closes it.
     await clickMenu(app, "menu-close-pane");
     await waitPanes(win, 1);
     expectBox(await boxes(win), "2", { x: 0, y: 0, w: 1, h: 1 }, "after the second close");

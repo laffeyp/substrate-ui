@@ -17,9 +17,6 @@ interface Props {
 }
 
 function inlineSpan(inline: RenderedInline, key: number, plain: boolean): React.ReactElement {
-  // `plain` (the thinking row): every inline segment reads as the row's own grey — no inline-code
-  // box, no brighter emphasis colour — so the reasoning is one flat grey text, formatted but not
-  // highlighted. Bold and italic keep their weight and slant; only the colour and the code box go.
   const style: React.CSSProperties = {
     fontFamily: plain ? "inherit" : inline.font,
     background: plain ? "transparent" : inline.bg,
@@ -42,8 +39,6 @@ function blockElement(
   plain: boolean,
 ): React.ReactElement | null {
   if (block.isP) {
-    // Sprint 539: the gap between blocks is the `paragraph` control (`--term-paragraph`); unset,
-    // 10px.
     return (
       <div key={key} style={{ margin: "0 0 var(--term-paragraph, 10px)" }}>
         {block.inlines.map((inline, i) => inlineSpan(inline, i, plain))}
@@ -51,8 +46,6 @@ function blockElement(
     );
   }
   if (block.isCode) {
-    // `plain` (the thinking row): a fenced block reads as plain grey monospace — no box, no
-    // language label, no syntax highlighting — so reasoning that contains code stays one flat grey.
     if (plain) {
       return (
         <div
@@ -173,11 +166,6 @@ function blockElement(
   return null;
 }
 
-// The markdown-block renderer, shared by the model reply and the thinking row (sprint 555): the
-// same block markup for both. `plain` (the thinking row) keeps the structure — paragraphs, lists,
-// fenced blocks — but renders every segment and block in the row's own grey: no syntax
-// highlighting, no inline-code box, no emphasis colour, so the reasoning reads as one flat grey
-// text.
 export const ReplyBlocks = React.memo(function ReplyBlocksInner({
   text,
   plain = false,
@@ -191,9 +179,6 @@ export const ReplyBlocks = React.memo(function ReplyBlocksInner({
 
 const ModelReplyInner: React.FC<Props> = ({ text }) => {
   return (
-    // Sprint 512: a set width, not shrink-to-fit. A reply's box took its widest content, so a code
-    // box grew with the reply's text (570.8 px with a block cut off, 715.2 px whole) and its long
-    // lines rewrapped; card 506 set tool cards the same way.
     <span style={{ display: "inline-block", verticalAlign: "top", width: "calc(100% - 24px)" }}>
       <ReplyBlocks text={text} />
     </span>

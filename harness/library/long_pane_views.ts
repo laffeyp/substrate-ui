@@ -36,14 +36,12 @@ export async function openView(win: Page, view: View): Promise<void> {
   if (view === "meta-down" || view === "meta-side") {
     await win.keyboard.press("Meta+m");
     await waitForExpression(win, STREAM_SCROLL, { timeout: BUDGET_MS, polling: 100 });
-    // The direction is the meta view's own and stays as the last view left it.
     await win.getByText(view === "meta-side" ? "→ side" : "⇅ down", { exact: true }).click();
     if (view === "meta-side")
       await win.locator("[data-side-scroll]").waitFor({ timeout: BUDGET_MS });
     return;
   }
   await setEditor(win, true, BUDGET_MS);
-  // The left column's tab stays as the last view left it.
   await win
     .locator(`[data-editor-left-tab="${view === "editor-activity" ? "activity" : "files"}"]`)
     .click();

@@ -22,8 +22,6 @@ const read = (win: Page, label: string, pane: number, shots: string) => {
   return readStep(win, label, pane, shots);
 };
 
-/** The find bar's query and count, and the workspace search's query and file count, as drawn. */
-// A string, so the bundler adds no helper names inside the page.
 const queries = (win: Page) =>
   win.evaluate(`(function () {
   var f = document.querySelector('[data-find-input="query"]'), q = document.querySelector('[data-search-input="query"]'), c = document.querySelector("[data-find-count]");
@@ -102,7 +100,6 @@ async function main(): Promise<void> {
     await search(win, "function");
     const q2 = await queries(win);
     steps.push(await read(win, "S6 pane 2 find and search", 2, shots));
-    // S7: an unsaved edit in pane 2, then pane 2 closed.
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowUp");
     await win.keyboard.type("// unsaved in pane 2, sprint 500");
@@ -112,8 +109,6 @@ async function main(): Promise<void> {
 
     await focusPane(win, 1);
     await openEditor(win);
-    // The search tab runs its kept query again once it mounts (WorkspaceSearch.tsx, after
-    // SETTLE_MS).
     await win
       .waitForFunction(
         (n) => document.querySelectorAll("[data-search-file]").length === n,

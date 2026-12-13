@@ -53,17 +53,12 @@ def _create(base: str, workspace: Path, name: str | None = None) -> str:
 
 def test_end_finalises_the_session_and_writes_session_ended(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp", name="closer")
-    # Prime the record with one real turn so the session has UserMessage +
-    # ModelReply + Park landed before /end drives the finalisation.
     _post_json(base + f"/api/session/{sid}/turn", {"text": "hello"})
     status, body = _post_json(base + f"/api/session/{sid}/end", None)
     assert status == 200
     assert body["status"] == "ended"
     record_root = Path(body["record"])
-    # SessionEnded landed with the trigger's canonical reason.
     assert_event(record_root, "SessionEnded", reason="user_end")
-    # And the substrate finalisation envelope is present — the run genuinely
-    # closed rather than the manifest being flipped.
     envs = list(api.read_record(record_root))
     assert any(e["kind"] == "substrate.RunFinalised" for e in envs), (
         "RunFinalised missing — the topology's threshold_count did not fire"
@@ -73,8 +68,6 @@ def test_end_finalises_the_session_and_writes_session_ended(base: str, tmp_path:
 def test_manifest_transitions_to_ended_and_next_turn_resumes(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    """POST /end sets the manifest to ended; per the Architect ruling of 2026-09-25 the next
-    /turn resumes the same session (200, parked). Asserted 410 until Sprint 097."""
     sid = _create(base, tmp_path / "wsp", name="closed")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
     _s, _b = _post_json(base + f"/api/session/{sid}/end", None)
@@ -95,15 +88,9 @@ def test_end_on_unknown_session_returns_404(base: str) -> None:
 def test_source_body_field_lands_on_the_session_end_requested_envelope(
     base: str, tmp_path: Path
 ) -> None:
-    """The `SessionEndRequested` envelope carries the caller-named source in
-    its payload. `end-on-user-end` still normalises the SessionEnded reason
-    to `"user_end"` — the source is audit-trail evidence for who asked, not
-    a switch on the trigger's routing.
-    """
     sid = _create(base, tmp_path / "wsp", name="sourced")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
     _s, body = _post_json(base + f"/api/session/{sid}/end", {"source": "cli_slash_exit"})
     record_root = Path(body["record"])
     assert_event(record_root, "SessionEndRequested", source="cli_slash_exit")
-    # SessionEnded still fires with the normalised reason.
     assert_event(record_root, "SessionEnded", reason="user_end")

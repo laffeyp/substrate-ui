@@ -12,7 +12,6 @@ export interface FirstRunRow {
   name: string;
   meta: string;
   driver: string;
-  /** The server's default driver: drawn bright, on a fill, with ↵. */
   preselected: boolean;
 }
 
@@ -40,7 +39,6 @@ export function firstRunRows(
   return rows;
 }
 
-/** The CLIs the server found: the entries of the "cli agents" driver group. */
 export function cliAgents(groups: readonly { label: string; entries: string[] }[]): string[] {
   return groups.find((grp) => grp.label === "cli agents")?.entries ?? [];
 }

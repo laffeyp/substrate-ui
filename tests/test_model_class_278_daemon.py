@@ -39,7 +39,7 @@ def test_no_bundle_named_gets_the_models_level(
     monkeypatch.setattr(resolver, "model_class", lambda name: model_class)
     _s, body = call("POST", base + "/api/session", {"driver": "deterministic"})
     sid = body["session_id"]
-    assert app.registry.get(sid).bundle == bundle  # resolved once, on the manifest
+    assert app.registry.get(sid).bundle == bundle
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hi"}, timeout=60)
     started, events = _started(app, sid)
     assert started["bundle"] == bundle and started["model_class"] == model_class
@@ -56,7 +56,6 @@ def test_no_bundle_named_gets_the_models_level(
 def test_a_named_level_wins_over_the_model(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The operator chose high for a small model: no remap by class, at creation or on a turn."""
     monkeypatch.setattr(resolver, "model_class", lambda name: "small")
     _s, body = call(
         "POST", base + "/api/session", {"driver": "deterministic", "bundle": "standard"}

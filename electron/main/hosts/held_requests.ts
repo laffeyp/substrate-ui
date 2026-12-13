@@ -6,10 +6,6 @@ import { traceEmit } from "../trace/trace";
 import { asEnum } from "../trace/vocabulary_spellings";
 import type { HostProcess } from "./host_process";
 
-/** The requests a window's host cancelled that no page was left to hear, by window: held until main
- *  knows whether the window closed. A page that navigated (a reload) closes its ports as a closed
- *  window's do; its window lives, and these are dropped when the new page has loaded. A window that
- *  closes writes them (`flushHeldRequests`). */
 const unheard = new Map<number, Array<{ id: string; family: string }>>();
 
 function heldItems(message: { items?: unknown }): Array<{ id: string; family: string }> {
@@ -23,7 +19,6 @@ function heldItems(message: { items?: unknown }): Array<{ id: string; family: st
   return items;
 }
 
-/** One REQUEST_CANCELLED (window_closed) for each request, by the window's id. */
 function writeWindowClosed(windowId: number, items: Array<{ id: string; family: string }>) {
   for (const item of items) {
     traceEmit(
@@ -42,23 +37,16 @@ function writeWindowClosed(windowId: number, items: Array<{ id: string; family: 
   }
 }
 
-/** The window closed: what its host cancelled when the page's ports died is written now. */
 export function flushHeldRequests(windowId: number) {
   const items = unheard.get(windowId) ?? [];
   unheard.delete(windowId);
   writeWindowClosed(windowId, items);
 }
 
-/** The new page has loaded: what its host cancelled when the old page's ports died has no tag to
- *  write (sprint 697). */
 export function dropHeldRequests(windowId: number) {
   unheard.delete(windowId);
 }
 
-/** A message from a window's host (sprint 697). `held_unheard`: its ports closed with no handshake
- *  and it cancelled these; written now if the window is already closed, else held until the window
- *  closes or its new page loads. `held_at_stop`: main asked the host to release what it holds as it
- *  stops; written now, with whatever was held for the window, and the host is killed. */
 export function noteHostReport(
   windowId: number,
   host: HostProcess<string>,

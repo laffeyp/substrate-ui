@@ -65,7 +65,6 @@ export interface LongRecord {
   segmentMb: number;
 }
 
-/** The built record's session id and size, read from its hot segment. */
 export function describeRecord(dir: string): LongRecord {
   const sessions = join(dir, "sessions");
   const sessionId = readdirSync(sessions).find((d) => d.startsWith("s_")) as string;
@@ -84,8 +83,6 @@ export function describeRecord(dir: string): LongRecord {
     if (envelope.kind === "ToolProgress") chunks++;
     if (typeof envelope.seq === "number" && envelope.seq > lastSeq) lastSeq = envelope.seq;
   });
-  // The record rolls its hot segment past a size, so the hot segment holds the tail; seqs run from
-  // 0 without a gap.
   return {
     dir,
     sessionId,

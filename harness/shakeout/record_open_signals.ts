@@ -51,7 +51,6 @@ async function main(): Promise<void> {
     const sid = await win.evaluate(
       () => (window as any).__vm.get(1).snapshot().sessionId as string,
     );
-    // The session's record, under the launch's SUBSTRATE_HOME (daemon/paths.py sessions_base).
     const dir = join(launch.state, "sessions", sid);
     const root = join(dir, "record");
     if (!existsSync(root))
@@ -74,9 +73,7 @@ async function main(): Promise<void> {
         a.emit(
           "open-url",
           {
-            preventDefault() {
-              /* test */
-            },
+            preventDefault() {},
           },
           url,
         );
@@ -88,16 +85,13 @@ async function main(): Promise<void> {
       a.emit(
         "open-url",
         {
-          preventDefault() {
-            /* test */
-          },
+          preventDefault() {},
         },
         "substrate://record/no-such-record",
       );
     });
     await opened(win, 3, "the link to no record");
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const got = windowRecords(launch).filter((r) => r.name === "RECORD_OPENED");
     const lines = got.map(

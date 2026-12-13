@@ -11,16 +11,12 @@ import { failed, type Step, pollUntil } from "../../library/step_verdicts";
 import { mainRecords, recordsOf, type MainRec } from "../../library/trace_reading";
 
 export const PAGE_PATH = "/?atom-transcript=1&electron=1";
-/** What main.ts waits and polls by: HEALTH_TIMEOUT_MS, HEALTH_POLL_MS and the request's own
- * `timeout`. */
 const HEALTH_TIMEOUT_MS = 15_000;
 const HEALTH_POLL_MS = 200;
 const HEALTH_REQUEST_TIMEOUT_MS = 500;
 
 const STEPS: Answer[] = [503, 404, 301, "hang", 500];
 
-/** Every poll got the answer planned for it, was a GET for the daemon's own address, and the page
- * was asked for after the 200. */
 function answerFindings(log: DaemonLog[], port: number | undefined, url: string): string[] {
   const health = log.filter((entry) => entry.kind === "health");
   const planned = [...STEPS, 200];
@@ -44,8 +40,6 @@ function answerFindings(log: DaemonLog[], port: number | undefined, url: string)
   ]);
 }
 
-/** Polls start HEALTH_POLL_MS after the last, except the two after a cut poll: its 'timeout'
- *  handler and the 'error' that destroy() raises each call retry, so both start together. */
 function gapFindings(health: DaemonLog[]): string[] {
   const hang = STEPS.indexOf("hang");
   const problems: string[] = [];
@@ -58,7 +52,6 @@ function gapFindings(health: DaemonLog[]): string[] {
   return problems;
 }
 
-/** The poll that gets no answer is cut by the request's own timeout. */
 function cutFindings(log: DaemonLog[], health: DaemonLog[]): string[] {
   const hang = STEPS.indexOf("hang");
   const cut = log.find((entry) => entry.kind === "closed" && entry.n === hang);
@@ -104,7 +97,6 @@ async function windowUrl(app: ElectronApplication): Promise<string> {
   }
 }
 
-/** Part 1, first run: every status but 200 draws another poll; the window opens after the 200. */
 export async function healthOnlyOn200(ui: string | null): Promise<Step> {
   const launch = launchArgs();
   const fake = fakeDaemon(launch, STEPS, 200);
@@ -137,8 +129,6 @@ interface Box {
   content: string;
   at: number;
 }
-/** The box main shows when startup fails, recorded on stderr (which outlives the app: main quits
- * within a poll of the box). */
 function recordBoxes(app: ElectronApplication): Box[] {
   const boxes: Box[] = [];
   let pending = "";
@@ -153,8 +143,6 @@ function recordBoxes(app: ElectronApplication): Box[] {
   return boxes;
 }
 
-/** T2: a window must open within 15 s of SERVER_BOUND; a boot that never gets one breaks it, once.
- */
 function brokenFindings(main: MainRec[]): string[] {
   const broken = recordsOf(main, Signal.INVARIANT_BROKEN);
   const context = broken[0]?.payload.context as
@@ -207,9 +195,7 @@ function neverUpFindings(boxes: Box[], log: DaemonLog[], main: MainRec[]): strin
   ]);
 }
 
-/** Part 1, second run: a daemon that never answers 200 ends startup after HEALTH_TIMEOUT_MS. */
 export async function healthNeverUp(): Promise<Step> {
-  // plantsBreaks: this boot breaks T2 on its own, and the gate asserts it.
   const launch = launchArgs({ plantsBreaks: true });
   const fake = fakeDaemon(launch, [], 503);
   const app = await electron.launch({ ...launch.options, env: fake.env, timeout: 60_000 });

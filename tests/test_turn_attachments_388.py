@@ -103,7 +103,7 @@ def test_attachments_reach_the_record_with_their_text(
     assert event["kind"] == "UserMessage" and event["payload"]["text"] == first["text"]
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
     assert accepted == [{"session_id": sid, "turn_index": 1, "attachments": 5, "by_reference": 1}]
-    assert "cart.py" not in json.dumps(recs) and "three" not in json.dumps(recs)  # E1
+    assert "cart.py" not in json.dumps(recs) and "three" not in json.dumps(recs)
 
 
 @pytest.mark.parametrize(

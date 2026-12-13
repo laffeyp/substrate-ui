@@ -8,8 +8,6 @@ import { scratchDir } from "./scratch_folders";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 
-/** The directory holding the stand-in CLI: card 653's scripted child behind a one-line wrapper, as
- * the pty-route test builds it. */
 export function standInCli(cli: string, prefix: string, gate: string): string {
   const bin = scratchDir(prefix);
   const python = spawnSync("/bin/sh", ["-c", "command -v python3"], {

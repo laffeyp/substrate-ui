@@ -61,8 +61,6 @@ test("unsubscribe stops the listener, including from inside a notification", () 
 test("React reads the store through useSyncExternalStore", () => {
   const s = make();
   s.set({ fontOverride: 17 });
-  // renderToString needs the third argument, the server's snapshot; the window renders only in the
-  // client, where React calls getSnapshot. Here the two are the same function.
   const View = () => {
     const st = useSyncExternalStore(s.subscribe, s.getSnapshot, s.getSnapshot);
     return createElement("span", null, `${st.theme} ${st.fontOverride}`);

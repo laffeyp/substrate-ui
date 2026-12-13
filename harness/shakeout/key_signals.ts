@@ -42,7 +42,6 @@ async function main(): Promise<void> {
     await blur(win);
     await press(win, "ArrowDown");
     await bindPaneAsUser(win, "deterministic");
-    // Typed key by key, so each letter reaches the window's keydown (fill sends no key events).
     await visible(win, "textarea[data-input-bar]").click();
     await win.keyboard.type("hello");
     await press(win, "Enter");
@@ -86,7 +85,6 @@ async function main(): Promise<void> {
     await blur(win);
     await press(win, "ArrowDown");
 
-    // The trace, read once the app has closed and its files are complete.
     await app.close();
     const got = windowRecords(launch).filter((r) => r.name === "KEY_ROUTED");
     const show = got

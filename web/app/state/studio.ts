@@ -83,7 +83,6 @@ const INITIAL: StudioState = {
   cardPos: { builder: { x: 80, y: 80 }, attacker: { x: 390, y: 190 }, judge: { x: 700, y: 86 } },
 };
 
-// One instance per window, as in shell.ts (sprint 212).
 const KEY = "__substrateStudio";
 const scope = globalThis as unknown as Record<
   string,
@@ -110,7 +109,6 @@ export function rmItem(key: ListKey, at: number): void {
   );
 }
 
-/** The template's checks before validate or build. */
 export function studioErrors(st: StudioState): string[] {
   const errs: string[] = [];
   if (!/^[a-z0-9_]+$/.test(st.topoName)) errs.push("name must be [a-z0-9_]+");
@@ -144,9 +142,6 @@ export function studioErrors(st: StudioState): string[] {
   return errs;
 }
 
-/** Studio state → the server's spec, as the template built it (the fields builder.py reads: kind,
- *  emits, initial, model, prompt on producers; name, kind, of on views; id, on, predicate, starts,
- *  policy, reads on triggers; id, of, slot on routes; termination, responder, seed, model_name). */
 export function studioSpec(st: StudioState): Record<string, unknown> {
   const producers = st.prods
     .map((p) => ({
@@ -272,7 +267,6 @@ export async function doBuild(): Promise<void> {
   });
 }
 
-/** A card dragged on the canvas moves with the pointer, held inside the canvas. */
 export function dragCard(name: string, dx: number, dy: number): void {
   studio.set((s) => {
     const p = s.cardPos[name] || { x: 100, y: 100 };

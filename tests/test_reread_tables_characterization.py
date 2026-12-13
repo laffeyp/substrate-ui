@@ -21,15 +21,11 @@ from daemon.sessions import build as sessions_build
 from signals_gen import ApiRefusedArea
 from substrate_boundary import build, workspace
 
-# A CLI that sleeps before it answers, so a build is still running when the test reads its row.
 _SLEEPS = [
     sys.executable,
     "-c",
     "import json, time; time.sleep(30); print(json.dumps({'type': 'result', 'result': 'late', 'usage': {}}))",
 ]
-
-
-# ---------------------------------------------------------------- tasks
 
 
 def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) -> None:
@@ -45,7 +41,6 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
     assert [r["command"] for r in rows] == ["echo hi", "sleep 600", "sleep 601"]
     assert [r["task_id"] for r in rows] == [o["task_id"] for o in busy.tasks_started]
     for row in rows:
-        # Nine keys, in this order.
         assert list(row) == [
             "task_id",
             "command",
@@ -59,7 +54,6 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
         ]
         assert row["stdout_file"] == str(out_dir / f"{row['task_id']}.out")
         assert row["stderr_file"] == str(out_dir / f"{row['task_id']}.err")
-    # The pid and the paths are the ones the start's ToolResult holds.
     assert [r["pid"] for r in rows] == [o["pid"] for o in busy.tasks_started]
     assert [(r["stdout_file"], r["stderr_file"]) for r in rows] == [
         (o["stdout_file"], o["stderr_file"]) for o in busy.tasks_started
@@ -76,8 +70,6 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
         None,
         "stopped from the app",
     )
-    # A task that ended reports what its BackgroundTaskEnded frame holds; the one still running has
-    # none.
     ended = {
         f["payload"]["task_id"]: f["payload"]
         for f in frames_of_kind(busy.frames, "BackgroundTaskEnded")
@@ -92,7 +84,6 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
             frame["stopped_because"],
             frame["command"],
         )
-    # A task still running reports a runtime that grows; every other field of every row stays.
     assert isinstance(running["runtime_s"], float)
     time.sleep(0.15)
     _status, later = call("GET", busy.url("tasks"))
@@ -115,13 +106,9 @@ def test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
     assert traced_refusals(mark) == [(ApiRefusedArea.TASKS, 404)]
-    # No registry yet: every session is unknown.
     with serving(server.App()) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
-
-
-# ---------------------------------------------------------------- runs
 
 
 def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
@@ -148,7 +135,6 @@ def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
             "outcome": "done",
         }
     ]
-    # Each field of the row is a field of the start frame (sessions) or the end frame (outcome).
     row = body["runs"][0]
     assert list(row) == ["run_id", "topology", "sessions", "running", "outcome"]
     assert row["sessions"] == started["payload"]["sessions"]
@@ -156,7 +142,6 @@ def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
         started["payload"]["topology"],
         ended["payload"]["outcome"],
     )
-    # The tool call's result names the same run, and the end frame is written by a later model step.
     (build_result,) = [
         f for f in frames_of_kind(busy.frames, "ToolResult") if f["payload"]["tool"] == "build"
     ]
@@ -223,9 +208,6 @@ def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
     assert traced_refusals(mark) == [(ApiRefusedArea.RUNS, 404)]
 
 
-# ---------------------------------------------------------------- children
-
-
 def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
     status, body = call("GET", busy.url("children"))
     assert status == 200
@@ -237,7 +219,6 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
     ]
     assert len(delegated) == 2
     rows = body["children"]
-    # The order is the order the calls ran; the ids are the ones the calls returned.
     assert [r["session_id"] for r in rows] == [d["session_id"] for d in delegated]
     for row, result in zip(rows, delegated, strict=True):
         assert list(row) == ["session_id", "name", "driver", "created_at"]
@@ -247,7 +228,6 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
         assert row["created_at"] == manifest.created_at and isinstance(row["created_at"], float)
         assert result["child_root"].endswith(f"{row['session_id']}/record")
     assert rows[0]["created_at"] < rows[1]["created_at"]
-    # A child's own children are not listed under its parent.
     status, own = call("GET", f"{busy.base}/api/session/{rows[0]['session_id']}/children")
     assert (status, own) == (200, {"children": []})
 

@@ -71,31 +71,20 @@ import {
   translatePattern,
 } from "./py_regex";
 
-/** What a search or a replace that succeeded reports to the trace, as the daemon wrote it. */
 export type SearchReport =
   | { name: Signal.FILES_SEARCHED; payload: SignalPayloads[Signal.FILES_SEARCHED] }
   | { name: Signal.FILES_REPLACE_PREPARED; payload: SignalPayloads[Signal.FILES_REPLACE_PREPARED] };
 
-/** A search or a replace that succeeded: the daemon's body, and the tag the daemon wrote with it.
- */
 export interface SearchSuccess {
   body: string;
   report: SearchReport;
 }
 
-/** `daemon/workspace/search.py` WORKSPACE_SEARCH_MAX_LINES, WORKSPACE_SEARCH_MAX_TEXT and
- * WORKSPACE_SEARCH_MAX_NAMES. */
 const MAX_LINES = 2000;
 const MAX_TEXT = 1000;
 const MAX_NAMES = 500;
-/** How long the host works at one stretch of a search before it lets other work (a watch, a read)
- * run. */
 const SLICE_MS = 20;
 
-// ── the request
-// ───────────────────────────────────────────────────────────────────────────────────
-
-/** What a search is asked: the daemon's `q`, flags and globs, and the editor's unsaved text. */
 export interface SearchArgs {
   q: string;
   regex: boolean;
@@ -106,8 +95,6 @@ export interface SearchArgs {
   buffers: ReadonlyMap<string, string>;
 }
 
-/** What a replace is asked, besides what a search is: the daemon's `replace`, `path`, `line` and
- * `index`, and the scope its trace names. */
 export interface ReplaceArgs extends SearchArgs {
   replacement: string;
   path: string | null;
@@ -118,7 +105,6 @@ export interface ReplaceArgs extends SearchArgs {
 
 const INTEGER_LEXEME = /^(?:0|-?[1-9]\d{0,14})$/;
 
-/** `body_buffers`: the editor's unsaved text by workspace path, strings only. */
 function buffersOf(body: Record<string, unknown>): Map<string, string> {
   const raw = body.buffers;
   const out = new Map<string, string>();
@@ -128,16 +114,12 @@ function buffersOf(body: Record<string, unknown>): Map<string, string> {
   return out;
 }
 
-/** The text the search handler's `args` dictionary holds for a body's value: `True` is `"1"`,
- * `False` is `"0"`, a string is itself. */
 function argText(value: unknown): string {
   if (typeof value === "string") return value;
   if (typeof value === "boolean") return value ? "1" : "0";
   throw new Unsupported("a search field of a type the host does not read");
 }
 
-/** GET `/search?...`: the first non-blank value of each name, as `parse_qs(...)[name][0]` has it,
- * and `1` for a flag that is on. */
 export function searchArgsFromQuery(query: ReadonlyMap<string, string>): SearchArgs {
   const flag = (name: string): boolean => query.get(name) === "1";
   return {
@@ -151,7 +133,6 @@ export function searchArgsFromQuery(query: ReadonlyMap<string, string>): SearchA
   };
 }
 
-/** POST `/search` with a JSON body: only the six keys the handler reads, each as text. */
 export function searchArgsFromBody(text: string): SearchArgs {
   const { body } = readBody(text);
   const field = (name: string): string => (name in body ? argText(body[name]) : "");
@@ -166,8 +147,6 @@ export function searchArgsFromBody(text: string): SearchArgs {
   };
 }
 
-/** `str(value or "")` of a body's text field: itself when it is a string, nothing when it is falsy,
- * and a refusal for any other value (Python's `str`). */
 function textOf(value: unknown): string {
   if (typeof value === "string") return value;
   if (
@@ -181,8 +160,6 @@ function textOf(value: unknown): string {
   throw new Unsupported("a replace field of a type the host does not read");
 }
 
-/** `line if isinstance(line, int) else None`: a whole number written as one; a boolean is an `int`
- * in Python and a refusal here. */
 function wholeOrNone(
   body: Record<string, unknown>,
   lexemes: readonly Lexeme[],
@@ -195,7 +172,6 @@ function wholeOrNone(
   return lexeme !== undefined && INTEGER_LEXEME.test(lexeme.source) ? value : null;
 }
 
-/** POST `/search/replace`: `session_search_replace`'s reading of its body. */
 export function replaceArgsFromBody(text: string): ReplaceArgs {
   const { body, lexemes } = readBody(text);
   const path = textOf(body.path);
@@ -221,15 +197,8 @@ export function replaceArgsFromBody(text: string): ReplaceArgs {
   };
 }
 
-// ── the pattern
-// ───────────────────────────────────────────────────────────────────────────────────
-
-/** A UTF-16 unit of a surrogate pair that has no other half (`String.prototype.isWellFormed` is
- * false). */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-/** What a query compiles to: the expression for `exec`, how many groups it holds, and the text it
- * may not be run over. */
 export interface Compiled {
   rx: RegExp;
   groups: number;
@@ -238,8 +207,6 @@ export interface Compiled {
   regex: boolean;
 }
 
-/** `("\\b" if re.match(r"\w", query[:1]) else "") + f"(?:{src})" + ("\\b" if re.match(r"\w",
- * query[-1:]) else "")`. */
 function wordWrapped(query: string, source: string): string {
   const chars = Array.from(query);
   const lead = isWordCharacter(chars[0]) ? BOUNDARY : "";
@@ -247,8 +214,6 @@ function wordWrapped(query: string, source: string): string {
   return `${lead}(?:${source})${trail}`;
 }
 
-/** The text a pattern may not be run over: what the two engines read differently, which only a
- * character in the text can tell (see `py_regex.ts`). */
 function textGuard(ignoreCase: boolean, mentionsI: boolean, usesWord: boolean): RegExp | null {
   const parts: string[] = [];
   if (ignoreCase && mentionsI) parts.push(DOTTED_DOTLESS.source.slice(1, -1));
@@ -256,8 +221,6 @@ function textGuard(ignoreCase: boolean, mentionsI: boolean, usesWord: boolean): 
   return parts.length === 0 ? null : new RegExp(`[${parts.join("")}]`, "u");
 }
 
-/** `search_regex`: the query as Python's `re` reads it, as the same pattern for V8, or
- * `Unsupported`. */
 export function compileQuery(
   args: Pick<SearchArgs, "q" | "regex" | "caseSensitive" | "word">,
 ): Compiled {
@@ -283,8 +246,6 @@ export function compileQuery(
   };
 }
 
-/** `rx.finditer(text)` without the empty matches, as `[start, end)` in UTF-16 units. A pattern the
- *  parser let in cannot match nothing; one that does (a fault of the parser) is the daemon's. */
 export function spansOf(compiled: Compiled, text: string): Array<[number, number]> {
   if (compiled.avoid?.test(text))
     throw new Unsupported("a text that holds a character the two engines read differently");
@@ -298,11 +259,6 @@ export function spansOf(compiled: Compiled, text: string): Array<[number, number
   return out;
 }
 
-// ── lines and files
-// ───────────────────────────────────────────────────────────────────────────────
-
-/** `_lines`: each line's text and its end (`\r\n`, `\n`, or "" for the last), the last line keeping
- * a `\r` it ends with. */
 export function pyLines(text: string): Array<[string, string]> {
   const out = text
     .split("\n")
@@ -314,23 +270,17 @@ export function pyLines(text: string): Array<[string, string]> {
   return out;
 }
 
-/** What `_read_text` reads: a file's text and its bytes, or null for a file that cannot be read,
- * holds a NUL byte or is not UTF-8. */
 async function readText(target: string): Promise<{ text: string; data: Buffer } | null> {
   const data = await readFile(target).catch(() => null);
   if (data === null || data.includes(0) || !isUtf8(data)) return null;
   return { text: data.toString("utf8"), data };
 }
 
-/** pathlib's `base / rel`: empty and `.` parts are dropped and nothing else is changed (`..` and
- * links are the filesystem's). */
 function under(base: string, rel: string): string {
   const parts = rel.split("/").filter((part) => part !== "" && part !== ".");
   return parts.length === 0 ? base : `${base === "/" ? "" : base}/${parts.join("/")}`;
 }
 
-/** Lets other work run when this one has held the thread for a slice, and ends it when the read was
- * cancelled. */
 class Pacer {
   private since = performance.now();
   constructor(private readonly signal: AbortSignal) {}
@@ -346,9 +296,6 @@ class Pacer {
   }
 }
 
-// ── search
-// ────────────────────────────────────────────────────────────────────────────────────────
-
 interface Hit {
   line: number;
   text: string;
@@ -359,8 +306,6 @@ interface FileHits {
   lines: Hit[];
 }
 
-/** What the walk of the files has counted so far: lines kept, matches, and whether a cut was met.
- */
 interface Tally {
   lines: number;
   matches: number;
@@ -368,8 +313,6 @@ interface Tally {
   buffers: number;
 }
 
-/** The first `MAX_TEXT` code points of a line and the UTF-16 length they take (`text =
- * line[:1000]`, `cap = utf16_index(line, len(text))`). */
 function cutText(line: string): { text: string; cap: number } {
   if (line.length <= MAX_TEXT) return { text: line, cap: line.length };
   let at = 0;
@@ -378,8 +321,6 @@ function cutText(line: string): { text: string; cap: number } {
   return { text: line.slice(0, at), cap: at };
 }
 
-/** One file's matching lines, until the cap: a line with a match past `MAX_LINES` marks the result
- * cut and ends the file. */
 function hitsOf(text: string, compiled: Compiled, tally: Tally, into: Hit[]): void {
   let number = 0;
   for (const [line] of pyLines(text)) {
@@ -397,8 +338,6 @@ function hitsOf(text: string, compiled: Compiled, tally: Tally, into: Hit[]): vo
   }
 }
 
-/** The text of one walked file: the editor's buffer for it, or the file on disk (null when
- * `_read_text` is). */
 async function textFor(
   base: string,
   rel: string,
@@ -415,9 +354,6 @@ async function textFor(
 
 const countPoints = (text: string): number => Array.from(text).length;
 
-/** `_name_matches`: the walked files and their folders whose path the pattern matches, the match in
- *  the name ranking above one only in the folders, a shorter path above a longer one, then the
- *  path's order; at most `MAX_NAMES`. */
 function nameMatches(
   paths: readonly string[],
   compiled: Compiled,
@@ -457,7 +393,6 @@ function nameMatches(
   return found.slice(0, MAX_NAMES).map(({ path, kind, ranges }) => ({ path, kind, ranges }));
 }
 
-/** The result of an empty query: nothing, with the counts at zero. */
 const NOTHING = {
   names: [],
   files: [],
@@ -496,8 +431,6 @@ function searchReport(
   return { name: Signal.FILES_SEARCHED, payload };
 }
 
-/** Walks the files of a search and reads each one's hits, in path order, as `workspace_search`
- * does. */
 async function searchFiles(
   base: string,
   walked: Walked,
@@ -519,8 +452,6 @@ async function searchFiles(
   return { files, tally };
 }
 
-/** `workspace_search` for a resolved folder, answered as `session_search` answers it. Null for
- * whatever the daemon is to answer. */
 export async function readSearch(
   base: string,
   args: SearchArgs,
@@ -552,12 +483,6 @@ export async function readSearch(
   }
 }
 
-// ── replace
-// ───────────────────────────────────────────────────────────────────────────────────────
-
-/** `_expand_replacement`: a regex replacement as editors write it: `$1`-`$99`, `$&` the match, `$$`
- *  a dollar, `\n`, `\t` and `\\`; any other text as written. Python reads two characters after a
- *  `$` with `str.isdigit`, which holds for digits outside ASCII; those are the daemon's. */
 export function expandReplacement(
   template: string,
   found: RegExpExecArray,
@@ -580,10 +505,8 @@ export function expandReplacement(
   return out.join("");
 }
 
-/** The backslash escapes `_expand_replacement` reads. */
 const ESCAPED: Record<string, string> = { n: "\n", t: "\t", "\\": "\\" };
 
-/** The branches of `_expand_replacement` that begin with `$`: returns where it goes on from. */
 function expandDollar(
   template: string,
   at: number,
@@ -614,8 +537,6 @@ function expandDollar(
   return at + 1;
 }
 
-/** `_replaced`: the text with its matches replaced line by line, and how many: every match, the
- * matches on one line, or the index-th match on that line. */
 export function replaceIn(
   text: string,
   compiled: Compiled,
@@ -637,7 +558,6 @@ export function replaceIn(
   return { text: out.join(""), count: done };
 }
 
-/** One line's `rx.sub(sub, body)`. */
 function replaceLine(
   body: string,
   compiled: Compiled,
@@ -671,7 +591,6 @@ function replaceLine(
   return { text: pieces.join(""), count };
 }
 
-/** The paths a replace works over: the one `path`, or every file the search walk reaches. */
 async function replacePaths(base: string, args: ReplaceArgs): Promise<string[]> {
   if (args.path !== null) {
     if ((await resolveWithin(base, args.path)) === null)
@@ -695,8 +614,6 @@ interface Replaced {
   buffer: boolean;
 }
 
-/** One path's replace: the buffer's text when the editor sent one (with the hash of the file on
- * disk), else the file's. Null when there is nothing to replace in. */
 async function replaceFile(
   base: string,
   rel: string,
@@ -720,8 +637,6 @@ async function replaceFile(
   };
 }
 
-/** `workspace_replace` for a resolved folder, answered as `session_search_replace` answers it. Null
- * for whatever the daemon is to answer. */
 export async function readReplace(
   base: string,
   args: ReplaceArgs,
@@ -730,8 +645,6 @@ export async function readReplace(
 ): Promise<SearchSuccess | null> {
   try {
     if (args.q === "") {
-      // an empty query replaces nothing, and the daemon still refuses a path outside the workspace
-      // or a glob it cannot read
       await replacePaths(base, args);
       return replaceResult(session, args.scope, [], 0);
     }
@@ -754,7 +667,6 @@ export async function readReplace(
   }
 }
 
-/** The answer of a replace and the tag the daemon writes with it. */
 function replaceResult(
   session: string,
   scope: FilesReplacePreparedScope,
@@ -768,11 +680,6 @@ function replaceResult(
   };
 }
 
-// ── off the loop (sprint 718)
-// ─────────────────────────────────────────────────────────────────────
-
-/** One search or replace as the loop receives it: the route, the workspace, the request's query and
- *  its body, unparsed (a body of any size is parsed in the Worker, not on the loop). */
 export interface SearchJob {
   kind: "search" | "replace";
   base: string;
@@ -781,12 +688,8 @@ export interface SearchJob {
   session: string;
 }
 
-/** What runs a job: the success, or null for whatever the daemon is to answer (and for a job that
- * was cancelled). */
 export type SearchRunner = (job: SearchJob, signal: AbortSignal) => Promise<SearchSuccess | null>;
 
-/** A job on the calling thread: the request's parsing and the walk, the reads and the matches. The
- *  Worker's whole work; a harness plants it on the loop to show the stall the Worker removes. */
 export async function runSearchJob(
   job: SearchJob,
   signal: AbortSignal,
@@ -807,7 +710,6 @@ export async function runSearchJob(
   }
 }
 
-/** One Worker the pool holds, and when it was told to stop (null for one that was not). */
 interface Slot {
   worker: Worker;
   killedAt: number | null;
@@ -815,21 +717,12 @@ interface Slot {
 }
 
 export interface SearchWorkerOptions {
-  /** How many finished Workers wait for the next job. A Worker that ran a job to its end is reused;
-   * one that was cancelled is gone. */
   maxIdle?: number;
-  /** How long a Worker waits unused before it ends. */
   idleMs?: number;
-  /** The Worker's heap limit (`resourceLimits.maxOldGenerationSizeMb`). Reaching it ends that
-   * Worker and not the host. */
   memoryMb?: number;
-  /** The Worker's entry file: `search_worker.js` beside this file when compiled, `search_worker.ts`
-   * when run from source. */
   entry?: string;
 }
 
-/** What the pool has done, for the tests and the load gates. `killExitMs`: from `terminate()` to
- * the Worker's `exit` event, for each cancelled job. */
 export interface SearchWorkerStats {
   spawned: number;
   exited: number;
@@ -841,21 +734,13 @@ export interface SearchWorkerStats {
 
 const MAX_IDLE = 1;
 const IDLE_MS = 30_000;
-/** A search holds one file's text and its hits at a time; a Worker that reaches a gigabyte is one
- * that has run away. */
 const MEMORY_MB = 1024;
 
-/** `search_worker.js` where the host is compiled (`dist-main/service_host/`), `search_worker.ts`
- *  where it runs from source under `tsx` (a Worker takes the parent's `execArgv`, which carries
- *  `tsx`'s loader). */
 function workerEntry(): string {
   const compiled = path.join(__dirname, "search_worker.js");
   return existsSync(compiled) ? compiled : path.join(__dirname, "search_worker.ts");
 }
 
-/** Runs each search and replace in a Worker thread, so a match that never ends stops one thread and
- *  not the host's loop. One job a Worker; a cancel terminates it. A Worker that finishes its job
- *  waits for the next (a cold start costs more than a message), up to `maxIdle`. */
 export class SearchWorkers {
   private readonly idle: Slot[] = [];
   private readonly maxIdle: number;
@@ -886,8 +771,6 @@ export class SearchWorkers {
     };
   }
 
-  /** The job, answered by a Worker. A cancelled job answers null and its Worker ends; a Worker that
-   *  cannot start, throws or runs out of memory answers null, which is the daemon's to answer. */
   readonly run: SearchRunner = (job, signal) => {
     if (signal.aborted) return Promise.resolve(null);
     const slot = this.take();
@@ -895,7 +778,6 @@ export class SearchWorkers {
     return new Promise<SearchSuccess | null>((resolve) => this.start(slot, job, signal, resolve));
   };
 
-  /** Ends every Worker that is waiting. A busy one ends with its job. */
   close(): void {
     for (const slot of [...this.idle]) this.retire(slot);
   }
@@ -961,15 +843,11 @@ export class SearchWorkers {
     }
     const slot: Slot = { worker, killedAt: null, idleTimer: null };
     this.spawned += 1;
-    // An error event no one listens for is thrown on the loop: a Worker that dies while it waits is
-    // the pool's to forget, not the host's to crash on.
     worker.on("error", () => undefined);
     worker.once("exit", () => this.gone(slot));
     return slot;
   }
 
-  /** A Worker that ran its job to the end waits for the next one, or ends when enough are waiting.
-   */
   private park(slot: Slot): void {
     if (this.idle.length >= this.maxIdle) {
       void slot.worker.terminate();
@@ -988,8 +866,6 @@ export class SearchWorkers {
     void slot.worker.terminate();
   }
 
-  /** `terminate()` stops the Worker's JavaScript where it is, a match included, and the thread
-   * ends. */
   private kill(slot: Slot): void {
     if (slot.killedAt !== null) return;
     slot.killedAt = performance.now();
@@ -1011,11 +887,9 @@ export class SearchWorkers {
   }
 }
 
-/** A Worker's answer: `{ done }` with the success or null; anything else is not an answer. */
 function doneOf(message: unknown): SearchSuccess | null {
   if (typeof message !== "object" || message === null || !("done" in message)) return null;
   return (message as { done: SearchSuccess | null }).done;
 }
 
-/** The service host's pool: every search and replace of every window. */
 export const searchWorkers = new SearchWorkers();

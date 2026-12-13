@@ -144,7 +144,7 @@ def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_
     status, body = call("GET", base + f"/api/worktree_diff?path={wt}")
     assert status == 200
     assert "new.py" in body["diff"] and "a.txt" in body["diff"]
-    assert _git(wt, "status", "--porcelain") == before  # ?? new.py stays untracked
+    assert _git(wt, "status", "--porcelain") == before
 
 
 def test_bundle_and_role_names_are_one_path_component(base: str) -> None:

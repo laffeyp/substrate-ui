@@ -18,30 +18,9 @@ export interface Launch {
     bypassCSP: boolean;
   };
   state: string;
-  /** keep: leave the launch's folders on disk (a failed gate keeps its trace for read_trace.py). */
   cleanup: (opts?: { keep?: boolean }) => void;
 }
 
-/** Each launch gets its own user-data dir (Electron's single-instance lock keys on it) and its own
- * state root (SUBSTRATE_HOME), so a gate never touches the user's app or ~/.substrate.
- * The model roster is isolated the same way: by default Ollama points at a closed port and no CLI
- * is discovered, so the bar offers its one fallback row, `deterministic`, on every machine and
- * every launch. A gate that needs this machine's real models passes `{ roster: "live" }`.
- * SHAKEOUT_APP=<Substrate.app> runs the packaged bundle. `home` names the state root in place of a
- * fresh one (a gate that plants a file there); the caller owns it and cleanup leaves it. `env`
- * adds to the launch's environment (a gate that plants a PYTHONPATH). */
-/** `csp`: the page's Content-Security-Policy (web/reveal.html: `connect-src 'none'` since
- *  sprint 693) is enforced by default (sprint 706), so every gate runs the window under the policy
- *  the app ships: a request the page makes that the policy refuses fails the gate. A gate's own
- *  reads of the daemon go from its process (`library/daemon_client.ts`). `csp: "bypass"`
- *  (Playwright's `bypassCSP`) is an explicit opt-in for a gate that must run a page without the
- *  policy; no gate in `gates:electron` asks for it
- *  (`harness/shakeout/health_nav_characterization.ts` asks only for its planted-fault run,
- *  `PLANT=csp`). */
-/** `plantsBreaks`: the launch plants rule breaks on purpose
- *  (harness/shakeout/invariant_signals.ts). Every other launch fails its gate at cleanup when
- *  main.jsonl holds an INVARIANT_BROKEN: the app broke a rule of its own vocabulary while the gate
- *  drove it (plan 2026-11-05-sdd-signals item 7, sprint 380). */
 export function launchArgs(
   opts: {
     roster?: "offline" | "live";
@@ -53,8 +32,6 @@ export function launchArgs(
 ): Launch {
   const dir = scratchDir("electron-shakeout-");
   const state = opts.home ?? scratchDir("electron-shakeout-state-");
-  // Sprint 449: the app's windows take no focus and let the OS's mouse through (electron/main.ts
-  // GATE_ISOLATED), so a person working on the machine cannot reach a gate's window.
   const env = {
     ...process.env,
     SUBSTRATE_HOME: state,
@@ -79,9 +56,6 @@ export function launchArgs(
     state,
     cleanup: (how: { keep?: boolean } = {}) => {
       const broken = opts.plantsBreaks ? [] : brokenRules(state);
-      // SHAKEOUT_KEEP_SCRATCH=1 (scratch_folders) keeps the launch's trace and session store, for
-      // scripts/read_trace.py --home <state>; so does a gate that failed, or a launch that broke a
-      // rule.
       const keep = how.keep || broken.length > 0 || process.env.SHAKEOUT_KEEP_SCRATCH === "1";
       if (keep && process.env.SHAKEOUT_KEEP_SCRATCH !== "1")
         console.error(
@@ -94,9 +68,7 @@ export function launchArgs(
       for (const d of keep ? [] : opts.home ? [dir] : [dir, state]) {
         try {
           rmSync(d, { recursive: true, force: true });
-        } catch {
-          /* best-effort */
-        }
+        } catch {}
       }
       if (broken.length) {
         console.error(
@@ -108,7 +80,6 @@ export function launchArgs(
   };
 }
 
-/** Closes the app, waiting at most `limitMs` for Electron to quit, then kills its main process. */
 export async function closeWithin(app: ElectronApplication, limitMs: number): Promise<void> {
   let child;
   try {

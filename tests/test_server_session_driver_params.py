@@ -44,8 +44,6 @@ def _create(base: str, workspace: Path, driver_params: dict | None = None) -> st
 
 
 def test_patch_driver_params_lands_on_manifest(app: server.App, base: str, tmp_path: Path) -> None:
-    """PATCH driver_params: happy path. Manifest reflects the new dict; response
-    body carries it for UI read-back."""
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -59,7 +57,6 @@ def test_patch_driver_params_lands_on_manifest(app: server.App, base: str, tmp_p
 
 
 def test_patch_driver_params_null_clears(app: server.App, base: str, tmp_path: Path) -> None:
-    """A session created with params can drop them with null."""
     sid = _create(base, tmp_path / "wsp", driver_params={"think": True})
     manifest = app.registry.get(sid)
     assert manifest.driver_params == {"think": True}
@@ -75,7 +72,6 @@ def test_patch_driver_params_null_clears(app: server.App, base: str, tmp_path: P
 
 
 def test_patch_driver_params_unknown_key_returns_400(base: str, tmp_path: Path) -> None:
-    """Unknown keys 400 with the offending key named."""
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -87,9 +83,7 @@ def test_patch_driver_params_unknown_key_returns_400(base: str, tmp_path: Path) 
 
 
 def test_patch_driver_params_wrong_type_returns_400(base: str, tmp_path: Path) -> None:
-    """Type errors 400 per key."""
     sid = _create(base, tmp_path / "wsp")
-    # think: bool required
     st, body = _request(
         base + f"/api/session/{sid}",
         "PATCH",
@@ -97,7 +91,6 @@ def test_patch_driver_params_wrong_type_returns_400(base: str, tmp_path: Path) -
     )
     assert st == 400
     assert "think" in body["error"]
-    # max_tokens: negative rejected
     st, body = _request(
         base + f"/api/session/{sid}",
         "PATCH",
@@ -105,7 +98,6 @@ def test_patch_driver_params_wrong_type_returns_400(base: str, tmp_path: Path) -
     )
     assert st == 400
     assert "max_tokens" in body["error"]
-    # timeout: zero rejected
     st, body = _request(
         base + f"/api/session/{sid}",
         "PATCH",
@@ -113,7 +105,6 @@ def test_patch_driver_params_wrong_type_returns_400(base: str, tmp_path: Path) -
     )
     assert st == 400
     assert "timeout" in body["error"]
-    # num_ctx: zero rejected
     st, body = _request(
         base + f"/api/session/{sid}",
         "PATCH",
@@ -124,7 +115,6 @@ def test_patch_driver_params_wrong_type_returns_400(base: str, tmp_path: Path) -
 
 
 def test_patch_driver_params_non_dict_returns_400(base: str, tmp_path: Path) -> None:
-    """Body value must be a dict or null."""
     sid = _create(base, tmp_path / "wsp")
     status, body = _request(
         base + f"/api/session/{sid}",
@@ -136,14 +126,12 @@ def test_patch_driver_params_non_dict_returns_400(base: str, tmp_path: Path) -> 
 
 
 def test_create_accepts_driver_params(app: server.App, base: str, tmp_path: Path) -> None:
-    """POST /api/session carries driver_params through to the manifest."""
     sid = _create(base, tmp_path / "wsp", driver_params={"think": True, "num_ctx": 8192})
     manifest = app.registry.get(sid)
     assert manifest.driver_params == {"think": True, "num_ctx": 8192}
 
 
 def test_create_rejects_bad_driver_params(base: str, tmp_path: Path) -> None:
-    """A bad driver_params at create time returns 400 and leaves no session."""
     status, body = _request(
         base + "/api/session",
         "POST",
@@ -160,9 +148,6 @@ def test_create_rejects_bad_driver_params(base: str, tmp_path: Path) -> None:
 def test_resolver_returns_distinct_responders_per_params(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The cache key includes params — think=True yields a different Responder
-    instance than think=False (or the default). The model's thinking support is fixed here:
-    the real probe asks the developer's Ollama (lens audit F442)."""
     monkeypatch.setattr(resolver, "_model_supports_thinking", lambda app, model: False)
     responder_default = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud")
     responder_thinking = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud", {"think": True})
@@ -173,14 +158,11 @@ def test_resolver_returns_distinct_responders_per_params(
         "different params must yield different Responder"
     )
     assert responder_thinking is responder_thinking_again, "same params must hit the cache"
-    # The thinking Responder actually carries think=True on the OllamaResponder.
     assert getattr(responder_thinking, "_think", False) is True
-    # Sprint 045: the default follows the model's thinking support (False here), not a fixed value.
     assert getattr(responder_default, "_think", None) is False
 
 
 def test_workspace_and_seed_still_deferred(base: str, tmp_path: Path) -> None:
-    """The other deferred fields must still 400 — 032c only lifted driver_params."""
     sid = _create(base, tmp_path / "wsp")
     st, body = _request(base + f"/api/session/{sid}", "PATCH", {"workspace": scratch_ws("other")})
     assert st == 400

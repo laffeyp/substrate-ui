@@ -47,14 +47,8 @@ import { HOLD_MS, PANES, RESULT_PREFIX } from "./baseline_settings";
 const RUNS = Number(process.env.RUNS ?? 10);
 const KINDS = (process.env.BASELINES ?? "quit-1w,quit-4w,w1-open").split(",");
 
-// ── statistics
-// ────────────────────────────────────────────────────────────────────────────────────
-
 const round = (value: number, places = 1): number =>
   Math.round(value * 10 ** places) / 10 ** places;
-
-// ── the driver: one child process per measurement
-// ─────────────────────────────────────────────────
 
 function child(
   args: string[],
@@ -113,8 +107,6 @@ function reportQuit(kind: string, runs: QuitResult[]): void {
   console.log(
     `  steps missed under the busy load: ${runs.map((r) => `${r.stepsMissed}/${r.stepsTotal}`).join(" ")}; INVARIANT_BROKEN in main.jsonl: ${runs.map((r) => r.invariantBroken).join(" ")}`,
   );
-  // A missed step is named, with its reason, in every run it missed (sprint 708): a count says
-  // nothing of which step cannot succeed.
   runs.forEach((r, index) =>
     r.missed.forEach((m) => console.log(`    run ${index + 1} MISSED "${m.name}": ${m.why}`)),
   );
@@ -183,8 +175,6 @@ function reportOpen(runs: OpenResult[], build: { envelopes: number; segmentBytes
         : "none"
     }`,
   );
-  // What each run's window drew and how it scrolled (sprint 708). A run with no last row prints all
-  // of it, and names the folder it kept.
   runs.forEach((r, index) => {
     const e = r.evidence;
     if (!e) return;

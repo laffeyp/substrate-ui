@@ -13,9 +13,6 @@
 // picks do. The state lives on one global object that every copy of the module shares, as
 // tool_output_mode.ts does.
 
-// Sprint 538 follow-up adds `compact`, a variation of `cards`: the boxed card with a one-line
-// preview (not three), and no duplicate output box — when a command streamed, the stream is the
-// output, drawn once.
 export type ToolView = "cards" | "text" | "raw" | "compact";
 export const TOOL_VIEWS: readonly ToolView[] = ["cards", "text", "raw", "compact"];
 

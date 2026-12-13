@@ -104,9 +104,8 @@ async function main(): Promise<void> {
       10_000,
     );
     await win.locator("[data-editor-code] .cm-line").first().click();
-    await win.keyboard.press("Meta+ArrowUp"); // the caret at the top
+    await win.keyboard.press("Meta+ArrowUp");
 
-    // ⌘F: the focus in the find field; a query, counted.
     await win.keyboard.press("Meta+f");
     await untilSettled(
       win,
@@ -167,7 +166,6 @@ async function main(): Promise<void> {
       .first()
       .screenshot({ path: join(shots, "inspector.png") });
 
-    // Replace: one, then all.
     await win.locator('[data-find-toggle="regexp"]').first().click();
     await win.locator('[data-find-toggle="case"]').first().click();
     await win.locator('[data-find-input="query"]').first().fill("Price");
@@ -222,8 +220,7 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Sprint 438: ab (whole word), sel (in the selection), AB (preserve case).
-    await win.locator('[data-find-toggle="case"]').first().click(); // Aa off
+    await win.locator('[data-find-toggle="case"]').first().click();
     await win.locator('[data-find-toggle="word"]').first().click();
     await win.locator('[data-find-input="query"]').first().fill("price");
     const n5 = count(all, /\bprice\b/gi);
@@ -293,7 +290,6 @@ async function main(): Promise<void> {
       .first()
       .screenshot({ path: join(shots, "inspector-438.png") });
 
-    // ⌘F with the focus in the terminal: the transcript's find.
     await win
       .locator(
         '[data-editor-area="bottom"] textarea[data-input-bar], [data-editor-sill] textarea[data-input-bar]',

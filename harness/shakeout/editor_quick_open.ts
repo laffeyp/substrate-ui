@@ -53,9 +53,6 @@ async function main(): Promise<void> {
       "tests/cart.test.ts": "test();\n",
     },
   });
-  // The kernel gives the session a worktree from the repository's HEAD (editor_dots). Sprint 483:
-  // the change is compared with the branch's last commit, so it is written uncommitted into the
-  // session's workspace once it exists, with the ignored copy.
   const launch = launchArgs();
   const relay = watchDaemon(launch, "editor_quick_open");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -92,11 +89,10 @@ async function main(): Promise<void> {
     );
     mkdirSync(join(ws, "build"), { recursive: true });
     writeFileSync(join(ws, "src/lib/cart.ts"), "export const total = 2;\n");
-    writeFileSync(join(ws, "build/cart.js"), "x\n"); // ignored by .gitignore
+    writeFileSync(join(ws, "build/cart.js"), "x\n");
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().waitFor({ timeout: 10_000 });
 
-    // ⌘P: the box, focused; `cart` in the expected order, lit, dotted, the ignored copy absent.
     await win.keyboard.press("Meta+p");
     await untilSettled(
       win,
@@ -137,7 +133,6 @@ async function main(): Promise<void> {
     const shot = join(shots, "quick-open.png");
     await win.screenshot({ path: shot });
 
-    // ↓ ↵: the second match opens, the code focused.
     await win.keyboard.press("ArrowDown");
     await win.keyboard.press("Enter");
     await untilSettled(
@@ -159,7 +154,6 @@ async function main(): Promise<void> {
     );
     if (await boxOpen(win)) throw new Error("the box stayed open after ↵");
 
-    // RECENT, after menu.ts opens from the tree.
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/lib"]').first().click();
     await win.locator('[data-tree-row="src/lib/menu.ts"]').first().click();
@@ -179,7 +173,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // ⌘↵: CartDrawer's tab added, menu.ts stays shown.
     await win.keyboard.type("cartd");
     await untilSettled(
       win,
@@ -197,7 +190,6 @@ async function main(): Promise<void> {
       10_000,
     );
 
-    // Escape closes the box and keeps the editor; Go ▸ Quick Open opens it.
     await win.keyboard.press("Meta+p");
     await untilSettled(
       win,

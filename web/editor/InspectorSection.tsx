@@ -3,7 +3,6 @@
 
 import * as React from "react";
 
-// Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).
 export const CARD = "#212327";
 export const SELECT = "#2e3138";
 export const FAINT = "#4a4e55";
@@ -28,8 +27,6 @@ const META: React.CSSProperties = {
   color: DIM,
 };
 
-/** OUTLINE and CHANGES: plain headers (24a draws them without a fold glyph; D85 names the ▸
- * sections). */
 export function Plain({
   name,
   meta,
@@ -50,7 +47,6 @@ export function Plain({
   );
 }
 
-/** ACTIVITY, HISTORY, INFO: ruled above, drawn open, folding on ▾/▸ (D85). */
 export function Folding({
   name,
   meta,
@@ -63,7 +59,6 @@ export function Folding({
   openOn?: number;
 }): React.ReactElement {
   const [open, setOpen] = React.useState(true);
-  // A key that goes to the section (⌘F for FIND / REPLACE) opens it.
   React.useEffect(() => {
     if (openOn) setOpen(true);
   }, [openOn]);

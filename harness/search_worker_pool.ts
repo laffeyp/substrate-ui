@@ -18,8 +18,6 @@ function check(label: string, ok: boolean, detail = ""): void {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail === "" ? "" : ` — ${detail}`}`);
 }
 
-/** What a search with no match answers. */
-
 const median = (values: number[]): number =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
@@ -33,8 +31,6 @@ function plainJob(root: string, query: string, body?: string): SearchJob {
   };
 }
 
-/** D1. A Worker that runs out of memory answers null and ends alone. The entry is a script that
- * fills its heap; the limit is 64 MB. */
 async function caseMemory(): Promise<void> {
   const entry = join(scratchDir("search-stall-oom-"), "oom_worker.cjs");
   writeFileSync(
@@ -62,8 +58,6 @@ async function caseMemory(): Promise<void> {
   );
 }
 
-/** D2. What one Worker a job costs against a Worker kept for the next, on a workspace of 200 small
- * files. */
 async function caseColdAndWarm(): Promise<void> {
   const base = scratchDir("search-stall-cost-");
   mkdirSync(join(base, "ws"), { recursive: true });
@@ -94,8 +88,6 @@ async function caseColdAndWarm(): Promise<void> {
   warm.close();
 }
 
-/** D3. A body of 7 MB through a Worker: the clone of the string is the cost the thread boundary
- * adds. */
 async function caseLargeBody(): Promise<void> {
   const base = scratchDir("search-stall-body-");
   mkdirSync(join(base, "ws"), { recursive: true });

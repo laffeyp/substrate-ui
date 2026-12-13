@@ -8,8 +8,6 @@ let offset = 0;
 let rest: Buffer[] = [];
 let reading = false;
 
-// The server writes server.jsonl itself (daemon/trace.py _Trace). Its records reach the checker
-// from that file as it grows. A line cut short by the read waits, as bytes, for the rest.
 export function readServerRecords(folder: string, onRecord: (record: unknown) => void): void {
   if (reading) return;
   reading = true;
@@ -38,7 +36,6 @@ export function readServerRecords(folder: string, onRecord: (record: unknown) =>
       onRecord(record);
     }
   } catch {
-    /* no server.jsonl yet */
   } finally {
     if (fd !== null) fs.closeSync(fd);
     reading = false;

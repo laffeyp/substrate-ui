@@ -45,9 +45,6 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-# ---------------------------------------------------------------- the trace
-
-
 def trace_mark() -> int:
     return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
 
@@ -57,8 +54,6 @@ def trace_records(mark: int) -> list[dict[str, Any]]:
 
 
 def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]]:
-    """The named trace tags since `mark`, each with its payload less `session_id`, which must be
-    `sid`."""
     out: list[tuple[str, dict[str, Any]]] = []
     for rec in trace_records(mark):
         if rec["name"] in names:
@@ -69,8 +64,6 @@ def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str,
 
 
 def traced_refusals(mark: int) -> list[tuple[str, int]]:
-    """Each API_REFUSED since `mark` as (area, status). The `cause` (handler and line) is not
-    pinned."""
     return [
         (r["payload"]["area"], r["payload"]["status"])
         for r in trace_records(mark)
@@ -87,13 +80,8 @@ def wait_for(condition: Callable[[], bool], what: str, seconds: float = 10.0) ->
     raise AssertionError(f"never happened: {what}")
 
 
-# ------------------------------------------------------------- the daemon
-
-
 @dataclass
 class Daemon:
-    """One served console, one session on the fixture repository workspace."""
-
     app: server.App
     base: str
     sid: str
@@ -121,8 +109,6 @@ def open_session(base: str, ws: Path, **extra: object) -> str:
 
 
 def workspace_files(ws: Path) -> dict[str, bytes]:
-    """Every file under `ws` outside `.git`, by path, as bytes: what a refused request must leave as
-    it was."""
     return {
         p.relative_to(ws).as_posix(): p.read_bytes()
         for p in sorted(ws.rglob("*"))

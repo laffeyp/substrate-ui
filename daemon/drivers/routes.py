@@ -113,10 +113,8 @@ def cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
 
 
 def models_endpoint(h: Exchange) -> None:
-    """GET /api/models: the model roster the terminal picks from."""
     h.json(agent_models(h.app))
 
 
 def cli_status_endpoint(h: Exchange, cli_name: str) -> None:
-    """GET /api/cli/<name>/status: whether the CLI is signed in."""
     h.json(cli_status(cli_name))

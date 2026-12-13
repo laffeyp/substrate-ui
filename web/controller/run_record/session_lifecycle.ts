@@ -12,9 +12,6 @@ export class SessionLifecycle {
     private readonly client: SubstrateClient,
   ) {}
 
-  /** Post an authored topology spec to /api/validate. Returns
-   * {valid, error?} the server produced. Emits the SPEC_VALIDATE
-   * pair so parity harnesses can see the round trip. */
   async validateSpec(spec: Record<string, unknown>): Promise<{ valid: boolean; error?: string }> {
     const name = typeof spec.name === "string" ? spec.name : "";
     this.store.emit(Signal.SPEC_VALIDATE_REQUESTED, name ? { topology_name: name } : {});
@@ -33,10 +30,6 @@ export class SessionLifecycle {
     return { valid: !!r.valid, error: r.error };
   }
 
-  /** Post an authored topology spec to /api/build. Validates first
-   * so a bad spec never reaches the runtime. Returns whatever the
-   * server produced on success or an error string. Emits the SPEC_BUILD
-   * pair or SPEC_BUILD_REJECTED. */
   async buildSpec(
     spec: Record<string, unknown>,
   ): Promise<{ ok: boolean; run?: Record<string, unknown>; error?: string }> {

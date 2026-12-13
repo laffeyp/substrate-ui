@@ -22,15 +22,6 @@ from daemon.workspace.target import WRITE_TEMP_PREFIX, WorkspaceEscapeError, wor
 
 
 def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
-    """PUT /api/session/<id>/file?path=<rel>, body `{"text": str, "base_sha256": str?,
-    "view": str?, "encoding": str?}`. The new text goes to a temporary file beside the target;
-    the edit goes on the session's record as FileWritten (SessionRegistry.append_event); then
-    the temporary file replaces the target. A session whose record cannot take the edit (no
-    record yet, an ended session) still has its file written, off the record (`written:
-    "off_record"`, seq null): the editor works on or off a session. `base_sha256`, the hash
-    the read returned, makes a write to a file changed since then a 409 (optimistic
-    concurrency, as HTTP's If-Match). A path outside the workspace is 400; a folder that does
-    not exist, 404."""
     registry = h.app.registry
     if registry is None:
         h.error(503, "no session registry: the daemon has not started")
@@ -40,14 +31,11 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
         return
     rel = q.get("path", [""])[0]
     try:
-        # A save's body is the file, of any size.
         body = h.read_json_body(capped=False)
         text = body.get("text")
         if not isinstance(text, str):
             raise ValueError("body needs `text`, a string")
         view = str(body.get("view") or "editor")
-        # The text is written in the file's own encoding; `latin-1` writes each character as
-        # its one byte, so a file that is not text saves byte for byte.
         encoding = str(body.get("encoding") or "utf-8")
         if encoding not in WRITE_CODECS:
             raise ValueError(f"encoding must be one of {', '.join(WRITE_CODECS)}")
@@ -124,11 +112,6 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
 def _append_file_written(
     h: Exchange, session_id: str, rel_path: str, old_text: str | None, new_text: str, view: str
 ) -> dict[str, Any]:
-    """Put a save on the session's record as FileWritten (SessionRegistry.append_event) and
-    return `{"written": "at_rest" | "live" | "off_record", "seq": int | None}`. A session whose
-    record cannot take the edit (ended, or no record yet) is `off_record`; the file is written
-    all the same. Raises TimeoutError when the record stays busy. The one place a save reaches
-    the record: the daemon's write route and the service host's write route both call it."""
     from substrate_boundary import FileWritten
 
     registry = h.app.registry
@@ -145,12 +128,6 @@ def _append_file_written(
 
 
 def session_file_written(h: Exchange, session_id: str) -> None:
-    """POST /api/session/<id>/file/written, body `{"path": str, "old_text": str | null,
-    "new_text": str, "view": str}`. The service host's save (the file service writes the file;
-    this daemon owns the record) puts its edit on the record here, as `session_file_write`
-    does for its own, and gets `{"written", "seq"}` back. This route writes no file and no
-    FILE_WRITTEN: the service host writes the file after the answer and reports the tag. The
-    body, the file's old and new text, has no cap, as a save has none."""
     registry = h.app.registry
     if registry is None:
         h.error(503, "no session registry: the daemon has not started")

@@ -33,9 +33,6 @@ import { scratchDir } from "./library/scratch_folders";
 
 const ms = (value: number): string => `${value.toFixed(1)} ms`;
 
-// ── records and captures
-// ──────────────────────────────────────────────────────────────────────────
-
 type StreamEvent =
   | { event: "open" }
   | { event: "envelope"; envelope: unknown }
@@ -49,8 +46,6 @@ const canonical = (value: unknown): string =>
       : item,
   );
 
-/** Opens one stream the way a pane does and records what `EventSource` would have handed the
- * client. */
 function observeStream(
   requests: DaemonRequests,
   path: string,
@@ -104,7 +99,6 @@ async function checkRecords(
       },
     ];
   });
-  // All six at once, as a window attaching several panes opens them.
   const observed = await Promise.all(jobs.map((job) => observeStream(requests, job.path)));
   let compared = 0;
   let differing = 0;
@@ -127,10 +121,6 @@ async function checkRecords(
   );
 }
 
-// ── deadlines and cancels on a held route
-// ─────────────────────────────────────────────────────────
-
-/** A route that never answers: it accepts the request and holds it. */
 function holdRoute(path: string): Promise<http.Server> {
   const server = http.createServer(() => undefined);
   return new Promise((resolve) => server.listen(path, () => resolve(server)));
@@ -179,7 +169,6 @@ async function checkHeldRoute(requests: DaemonRequests, held: string): Promise<v
     JSON.stringify(already),
   );
 
-  // The two abort reasons reach Node's own error as `cause`, which is what the typed answer reads.
   const [byDeadline, byCancel] = await Promise.all(
     [new DeadlineExceeded(100), new Cancelled("pane closed")].map(
       (reason) =>
@@ -204,8 +193,6 @@ async function checkHeldRoute(requests: DaemonRequests, held: string): Promise<v
   );
 }
 
-/** A request waiting for a slot stays under its deadline and its cancel, and leaves no entry
- * behind. */
 async function checkQueue(held: string): Promise<void> {
   const narrow = new DaemonRequests({ socketPath: held, maxSockets: 1 });
   const holder = new AbortController();
@@ -256,7 +243,6 @@ async function checkDeadlines(dir: string): Promise<void> {
   try {
     await checkHeldRoute(requests, held);
     await checkQueue(held);
-    // A stream that never gets its response head ends at its open deadline.
     const open = await new Promise<StreamEnd>((resolve) => {
       requests.openStream({
         path: sessionEventsPath("x", -1),
@@ -276,11 +262,6 @@ async function checkDeadlines(dir: string): Promise<void> {
   }
 }
 
-// ── refused connects
-// ──────────────────────────────────────────────────────────────────────────────
-
-/** A socket file with nothing listening: a process binds one and is killed, so nothing removes the
- * file. */
 async function staleSocket(path: string): Promise<void> {
   const child = spawn(
     process.execPath,
@@ -332,7 +313,6 @@ async function checkRefusals(dir: string): Promise<void> {
   }
 }
 
-/** The daemon comes up (a live socket renamed over the stale file) while a request is retrying. */
 async function checkRetryUntilUp(
   requests: DaemonRequests,
   dir: string,
@@ -365,9 +345,6 @@ async function checkRetryUntilUp(
   server.closeAllConnections();
   server.close();
 }
-
-// ── the daemon: bursts, a stream cancel
-// ───────────────────────────────────────────────────────────
 
 const summarize = (results: RequestResult[]) => {
   const ok = results.filter((r) => r.kind === "response" && r.status === 200);
@@ -407,7 +384,6 @@ async function checkDaemon(
     );
   }
 
-  // A stream held open past its record's end stays open until its pane cancels it.
   const manifest = Object.values(manifests)[0];
   const last =
     (await observeStream(requests, sessionEventsPath(manifest.session_id, -1))).events.filter(
@@ -430,9 +406,6 @@ async function checkDaemon(
     JSON.stringify(outcome),
   );
 }
-
-// ── main
-// ──────────────────────────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
   const dir = scratchDir("wh-");

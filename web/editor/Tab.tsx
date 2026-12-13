@@ -11,8 +11,6 @@ import { openMenu, type MenuItem } from "../surface/context_menu";
 import { addItem, dragChip, fileChip } from "../surface/input/attachment_chips";
 import { closeFile, MARKDOWN, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";
 
-/** A tab's menu: add to message, close, close the others, split right or down, and for a Markdown
- *  file its rendered form or its source. */
 function tabMenu(rel: string, paneId: number): MenuItem[] {
   const editor = editorFor(paneId);
   const st = editor.getSnapshot();
@@ -46,8 +44,6 @@ function tabMenu(rel: string, paneId: number): MenuItem[] {
   return items;
 }
 
-/** A tab. An unsaved file's tab draws a dot in the ×'s place, as VS Code and Xcode do, and hovering
- * shows the ×. */
 export function Tab({
   rel,
   active,

@@ -93,8 +93,6 @@ function plantedHost(prefix: string, file: string, from: string, to: string): st
   });
 }
 
-/** The parts a plant runs: the plant lives in one of them, and a part that cannot see it is
- * skipped. */
 function selectedParts(): (() => Promise<Step>)[] {
   const parts: (() => Promise<Step>)[] = [];
   if (PLANT === "" || PLANT === "health")

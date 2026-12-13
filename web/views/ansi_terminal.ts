@@ -21,7 +21,7 @@
 // login-shaped TUIs.
 
 export interface Sgr {
-  fg?: string; // hex color or named
+  fg?: string;
   bg?: string;
   bold?: boolean;
   dim?: boolean;
@@ -35,32 +35,28 @@ interface Cell {
 
 const EMPTY_SGR: Sgr = {};
 
-// Standard 16-color palette. Approximate iTerm/xterm hues.
 const ANSI_16: string[] = [
-  "#212327", // 0 black
-  "#c26058", // 1 red
-  "#7fb3b8", // 2 green
-  "#c9b98e", // 3 yellow
-  "#82a5c8", // 4 blue
-  "#b28dc4", // 5 magenta
-  "#7fb3b8", // 6 cyan
-  "#b9bec5", // 7 white
-  "#4a4e55", // 8 bright black
-  "#e07c73", // 9 bright red
-  "#94c5ca", // 10 bright green
-  "#dbcb9d", // 11 bright yellow
-  "#9dbfe0", // 12 bright blue
-  "#c9a4de", // 13 bright magenta
-  "#94c5ca", // 14 bright cyan
-  "#e2e5e9", // 15 bright white
+  "#212327",
+  "#c26058",
+  "#7fb3b8",
+  "#c9b98e",
+  "#82a5c8",
+  "#b28dc4",
+  "#7fb3b8",
+  "#b9bec5",
+  "#4a4e55",
+  "#e07c73",
+  "#94c5ca",
+  "#dbcb9d",
+  "#9dbfe0",
+  "#c9a4de",
+  "#94c5ca",
+  "#e2e5e9",
 ];
 
 const hex2 = (v: number) => v.toString(16).padStart(2, "0");
 const CUBE = [0, 95, 135, 175, 215, 255];
 
-/** A 256-colour SGR index as xterm's palette has it (sprint 342, plan row F7, F357): 0-15 the
- *  theme's 16 colours, 16-231 the 6×6×6 cube, 232-255 the grey ramp from 8 to 238. Before, an index
- *  of 16 or more kept the previous colour. */
 export function color256(n: number): string | undefined {
   if (!Number.isInteger(n) || n < 0 || n > 255) return undefined;
   if (n < 16) return ANSI_16[n];
@@ -75,8 +71,8 @@ export function color256(n: number): string | undefined {
 }
 
 function sgrColor(n: number, kind: "fg" | "bg"): string | undefined {
-  if (n === 39 && kind === "fg") return undefined; // default fg
-  if (n === 49 && kind === "bg") return undefined; // default bg
+  if (n === 39 && kind === "fg") return undefined;
+  if (n === 49 && kind === "bg") return undefined;
   if (n >= 30 && n <= 37) return ANSI_16[n - 30];
   if (n >= 90 && n <= 97) return ANSI_16[8 + (n - 90)];
   if (n >= 40 && n <= 47) return ANSI_16[n - 40];
@@ -91,8 +87,6 @@ export class AnsiTerminal {
   private sgr: Sgr = EMPTY_SGR;
   private savedRow = 0;
   private savedCol = 0;
-  // A partial escape sequence carried between chunks so a split mid-CSI
-  // still parses correctly.
   private pending = "";
 
   write(input: string): void {
@@ -102,14 +96,12 @@ export class AnsiTerminal {
     while (i < text.length) {
       const ch = text[i];
       if (ch === "\x1b") {
-        // Look for CSI: \x1b[ ... [A-Za-z@`]
         if (i + 1 >= text.length) {
           this.pending = text.slice(i);
           return;
         }
         const next = text[i + 1];
         if (next === "[") {
-          // Scan the CSI body until final byte.
           let j = i + 2;
           while (j < text.length) {
             const c = text[j];
@@ -126,7 +118,6 @@ export class AnsiTerminal {
           i = j + 1;
           continue;
         }
-        // OSC or other — skip until BEL or ST. Best-effort.
         if (next === "]") {
           const bel = text.indexOf("\x07", i + 2);
           if (bel === -1) {
@@ -136,7 +127,6 @@ export class AnsiTerminal {
           i = bel + 1;
           continue;
         }
-        // Unknown 2-byte escape — skip both.
         i += 2;
         continue;
       }
@@ -161,7 +151,6 @@ export class AnsiTerminal {
         i++;
         continue;
       }
-      // Printable (including UTF-8 bytes already assembled by decodeURIComponent).
       this.put(ch);
       i++;
     }
@@ -271,8 +260,6 @@ export class AnsiTerminal {
             k += 2;
             continue;
           }
-          // Truecolor, `38;2;r;g;b` and `48;2;r;g;b` (sprint 342, F357): before, the loop read the
-          // 2 as "dim" and the three values as colours of their own.
           if ((p === 38 || p === 48) && params[k + 1] === 2) {
             const [red, green, blue] = [params[k + 2], params[k + 3], params[k + 4]];
             if ([red, green, blue].every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) {
@@ -298,7 +285,7 @@ export class AnsiTerminal {
         return;
       }
       default:
-        return; // silently ignore unknowns
+        return;
     }
   }
 
@@ -322,8 +309,6 @@ export class AnsiTerminal {
     this.pending = "";
   }
 
-  /** Snapshot the grid for React rendering. Runs cells by SGR to
-   *  minimise the number of spans. */
   snapshot(): {
     rows: { runs: { text: string; sgr: Sgr }[] }[];
     cursor: { row: number; col: number };
@@ -357,9 +342,7 @@ function sgrEquals(a: Sgr, b: Sgr): boolean {
   );
 }
 
-/** Translate a browser KeyboardEvent to the byte sequence a pty expects. */
 export function keyToBytes(ev: KeyboardEvent): string | null {
-  // Ctrl-<letter>: 0x01–0x1a (control codes).
   if (ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key.length === 1) {
     const c = ev.key.toLowerCase().charCodeAt(0);
     if (c >= 97 && c <= 122) return String.fromCharCode(c - 96);

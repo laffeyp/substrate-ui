@@ -28,8 +28,6 @@ export function centreExtensions(
 ) {
   const { paneId, sessionId, editor, view, shown, key, markUnsaved, against, now } = ctx;
   const configured = (): Extension[] => [
-    // ⌘-click on a link follows it (as VS Code's editor does); on anything else, ⌘-click is the
-    // editor's own (another caret).
     EditorView.domEventHandlers({
       mousedown: (e, v) => {
         if (!e.metaKey || e.button !== 0 || !shown.current) return false;
@@ -54,13 +52,11 @@ export function centreExtensions(
     CONF.matches.of([]),
   ];
   const listener = EditorView.updateListener.of((up) => {
-    // The caret's line, for OUTLINE's current symbol.
     if (up.selectionSet) {
       const head = up.state.selection.main.head,
         line = up.state.doc.lineAt(head);
       editor.set({ caretLine: line.number, caretCol: head - line.from + 1 });
     }
-    // The find's counts follow the buffer, the selection and the query.
     if (
       up.docChanged ||
       up.selectionSet ||
@@ -70,7 +66,6 @@ export function centreExtensions(
         was = editor.getSnapshot().findCount;
       if (fc.total !== was.total || fc.current !== was.current) editor.set({ findCount: fc });
     }
-    // nano's key list closes on the next action.
     if (
       up.transactions.length &&
       editor.getSnapshot().nanoHelp &&
@@ -82,9 +77,6 @@ export function centreExtensions(
       base = DISK.get(key(rel)) ?? "";
     markUnsaved(rel, up.state.doc.length !== base.length || up.state.doc.toString() !== base);
     noteBufferEdit();
-    // The marks and the status line's count follow the buffer against the base before the next
-    // paint: once the update is done (a dispatch inside an update is refused), in one microtask per
-    // run of changes. The diff skips the shared head and tail, so it costs a pass over the text.
     if (!recount.current) {
       recount.current = true;
       queueMicrotask(() => {
@@ -95,14 +87,12 @@ export function centreExtensions(
           b = BASES.get(key(rel));
         const bh = b ? lineHunks(b.text, text) : null;
         if (bh) v.dispatch({ effects: setHunks.of(bh) });
-        // The inspector's CHANGES follows the buffer while it has unsaved edits.
         editor.set({
           vsBase: against(rel, text),
           bufferHunks: bh && text !== (DISK.get(key(rel)) ?? "") ? bh : null,
         });
       });
     }
-    // The outline needs the syntax tree: it follows once typing pauses.
     if (outlineTimer.current !== null) window.clearTimeout(outlineTimer.current);
     outlineTimer.current = window.setTimeout(() => {
       outlineTimer.current = null;

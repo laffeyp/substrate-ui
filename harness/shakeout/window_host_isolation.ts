@@ -101,26 +101,11 @@ import {
 const PLANT = process.env.HOST_PLANT ?? "";
 const PLANTS = ["", "restart-all"];
 const TURNS = (process.env.HOST_TURNS ?? "node") as TurnStart;
-/** How far above its own pre-kill maximum a gap of window 2's pane may reach after a kill. Window
- *  2's cadence is measured, not assumed: a healthy pane already shows gaps near 420 to 440 ms (the
- *  streaming turn yields envelopes in 0.4 s steps) and more under load, so a fixed bound a few tens
- *  of ms above that fails on load alone. */
 const GAP_MARGIN = 250;
-/** The streaming turn's own longest step between batches (lines every 0.2 s, folded in steps of up
- *  to 0.4 s): the floor of the reference gap, so a run whose pre-kill samples held only 0.2 s steps
- *  is not judged against a bound its own healthy cadence can pass. */
 const STREAM_STEP_MS = 400;
-/** The stretch after a kill in which window 2's gaps are judged. */
 const AROUND_AFTER = 4_000;
-/** A kill is made this long after window 2's editor load starts, so the load is under way when the
- * host dies. */
 const LOAD_HEAD_START = 700;
 
-// ── what the page and the trace hold
-// ──────────────────────────────────────────────────────────────
-
-/** One reading of a pane: when, how many envelopes the controller holds, and its connection state.
- */
 interface Sample {
   t: number;
   pane: number;
@@ -134,7 +119,6 @@ interface Pong {
 
 interface Win {
   no: number;
-  /** The BrowserWindow id: the number in the window's trace file and in main's records. */
   id: number;
   page: Page;
   bw: JSHandle;
@@ -144,9 +128,6 @@ interface Win {
   samples: Sample[];
 }
 
-// ── the kills
-// ─────────────────────────────────────────────────────────────────────────────────────
-
 const SIGNALS: Record<KillKind, Kill["signal"]> = {
   "window-term": "SIGTERM",
   "window-kill": "SIGKILL",
@@ -155,7 +136,6 @@ const SIGNALS: Record<KillKind, Kill["signal"]> = {
 const describe = (kill: Kill): string =>
   `${kill.signal} to the ${isWindowKill(kill) ? "window 1" : "service"} host, pid ${kill.pid}`;
 
-/** The pid of the latest host of that kind main started, from its trace as written so far. */
 function hostPid(launch: Launch, kind: KillKind, windowId: number): number {
   const main = readRecs(launch, "main.jsonl");
   const pids =
@@ -168,14 +148,8 @@ function hostPid(launch: Launch, kind: KillKind, windowId: number): number {
   if (pid === undefined) throw new Error(`no ${kind} host pid in main.jsonl`);
   return pid;
 }
-// ── the planted copy of main.js
-// ───────────────────────────────────────────────────────────────────
 
-/** The line in the compiled main where a window host that ended on its own is replaced. */
 const RESTART_SITE = /restartWindowHost\(win, panes, hadWindowLink\);/g;
-/** What the plant adds after that restart: kill every other window host and the service host, once.
- *  Each ends on its own (main did not stop it), so main restarts each as it does a host that
- *  crashed. */
 const KILL_ALL = `restartWindowHost(win, panes, hadWindowLink);
             if (restart && !globalThis.__plantedRestartAll) {
                 globalThis.__plantedRestartAll = true;
@@ -199,12 +173,6 @@ function plantedHost(): string {
   });
 }
 
-// ── the windows
-// ───────────────────────────────────────────────────────────────────────────────────
-
-/** Page-side, in a plain string (tsx wraps named functions in a helper the page lacks): the pane
- *  sampler, and a catcher for a service port posted after the page loaded, which it pings; the
- *  host's pong names its pid. */
 const PROBES = `(function () {
   window.__samples = [];
   window.__servicePongs = [];
@@ -231,8 +199,6 @@ const drain = async (win: Win): Promise<void> => {
 };
 const pongs = (win: Win): Promise<Pong[]> => win.page.evaluate<Pong[]>("window.__servicePongs");
 
-/** One window, up: its page watched, sized, with its two streaming sessions attached and its
- * editor's workspace read. */
 async function bringUpWindow(
   app: ElectronApplication,
   page: Page,
@@ -246,10 +212,6 @@ async function bringUpWindow(
   const id = await bw.evaluate((handle) => (handle as unknown as { id: number }).id);
   await setHandleContentSize(bw);
   ctxParts.net.watch(page, origin, no);
-  // The editor's file watch is an `events` stream on the window link (sprint 691): Chromium's
-  // network carries none of it, so the watch step reads it at the client boundary, which must be
-  // watched before the editor opens (sprint 705; this gate installed no tracker, so its six watch
-  // steps read an empty list).
   await ctxParts.net.watchClient(page, no);
   const save = () =>
     bw.evaluate((handle) => {
@@ -278,13 +240,6 @@ async function bringUpWindow(
 }
 
 let editorRuns = 0;
-/** What a person does in `win`'s editor; every miss is a step of the shared `Steps`, named by
- *  `who`. `exercise` is written for one run in a window, and a second run finds three things it
- *  left. The tree rows are drawn only on the files tab, and the run ends on the search tab. The
- *  query is still typed, so filling it again starts no search. And the 100,000-line file's tab is
- *  still open and held among the editor's unsaved buffers, so the search request carries its 7 MB
- *  and the daemon refuses it (413, its 4 MiB body bound). `after` runs with the editor still open:
- *  each run clears the query, closes that tab and puts the files tab back. */
 function editorLoad(win: Win, who: string): Promise<void> {
   editorRuns++;
   const ws: Workspace = {
@@ -302,10 +257,6 @@ function editorLoad(win: Win, who: string): Promise<void> {
   return exercise({ ...win.ctx, after: reset }, ws);
 }
 
-// ── reading the samples
-// ───────────────────────────────────────────────────────────────────────────
-
-/** The longest time in [from, to] with no new envelope in one pane; the open end counts. */
 function longestGap(win: Win, pane: number, from: number, to: number): number {
   const mine = win.samples.filter(
     (sample) => sample.pane === pane && sample.t >= from && sample.t <= to,
@@ -329,8 +280,6 @@ interface Recovery {
   connectedAt: number | null;
   grewAt: number | null;
 }
-/** After `since`: when the pane first left connected, when it was connected again, and when it next
- * held more envelopes. */
 function recovery(win: Win, pane: number, since: number): Recovery {
   const mine = win.samples.filter((sample) => sample.pane === pane && sample.t >= since);
   const lost = mine.findIndex((sample) => sample.conn !== String(PaneDrawnConnection.CONNECTED));
@@ -349,11 +298,6 @@ function recovery(win: Win, pane: number, since: number): Recovery {
   };
 }
 
-// ── one kill
-// ──────────────────────────────────────────────────────────────────────────────────────
-
-/** Window 1's panes are connected again and holding more envelopes, within RECOVER_BOUND of the
- * kill. */
 async function window1Back(win: Win, kill: Kill, steps: Steps): Promise<void> {
   await steps.step(
     `${kill.kind}: window 1's panes reconnect and resume within ${RECOVER_BOUND} ms`,
@@ -372,8 +316,6 @@ async function window1Back(win: Win, kill: Kill, steps: Steps): Promise<void> {
   );
 }
 
-/** Every window's page has been given a service port whose host answers with a pid other than the
- * killed one. */
 async function servicePortsBack(wins: Win[], kill: Kill, steps: Steps): Promise<void> {
   await steps.step(
     `${kill.kind}: every window gets a service port from the new host within ${RECOVER_BOUND} ms`,
@@ -391,10 +333,6 @@ async function servicePortsBack(wins: Win[], kill: Kill, steps: Steps): Promise<
   );
 }
 
-/** Window 2's gaps: the largest gap of either pane before the kill (all samples since the panes
- *  attached) sets the bound (that plus GAP_MARGIN); the largest of each pane in the AROUND_AFTER ms
- *  after the kill must not pass it. Both panes carry the same stream shape, so each lends the other
- *  its sample. Both numbers are in the step's name and verdict. */
 function cadenceVerdicts(win: Win, kill: Kill, steps: Steps): string {
   const before = Math.max(...PANES.map((pane) => longestGap(win, pane, -Infinity, kill.at)));
   const bound = Math.max(before, STREAM_STEP_MS) + GAP_MARGIN;
@@ -414,8 +352,6 @@ function cadenceVerdicts(win: Win, kill: Kill, steps: Steps): string {
   return `${parts.join(", ")} after the kill against ${before} ms before it (bound ${bound} ms)`;
 }
 
-/** Kills one host and waits for what recovers. Window 2's editor is under load when a window host
- * dies. */
 async function kill(launch: Launch, wins: [Win, Win], kind: KillKind, steps: Steps): Promise<Kill> {
   const [one, two] = wins;
   const pid = hostPid(launch, kind, one.id);
@@ -426,9 +362,6 @@ async function kill(launch: Launch, wins: [Win, Win], kind: KillKind, steps: Ste
   console.log(`window_host_isolation: ${describe(done)}`);
   if (isWindowKill(done)) await window1Back(one, done, steps);
   else await servicePortsBack(wins, done, steps);
-  // Sprint 712: the editors' watches run in the service host now, over each window host's own link
-  // to it. A service host that came back with no link would leave every tree without refresh, so
-  // each window's editor is used again: a file written on disk must show in its tree.
   if (!isWindowKill(done)) await Promise.all(wins.map((win) => editorLoad(win, `${kind} back`)));
   await load;
   if (isWindowKill(done)) await editorLoad(one, `${kind} back`);
@@ -444,8 +377,6 @@ async function kill(launch: Launch, wins: [Win, Win], kind: KillKind, steps: Ste
     );
   return done;
 }
-// ── the run
-// ───────────────────────────────────────────────────────────────────────────────────────
 
 const KILLS: KillKind[] = PLANT ? ["window-term"] : ["window-term", "window-kill", "service-kill"];
 

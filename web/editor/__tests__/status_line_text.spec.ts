@@ -11,7 +11,7 @@ import { lineHunks } from "../../views/line_diff";
 
 test("the base is the file with its -U0 hunks undone: a change, an insertion, a removal", () => {
   const base = "a\nb\nc\nd\ne\n";
-  const file = "a\nB\nc\nx\ny\nd\n"; // b → B; x, y inserted after c; e removed
+  const file = "a\nB\nc\nx\ny\nd\n";
   const hunks = [
     { old_start: 2, old_count: 1, new_start: 2, new_count: 1, lines: ["-b", "+B"] },
     { old_start: 3, old_count: 0, new_start: 4, new_count: 2, lines: ["+x", "+y"] },
@@ -19,9 +19,7 @@ test("the base is the file with its -U0 hunks undone: a change, an insertion, a 
   ];
   assert.strictEqual(baseText(file, hunks), base);
   assert.deepStrictEqual(vsBase(base, file), { plus: 3, minus: 2 });
-  // The buffer's own hunks, as git writes them, undo to the same base.
   assert.deepStrictEqual(lineHunks(base, file), hunks);
-  // A removal at the top: git writes new_start 0.
   assert.strictEqual(
     baseText("z\n", [{ old_start: 1, old_count: 1, new_start: 0, new_count: 0, lines: ["-q"] }]),
     "q\nz\n",

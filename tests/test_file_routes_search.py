@@ -32,8 +32,6 @@ from _file_routes import (
 )
 
 
-# ---------------------------------------------------------------- /search
-
 NEEDLE_FILES = [
     {
         "path": "README.md",
@@ -63,8 +61,6 @@ NO_MATCH = {
 
 
 def _searched(**counts: object) -> dict[str, object]:
-    """FILES_SEARCHED's payload less the session: the flags and counts of an answer, no query and no
-    path."""
     return {
         "regex": False,
         "word": False,
@@ -85,7 +81,6 @@ def test_search_finds_text_in_the_walk_not_in_ignored_binary_or_skipped_files(
     mark = trace_mark()
     needle = {**NO_MATCH, "files": NEEDLE_FILES, "lines": 3, "matches": 3}
     assert daemon.get("search?q=needle") == (200, needle)
-    # `build/out.js`, `debug.log` and `node_modules/` hold the word and are not in the answer.
     assert daemon.get("search?q=NEEDLE&case=1") == (
         200,
         {**NO_MATCH, "files": [CASED_FILE], "lines": 1, "matches": 1},
@@ -183,8 +178,6 @@ def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
         200,
         {**NO_MATCH, "files": NEEDLE_FILES[:1], "lines": 1, "matches": 1},
     )
-    # An unsaved buffer is searched in place of its file; a buffer for a file the walk does not
-    # reach is not.
     buffers = {"src/deep/nested/util.py": "OTHER = 9\nOTHER\n", "new.txt": "OTHER"}
     status, out = daemon.post("search", {"q": "OTHER", "buffers": buffers})
     assert (status, out) == (
@@ -209,11 +202,11 @@ def test_post_search_answers_as_get_does_and_searches_the_buffers_it_is_sent(
     assert daemon.post("search", None) == (200, NO_MATCH)
     one = dict(files=1, lines=1, matches=1)
     assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_SEARCHED)] == [
-        _searched(files=2, lines=3, matches=3),  # GET needle
-        _searched(files=2, lines=3, matches=3),  # POST needle
-        _searched(**one),  # POST NEEDLE with case
-        _searched(**one),  # GET NEEDLE with case
-        _searched(**one),  # POST NEEDLE with case again, compared with the GET
+        _searched(files=2, lines=3, matches=3),
+        _searched(files=2, lines=3, matches=3),
+        _searched(**one),
+        _searched(**one),
+        _searched(**one),
         _searched(word=True, **one),
         _searched(files=1, lines=2, matches=2, buffers=1),
         _searched(),
@@ -232,7 +225,6 @@ def test_post_search_refuses_a_body_that_is_not_json_and_one_declared_over_4_mib
         urlopen(Request(daemon.url("search"), data=b"not json", method="POST"))  # noqa: S310
     with caught.value:
         assert (caught.value.code, json.loads(caught.value.read())) == (400, {"error": BAD_JSON})
-    # The size is read from the header and refused before any of the body is: none is sent here.
     url = urlparse(daemon.base)
     for route in ("search", "search/replace"):
         conn = http.client.HTTPConnection(url.hostname, url.port, timeout=10)
@@ -267,9 +259,6 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
     assert re.fullmatch(r"session_search_posted:\d+", refused[0]["cause"])
 
 
-# -------------------------------------------------------- /search/replace
-
-
 def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
     daemon: Daemon,
 ) -> None:
@@ -302,7 +291,6 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
         200,
         {"files": [in_readme], "replaced": 1},
     )
-    # One match: the `index`-th on `line` of `path`.
     one = {
         "q": "needle",
         "replace": "HAY",
@@ -323,7 +311,6 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
             "replaced": 1,
         },
     )
-    # A regex replacement reads `$1`; `case` makes the query match as typed.
     status, rx = daemon.post(
         "search/replace", {"q": "ne(e)dle", "regex": True, "case": True, "replace": "[$1]"}
     )
@@ -332,7 +319,6 @@ def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
         ("README.md", "# Fixture\nfind the [e] here\n", 1),
         ("src/deep/nested/util.py", "NEEDLE = 1\n[e]s = 2\nOTHER = 3\n", 1),
     ]
-    # The editor's unsaved text is replaced in, and the hash is the file on disk's.
     buffered = {"q": "OTHER", "replace": "X", "buffers": {"src/deep/nested/util.py": "OTHER = 9\n"}}
     assert daemon.post("search/replace", buffered) == (
         200,
