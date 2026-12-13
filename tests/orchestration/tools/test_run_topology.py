@@ -158,7 +158,7 @@ def test_run_topology_does_not_offer_bundle_baseline_or_context(tmp_path: Path) 
         "await_completion",
         "timeout_seconds",
     ]
-    for word in ("bundle", "baseline", "context"):
+    for word in ("bundle", "baseline", "context", "=600"):
         assert word not in tool.describe
     run_decoded(
         tool,
