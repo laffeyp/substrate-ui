@@ -14,23 +14,17 @@ from __future__ import annotations
 
 import concurrent.futures
 import asyncio
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from substrate import (
-    RecordNotAtRestError,
-    append_at_rest,
-    read_last_envelope,
-)
+from orchestration.inputs.append import EventAppender
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.registry.manifest_edits import ManifestEdits
 from orchestration.registry.name_index import NameIndex
 from orchestration.runs import parent_links
-from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.state_folders import sessions_base
 from orchestration.mcp_channel import McpChannels
 from orchestration.turns.dispatcher import SessionTopologyFactory, TurnDispatcher
@@ -38,70 +32,6 @@ from orchestration.turns.handles import RunningTurns, TurnHandle
 from orchestration.turns.queue import TurnQueue
 
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
-
-
-class _SessionManifestStore:
-    def __init__(self, reg: "SessionRegistry") -> None:
-        self._reg = reg
-
-    def append_event(
-        self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
-    ) -> dict[str, Any]:
-        import concurrent.futures
-
-        reg = self._reg
-        manifest = reg._catalog.get(session_id)
-        if manifest is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        record_root = Path(manifest.record_root)
-        threading_lock = reg.turn_queue.lock_for(session_id)
-        deadline = time.monotonic() + timeout_seconds
-        while True:
-            if threading_lock.acquire(blocking=False):
-                try:
-                    last = read_last_envelope(record_root)
-                    if last_run_finalised(last):
-                        raise RecordNotAtRestError(
-                            f"the session's record at {record_root} ended with RunFinalised; "
-                            f"an edit does not start a new run"
-                        )
-                    return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
-                finally:
-                    threading_lock.release()
-            handle = reg.running_turns.get(session_id)
-            runtime = handle.runtime if handle is not None else None
-            loop = handle.loop if handle is not None else None
-            if runtime is not None and loop is not None:
-                fut: concurrent.futures.Future[bool] = concurrent.futures.Future()
-                live_runtime = runtime
-
-                def _inject() -> None:
-                    try:
-                        if not live_runtime.is_running():
-                            fut.set_result(False)
-                            return
-                        live_runtime.inject_event(event)
-                        fut.set_result(True)
-                    except Exception as exc:  # noqa: BLE001 — carry to the caller thread
-                        fut.set_exception(exc)
-
-                try:
-                    loop.call_soon_threadsafe(_inject)
-                    if fut.result(timeout=1.0):
-                        return {"written": "live", "seq": None}
-                except (RuntimeError, concurrent.futures.TimeoutError):
-                    pass
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError(
-                    f"append_event({session_id!r}): no running turn and the per-session lock "
-                    f"not acquired within {timeout_seconds}s"
-                )
-            if threading_lock.acquire(timeout=min(0.05, remaining)):
-                threading_lock.release()
-
-    def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
-        return self._reg._catalog.update(session_id, status=status)
 
 
 class SessionRegistry:
@@ -118,10 +48,10 @@ class SessionRegistry:
         self.channels = McpChannels()
         self._end_callbacks = EndCallbacks()
         self._catalog = SessionCatalog(self._base, self._name_index)
-        self._store = _SessionManifestStore(self)
         self._manifest_edits = ManifestEdits(self._catalog)
         self.running_turns = RunningTurns()
         self.turn_queue = TurnQueue(turn_queue_cap, self._record_root_of)
+        self._appender = EventAppender(self._catalog, self.turn_queue, self.running_turns)
         self._turns = TurnDispatcher(
             catalog=self._catalog,
             end_callbacks=self._end_callbacks,
@@ -270,10 +200,10 @@ class SessionRegistry:
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
     ) -> dict[str, Any]:
-        return self._store.append_event(session_id, event, timeout_seconds=timeout_seconds)
+        return self._appender.append_event(session_id, event, timeout_seconds=timeout_seconds)
 
     def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
-        return self._store.update_status(session_id, status)
+        return self._catalog.update(session_id, status=status)
 
     def turn_sync(
         self,
