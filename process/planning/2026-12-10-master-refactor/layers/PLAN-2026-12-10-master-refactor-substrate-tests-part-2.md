@@ -303,7 +303,7 @@ Order: shared test data first (fields before functions), then each defect's fail
 
 **M2. Moves across the repository line.** (Done in sprints 198, 201 and 206; checked 2026-12-13.) The 93 rows sending all or part of a file to `substrate-ui/tests/` after the orchestration package's first card moves `session/`, in the folders of section 1, with `session_build.py`, `sandbox.py`, `text.py`, `three_turns.json`, `settings_change.frames.json`, `heads/` and the three name maps. Gate: check 4 in substrate-ui, check 2 in substrate, check 8 across both.
 
-**2-N1. Every name in substrate's tests is a full word (rename; stage 6, after building blocks B20 and agent library A27; added 2026-12-13).** `names.json` allows 310 names under `substrate/tests` (the tests of the packages renamed by B20 and A27 follow their subject). The suite collects the same test ids; the entries leave `scripts/baselines/entries/substrate-tests-2-N1.json`. Gate: `check_names.py` names no file under `substrate/tests`.
+**2-N1. Every name in substrate's tests is a full word (rename; stage 6, after building blocks B20 and agent library A27; added 2026-12-13).** `python3 scripts/check_names.py --count substrate/tests` prints the names `names.json` allows under `substrate/tests` (the tests of the packages renamed by B20 and A27 follow their subject). The suite collects the same test ids; the entries leave `scripts/baselines/entries/substrate-tests-2-N1.json`. Gate: `check_names.py` names no file under `substrate/tests`.
 
 ## 6. Contradictions with the master plan and the earlier draft
 
