@@ -1,7 +1,7 @@
 ---
 id: 183
 card: test harness 2d D6, D15
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. D6 (`296770aa`, `6fa270db`): the three probes are in `harness/probes/`. D15 (`c75390cd`, `259b18ac`, `1b986d8f`): `choose_folder_live` copies `sessions/` and `recent-workspaces.json` by name, rewrites every path under the source in the copied JSON files, and starts only when `PROBE_STATE_SOURCE` names a folder. The row was wrong that the probe wrote nothing back: each copied manifest held an absolute `record_root`, and one run on 2026-12-12 at 17:00 appended six quit events to each of two real records in `~/.substrate`. On a made-up state folder the old code changed the source and the new code left its 54 entries identical. Checks pass on the merged tree.
