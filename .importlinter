@@ -49,6 +49,7 @@ type = forbidden
 source_modules =
     daemon
     orchestration
+    command_line
     scripts
     tests
     harness

@@ -15,9 +15,8 @@ from command_line import configuration, daemon_client
 from command_line.chat_stream import sse_stream
 from command_line.console import EXIT_CONFIG, EXIT_OK, console
 from command_line.daemon import ensure_daemon_running
+from substrate import narrate, read_record
 from substrate import topologies as bundled
-from substrate.kernel.log.record_reader import read_record
-from substrate.record_views.narration import narrate
 from substrate.replay import assert_replayable
 from substrate.session.registry import SessionStatus
 

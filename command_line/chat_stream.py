@@ -11,7 +11,7 @@ import click
 from command_line import daemon_client
 from command_line.console import console
 from substrate.agents.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
-from substrate.kernel.kinds import RUN_FINALISED
+from substrate.replay import RUN_FINALISED
 from substrate.session.structs import MODEL_REPLY
 
 

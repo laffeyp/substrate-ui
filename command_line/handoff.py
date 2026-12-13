@@ -9,7 +9,7 @@ from pathlib import Path
 import click
 
 from command_line.console import console
-from substrate.kernel.log.record_reader import read_record
+from substrate import read_record
 from substrate.session.handoff import handoff_calls
 
 
