@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import server
+from _damaged_record import damage_middle_line
 from _serving import call, serving
 from fixtures.workspace_builder import build_repo_workspace
 from orchestration import state_folders
@@ -72,13 +73,7 @@ def damaged(app: server.App, tmp_path: Path) -> Iterator[Damaged]:
         session_id = str(made["session_id"])
         for text in ("one", "two", "three"):
             assert call("POST", f"{base}/api/session/{session_id}/turn", {"text": text})[0] == 200
-        hot = max(Path(made["record"]).glob("events-*.open.jsonl"), key=lambda p: p.stat().st_size)
-        lines = hot.read_bytes().split(b"\n")
-        line = (len(lines) - 1) // 2
-        damaged_line = bytearray(lines[line])
-        damaged_line[len(damaged_line) // 2] ^= 1
-        lines[line] = bytes(damaged_line)
-        hot.write_bytes(b"\n".join(lines))
+        hot, line = damage_middle_line(made["record"])
         yield Damaged(
             app, base, sessions_folder, workspace, session_id, hot, line, hot.read_bytes()
         )

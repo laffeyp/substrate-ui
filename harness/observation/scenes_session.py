@@ -5,6 +5,7 @@ deleted."""
 
 from __future__ import annotations
 
+from _damaged_record import damage_middle_line
 from scene import Scene
 
 
@@ -50,3 +51,20 @@ def session_deleted(scene: Scene) -> None:
     fresh, _ = scene.create("deterministic")
     scene.http("fresh session ended", "POST", f"/api/session/{fresh}/end", {})
     scene.http("fresh session read", "GET", f"/api/session/{fresh}")
+
+
+def damaged_record(scene: Scene) -> None:
+    session_id, record = scene.create("deterministic")
+    base = f"/api/session/{session_id}"
+    for text in ("one", "two", "three"):
+        scene.http(f"turn {text}", "POST", f"{base}/turn", {"text": text})
+    hot, line = damage_middle_line(record)
+    scene.note("damaged line", {"segment": hot.name, "line": line})
+    scene.http("turn after the damage", "POST", f"{base}/turn", {"text": "four"})
+    scene.http("session read after the turn", "GET", base)
+    scene.http("end after the damage", "POST", f"{base}/end", {})
+    scene.http("sessions listed", "GET", "/api/session")
+    scene.http("records listed", "GET", "/api/records")
+    scene.http("language view", "GET", f"{base}/language")
+    scene.http("deleted", "DELETE", base)
+    scene.http("session read after the delete", "GET", base)

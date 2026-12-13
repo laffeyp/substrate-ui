@@ -7,7 +7,7 @@ from __future__ import annotations
 from scene import SceneFunction
 from scenes_refusals import refusals
 from scenes_runs import application_runs, pair
-from scenes_session import session_deleted, session_life
+from scenes_session import damaged_record, session_deleted, session_life
 from scenes_shutdown import sigterm_with_application_runs, sigterm_with_turns, sigterm_with_work
 from scenes_work import (
     delegate_child,
@@ -22,6 +22,7 @@ from scenes_work import (
 SCENES: dict[str, SceneFunction] = {
     "session_life": session_life,
     "session_deleted": session_deleted,
+    "damaged_record": damaged_record,
     "delegate_child": delegate_child,
     "held_run": held_run,
     "held_run_ended": held_run_ended,
