@@ -10,7 +10,6 @@
 - test harness 2f F10, needs: test harness 1 T9,?
 - test harness 2f F14, needs: test harness 1 T8,?
 - controller 20, needs: controller 19, ?
-- controller 21, needs: controller 11, ?
 - window-editor W3, needs: window-editor W1, ?
 - window-editor E1, needs: window-editor M6, ?
 - window-editor D7, checks: ?
@@ -99,12 +98,10 @@
 - test harness 2e E1, then test harness 2f F10 (stage 10): both write `harness/gate_index.ts`
 - test harness 1 T15, then controller 2a (stage 8): both write `harness/golden_master.ts`
 - controller 15, then controller 21 (stage 8): both write `web/controller/run_record/session_lifecycle.ts`
-- controller 16, then controller 17 (stage 8): both write `web/controller/pane_view.ts`
-- controller 16, then controller 18 (stage 8): both write `web/controller/pane_view.ts`
-- controller 16, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
 - controller 17, then controller 18 (stage 8): both write `web/controller/pane_view.ts`
 - controller 17, then controller 19 (stage 8): both write `web/controller/binding/pane_registry.ts`
 - controller 17, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
+- controller 17, then controller 4a (stage 8): both write `web/controller/run_controller.ts`
 - controller 18, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
 - orchestration O-2, then orchestration O-12 (stage 5): both write `orchestration/session/*.py`
 - orchestration O-6, then orchestration O-7 (stage 5): both write `orchestration/session/registry.py`
@@ -153,10 +150,14 @@
 - substrate tests 1-M5, then substrate tests 2-M1 (stage 5): both write `substrate/examples/tests/*`
 - substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
 - orchestration O-32, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
+- orchestration O-16, then test harness 2f F18 (stage 6): both write `scripts/baselines/names.json`
 - daemon DM9.4, then daemon DM9.5 (stage 6): both write `daemon/application.py`
 - daemon DM9.4, then building blocks B17 (stage 6): both write `daemon/application.py`
 - daemon DM9.5, then building blocks B17 (stage 6): both write `daemon/application.py`
-- orchestration O-34, then orchestration O-36a (stage 6): both write `orchestration/applications/one_shot_runs.py`
+- daemon DM13, then daemon DM14 (stage 6): both write `orchestration/vocabulary/refusals.py`
+- daemon DM13, then daemon DM18 (stage 6): both write `orchestration/vocabulary/refusals.py`
+- daemon DM14, then daemon DM18 (stage 6): both write `orchestration/vocabulary/refusals.py`
+- daemon DM15, then daemon DM18 (stage 6): both write `orchestration/vocabulary/refusals.py`
 - test harness 2a T2A-11, then test harness 2d D12 (stage 3): both write `harness/gate_index.ts`
 - building blocks B1, then building blocks B7 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
 - building blocks B1, then building blocks B9 (stage 3): both write `substrate/kernel/kinds.py`

@@ -680,6 +680,7 @@ run with a CLI driver editing the open file.
 pane is ignored, pane 1's session is replaced, its pane fields stay as they were, and PANE_BOUND
 carries no `how` of its own. Fix: the three go through `bindPane(focusedPane, runRecord, how)` (W5).
 Spec: `binding.spec.ts`, with pane 2 focused. Gate: deep-link and open-record shakeout runs.
+Amended 2026-12-13 (sprint 234): the first half needs no window store. `App.tsx:527` attaches a picked record to `vmOf()?.get(1)` where `this.state.focused` (line 512, `openKey`) names the focused pane, and `App` already holds it. That half is the card **D3a** (stage 6, first wave): `get(1)` becomes `get(s.focused)`, with the gate `harness/shakeout/open_record_focused_pane.ts` (two panes, pane 2 focused, the native dialog answers a record root, pane 2 is bound; it fails before, binding pane 1) and `record_open_signals.ts`. The deep-link half (`reveal.ts:114` and `:148`) needs `bindPane` and stays with W5 here.
 
 **D4. A session already in a pane opens in a second.** `openRunPanes` and `openSessionPane` look for
 a pane already showing the record (`App.tsx:611, 628`); the workspace row's attach (473-479), the
