@@ -23,12 +23,10 @@ window-editor M4
 window-editor M5
 window-editor M6
 window-editor M7
-test harness 1 T6
 test harness 1 T20
 test harness 1 T25
 test harness 2a T2A-9
 test harness 2a T2A-12
-test harness 2b H2b-4
 test harness 2b H2b-10
 test harness 2b H2b-11
 test harness 2c T2c.1
