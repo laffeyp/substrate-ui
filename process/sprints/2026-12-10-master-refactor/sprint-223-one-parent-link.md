@@ -29,7 +29,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 
 ## prerequisites
 
-- Sprints 214, 217 and 222.
+- Sprints 214, 217, 221 and 224, landed. Sprint 222 is being built beside this one and shares `daemon/app_state.py` with it: the link, the manifest, the delegate and the run table come first; the two cascades and the listings follow, once 222 has landed and `modular-refactor` is merged here. This card lands after it.
 
 ## context_files
 
@@ -59,7 +59,7 @@ The files under `context_files`.
 
 ### Files created
 
-- `orchestration/runs/run_record.py` (`ParentLink` and `RunRecord`), `tests/orchestration/runs/test_run_record.py`, and a committed manifest of the old shape under `tests/orchestration/fixtures/`.
+- `orchestration/runs/run_record.py` (`ParentLink` and `RunRecord`), `tests/orchestration/runs/test_run_record.py`, and a committed manifest, as today's program writes one for a child session, under `tests/orchestration/fixtures/`.
 
 ### Files modified
 
@@ -67,7 +67,7 @@ The files under `context_files`.
 
 ### Content assertions
 
-- `git grep -nP 'composite_of|child_root|owner: str' -- orchestration` prints only `runs/parent_links.py`, the read and the write of that key in `registry/manifest.py`, and the recorded or served fields the report names. `owner` in the agent library's `TaskTable` is not this program's.
+- `git grep -nP 'composite_of|child_root|owner: str' -- orchestration` prints only the read and the write of that key in `registry/manifest.py`, and the recorded or served fields the report names. `owner` in the agent library's `TaskTable` is not this program's.
 - The committed manifest loads with its parent, its children and its place in the tree; saved again, it is the same file byte for byte.
 - The count of test functions is not lower.
 
