@@ -11,7 +11,7 @@ Verifies:
  - Empty parent_context yields zero fragments.
  - Kinds filter drops non-matching events.
 
-The slice comes from `session/context_slice.py`, the extractor delegate also uses (K263).
+The slice comes from `records/context_slice.py`, the extractor delegate also uses (K263).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from substrate import Runtime, read_record
 from support.ci_session import calculator_ci_session
-from orchestration.session.context_slice import (
+from orchestration.records.context_slice import (
     extract_context_slice,
     format_context_event,
 )

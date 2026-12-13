@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
-from orchestration.session.record import turn_replies
+from orchestration.records.session_record import turn_replies
 from substrate import Runtime, read_record
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
 from substrate.agents.deterministic_responder import DeterministicResponder

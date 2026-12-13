@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Characterization: `SessionRecord.turns()` is the one turn definition the old readers derived.
 
-`session/record.py` gives the turn one type (`Turn`) and the reply rule one home (`is_final_reply`).
-Three readers used to fold the turn themselves; two re-encoded the rule. This test pins the
-equivalence that lets them derive instead:
+`records/session_record.py` gives the turn one type (`Turn`) and the reply rule one home
+(`is_final_reply`). Three readers used to fold the turn themselves; two re-encoded the rule. This
+test pins the equivalence that lets them derive instead:
 
 1. **The turn's final reply reproduces `turn_replies`.** For every committed session record this
    repository ships, folding `.turns()` and taking each turn's `(final_reply_seq, final_reply_text)`
@@ -31,7 +31,7 @@ import pytest
 
 from substrate import read_record
 from orchestration.vocabulary.events import ModelReply, ModelThinking, UserMessage, SESSION_KINDS
-from orchestration.session.record import (
+from orchestration.records.session_record import (
     SessionRecord,
     Turn,
     is_final_reply,

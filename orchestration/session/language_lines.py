@@ -19,7 +19,7 @@ from typing import Any
 from substrate import RUN_STARTED, read_record
 from substrate.language import parse, profile, words, relation as rel
 from substrate.language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM
-from .record import turn_pairings
+from orchestration.records.session_record import turn_pairings
 from orchestration.vocabulary.kinds import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguageStream as Stream
 from orchestration.vocabulary.controls import SESSION_CHANGE_FIELDS

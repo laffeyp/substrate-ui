@@ -33,10 +33,10 @@ from msgspec import Struct
 from substrate import describe_error, read_record
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_DELEGATE
-from .context_slice import extract_context_slice
+from orchestration.records.context_slice import extract_context_slice, parse_slice_request
 from .registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
-from .record import turn_replies
+from orchestration.records.session_record import turn_replies
 from orchestration.vocabulary.events import UserMessage
 
 SESSION_ENDED_MID_DELEGATE = "session_ended_mid_delegate"
@@ -71,13 +71,7 @@ def prefix_context_slice(
     task: str,
     context: dict[str, Any],
 ) -> str:
-    seq_range_raw = context.get("parent_seq_range")
-    if isinstance(seq_range_raw, (list, tuple)) and len(seq_range_raw) == 2:
-        seq_range: tuple[int, int] = (int(seq_range_raw[0]), int(seq_range_raw[1]))
-    else:
-        seq_range = (0, 2**31)
-    kinds_raw = context.get("kinds") or ()
-    kinds: tuple[str, ...] = tuple(str(k) for k in kinds_raw) if kinds_raw else ()
+    seq_range, kinds = parse_slice_request(context)
     text, _elided_count, _elided_bytes, _single_oversize = extract_context_slice(
         parent_record_root, seq_range, kinds, cap_bytes=_CONTEXT_SLICE_CAP_BYTES
     )

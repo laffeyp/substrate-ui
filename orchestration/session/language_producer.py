@@ -22,7 +22,7 @@ from substrate import read_range
 from substrate.language import PREPROCESSING, profile
 from substrate.language.drift import DEFAULT_DRIFT, WATCHED, detect
 from .language_lines import relation_values
-from .record import turn_pairings
+from orchestration.records.session_record import turn_pairings
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguagePairing, LanguageStream
 from orchestration.vocabulary.events import LanguageDrift, LanguageProfile, ModelReply, UserMessage
 

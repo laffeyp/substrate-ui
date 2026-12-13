@@ -1,0 +1,16 @@
+{
+  "complexity": {
+    "orchestration/records/session_record.py::SessionRecord.turns": 12,
+    "orchestration/session/record.py::SessionRecord.turns": null
+  },
+  "dead_code": {
+    "orchestration/records/session_record.py::unused property::pairings": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/record.py::unused property::pairings": null
+  },
+  "names": {
+    "substrate-ui/orchestration/records/context_slice.py": 2,
+    "substrate-ui/orchestration/records/session_record.py": 5,
+    "substrate-ui/orchestration/session/context_slice.py": null,
+    "substrate-ui/orchestration/session/record.py": null
+  }
+}
