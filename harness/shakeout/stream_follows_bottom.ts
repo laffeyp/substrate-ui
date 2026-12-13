@@ -23,6 +23,9 @@ async function send(win: Page, text: string): Promise<void> {
   const before = (await win.evaluate(ROWS)) as number;
   await win.evaluate(`window.__vm.get(1).input.sendTurn(${JSON.stringify(text)})`);
   await waitForExpression(win, `${ROWS} > ${before} + 5 * 26`, { timeout: 20_000 });
+  await waitForExpression(win, `window.__vm.get(1).snapshot().parkReason !== null`, {
+    timeout: 20_000,
+  });
   await settled(win);
 }
 
