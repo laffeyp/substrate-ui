@@ -1,7 +1,7 @@
 ---
 id: 216
 card: building blocks L2
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -109,3 +109,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. The measure catalog of substrate says what each measure counts. The groups, the watched measures, the relation lanes and the fourteen sentences that name a length, a tone or a guidance text are orchestration/language/settings.py, joined to the catalog by measure name. The generated table the page reads is the same file, byte for byte, and the language route gave the same 74,676 bytes for a three-turn record before and after. A measure renamed in the catalog fails a test here that names it. Two word lists whose descriptions named a setting are reworded; the instrument digest does not change. Rubber Duck Pass: each turn has its user, composed, model and two relation lines in order; no pair missing, no order broken, no odd payload. Checks pass on the merged tree.
