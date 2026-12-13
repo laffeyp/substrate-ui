@@ -24,6 +24,9 @@ const PY_SEARCH_ROOTS = ["", "tests", "tests/orchestration", "scripts"];
 const PY_TREE_SCANS = [
   "tests/orchestration/session/test_trigger_names.py",
   "tests/orchestration/test_modules_import_alone.py",
+  "tests/test_harness_embedded_python.py",
+  "tests/test_harness_session_shapes_fixture.py",
+  "tests/test_observation_tool.py",
   "tests/test_shell_scripts_name_real_modules.py",
   "tests/test_substrate_import_boundary.py",
 ];
