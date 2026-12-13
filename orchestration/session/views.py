@@ -34,7 +34,7 @@ from orchestration.prompts.history_window import (
     turn_header_cost,
 )
 from orchestration.prompts.model_prompt import TurnRender, is_driver_turn
-from .turn import INITIAL_TURN_STATE, TurnState, advance
+from orchestration.session.turn_state import INITIAL_TURN_STATE, TurnState, advance
 from orchestration.vocabulary.controls import CONTROL_DEFAULTS
 from orchestration.vocabulary.prompt_sources import (
     SESSION_OPEN_SOURCES,

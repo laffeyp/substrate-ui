@@ -2,26 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """The session turn machine as a value: `Phase`, `TurnState` and the pure `advance` reducer.
 
-The design paper (§ "Session state machine") names a fault: `session_topology` implements a state
-machine — turn open, session prompt, skill fragment, model step, tool, language measurement,
-return, end — with no state type. A phase exists only as a conjunction spread across the 20 Trigger
-predicates in `session/__init__.py`, and a reader reconstructs the machine by holding all of them in
-mind. This module gives the machine a name: a closed `Phase` enum for those eight states, a frozen
-`TurnState` (`phase`, `turn_index`, `step`), and a pure `advance(state, event) -> TurnState` that
-folds a session's event stream into the current phase.
-
-`advance` is the design's reducer-View idea (all state lives on the log; a View is its projection).
-It is pure — no I/O, no globals — so the whole machine tests as a table and reproduces over a
-committed record without running a topology. It keys the phase on the log the predicates key on:
-`ProducerStarted` carries the head Producer's kind (the phase the next step runs under), a
-`UserMessage` opens the turn, and `Returned` / `SessionEnded` close it — the same realized log the
-`_producer_kind_from_ref`, `_turn_open` and `_step_of` predicates read through their Views.
-
-Build-time types, not record vocabulary (K266): `Phase` and `TurnState` name nothing on the wire —
-no Producer emits them and no record carries them — so they live here, out of the session Struct
-namespace. `advance` reads `Event` (the on-disk envelope's typed form, `types.py`) structurally;
-`Event` is imported under TYPE_CHECKING only, so this module adds no runtime import of the type
-layer beyond the plain name constants below.
+`advance(state, event)` folds a session's event stream into the phase its Triggers gate on. It does
+no I/O, so the machine tests as a table and replays over a committed record. `Phase` and `TurnState`
+name nothing on the wire: no Producer emits them and no record carries them.
 """
 
 from __future__ import annotations

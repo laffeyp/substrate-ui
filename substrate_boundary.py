@@ -64,7 +64,7 @@ from substrate.kernel.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
 
 from substrate.agents.patterns.code_review import DEFAULT_ROLES
-from orchestration.session.run import RunSpec
+from orchestration.session.run_report import RunSpec
 from orchestration.vocabulary.events import (
     FileWritten,
     ModelReply,

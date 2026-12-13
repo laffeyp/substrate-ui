@@ -28,7 +28,7 @@ from substrate import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW
 from orchestration.session.topology import session_topology
 from orchestration.session.config import SessionConfig
-from orchestration.session.run import RunSpec
+from orchestration.session.run_report import RunSpec
 from orchestration.vocabulary.kinds import RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_detached_worktree

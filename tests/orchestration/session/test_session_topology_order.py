@@ -12,7 +12,7 @@ from substrate import Topology
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.testing.calculator import CALCULATOR
 from orchestration.session.config import SessionConfig
-from orchestration.session.run import RunSpec
+from orchestration.session.run_report import RunSpec
 from orchestration.session.topology import session_topology
 from orchestration.vocabulary.events import UserMessage
 from support.ci_session import calculator_ci_session

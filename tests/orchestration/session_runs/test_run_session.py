@@ -14,7 +14,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.run import RunSpec, write_report
+from orchestration.session.run_report import RunSpec, write_report
 from orchestration.session.topology import session_topology
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home

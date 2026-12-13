@@ -125,7 +125,7 @@ from orchestration.prompts.session_prompt_producer import (
 )
 from orchestration.skills import skill_fragment_producer_factory
 from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
-from .turn import Phase
+from orchestration.session.turn_state import Phase
 from orchestration.prompts.continued_session import continued_turns
 from orchestration.prompts.history_window import output_savings, plan_history, turn_cost
 from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt, head_block
@@ -136,8 +136,8 @@ from .views import (
     TurnHistory,
     TurnStateView,
 )
-from .run import first_message as _run_first_message
-from .run import compose_run
+from orchestration.session.run_report import first_message as _run_first_message
+from orchestration.session.run_report import compose_run
 
 if TYPE_CHECKING:
     from .config import RunEndings, SessionConfig

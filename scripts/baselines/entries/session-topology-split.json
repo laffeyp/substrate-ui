@@ -1,0 +1,12 @@
+{
+  "reason": "Sprint 219 splits orchestration/session/topology.py and moves turn.py and run.py; each count follows its code.",
+  "dead_code": {
+    "orchestration/session/run.py::unused function::_factory": null
+  },
+  "names": {
+    "substrate-ui/orchestration/session/run.py": null,
+    "substrate-ui/orchestration/session/run_report.py": 1,
+    "substrate-ui/orchestration/session/turn.py": null,
+    "substrate-ui/orchestration/session/turn_state.py": 1
+  }
+}

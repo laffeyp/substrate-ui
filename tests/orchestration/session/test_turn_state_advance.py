@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """Characterization: the pure `advance` reducer reproduces the session turn machine.
 
-`session/turn.py` names the state machine the design paper (§ "Session state machine") describes as
-spread across the 20 Trigger predicates of `session/__init__.py`. This test proves `advance` folds a
-real session's event stream into the same phase those predicates gate on, and tables each
-transition.
+`session/turn_state.py` names the state machine the design paper (§ "Session state machine")
+describes as spread across the Trigger predicates of the session topology. This test proves
+`advance` folds a real session's event stream into the same phase those predicates gate on, and
+tables each transition.
 
 Two checks:
 
@@ -45,7 +45,7 @@ from substrate import (
     RUN_STARTED,
     read_record,
 )
-from orchestration.session.turn import (
+from orchestration.session.turn_state import (
     INITIAL_TURN_STATE,
     Phase,
     TurnState,

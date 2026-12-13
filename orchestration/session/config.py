@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from substrate.agents.model_call import Responder
     from substrate import TerminationPolicy
-    from .run import RunSpec
+    from orchestration.session.run_report import RunSpec
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
     from orchestration.vocabulary.events import TopologyRunEnded, UserMessage
