@@ -33,19 +33,34 @@ _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|noreply@openai", re.I)
 
 
+_SCANNED = {
+    KERNEL: 60,
+    ROOT / "orchestration": 100,
+    ROOT / "daemon": 25,
+    ROOT / "command_line": 8,
+    ROOT / "electron": 20,
+    ROOT / "web": 150,
+}
+_SUFFIXES = {".py", ".md", ".toml", ".ts", ".tsx"}
+
+
+def _files_under(folder: Path) -> list[Path]:
+    return [
+        path
+        for path in folder.rglob("*")
+        if path.is_file()
+        and path.suffix in _SUFFIXES
+        and not {"records", "dist", "node_modules", "__pycache__"} & set(path.parts)
+    ]
+
+
 def _sources() -> list[Path]:
-    files = [p for p in KERNEL.rglob("*") if p.suffix in {".py", ".md", ".toml"}]
-    files.append(ROOT / "server.py")
-    for sub in (
-        "web/controller",
-        "web/transport",
-        "web/instrumentation",
-        "web/vocabulary",
-        "web/display_settings",
-        "web/window",
-    ):
-        files += [p for p in (ROOT / sub).rglob("*.ts")]
-    return [p for p in files if p.is_file() and "/records/" not in str(p)]
+    return [path for folder in _SCANNED for path in _files_under(folder)] + [ROOT / "server.py"]
+
+
+@pytest.mark.parametrize("folder", _SCANNED, ids=lambda folder: folder.name)
+def test_the_attribution_scan_reads_every_folder_that_ships(folder: Path) -> None:
+    assert len(_files_under(folder)) >= _SCANNED[folder]
 
 
 _BAN = "# No model attribution in git"
