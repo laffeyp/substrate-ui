@@ -1,7 +1,7 @@
 ---
 id: 234
 card: master plan section 8, the order of stage 6
-status: pending
+status: closed
 phase: 6
 pass_kind: docs
 ---
@@ -84,3 +84,26 @@ A point that fixes a defect for a person comes before one that tidies. The order
 ## where to work
 
 From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-stage-six-made-ready -b card/stage-six-made-ready modular-refactor`. Push the branch after each commit; merge nothing. A commit message says what changed and carries no attribution of any kind.
+
+## close
+
+Closed 2026-12-13. Stage 6 can start. The breakdown holds 386 cards, 0 problems; stage 6 has 39, stages 7 to 10 have 31, 18, 23 and 16. `check_coverage.py`: unmapped 0, mapped more than once 0. The supervisor read each commit in full and ran both scripts again.
+
+| Point | Answer | Where |
+|---|---|---|
+| a card may write a path that only a plan names | confirmed, ended: from stage 6 on a path is in the tree or marked `(new)`, with four tests | `breakdown/build_breakdown.py`; the list of files is rebuilt from git with its configuration files and fixtures |
+| window and editor D6 names a file that is not there | confirmed; `dialog_state.ts`. Eight bare spec names and two more paths corrected | window and editor plan; the card lists |
+| O-31 writes code nothing calls | confirmed, struck; its parts are written by DM13, DM14, DM15, DM18 and DM26, each with its caller | orchestration and daemon plans |
+| DM16 repeats DM14 | confirmed, merged | daemon plan |
+| O-34 and DM27 make a route no page reads | confirmed; in stage 8, where `RunListing` reads it and two routes go | daemon and controller plans |
+| a save strips the file's permissions | confirmed; H-18, first wave. A new file gets the mode the umask gives; a private file's temporary copy is never open to others | `electron/service_host/write.ts:273` |
+| DM30, H-17, controller 16 and the first half of D3 wait without need | confirmed; all in stage 6, DM30 and H-17 in the first wave | `server.py:110-124`; `web/controller/stream_fold.ts:197`; `web/app/App.tsx:527` |
+| no one has tried a store that two versions share | confirmed; `master store-1`, the first card | master plan, section 11 |
+| the name check does not see every name | confirmed; F18 teaches it, and each name card follows the last move of its layer; `harness/` and `scripts/` get F19 | `scripts/check_names.py:52-69` |
+| `/exit` is one of three ways | confirmed; O-40 reads one predicate in five Triggers | `orchestration/session/triggers.py` |
+| four cards change 21 import lines | confirmed; one card, T2A-3 | test harness plan 2a |
+| `stream_fold.ts` and `attach.ts` are in no card | confirmed; controller 4a, before 15 | controller plan |
+| nine files over 500 lines have no card | confirmed; F17 and M19 | `scripts/baselines/file_size.json` |
+| stages 7 to 9 read row by row | changed: the first card of each stage reads its rows against the code as it then stands, since the stage before it moves that code | master plan, section 8 |
+
+**Rubber Duck Pass.** No signal is declared. Observations: two new cards first took ids that other cards held, and the count of stage 2, one short, showed it (`resolved-here`); a card moved forward on 2026-12-13 had passed the old check with a path that does not exist (`resolved-here`, the check); the second and third path of O-40 and the fix of H-18 are read from the code and not tried (`recorded`; each card's failing test comes first). The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (87d18ed7) and passed.
