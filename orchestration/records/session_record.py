@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A session record as turns: `Turn`, `SessionRecord` and the one rule for which reply ends a
-turn."""
+"""A session record as turns: `Turn`, `SessionRecord`, the rule for which reply a turn keeps as its
+final reply (`is_final_reply`) and the rule for which stop reason closes a turn
+(`is_closing_stop_reason`)."""
 
 from __future__ import annotations
 
@@ -23,6 +24,10 @@ def is_final_reply(kind: str | None, payload: Mapping[str, Any]) -> bool:
         and "stop_reason" in payload
         and payload["stop_reason"] != StopReason.TOOL_USE
     )
+
+
+def is_closing_stop_reason(stop_reason: str | None) -> bool:
+    return stop_reason in (StopReason.END_TURN, StopReason.WRAP_UP)
 
 
 class Turn(Struct, frozen=True):
@@ -126,11 +131,18 @@ def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
 
 
 def turn_pairings(replies: Sequence[tuple[str, str | None]]) -> list[tuple[Pairing, str]]:
-    finals = [text for text, stop in replies if stop in (StopReason.END_TURN, StopReason.WRAP_UP)]
+    finals = [text for text, stop in replies if is_closing_stop_reason(stop)]
     return [
         (Pairing.FINAL, (finals or [text for text, _ in replies])[-1]),
         (Pairing.TURN, "\n\n".join(text for text, _ in replies)),
     ]
 
 
-__all__ = ["SessionRecord", "Turn", "is_final_reply", "turn_pairings", "turn_replies"]
+__all__ = [
+    "SessionRecord",
+    "Turn",
+    "is_closing_stop_reason",
+    "is_final_reply",
+    "turn_pairings",
+    "turn_replies",
+]
