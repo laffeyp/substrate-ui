@@ -6,7 +6,7 @@
 of n events was counted n times; since K352 each count is a tokenizer pass, and on a copy of an
 11,882-envelope record it was 5.35 s of an 8.84 s resume (research
 `RESEARCH-2026-11-18-bootstrap-time.md`). The view now adds each event's count as it arrives, and
-`transcript.turn_cost` is the same sum.
+`history_window.turn_cost` is the same sum.
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ from typing import Any
 import pytest
 from support.text import varied_text
 
-from orchestration.session import transcript
-from orchestration.session.transcript import TURN_EVENT_KINDS, output_savings, turn_cost
+from orchestration.prompts import history_window
+from orchestration.prompts.history_window import output_savings, turn_cost
+from orchestration.prompts.model_prompt import TURN_EVENT_KINDS
 from orchestration.session.views import TurnHistory
 from substrate import Event
 
@@ -91,13 +92,13 @@ def test_the_running_count_is_the_turns_count() -> None:
 
 def test_a_long_turn_is_counted_once_per_event(monkeypatch: pytest.MonkeyPatch) -> None:
     calls = {"n": 0}
-    count = transcript.count_tokens
+    count = history_window.count_tokens
 
     def counting(text: str) -> int:
         calls["n"] += 1
         return count(text)
 
-    monkeypatch.setattr(transcript, "count_tokens", counting)
+    monkeypatch.setattr(history_window, "count_tokens", counting)
     turn = _turn(0, 60)
     _fold([turn])
     assert calls["n"] <= 3 * len(turn)

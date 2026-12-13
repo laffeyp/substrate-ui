@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from orchestration.records.handoff_measure import handoff_calls
-from orchestration.session.session_prompt_producer import control_fragments
+from orchestration.prompts.fragments import control_fragments
 from orchestration.vocabulary.controls import HANDOFF_TEXTS, HandoffPosition
 from orchestration.session.registry import SessionRegistry
 

@@ -24,7 +24,8 @@ import pytest
 
 from substrate import Runtime, read_record
 from orchestration.bundles.bundles import Bundle
-from orchestration.session import session_prompt_producer as sp
+from orchestration.prompts.session_prompt_producer import session_prompt_sources
+from orchestration.prompts import fragments
 from support.ci_session import calculator_ci_session
 
 
@@ -96,8 +97,8 @@ def test_style_stacks_ancestor_first(monkeypatch: pytest.MonkeyPatch) -> None:
         _bundle("mid", ""),
         _bundle("caller", "CALLER_VOICE"),
     ]
-    monkeypatch.setattr(sp, "resolve_chain", lambda _name: chain)
-    frags = sp.bundle_style_fragments("caller")
+    monkeypatch.setattr(fragments, "resolve_chain", lambda _name: chain)
+    frags = fragments.bundle_style_fragments("caller")
     assert [(f.text, f.precedence, f.provenance) for f in frags] == [
         ("ANCESTOR_VOICE", 3, {"bundle_name": "anc", "chain_position": 0}),
         ("CALLER_VOICE", 3, {"bundle_name": "caller", "chain_position": 2}),
@@ -125,14 +126,14 @@ def test_no_bundle_kwarg_yields_zero_bundle_fragments(tmp_path: Path) -> None:
 
 
 def test_resolve_chain_falls_back_to_shipped_for_top_level_bundle() -> None:
-    chain = sp.resolve_chain("session")
+    chain = fragments.resolve_chain("session")
     assert len(chain) >= 1
     assert chain[-1].name == "harness"
     assert chain[-1].methodology
 
 
 def test_no_bundle_names_no_bundle_source() -> None:
-    sources = sp.session_prompt_sources(
+    sources = session_prompt_sources(
         role=None, role_repo_root=None, bundle=None, parent_context=None, tools={}
     )
     assert sources == {}

@@ -13,15 +13,29 @@
 Steps 2 to 5 run at session open; `SessionStarted.driver_context_source` names the one that
 answered. Where a page states a maximum input below the context window, the input limit is used:
 the budget is for the prompt.
+
+`resolve_driver_context` picks the window for a driver's Responder: a deterministic one is fixed, a
+Responder that can introspect is asked (the answer kept 60 s in a `DriverContextCache`), anything
+else takes steps 2 to 5.
 """
 
 from __future__ import annotations
 
 import os
+import time
 import tomllib
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
+
+from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_call import Responder
+from substrate.agents.model_capabilities import (
+    CommandMetadata,
+    ContextLengthUnknown,
+    IntrospectionUnavailable,
+    ModelIntrospection,
+)
 
 CONTEXT_SOURCE_LIVE: Final[str] = "live"
 CONTEXT_SOURCE_CLI_SETTINGS: Final[str] = "cli_settings"
@@ -85,6 +99,9 @@ DOCUMENTED_CONTEXT_WINDOWS: Final[dict[str, tuple[int, str]]] = {
 
 DEFAULT_CLI_CONTEXT_TOKENS: Final[int] = 100_000
 
+_CONTEXT_CACHE_TTL_SECONDS = 60.0
+_DETERMINISTIC_CONTEXT_TOKENS = 4096
+
 
 def model_from_command(command: Sequence[str]) -> str | None:
     args = list(command)
@@ -138,3 +155,64 @@ def resolve_cli_context(
     if configured_tokens is not None:
         return configured_tokens, CONTEXT_SOURCE_CONFIG
     return DEFAULT_CLI_CONTEXT_TOKENS, CONTEXT_SOURCE_DEFAULT
+
+
+class DriverContextCache:
+    def __init__(self) -> None:
+        self._entries: dict[tuple[str, str], tuple[float, int]] = {}
+
+    def get(self, key: tuple[str, str], clock: float) -> int | None:
+        cached = self._entries.get(key)
+        if cached is None:
+            return None
+        expires_at, value = cached
+        return value if clock < expires_at else None
+
+    def put(self, key: tuple[str, str], clock: float, value: int) -> None:
+        self._entries[key] = (clock + _CONTEXT_CACHE_TTL_SECONDS, value)
+
+
+def resolve_driver_context(
+    driver_name: str,
+    responder: Responder,
+    *,
+    config_path: Path | None = None,
+    now: float | None = None,
+    cache: DriverContextCache,
+) -> tuple[int, str]:
+    from substrate import substrate_home
+
+    config = config_path or (substrate_home() / "config.toml")
+    command = tuple(
+        str(a) for a in (responder.command if isinstance(responder, CommandMetadata) else ()) or ()
+    )
+    responder_class = type(responder).__name__
+    if isinstance(responder, DeterministicResponder):
+        return _DETERMINISTIC_CONTEXT_TOKENS, CONTEXT_SOURCE_FIXED
+    if isinstance(responder, ModelIntrospection):
+        model_tag = responder.model or driver_name
+        cache_key = (responder_class, model_tag)
+        clock = now if now is not None else time.monotonic()
+        cached = cache.get(cache_key, clock)
+        if cached is not None:
+            return cached, CONTEXT_SOURCE_PROBED
+        try:
+            value = int(responder.context_tokens())
+        except (ContextLengthUnknown, IntrospectionUnavailable):
+            return resolve_cli_context(driver_name, command, config_path=config)
+        cache.put(cache_key, clock, value)
+        return value, CONTEXT_SOURCE_PROBED
+    return resolve_cli_context(driver_name, command, config_path=config)
+
+
+def resolve_driver_context_tokens(
+    driver_name: str,
+    responder: Responder,
+    *,
+    config_path: Path | None = None,
+    now: float | None = None,
+    cache: DriverContextCache,
+) -> int:
+    return resolve_driver_context(
+        driver_name, responder, config_path=config_path, now=now, cache=cache
+    )[0]

@@ -31,7 +31,7 @@ from substrate import (
     read_record,
 )
 from orchestration.vocabulary.events import InterruptRequested, PromptFragment
-from orchestration.session.interrupt_fragment_producer import (
+from orchestration.prompts.interrupt_fragment import (
     interrupt_fragment_producer_factory,
 )
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import msgspec
 
-from orchestration.session.transcript import TranscriptCompacted
+from orchestration.vocabulary.events import TranscriptCompacted
 from orchestration.vocabulary.kinds import (
     COMPACTION_REASON_WINDOW_EXCEEDED,
     COMPACTION_ROLLING_WINDOW,
