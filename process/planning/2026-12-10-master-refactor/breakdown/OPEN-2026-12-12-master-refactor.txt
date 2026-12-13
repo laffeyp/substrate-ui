@@ -10,9 +10,3 @@ electron-main D5
 window-editor M4
 window-editor M6
 window-editor M7
-test harness 2b H2b-11
-test harness 2d D2
-test harness 2d D6
-test harness 2d D7
-test harness 2d D15
-test harness 2e E4

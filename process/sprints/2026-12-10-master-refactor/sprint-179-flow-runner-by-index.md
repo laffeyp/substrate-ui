@@ -1,7 +1,7 @@
 ---
 id: 179
 card: test harness 2d D2, D7; 2b H2b-11; 2e E4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. D2 `129c3831`, D7 `359cabc3`, H2b-11 `7936f1b2` red and `e2dccf33`, E4 `47bc3e02`. `harness/run_flows.ts` reads its flows from the index; the test server holds its own address; the daemon half and the controller half of `stream_resume` are two gates. On the merged tree: the same 10 flows and 29 tags, with `cli_discovery` failing only on the `cursor-agent` login; the three Electron flows, `vm_smoke`, four gates, 402 unit specs and the golden master pass.
