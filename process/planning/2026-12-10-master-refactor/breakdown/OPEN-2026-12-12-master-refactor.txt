@@ -49,8 +49,4 @@ test harness 2f F1
 test harness 2f F3
 test harness 2f F4
 substrate tests 1-M1
-substrate tests 1-R2
-substrate tests 1-R3
-substrate tests 1-R5
-substrate tests 1-R8
 substrate tests 2-R5
