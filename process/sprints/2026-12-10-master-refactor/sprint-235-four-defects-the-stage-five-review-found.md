@@ -1,7 +1,7 @@
 ---
 id: 235
 card: defects found by REVIEW-2026-12-13-work-through-stage-5.md
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -66,3 +66,7 @@ Every finding of the review is fixed or answered in `review/DISPOSITION-2026-12-
 - [ ] Two files or fewer: no. Seven small defects, each with its own test; logged under hard rule 6.
 - [x] No new tag.
 - [x] Every content assertion is a test.
+
+## close
+
+Closed 2026-12-13. Four defects and three small faults, each with a test that failed first (three in substrate, eight in substrate-ui). The first fix of the repeated save was wrong, and its own test showed it: each queued write read the newest attempt's future. Tests of the changed modules: 474 passed in substrate, 683 in substrate-ui with 1 expected failure (O-18). The served comparison of before and after, 21 scenes: no step differs. The examples in the tutorial, the topology guide and the tool-loop guide were run; the last wrote its file on llama3.2:1b, and was stopped while that model wrote its closing answer. Rubber Duck Pass: no new tag and no change in any scene's trace; nothing in the six categories. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (236176d1) and passed.
