@@ -63,8 +63,13 @@ class _Client:
     def is_composite(self, name: str) -> bool:
         return False
 
-    def start(self, name: str, inputs: Any, await_completion: bool) -> Any:
-        self.calls.append(("run_topology", (name, inputs), {"await_completion": await_completion}))
+    def start(
+        self, name: str, inputs: Any, await_completion: bool, timeout_seconds: float | None = None
+    ) -> Any:
+        keywords: dict[str, Any] = {"await_completion": await_completion}
+        if timeout_seconds is not None:
+            keywords["timeout_seconds"] = timeout_seconds
+        self.calls.append(("run_topology", (name, inputs), keywords))
         return SimpleNamespace(
             run_id=self.run_response["run_id"],
             record_root=Path(self.run_response["record_root"]),

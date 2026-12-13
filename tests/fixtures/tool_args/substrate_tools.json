@@ -255,7 +255,8 @@
       }
      ],
      {
-      "await_completion": false
+      "await_completion": false,
+      "timeout_seconds": 12.5
      }
     ]
    ]
@@ -772,7 +773,8 @@
       }
      ],
      {
-      "await_completion": true
+      "await_completion": true,
+      "timeout_seconds": 5.0
      }
     ]
    ]
@@ -844,7 +846,8 @@
       }
      ],
      {
-      "await_completion": true
+      "await_completion": true,
+      "timeout_seconds": 1.0
      }
     ]
    ]
@@ -869,7 +872,8 @@
       }
      ],
      {
-      "await_completion": true
+      "await_completion": true,
+      "timeout_seconds": 9.0
      }
     ]
    ]

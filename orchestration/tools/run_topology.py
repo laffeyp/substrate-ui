@@ -55,7 +55,11 @@ class ApplicationRuns(Protocol):
     def is_composite(self, name: str) -> bool: ...
 
     def start(
-        self, name: str, inputs: dict[str, Any], await_completion: bool
+        self,
+        name: str,
+        inputs: dict[str, Any],
+        await_completion: bool,
+        timeout_seconds: float | None = None,
     ) -> StartedRunView: ...
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> object: ...
@@ -115,7 +119,11 @@ def _no_builder_text(name: str, composite: bool) -> str:
 
 
 def _answer_of(
-    runs: ApplicationRuns, name: str, inputs: dict[str, Any], await_completion: bool
+    runs: ApplicationRuns,
+    name: str,
+    inputs: dict[str, Any],
+    await_completion: bool,
+    timeout_seconds: float | None,
 ) -> dict[str, Any]:
     try:
         composite = runs.is_composite(name)
@@ -130,7 +138,7 @@ def _answer_of(
         if composite:
             runs.start_composite(name, inputs)
             return {}
-        started = runs.start(name, inputs, await_completion)
+        started = runs.start(name, inputs, await_completion, timeout_seconds)
     except MissingInput as exc:
         raise ValueError(str(exc)) from None
     except NoBuilder:
@@ -155,9 +163,8 @@ def _run_topology_impl(
         )
     inputs = dict(inputs)
     await_completion = bool(args.await_completion) if args.await_completion is not UNSET else True
-    if args.timeout_seconds is not UNSET:
-        float(args.timeout_seconds)
-    response = _answer_of(runs, name, inputs, await_completion)
+    timeout_seconds = float(args.timeout_seconds) if args.timeout_seconds is not UNSET else None
+    response = _answer_of(runs, name, inputs, await_completion, timeout_seconds)
     if response.get("status") == RunStatus.FINALISED:
         record_root = response["record_root"]
         output = terminal_output(record_root)

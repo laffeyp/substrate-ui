@@ -92,7 +92,13 @@ class OneShotRuns:
     def is_composite(self, name: str) -> bool:
         return self._spec(name).runs == "session_composite"
 
-    def start(self, name: str, inputs: dict[str, Any], await_completion: bool) -> StartedRun:
+    def start(
+        self,
+        name: str,
+        inputs: dict[str, Any],
+        await_completion: bool,
+        timeout_seconds: float | None = None,
+    ) -> StartedRun:
         spec = self._spec(name)
         resolved = self._resolved(spec, inputs)
         builder = APP_BUILDERS.get(name)
@@ -109,7 +115,9 @@ class OneShotRuns:
         record_root.mkdir(parents=True, exist_ok=True)
         self._forget_finished()
         if await_completion:
-            return self._run_to_end(run_id, name, record_root, topology_factory, folder)
+            return self._run_to_end(
+                run_id, name, record_root, topology_factory, folder, timeout_seconds
+            )
         return self._run_in_background(run_id, name, record_root, topology_factory, folder)
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedComposite:
@@ -178,28 +186,55 @@ class OneShotRuns:
         return _with_defaults(spec, inputs)
 
     def _run_to_end(
-        self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
+        self,
+        run_id: str,
+        name: str,
+        record_root: Path,
+        topology_factory: Any,
+        folder: Path,
+        timeout_seconds: float | None,
     ) -> StartedRun:
-        self.register(
-            run_id,
-            {
-                "record_root": record_root,
-                "thread": threading.current_thread(),
-                "started_at": time.time(),
-                "application": name,
-                "awaited": True,
-            },
-        )
-        try:
-            result = asyncio.run(
-                Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
-                    topology_factory, name=name
+        box: dict[str, Any] = {}
+
+        def work() -> None:
+            try:
+                box["result"] = asyncio.run(
+                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
+                        topology_factory, name=name
+                    )
                 )
-            )
-        finally:
-            self._runs.pop(run_id, None)
-            shutil.rmtree(folder, ignore_errors=True)
-        return StartedRun(run_id, record_root, result.status, name, self._tail_seq(record_root))
+            except Exception as exc:  # noqa: BLE001
+                box["error"] = exc
+                if box.get("abandoned"):
+                    self._on_fault(run_id, exc, work.__name__)
+            finally:
+                self._runs.pop(run_id, None)
+                shutil.rmtree(folder, ignore_errors=True)
+
+        handle: dict[str, Any] = {
+            "record_root": record_root,
+            "started_at": time.time(),
+            "application": name,
+            "awaited": True,
+        }
+        if timeout_seconds is None:
+            handle["thread"] = threading.current_thread()
+            self.register(run_id, handle)
+            work()
+        else:
+            worker = threading.Thread(target=work, daemon=True)
+            handle["thread"] = worker
+            self.register(run_id, handle)
+            worker.start()
+            worker.join(timeout_seconds)
+            if worker.is_alive():
+                box["abandoned"] = True
+                raise TimeoutError("timed out")
+        if "error" in box:
+            raise box["error"]
+        return StartedRun(
+            run_id, record_root, box["result"].status, name, self._tail_seq(record_root)
+        )
 
     def _run_in_background(
         self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
