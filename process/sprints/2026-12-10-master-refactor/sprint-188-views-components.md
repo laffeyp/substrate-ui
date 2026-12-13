@@ -1,7 +1,7 @@
 ---
 id: 188
 card: window-editor M3
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M3 (`7db56941`, `5f639030`, `71fd0627`, `3ac4ad38`): the views, their state and markup are in `web/views/`. Apart from imports and the component names the row gives, no code line changed. The stream View moved too, because the target table names it; the mixed case of `turn_state.spec` went to the session bar spec with its helpers. They read `web/app/state/shell` until W2. Screenshots 28 of 28 the same; ten gates and 402 unit specs pass. Checks pass on the merged tree; golden master passes with its records unchanged.
