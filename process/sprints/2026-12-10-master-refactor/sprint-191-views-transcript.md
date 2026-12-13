@@ -1,7 +1,7 @@
 ---
 id: 191
 card: window-editor M4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M4 `863daa20`: the transcript and its cards are in `web/views/transcript/`, `ToolCard.tsx` is two files, the barrel is deleted. Apart from names and the split no code line changed. The row-index runs were made at 2,500 and 15,000 turns, not at 33,700. On the merged tree eight transcript gates, 413 unit specs, line coverage 41.88% and the golden master pass.
