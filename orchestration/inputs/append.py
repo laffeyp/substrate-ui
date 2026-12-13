@@ -10,9 +10,16 @@ import time
 from pathlib import Path
 from typing import Any
 
-from substrate import RecordNotAtRestError, append_at_rest, read_last_envelope
+from substrate import (
+    CRCMismatchError,
+    RecordGapError,
+    RecordNotAtRestError,
+    append_at_rest,
+    read_last_envelope,
+)
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.runs.run_sequence import last_run_finalised
+from orchestration.turns.dispatcher import refuse_torn_record
 from orchestration.turns.handles import RunningTurns
 from orchestration.turns.queue import TurnQueue
 
@@ -24,6 +31,17 @@ class EventAppender:
         self._catalog = catalog
         self._turn_queue = turn_queue
         self._running_turns = running_turns
+
+    def _write_at_rest(self, session_id: str, record_root: Path, event: Any) -> dict[str, Any]:
+        if last_run_finalised(read_last_envelope(record_root)):
+            raise RecordNotAtRestError(
+                f"the session's record at {record_root} ended with RunFinalised; "
+                f"an edit does not start a new run"
+            )
+        try:
+            return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
+        except (RecordGapError, CRCMismatchError) as exc:
+            raise refuse_torn_record(self._catalog, session_id, record_root, exc) from exc
 
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
@@ -37,13 +55,7 @@ class EventAppender:
         while True:
             if threading_lock.acquire(blocking=False):
                 try:
-                    last = read_last_envelope(record_root)
-                    if last_run_finalised(last):
-                        raise RecordNotAtRestError(
-                            f"the session's record at {record_root} ended with RunFinalised; "
-                            f"an edit does not start a new run"
-                        )
-                    return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
+                    return self._write_at_rest(session_id, record_root, event)
                 finally:
                     threading_lock.release()
             handle = self._running_turns.get(session_id)

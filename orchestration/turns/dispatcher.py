@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from substrate import CRCMismatchError, RecordGapError, RunStatus, Runtime
+from substrate import CRCMismatchError, RecordGapError, RunStatus, Runtime, SegmentDamagedError
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import SessionManifest, SessionStatus
@@ -40,13 +40,33 @@ class FreshSessionRequiresUserMessage(Exception):
 class TornRecordOnResume(Exception):
     def __init__(self, session_id: str, record_root: Path, cause: BaseException) -> None:
         super().__init__(
-            f"session {session_id!r}: record at {record_root} is torn ({type(cause).__name__}: "
-            f"{cause}); refusing to dispatch Runtime.run (would double-head) or Runtime.resume "
-            f"(would inherit the torn tail). Fix: quarantine the record and open a new session."
+            f"{_what_is_wrong(cause)} Nothing was written to it. "
+            f"A new session can be opened; this one can be deleted."
         )
         self.session_id = session_id
         self.record_root = record_root
         self.cause = cause
+
+
+def _what_is_wrong(cause: BaseException) -> str:
+    if isinstance(cause, SegmentDamagedError) and cause.line is not None:
+        expected = (
+            f", where seq {cause.expected_seq} was expected"
+            if cause.expected_seq is not None
+            else ""
+        )
+        return (
+            f"This session's record is damaged at line {cause.line}{expected}. "
+            f"The turns before the damage still read."
+        )
+    return f"This session's record cannot be read to its end ({type(cause).__name__}: {cause})."
+
+
+def refuse_torn_record(
+    catalog: SessionCatalog, session_id: str, record_root: Path, cause: BaseException
+) -> TornRecordOnResume:
+    catalog.update(session_id, status=SessionStatus.INTERRUPTED)
+    return TornRecordOnResume(session_id, record_root, cause)
 
 
 SessionTopologyFactory = Callable[
@@ -128,8 +148,7 @@ class TurnDispatcher:
             if status_of_record == "torn":
                 if torn_cause is None:
                     raise RuntimeError("record_state reported a torn record without its cause")
-                self._update_status(session_id, SessionStatus.INTERRUPTED)
-                raise TornRecordOnResume(session_id, record_root, torn_cause)
+                raise refuse_torn_record(self._catalog, session_id, record_root, torn_cause)
             is_fresh_record = status_of_record == "empty"
             if is_fresh_record:
                 if not isinstance(effective_resume_event, UserMessage):
@@ -167,8 +186,7 @@ class TurnDispatcher:
                         on_pending_interrupt=self._on_pending_interrupt,
                     )
             except (RecordGapError, CRCMismatchError) as exc:
-                self._update_status(session_id, SessionStatus.INTERRUPTED)
-                raise TornRecordOnResume(session_id, record_root, exc) from exc
+                raise refuse_torn_record(self._catalog, session_id, record_root, exc) from exc
             except BaseException:
                 self._turn_queue.discard_turn_index(session_id)
                 try:

@@ -138,7 +138,7 @@ def test_a_session_that_ended_mid_turn_and_a_torn_record_are_results_not_errors(
     ending, _, _, _ = _ending(catalog, {ROOT: TornRecordOnResume(ROOT, root, torn_cause)})
     torn = ending.end_with_descendants(ROOT, "user_end")
     assert torn.kind == EndKind.TORN and torn.status == SessionStatus.INTERRUPTED
-    assert "bad frame" in torn.detail and ROOT in torn.detail
+    assert "bad frame" in torn.detail and "Nothing was written" in torn.detail
 
 
 def test_any_other_failure_of_the_session_itself_is_raised(tmp_path: Path) -> None:

@@ -74,7 +74,7 @@
     {
       "path": "daemon/workspace/routes_write.py",
       "function": "session_file_write",
-      "complexity": 17
+      "complexity": 15
     },
     {
       "path": "gen_demo_records.py",
@@ -104,7 +104,7 @@
     {
       "path": "orchestration/inputs/append.py",
       "function": "EventAppender.append_event",
-      "complexity": 13
+      "complexity": 12
     },
     {
       "path": "orchestration/inputs/attachments.py",
