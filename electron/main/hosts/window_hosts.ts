@@ -7,6 +7,7 @@ import { distMain } from "../install_identity";
 import { log } from "../log_file";
 import { traceEmit } from "../trace/trace";
 import { forkHost, hostsGone, type HostProcess } from "./host_process";
+import { noteHostReport } from "./held_requests";
 
 // Sprint 677 (connection refactor, stage 3): one window host per window. A utility process main
 // forks when it creates the window and kills when the window closes (design paper r5, "Two kinds of
@@ -22,7 +23,7 @@ export type WindowHost = HostProcess<WindowHostStoppedReason>;
 export type WindowHostWiring = {
   storeEnvironment: Record<string, string>;
   onEnded: (windowId: number, host: WindowHost) => void;
-  onReport: (windowId: number, host: WindowHost, message: unknown) => void;
+  windowOpen: (windowId: number) => boolean;
 };
 const windowHosts = new Map<number, WindowHost>();
 /** Every host that has not yet exited, a host main stopped included: quit waits for these. */
@@ -65,7 +66,8 @@ export function forkWindowHost(
     },
     onError: (type, location) =>
       log("window host " + windowId + " error: " + type + " at " + location),
-    onMessage: (ended, message) => wiring.onReport(windowId, ended, message),
+    onMessage: (ended, message) =>
+      noteHostReport(windowId, ended, message, wiring.windowOpen(windowId)),
   });
   windowHosts.set(windowId, host);
   liveWindowHosts.add(host);

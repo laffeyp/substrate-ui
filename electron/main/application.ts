@@ -33,6 +33,7 @@ import {
   type ServiceHost,
   type ServiceHostWiring,
 } from "./hosts/service_host";
+import { dropHeldRequests, flushHeldRequests } from "./hosts/held_requests";
 import { mayRestartHost } from "./hosts/restart_budget";
 import {
   forkWindowHost,
@@ -75,8 +76,6 @@ import {
   PortOpenedReason,
   RendererGoneReason,
   RendererRecoveryChosenAction,
-  RequestCancelledReason,
-  RequestCancelledRouteFamily,
   RendererRecoveryOfferedReason,
   ServiceHostStartedReason,
   ServiceHostStoppedReason,
@@ -143,67 +142,6 @@ function forwardDeepLink(raw: string) {
   }
 }
 
-/** The requests a window's host cancelled that no page was left to hear, by window: held until main
- *  knows whether the window closed. A page that navigated (a reload) closes its ports as a closed
- *  window's do; its window lives, and these are dropped when the new page has loaded. A window that
- *  closes writes them (`flushHeldRequests`). */
-const unheardRequests = new Map<number, Array<{ id: string; family: string }>>();
-
-function heldItems(message: { items?: unknown }): Array<{ id: string; family: string }> {
-  if (!Array.isArray(message.items)) return [];
-  const items: Array<{ id: string; family: string }> = [];
-  for (const item of message.items as unknown[]) {
-    const entry = item as { id?: unknown; family?: unknown } | null;
-    if (entry && typeof entry.id === "string" && typeof entry.family === "string")
-      items.push({ id: entry.id, family: entry.family });
-  }
-  return items;
-}
-
-/** One REQUEST_CANCELLED (window_closed) for each request, by the window's id. */
-function writeWindowClosed(windowId: number, items: Array<{ id: string; family: string }>) {
-  for (const item of items) {
-    traceEmit(
-      Signal.REQUEST_CANCELLED,
-      {
-        window_id: windowId,
-        route_family: asEnum(
-          RequestCancelledRouteFamily,
-          item.family,
-          RequestCancelledRouteFamily.OTHER,
-        ),
-        reason: RequestCancelledReason.WINDOW_CLOSED,
-      },
-      windowId,
-    );
-  }
-}
-
-/** The window closed: what its host cancelled when the page's ports died is written now. */
-function flushHeldRequests(windowId: number) {
-  const items = unheardRequests.get(windowId) ?? [];
-  unheardRequests.delete(windowId);
-  writeWindowClosed(windowId, items);
-}
-
-/** A message from a window's host (sprint 697). `held_unheard`: its ports closed with no handshake
- *  and it cancelled these; written now if the window is already closed, else held until the window
- *  closes or its new page loads. `held_at_stop`: main asked the host to release what it holds as it
- *  stops; written now, with whatever was held for the window, and the host is killed. */
-function noteHostReport(windowId: number, host: WindowHost, message: unknown) {
-  const m = message as { type?: unknown; items?: unknown } | null;
-  if (!m || typeof m !== "object") return;
-  if (m.type === "held_unheard") {
-    const items = heldItems(m);
-    if (!windows.has(windowId)) writeWindowClosed(windowId, items);
-    else unheardRequests.set(windowId, [...(unheardRequests.get(windowId) ?? []), ...items]);
-  } else if (m.type === "held_at_stop") {
-    flushHeldRequests(windowId);
-    writeWindowClosed(windowId, heldItems(m));
-    if (host.stopReason !== null) host.proc.kill();
-  }
-}
-
 /** Sprint 682: a host that ends on its own while its window lives is replaced, for that window
  *  only. */
 function windowHostEnded(windowId: number, host: WindowHost) {
@@ -236,7 +174,7 @@ function serviceHostEnded(host: ServiceHost) {
 const windowHostWiring = (): WindowHostWiring => ({
   storeEnvironment: STORE_ENV,
   onEnded: windowHostEnded,
-  onReport: noteHostReport,
+  windowOpen: (windowId) => windows.has(windowId),
 });
 
 const serviceHostWiring = (): ServiceHostWiring => ({
@@ -1106,9 +1044,7 @@ function createWindow(cause: WindowOpenedCause) {
   });
   lastFocused = win;
   win.webContents.on("did-finish-load", () => {
-    // The old page's ports died with it; the window lived, so what its host cancelled then has no
-    // tag to write (sprint 697).
-    unheardRequests.delete(windowId);
+    dropHeldRequests(windowId);
     openServiceLink(win);
     openWindowLink(win);
     readyWindows.add(win);
