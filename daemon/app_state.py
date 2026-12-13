@@ -13,6 +13,7 @@ from typing import Any
 from daemon.sessions.build import build_session_topology_from_manifest
 from daemon.sessions.language import LanguageFlights
 from language_child import LanguageChildren
+from orchestration.applications.one_shot_runs import OneShotRuns
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
@@ -34,7 +35,7 @@ class App:
     tasks: TaskTable = field(default_factory=lambda: TaskTable(api.substrate_home() / "bash"))
     runs: run_hold.RunTable = field(default_factory=run_hold.RunTable)
     applications: dict[str, Any] = field(default_factory=dict)
-    topology_runs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    one_shot_runs: OneShotRuns = field(default_factory=OneShotRuns)
     shutdown_started: threading.Event = field(default_factory=threading.Event)
     language_cache: dict[str, tuple[int, dict[str, Any]]] = field(default_factory=dict)
     language_flights: LanguageFlights = field(default_factory=LanguageFlights)

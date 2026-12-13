@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import load_manifests  # noqa: E402
+from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 from orchestration import state_folders  # noqa: E402
@@ -137,7 +137,6 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
     sb.mkdir()
     app.install_registry(base=sb)
     app.applications = load_manifests()
-    app.topology_runs = {}
     with serving(app) as base:
         status, body = call(
             "POST",

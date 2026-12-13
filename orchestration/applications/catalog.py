@@ -1,20 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Application registry — scan `applications/*.manifest.toml` at daemon boot.
-
-the tech spec locks the flat manifest shape: one
-`<name>.manifest.toml` next to each application module, parsed at boot,
-served by the daemon at `GET /api/applications`. The daemon reads the
-`[inputs]` schema at `POST /api/topology/<name>/run` and resolves each
-`<role>_model` value into a Responder via the same registry
-`_agent_models` uses (spec line 1038).
-
-`load_manifests()` returns `{name: ApplicationSpec}`. An empty
-applications directory returns `{}` — a fresh install has no crash
-surface. A malformed manifest raises `ManifestError` naming the file
-and the parse failure; the daemon catches and logs, then boots without
-that entry.
-"""
+"""An application and its manifest: schema, slots, the scan of `manifests/`, the wire form."""
 
 from __future__ import annotations
 
@@ -142,8 +128,7 @@ def load_manifests(
     root: Path | None = None, *, on_error: str = "skip"
 ) -> dict[str, ApplicationSpec]:
     if root is None:
-        package_root = files("substrate.topologies.applications")
-        with as_file(package_root) as materialised:
+        with as_file(files("orchestration.applications").joinpath("manifests")) as materialised:
             return _scan(Path(materialised), on_error=on_error)
     return _scan(root, on_error=on_error)
 

@@ -1,37 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""pair_coding session-composite — the tech spec.
+"""The pair-coding application: a builder session and the reviewer that ends with it.
 
-Two related sessions open together: a builder session driven by
-`builder_driver_model` and a standing reviewer sub-agent driven by
-`reviewer_driver_model`. The reviewer's manifest carries
-`composite_of=<builder_session_id>` so 's cascade tears both
-down when the parent ends or is removed.
-
-Note the name collision with `topologies/pair_coding/__init__.py` — the
-chunked-writer demo topology (renamed in BUNDLED to
-`pair_coding_chunked` by ). The two shapes share only the
-name; they compose from different primitives and serve different
-purposes. The application catalog (this module) is what
-`POST /api/topology/pair_coding/run` dispatches; BUNDLED is what
-`substrate demo replay` walks.
-
-This module deliberately does NOT open a DaemonClient — it reaches into
-the SessionRegistry directly. The registry IS the composition seam
-between the daemon and application code; a DaemonClient wrapper (piece
-F ) exists for cross-process callers, not for co-resident
-code paths like this one.
+Ending or removing the builder ends the reviewer; ending the reviewer leaves the builder.
 """
 
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from .registry import SessionRegistry
     from orchestration.registry.manifest import SessionManifest
+    from orchestration.session.registry import SessionRegistry
 
 
 _REVIEWER_TOOLS: tuple[str, ...] = ("read_file", "grep", "list_dir", "web_fetch")
@@ -105,4 +88,15 @@ def pair_coding_application(
     return builder_manifest, reviewer_manifest
 
 
-__all__ = ["pair_coding_application"]
+def build_pair_coding_sessions(session_registry: Any, inputs: dict[str, Any]) -> tuple[Any, Any]:
+    return pair_coding_application(
+        session_registry=session_registry,
+        builder_driver_model=str(inputs["builder_driver_model"]),
+        reviewer_driver_model=str(inputs["reviewer_driver_model"]),
+        workspace=str(inputs["workspace"]),
+    )
+
+
+COMPOSITE_APP_BUILDERS: dict[str, Callable[[Any, dict[str, Any]], tuple[Any, Any]]] = {
+    "pair_coding": build_pair_coding_sessions,
+}

@@ -20,7 +20,7 @@ import pytest
 import server
 from daemon.sessions import build
 from substrate_boundary import SessionRegistry
-from substrate_boundary import load_manifests
+from orchestration.applications.catalog import load_manifests
 
 TOOLKIT = {
     "run_topology",

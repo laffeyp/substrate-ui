@@ -77,7 +77,7 @@ def main() -> None:
         turn_queue_cap=int(cfg["turn_queue_cap"]),
         auto_boot=False,
     )
-    from substrate_boundary import load_manifests
+    from orchestration.applications.catalog import load_manifests
 
     app.applications = load_manifests(on_error="skip")
     summary = (

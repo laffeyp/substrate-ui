@@ -18,14 +18,10 @@ from signals_gen import Signal
 from substrate_boundary import api
 from daemon.exchange import Exchange
 from daemon.record_io import tail_seq
-from daemon.runs.applications import (
-    APP_BUILDERS,
-    COMPOSITE_APP_BUILDERS,
-    forget_finished_topology_runs,
-    validate_topology_inputs,
-)
 from daemon.trace import TRACE, fault_where
 from orchestration import state_folders
+from orchestration.applications.builders import APP_BUILDERS, validate_topology_inputs
+from orchestration.applications.pair_coding import COMPOSITE_APP_BUILDERS
 
 
 def topology_run(h: Exchange, application_name: str) -> None:
@@ -73,7 +69,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
         return
     folder = Path(tempfile.mkdtemp(prefix=f"substrate-{application_name}-"))
     try:
-        topology_factory = builder(h.app, resolved, folder)
+        topology_factory = builder(h.app.responders, resolved, folder)
     except Exception as exc:  # noqa: BLE001 — any builder error answers 400
         shutil.rmtree(folder, ignore_errors=True)
         h.error(400, api.describe_error(exc))
@@ -82,7 +78,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
     run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
     record_root = state_folders.runs_dir() / f"{run_id}.record"
     record_root.mkdir(parents=True, exist_ok=True)
-    forget_finished_topology_runs(h.app)
+    h.app.one_shot_runs.forget_finished()
     await_completion = body.get("await_completion", True)
     started_at = time.time()
 
@@ -139,7 +135,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
             "application": application_name,
         }
     )
-    h.app.topology_runs[run_id] = run_handle
+    h.app.one_shot_runs.register(run_id, run_handle)
     thread.start()
     h.json(
         {
@@ -152,7 +148,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
 
 
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
-    handle = h.app.topology_runs.get(run_id)
+    handle = h.app.one_shot_runs.get(run_id)
     if handle is None:
         h.error(
             404,

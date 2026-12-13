@@ -64,11 +64,6 @@ from substrate.kernel.topology import Initial
 from substrate.kernel.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
 
-from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
-from substrate.topologies.applications.fanout_review import fanout_review_topology
-from orchestration.session.pair_coding_composite import pair_coding_application
-from orchestration.session.application_registry import load_manifests, spec_to_wire
-from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.agents.patterns.code_review import DEFAULT_ROLES
 from orchestration.session.run import RunSpec
 from orchestration.vocabulary.events import (
@@ -273,27 +268,23 @@ __all__ = [
     "api",
     "assert_event",
     "assert_no_event",
-    "best_of_n_verified_topology",
     "build",
     "bundled",
     "class_variant",
     "classify",
     "daemon_client",
-    "fanout_review_topology",
     "file_and_shell_suite",
     "guidance_bundle",
     "guidance_level",
     "language_catalog",
     "language_drift",
     "language_view",
-    "load_manifests",
     "make_delegate",
     "make_inspect_record",
     "make_skill_tool",
     "model_step",
     "ollama_base_url",
     "own_interpreter_env",
-    "pair_coding_application",
     "pause_await_input",
     "prefix_context_slice",
     "quiescence",
@@ -305,7 +296,6 @@ __all__ = [
     "read_rows",
     "release_python_home",
     "report_path",
-    "research_sweep_topology",
     "resolve_driver_context",
     "resolve_role_prompt",
     "review",
@@ -313,7 +303,6 @@ __all__ = [
     "session_baseline",
     "session_registry",
     "session_topology",
-    "spec_to_wire",
     "threshold_count",
     "tool_loop_topology",
     "workspace",

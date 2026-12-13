@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
-from substrate_boundary import load_manifests
+from orchestration.applications.catalog import load_manifests
 
 import server
 from daemon import trace
@@ -43,7 +43,6 @@ def test_a_background_run_that_raises_writes_run_faulted(
     sessions.mkdir(parents=True)
     app.install_registry(base=sessions)
     app.applications = load_manifests()
-    app.topology_runs = {}
 
     class Planted:
         def __init__(self, _root: Any) -> None:

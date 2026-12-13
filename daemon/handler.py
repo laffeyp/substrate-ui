@@ -19,7 +19,6 @@ from daemon.drivers.routes import (
     models_endpoint,
 )
 from daemon.exchange import Exchange
-from daemon.runs.applications import application_spec_to_wire
 from daemon.runs.routes_records import (
     assay_get,
     assays_list,
@@ -69,6 +68,7 @@ from daemon.workspace.routes_search import (
     session_search_replace,
 )
 from daemon.workspace.routes_write import session_file_write, session_file_written
+from orchestration.applications.catalog import spec_to_wire
 
 
 Match = Callable[[str], tuple[str, ...] | None]
@@ -125,7 +125,7 @@ def _query(h: Handler) -> dict[str, list[str]]:
 
 
 def _applications_list(h: Handler) -> None:
-    h.json([application_spec_to_wire(spec) for spec in h.app.applications.values()])
+    h.json([spec_to_wire(spec) for spec in h.app.applications.values()])
 
 
 def _topology_status_query(h: Handler, name: str) -> None:
