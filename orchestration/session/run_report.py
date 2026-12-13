@@ -48,7 +48,19 @@ def _git(cwd: Path, failures: list[str], *args: str) -> str:
         if failure not in failures:
             failures.append(failure)
         return ""
-    return done.stdout.strip()
+    return done.stdout
+
+
+def _uncommitted(status: str) -> list[str]:
+    entries = iter(status.split("\0"))
+    files: list[str] = []
+    for entry in entries:
+        if not entry:
+            continue
+        files.append(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            next(entries, None)
+    return files
 
 
 def write_report(
@@ -56,11 +68,10 @@ def write_report(
 ) -> ReportWritten:
     replies = turn_replies(events)
     failures: list[str] = []
-    branch = _git(worktree, failures, "rev-parse", "--abbrev-ref", "HEAD") or None
-    committed = _git(worktree, failures, "diff", "--name-only", f"{base}..HEAD").splitlines()
-    uncommitted = [
-        line[3:] for line in _git(worktree, failures, "status", "--porcelain").splitlines() if line
-    ]
+    branch = _git(worktree, failures, "rev-parse", "--abbrev-ref", "HEAD").strip() or None
+    changed = _git(worktree, failures, "diff", "--name-only", "-z", f"{base}..HEAD")
+    committed = [name for name in changed.split("\0") if name]
+    uncommitted = _uncommitted(_git(worktree, failures, "status", "--porcelain", "-z"))
     commit_hashes = _git(worktree, failures, "log", "--format=%h", f"{base}..HEAD").splitlines()
     reply = replies[-1][1] if replies else ""
     if failures:

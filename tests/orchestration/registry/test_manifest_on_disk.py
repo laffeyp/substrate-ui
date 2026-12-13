@@ -10,6 +10,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import (
     SessionStatus,
@@ -75,3 +77,11 @@ def test_a_change_of_status_through_the_catalog_keeps_the_key_and_the_rest(tmp_p
     committed = (COMMITTED / "s_tree_leaf_a" / MANIFEST_FILENAME).read_bytes()
     assert (base / "s_tree_leaf_a" / MANIFEST_FILENAME).read_bytes() == committed
     assert json.loads(committed)["composite_of"] == "s_tree_middle"
+
+
+def test_a_changed_parent_is_kept_and_an_unknown_field_is_refused(tmp_path: Path) -> None:
+    catalog, _base = loaded(tmp_path)
+    updated = catalog.update("s_tree_leaf_a", parent=ParentLink("s_tree_root"))
+    assert updated.parent == ParentLink("s_tree_root")
+    with pytest.raises(TypeError):
+        catalog.update("s_tree_leaf_a", no_such_field=1)

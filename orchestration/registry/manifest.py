@@ -155,6 +155,12 @@ def manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
 
 
 def replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
+    unknown = sorted(set(kwargs) - set(m.__struct_fields__))
+    if unknown:
+        raise TypeError(f"a manifest has no field {', '.join(unknown)}")
     data = manifest_to_dict(m)
+    if "parent" in kwargs:
+        parent = kwargs.pop("parent")
+        data["composite_of"] = parent.session_id if parent is not None else None
     data.update(kwargs)
     return manifest_from_dict(data)

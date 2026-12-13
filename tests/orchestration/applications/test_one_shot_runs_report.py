@@ -12,7 +12,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from substrate import RunStatus
+from msgspec import Struct
+from substrate import Initial, Producer, RunStatus, Subscription, Topology, View, ViewName
 
 from orchestration.applications import one_shot_runs
 from orchestration.applications.catalog import load_manifests
@@ -340,3 +341,45 @@ def test_a_run_whose_task_is_cancelled_closes_as_incomplete_and_not_as_a_fault(
         _wait_for(lambda: finished)
     assert [(f[0], f[2]) for f in finished] == [(started[0][0], "incomplete")]
     assert faulted == []
+
+
+class _Number(Struct, frozen=True):
+    value: int
+
+
+async def _one_number(_input: Any) -> Any:
+    yield _Number(1)
+
+
+class _BrokenView:
+    deterministic = True
+    subscription = Subscription(kinds=frozenset({"_Number"}))
+
+    def update(self, event: Any) -> None:
+        raise ValueError("the view broke")
+
+    def value(self) -> None:
+        return None
+
+
+def test_a_background_run_that_the_kernel_ends_as_failed_reads_as_failed_with_its_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    producer: Producer[Any, Any] = Producer(_one_number, (_Number,), deterministic=True)
+    failing_topology = Topology(
+        producers=(producer,),
+        views=(View(ViewName("broken"), _BrokenView, lambda raw: raw),),
+        initial=(Initial(producer, None),),
+    )
+    monkeypatch.setitem(
+        one_shot_runs.APP_BUILDERS,
+        "best_of_n_verified",
+        lambda responders, inputs, folder: failing_topology,
+    )
+    runs, _started, finished, _faulted = _closings(tmp_path)
+    begun = runs.start("best_of_n_verified", _INPUTS, False)
+    _wait_for(lambda: finished)
+    assert [status for _id, _name, status, _ms in finished] == ["failed"]
+    report = runs.status(begun.run_id)
+    assert report.status == "failed"
+    assert "the view broke" in report.output["error"]

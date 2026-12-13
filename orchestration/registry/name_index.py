@@ -76,8 +76,8 @@ class NameIndex:
             if name in index and index[name] != session_id:
                 raise NameCollision(name=name, existing_session_id=index[name])
             index[name] = session_id
-            self._by_name = dict(index)
             yield
+            self._by_name = dict(index)
 
     def rename(self, session_id: str, old_name: str | None, new_name: str) -> None:
         with _flocked(self._base / BY_NAME_FILENAME) as index:

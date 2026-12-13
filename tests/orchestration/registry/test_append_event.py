@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -153,3 +155,57 @@ def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> Non
     returned = [i for i, k in enumerate(kinds) if k == "Returned"][1]
     assert second < edit < returned, "the edit is inside the second turn"
     assert envs[edit]["producer"] is None
+
+
+class _RecordingRuntime:
+    def __init__(self) -> None:
+        self.events: list[Any] = []
+
+    def is_running(self) -> bool:
+        return True
+
+    def inject_event(self, event: Any) -> None:
+        self.events.append(event)
+
+
+def _busy_run(reg: Sessions, session_id: str, loop: asyncio.AbstractEventLoop) -> _RecordingRuntime:
+    runtime = _RecordingRuntime()
+    reg.running_turns.get = lambda _session_id: SimpleNamespace(runtime=runtime, loop=loop)  # type: ignore[method-assign,assignment,return-value]
+    assert reg.turn_queue.lock_for(session_id).acquire(blocking=False)
+    return runtime
+
+
+def test_an_edit_made_while_the_loop_is_busy_is_written_once(tmp_path: Path) -> None:
+    reg = _registry(tmp_path, DeterministicResponder(seed=0))
+    session_id = _create(reg, tmp_path)
+    loop = asyncio.new_event_loop()
+    faults: list[dict[str, Any]] = []
+    loop.set_exception_handler(lambda _loop, context: faults.append(context))
+    runtime = _busy_run(reg, session_id, loop)
+    loop.call_soon(time.sleep, 2.4)
+    worker = threading.Thread(target=loop.run_forever)
+    worker.start()
+    try:
+        out = reg.appender.append_event(session_id, _EDIT)
+        asyncio.run_coroutine_threadsafe(asyncio.sleep(0.1), loop).result(10)
+    finally:
+        loop.call_soon_threadsafe(loop.stop)
+        worker.join(10)
+        loop.close()
+    assert out == {"written": "live", "seq": None}
+    assert runtime.events == [_EDIT]
+    assert faults == []
+
+
+def test_an_edit_the_caller_gave_up_on_is_never_written(tmp_path: Path) -> None:
+    reg = _registry(tmp_path, DeterministicResponder(seed=0))
+    session_id = _create(reg, tmp_path)
+    loop = asyncio.new_event_loop()
+    runtime = _busy_run(reg, session_id, loop)
+    try:
+        with pytest.raises(TimeoutError):
+            reg.appender.append_event(session_id, _EDIT, timeout_seconds=0.3)
+        loop.run_until_complete(asyncio.sleep(0.05))
+    finally:
+        loop.close()
+    assert runtime.events == []

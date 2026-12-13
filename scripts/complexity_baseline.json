@@ -102,11 +102,6 @@
       "complexity": 12
     },
     {
-      "path": "orchestration/inputs/append.py",
-      "function": "EventAppender.append_event",
-      "complexity": 12
-    },
-    {
       "path": "orchestration/inputs/attachments.py",
       "function": "_attachment_text",
       "complexity": 14

@@ -80,3 +80,30 @@ def test_a_run_whose_worktree_is_gone_writes_the_failure_into_its_report(tmp_pat
     (report,) = [e["payload"] for e in events if e["kind"] == "ReportWritten"]
     assert report["files"] == [] and report["commits"] == []
     assert str(removed) in report["reply"]
+
+
+def _in(repository: Path, *arguments: str) -> None:
+    subprocess.run(["git", "-C", str(repository), *arguments], capture_output=True, check=True)
+
+
+def test_the_report_names_an_unstaged_edit_whole(tmp_path: Path) -> None:
+    repository, base = _repository(tmp_path)
+    (repository / "a.txt").write_text("changed\n")
+    assert write_report("replied", [], worktree=repository, base=base).files == ["a.txt"]
+
+
+def test_the_report_names_a_renamed_file_by_its_new_name(tmp_path: Path) -> None:
+    repository, base = _repository(tmp_path)
+    _in(repository, "mv", "a.txt", "b.txt")
+    (repository / "c.txt").write_text("c\n")
+    assert write_report("replied", [], worktree=repository, base=base).files == ["b.txt", "c.txt"]
+
+
+def test_the_report_names_a_file_with_a_space_and_an_accent_as_it_is(tmp_path: Path) -> None:
+    repository, base = _repository(tmp_path)
+    name = "un caf\u00e9.txt"
+    (repository / name).write_text("x\n")
+    assert write_report("replied", [], worktree=repository, base=base).files == [name]
+    _in(repository, "add", "-A")
+    _in(repository, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
+    assert write_report("replied", [], worktree=repository, base=base).files == [name]

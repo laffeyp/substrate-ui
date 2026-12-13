@@ -127,3 +127,11 @@ def test_a_second_process_holding_the_lock_file_blocks_a_rename(tmp_path: Path) 
     thread.join(10)
     assert done.is_set()
     assert written(tmp_path) == {"new": "s_one"}
+
+
+def test_a_claim_whose_block_fails_leaves_the_lookup_without_the_name(tmp_path: Path) -> None:
+    index = NameIndex(tmp_path)
+    with pytest.raises(RuntimeError):
+        with index.claim("reviewer", "s_one"):
+            raise RuntimeError("the manifest write failed")
+    assert index.by_name("reviewer") is None

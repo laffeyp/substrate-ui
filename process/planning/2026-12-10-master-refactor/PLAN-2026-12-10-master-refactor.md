@@ -129,7 +129,7 @@ Each contract runs in CI and in the commit hook. A card that breaks one does not
   - One attach in the controller.
   - Only `RecordView` writes per-record source state, and only `Input` writes per-Input state (the turn index, park reason and turn failure; controller plan, card 13). Views derived from either may cache (ruling 12).
   - One save writes a file.
-  - No `composite_of`, `childSid` or `runRoot` outside the `ParentLink` module.
+  - No `composite_of`, `childSid` or `runRoot` outside the `ParentLink` module. One exception, sprint 223's: the manifest file keeps the key `composite_of`, read and written only in `orchestration/registry/manifest.py`, because an older app that rewrites a manifest drops a key it does not know.
   - The kernel holds no model type.
   - Each layer plan's section 3 gives the command for its share of these.
 - **Coverage.** `coverage/check_coverage.py` exits 0: every source file has exactly one home.

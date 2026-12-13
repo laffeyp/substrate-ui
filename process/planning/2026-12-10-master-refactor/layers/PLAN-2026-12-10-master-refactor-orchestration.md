@@ -291,7 +291,10 @@ All run from `substrate-ui/`.
 2. **Size and width**: `python scripts/check_file_size.py orchestration` exits 0 (no file at
    500 lines or more), and `ruff check --select E501 --line-length 100 orchestration`.
 3. **One parent link**: `! grep -rnE 'composite_of|child_root|owner: str' orchestration` after O-9,
-   except `runs/parent_links.py` and the legacy read in `registry/manifest.py`.
+   except `runs/parent_links.py`, the read and the write of the manifest's key in `registry/manifest.py`
+   (an older app that rewrites a manifest drops a key it does not know, sprint 223), and the `child_root`
+   and `child_roots` that `delegation/delegate_tool.py` and `tools/run_topology.py` put in a tool's result,
+   which old records hold, the page reads and both tools' descriptions name to the model.
 4. **No string or private loads** (master section 7: `importlib.metadata` and `importlib.resources` are allowed): `! git ls-files -z 'orchestration/*.py' | xargs -0 grep -nE 'import_module\(|__import__|spec_from_file_location|from substrate[.a-z_]*\._|import _'` and `! git ls-files -z 'orchestration/*.py' | xargs -0 grep -nE 'importlib' | grep -vE 'importlib\.(metadata|resources)\b'`.
 5. **No seam**: `test ! -e substrate_boundary.py && ! git ls-files -z '*.py' | xargs -0 grep -ln substrate_boundary`. Both greps read `git ls-files`, so build output (`dist-electron/…/app.asar.unpacked/`) and `runs/` are never scanned.
 6. **No re-export hubs**: `! grep -lE '^(from|import) ' $(find orchestration -name __init__.py)`.

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """An external event on a session's record: written at rest under the turn lock, or injected into
-the live run, with the wait between the two."""
+the live run, with the wait between the two. An injection the run has not begun when the wait ends
+is cancelled before another way is tried, so one call writes the event once or not at all."""
 
 from __future__ import annotations
 
@@ -22,6 +23,30 @@ from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.turns.dispatcher import refuse_torn_record
 from orchestration.turns.handles import RunningTurns
 from orchestration.turns.queue import TurnQueue
+
+LIVE_ANSWER_SECONDS = 1.0
+
+
+def _inject(runtime: Any, event: Any, answer: concurrent.futures.Future[bool]) -> None:
+    if not answer.set_running_or_notify_cancel():
+        return
+    try:
+        if not runtime.is_running():
+            answer.set_result(False)
+            return
+        runtime.inject_event(event)
+        answer.set_result(True)
+    except Exception as exc:  # noqa: BLE001 — carry to the caller thread
+        answer.set_exception(exc)
+
+
+def _was_injected(answer: concurrent.futures.Future[bool]) -> bool:
+    try:
+        return answer.result(timeout=LIVE_ANSWER_SECONDS)
+    except concurrent.futures.TimeoutError:
+        if answer.cancel():
+            return False
+        return answer.result()
 
 
 class EventAppender:
@@ -62,24 +87,12 @@ class EventAppender:
             runtime = handle.runtime if handle is not None else None
             loop = handle.loop if handle is not None else None
             if runtime is not None and loop is not None:
-                fut: concurrent.futures.Future[bool] = concurrent.futures.Future()
-                live_runtime = runtime
-
-                def _inject() -> None:
-                    try:
-                        if not live_runtime.is_running():
-                            fut.set_result(False)
-                            return
-                        live_runtime.inject_event(event)
-                        fut.set_result(True)
-                    except Exception as exc:  # noqa: BLE001 — carry to the caller thread
-                        fut.set_exception(exc)
-
+                answer: concurrent.futures.Future[bool] = concurrent.futures.Future()
                 try:
-                    loop.call_soon_threadsafe(_inject)
-                    if fut.result(timeout=1.0):
+                    loop.call_soon_threadsafe(_inject, runtime, event, answer)
+                    if _was_injected(answer):
                         return {"written": "live", "seq": None}
-                except (RuntimeError, concurrent.futures.TimeoutError):
+                except RuntimeError:
                     pass
             remaining = deadline - time.monotonic()
             if remaining <= 0:

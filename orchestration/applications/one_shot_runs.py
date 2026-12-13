@@ -367,6 +367,9 @@ class OneShotRuns:
             return RunStatus.FAILED, True, None
         if not envelopes or envelopes[-1].get("kind") != RUN_FINALISED:
             return "running", False, None
+        ending = envelopes[-1].get("payload") or {}
+        if ending.get("reason"):
+            return RunStatus.FAILED, True, {"error": ending.get("error") or ending["reason"]}
         for envelope in reversed(envelopes):
             if not str(envelope.get("kind", "")).startswith("substrate."):
                 return RunStatus.FINALISED, True, envelope.get("payload")
