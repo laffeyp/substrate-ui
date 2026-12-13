@@ -13,11 +13,8 @@
     }
   },
   "electron/main/application.ts": {
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 15
+      "count": 13
     }
   },
   "electron/preload.ts": {

@@ -1,0 +1,9 @@
+{
+  "reason": "Electron main M8 to M12 move the link table, link posting, the host supervisor, the windows, the dialogs, the deep links, quit and the native channels out of electron/main/application.ts, so the file falls under 500 lines and holds one abbreviated name.",
+  "file_size": {
+    "substrate-ui/electron/main/application.ts": null
+  },
+  "names": {
+    "substrate-ui/electron/main/application.ts": 1
+  }
+}
