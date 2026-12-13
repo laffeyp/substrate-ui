@@ -65,6 +65,8 @@ def one_shot_runs(
         catalog=lambda: None,
         tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: None,
+        on_started=lambda run_id, name, awaited: None,
+        on_finished=lambda run_id, name, status, elapsed_ms: None,
         refuse_while_stopping=refuse,
     )
 

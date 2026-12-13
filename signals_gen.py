@@ -6,7 +6,7 @@ Regenerate: python3 scripts/gen_signals.py. tests/test_signals_generated.py fail
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.86"
+VOCAB_VERSION = "0.87"
 
 
 class Signal(StrEnum):
@@ -169,6 +169,13 @@ class Signal(StrEnum):
     FILES_FOUND = "FILES_FOUND"
     FILES_SEARCHED = "FILES_SEARCHED"
     FILES_REPLACE_PREPARED = "FILES_REPLACE_PREPARED"
+    SESSION_ENDED = "SESSION_ENDED"
+    SESSION_DELETED = "SESSION_DELETED"
+    SESSION_EDITED = "SESSION_EDITED"
+    INTERRUPT_ANSWERED = "INTERRUPT_ANSWERED"
+    APPLICATION_RUN_STARTED = "APPLICATION_RUN_STARTED"
+    APPLICATION_RUN_FINISHED = "APPLICATION_RUN_FINISHED"
+    MODEL_PROBE_FAILED = "MODEL_PROBE_FAILED"
     EDITOR_MARKDOWN_SHOWN = "EDITOR_MARKDOWN_SHOWN"
     EDITOR_LINK_FOLLOWED = "EDITOR_LINK_FOLLOWED"
     EDITOR_GROUP_OPENED = "EDITOR_GROUP_OPENED"
@@ -834,6 +841,30 @@ class FilesReplacePreparedScope(StrEnum):
     ALL = "all"
     FILE = "file"
     ONE = "one"
+
+
+class SessionEndedOutcome(StrEnum):
+    ENDED = "ended"
+    ENDED_MID_TURN = "ended_mid_turn"
+    FRESH = "fresh"
+    TORN = "torn"
+
+
+class InterruptAnsweredTier(StrEnum):
+    SOFT = "soft"
+    HARD = "hard"
+
+
+class InterruptAnsweredScope(StrEnum):
+    SESSION = "session"
+    DESCENT = "descent"
+
+
+class ApplicationRunFinishedStatus(StrEnum):
+    INCOMPLETE = "incomplete"
+    PAUSED = "paused"
+    FINALISED = "finalised"
+    FAILED = "failed"
 
 
 class EditorMarkdownShownForm(StrEnum):

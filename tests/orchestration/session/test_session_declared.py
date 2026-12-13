@@ -107,6 +107,7 @@ def test_session_is_a_topology_built_from_typed_parts() -> None:
         "ProducerCancelled",
         "SessionEndRequested",
         "InterruptRequested",
+        "ToolProgress",
     }
 
 

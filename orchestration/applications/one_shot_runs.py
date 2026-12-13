@@ -102,6 +102,8 @@ class OneShotRuns:
         catalog: Callable[[], Any],
         tail_seq: Callable[[Path], int],
         on_fault: Callable[[str, BaseException, str], None],
+        on_started: Callable[[str, str, bool], None],
+        on_finished: Callable[[str, str, str, int], None],
         refuse_while_stopping: Callable[[], None] | None = None,
     ) -> None:
         self._applications = applications
@@ -109,6 +111,8 @@ class OneShotRuns:
         self._catalog = catalog
         self._tail_seq = tail_seq
         self._on_fault = on_fault
+        self._on_started = on_started
+        self._on_finished = on_finished
         self._refuse_while_stopping = refuse_while_stopping
         self._runs: dict[str, dict[str, Any]] = {}
 
@@ -152,6 +156,7 @@ class OneShotRuns:
             self._runs.pop(run_id, None)
             shutil.rmtree(folder, ignore_errors=True)
             raise
+        self._on_started(run_id, name, await_completion)
         if await_completion:
             return self._run_to_end(run_id, handle, name, topology_factory, folder, timeout_seconds)
         return self._run_in_background(run_id, handle, name, topology_factory, folder)
@@ -258,7 +263,7 @@ class OneShotRuns:
         def work() -> None:
             failure: Exception | None = None
             try:
-                result = self._execute(handle, record_root, topology_factory, name)
+                result = self._execute(run_id, handle, record_root, topology_factory, name)
             except Exception as exc:  # noqa: BLE001
                 failure = exc
             finally:
@@ -270,8 +275,12 @@ class OneShotRuns:
                 else:
                     box["error"] = failure
                 abandoned = box.get("abandoned", False)
-            if failure is not None and abandoned and not isinstance(failure, Stopping):
+            if failure is None or isinstance(failure, Stopping):
+                return
+            if abandoned:
                 self._on_fault(run_id, failure, work.__name__)
+            else:
+                self._report_finished(run_id, name, RunStatus.FAILED, handle["started_at"])
 
         if timeout_seconds is None:
             work()
@@ -301,7 +310,7 @@ class OneShotRuns:
 
         def _run_background() -> None:
             try:
-                self._execute(handle, record_root, topology_factory, name)
+                self._execute(run_id, handle, record_root, topology_factory, name)
             except Stopping:
                 pass
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
@@ -314,22 +323,32 @@ class OneShotRuns:
         return StartedRun(run_id, record_root, "running", name, None)
 
     def _execute(
-        self, handle: dict[str, Any], record_root: Path, topology_factory: Any, name: str
+        self,
+        run_id: str,
+        handle: dict[str, Any],
+        record_root: Path,
+        topology_factory: Any,
+        name: str,
     ) -> Any:
         try:
             runtime = Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
             handle["runtime"] = runtime
             result = asyncio.run(self._drive(handle, runtime, topology_factory, name))
             handle["result_status"] = result.status
+            self._report_finished(run_id, name, result.status, handle["started_at"])
             return result
         except asyncio.CancelledError:
             handle["error"] = str(Stopping())
+            self._report_finished(run_id, name, RunStatus.INCOMPLETE, handle["started_at"])
             raise Stopping from None
         except Exception as exc:
             handle["error"] = describe_error(exc)
             raise
         finally:
             handle["done"].set()
+
+    def _report_finished(self, run_id: str, name: str, status: str, started_at: float) -> None:
+        self._on_finished(run_id, name, status, int((time.time() - started_at) * 1000))
 
     @staticmethod
     async def _drive(

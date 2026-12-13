@@ -13,7 +13,8 @@ import time
 import traceback
 from typing import Any
 
-from signals_gen import ApiRefusedArea, Signal
+from orchestration.registry.manifest import SessionManifest
+from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
     (r"/api/session/[^/]+/(turn|interrupt)", ApiRefusedArea.TURN),
@@ -132,7 +133,9 @@ TRACE = _Trace()
 
 
 _DAEMON_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
-_SERVER_FILE = os.path.join(os.path.dirname(os.path.dirname(_DAEMON_DIR)), "server.py")
+_PROGRAM_ROOT = os.path.dirname(os.path.dirname(_DAEMON_DIR))
+_SERVER_FILE = os.path.join(_PROGRAM_ROOT, "server.py")
+_ORCHESTRATION_DIR = os.path.join(_PROGRAM_ROOT, "orchestration") + os.sep
 
 
 def fault_where(exc: BaseException) -> str:
@@ -140,7 +143,7 @@ def fault_where(exc: BaseException) -> str:
     tb = exc.__traceback__
     while tb is not None:
         filename = tb.tb_frame.f_code.co_filename
-        if filename == _SERVER_FILE or filename.startswith(_DAEMON_DIR):
+        if filename == _SERVER_FILE or filename.startswith((_DAEMON_DIR, _ORCHESTRATION_DIR)):
             where = tb.tb_frame.f_code.co_name
         tb = tb.tb_next
     return where
@@ -151,6 +154,43 @@ def report_run_faulted(run_id: str, exc: BaseException, where: str) -> None:
         Signal.RUN_FAULTED,
         {"run_id": run_id, "error_type": type(exc).__name__, "where": where},
     )
+
+
+def report_session_created(manifest: SessionManifest) -> None:
+    TRACE.emit(
+        Signal.SESSION_CREATED,
+        {
+            "session_id": manifest.session_id,
+            "driver": str(manifest.driver),
+            "workspace_shape": str(manifest.workspace_shape),
+            "continued_from": SessionCreatedContinuedFrom.CLAUDE_CODE
+            if manifest.continued_session
+            else SessionCreatedContinuedFrom.NONE,
+        },
+    )
+
+
+def report_run_started(run_id: str, application: str, awaited: bool) -> None:
+    TRACE.emit(
+        Signal.APPLICATION_RUN_STARTED,
+        {"run_id": run_id, "application": application, "awaited": awaited},
+    )
+
+
+def report_run_finished(run_id: str, application: str, status: str, elapsed_ms: int) -> None:
+    TRACE.emit(
+        Signal.APPLICATION_RUN_FINISHED,
+        {
+            "run_id": run_id,
+            "application": application,
+            "status": str(status),
+            "elapsed_ms": elapsed_ms,
+        },
+    )
+
+
+def report_model_probe_failed(driver: str, exc: BaseException) -> None:
+    TRACE.emit(Signal.MODEL_PROBE_FAILED, {"driver": driver, "error_type": type(exc).__name__})
 
 
 def install_fault_hooks() -> None:

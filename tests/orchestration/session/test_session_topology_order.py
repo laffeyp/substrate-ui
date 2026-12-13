@@ -79,6 +79,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
         "external": [
             "InterruptRequested",
             "SessionEndRequested",
+            "ToolProgress",
             "substrate.ProducerCancelled",
             "substrate.ProducerCompleted",
             "substrate.ProducerFailed",
@@ -158,6 +159,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
         "external": [
             "InterruptRequested",
             "SessionEndRequested",
+            "ToolProgress",
             "substrate.ProducerCancelled",
             "substrate.ProducerCompleted",
             "substrate.ProducerFailed",
@@ -232,6 +234,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
         "external": [
             "InterruptRequested",
             "SessionEndRequested",
+            "ToolProgress",
             "substrate.ProducerCancelled",
             "substrate.ProducerCompleted",
             "substrate.ProducerFailed",
@@ -301,6 +304,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "InterruptRequested",
             "Park",
             "SessionEndRequested",
+            "ToolProgress",
             "substrate.ProducerCancelled",
             "substrate.ProducerCompleted",
             "substrate.ProducerFailed",

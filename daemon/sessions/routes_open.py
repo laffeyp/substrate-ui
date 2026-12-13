@@ -9,11 +9,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from signals_gen import Signal, SessionCreatedContinuedFrom
+from signals_gen import SessionCreatedContinuedFrom
 from substrate_boundary import Control, guidance_bundle, guidance_level
 from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
-from daemon.trace import TRACE
 from orchestration import state_folders
 from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.opening.claude_code_transcript import claude_code_continuation
@@ -173,17 +172,6 @@ def session_create(h: Exchange) -> None:
         h.fault(exc)
         return
     remember_workspace(manifest.workspace)
-    TRACE.emit(
-        Signal.SESSION_CREATED,
-        {
-            "session_id": manifest.session_id,
-            "driver": str(manifest.driver),
-            "workspace_shape": str(manifest.workspace_shape),
-            "continued_from": SessionCreatedContinuedFrom.CLAUDE_CODE
-            if manifest.continued_session
-            else SessionCreatedContinuedFrom.NONE,
-        },
-    )
     current = h.app.sessions.catalog.get(session_id) or manifest
     h.json(
         {

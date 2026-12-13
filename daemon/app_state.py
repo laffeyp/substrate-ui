@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Any, cast
 
 from orchestration.records.record_tail import tail_seq
-from daemon.trace import report_run_faulted
+from daemon.trace import (
+    report_model_probe_failed,
+    report_run_faulted,
+    report_run_finished,
+    report_run_started,
+    report_session_created,
+)
 from orchestration.applications.catalog import ApplicationCatalog
 from orchestration.applications.one_shot_runs import OneShotRuns
 from orchestration.background_work import BackgroundWork
@@ -38,7 +44,9 @@ class App:
         default_factory=lambda: LanguageViews(LanguageChildren(own_interpreter_env))
     )
     cli_versions: CliVersions = field(default_factory=CliVersions)
-    ollama_probe: OllamaProbe = field(default_factory=OllamaProbe)
+    ollama_probe: OllamaProbe = field(
+        default_factory=lambda: OllamaProbe(on_unreachable=report_model_probe_failed)
+    )
     responders: Responders = field(init=False)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -56,6 +64,8 @@ class App:
             catalog=lambda: None if self.sessions is None else self.sessions.catalog,
             tail_seq=tail_seq,
             on_fault=report_run_faulted,
+            on_started=report_run_started,
+            on_finished=report_run_finished,
             refuse_while_stopping=self._refuse_while_stopping,
         )
         self.program_stop = ProgramStop(
@@ -83,6 +93,7 @@ class App:
             session_topology_factory=functools.partial(topology_from_manifest, self.opening),
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
+            on_session_created=report_session_created,
             refuse_while_stopping=self._refuse_while_stopping,
         )
         self.background_work.register_end_cleanups(self.sessions.end_callbacks)

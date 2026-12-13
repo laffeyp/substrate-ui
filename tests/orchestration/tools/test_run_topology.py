@@ -227,6 +227,8 @@ def test_a_run_starts_and_is_polled_with_no_listener_up(
         catalog=lambda: None,
         tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: None,
+        on_started=lambda run_id, name, awaited: None,
+        on_finished=lambda run_id, name, status, elapsed_ms: None,
     )
     inputs = {
         "task": "double 3",
@@ -310,6 +312,8 @@ def _held_runs(
         catalog=lambda: None,
         tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: None,
+        on_started=lambda run_id, name, awaited: None,
+        on_finished=lambda run_id, name, status, elapsed_ms: None,
     )
 
 
@@ -376,6 +380,8 @@ def test_a_composite_application_answers_the_ids_of_its_two_sessions(tmp_path: P
         catalog=lambda: catalog,
         tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: None,
+        on_started=lambda run_id, name, awaited: None,
+        on_finished=lambda run_id, name, status, elapsed_ms: None,
     )
     answer = run_decoded(
         make_run_topology(runs),
