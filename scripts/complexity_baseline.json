@@ -122,9 +122,24 @@
       "complexity": 12
     },
     {
+      "path": "orchestration/language/lines.py",
+      "function": "language_lines",
+      "complexity": 16
+    },
+    {
+      "path": "orchestration/language/producer.py",
+      "function": "language_producer_factory",
+      "complexity": 11
+    },
+    {
       "path": "orchestration/opening/claude_code_transcript.py",
       "function": "claude_code_continuation",
       "complexity": 21
+    },
+    {
+      "path": "orchestration/records/session_record.py",
+      "function": "SessionRecord.turns",
+      "complexity": 12
     },
     {
       "path": "orchestration/session/bundles.py",
@@ -140,21 +155,6 @@
       "path": "orchestration/session/delegate.py",
       "function": "make_delegate",
       "complexity": 31
-    },
-    {
-      "path": "orchestration/session/language_lines.py",
-      "function": "language_lines",
-      "complexity": 16
-    },
-    {
-      "path": "orchestration/session/language_producer.py",
-      "function": "language_producer_factory",
-      "complexity": 11
-    },
-    {
-      "path": "orchestration/session/record.py",
-      "function": "SessionRecord.turns",
-      "complexity": 12
     },
     {
       "path": "orchestration/session/registry.py",
