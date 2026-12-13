@@ -373,8 +373,11 @@ timeout tests.
 **O-8. Inputs and the composition.** The three kinds of Input are the three modules of `inputs/`; `append_event` →
 `append.py`; `interrupt`, `_cancel_step`, `_schedule_cancel`, `PENDING_INTERRUPT` →
 `interrupt.py`; the delete's interrupt-and-lock half → `session_removal.py`; `sessions.py`
-replaces `SessionRegistry`. The daemon's calls rewire with its cards (5.2). Gate: interrupt,
-append, end and delete tests; `lint-imports`.
+replaces `SessionRegistry`. The daemon's calls to the registry (18 files of `daemon/` and
+`server.py` name it) move to `sessions.py`'s owners in this card, and `App.registry` becomes
+`App.sessions`: daemon DM9.8 is this card's, because the class those calls use is gone when it
+lands. Gate: interrupt, append, end and delete tests; `tests/test_server_composition_111.py`;
+`lint-imports`; no `SessionRegistry` in either repository.
 
 **O-9. One parent link (the tree stored three ways).** Rewrite. `composite_of` on the manifest,
 the owner key of `RunTable` (`hold.py` 88, 112), and `child_root`/`child_roots` in the delegate's
@@ -408,11 +411,14 @@ tests. Gate: those; `! grep -rn session_topology daemon/sessions`.
 one; the daemon plan's mapping rows name the same paths;
 `transcript.py`'s token count goes to the agent library (ruling 3), not here; `transcript.py`, `context_windows.py`, `model_class.py`,
 `session_prompt_producer.py`, `interrupt_fragment_producer.py` split as section 2 lists. Moves.
+Run in two parts. The drivers and `model_class.py` are sprint 203: `drivers` is below `session`, so
+the classifier moves with its first caller there. The prompts, with `notices.py`, follow O-14.
 Gate: prompt-composition golden tests, context-window tests.
 
 **O-14. The rest of the moves.** One card per target folder: `bundles/`, `records/`, `language/`,
 `delegation/`, `session_runs/`, `workspace/`, and `skills.py`, `names.py`, `mcp_channel.py`,
-`prompts/roles.py`, `prompts/baseline.py`. Gate: the suites.
+`prompts/roles.py`, `prompts/baseline.py`. Before O-13's prompts, which import the bundles, the
+context slice, the roles and the baseline this card moves. Gate: the tests of each folder moved.
 
 **O-15. Defect: the pair-coding comment says the cascade runs both ways.** `applications.py`
 107–109 says "ending or removing one cascades to the other"; the cascade walks
@@ -580,7 +586,7 @@ both, each naming the session as parent. Needs O-9, O-29.
    config writer, the Ollama probe, the roster and `cli_versions.py` are orchestration's, and O-13
    moves them into `drivers/`; the daemon plan's mapping rows name the same paths. The workspace
    expander (`daemon.workspace.target.resolve_workspace_arg`, `build.py` 35, 85–88) is a workspace
-   rule and comes to `workspace/folder.py` in O-28. The sessions folder is `state_folders.py`'s. The daemon rewires its `SessionRegistry` calls to `sessions.py`'s owners (O-8) and
+   rule and comes to `workspace/folder.py` in O-28. The sessions folder is `state_folders.py`'s. The daemon's `SessionRegistry` calls move to `sessions.py`'s owners in O-8, and the daemon
    takes `session_errors.py`.
 3. **Building blocks.** `ExternalEvent`; `append_at_rest`, `Runtime`, `inject_event`,
    `current_record_root`, `read_record`, `read_range`, `read_first_envelope`, `has_torn_tail`,

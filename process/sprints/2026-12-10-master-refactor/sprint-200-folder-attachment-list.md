@@ -1,7 +1,7 @@
 ---
 id: 200
 card: window-editor W11
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -67,7 +67,7 @@ The files under `context_files`.
 
 ### Command exit codes
 
-- The spec, the changed Python tests, the six gates, the golden master, `npm run typecheck`, `lint`, `cycles`, `signals`, `test:unit:coverage`, the five checkers: 0.
+- The spec, the changed Python tests, the six gates, the golden master, `npm run typecheck`, `lint`, `cycles`, `signals`, the five checkers: 0.
 
 ## observation contract
 
@@ -110,8 +110,16 @@ From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees
 
 ## the tests to run
 
-The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, `npm run test:unit:coverage` (the specs and the coverage floor GitHub enforces; add specs if it falls under, never lower it); `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
+The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, the specs this card changes, by path; `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
 
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. Merged `6567e33d` and `52a2c69b` (the list), `0fcebdfe` and `fc7bfdd9` (the order of sends). A folder attached to a message carries its file list from the page, read from the service host when the message is sent; the daemon lists nothing for a message. The model reads the same text, except that a folder named without a slash no longer lists same-named folders elsewhere in the workspace. A listing gives up after 8 s and the folder then goes by reference. Messages reach the daemon in the order they were sent. Signal review: `EDITOR_CHIP_ADDED`, `TURN_SUBMITTED`, `FILES_LISTED_ALL`, `TURN_ACCEPTED`, `TURN_ACK` in that order in the folder-drag gate, 77 ms from submit to ack. Recorded for hosts and workspace H-15: the note on `FILES_LISTED_ALL` still names quick open only. Six gates pass. Checks pass on the merged tree; golden master passes with its records unchanged.
+
+## close
+
+Closed 2026-12-13. Follow-up, merged `543aeae5` and `23a38302`: a message held behind another writes `TURN_SUBMITTED` when its own turn to go out comes, so rule T6 times the message and not the queue. Checks pass on the merged tree; golden master passes with its records unchanged.

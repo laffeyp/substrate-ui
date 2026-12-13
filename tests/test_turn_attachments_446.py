@@ -148,19 +148,40 @@ def test_the_message_inlines_at_most_256_kb(app: server.App, tmp_path: Path, ws:
     )
 
 
-def test_a_folder_goes_as_its_listing(app: server.App, tmp_path: Path, ws: Path) -> None:
+LIB_LISTING = (
+    "(lib/, 206 files)\n"
+    + "\n".join(["lib/.gitignore", *(f"lib/f{n:03}.ts" for n in range(199))])
+    + "\n(and 6 files more)"
+)
+
+
+def test_a_folder_goes_as_the_listing_the_page_sent(
+    app: server.App, tmp_path: Path, ws: Path
+) -> None:
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
+        mark = _mark()
         status, body = _send(
             base,
             sid,
             [
-                {"kind": "folder", "label": "lib/", "ref": "lib"},
-                {"kind": "folder", "label": "src/", "ref": "src"},
-                {"kind": "folder", "label": "cart.ts", "ref": "src/cart.ts"},
+                {"kind": "folder", "label": "lib/", "ref": "lib", "text": LIB_LISTING},
+                {
+                    "kind": "folder",
+                    "label": "src/",
+                    "ref": "src",
+                    "text": "(src/, 1 file)\nsrc/cart.ts",
+                },
+                {
+                    "kind": "folder",
+                    "label": "cart.ts",
+                    "ref": "src/cart.ts",
+                    "text": "(x/, 0 files)",
+                },
             ],
         )
+        recs = _since(mark)
     assert status == 200, body
     lib, src, wrong = (a["text"] for a in _last_attachments(app, sid))
     rows = lib.split("\n")
@@ -170,6 +191,95 @@ def test_a_folder_goes_as_its_listing(app: server.App, tmp_path: Path, ws: Path)
     assert "lib/skip.tmp" not in rows
     assert src == "(src/, 1 file)\nsrc/cart.ts"
     assert wrong == "(not found when the message was sent: src/cart.ts/)"
+    accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
+    assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 3, "by_reference": 1}]
+
+
+def test_the_daemon_lists_nothing_itself(app: server.App, tmp_path: Path, ws: Path) -> None:
+    app.install_registry(tmp_path / "sessions")
+    with serving(app) as base:
+        sid = _session(base, ws)
+        status, body = _send(
+            base,
+            sid,
+            [
+                {
+                    "kind": "folder",
+                    "label": "lib/",
+                    "ref": "lib",
+                    "text": "(lib/, 1 file)\nlib/ghost.ts",
+                },
+                {"kind": "folder", "label": "./", "ref": ".", "text": "(./, 1 file)\nghost.ts"},
+                {"kind": "folder", "label": "./", "ref": "", "text": "(./, 0 files)"},
+            ],
+        )
+    assert status == 200, body
+    assert [a["text"] for a in _last_attachments(app, sid)] == [
+        "(lib/, 1 file)\nlib/ghost.ts",
+        "(./, 1 file)\nghost.ts",
+        "(./, 0 files)",
+    ]
+
+
+def test_a_folder_sent_without_a_listing_goes_by_reference(
+    app: server.App, tmp_path: Path, ws: Path
+) -> None:
+    app.install_registry(tmp_path / "sessions")
+    with serving(app) as base:
+        sid = _session(base, ws)
+        mark = _mark()
+        status, body = _send(
+            base,
+            sid,
+            [
+                {"kind": "folder", "label": "lib/", "ref": "lib"},
+                {"kind": "folder", "label": "./", "ref": "."},
+                {"kind": "folder", "label": "nope/", "ref": "nope"},
+            ],
+        )
+        recs = _since(mark)
+    assert status == 200, body
+    assert [a["text"] for a in _last_attachments(app, sid)] == [
+        "(not inlined: no listing was sent; lib/; list it with your file tools)",
+        "(not inlined: no listing was sent; ./; list it with your file tools)",
+        "(not found when the message was sent: nope/)",
+    ]
+    accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
+    assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 3, "by_reference": 3}]
+
+
+def test_a_listing_past_the_room_left_goes_by_reference(
+    app: server.App, tmp_path: Path, ws: Path
+) -> None:
+    app.install_registry(tmp_path / "sessions")
+    with serving(app) as base:
+        sid = _session(base, ws)
+        status, body = _send(
+            base,
+            sid,
+            [{"kind": "folder", "label": "lib/", "ref": "lib", "text": "x" * (256 * 1024 + 1)}],
+        )
+        assert status == 200, body
+        status, body = _send(
+            base,
+            sid,
+            [
+                *({"kind": "file", "label": f"chunk{n}", "ref": f"chunk{n}.txt"} for n in range(4)),
+                {"kind": "folder", "label": "lib/", "ref": "lib", "text": "y" * 30_000},
+            ],
+        )
+    assert status == 200, body
+    assert _last_attachments(app, sid)[4]["text"] == (
+        "(not inlined: a folder listing, past the 256 KB a message inlines; lib/; list it with your file tools)"
+    )
+    first = [
+        e["payload"]
+        for e in read_record(app.registry.get(sid).record_root, resolve_blobs=True)  # type: ignore[union-attr]
+        if e["kind"] == "UserMessage"
+    ][-2]["attachments"]
+    assert first[0]["text"] == (
+        "(not inlined: a folder listing, past the 256 KB a message inlines; lib/; list it with your file tools)"
+    )
 
 
 def test_a_file_that_cannot_be_read_still_goes(app: server.App, tmp_path: Path, ws: Path) -> None:
@@ -201,6 +311,12 @@ def test_a_file_that_cannot_be_read_still_goes(app: server.App, tmp_path: Path, 
             "outside the workspace",
         ),
         ({"kind": "folder", "label": "s", "ref": ".."}, "outside the workspace"),
+        (
+            {"kind": "folder", "label": "s", "ref": "..", "text": "(x/, 0 files)"},
+            "outside the workspace",
+        ),
+        ({"kind": "folder", "label": "s", "ref": "lib", "text": 7}, "text"),
+        ({"kind": "image", "label": "s", "ref": "photo.jpg", "text": "mine"}, "text"),
         ({"kind": "sound", "label": "x", "ref": "x"}, "kind must be one of"),
         ({"kind": "file", "label": "", "ref": "src/cart.ts"}, "label"),
         ({"kind": "lines", "label": "l", "ref": "src/cart.ts", "span": [3, 2]}, "span"),
