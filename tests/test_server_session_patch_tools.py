@@ -48,7 +48,7 @@ def test_patch_tools_lands_on_manifest(app: server.App, base: str, tmp_path: Pat
         {"tools": ["read_file", "grep"]},
     )
     assert status == 200
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.tools == ("read_file", "grep")
 
 
@@ -59,7 +59,7 @@ def test_patch_tools_empty_list_means_unrestricted(
     _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["read_file"]})
     status, _body = _request(base + f"/api/session/{sid}", "PATCH", {"tools": []})
     assert status == 200
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.tools is None
 
 
@@ -70,7 +70,7 @@ def test_patch_tools_next_turn_sees_restricted_suite(
 
     sid = _create(base, tmp_path / "wsp")
     _request(base + f"/api/session/{sid}", "PATCH", {"tools": ["list_dir", "read_file"]})
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.tools == ("list_dir", "read_file")
     captured: dict = {}
     monkeypatch.setattr(

@@ -19,16 +19,14 @@ from typing import Any
 import pytest
 import server
 from daemon.sessions import lifecycle
-from substrate_boundary import (
-    DeterministicResponder,
-    SessionManifest,
-    SessionRegistry,
-    SessionStatus,
-)
+from substrate_boundary import DeterministicResponder
+from orchestration.registry.manifest import SessionManifest, SessionStatus
+from orchestration.sessions import Sessions
 from substrate_boundary import UserMessage, session_topology
+from support.registry_build import make_registry
 
 
-def _registry(tmp_path: Path) -> SessionRegistry:
+def _registry(tmp_path: Path) -> Sessions:
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
             driver=DeterministicResponder(seed=0),
@@ -45,7 +43,7 @@ def _registry(tmp_path: Path) -> SessionRegistry:
             first_turn_user_message=first,
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 @pytest.mark.timeout(30)
@@ -53,9 +51,9 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     app: server.App, tmp_path: Path
 ) -> None:
     reg = _registry(tmp_path)
-    app.registry = reg
+    app.sessions = reg
     sid = "s_00000000000000c7"
-    reg.create(
+    reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -65,7 +63,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
         seed="",
         make_repository=False,
     )
-    reg.turn_sync(
+    reg.dispatcher.turn_sync(
         sid, UserMessage(text="hello", turn_index=0, assembled_prompt="hello", slash_source="user")
     )
     lock = reg.turn_queue.lock_for(sid)
@@ -82,7 +80,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
             )
 
         try:
-            reg.turn_sync(sid, resume_event_builder=build)
+            reg.dispatcher.turn_sync(sid, resume_event_builder=build)
         except BaseException as exc:  # noqa: BLE001 - the test reads what the queued POST got
             raised.append(exc)
 
@@ -96,7 +94,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     assert len(raised) == 1 and isinstance(raised[0], lifecycle.DaemonStopping)
     outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=2.0, deadline_s=10.0)
     assert outcome["busy"] == 0 and outcome["ended"] == 1
-    manifest = reg.get(sid)
+    manifest = reg.catalog.get(sid)
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 
 

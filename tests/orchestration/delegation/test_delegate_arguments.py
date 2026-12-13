@@ -17,20 +17,21 @@ from typing import Any
 import msgspec
 import pytest
 
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.delegation import delegate_tool as new_mod
 from orchestration.delegation.child_session import register_nothing
 from orchestration.delegation.delegate_tool import DelegateArgs, make_delegate
 from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
 from substrate.agents.testing.tool_arguments import mask_root
 from substrate.agents.testing.tool_arguments import observe
+from support.registry_build import delegate_owners, make_registry
 
 _FIELDS = ("task", "model", "child_session_name", "context", "timeout_seconds", "children")
 
 
 def _suite(root: Path) -> dict[str, Any]:
-    registry = SessionRegistry(base=root / "sessions", session_topology_factory=lambda *a: None)
-    return {"delegate": make_delegate(session_registry=registry, parent_session_id="s_parent")}
+    registry = make_registry(base=root / "sessions", session_topology_factory=lambda *a: None)
+    return {"delegate": make_delegate(**delegate_owners(registry), parent_session_id="s_parent")}
 
 
 def _old_view(a: list[Any]) -> dict[str, Any]:
@@ -276,7 +277,9 @@ _WRONG_SHAPE: list[tuple[str, dict[str, Any], tuple[str, Any], list[dict[str, An
 
 
 def _recording(monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> None:
-    def fake_child(registry: Any, parent: Any, **kw: Any) -> dict[str, Any]:
+    def fake_child(
+        catalog: Any, dispatcher: Any, interrupter: Any, parent: Any, **kw: Any
+    ) -> dict[str, Any]:
         kw = dict(kw)
         registrar = kw.pop("register_cancel", None)
         registers = registrar not in (None, register_nothing)
@@ -286,9 +289,9 @@ def _recording(monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> 
     monkeypatch.setattr(new_mod, "session_child", fake_child)
 
 
-def _registry(base: Path, ws: Path) -> SessionRegistry:
-    reg = SessionRegistry(base=base / "sessions", session_topology_factory=lambda *a: None)
-    reg.create(
+def _registry(base: Path, ws: Path) -> Sessions:
+    reg = make_registry(base=base / "sessions", session_topology_factory=lambda *a: None)
+    reg.catalog.create(
         session_id="s_parent",
         name=None,
         driver="parent-model",
@@ -315,6 +318,6 @@ def test_wrong_shape_inputs_pinned(
     _recording(monkeypatch, seen)
     ws = tmp_path / "ws"
     ws.mkdir()
-    tool = make_delegate(session_registry=_registry(tmp_path, ws), parent_session_id="s_parent")
+    tool = make_delegate(**delegate_owners(_registry(tmp_path, ws)), parent_session_id="s_parent")
     assert observe({"delegate": tool}, "delegate", named) == ([named], result)
     assert mask_root(seen, ws) == calls

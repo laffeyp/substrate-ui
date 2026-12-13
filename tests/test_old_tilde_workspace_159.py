@@ -9,14 +9,17 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from pathlib import Path
 from typing import Any
 
 import pytest
 from substrate_boundary import api
-from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
+from substrate_boundary import ModelRequest
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 
 import server
 from daemon.sessions import build
+from support.registry_build import make_registry
 
 _PWD = [
     sys.executable,
@@ -26,9 +29,10 @@ _PWD = [
 
 
 def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     app = server.App()
+    app.sessions = make_registry(tmp_path / "sessions")
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     built: list[Any] = []
     real = app.responders.responder

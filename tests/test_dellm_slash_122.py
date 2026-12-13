@@ -32,7 +32,9 @@ def test_a_dellm_turn_loads_the_skill_first(app: server.App, base: str) -> None:
         timeout=60,
     )
     assert status == 200, body
-    events = list(api.read_record(Path(app.registry.get(sid).record_root), resolve_blobs=True))
+    events = list(
+        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
+    )
     um = next(e["payload"] for e in events if e["kind"] == "UserMessage")
     assert um["slash_source"] == "skill:dellm" and um["text"] == "fix this"
     skill = next(

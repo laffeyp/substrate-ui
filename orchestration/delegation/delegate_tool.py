@@ -3,7 +3,7 @@
 """delegate — a session hands a subtask to a child session and the answer folds back (application-
 parity W2.1, research r8 § 4.6).
 
-Every child is a session in the registry: it has a record, a pane a person can write to, and its
+Every child is a session in the catalog: it has a record, a pane a person can write to, and its
 caller as its parent (`composite_of`), so ending or deleting the caller ends or deletes it. A child
 runs on the model the call names, else on the caller's; in the caller's workspace; with the caller's
 guidance bundle, length, tone, handoff and tool allow-list (a read-only caller makes a read-only
@@ -13,7 +13,7 @@ can instead route the task to a standing session by name, or fan out to several 
 Before K323 the default child was a bare `tool_loop` agent capped at six steps, with no pane, and a
 fan-out child with no driver ran on the deterministic stand-in.
 
-CAPS. Depth counts the caller's ancestors in the registry (a child that delegates is one deeper);
+CAPS. Depth counts the caller's ancestors in the catalog (a child that delegates is one deeper);
 `max_children` bounds how many children one tool instance starts; `max_total_children` bounds the
 whole tree under the topmost ancestor. At any cap the call raises, which the loop records as a
 failed `ToolResult` the model reads. Interrupting the caller's turn interrupts its children's turns.
@@ -35,14 +35,16 @@ from substrate.tools import TOOL_NAME_DELEGATE
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
 from orchestration.delegation.child_session import (
     classify_failure,
-    interrupter,
+    interrupt_hook,
     register_nothing,
     session_child,
 )
+from orchestration.inputs.interrupt import Interrupter
 from orchestration.runs import parent_links
-from orchestration.session.registry import SessionRegistry
-from orchestration.turns.dispatcher import SessionEndedMidTurn
+from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import SessionManifest
+from orchestration.registry.name_index import NameIndex
+from orchestration.turns.dispatcher import SessionEndedMidTurn, TurnDispatcher
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
 from orchestration.records.session_record import turn_replies
 from orchestration.vocabulary.events import UserMessage
@@ -81,7 +83,10 @@ def prefix_context_slice(
 
 def make_delegate(
     *,
-    session_registry: SessionRegistry,
+    catalog: SessionCatalog,
+    names: NameIndex,
+    dispatcher: TurnDispatcher,
+    interrupter: Interrupter,
     parent_session_id: str,
     parent_record_root: Path | None = None,
     max_depth: int = 5,
@@ -92,7 +97,7 @@ def make_delegate(
     spawned = {"n": 0}
 
     def _parent() -> SessionManifest:
-        parent = session_registry.get(parent_session_id)
+        parent = catalog.get(parent_session_id)
         if parent is None:
             raise ValueError(
                 f"delegate: the calling session {parent_session_id!r} is not registered"
@@ -105,7 +110,7 @@ def make_delegate(
                 f"delegate: {n} more children would exceed max_children={max_children} "
                 f"(already started {spawned['n']})"
             )
-        in_tree = parent_links.tree_size(session_registry.list_all(), parent_session_id)
+        in_tree = parent_links.tree_size(catalog.list_all(), parent_session_id)
         if in_tree + n > max_total_children:
             raise ValueError(
                 f"delegate: tree budget exhausted (max_total_children={max_total_children}; "
@@ -121,7 +126,7 @@ def make_delegate(
         task = str(args.task)
         raw_timeout = args.timeout_seconds
         timeout = float(raw_timeout) if raw_timeout is not None else timeout_seconds
-        depth = len(parent_links.ancestors(session_registry.list_all(), parent_session_id))
+        depth = len(parent_links.ancestors(catalog.list_all(), parent_session_id))
         if depth >= max_depth:
             raise ValueError(
                 f"delegate: max delegation depth ({max_depth}) reached — solve it directly"
@@ -141,7 +146,9 @@ def make_delegate(
             task = prefix_context_slice(Path(parent_record_root), task, context)
         model = args.model
         child = session_child(
-            session_registry,
+            catalog,
+            dispatcher,
+            interrupter,
             parent,
             task=task,
             driver=str(model) if model else parent.driver,
@@ -169,7 +176,7 @@ def make_delegate(
     def _to_standing(
         name: str, task: str, timeout: float | None, ctx: ToolContext | None
     ) -> dict[str, Any]:
-        resolved = session_registry.by_name(name)
+        resolved = names.by_name(name)
         if resolved is None:
             raise ValueError(f"delegate: unknown session name: {name!r}")
 
@@ -192,9 +199,9 @@ def make_delegate(
             )
 
         if ctx is not None:
-            ctx.on_cancel(interrupter(session_registry, resolved))
+            ctx.on_cancel(interrupt_hook(interrupter, resolved))
         try:
-            _final, root = session_registry.turn_sync(
+            _final, root = dispatcher.turn_sync(
                 resolved, timeout_seconds=timeout, resume_event_builder=_build
             )
         except SessionEndedMidTurn as exc:
@@ -241,7 +248,9 @@ def make_delegate(
         def _one(spec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
             tools_raw = spec.get("tools")
             return spec["_name"], session_child(
-                session_registry,
+                catalog,
+                dispatcher,
+                interrupter,
                 parent,
                 task=str(spec.get("task", "")),
                 driver=str(spec.get("driver") or parent.driver),

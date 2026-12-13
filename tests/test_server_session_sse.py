@@ -127,7 +127,7 @@ def test_sse_since_seq_filters_backlog(base: str, tmp_path: Path) -> None:
 def test_sse_streams_new_events_as_a_turn_lands(app: server.App, base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "warmup"})
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     from substrate_boundary import api as substrate_api
 
     envs = list(substrate_api.read_record(Path(manifest.record_root)))

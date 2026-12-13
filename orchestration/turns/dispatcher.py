@@ -87,9 +87,9 @@ class TurnDispatcher:
     ) -> tuple[SessionManifest, Path]:
         if self._session_topology_factory is None:
             raise RuntimeError(
-                "SessionRegistry.turn_sync: no session_topology_factory was injected at "
+                "TurnDispatcher.turn_sync: no session_topology_factory was injected at "
                 "construction. Daemon (substrate-ui/server.py) supplies one at boot; "
-                "tests must pass one to SessionRegistry(...) explicitly."
+                "tests must pass one to Sessions(...) explicitly."
             )
         manifest = self._catalog.get(session_id)
         if manifest is None:

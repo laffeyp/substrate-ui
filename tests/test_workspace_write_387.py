@@ -56,7 +56,7 @@ def _session(base: str, ws: Path, turn: bool = True) -> str:
 
 
 def _file_entries(app: server.App, sid: str) -> list[dict[str, Any]]:
-    root = app.registry.get(sid).record_root  # type: ignore[union-attr]
+    root = app.sessions.catalog.get(sid).record_root  # type: ignore[union-attr]
     return [e for e in read_record(root) if e["kind"] == "FileWritten"]
 
 

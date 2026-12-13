@@ -59,7 +59,7 @@ def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
     assert (daemon.ws / "src" / "new.py").read_text() == "x = 1\n"
     entries = [
         e
-        for e in read_record(daemon.app.registry.get(daemon.sid).record_root)  # type: ignore[union-attr]
+        for e in read_record(daemon.app.sessions.catalog.get(daemon.sid).record_root)  # type: ignore[union-attr]
         if e["kind"] == "FileWritten"
     ]
     assert [

@@ -60,7 +60,7 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
             "continued_from": "claude_code",
         }
     ]
-    events = list(read_record(app.registry.get(sid).record_root, resolve_blobs=True))  # type: ignore[union-attr]
+    events = list(read_record(app.sessions.catalog.get(sid).record_root, resolve_blobs=True))  # type: ignore[union-attr]
     imported = [
         e["payload"]["text"]
         for e in events
@@ -93,7 +93,7 @@ def test_a_session_created_without_it_is_as_before(app: server.App, tmp_path: Pa
         assert status == 200, body
         created = [r["payload"] for r in _since(mark) if r["name"] == "SESSION_CREATED"]
     assert created[0]["continued_from"] == "none"
-    assert app.registry.get(str(body["session_id"])).continued_session is None  # type: ignore[union-attr]
+    assert app.sessions.catalog.get(str(body["session_id"])).continued_session is None  # type: ignore[union-attr]
 
 
 @pytest.mark.parametrize(
@@ -112,12 +112,12 @@ def test_a_bad_continue_from_is_refused(
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
-        before = len(app.registry.list_all())  # type: ignore[union-attr]
+        before = len(app.sessions.catalog.list_all())  # type: ignore[union-attr]
         mark = _mark()
         status, body = _create(base, ws, continue_from)
         refused = [r["payload"] for r in _since(mark) if r["name"] == "API_REFUSED"]
     assert status == 400 and says in str(body)
-    assert len(app.registry.list_all()) == before  # type: ignore[union-attr]
+    assert len(app.sessions.catalog.list_all()) == before  # type: ignore[union-attr]
     assert refused and refused[0]["status"] == 400
 
 

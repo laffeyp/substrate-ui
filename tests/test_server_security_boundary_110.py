@@ -57,7 +57,7 @@ def test_the_dns_rebinding_shape_creates_no_session(app: server.App, base: str) 
         headers={"Host": f"evil.test:{port}", "Origin": f"http://evil.test:{port}"},
     )
     assert status == 403
-    assert app.registry.list_all() == []
+    assert app.sessions.catalog.list_all() == []
 
 
 def test_loopback_hosts_on_the_bound_port_pass(base: str) -> None:

@@ -17,7 +17,6 @@ _PROGRAM = [
     "daemon",
     "command_line",
     "substrate_boundary",
-    "language_child",
     "signals_gen",
 ]
 _IMPORT_EACH = """

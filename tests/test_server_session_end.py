@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 215a — POST /api/session/<id>/end ends the session cleanly.
 
-The handler wraps `SessionRegistry.turn_sync` with a `SessionEndRequested`
+The handler wraps `TurnDispatcher.turn_sync` with a `SessionEndRequested`
 resume event. The session topology's `end-on-user-end` trigger fires,
 routes through the `session_end` producer, emits `SessionEnded{reason:
 "user_end"}`, and `threshold_count("SessionEnded", 1)` finalises the run.
@@ -71,7 +71,7 @@ def test_manifest_transitions_to_ended_and_next_turn_resumes(
     sid = _create(base, tmp_path / "wsp", name="closed")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
     _s, _b = _post_json(base + f"/api/session/{sid}/end", None)
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest is not None
     assert manifest.status == "ended"
     status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "again"})

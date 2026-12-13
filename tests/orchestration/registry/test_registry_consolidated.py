@@ -21,9 +21,10 @@ import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse, joined_prompt
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
+from support.registry_build import make_registry
 
 
 class _RecordingResponder(DeterministicResponder):
@@ -40,8 +41,8 @@ class _RecordingResponder(DeterministicResponder):
         return await super().arespond(prompt)
 
 
-def _create(reg: SessionRegistry, tmp_path: Path, seed: str = "") -> str:
-    m = reg.create(
+def _create(reg: Sessions, tmp_path: Path, seed: str = "") -> str:
+    m = reg.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,
         driver="deterministic",
@@ -67,52 +68,64 @@ def test_ended_session_takes_another_turn(tmp_path: Path) -> None:
     reg = build_registry(tmp_path, responder)
     sid = _create(reg, tmp_path)
     run_turn(reg, sid, "first", timeout=30.0)
-    reg.update_status(sid, SessionStatus.ENDED)
+    reg.catalog.update(sid, status=SessionStatus.ENDED)
 
     after, _ = run_turn(reg, sid, "second", timeout=30.0)
 
     assert after.status != SessionStatus.ENDED
     assert any("second" in p for p in responder.prompts), "the resumed turn never reached the model"
-    on_disk = SessionRegistry(base=tmp_path / "sessions").get(sid)
+    on_disk = make_registry(base=tmp_path / "sessions").catalog.get(sid)
     assert on_disk is not None and on_disk.status == after.status
 
 
 def test_driver_version_is_an_accepted_driver_param(tmp_path: Path) -> None:
     reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
-    m = reg.set_driver_params(sid, {"driver_version": "claude-opus-5-5"})
+    m = reg.manifest_edits.set_driver_params(sid, {"driver_version": "claude-opus-5-5"})
     assert m.driver_params == {"driver_version": "claude-opus-5-5"}
     with pytest.raises(ValueError, match="driver_version must be str"):
-        reg.set_driver_params(sid, {"driver_version": True})
+        reg.manifest_edits.set_driver_params(sid, {"driver_version": True})
 
 
 def test_script_is_a_list_of_tool_and_args_pairs(tmp_path: Path) -> None:
     reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
     script = [["build", [{"task": "x"}]], ["read_file", ["a.txt"]]]
-    assert reg.set_driver_params(sid, {"script": script}).driver_params == {"script": script}
+    assert reg.manifest_edits.set_driver_params(sid, {"script": script}).driver_params == {
+        "script": script
+    }
     for bad in (["build"], [["build", {"task": "x"}]], [[1, []]], "build"):
         with pytest.raises(ValueError, match="script must be"):
-            reg.set_driver_params(sid, {"script": bad})
+            reg.manifest_edits.set_driver_params(sid, {"script": bad})
 
 
 def test_reasoning_effort_accepts_shape_valid_levels_and_rejects_malformed(tmp_path: Path) -> None:
     reg = build_registry(tmp_path, _RecordingResponder())
     sid = _create(reg, tmp_path)
     for level in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
-        m = reg.set_driver_params(sid, {"reasoning_effort": level})
+        m = reg.manifest_edits.set_driver_params(sid, {"reasoning_effort": level})
         assert m.driver_params == {"reasoning_effort": level}
     for bad in ("", 123, "Max", "a b"):
         with pytest.raises(ValueError, match="reasoning_effort"):
-            reg.set_driver_params(sid, {"reasoning_effort": bad})
-    assert reg.set_driver_params(sid, {"think": True}).driver_params == {"think": True}
-    both = reg.set_driver_params(sid, {"reasoning_effort": "high", "think": False})
+            reg.manifest_edits.set_driver_params(sid, {"reasoning_effort": bad})
+    assert reg.manifest_edits.set_driver_params(sid, {"think": True}).driver_params == {
+        "think": True
+    }
+    both = reg.manifest_edits.set_driver_params(sid, {"reasoning_effort": "high", "think": False})
     assert both.driver_params == {"reasoning_effort": "high", "think": False}
-    assert reg.set_driver_params(sid, None).driver_params is None
+    assert reg.manifest_edits.set_driver_params(sid, None).driver_params is None
 
 
-def test_registry_public_names_are_importable_from_their_module() -> None:
-    from orchestration.session import registry as sr
+def test_the_session_owners_are_importable_from_their_modules() -> None:
+    from orchestration import session_removal, sessions
+    from orchestration.inputs import append, interrupt
+    from orchestration.registry import manifest_edits
 
-    for name in sr.__all__:
-        assert hasattr(sr, name), name
+    for module, name in (
+        (sessions, "Sessions"),
+        (session_removal, "SessionRemoval"),
+        (append, "EventAppender"),
+        (interrupt, "Interrupter"),
+        (manifest_edits, "ManifestEdits"),
+    ):
+        assert hasattr(module, name), name

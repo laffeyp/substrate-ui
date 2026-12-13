@@ -57,7 +57,7 @@ def _session(base: str, ws: Path) -> str:
 
 
 def _user_messages(app: server.App, sid: str) -> list[dict[str, Any]]:
-    root = app.registry.get(sid).record_root  # type: ignore[union-attr]
+    root = app.sessions.catalog.get(sid).record_root  # type: ignore[union-attr]
     return [e["payload"] for e in read_record(root) if e["kind"] == "UserMessage"]
 
 
@@ -70,7 +70,7 @@ def test_attachments_reach_the_record_with_their_text(
         first = _user_messages(app, sid)[0]
         seq = next(
             e["seq"]
-            for e in read_record(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+            for e in read_record(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
             if e["kind"] == "UserMessage"
         )
         mark = _mark()

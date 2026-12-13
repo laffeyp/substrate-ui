@@ -24,7 +24,9 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 
 def _started(app: server.App, sid: str) -> tuple[dict, list[dict]]:
-    events = list(api.read_record(Path(app.registry.get(sid).record_root), resolve_blobs=True))
+    events = list(
+        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
+    )
     return next(e["payload"] for e in events if e["kind"] == "SessionStarted"), events
 
 
@@ -38,7 +40,7 @@ def test_no_bundle_named_gets_the_models_level(
     monkeypatch.setattr(app.ollama_probe, "model_class", lambda name: model_class)
     _s, body = call("POST", base + "/api/session", {"driver": "deterministic"})
     sid = body["session_id"]
-    assert app.registry.get(sid).bundle == bundle
+    assert app.sessions.catalog.get(sid).bundle == bundle
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hi"}, timeout=60)
     started, events = _started(app, sid)
     assert started["bundle"] == bundle and started["model_class"] == model_class
@@ -62,7 +64,7 @@ def test_a_named_level_wins_over_the_model(
     sid = body["session_id"]
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hi"}, timeout=60)
     started, _events = _started(app, sid)
-    assert app.registry.get(sid).bundle == "standard" and started["bundle"] == "standard"
+    assert app.sessions.catalog.get(sid).bundle == "standard" and started["bundle"] == "standard"
 
 
 def test_the_old_low_name_still_opens(app: server.App, base: str) -> None:

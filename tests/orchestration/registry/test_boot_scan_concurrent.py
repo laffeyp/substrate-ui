@@ -19,11 +19,12 @@ import pytest
 
 from orchestration.registry import catalog as catalog_module
 from orchestration.registry.manifest import SessionStatus
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
+from support.registry_build import make_registry
 
 
-def _create(reg: SessionRegistry, sid: str, name: str | None, tmp_path: Path) -> None:
-    reg.create(
+def _create(reg: Sessions, sid: str, name: str | None, tmp_path: Path) -> None:
+    reg.catalog.create(
         session_id=sid,
         name=name,
         driver="deterministic",
@@ -36,7 +37,7 @@ def _create(reg: SessionRegistry, sid: str, name: str | None, tmp_path: Path) ->
 
 def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     base = tmp_path / "sessions"
-    reg = SessionRegistry(base=base)
+    reg = make_registry(base=base)
     _create(reg, "s_00000000aaaa", "before", tmp_path)
 
     real_scan = catalog_module.scan_record_status
@@ -44,25 +45,25 @@ def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.Mo
     def scan_with_a_rename(record_root: Path) -> SessionStatus:
         if not state["renamed"]:
             state["renamed"] = True
-            reg.set_name("s_00000000aaaa", "after")
+            reg.catalog.set_name("s_00000000aaaa", "after")
         return real_scan(record_root)
 
     state = {"renamed": False}
     monkeypatch.setattr(catalog_module, "scan_record_status", scan_with_a_rename)
-    reg.boot_scan()
+    reg.catalog.boot_scan()
 
     assert state["renamed"]
-    assert reg.get("s_00000000aaaa").name == "after"
+    assert reg.catalog.get("s_00000000aaaa").name == "after"
     on_disk = json.loads((base / "s_00000000aaaa" / "manifest.json").read_text())
     assert on_disk["name"] == "after"
-    assert reg.by_name("after") == "s_00000000aaaa"
+    assert reg.names.by_name("after") == "s_00000000aaaa"
 
 
 def test_a_session_created_during_the_scan_keeps_its_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     base = tmp_path / "sessions"
-    reg = SessionRegistry(base=base)
+    reg = make_registry(base=base)
     _create(reg, "s_00000000aaaa", "first", tmp_path)
 
     real_scan = catalog_module.scan_record_status
@@ -75,9 +76,9 @@ def test_a_session_created_during_the_scan_keeps_its_name(
 
     state = {"created": False}
     monkeypatch.setattr(catalog_module, "scan_record_status", scan_with_a_create)
-    reg.boot_scan()
+    reg.catalog.boot_scan()
 
-    assert reg.by_name("mid-scan") == "s_00000000bbbb"
+    assert reg.names.by_name("mid-scan") == "s_00000000bbbb"
     index = json.loads((base / "by-name.json").read_text())
     assert index == {"first": "s_00000000aaaa", "mid-scan": "s_00000000bbbb"}
-    assert {m.session_id for m in reg.list_all()} == {"s_00000000aaaa", "s_00000000bbbb"}
+    assert {m.session_id for m in reg.catalog.list_all()} == {"s_00000000aaaa", "s_00000000bbbb"}

@@ -65,7 +65,7 @@ def test_seed_text_alias_is_persisted_on_the_manifest(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
     created = _create(base, tmp_path / "wsp", name="seeded", seed_text="hello world")
-    manifest = app.registry.get(created["session_id"])
+    manifest = app.sessions.catalog.get(created["session_id"])
     assert manifest is not None
     assert manifest.seed == "hello world"
 
@@ -124,7 +124,7 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
 
     turn_thread = threading.Thread(target=_turn, daemon=True)
     turn_thread.start()
-    wait_model_started(Path(app.registry.get(sid).record_root))
+    wait_model_started(Path(app.sessions.catalog.get(sid).record_root))
     delete_status, _ = _delete(base + f"/api/session/{sid}")
     turn_thread.join(timeout=30)
     assert not turn_thread.is_alive()
@@ -149,7 +149,7 @@ def test_sse_reconnect_past_runfinalised_follows_resumed_growth(
     sid = created["session_id"]
     assert _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})[0] == 200
     assert _post_json(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
-    record_root = Path(app.registry.get(sid).record_root)
+    record_root = Path(app.sessions.catalog.get(sid).record_root)
     finals = [
         e
         for e in substrate_api.read_record(record_root)

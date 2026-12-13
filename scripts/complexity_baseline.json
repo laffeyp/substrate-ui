@@ -27,11 +27,6 @@
       "complexity": 11
     },
     {
-      "path": "daemon/runs/routes_topology.py",
-      "function": "topology_run",
-      "complexity": 16
-    },
-    {
       "path": "daemon/sessions/routes_agent.py",
       "function": "agent_turn",
       "complexity": 11
@@ -117,6 +112,11 @@
       "complexity": 12
     },
     {
+      "path": "orchestration/inputs/append.py",
+      "function": "EventAppender.append_event",
+      "complexity": 13
+    },
+    {
       "path": "orchestration/inputs/attachments.py",
       "function": "_attachment_text",
       "complexity": 14
@@ -125,6 +125,11 @@
       "path": "orchestration/inputs/attachments.py",
       "function": "resolve_attachments",
       "complexity": 16
+    },
+    {
+      "path": "orchestration/inputs/interrupt.py",
+      "function": "Interrupter.interrupt",
+      "complexity": 12
     },
     {
       "path": "orchestration/language/lines.py",
@@ -162,18 +167,8 @@
       "complexity": 12
     },
     {
-      "path": "orchestration/session/registry.py",
-      "function": "SessionRegistry.interrupt",
-      "complexity": 12
-    },
-    {
-      "path": "orchestration/session/registry.py",
-      "function": "_SessionManifestStore.append_event",
-      "complexity": 13
-    },
-    {
-      "path": "orchestration/session/registry.py",
-      "function": "_SessionManifestStore.set_driver_params",
+      "path": "orchestration/registry/manifest_edits.py",
+      "function": "ManifestEdits.set_driver_params",
       "complexity": 18
     },
     {

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionStatus  # noqa: E402
+from orchestration.registry.manifest import SessionStatus  # noqa: E402
 from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
@@ -60,8 +60,8 @@ def test_pair_coding_run_registers_both_sessions_with_composite_link(
     reviewer_id = body["reviewer_session_id"]
     assert builder_id.startswith("s_pair_")
     assert reviewer_id.startswith("s_pair_")
-    builder = app.registry.get(builder_id)
-    reviewer = app.registry.get(reviewer_id)
+    builder = app.sessions.catalog.get(builder_id)
+    reviewer = app.sessions.catalog.get(reviewer_id)
     assert builder.composite_of is None
     assert reviewer.composite_of == builder_id
     assert reviewer.role == "reviewer"
@@ -91,5 +91,5 @@ def test_pair_coding_cascade_end_ties_both_together(
     _post(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
     _post(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
     _post(url + f"/api/session/{builder_id}/end", {"source": "user_end"})
-    assert app.registry.get(builder_id).status == SessionStatus.ENDED
-    assert app.registry.get(reviewer_id).status == SessionStatus.ENDED
+    assert app.sessions.catalog.get(builder_id).status == SessionStatus.ENDED
+    assert app.sessions.catalog.get(reviewer_id).status == SessionStatus.ENDED

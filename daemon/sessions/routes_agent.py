@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorkspaceShape
-from substrate_boundary import NameCollision, SessionEndedMidTurn, SessionRegistry
+from orchestration.registry.name_index import NameCollision
+from orchestration.turns.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
@@ -17,6 +18,7 @@ from daemon.trace import TRACE
 from orchestration import state_folders
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.records.catalog import SAFE_RECORD_NAME
+from orchestration.sessions import Sessions
 from orchestration.workspace.folder import resolve_workspace_argument
 
 
@@ -47,7 +49,7 @@ def _driver_for(exchange: Exchange, q: dict[str, list[str]], model: str) -> str 
 
 
 def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
 
@@ -64,7 +66,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
 
     session_id: str | None = None
     if session_name:
-        session_id = h.app.registry.by_name(session_name)
+        session_id = h.app.sessions.names.by_name(session_name)
 
     if session_id is None:
         session_id = f"s_{uuid.uuid4().hex[:24]}"
@@ -73,7 +75,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
             return
         Path(workspace).mkdir(parents=True, exist_ok=True)
         try:
-            h.app.registry.create(
+            h.app.sessions.catalog.create(
                 session_id=session_id,
                 name=session_name or None,
                 driver=driver,
@@ -98,7 +100,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
 
     def _build(_manifest: Any, _record_root: Path) -> Any:
         refuse_turn_while_stopping(h.app)
-        next_turn_index = cast(SessionRegistry, h.app.registry).next_turn_index(session_id)
+        next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,
             {"session_id": session_id, "turn_index": next_turn_index, "attachments": 0},
@@ -111,7 +113,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
         )
 
     try:
-        updated_manifest, root_after = h.app.registry.turn_sync(
+        updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
             session_id, resume_event_builder=_build
         )
     except (DaemonStopping, SessionEndedMidTurn) as refusal:

@@ -84,7 +84,7 @@ def test_a_turn_past_its_timeout_is_stopped_and_named(
     with pytest.raises(TimeoutError) as raised:
         run(tmp_path, work, timeout_seconds=0.3)
     assert str(raised.value) == (
-        f"SessionRegistry.turn_sync: resume against {tmp_path / 'record'} "
+        f"TurnDispatcher.turn_sync: resume against {tmp_path / 'record'} "
         f"exceeded 0.3s and was cancelled"
     )
 

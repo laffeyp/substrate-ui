@@ -42,8 +42,8 @@ def test_empty_registry_returns_empty_buckets(base: str) -> None:
 
 
 def test_running_session_lands_in_live_bucket(app: server.App, base: str) -> None:
-    _SR = app.registry
-    _SR.create(
+    _SR = app.sessions
+    _SR.catalog.create(
         session_id="s_A",
         name="a",
         driver="deterministic",
@@ -65,13 +65,13 @@ def test_running_session_lands_in_live_bucket(app: server.App, base: str) -> Non
 
 
 def test_manifests_bucket_by_status(app: server.App, base: str) -> None:
-    _SR = app.registry
+    _SR = app.sessions
     for sid, name, status in [
         ("s_P", "parked-one", "parked"),
         ("s_E", "ended-one", "ended"),
         ("s_I", "torn-one", "interrupted"),
     ]:
-        _SR.create(
+        _SR.catalog.create(
             session_id=sid,
             name=name,
             driver="deterministic",
@@ -80,7 +80,7 @@ def test_manifests_bucket_by_status(app: server.App, base: str) -> None:
             bundle=None,
             seed="x",
         )
-        _SR.update_status(sid, status)
+        _SR.catalog.update(sid, status=status)
     body = _get(base + "/api/session")
     assert [e["session_id"] for e in body["parked"]] == ["s_P"]
     assert [e["session_id"] for e in body["ended"]] == ["s_E"]
@@ -89,8 +89,8 @@ def test_manifests_bucket_by_status(app: server.App, base: str) -> None:
 
 
 def test_response_carries_created_at_timestamp(app: server.App, base: str) -> None:
-    _SR = app.registry
-    _SR.create(
+    _SR = app.sessions
+    _SR.catalog.create(
         session_id="s_T",
         name="timed",
         driver="deterministic",

@@ -39,7 +39,7 @@ def test_ctrl_d_ends_session(daemon) -> None:
     )
     sid = result.output.splitlines()[0].strip()
     assert sid.startswith("s_")
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest is not None
     assert manifest.status == "ended"
 
@@ -123,7 +123,7 @@ def test_sigint_between_turns_neither_interrupts_nor_ends(
     _type(monkeypatch, signal.SIGINT, "say hi", signal.SIGHUP)
     result = _chat("idle-interrupt")
     assert asked == []
-    assert app.registry.get(result.output.splitlines()[0].strip()).status == "parked"
+    assert app.sessions.catalog.get(result.output.splitlines()[0].strip()).status == "parked"
 
 
 def test_sighup_exits_and_leaves_the_session_parked(daemon, monkeypatch, signal_handlers) -> None:
@@ -131,4 +131,4 @@ def test_sighup_exits_and_leaves_the_session_parked(daemon, monkeypatch, signal_
     _type(monkeypatch, "say hi", signal.SIGHUP)
     result = _chat("hung-up")
     assert result.exit_code == 0
-    assert app.registry.get(result.output.splitlines()[0].strip()).status == "parked"
+    assert app.sessions.catalog.get(result.output.splitlines()[0].strip()).status == "parked"

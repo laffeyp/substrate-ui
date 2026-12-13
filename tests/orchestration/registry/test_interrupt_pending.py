@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """K355: an interrupt the turn cannot take yet is kept, and says so.
 
-`SessionRegistry.interrupt` answered None, "no turn in flight", while a turn was in flight: when
+`Interrupter.interrupt` answered None, "no turn in flight", while a turn was in flight: when
 the turn's loop was busy (a bootstrap reading the record, 9.4 s on a 4 MB record) its one-second
 wait ran out, and when the turn's worker had not yet made its loop the cancel was dropped. It now
 answers `PENDING_INTERRUPT` and the cancel runs once the loop is free, ending the turn `Returned`
@@ -23,15 +23,17 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.testing import runtime_faults
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
+from orchestration.inputs.interrupt import PENDING_INTERRUPT
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.turn_threads import plant_before_worker
+from support.registry_build import make_registry
 
 SID = "s_00000000000000d1"
 
 
-def _session(tmp_path: Path) -> tuple[SessionRegistry, SessionManifest]:
+def _session(tmp_path: Path) -> tuple[Sessions, SessionManifest]:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         return session_topology(
             config=session_config(
@@ -46,8 +48,8 @@ def _session(tmp_path: Path) -> tuple[SessionRegistry, SessionManifest]:
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-    manifest = reg.create(
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
+    manifest = reg.catalog.create(
         session_id=SID,
         name=None,
         driver="deterministic",
@@ -57,15 +59,15 @@ def _session(tmp_path: Path) -> tuple[SessionRegistry, SessionManifest]:
         seed="SEED",
         make_repository=False,
     )
-    reg.turn_sync(SID, resume_event_builder=_message(reg, "first"))
+    reg.dispatcher.turn_sync(SID, resume_event_builder=_message(reg, "first"))
     return reg, manifest
 
 
-def _message(reg: SessionRegistry, text: str) -> Any:
+def _message(reg: Sessions, text: str) -> Any:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,
-            turn_index=reg.next_turn_index(SID),
+            turn_index=reg.turn_queue.next_turn_index(SID),
             assembled_prompt=text,
             slash_source="user",
         )
@@ -94,11 +96,11 @@ def test_an_interrupt_while_the_loop_is_busy_is_pending_and_lands(
                 break
             time.sleep(0.01)
         time.sleep(0.3)
-        answers.append(reg.interrupt(SID))
+        answers.append(reg.interrupter.interrupt(SID))
 
     t = threading.Thread(target=esc)
     t.start()
-    reg.turn_sync(SID, resume_event_builder=_message(reg, "second"), timeout_seconds=30)
+    reg.dispatcher.turn_sync(SID, resume_event_builder=_message(reg, "second"), timeout_seconds=30)
     t.join()
     assert answers == [PENDING_INTERRUPT]
     assert _ended_interrupted(manifest)
@@ -109,12 +111,12 @@ def test_an_interrupt_before_the_loop_exists_is_kept(
 ) -> None:
     reg, manifest = _session(tmp_path)
     answers: list[Any] = []
-    plant_before_worker(monkeypatch, lambda: answers.append(reg.interrupt(SID)))
-    reg.turn_sync(SID, resume_event_builder=_message(reg, "second"), timeout_seconds=30)
+    plant_before_worker(monkeypatch, lambda: answers.append(reg.interrupter.interrupt(SID)))
+    reg.dispatcher.turn_sync(SID, resume_event_builder=_message(reg, "second"), timeout_seconds=30)
     assert answers == [PENDING_INTERRUPT]
     assert _ended_interrupted(manifest)
 
 
 def test_an_idle_session_still_has_nothing_to_interrupt(tmp_path: Path) -> None:
     reg, _manifest = _session(tmp_path)
-    assert reg.interrupt(SID) is None
+    assert reg.interrupter.interrupt(SID) is None

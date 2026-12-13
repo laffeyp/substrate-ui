@@ -66,7 +66,7 @@ def test_turn_after_end_resumes_the_session(app: server.App, base: str, tmp_path
     status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "again"})
     assert status == 200, body
     assert body.get("status") == "parked", body
-    assert app.registry.get(sid).status == "parked"
+    assert app.sessions.catalog.get(sid).status == "parked"
 
 
 def test_turn_on_never_existed_session_still_returns_404(base: str) -> None:

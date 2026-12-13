@@ -11,23 +11,24 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from session_errors import FRESH_SESSION_NEVER_OPENED, RECORD_TORN, SESSION_ENDED_MID_TURN
-from substrate_boundary import (
+from substrate_boundary import api
+from orchestration.registry.manifest import SessionStatus
+from orchestration.turns.dispatcher import (
     FreshSessionRequiresUserMessage,
     SessionEndedMidTurn,
-    SessionStatus,
     TornRecordOnResume,
-    api,
 )
 from daemon.exchange import Exchange
 from daemon.record_io import RECORD_IO_ERRORS, tail_seq
 from daemon.sessions.lifecycle import interrupt_then_end
+from orchestration.runs import parent_links
 
 
 def session_end(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    manifest = h.app.registry.get(session_id)
+    manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
@@ -40,12 +41,12 @@ def session_end(h: Exchange, session_id: str) -> None:
         h.error(400, str(exc))
         return
 
-    children = h.app.registry.descendants(session_id)
+    children = parent_links.descendants(h.app.sessions.catalog.list_all(), session_id)
     for child_manifest in children:
         try:
             interrupt_then_end(h.app, child_manifest.session_id, "composite_parent_end", 30.0)
         except FreshSessionRequiresUserMessage:
-            h.app.registry.update_status(child_manifest.session_id, SessionStatus.ENDED)
+            h.app.sessions.catalog.update(child_manifest.session_id, status=SessionStatus.ENDED)
         except Exception:  # noqa: BLE001 — a child's failure must not block the parent
             traceback.print_exc()
 
@@ -57,7 +58,7 @@ def session_end(h: Exchange, session_id: str) -> None:
         h.json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
         return
     except FreshSessionRequiresUserMessage:
-        h.app.registry.update_status(session_id, SessionStatus.ENDED)
+        h.app.sessions.catalog.update(session_id, status=SessionStatus.ENDED)
         h.json(
             {
                 "seq": seq_at_start,
@@ -86,10 +87,10 @@ def session_end(h: Exchange, session_id: str) -> None:
 
 
 def session_interrupt(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    manifest = h.app.registry.get(session_id)
+    manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
@@ -119,7 +120,9 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
             return []
 
     cancels_before = len(_cancels())
-    ref = h.app.registry.interrupt(session_id, tier=tier_raw, record_root=record_root_arg)
+    ref = h.app.sessions.interrupter.interrupt(
+        session_id, tier=tier_raw, record_root=record_root_arg
+    )
     if ref is None:
         h.json({"interrupted": False, "landed": False, "session_id": session_id})
         return

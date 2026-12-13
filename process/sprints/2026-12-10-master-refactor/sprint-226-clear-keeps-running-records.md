@@ -1,7 +1,7 @@
 ---
 id: 226
 card: daemon DM12
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -88,3 +88,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. An awaited one-shot run is registered while it runs, so a clear keeps its record; its entry goes when the run ends. The test failed first, on the record being gone. The status route answers 404 for an awaited run, during it and after, as before: its id reaches nobody until the call returns. Observed through a served daemon on a temporary folder, for a background run and an awaited one: a clear during the run removed none and kept one, and a clear after it removed one. Rubber Duck Pass, the awaited run when the clear arrives: RunStarted, TriggerFired, ProducerStarted, HeldFirst, TriggerFired, ProducerCompleted, ProducerStarted, and after the release it ends in RunFinalised; pairs and order hold, nothing odd. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (969f0df4) and passed.

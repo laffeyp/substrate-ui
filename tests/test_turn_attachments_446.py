@@ -69,7 +69,7 @@ def _send(base: str, sid: str, attachments: list[dict[str, Any]]) -> tuple[int, 
 
 
 def _last_attachments(app: server.App, sid: str) -> list[dict[str, Any]]:
-    root = app.registry.get(sid).record_root  # type: ignore[union-attr]
+    root = app.sessions.catalog.get(sid).record_root  # type: ignore[union-attr]
     return [
         e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "UserMessage"
     ][-1]["attachments"]
@@ -274,7 +274,7 @@ def test_a_listing_past_the_room_left_goes_by_reference(
     )
     first = [
         e["payload"]
-        for e in read_record(app.registry.get(sid).record_root, resolve_blobs=True)  # type: ignore[union-attr]
+        for e in read_record(app.sessions.catalog.get(sid).record_root, resolve_blobs=True)  # type: ignore[union-attr]
         if e["kind"] == "UserMessage"
     ][-2]["attachments"]
     assert first[0]["text"] == (

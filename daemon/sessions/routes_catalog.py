@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 
 def listed_manifests(app: App) -> list[SessionManifest]:
-    return [] if app.registry is None else app.registry.list_all()
+    return [] if app.sessions is None else app.sessions.catalog.list_all()
 
 
 def session_rows(app: App) -> list[dict[str, Any]]:
@@ -27,17 +27,17 @@ def session_rows(app: App) -> list[dict[str, Any]]:
 
 
 def session_list(h: Exchange) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    h.json(sessions_by_status(h.app.registry.list_all()))
+    h.json(sessions_by_status(h.app.sessions.catalog.list_all()))
 
 
 def session_get(h: Exchange, session_id: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    manifest = h.app.registry.get(session_id)
+    manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"not found: /api/session/{session_id}")
         return
@@ -61,16 +61,16 @@ def session_get(h: Exchange, session_id: str) -> None:
             if manifest.driver_params is not None
             else None,
             "tools": list(manifest.tools) if manifest.tools is not None else None,
-            "next_turn_index": h.app.registry.next_turn_index(session_id),
+            "next_turn_index": h.app.sessions.turn_queue.next_turn_index(session_id),
         }
     )
 
 
 def session_by_name(h: Exchange, name: str) -> None:
-    if h.app.registry is None:
+    if h.app.sessions is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    session_id = h.app.registry.by_name(name)
+    session_id = h.app.sessions.names.by_name(name)
     if session_id is None:
         h.error(404, f"unknown session name: {name!r}")
         return

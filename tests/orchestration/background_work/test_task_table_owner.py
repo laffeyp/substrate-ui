@@ -18,7 +18,7 @@ import pytest
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import SessionEndRequested, UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
+from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from substrate.agents.tools import background_tasks
 from substrate.agents.tools.background_tasks import TaskTable
@@ -27,13 +27,14 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.testing.background_task_start import start_background_task
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 _TABLES: list[TaskTable] = []
 
 
 def _registry(
     tmp_path: Path, name: str, suites: dict[str, dict[str, Any]]
-) -> tuple[SessionRegistry, TaskTable]:
+) -> tuple[Sessions, TaskTable]:
     tasks = TaskTable(substrate_home() / "bash")
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
@@ -56,8 +57,8 @@ def _registry(
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / name, session_topology_factory=factory)
-    reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
+    reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
+    reg.end_callbacks.register(lambda sid, because: tasks.stop_owner(sid, because))
     _TABLES.append(tasks)
     return reg, tasks
 
@@ -69,8 +70,8 @@ def _cleanup() -> Any:
         _TABLES.pop().stop_all("test teardown")
 
 
-def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
-    reg.create(
+def _open(reg: Sessions, tmp_path: Path, sid: str) -> None:
+    reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -79,14 +80,14 @@ def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
         bundle=None,
         seed="",
     )
-    reg.turn_sync(
+    reg.dispatcher.turn_sync(
         sid, UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
     )
 
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
     assert not hasattr(background_tasks, "TABLE")
-    assert not hasattr(SessionRegistry(base=tmp_path / "sessions"), "tasks")
+    assert not hasattr(make_registry(base=tmp_path / "sessions"), "tasks")
 
 
 def test_a_task_a_session_starts_is_stopped_when_the_session_ends(tmp_path: Path) -> None:
@@ -97,7 +98,7 @@ def test_a_task_a_session_starts_is_stopped_when_the_session_ends(tmp_path: Path
     task_id = start_background_task(suites[sid])
     task = tasks.get(sid, task_id)
     assert task.poll() == "running"
-    reg.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+    reg.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
     assert task.poll() == "stopped" and task.stopped_because == "its session ended"
 
 
@@ -107,7 +108,7 @@ def test_a_task_a_session_starts_is_stopped_when_the_session_is_deleted(tmp_path
     sid = "s_00000000000446d1"
     _open(reg, tmp_path, sid)
     task = tasks.get(sid, start_background_task(suites[sid]))
-    reg.delete(sid)
+    reg.removal.delete(sid)
     assert task.poll() == "stopped" and task.stopped_because == "its session was deleted"
 
 
@@ -138,5 +139,5 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
     _open(reg_b, tmp_path, sid)
     task_a = tasks_a.get(sid, start_background_task(suites_a[sid]))
     assert tasks_b.tasks_of(sid) == []
-    reg_b.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
+    reg_b.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
     assert task_a.poll() == "running", "ending the session in registry B left A's task alone"
