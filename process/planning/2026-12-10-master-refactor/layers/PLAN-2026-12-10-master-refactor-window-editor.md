@@ -695,6 +695,11 @@ names the picker's case. Fix: `bindPane` focuses a pane already bound to the Run
 `computeViews` last made active (`App.tsx:1243-1244`). Fix: the dialog state carries the pane;
 `endSession` acts on that pane's controller. Spec: open the dialog from pane 2's bar, move focus,
 confirm; pane 2's session ends. Gate: the DIALOG_CLOSED and SESSION_ENDED_LOCAL trace.
+Amended 2026-12-13: stage 6, with no need. The dialog state carries the pane without the window store of W1, and a
+person can lose a running turn in the wrong pane until it does. The same card corrects the dialog's text
+(`web/window/Dialogs.tsx:648`): it says the session "cannot be resumed", and since ruling 6 a message to an ended
+session starts its next run. The spec is
+`web/window/__tests__/end_session_dialog.spec.ts`. W1 and W5 then move correct code.
 
 **D7. Defect 7: a save into an ended session.** The editor draws the daemon's answer from `Document.save`'s result; nothing is invented here before the daemon decides (ruling 6, O-18). Depends on that card.
 

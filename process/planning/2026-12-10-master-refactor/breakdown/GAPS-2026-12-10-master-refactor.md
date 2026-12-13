@@ -207,5 +207,4 @@
 - window-editor E2, then window-editor E3 (stage 9): both write `web/editor/document.ts`
 - window-editor E3, then window-editor D7 (stage 9): both write `web/editor/document.ts`
 - window-editor D3, then window-editor D4 (stage 9): both write `web/window/binding.ts`
-- window-editor D6, then window-editor W13 (stage 9): both write `web/window/Dialogs.tsx`
 - window-editor W12, then window-editor W14 (stage 9): both write `web/editor/*.ts`
