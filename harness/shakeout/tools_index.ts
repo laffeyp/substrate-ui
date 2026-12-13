@@ -6,8 +6,8 @@
 // UI sprint 107: the file tools work in the session's workspace (inside the gate's temp home).
 // "Any file you can reach" sent a model to glob "/", and edit/write wrote into the real /tmp.
 
-import { makeToolFlow } from "./lib/tool_flow";
-import type { Flow } from "./lib/flow";
+import { makeToolFlow } from "../flows/tool_coverage_flow";
+import type { Flow } from "../flows/flow";
 import { flow as toolDelegateMany } from "./tool_delegate_many";
 
 export const TOOL_FLOWS: Flow[] = [

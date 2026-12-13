@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { Page } from "playwright";
-import type { EmittedRecord } from "../shakeout/lib/flow";
+import type { EmittedRecord } from "../flows/flow";
 
 /** Waits until `expression`, a string of script, is truthy in the window. The gate's process
  *  evaluates it every `polling` ms (20 by default). Playwright's string form of `waitForFunction`

@@ -43,7 +43,7 @@ import { Signal } from "../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "./library/launch";
 import { waitForApp, waitForExpression } from "./library/window_reading";
 import { scratchDir } from "./library/scratch_folders";
-import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
+import { BASE_URL, ServerHandle } from "./flows/test_server";
 import { isEventFile } from "./library/record_reading";
 
 const REPO = join(__dirname, "..");

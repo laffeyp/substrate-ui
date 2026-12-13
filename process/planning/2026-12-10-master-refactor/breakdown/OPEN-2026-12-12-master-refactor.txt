@@ -1,6 +1,5 @@
 # Cards of stages 1 to 4 not built, or built in part (REVIEW-2026-12-12-work-through-stage-4.md, finding 1).
 # A card's line goes when its sprint closes. build_breakdown.py --start-stage 6 fails while one is here.
-controller 4
 controller 9
 controller 11
 controller 12
@@ -24,12 +23,10 @@ window-editor M4
 window-editor M5
 window-editor M6
 window-editor M7
-test harness 1 T6
 test harness 1 T20
 test harness 1 T25
 test harness 2a T2A-9
 test harness 2a T2A-12
-test harness 2b H2b-4
 test harness 2b H2b-10
 test harness 2b H2b-11
 test harness 2c T2c.1
@@ -52,8 +49,4 @@ test harness 2f F1
 test harness 2f F3
 test harness 2f F4
 substrate tests 1-M1
-substrate tests 1-R2
-substrate tests 1-R3
-substrate tests 1-R5
-substrate tests 1-R8
 substrate tests 2-R5

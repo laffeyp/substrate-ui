@@ -4,30 +4,30 @@
 // Shakeout runner. Walks every flow, runs each N times, writes a
 // report. Owns the server.
 
-import { ServerHandle, BASE_URL } from "./lib/server";
-import { shakeoutOutDir } from "./lib/report";
-import type { Flow, EmittedRecord, Defect } from "./lib/flow";
-import { assembleFullReport, writeReport, printSummary, exitCodeFor } from "./lib/report";
-import type { RunResult, FlowResult } from "./lib/report";
-import { flow as coldBoot } from "./cold_boot";
-import { flow as chatOneTurn } from "./chat_one_turn";
+import { ServerHandle, BASE_URL } from "../flows/test_server";
+import { shakeoutOutDir } from "../library/run_folder";
+import type { Flow, EmittedRecord, Defect } from "../flows/flow";
+import { assembleFullReport, writeReport, printSummary, exitCodeFor } from "../flows/flow_report";
+import type { RunResult, FlowResult } from "../flows/flow_report";
+import { flow as coldBoot } from "../flows/cold_boot";
+import { flow as chatOneTurn } from "../flows/chat_one_turn";
 import { flow as slashRouter } from "./slash_router";
-import { flow as bundlePicked } from "./bundle_picked";
+import { flow as bundlePicked } from "../flows/bundle_picked";
 import { flow as refusedOpen } from "./refused_open";
 import { flow as refusedTurn } from "./refused_turn";
-import { flow as attachExisting } from "./attach_existing";
+import { flow as attachExisting } from "../flows/attach_existing";
 import { flow as streamReconnect } from "./stream_reconnect";
-import { flow as cliDiscovery } from "./cli_discovery";
-import { flow as cliVersionPicker } from "./cli_version_picker";
-import { flow as electronSmoke } from "./electron_smoke";
-import { flow as electronMenu } from "./electron_menu";
-import { flow as electronDeeplink } from "./electron_deeplink";
+import { flow as cliDiscovery } from "../flows/command_line_discovery";
+import { flow as cliVersionPicker } from "../flows/command_line_version_picker";
+import { flow as electronSmoke } from "../flows/electron_smoke";
+import { flow as electronMenu } from "../flows/electron_menu";
+import { flow as electronDeeplink } from "../flows/electron_deeplink";
 import { TOOL_FLOWS } from "./tools_index";
 import { join } from "node:path";
 
 const RUNS_PER_FLOW = Number(process.env.SHAKEOUT_RUNS || "5");
 // Axis A: the session controller against the shakeout's own server (an ephemeral port), on the
-//   deterministic driver unless SHAKEOUT_DRIVER names one (lib/driver.ts sessionDriver).
+//   deterministic driver unless SHAKEOUT_DRIVER names one (flows/driver_choice.ts sessionDriver).
 // Axis B: real-model tool flows against the same server; opt in with SHAKEOUT_AXIS=AB.
 // Axis C: Electron flows that spawn their own Electron+server pair per run; opt in with
 // SHAKEOUT_AXIS=AC. The browser (Chrome) flows were retired on 2026-10-08 (lens-audit ledger,

@@ -11,7 +11,7 @@ import { PaneRegistry } from "../binding/pane_registry";
 import { RunController } from "../run_controller";
 import type { FetchOpts, FetchResult, SubstrateClient } from "../../transport/substrate_client";
 import type { PaneView } from "../pane_view";
-import type { RowState } from "../host";
+import type { RecordView } from "../record_view/record_view";
 import type { Input } from "../input/input";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
@@ -23,7 +23,7 @@ interface Call {
 type Reply = FetchResult<unknown> | Promise<FetchResult<unknown>>;
 interface Inside {
   patch(delta: Partial<PaneView>): void;
-  rowState: RowState;
+  recordView: RecordView;
   turns: Input;
 }
 
@@ -65,7 +65,7 @@ void test("a delegate call open in the session before asks nothing of the next o
   const { client, calls } = fake(manifest);
   const controller = new RunController(client);
   inside(controller).patch({ sessionId: "s_first" });
-  inside(controller).rowState.delegateCalls.set("c1", 1);
+  inside(controller).recordView.delegateCalls.set("c1", 1);
   await controller.refreshChildren();
   await controller.openRecord("s_second");
   calls.length = 0;
@@ -83,11 +83,11 @@ void test("a new session or record forgets the old one's waiting work", async ()
   ]) {
     const { client } = fake(() => found({ session_id: "s_new" }));
     const controller = new RunController(client);
-    inside(controller).rowState.delegateCalls.set("c1", 1);
+    inside(controller).recordView.delegateCalls.set("c1", 1);
     inside(controller).turns.saveWarnings.set(-1, -3);
     inside(controller).turns.ackPending = { sessionId: "s_old", turnIndex: 0 };
     await move(controller);
-    assert.strictEqual(inside(controller).rowState.delegateCalls.size, 0);
+    assert.strictEqual(inside(controller).recordView.delegateCalls.size, 0);
     assert.strictEqual(inside(controller).turns.saveWarnings.size, 0);
     assert.strictEqual(inside(controller).turns.ackPending, null);
     controller.disconnect();
@@ -162,7 +162,7 @@ void test("a dropped pane asks nothing more", async () => {
   const registry = new PaneRegistry({ makeClient: () => client });
   const controller = registry.spawn(1);
   inside(controller).patch({ sessionId: "s_first" });
-  inside(controller).rowState.delegateCalls.set("c1", 1);
+  inside(controller).recordView.delegateCalls.set("c1", 1);
   await controller.refreshChildren();
   controller.refreshLanguage();
   const inFlight = controller.refreshChildren();

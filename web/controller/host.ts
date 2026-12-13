@@ -4,6 +4,7 @@
 // state the row folds keep.
 
 import type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
+import type { RecordView } from "./record_view/record_view";
 import type { PaneView } from "./pane_view";
 import type { Signal, SignalPayloads } from "../vocabulary/signals.gen";
 import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
@@ -79,7 +80,7 @@ export interface AttachHost extends SnapshotHost {
   /** Forget the delegate children the pane has announced, and stop reading for more. */
   resetChildren(): void;
   /** What the row folds keep between envelopes. */
-  readonly rowState: RowState;
+  readonly recordView: RecordView;
 }
 
 export interface PicksHost extends SnapshotHost {
@@ -180,35 +181,9 @@ export interface FoldHost {
   /** What a row fold may do to the controller. */
   rowHost(): RowHost;
   /** What the row folds keep between envelopes. */
-  readonly rowState: RowState;
+  readonly recordView: RecordView;
   /** The turn submitted and not yet acknowledged, or null. */
   pendingAck(): { sessionId: string; turnIndex: number } | null;
   /** Mark the pending turn acknowledged. */
   clearPendingAck(): void;
-}
-
-export class RowState {
-  /** callId → callKey of the ToolCall currently open under that id. */
-  openCallKey = new Map<string, string>();
-  /** A harness call's tool name by call id, for its result row. */
-  harnessToolNames = new Map<string, string>();
-  /** A thinking step's transcript row seq, keyed `turn:step`, so its chunks fold
-   *  into one dimmed row (the kernel emits one frame under 64 KiB, several above it). */
-  thinkingRowSeq = new Map<string, number>();
-  replyRowSeq = new Map<string, number>();
-  // The open delegate calls with their record time (a child created at or after an open call's time
-  // is that call's).
-  delegateCalls = new Map<string, number>();
-  // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
-  lastCompactionCut: string | null = null;
-
-  /** Forget everything, for a session or record attach that starts over. */
-  reset(): void {
-    this.openCallKey.clear();
-    this.harnessToolNames.clear();
-    this.thinkingRowSeq.clear();
-    this.replyRowSeq.clear();
-    this.delegateCalls.clear();
-    this.lastCompactionCut = null;
-  }
 }

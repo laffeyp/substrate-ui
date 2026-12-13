@@ -28,7 +28,6 @@ export interface OpenSessionRequest {
 }
 
 export class Attach {
-  endedEmittedFor: string | null = null;
   /** Numbers each open and attach; only the latest one's answer is applied. */
   private request = 0;
   private disposed = false;
@@ -427,7 +426,13 @@ export class Attach {
     this.host.resetFold();
     this.host.resetInput(nextSessionId);
     this.host.resetChildren();
-    this.host.rowState.reset();
-    this.endedEmittedFor = null;
+    const view = this.host.recordView;
+    view.openCallKey.clear();
+    view.harnessToolNames.clear();
+    view.thinkingRowSeq.clear();
+    view.replyRowSeq.clear();
+    view.delegateCalls.clear();
+    view.lastCompactionCut = null;
+    view.endedEmittedFor = null;
   }
 }

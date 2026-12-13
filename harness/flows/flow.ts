@@ -3,8 +3,8 @@
 // The Flow interface every shakeout file implements. A flow declares
 // which tags it expects, and how to drive one run.
 
-import type { EmittedRecord, Defect, RunResult } from "./report";
-import type { ServerHandle } from "./server";
+import type { EmittedRecord, Defect, RunResult } from "./flow_report";
+import type { ServerHandle } from "./test_server";
 
 export interface FlowContext {
   server: ServerHandle;

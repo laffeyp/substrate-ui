@@ -43,7 +43,7 @@ import {
   type StreamEnd,
 } from "../electron/window_host/requests";
 import { scratchDir } from "./library/scratch_folders";
-import { ServerHandle } from "./shakeout/lib/server";
+import { ServerHandle } from "./flows/test_server";
 
 const FIXTURES = join(__dirname, "fixtures", "golden_master");
 const HOME_TOKEN = "$HOME";

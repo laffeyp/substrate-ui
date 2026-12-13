@@ -19,13 +19,13 @@
       "note": "the yield after the raise makes boomer an async generator; unreachable by construction"
     },
     {
-      "file": "harness/shakeout/lib/flow.ts",
+      "file": "harness/flows/flow.ts",
       "kind": "exports",
       "symbol": "withTiming",
       "note": "no caller and no importer in harness/"
     },
     {
-      "file": "harness/shakeout/lib/flow.ts",
+      "file": "harness/flows/flow.ts",
       "kind": "types",
       "symbol": "RunResult",
       "note": "re-exported here; report.ts defines it and every importer takes it from ./report"
