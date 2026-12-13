@@ -20,7 +20,9 @@ The closes of this stage record these things, which happen and which no signal s
 - The two sessions a pair opens, with no `SESSION_CREATED` (209).
 - An attachment sent by reference: `TURN_ACCEPTED` counts them and does not say which or why (218).
 - A session deleted, its settings changed by `PATCH`, a turn interrupted, and a save through `POST .../file/written`: none leaves a tag in the server's trace (217). `FILE_WRITTEN` fires from the `PUT /file` route alone.
+- A Trigger the kernel quarantined (225): the record holds `PredicateQuarantined`, the server's trace and the page say nothing, and the session stays alive and does nothing.
 - On the record, not the trace: the `tool` Producer writes `ToolProgress` and declares `ToolResult` alone, and `SESSION_KINDS` holds neither `ToolProgress` nor `ModelReplyFragment` (219). Say whether a kind a Producer writes and does not declare is a fault of the declaration or of the check that let it pass, and correct the one at fault.
+- A fault inside `orchestration/` (daemon DM8, brought forward): `fault_where` in `daemon/trace.py` counts frames of `daemon/` and `server.py` alone, so a fault in code this stage moved out of the daemon is recorded under the route's name, or as `unknown`. It reads `orchestration/` frames too. Its failing test is committed first, in `tests/test_server_faults.py`, then the fix. The fix changes what a field says, so its notes change in this sprint's version bump: `RUN_FAULTED.where` and `SERVER_UNCAUGHT.where` read "the deepest function in server.py or under daemon/", `SERVER_FAULTED.where` reads "handler function name", and `RUN_FAULTED`'s emit site still names `daemon/runs/routes_topology.py`. `test_create_turn_refusal_and_fault` and every other test that reads `where` is read before the change: each names the function it expects now, and why.
 - `FILE_WRITTEN`'s note names `SessionRegistry.append_event`, a class that is gone: the note is corrected in the same version.
 
 For each, read what the trace shows today and who would read more. Write a typed proposal (`sdd-kit-3/grammar/PRINCIPLES.md`), ratify or refuse it on the three grounds, and say why. A tag that nothing would read is refused. Ratified ones go in one version bump, with their emit calls and tests. `orchestration/` emits no trace tag and imports no `daemon` module: the owner hands the fact to the caller that emits, as sprint 220 does for `RUN_FAULTED`.
@@ -71,7 +73,7 @@ The files under `context_files`.
 
 ## observation contract
 
-Through a served daemon with a temporary state folder: each event once, and the trace read back with `scripts/read_trace.py`.
+Through a served daemon with a temporary state folder: each event once, and the trace read back with `scripts/read_trace.py`. Then the same in the app built by `npm run pack:dev`, with a temporary state folder: by the working agreement's trace rule, no sprint that adds a tag closes until the tag has fired in the packaged app's trace.
 
 ## done criteria
 

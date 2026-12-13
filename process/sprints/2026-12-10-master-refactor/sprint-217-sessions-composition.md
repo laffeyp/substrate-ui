@@ -1,7 +1,7 @@
 ---
 id: 217
 card: O-6, O-8 and daemon DM9.8
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -124,3 +124,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. SessionRegistry is gone. orchestration/sessions.py builds each owner once and forwards nothing: the catalog, the names, the manifest edits, the running turns, the queue, the dispatcher, the appender, the interrupter, the removal, the end callbacks and the channels. App.registry is App.sessions, and 17 files of the daemon name the owner they ask. delegate takes four owners, not three: a standing session is found by name. The locks are taken in the same order, and the end callbacks of a delete run after its lock is released. install_registry keeps its name, which a trace payload and two tests pin. Tests that built the topology with no sessions installed now install them. Each patch that moved to another owner was shown to fail with the code it guards broken. Through a served daemon, the creates, edits, turns, interrupts, saves, deletes and the restart of the card answered the same before, after, and again on the tree merged with sprints 220 and 226. The five gates of the card pass, run before that merge. An interrupt that arrives before the turn has its loop cannot be forced over HTTP; three test files hold it. Rubber Duck Pass: create, turn, rename, save, delete; the order holds. Missing from the trace: a delete, an edit of the settings, an interrupt, a save through its route; sprint 227 answers them. Payload: API_REFUSED carries a line number of the source in its cause, daemon DM7; a turn running when its session is deleted still answers parked, as before. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (d14ba2ff) and passed.

@@ -31,6 +31,7 @@ from orchestration.vocabulary.refusals import (
     UnknownApplication,
     UnknownRun,
 )
+from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
 
 _LINGER_SECONDS = 3600.0
 
@@ -190,7 +191,11 @@ class OneShotRuns:
             },
         )
         try:
-            result = asyncio.run(Runtime(record_root).run(topology_factory, name=name))
+            result = asyncio.run(
+                Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
+                    topology_factory, name=name
+                )
+            )
         finally:
             self._runs.pop(run_id, None)
             shutil.rmtree(folder, ignore_errors=True)
@@ -203,7 +208,11 @@ class OneShotRuns:
 
         def _run_background() -> None:
             try:
-                result = asyncio.run(Runtime(record_root).run(topology_factory, name=name))
+                result = asyncio.run(
+                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
+                        topology_factory, name=name
+                    )
+                )
                 handle["result_status"] = result.status
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()

@@ -29,6 +29,7 @@ import msgspec
 from substrate import Runtime, Topology, describe_error, read_record, replay
 from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import ToolContext
+from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
 from orchestration.vocabulary.events import (
     ReportWritten,
     SessionEnded,
@@ -117,7 +118,7 @@ class RunTable:
         def worker() -> None:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
-            runtime = Runtime(held.record_root)
+            runtime = Runtime(held.record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
             held.loop, held.runtime = loop, runtime
             ready.set()
             try:

@@ -1,7 +1,7 @@
 ---
 id: 219
 card: O-10 and O-20
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -124,3 +124,11 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. orchestration/session/topology.py went from 1,661 lines to 367. Its parts are driver_stream.py, model_step.py, lifecycle.py, trigger_inputs.py and triggers.py; turn.py is turn_state.py and run.py is run_report.py; every file of the folder is under 500 lines. The dead code of O-20 is gone. O-19, O-21, O-25 and O-27 are sprint 225.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: pass, with one exception: harness_stream keeps its complexity of 28, moved with the function, so the baseline holds one entry where it held four. lint-imports 6 kept, mypy and ruff clean. Picked tests on the branch with main merged: 919 passed, 10 skipped, 1 expected failure (O-18). Observation contract: 22 scenes through a served daemon give equal Events before and after but for ids, times and qualname; a session parked by the old code takes its next turn under the new; escape_interrupts_queued, resume_after_two_ends, session_prompt_once_across_restart and session_action_signals each exit 0.
+
+Rubber Duck Pass. The session and daily records hold 50 frames each, as before: RunStarted first with the manifest's Producers in the same order, the same Events between, the same times order. Observation, payload anomaly: five Producer fingerprints name the renamed factories; resolved here, the records are written again and differ in nothing else but times and checksums. Observation, vocabulary gap: the trace gaps the work met are in sprint 227. No other observation. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (40215a10) and passed.

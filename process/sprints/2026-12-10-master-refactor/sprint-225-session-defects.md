@@ -1,7 +1,7 @@
 ---
 id: 225
 card: O-19, O-21, O-25, O-27
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -94,3 +94,13 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. O-19, O-21, O-25 and O-27 are fixed, each with its failing test committed first. TurnStateView follows a tool's completion and failure; the seed warning reads the config's headroom fraction; a run's report names the worktree git cannot read; the CI topology refuses empty turns by name. The fifth was no defect: a session's opening prompt is about 5,900 tokens and the deterministic driver's window 4,096, so the TranscriptCompacted at the second turn is true (addenda to sprints 205 and 214).
+
+The sixth. The kernel gives a Trigger's predicate 100 microseconds and quarantines it after three overruns in a row; a session that loses one stays alive and does nothing. Measured over 10, 100 and 1,000 turns and 100 tool steps, idle and with every core busy: the cost does not grow with the record, the first evaluation of a fresh Runtime takes 129 to 192 microseconds, and three in a row never happened on this Mac, though they did on GitHub's machines in substrate's tests. Decision: every Runtime of orchestration runs at 50,000 microseconds, set in orchestration/predicate_budget.py. Grounds: project, the product spec calls the default configurable (N-PERF-2) and sized it for 5,000 appends a second; SDD, hard rule 4 and technique 28; practice, Python's sys.setswitchinterval documentation gives 5 ms as the usual thread switching delay, which a wall-clock reading includes. Revisit if a session's record holds a PredicateQuarantined for budget, if a predicate starts to walk the record, or if the kernel measures CPU time.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: lint-imports 6 kept, ruff, mypy and the six checkers pass; no baseline grew. Observation contract, through a served daemon before and after: three turns that compact twice; one ended and continued; a held build whose worktree is removed while it runs, whose report said nothing and now names the path and git's error, in the parent's TopologyRunEnded and in the notice its next turn reads; a seed at 70% of the window, which warns the same on both sides, since no setting a client can send reaches the headroom fraction: the new rule is reached through SessionConfig alone, and its tests cover 0.5 and 0.8.
+
+Rubber Duck Pass over a session of three turns that compacts twice: each UserMessage has its PromptComposed, ModelReply and Returned; each TranscriptCompacted comes before its PromptComposed and names the range dropped; RunStarted.config.budget_us is 50000. Observation, vocabulary gap: a quarantined Trigger is named by the record alone; in sprint 227. No other observation. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (aaf16a95) and passed.

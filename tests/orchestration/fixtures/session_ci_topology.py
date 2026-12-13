@@ -84,7 +84,12 @@ def ci_session_topology(
     bundle: str | None = None,
     parent_context: dict[str, Any] | None = None,
 ) -> Topology:
-    if not turns or turns[-1] != "/exit":
+    if not turns:
+        raise RegistrationError(
+            "ci_session_topology: turns is empty; the last entry must be '/exit' so the CI "
+            "record finalises via end-on-exit → SessionEnded."
+        )
+    if turns[-1] != "/exit":
         raise RegistrationError(
             f"ci_session_topology: turns[-1] must be '/exit' (got {turns[-1]!r}); "
             "the CI record needs a clean finalisation via end-on-exit → SessionEnded."

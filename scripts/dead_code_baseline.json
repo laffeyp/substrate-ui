@@ -164,12 +164,6 @@
     },
     {
       "file": "orchestration/drivers/context_window.py",
-      "kind": "unused function",
-      "symbol": "resolve_driver_context_tokens",
-      "note": "tests call it; topology's re-export of it went with the move"
-    },
-    {
-      "file": "orchestration/drivers/context_window.py",
       "kind": "unused variable",
       "symbol": "CONTEXT_SOURCE_LIVE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
@@ -191,18 +185,6 @@
       "kind": "unused variable",
       "symbol": "exc_type",
       "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/run.py",
-      "kind": "unused function",
-      "symbol": "_factory",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/views.py",
-      "kind": "unused function",
-      "symbol": "producer_kind_from_lifecycle_payload",
-      "note": "no caller; moved unchanged from substrate, where no dead-code check ran; orchestration O-20 deletes it"
     },
     {
       "file": "orchestration/session_runs/run_table.py",

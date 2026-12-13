@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
+from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
 from orchestration.turns.handles import TurnHandle
 
 _STOP_GRACE_S = 10.0
@@ -59,7 +60,7 @@ def run_on_worker(
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            runtime = Runtime(record_root, persistent=True)
+            runtime = Runtime(record_root, persistent=True, budget_us=SESSION_PREDICATE_BUDGET_US)
             task = loop.create_task(start(runtime))
             handle_out.loop = loop
             handle_out.task = task

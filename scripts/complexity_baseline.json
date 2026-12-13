@@ -172,24 +172,9 @@
       "complexity": 18
     },
     {
-      "path": "orchestration/session/topology.py",
-      "function": "_harness_stream",
+      "path": "orchestration/session/driver_stream.py",
+      "function": "harness_stream",
       "complexity": 28
-    },
-    {
-      "path": "orchestration/session/topology.py",
-      "function": "_model_factory",
-      "complexity": 33
-    },
-    {
-      "path": "orchestration/session/topology.py",
-      "function": "_model_factory._model",
-      "complexity": 29
-    },
-    {
-      "path": "orchestration/session/topology.py",
-      "function": "session_topology",
-      "complexity": 39
     },
     {
       "path": "orchestration/session/views.py",
