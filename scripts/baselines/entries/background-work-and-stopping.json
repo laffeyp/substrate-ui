@@ -1,0 +1,8 @@
+{
+  "complexity": {
+    "daemon/sessions/routes_end.py::session_end": null
+  },
+  "dead_code": {
+    "orchestration/vocabulary/events.py::unused variable::detail": null
+  }
+}

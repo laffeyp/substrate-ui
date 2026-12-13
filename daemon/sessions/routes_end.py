@@ -5,23 +5,15 @@
 from __future__ import annotations
 
 import time
-import traceback
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from session_errors import FRESH_SESSION_NEVER_OPENED, RECORD_TORN, SESSION_ENDED_MID_TURN
 from substrate_boundary import api
-from orchestration.registry.manifest import SessionStatus
-from orchestration.turns.dispatcher import (
-    FreshSessionRequiresUserMessage,
-    SessionEndedMidTurn,
-    TornRecordOnResume,
-)
 from daemon.exchange import Exchange
-from orchestration.records.record_tail import RECORD_IO_ERRORS, tail_seq
-from daemon.sessions.lifecycle import interrupt_then_end
-from orchestration.runs import parent_links
+from orchestration.records.record_tail import RECORD_IO_ERRORS
+from orchestration.session_ending import EndKind
 
 
 def session_end(h: Exchange, session_id: str) -> None:
@@ -41,49 +33,25 @@ def session_end(h: Exchange, session_id: str) -> None:
         h.error(400, str(exc))
         return
 
-    children = parent_links.descendants(h.app.sessions.catalog.list_all(), session_id)
-    for child_manifest in children:
-        try:
-            interrupt_then_end(h.app, child_manifest.session_id, "composite_parent_end", 30.0)
-        except FreshSessionRequiresUserMessage:
-            h.app.sessions.catalog.update(child_manifest.session_id, status=SessionStatus.ENDED)
-        except Exception:  # noqa: BLE001 — a child's failure must not block the parent
-            traceback.print_exc()
-
-    seq_at_start = tail_seq(Path(manifest.record_root))
-
     try:
-        updated_manifest, root_after = interrupt_then_end(h.app, session_id, source, 60.0)
-    except SessionEndedMidTurn:
-        h.json({"status": SessionStatus.ENDED, "error": SESSION_ENDED_MID_TURN}, 410)
-        return
-    except FreshSessionRequiresUserMessage:
-        h.app.sessions.catalog.update(session_id, status=SessionStatus.ENDED)
-        h.json(
-            {
-                "seq": seq_at_start,
-                "status": SessionStatus.ENDED,
-                "final_seq": seq_at_start,
-                "record": manifest.record_root,
-                "reason": FRESH_SESSION_NEVER_OPENED,
-            }
-        )
-        return
-    except TornRecordOnResume as exc:
-        h.json({"status": SessionStatus.INTERRUPTED, "error": RECORD_TORN, "detail": str(exc)}, 410)
-        return
-    except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
+        result = h.app.sessions.ending.end_with_descendants(session_id, source)
+    except Exception as exc:  # noqa: BLE001
         h.fault(exc)
         return
-    final_seq = tail_seq(root_after)
-    h.json(
-        {
-            "seq": seq_at_start,
-            "status": updated_manifest.status,
-            "final_seq": final_seq,
-            "record": str(root_after),
+    if result.kind == EndKind.ENDED_MID_TURN:
+        h.json({"status": result.status, "error": SESSION_ENDED_MID_TURN}, 410)
+    elif result.kind == EndKind.TORN:
+        h.json({"status": result.status, "error": RECORD_TORN, "detail": result.detail}, 410)
+    else:
+        answer = {
+            "seq": result.seq,
+            "status": result.status,
+            "final_seq": result.final_seq,
+            "record": result.record,
         }
-    )
+        if result.kind == EndKind.FRESH:
+            answer["reason"] = FRESH_SESSION_NEVER_OPENED
+        h.json(answer)
 
 
 def session_interrupt(h: Exchange, session_id: str) -> None:

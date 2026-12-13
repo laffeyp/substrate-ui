@@ -39,31 +39,6 @@ def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
     return defaults
 
 
-def interrupt_then_end(
-    app: App,
-    session_id: str,
-    source: str,
-    timeout_seconds: float,
-    lock_timeout_seconds: float | None = None,
-) -> tuple[Any, Path]:
-    from substrate_boundary import SessionEndRequested
-
-    if app.sessions is None:
-        raise RuntimeError("no session registry: the daemon has not started")
-    manifest = app.sessions.catalog.get(session_id)
-    if manifest is not None and manifest.status == SessionStatus.RUNNING:
-        try:
-            app.sessions.interrupter.interrupt(session_id, tier="hard")
-        except Exception as exc:  # noqa: BLE001 — best-effort; the end below still runs
-            traceback.print_exception(exc)
-    return app.sessions.dispatcher.turn_sync(
-        session_id,
-        resume_event=SessionEndRequested(session_id=session_id, source=source),
-        timeout_seconds=timeout_seconds,
-        lock_timeout_seconds=lock_timeout_seconds,
-    )
-
-
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 
 
@@ -115,8 +90,8 @@ def shutdown_all_sessions(
             continue
         wait = min(per_session_timeout, remaining)
         try:
-            interrupt_then_end(
-                app, manifest.session_id, "daemon_shutdown", wait, lock_timeout_seconds=wait
+            app.sessions.ending.interrupt_then_end(
+                manifest.session_id, "daemon_shutdown", wait, lock_timeout_seconds=wait
             )
             result["ended"] += 1
         except SessionBusy:

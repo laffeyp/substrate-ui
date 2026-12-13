@@ -15,6 +15,7 @@ from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest_edits import ManifestEdits
 from orchestration.registry.name_index import NameIndex
+from orchestration.session_ending import SessionEnding
 from orchestration.session_removal import SessionRemoval
 from orchestration.state_folders import sessions_base
 from orchestration.turns.dispatcher import SessionTopologyFactory, TurnDispatcher
@@ -52,6 +53,7 @@ class Sessions:
         self.removal = SessionRemoval(
             self.catalog, self.interrupter, self.turn_queue, self.end_callbacks
         )
+        self.ending = SessionEnding(self.catalog, self.interrupter, self.dispatcher, self.removal)
         self.base.mkdir(parents=True, exist_ok=True)
         if auto_boot:
             try:
