@@ -12,7 +12,7 @@ from command_line import daemon_client
 from command_line.console import console
 from substrate import RUN_FINALISED
 from substrate.agents.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
-from substrate.session.structs import MODEL_REPLY
+from orchestration.session.structs import MODEL_REPLY
 
 
 def render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:

@@ -152,7 +152,7 @@ def _make_list_sessions_impl(
     _args: ListSessionsArgs,
     ctx: ToolContext | None = None,
 ) -> dict[str, Any]:
-    from substrate.session.registry import SessionStatus
+    from orchestration.session.registry import SessionStatus
 
     live: list[dict[str, Any]] = []
     parked: list[dict[str, Any]] = []

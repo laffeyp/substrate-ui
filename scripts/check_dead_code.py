@@ -49,6 +49,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from baselines.entries import merged_keyed
+
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "dead_code_baseline.json"
 KNIP = ["node_modules/.bin/knip", "--no-progress", "--reporter", "json", "--no-exit-code"]
@@ -133,7 +135,10 @@ def load_baseline() -> dict[Key, str]:
     if not BASELINE.exists():
         return {}
     data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    return {(e["file"], e["kind"], e["symbol"]): e.get("note", "") for e in data["findings"]}
+    shared: dict[tuple[str, ...], int | str] = {
+        (e["file"], e["kind"], e["symbol"]): e.get("note", "") for e in data["findings"]
+    }
+    return {(k[0], k[1], k[2]): str(v) for k, v in merged_keyed("dead_code", shared, 3).items()}
 
 
 def write_baseline(entries: dict[Key, str]) -> None:

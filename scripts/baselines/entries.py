@@ -40,6 +40,15 @@ def merged(name: str, shared: dict[str, int]) -> dict[str, int]:
     return result
 
 
+def merged_keyed(
+    name: str, shared: dict[tuple[str, ...], int | str], parts: int
+) -> dict[tuple[str, ...], int | str]:
+    flat: dict = {"::".join(key): value for key, value in shared.items()}
+    for entry in load_entries():
+        flat = apply_counts(flat, entry.get(name, {}))
+    return {tuple(key.split("::", parts - 1)): value for key, value in flat.items()}
+
+
 def entries_without_files(held: dict[str, int]) -> list[str]:
     gone = [path for path in sorted(held) if not absolute(Path(path)).is_file()]
     return [f"{path}: in the baseline but the file is gone; drop its entry" for path in gone]

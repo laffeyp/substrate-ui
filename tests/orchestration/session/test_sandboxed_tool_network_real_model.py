@@ -10,16 +10,16 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate.session.vocabulary import turn_replies
+from orchestration.session.vocabulary import turn_replies
 from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
-from substrate.session import UserMessage, session_topology
+from orchestration.session import UserMessage, session_topology
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from support.sandbox import stub_urlopen
-from substrate.session.config import SessionConfig
+from support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -40,7 +40,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, session_topology(
-        config=SessionConfig(
+        config=session_config(
             seed="",
             driver=OllamaResponder(
                 _DRIVER,

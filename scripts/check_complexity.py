@@ -39,6 +39,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from baselines.entries import merged_keyed
+
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "complexity_baseline.json"
 LIMIT = 10
@@ -123,7 +125,10 @@ def load_baseline() -> dict[Key, int]:
     if not BASELINE.exists():
         return {}
     data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    return {(e["path"], e["function"]): int(e["complexity"]) for e in data["functions"]}
+    shared: dict[tuple[str, ...], int | str] = {
+        (e["path"], e["function"]): int(e["complexity"]) for e in data["functions"]
+    }
+    return {(k[0], k[1]): int(v) for k, v in merged_keyed("complexity", shared, 2).items()}
 
 
 def write_baseline(entries: dict[Key, int]) -> None:
