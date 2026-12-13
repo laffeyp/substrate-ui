@@ -110,7 +110,7 @@ def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
 
 
 def test_role_fragment_precedence_is_zero() -> None:
-    from orchestration.session.session_prompt_producer import ROLE_PRECEDENCE
+    from orchestration.prompts.fragments import ROLE_PRECEDENCE
 
     assert ROLE_PRECEDENCE == 0
 

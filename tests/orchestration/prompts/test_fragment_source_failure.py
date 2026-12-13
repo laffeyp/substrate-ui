@@ -19,7 +19,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from orchestration.vocabulary.events import SessionWarning
-from orchestration.session import session_prompt_producer as sp
+from orchestration.prompts import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
 from substrate.testing import normalize, pin_frames
 

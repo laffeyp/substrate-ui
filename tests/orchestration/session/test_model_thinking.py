@@ -26,7 +26,7 @@ from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology, thinking_frames
-from orchestration.session.transcript import TURN_EVENT_KINDS
+from orchestration.prompts.model_prompt import TURN_EVENT_KINDS
 from support.session_build import session_config
 
 THINKING = "SECRET-REASONING-7f3a9c the model worked this out step by step before answering."

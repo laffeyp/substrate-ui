@@ -17,9 +17,9 @@ from typing import Any
 from substrate import Runtime, read_record
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session import transcript
 from substrate.agents.token_count import count_tokens
-from orchestration.session.transcript import compose_model_prompt
+from orchestration.prompts.history_window import plan_window, turn_cost
+from orchestration.prompts.model_prompt import compose_model_prompt, group_by_turn, head_block
 from substrate.agents.testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -54,10 +54,10 @@ class _Compaction:
 
 
 def _compose(history: list[dict[str, Any]], ctx: int) -> tuple[str, list[Any]]:
-    turns = transcript._group_by_turn(history)
-    costs = [transcript.turn_cost(t) for t in turns]
-    _system, head, _reminder, _ = transcript.head_block("SEED", [])
-    keep = transcript.plan_window(costs, count_tokens(head), ctx, 0.6)
+    turns = group_by_turn(history)
+    costs = [turn_cost(t) for t in turns]
+    _system, head, _reminder, _ = head_block("SEED", [])
+    keep = plan_window(costs, count_tokens(head), ctx, 0.6)
     kept = [e for t in turns[keep:] for e in t]
     _system, prompt, _seqs = compose_model_prompt(history=kept, seed="SEED", fragments=[])
     compaction: list[Any] = []

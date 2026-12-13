@@ -21,8 +21,9 @@ import orchestration.session.topology as session_pkg
 from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import PromptFragment, UserMessage
-from orchestration.session.topology import session_topology, _continued_turns
-from orchestration.session.transcript import _group_by_turn, _render_turns
+from orchestration.session.topology import session_topology
+from orchestration.prompts.continued_session import continued_turns
+from orchestration.prompts.model_prompt import group_by_turn, render_turns
 from orchestration.vocabulary.prompt_sources import PromptSource
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
@@ -54,11 +55,11 @@ def _turns(n: int) -> list[dict[str, Any]]:
 
 
 def test_the_imported_turns_are_numbered_below_every_record_seq() -> None:
-    turns = _continued_turns({"turns": _turns(3), "provenance": {"tool": "claude_code"}})
+    turns = continued_turns({"turns": _turns(3), "provenance": {"tool": "claude_code"}})
     seqs = [e["seq"] for t in turns for e in t]
     assert seqs == list(range(-12, 0))
     assert [t[0]["payload"]["turn_index"] for t in turns] == [-3, -2, -1]
-    assert _continued_turns(None) == []
+    assert continued_turns(None) == []
 
 
 def _old_form_session(
@@ -68,7 +69,7 @@ def _old_form_session(
     turns_file = tmp_path / "continued_session.json"
     turns_file.write_text(json.dumps(continued), encoding="utf-8")
     text = "This session continues a conversation held in claude_code. The conversation so far:\n\n"
-    text += "\n".join(_render_turns(_group_by_turn(continued["turns"])))
+    text += "\n".join(render_turns(group_by_turn(continued["turns"])))
     original = session_pkg.session_prompt_sources
 
     def with_old_fragment(**kw: Any) -> Any:
