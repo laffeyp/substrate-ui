@@ -13,7 +13,7 @@ from typing import Any
 from substrate import BlobStore, Runtime, current_record_root, read_record
 from substrate.agents.model_capabilities import VisionCapable
 from substrate.agents.ollama.responder import OllamaResponder, ToolStreamEvent
-from substrate.agents.model_call import ModelRequest, ModelResponse
+from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology, _image_payloads
 from substrate.agents.tools.tool import Tool
@@ -96,7 +96,7 @@ class _TextModeStreamer:
         for part in (text[:half], text[half:]):
             await asyncio.sleep(0.02)
             yield ToolStreamEvent(kind="content", text=part)
-        usage = OllamaResponder._usage({"eval_count": 4, "prompt_eval_count": 9}, "text-mode")
+        usage = ModelUsage(model="text-mode", prompt_tokens=9, completion_tokens=4, wall_ms=0)
         yield ToolStreamEvent(
             kind="done",
             message={"content": text, "thinking": "", "tool_calls": []},
@@ -243,7 +243,7 @@ class _VisionStreamer:
         for event in events:
             await asyncio.sleep(0.02)
             yield event
-        usage = OllamaResponder._usage({"eval_count": 3, "prompt_eval_count": 5}, "vision-stub")
+        usage = ModelUsage(model="vision-stub", prompt_tokens=5, completion_tokens=3, wall_ms=0)
         yield ToolStreamEvent(
             kind="done",
             message={"content": text, "thinking": thinking, "tool_calls": []},

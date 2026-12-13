@@ -109,3 +109,5 @@ For each card: commit hashes, the files moved, each command's exit code and last
 ## close
 
 Closed 2026-12-13. The rules for the responder, the CLI versions and the probe were read beside the old text and carried over whole. Ollama is asked once per model where it was asked three times. GET /api/models is byte-identical and 72 command lines for claude, codex and cursor-agent are the same before and after. model_class.py split in two with every definition unchanged. Rubber Duck Pass over one cli_login_signals run: DRIVER_ROSTER_LOADED, CLI_STATUS_CHECKED, CLI_LOGIN_PROMPTED, then CLI_LOGIN_FINISHED signed in, failed and dismissed, then a clean quit with no signal lost; no pair missing, no order broken. Observation, vocabulary gap: no server tag says a model probe failed, as before this card; deferred. Checks pass on the merged tree; golden master passes with its records unchanged.
+
+Correction, 2026-12-13. GitHub's run of this sprint's merge failed, on the tests sprint 201 had broken. The close said the checks passed; it was written before that run ended.

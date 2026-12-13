@@ -1,0 +1,101 @@
+---
+id: 228
+card: test harness 1 T27.5
+status: pending
+phase: 5
+pass_kind: functional
+---
+
+# Sprint 228 — stage 5 ends
+
+## scope
+
+Cards test harness 1 T27.5 of `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (substrate-ui), in that order, one or more commits for each. Read each card's row there in full, the target table's rows for the files it names, and the checks it cites; the rows are the card. Line numbers in them are from 2026-12-10, before every TypeScript and Python file was reformatted: find the code by name. Where the code contradicts a row, stop that card, report it, and go on to the next one that does not depend on it.
+
+The stage's last card. Everything put off to "the end of the stage" is listed here, and each is run or answered.
+
+Run once, on one commit of each repository:
+- The full tests of both repositories, and every check of the master plan's section 7.
+- The Electron gate set, and the golden master.
+- `npm run pack:dev`, then `packaged_app_smoke`. Then, in the packaged app with a temporary state folder, one session with a bundle, a role, a skill and a review run, a language view over the size that starts a child, and the trace sprint 200 owes.
+- Owed with a real model: the tool tests of sprint 197, `handoff_live` (198), `tool_delegate_many` (214).
+- `chat` with piped input that ends at once: sprint 198 could not confirm that it prints its reply. Confirm it or write the defect's card.
+
+Then `python3 scripts/fold_entries.py`, the checks again with the same result, and `scripts/baselines/entries/` left empty.
+
+A failure is fixed in the card that owns the code, as a commit of its own with its test, before this card closes.
+
+Then the plan's stage 6 is read against the code. Rows that landed early are struck (DM9.1, DM9.2, DM9.3, DM9.6, DM9.7, DM12, the `score` half of B17, and what sprints 220 and 222 took of DM10, DM11 and DM17). DM21 comes before O-16, which needs it. O-16 becomes three cards: the tests by folder, the daemon and the scripts, the delete. Each open `?` of stage 6 is settled, and the breakdown is built again.
+
+A move changes no behaviour: the code goes whole, its importers follow in the same commit, and no re-export or shim stays behind. Nothing exists twice. Full-word names; a name another module imports has no leading underscore. Every new file is under 500 lines. The canonical home registry (`WORKING_AGREEMENT.md`, or `process/WORKING_AGREEMENT.md` in substrate) carries every module created or moved, with its noun, decision and owned state, in the same commit, and names no path that is gone. A card that touches `web/` also leaves `npx tsx harness/golden_master.ts --compare` identical. No comment anywhere but one short description at the top of a file where it needs one. A defect's failing test is committed before its fix. The commit hook formats the staged files; never wrap a line by hand.
+
+## prerequisites
+
+- Sprints 217 to 227, each closed with a green run on GitHub.
+
+## context_files
+
+- `sdd-kit-3/AGENTS.md`; `WORKING_AGREEMENT.md` (the rows of the modules named, and the sprint-card rules)
+- `process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md` (7 to 10)
+- `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (T27), `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-daemon.md`
+- `breakdown/GAPS-2026-12-10-master-refactor.md`, `breakdown/build_breakdown.py`
+- the closes of sprints 197 to 227
+
+## signal contract
+
+### Emits
+
+None new.
+
+### Consumes
+
+The files under `context_files`.
+
+### Invariants
+
+- The vocabulary is not modified.
+
+## artifact contract
+
+### Content assertions
+
+- `ls scripts/baselines/entries | wc -l` prints 0.
+- Each item above has its command, its exit code and its last line in the close, or the card that now owns it.
+- `breakdown/build_breakdown.py` exits 0 with stage 6 as the active stage.
+
+### Command exit codes
+
+- Each command above: 0.
+
+## observation contract
+
+The packaged session above: its record kinds in order, its trace tags, and a screenshot of the window after the review run.
+
+## done criteria
+
+The program built from this commit starts, runs a session and stops, and nothing this stage put off is without an owner.
+
+## notes
+
+The only full run of the stage.
+
+## self-review checklist
+
+- [x] Scope names one concept, the end of the stage.
+- [x] `context_files` lists what must be read.
+- [x] No new tag.
+- [x] Every assertion is a command or a count.
+- [x] An observation contract is present.
+- [x] No code of its own.
+
+## where to work
+
+From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-stage-five-ends -b card/stage-five-ends modular-refactor`, then `ln -s ../substrate-ui/node_modules node_modules` there. Other builders are at work in their own worktrees; touch no file outside these cards. A baseline that must change goes in `substrate-ui/scripts/baselines/entries/stage-five-ends.json`, never in the shared files; a moved file takes its count with it and no total grows, except one or two import lines. Logs go in `/private/tmp/claude-501/s/562307510800/scratchpad/stage-five-ends/`. Push the branch after each card; merge nothing. Never `--no-verify`, never bare `git stash`. A commit message says what changed and carries no attribution of any kind. Stop within ninety minutes and report what is left. Leave no background job running; stop only processes this card started.
+
+## the tests to run
+
+The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, the specs this card changes, by path; `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
+
+## signal report
+
+For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.

@@ -105,3 +105,5 @@ For each card: commit hashes, the files moved, each command's exit code and last
 ## close
 
 Closed 2026-12-13. O-24: a session on an existing branch checks it out as it is, and a new branch is made with -b; the branch keeps its commits. O-26: an MCP call to a step whose loop has closed is answered with the no-running-step error, HTTP 200, not a 500. O-23: the stop reasons that close a turn are one function, is_closing_stop_reason, and the language view calls it; behaviour is unchanged and a test pins it. The tests of O-24 and O-26 failed before their fixes. Rubber Duck Pass: no model step ran, so the pass read the six envelopes of the O-23 test. Two tool_use replies have no ToolCall, a shortcut of the test data. Vocabulary gap, recorded: ModelReply.stop_reason is a plain string though StopReason is a closed set, so an imported value outside the set is a final reply by one rule and not by the other. Checks pass on the merged tree.
+
+Correction, 2026-12-13. GitHub's run of this sprint's merge failed, on the two tests sprint 210 had broken. The close said the checks passed; it was written before that run ended.
