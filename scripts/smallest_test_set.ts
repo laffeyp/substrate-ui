@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { posix } from "node:path";
 import { gateIndex } from "../harness/gate_index";
 
-const PRODUCT_ROOTS = ["web/", "electron/", "daemon/", "harness/"];
+const PRODUCT_ROOTS = ["web/", "electron/", "daemon/", "orchestration/", "harness/"];
 const PRODUCT_FILES = ["server.py"];
 const TS_ROOTS = ["web", "electron", "harness"];
 const PY_SEARCH_ROOTS = ["", "tests"];

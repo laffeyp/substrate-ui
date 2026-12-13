@@ -197,6 +197,26 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     assert fake.kwargs["cwd"] == repo  # type: ignore[attr-defined]
 
 
+def test_run_ruff_passes_the_files_under_daemon_and_orchestration(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "daemon" / "sessions").mkdir(parents=True)
+    (repo / "daemon" / "sessions" / "turn.py").write_text("", encoding="utf-8")
+    (repo / "orchestration" / "turns").mkdir(parents=True)
+    (repo / "orchestration" / "turns" / "queue.py").write_text("", encoding="utf-8")
+    (repo / "orchestration" / "__init__.py").write_text("", encoding="utf-8")
+    fake = _fake_run(0, "[]")
+    monkeypatch.setattr(subprocess, "run", fake)
+    cc.run_ruff()
+    files = fake.command[fake.command.index("--force-exclude") + 2 :]  # type: ignore[attr-defined]
+    assert files == [
+        *cc.MODULES,
+        "daemon/sessions/turn.py",
+        "orchestration/__init__.py",
+        "orchestration/turns/queue.py",
+    ]
+
+
 def test_run_ruff_exits_when_ruff_itself_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(subprocess, "run", _fake_run(2, "", "boom\n"))
     with pytest.raises(SystemExit) as raised:
