@@ -88,8 +88,8 @@ def _refused_as_damage(answer: tuple[int, Any], damaged: Damaged) -> None:
     assert body["error"] == RECORD_TORN
     assert body["failure_class"] == RECORD_TORN
     assert body["status"] == SessionStatus.INTERRUPTED
-    assert f"line {damaged.line}" in body["detail"]
-    assert f"seq {damaged.line} was expected" in body["detail"]
+    assert f"damaged at seq {damaged.line}." in body["detail"]
+    assert "line" not in body["detail"]
     assert "Nothing was written" in body["detail"]
     assert damaged.hot.read_bytes() == damaged.before
 
