@@ -13,8 +13,8 @@ NotATopLevelModule on a single-file module like server.py, so it cannot cover th
 repo-root files that matter most. This AST scan reads every in-scope .py directly,
 so it covers server.py and the other root modules that import-linter cannot reach.
 
-orchestration/, command_line/ and tests/orchestration/ import substrate directly; the
-`public-names-only` contract in .importlinter holds them to its public names.
+command_line/, orchestration/ and tests/orchestration/ import substrate directly; import-linter
+(the `public-names-only` contract in .importlinter) holds them to its public names.
 
 Known exceptions outside this scan (Python held in strings / shell, which an AST
 scan does not read): harness/shakeout/handoff_live.ts, harness/shakeout/
@@ -36,8 +36,8 @@ EXCLUDED_DIRS = {
     ".venv",
     "node_modules",
     "process/planning",
-    "orchestration",
     "command_line",
+    "orchestration",
     "tests/orchestration",
 }
 
