@@ -20,6 +20,7 @@ The closes of this stage record these things, which happen and which no signal s
 - The two sessions a pair opens, with no `SESSION_CREATED` (209).
 - An attachment sent by reference: `TURN_ACCEPTED` counts them and does not say which or why (218).
 - A session deleted, its settings changed by `PATCH`, a turn interrupted, and a save through `POST .../file/written`: none leaves a tag in the server's trace (217). `FILE_WRITTEN` fires from the `PUT /file` route alone.
+- A Trigger the kernel quarantined (225): the record holds `PredicateQuarantined`, the server's trace and the page say nothing, and the session stays alive and does nothing.
 - On the record, not the trace: the `tool` Producer writes `ToolProgress` and declares `ToolResult` alone, and `SESSION_KINDS` holds neither `ToolProgress` nor `ModelReplyFragment` (219). Say whether a kind a Producer writes and does not declare is a fault of the declaration or of the check that let it pass, and correct the one at fault.
 - A fault inside `orchestration/` (daemon DM8, brought forward): `fault_where` in `daemon/trace.py` counts frames of `daemon/` and `server.py` alone, so a fault in code this stage moved out of the daemon is recorded under the route's name, or as `unknown`. It reads `orchestration/` frames too. This one is a defect and needs no proposal: its failing test is committed first, in `tests/test_server_faults.py`, then the fix.
 - `FILE_WRITTEN`'s note names `SessionRegistry.append_event`, a class that is gone: the note is corrected in the same version.
