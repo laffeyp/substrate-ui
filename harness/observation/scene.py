@@ -18,12 +18,22 @@ from stable_names import StableNames
 
 def parsed_stream(answer: Any) -> Any:
     text = answer.get("raw") if isinstance(answer, dict) else None
-    if not isinstance(text, str) or not text.startswith("data: "):
+    if not isinstance(text, str) or not text.startswith(("data: ", "id: ")):
         return answer
-    frames = [
-        line.removeprefix("data: ") for line in text.splitlines() if line.startswith("data: ")
-    ]
-    return [json.loads(frame) for frame in frames]
+    frames: list[Any] = []
+    for line in text.splitlines():
+        if line.startswith("data: "):
+            frames.append(parsed_frame(line.removeprefix("data: ")))
+        elif line.startswith("event: "):
+            frames.append({"event": line.removeprefix("event: ")})
+    return frames
+
+
+def parsed_frame(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
 
 
 class Scene:

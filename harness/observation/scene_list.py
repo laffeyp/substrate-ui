@@ -5,6 +5,10 @@
 from __future__ import annotations
 
 from scene import SceneFunction
+from scenes_agent import agent_turns
+from scenes_attachments import attachments
+from scenes_fields import every_field
+from scenes_records import event_streams, record_views
 from scenes_refusals import refusals
 from scenes_runs import application_runs, pair
 from scenes_session import damaged_record, session_deleted, session_life
@@ -33,6 +37,11 @@ SCENES: dict[str, SceneFunction] = {
     "application_runs": application_runs,
     "pair": pair,
     "refusals": refusals,
+    "agent_turns": agent_turns,
+    "record_views": record_views,
+    "event_streams": event_streams,
+    "every_field": every_field,
+    "attachments": attachments,
     "sigterm_with_turns": sigterm_with_turns,
     "sigterm_with_work": sigterm_with_work,
     "sigterm_with_application_runs": sigterm_with_application_runs,
