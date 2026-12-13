@@ -147,6 +147,21 @@
       "complexity": 21
     },
     {
+      "path": "orchestration/prompts/model_prompt.py",
+      "function": "event_lines",
+      "complexity": 12
+    },
+    {
+      "path": "orchestration/prompts/session_prompt_producer.py",
+      "function": "session_prompt_producer_factory",
+      "complexity": 12
+    },
+    {
+      "path": "orchestration/prompts/session_prompt_producer.py",
+      "function": "session_prompt_producer_factory._session_prompt",
+      "complexity": 11
+    },
+    {
       "path": "orchestration/records/session_record.py",
       "function": "SessionRecord.turns",
       "complexity": 12
@@ -177,16 +192,6 @@
       "complexity": 19
     },
     {
-      "path": "orchestration/session/session_prompt_producer.py",
-      "function": "session_prompt_producer_factory",
-      "complexity": 12
-    },
-    {
-      "path": "orchestration/session/session_prompt_producer.py",
-      "function": "session_prompt_producer_factory._session_prompt",
-      "complexity": 11
-    },
-    {
       "path": "orchestration/session/topology.py",
       "function": "_harness_stream",
       "complexity": 28
@@ -205,11 +210,6 @@
       "path": "orchestration/session/topology.py",
       "function": "session_topology",
       "complexity": 39
-    },
-    {
-      "path": "orchestration/session/transcript.py",
-      "function": "_event_lines",
-      "complexity": 12
     },
     {
       "path": "orchestration/session/views.py",

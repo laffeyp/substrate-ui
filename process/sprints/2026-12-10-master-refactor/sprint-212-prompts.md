@@ -1,7 +1,7 @@
 ---
 id: 212
 card: orchestration O-13 (prompts), O-22
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -110,3 +110,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. O-13: five files of the session package are eight modules of orchestration/prompts/ and drivers/. A syntax-tree comparison found every function, constant and text unchanged but for spelled-out names. Three sessions were recorded twice before the move and once after: a bundle with a role, a Length and a Tone and a change of Length; a continued Claude Code transcript; one long enough to compact. Every system text, prompt and record kind is the same. O-22, with its failing test committed first: the baseline calls model_from_command, so a command that names its model by --model=X or -m X is told that model and not the name of its driver; a command with no such flag is told the driver name, as before. Rubber Duck Pass over the three recorded sessions: the same kinds in the same order before and after, no pair missing, no vocabulary gap; the one payload that differs is the model line O-22 corrects. Checks pass on the merged tree.
