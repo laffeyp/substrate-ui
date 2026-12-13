@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.session.language_view import language_view
+from orchestration.language.view import language_view
 from substrate.language.drift import DEFAULT_DRIFT
 from orchestration.vocabulary.events import LanguageDrift, UserMessage
 from orchestration.session.topology import session_topology

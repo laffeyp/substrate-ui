@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The handoff control's measure (session vocabulary § Y.3): per turn of a
-session record, how many times the model handed work to a topology (`HANDOFF_TOOLS`), with the
-turn's handoff position. Read across sessions it gives calls per turn by position and by model."""
+"""The handoff control's measure: per turn of a session record, how many times the model handed work
+to a topology."""
 
 from __future__ import annotations
 

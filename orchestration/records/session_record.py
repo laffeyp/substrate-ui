@@ -1,23 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session turn as one definition: `Turn`, `SessionRecord` and the reply rule.
-
-Three readers used to decide what a turn's reply is by folding a session's event dicts, and two of
-them re-encoded the same rule: `turn_replies` and `slice_kind_matches`
-(`context_slice.py`) both carried "a `ModelReply` whose `stop_reason` is not `tool_use`, or an
-old-record `FinalAnswer`". This module gives that rule one home — `is_final_reply` — and gives the
-turn one type — `Turn` — reconstructed from a record's events by `SessionRecord.turns()`.
-
-`turn_replies` derives each turn's `(final_reply_seq, final_reply_text)` from `.turns()`;
-`slice_kind_matches` reads `is_final_reply`; `turn_pairings` reads a `Turn`'s replies. The reply
-rule appears once, here.
-
-Build-time types, not record vocabulary (K266): `Turn` names nothing on the wire — no Producer emits
-it and no record carries it — so it stays out of `SESSION_KINDS`, the same treatment `turn.py`'s
-`Phase` / `TurnState` take. `SessionRecord` is the kernel `Record` with `.turns()`: it shares the
-record's cached frames and blob resolver, and is built from a `Record`, a path or envelope dicts by
-`SessionRecord.of`.
-"""
+"""A session record as turns: `Turn`, `SessionRecord` and the one rule for which reply ends a
+turn."""
 
 from __future__ import annotations
 

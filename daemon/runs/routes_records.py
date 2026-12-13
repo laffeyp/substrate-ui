@@ -13,7 +13,8 @@ import msgspec
 from substrate_boundary import api
 from daemon.exchange import Exchange
 from daemon.paths import bench_results
-from daemon.runs.records import bundles_index, session_worktree_diff
+from daemon.runs.records import bundles_index
+from orchestration.workspace.git_rules import session_worktree_diff
 from orchestration import state_folders
 from orchestration.records.catalog import SAFE_RECORD_NAME, SESSION_PREFIXES
 from orchestration.records.views import PROJECTIONS, RAW_PROJECTIONS

@@ -216,7 +216,7 @@ class _SessionNameIndex:
     ) -> SessionManifest:
         reg = self._reg
         check_controls(length, tone, handoff)
-        from .workspace import ensure_repository, make_worktree
+        from orchestration.workspace.git_rules import ensure_repository, make_worktree
 
         if make_repository:
             ensure_repository(Path(workspace))

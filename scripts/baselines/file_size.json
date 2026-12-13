@@ -14,7 +14,7 @@
   "substrate-ui/harness/shakeout/signin_load.ts": 603,
   "substrate-ui/harness/shakeout/write_rate.ts": 539,
   "substrate-ui/orchestration/session/registry.py": 1287,
-  "substrate-ui/orchestration/session/topology.py": 1691,
+  "substrate-ui/orchestration/session/topology.py": 1692,
   "substrate-ui/web/app/App.tsx": 2311,
   "substrate-ui/web/editor/EditorArea.tsx": 809,
   "substrate-ui/web/editor/FileTree.tsx": 559,

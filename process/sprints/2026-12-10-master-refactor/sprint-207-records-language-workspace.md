@@ -1,7 +1,7 @@
 ---
 id: 207
 card: orchestration O-14 (records, language, workspace)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -104,3 +104,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. Seven modules left the session package for orchestration/records/, language/ and workspace/. A syntax-tree comparison found every function unchanged. The request for a slice of a record, parsed in two places with the same rules, is parsed in one, parse_slice_request. Seven answers were compared before and after and are the same bytes: the language route computed in the process, in its child process and for an unknown session, the worktree diff route inside and outside the sessions folder, and the language and handoff verbs. Signal review: these are reads; they write no record event, and no tag changed. Checks pass on the merged tree.

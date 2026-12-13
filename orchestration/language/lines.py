@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Language lines: every text of a session record, measured ().
-
-A read-only projection. It reads a record, adds nothing to it, and yields one dict per measured
-text: each user message, each model reply, each turn's relation (twice: with the final reply, and
-with all the turn's replies), and each composed prompt. `line_json` writes a line as canonical JSON,
-so the same record always gives the same bytes.
-"""
+"""Language lines: every text of a session record, measured, as canonical JSON."""
 
 from __future__ import annotations
 
@@ -19,7 +13,7 @@ from typing import Any
 from substrate import RUN_STARTED, read_record
 from substrate.language import parse, profile, words, relation as rel
 from substrate.language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM
-from .record import turn_pairings
+from orchestration.records.session_record import turn_pairings
 from orchestration.vocabulary.kinds import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguageStream as Stream
 from orchestration.vocabulary.controls import SESSION_CHANGE_FIELDS

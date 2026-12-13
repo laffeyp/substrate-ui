@@ -14,7 +14,7 @@ from typing import Any
 
 from orchestration.session import transcript as t
 from orchestration.vocabulary.events import TURN_END_KINDS
-from orchestration.session.record import turn_replies
+from orchestration.records.session_record import turn_replies
 
 
 def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:

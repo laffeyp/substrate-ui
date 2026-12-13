@@ -21,7 +21,6 @@ from substrate_boundary import bundled  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from orchestration import state_folders  # noqa: E402
-from daemon.runs import records  # noqa: E402
 
 
 @pytest.fixture
@@ -247,7 +246,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     assert workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc") == wt
     (wt / "a.txt").write_text("changed")
     (wt / "new.py").write_text("print('hi')\n")
-    d = records.session_worktree_diff(wt)
+    d = workspace.session_worktree_diff(wt)
     assert "a.txt" in d["diff"] and "new.py" in d["diff"]
     assert any("new.py" in f for f in d["files"])
     import pytest as _pytest

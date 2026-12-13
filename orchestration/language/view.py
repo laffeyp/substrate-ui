@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The language view: what the app's language page draws, from one session record.
-
-The lines of `language_lines`, plus, for the user and model streams and each watched measure, the
-detector's warm-up (how many values it took, their mean and standard deviation) and every value in
-those standard deviations; and the record's LanguageDrift and SessionChanged events with the turn
-each belongs to. The detector's rules stay in `substrate.language.drift`; nothing here re-derives
-them.
-"""
+"""The language view: the lines, warm-up lanes, shifts and changes the language page draws."""
 
 from __future__ import annotations
 
@@ -19,7 +12,7 @@ from typing import Any
 from substrate import read_record
 from substrate.language.catalog import CATALOG
 from substrate.language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
-from .language_lines import language_lines
+from orchestration.language.lines import language_lines
 from orchestration.vocabulary.kinds import LanguageStream, StopReason
 from orchestration.vocabulary.events import LanguageDrift, SessionChanged, UserMessage
 

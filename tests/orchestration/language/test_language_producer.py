@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from substrate import PRODUCER_FAILED, Runtime, TRIGGER_FIRED, read_record
-from orchestration.session.language_lines import language_lines
+from orchestration.language.lines import language_lines
 from orchestration.vocabulary.events import (
     LanguageDrift,
     LanguageProfile,
@@ -154,7 +154,7 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
 def test_a_failed_measurement_still_returns_the_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import orchestration.session.language_producer as lp
+    import orchestration.language.producer as lp
 
     def broken(*_: Any, **__: Any) -> Any:
         raise RuntimeError("measure failed")
