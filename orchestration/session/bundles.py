@@ -24,7 +24,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from .naming import check_path_component
+from orchestration.names import check_path_component
 
 
 class BundleError(Exception):

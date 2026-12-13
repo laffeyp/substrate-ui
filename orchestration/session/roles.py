@@ -22,7 +22,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate import RegistrationError
-from .naming import check_path_component
+from orchestration.names import check_path_component
 
 
 def shipped_prompts_dir() -> Path:

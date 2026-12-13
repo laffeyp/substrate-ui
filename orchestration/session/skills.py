@@ -26,7 +26,7 @@ from typing import Any
 from msgspec import Struct
 
 from substrate import describe_error
-from .naming import check_path_component
+from orchestration.names import check_path_component
 from substrate.agents.tools.tool import Tool, ToolContext
 from .topology import PromptFragment, SessionWarning
 from orchestration.vocabulary.prompt_sources import PromptSource
