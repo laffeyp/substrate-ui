@@ -32,10 +32,10 @@ from substrate import (
     View,
     topologies as bundled,
 )
+from orchestration.registry.name_index import NameCollision
 from orchestration.registry.record_status import record_state, scan_record_status
 from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
-    NameCollision,
     SessionEndedMidTurn,
     SessionRegistry,
     TornRecordOnResume,

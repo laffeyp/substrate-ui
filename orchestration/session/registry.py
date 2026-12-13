@@ -49,7 +49,7 @@ in-memory state and composes three services, each a job:
     advance_turn_index, interrupt, and the worker-thread drivers.
 
 The services hold a back-reference to the facade and read and write the shared
-state on it (`_manifests`, `_by_name`, `_turn_threading_locks`,
+state on it (`_manifests`, `_turn_threading_locks`,
 `_running_handles`, `_queue_depths`, …), so the state stays reachable on the
 `SessionRegistry` instance — the daemon and the tests address it there. The
 facade's public surface and this module's exported names are unchanged.
@@ -59,7 +59,6 @@ from __future__ import annotations
 
 import concurrent.futures
 import asyncio
-import fcntl
 import json
 import re
 import threading
@@ -89,6 +88,7 @@ from orchestration.registry.manifest import (
     replace,
 )
 from orchestration.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
+from orchestration.registry.name_index import NameIndex
 from orchestration.registry.record_status import (
     next_turn_index_from_record,
     record_state,
@@ -102,17 +102,6 @@ from orchestration.vocabulary.events import UserMessage
 
 if TYPE_CHECKING:
     from substrate import Topology
-
-
-_BY_NAME_FILENAME = "by-name.json"
-_BY_NAME_LOCK_FILENAME = ".by-name.lock"
-
-
-class NameCollision(Exception):
-    def __init__(self, name: str, existing_session_id: str) -> None:
-        super().__init__(f"session name {name!r} already taken by {existing_session_id!r}")
-        self.name = name
-        self.existing_session_id = existing_session_id
 
 
 class SessionEndedMidTurn(Exception):
@@ -171,7 +160,7 @@ class _SessionNameIndex:
         reg = self._reg
         skipped: list[str] = []
         with reg._manifest_write_lock:
-            reg._by_name = {**self._read_by_name_index(), **reg._by_name}
+            reg._name_index.merge_from_disk()
         for session_dir in sorted(reg._base.iterdir()):
             if not session_dir.is_dir():
                 continue
@@ -198,10 +187,8 @@ class _SessionNameIndex:
                     manifest = replace(manifest, status=true_status)
                     atomic_write_json(manifest_path, manifest_to_dict(manifest))
                 reg._manifests[manifest.session_id] = manifest
-        with reg._manifest_write_lock, _flocked(reg._base / _BY_NAME_FILENAME) as index:
-            for name in [n for n, sid in index.items() if sid not in reg._manifests]:
-                del index[name]
-            reg._by_name = dict(index)
+        with reg._manifest_write_lock:
+            reg._name_index.prune(lambda session_id: session_id in reg._manifests)
         return skipped
 
     def create(
@@ -259,11 +246,7 @@ class _SessionNameIndex:
         )
         session_dir = reg._base / session_id
         if name is not None:
-            with _flocked(reg._base / _BY_NAME_FILENAME) as index:
-                if name in index and index[name] != session_id:
-                    raise NameCollision(name=name, existing_session_id=index[name])
-                index[name] = session_id
-                reg._by_name = dict(index)
+            with reg._name_index.claim(name, session_id):
                 session_dir.mkdir(parents=True, exist_ok=True)
                 atomic_write_json(session_dir / MANIFEST_FILENAME, manifest_to_dict(manifest))
                 reg._manifests[session_id] = manifest
@@ -281,20 +264,14 @@ class _SessionNameIndex:
             manifest = reg._manifests.get(session_id)
             if manifest is None:
                 raise KeyError(f"unknown session_id {session_id!r}")
-            with _flocked(reg._base / _BY_NAME_FILENAME) as index:
-                if name in index and index[name] != session_id:
-                    raise NameCollision(name=name, existing_session_id=index[name])
-                if manifest.name is not None and manifest.name in index:
-                    del index[manifest.name]
-                index[name] = session_id
-                reg._by_name = dict(index)
+            reg._name_index.rename(session_id, manifest.name, name)
             updated = replace(manifest, name=name)
             atomic_write_json(reg._base / session_id / MANIFEST_FILENAME, manifest_to_dict(updated))
             reg._manifests[session_id] = updated
         return updated
 
     def by_name(self, name: str) -> str | None:
-        return self._reg._by_name.get(name)
+        return self._reg._name_index.by_name(name)
 
     def get(self, session_id: str) -> SessionManifest | None:
         return self._reg._manifests.get(session_id)
@@ -345,10 +322,7 @@ class _SessionNameIndex:
                 if manifest is None:
                     raise KeyError(f"unknown session_id {session_id!r}")
                 if manifest.name is not None:
-                    with _flocked(reg._base / _BY_NAME_FILENAME) as index:
-                        if index.get(manifest.name) == session_id:
-                            del index[manifest.name]
-                        reg._by_name = dict(index)
+                    reg._name_index.release(manifest.name, session_id)
                 manifest_path = reg._base / session_id / MANIFEST_FILENAME
                 try:
                     manifest_path.unlink()
@@ -360,24 +334,6 @@ class _SessionNameIndex:
             threading_lock.release()
         reg._end_callbacks.run(session_id, "its session was deleted")
         return manifest
-
-    def _read_by_name_index(self) -> dict[str, str]:
-        path = self._reg._base / _BY_NAME_FILENAME
-        if not path.exists():
-            return {}
-        try:
-            with path.open("r", encoding="utf-8") as fp:
-                fcntl.flock(fp.fileno(), fcntl.LOCK_SH)
-                try:
-                    data = json.load(fp)
-                finally:
-                    fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
-        except (OSError, json.JSONDecodeError):
-            return {}
-        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
-
-    def _write_by_name_index(self) -> None:
-        atomic_write_json(self._reg._base / _BY_NAME_FILENAME, dict(self._reg._by_name))
 
 
 class _SessionManifestStore:
@@ -785,7 +741,7 @@ class SessionRegistry:
         auto_boot: bool = True,
     ) -> None:
         self._base = Path(base) if base is not None else sessions_base()
-        self._by_name: dict[str, str] = {}
+        self._name_index = NameIndex(self._base)
         self._manifests: dict[str, SessionManifest] = {}
         self._turn_queue_cap = int(turn_queue_cap)
         self._queue_depths: dict[str, int] = {}
@@ -885,12 +841,6 @@ class SessionRegistry:
 
     def delete(self, session_id: str) -> SessionManifest:
         return self._names.delete(session_id)
-
-    def _read_by_name_index(self) -> dict[str, str]:
-        return self._names._read_by_name_index()
-
-    def _write_by_name_index(self) -> None:
-        self._names._write_by_name_index()
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
         return self._store.set_tools(session_id, tools)
@@ -1174,44 +1124,8 @@ def _run_resume_sync(
     return box["result"]
 
 
-class _FlockedIndex:
-    def __init__(self, index_path: Path, lock_path: Path) -> None:
-        self._index_path = index_path
-        self._lock_path = lock_path
-        self._index: dict[str, str] = {}
-        self._lock_fp: Any = None
-
-    def __enter__(self) -> dict[str, str]:
-        self._lock_path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock_fp = self._lock_path.open("a", encoding="utf-8")
-        fcntl.flock(self._lock_fp.fileno(), fcntl.LOCK_EX)
-        if self._index_path.exists():
-            try:
-                with self._index_path.open("r", encoding="utf-8") as fp:
-                    data = json.load(fp)
-                if isinstance(data, dict):
-                    self._index = {str(k): str(v) for k, v in data.items()}
-            except (OSError, json.JSONDecodeError):
-                self._index = {}
-        return self._index
-
-    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
-        try:
-            if exc is None:
-                atomic_write_json(self._index_path, dict(self._index))
-        finally:
-            fcntl.flock(self._lock_fp.fileno(), fcntl.LOCK_UN)
-            self._lock_fp.close()
-
-
-def _flocked(index_path: Path) -> _FlockedIndex:
-    lock_path = index_path.parent / _BY_NAME_LOCK_FILENAME
-    return _FlockedIndex(index_path=index_path, lock_path=lock_path)
-
-
 __all__ = [
     "FreshSessionRequiresUserMessage",
-    "NameCollision",
     "SessionBusy",
     "SessionEndedMidTurn",
     "SessionRegistry",

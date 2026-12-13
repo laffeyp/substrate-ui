@@ -26,7 +26,8 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.registry import NameCollision, SessionRegistry
+from orchestration.registry.name_index import NameCollision
+from orchestration.session.registry import SessionRegistry
 
 
 def scratch_ws(name: str) -> str:

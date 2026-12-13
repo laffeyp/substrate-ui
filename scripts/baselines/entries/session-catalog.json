@@ -1,6 +1,10 @@
 {
+  "dead_code": {
+    "orchestration/registry/name_index.py::unused variable::exc_type": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/registry.py::unused variable::exc_type": null
+  },
   "file_size": {
-    "substrate-ui/orchestration/session/registry.py": 1221
+    "substrate-ui/orchestration/session/registry.py": 1135
   },
   "private_imports": {
     "substrate-ui/substrate_boundary.py": null,
