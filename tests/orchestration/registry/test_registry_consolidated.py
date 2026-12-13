@@ -20,7 +20,8 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.registry import SessionRegistry, SessionStatus
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
 
 

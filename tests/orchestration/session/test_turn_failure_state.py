@@ -19,7 +19,8 @@ import pytest
 
 from substrate import PRODUCER_CANCELLED, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.registry import SessionRegistry, SessionStatus
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionStatus
 from substrate.agents.testing.responders import arespond_respond_to
 from support.registry_build import build_registry, run_turn
 

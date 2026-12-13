@@ -24,7 +24,8 @@ from orchestration.vocabulary.events import PromptFragment, UserMessage
 from orchestration.session.topology import session_topology, _continued_turns
 from orchestration.session.transcript import _group_by_turn, _render_turns
 from orchestration.vocabulary.prompt_sources import PromptSource
-from orchestration.session.registry import SessionManifest, SessionRegistry
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 
 

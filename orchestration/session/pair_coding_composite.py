@@ -30,7 +30,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .registry import SessionManifest, SessionRegistry
+    from .registry import SessionRegistry
+    from orchestration.registry.manifest import SessionManifest
 
 
 _REVIEWER_TOOLS: tuple[str, ...] = ("read_file", "grep", "list_dir", "web_fetch")

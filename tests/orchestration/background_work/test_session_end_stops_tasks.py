@@ -16,7 +16,8 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
     from substrate.agents.deterministic_responder import DeterministicResponder
     from orchestration.vocabulary.events import SessionEndRequested, UserMessage
     from orchestration.session.topology import session_topology
-    from orchestration.session.registry import SessionManifest, SessionRegistry
+    from orchestration.session.registry import SessionRegistry
+    from orchestration.registry.manifest import SessionManifest
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(

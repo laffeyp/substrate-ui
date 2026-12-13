@@ -1,0 +1,18 @@
+{
+  "reason": "Orchestration O-3 removes the flip of an ended session to parked from turn_sync, so its complexity falls by one; O-4 moves the manifest out of registry.py, so the file's size and the unused member of WorkspaceShape follow the moved code.",
+  "complexity": {
+    "orchestration/session/registry.py::_SessionTurnDispatcher.turn_sync": 19
+  },
+  "dead_code": {
+    "orchestration/registry/manifest.py::unused variable::ISOLATE": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/registry.py::unused variable::ISOLATE": null
+  },
+  "file_size": {
+    "substrate-ui/orchestration/session/registry.py": 1287
+  },
+  "names": {
+    "substrate-ui/orchestration/registry/manifest.py": 1,
+    "substrate-ui/orchestration/registry/manifest_file.py": 2,
+    "substrate-ui/orchestration/session/registry.py": 12
+  }
+}

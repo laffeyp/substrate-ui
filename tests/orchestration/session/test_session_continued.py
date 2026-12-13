@@ -15,7 +15,8 @@ from typing import Any
 
 from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.registry import SessionManifest, SessionRegistry
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionManifest
 from support.registry_build import build_registry, run_turn
 
 TURNS: list[dict[str, Any]] = [

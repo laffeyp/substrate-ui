@@ -36,15 +36,14 @@ from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
     SessionEndedMidTurn,
-    SessionManifest,
     SessionRegistry,
-    SessionStatus,
     TornRecordOnResume,
     PENDING_INTERRUPT,
     SessionBusy,
     _record_state,
     _scan_record_status,
 )
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session.runs import build, hold as run_hold, review
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift

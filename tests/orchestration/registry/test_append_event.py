@@ -14,12 +14,8 @@ from substrate import RecordNotAtRestError, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import FileWritten, SessionEndRequested, UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import (
-    SessionManifest,
-    SessionRegistry,
-    SessionStatus,
-    scan_record_status,
-)
+from orchestration.session.registry import SessionRegistry, scan_record_status
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 from substrate.agents.testing.responders import arespond_respond_to
 from support.session_build import session_config
 
