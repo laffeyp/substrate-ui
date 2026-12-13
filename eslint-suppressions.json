@@ -3292,14 +3292,6 @@
       "count": 1
     }
   },
-  "web/app/derive/panes.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 15
-    }
-  },
   "web/app/derive/picker.ts": {
     "complexity": {
       "count": 2
@@ -4324,6 +4316,14 @@
   "web/surface/store.ts": {
     "id-length": {
       "count": 1
+    }
+  },
+  "web/surface/tiling.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 15
     }
   },
   "web/surface/viewer_settings.ts": {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The pane grid (web/app/derive/panes.ts, sprint 318).
+// The pane grid (web/surface/tiling.ts, sprint 318).
 //
 // Run: `npm run test:unit`
 
@@ -16,7 +16,7 @@ import {
   splitPane,
   trackList,
   type Cell,
-} from "../derive/panes";
+} from "../../surface/tiling";
 
 type P = Cell & { name: string };
 const one: P[] = [{ id: 1, name: "a", col: 1, row: 1, cw: 1, rh: 1 }];

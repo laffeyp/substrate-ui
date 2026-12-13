@@ -50,7 +50,12 @@ import {
 import { firstRun } from "./state/first_run";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "./state/top_bar";
 import { workspaceCard } from "./derive/workspace_card";
-import { GUIDANCE_AUTO_META, GUIDANCE_META, LENGTH_META, TONE_META } from "./derive/control_notes";
+import {
+  GUIDANCE_AUTO_META,
+  GUIDANCE_META,
+  LENGTH_META,
+  TONE_META,
+} from "../surface/control_notes";
 import { setTitleOf } from "./state/input_bar";
 import { closeFind, find, findQuery, setFindScope, toggleFind } from "./state/find";
 import { recordsKey, setOpenSession } from "./state/records";
@@ -77,7 +82,7 @@ import {
   trackList,
   type Cell,
   type SplitDir,
-} from "./derive/panes";
+} from "../surface/tiling";
 import { language, setLanguageLane } from "./state/language";
 import { languageKey, selectedTurn } from "./derive/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
@@ -165,7 +170,7 @@ import type { Activity } from "../reveal/activity";
 // UI sprint 132 (kernel K288, session vocabulary § R): the guidance levels the bar offers, each
 // with the bundle that carries it. `auto` names none, so the daemon picks the model's default. UI
 // sprint 161: the levels and their bundles are generated from the kernel (controls.gen.ts); the
-// notes are web/app/derive/control_notes.ts (sprint 261), which the slash menu reads too.
+// notes are web/surface/control_notes.ts (sprint 261), which the slash menu reads too.
 interface ChoiceOption {
   label: string;
   meta: string;
@@ -1129,7 +1134,7 @@ export class App extends React.Component<AppProps, AppState> {
       ),
     );
   }
-  // A split adds one pane, up to eight (web/app/derive/panes.ts, sprint 319). `patch` sets fields
+  // A split adds one pane, up to eight (web/surface/tiling.ts, sprint 319). `patch` sets fields
   // of the new pane; `then(id)` runs once it is in the layout (UI sprint 182). UI sprint 146: a new
   // pane is drawn in the panes view, so making one goes there.
   private split(dir: SplitDir, patch?: Partial<AppPane>, then?: (id: number) => void): void {

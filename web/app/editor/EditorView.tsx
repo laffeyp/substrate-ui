@@ -25,7 +25,7 @@ import { Follow } from "./Follow";
 import { foldColumn, type Column } from "./layout";
 import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
-import { trackList } from "../derive/panes";
+import { trackList } from "../../surface/tiling";
 import {
   ANCHOR_CELL,
   ANCHOR_ONE,
@@ -36,7 +36,7 @@ import {
 } from "../derive/anchor";
 import { Inspector } from "./Inspector";
 import { MetaView } from "../MetaView";
-import { ADD_HINT } from "../derive/control_notes";
+import { ADD_HINT } from "../../surface/control_notes";
 import {
   editor as shownEditor,
   editorFor,

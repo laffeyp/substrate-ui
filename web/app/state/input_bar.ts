@@ -15,7 +15,7 @@
 
 import type { SlashCatalogEntry } from "../../controller/input/slash_commands";
 import { createStore } from "../../surface/store";
-import { CHOICE_NOTES } from "../derive/control_notes";
+import { CHOICE_NOTES } from "../../surface/control_notes";
 import { slashRows, tabComplete, type SlashRow } from "../derive/slash";
 import { openEndSession } from "./dialogs";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";

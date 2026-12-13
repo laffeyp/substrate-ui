@@ -8,7 +8,7 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
-import { INPUT_HINT } from "./derive/control_notes";
+import { INPUT_HINT } from "../surface/control_notes";
 import { slashHint } from "./derive/slash";
 import {
   barKey,

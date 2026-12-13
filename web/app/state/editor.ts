@@ -5,7 +5,7 @@
 
 import { createStore } from "../../surface/store";
 import type { Store } from "../../surface/store";
-import { SINGLE, type Cell, type Grid } from "../derive/panes";
+import { SINGLE, type Cell, type Grid } from "../../surface/tiling";
 import { closeGroup, splitGroup as splitLayout } from "../derive/editor_groups";
 import type { Anchor, Anchor2, Anchor3 } from "../derive/anchor";
 import type { VimMode } from "../derive/status_line";

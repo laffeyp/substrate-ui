@@ -3,11 +3,11 @@
 // The editor's groups (sprint 504; roadmap 2026-11-14-editor-features r4 E6; the Architect,
 // 2026-11-14: "splitting editor panes … command D and command shift D … you probably only really
 // want to allow … three horizontal, three vertical … although the system should support
-// everything"). A group is a cell of the pane grid's own layout (derive/panes.ts, the same split
+// everything"). A group is a cell of the pane grid's own layout (surface/tiling.ts, the same split
 // and close rules), holding its own tabs. A split is refused when a line across the centre, or down
 // it, would cross more than three groups.
 
-import { closePane, splitPane, type Cell, type Grid, type SplitDir } from "./panes";
+import { closePane, splitPane, type Cell, type Grid, type SplitDir } from "../../surface/tiling";
 
 export const MAX_GROUPS_ACROSS = 3;
 export const MAX_GROUPS_DOWN = 3;
