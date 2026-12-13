@@ -1,6 +1,5 @@
 # Cards of stages 1 to 4 not built, or built in part (REVIEW-2026-12-12-work-through-stage-4.md, finding 1).
 # A card's line goes when its sprint closes. build_breakdown.py --start-stage 6 fails while one is here.
-controller 4
 controller 9
 controller 11
 controller 12
