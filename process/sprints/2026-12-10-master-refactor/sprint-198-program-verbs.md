@@ -21,6 +21,76 @@ Tests move from `substrate/tests/cli/` to `tests/orchestration/command_line/` an
 
 A move changes no behaviour: the code goes whole, its importers follow in the same commit, and no re-export or shim stays behind. Nothing exists twice. Full-word names; a name another module imports has no leading underscore. Every new file is under 500 lines. The canonical home registry (`WORKING_AGREEMENT.md`, or `process/WORKING_AGREEMENT.md` in substrate) carries every module created or moved, with its noun, decision and owned state, in the same commit, and names no path that is gone. A card that touches `web/` also leaves `npx tsx harness/golden_master.ts --compare` identical. No comment anywhere but one short description at the top of a file where it needs one. A defect's failing test is committed before its fix. The commit hook formats the staged files; never wrap a line by hand.
 
+## prerequisites
+
+- Sprint 195 (`orchestration/` and its import contracts).
+
+## context_files
+
+- `sdd-kit-3/AGENTS.md`, `WORKING_AGREEMENT.md` (its registry and sprint-card rules)
+- `web/vocabulary/signals/versions/current.json`
+- `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-building-blocks.md` (B17, B19, the `cli/` rows), `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-daemon.md` (section 1, "The program's command line"), `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-substrate-tests-part-1.md` (the `tests/cli/` rows, P2)
+- every file under `substrate/src/substrate/cli/` that moves, `server.py`, `substrate_boundary.py`, `.importlinter`, `tests/_serving.py`
+
+## signal contract
+
+### Emits
+
+No new tag. A verb that opens a session or sends a turn makes the daemon fire `SESSION_CREATED` and `TURN_ACCEPTED`, as it does today.
+
+### Consumes
+
+The files under `context_files`.
+
+### Invariants
+
+- The vocabulary file is not modified; `npm run signals` passes.
+- Each verb sends the same requests to the daemon.
+
+## artifact contract
+
+### Files created
+
+- `command_line/` with the modules of the daemon plan's table, `console.py` and `__init__.py`; the moved tests under `tests/orchestration/command_line/` and `tests/orchestration/bundles/`.
+
+### Files modified
+
+- `substrate_boundary.py`, `.importlinter`, the tool lists, `harness/shakeout/handoff_live.ts`, `WORKING_AGREEMENT.md`; in substrate, `cli/__init__.py`, `cli/_common.py`, `scripts/check_package_names.py`, the runbook.
+
+### Content assertions
+
+- `substrate --help` lists none of the seven verbs; `python -m command_line --help` lists all seven.
+- `.importlinter`'s `public-names-only` contract has `command_line` as a source, with no ignore row.
+- `git grep -nE 'substrate\.(kernel|record_views)' -- command_line` prints nothing.
+
+### Command exit codes
+
+- `lint-imports` and `mypy` in both repositories, the moved tests, the checkers: 0.
+
+## observation contract
+
+- Against a daemon served on a free port with a temporary state folder, `chat` opens a session, sends a turn and prints the reply; `session`, `bundle`, `handoff` and `language` print what they print today. The moved tests drive each.
+- Each verb's `--help` is the old text but for the program's name.
+- `handoff_live` needs a live model and is run at the stage's end.
+- No screen changes, so there is no screenshot.
+
+## done criteria
+
+The seven verbs run from substrate-ui with the same behaviour, and substrate's command lists none of them.
+
+## notes
+
+This card was sent out without these sections, which were added on 2026-12-12 after it was first built and before it was merged.
+
+## self-review checklist
+
+- [x] Scope names one concept.
+- [x] `context_files` lists what must be read.
+- [x] Emits names only tags in `web/vocabulary/signals/versions/current.json`.
+- [x] Every content assertion is a command or a grep.
+- [x] An observation contract is present.
+- [ ] Two files or fewer: no. A whole-module move cannot be split without a broken commit; logged in `WORKING_AGREEMENT.md` under hard rule 6.
+
 ## where to work
 
 Two worktrees side by side, so that `../substrate` resolves to the card's own copy: `mkdir /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/card-program-verbs`; from `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate`, `git worktree add ../card-program-verbs/substrate -b card/program-verbs modular-refactor` and `uv sync --extra dev` there; from `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`, `git worktree add ../card-program-verbs/substrate-ui -b card/program-verbs modular-refactor` and `ln -s /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/node_modules node_modules` there. Quote these paths: the folder name has a space. Push both branches. Other builders are at work in their own worktrees; touch no file outside these cards. A baseline that must change goes in `substrate-ui/scripts/baselines/entries/program-verbs.json`, never in the shared files; a moved file takes its count with it and no total grows, except one or two import lines. Logs go in `/private/tmp/claude-501/s/562307510800/scratchpad/program-verbs/`. Push the branch after each card; merge nothing. Never `--no-verify`, never bare `git stash`. A commit message says what changed and carries no attribution of any kind. Stop within ninety minutes and report what is left. Leave no background job running; stop only processes this card started.
