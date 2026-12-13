@@ -11,26 +11,37 @@ import {
   screen,
   utilityProcess,
 } from "electron";
-import { spawn, type ChildProcessByStdio } from "node:child_process";
-import type { Readable } from "node:stream";
-import * as http from "node:http";
 import * as path from "node:path";
 import { installMenu } from "../menu";
-import { keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
-import { setupLogFile } from "./log_file";
-import { atAppOrigin, trustedSender } from "./sender_check";
+import {
+  appPageUrl,
+  appPageUrlWithoutRestore,
+  daemonPort,
+  daemonRunning,
+  daemonUp,
+  isAppUrl,
+  isOutsideApp,
+  markDaemonUp,
+  spawnDaemon,
+  stopDaemonGroup,
+  whenDaemonExits,
+} from "./daemon_process";
+import {
+  HEALTH_TIMEOUT_MS,
+  pollHealth,
+  READBACK_TIMEOUT_MS,
+  waitForPortReadback,
+} from "./daemon_readiness";
+import { distMain, keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
+import { log, setupLogFile } from "./log_file";
+import { trustedSender } from "./sender_check";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
 import {
-  bootId,
   closeTrace,
-  noteServerExit,
-  noteServerLoss,
-  noteServerSpawned,
   noteWindowOpened,
   openTrace,
   startTrace,
   traceEmit,
-  traceFolder,
   writeWindowRecord,
 } from "./trace/trace";
 import { watchFaults } from "./trace/faults";
@@ -63,8 +74,6 @@ import {
   WindowHostStoppedReason,
   WindowOpenedCause,
 } from "../signals.gen";
-const distMain = () => path.join(__dirname, "..");
-
 /** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets
  *  SUBSTRATE_GATE_ISOLATE=1). The gates run while a person works on the same machine, and their
  *  windows open on the screen in use: each window takes no focus, so the person's keys stay in
@@ -86,41 +95,7 @@ let IDENTITY: Identity;
  * before. */
 let STORE_ENV: Record<string, string> = {};
 
-// Sprint 079: --port 0 asks server.py to bind an ephemeral port.
-// The bound value comes back as the first stdout line matching
-// /^substrate-ui port=(\d+)$/. main() waits up to READBACK_TIMEOUT_MS
-// for that line before polling the health endpoint on the parsed port.
-const READBACK_TIMEOUT_MS = 5_000;
-const HEALTH_TIMEOUT_MS = 15_000;
-const HEALTH_POLL_MS = 200;
-// server.py's SIGTERM handler runs `shutdown_all_sessions(per_session_timeout=10.0)`.
-// With N live sessions this budget can approach N*10s. 3s SIGKILL grace cut
-// clean shutdowns short and left sessions `interrupted` on next boot (Review
-// 2026-09-28 § F9). Give the server enough time to finish its own
-// shutdown work; still hard-cap so a wedged daemon can't hold the app open.
-// Sprint 519: later than server.py's SHUTDOWN_HARD_DEADLINE_S (40 s), so the server ends itself
-// first; its sweep stops starting sessions at SHUTDOWN_SWEEP_DEADLINE_S (30 s).
-// tests/test_quit_clocks_519.py holds the order.
-const KILL_GRACE_MS = 45_000;
-const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
-const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
-
 let shellPathProbe: ShellPathProbe;
-
-// Two launch paths — source and packaged — differ in every path.
-// Source: substrate-ui/ sits next to substrate/; `uv run python`
-// resolves the substrate venv from the sibling repo.
-// Packaged: the app is signed and installed under /Applications; the
-// bundled Python interpreter sits at Contents/Helpers/python3 and
-// server.py sits at Contents/Resources/app.asar.unpacked/server.py.
-// Nothing outside the bundle is referenced when packaged — a user's
-// Mac has no sibling substrate/ checkout.
-//
-// `app.isPackaged` is Electron's own API for this test. `process.
-// resourcesPath` is NOT — it points inside Electron's own dev bundle
-// during source-mode runs (Sprint 088 detection bug, 2026-09-27).
-const sourceSubstrateRoot = () => path.resolve(distMain(), "..", "..", "substrate");
-const sourceServerPath = () => path.resolve(distMain(), "..", "server.py");
 
 // UI sprint 147: any number of windows share the one backend. Commands act on the focused window,
 // or the most recently focused one when none is (a menu click with every window minimised).
@@ -131,216 +106,12 @@ function currentWindow() {
   if (lastFocused && !lastFocused.isDestroyed()) return lastFocused;
   return BrowserWindow.getAllWindows()[0] || null;
 }
-let serverProc: ChildProcessByStdio<null, Readable, Readable> | null = null;
-let serverPort: number | null = null;
-let stdoutBuf = "";
-let serverLineBuf = "";
 // Sprint 081 — buffered-pending dispatch for deep-links that fire
 // before the renderer is ready. Reuses the pattern of the 2026-09-12 bridge
 // (_deprecated/electron-bridge-2026-09-12/main.js). A window joins readyWindows on did-finish-load;
 // pending deep-links flush in order to the first window that loads.
 let readyWindows: WeakSet<WeakKey>;
 const pendingDeepLinks: string[] = [];
-
-function log(...args: unknown[]) {
-  process.stderr.write("[electron] " + args.join(" ") + "\n");
-}
-
-// Set from serverProc's "exit" event. ChildProcess.killed only turns
-// true when ChildProcess.kill() is used; the group kill below uses
-// process.kill(-pid), so `killed` never reflects a real exit.
-let serverExited = false;
-// Set when main itself stops the server (quit, a failed startup): SERVER_EXITED.expected.
-let serverStopRequested = false;
-let serverSpawnedAt = 0;
-
-function killServerGroup() {
-  if (!serverProc || serverExited || !serverProc.pid) return;
-  serverStopRequested = true;
-  const pid = serverProc.pid;
-  try {
-    // Negative pid targets the process group. detached: true at
-    // spawn made this child the group leader; uv run python + its
-    // python child come down together. Matches the pattern at
-    // harness/shakeout/lib/server.ts:22-45.
-    process.kill(-pid, "SIGTERM");
-    setTimeout(() => {
-      if (!serverExited) {
-        log("server still running " + KILL_GRACE_MS + "ms after SIGTERM; SIGKILL");
-        try {
-          process.kill(-pid, "SIGKILL");
-        } catch {
-          /* already gone */
-        }
-      }
-    }, KILL_GRACE_MS);
-  } catch {
-    /* already gone */
-  }
-}
-
-function spawnServer() {
-  // Packaged vs source: Electron's `app.isPackaged` is the one right
-  // test. Sprint 089 A1.
-  let exe, args, cwd;
-  let pythonHome = null;
-  if (app.isPackaged) {
-    // Bundled interpreter at Contents/Resources/python/bin/python3
-    // (Sprint 089 B3 explicitly deferred moving it to Contents/
-    // Helpers/ for the first pass; accept the placement deviation).
-    // server.py at Contents/Resources/app.asar.unpacked/server.py.
-    // Working directory is Contents/Resources so CPython's home-
-    // directory resolution finds its stdlib.
-    const resDir = process.resourcesPath;
-    exe = path.join(resDir, "python", "bin", "python3");
-    // F10: python3 is a symlink into Contents/Frameworks/python-native; Python resolves its home
-    // from the real file's location, so name the home (the stdlib lives in Resources/python).
-    pythonHome = path.join(resDir, "python");
-    args = [path.join(resDir, "app.asar.unpacked", "server.py"), "--port", "0"];
-    cwd = resDir;
-  } else {
-    exe = "uv";
-    args = ["run", "python", sourceServerPath(), "--port", "0"];
-    cwd = sourceSubstrateRoot();
-  }
-  log("spawning server: " + exe + " " + args.join(" ") + " (cwd=" + cwd + ")");
-  // A new server process counts its trace losses from zero.
-  noteServerSpawned();
-  serverLineBuf = "";
-  const traceDir = traceFolder();
-  serverProc = spawn(exe, args, {
-    cwd,
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
-    // PYTHONDONTWRITEBYTECODE: Apple's `xcode/embedding-nonstandard-
-    // code-structures-in-a-bundle` names Python's default `.pyc`
-    // write next to `.py` files as breaking the seal on the code
-    // signature. Suppress writes entirely inside the packaged .app.
-    // Source-mode gets it too — cheap, prevents `__pycache__` litter
-    // in the checkout. Sprint 089 A2.
-    // SUBSTRATE_PARENT_PID: the backend's watchdog exits when THIS process
-    // dies, even when `uv` sits between us in source mode (Sprint 094).
-    env: {
-      ...process.env,
-      PYTHONUNBUFFERED: "1",
-      PYTHONDONTWRITEBYTECODE: "1",
-      SUBSTRATE_PARENT_PID: String(process.pid),
-      ...STORE_ENV,
-      // The trace (item 2): the server writes server.jsonl into this launch's folder.
-      SUBSTRATE_BOOT_ID: bootId(),
-      ...(traceDir ? { SUBSTRATE_TRACE_DIR: traceDir } : {}),
-      ...(pythonHome ? { PYTHONHOME: pythonHome } : {}),
-    },
-  });
-  serverSpawnedAt = Date.now();
-  // A spawn that fails has no pid (its "error" event follows); there is then no server to name.
-  if (typeof serverProc.pid === "number")
-    traceEmit(Signal.SERVER_SPAWNED, { pid: serverProc.pid, packaged: app.isPackaged });
-  serverProc.stdout.on("data", (chunk: Buffer) => {
-    const text = chunk.toString();
-    // Every line of the server's stdout is labelled, not every chunk: one chunk can hold several
-    // lines (the trace-loss report and the boot-scan line land together under
-    // SUBSTRATE_SERVER_TRACE_CAP), and a reader matching "[server] <line>" must find each of them.
-    // A line split across chunks is labelled once, at its start.
-    process.stderr.write(
-      text.replace(/(^|\n)(?=.)/g, (_m: string, nl: string) =>
-        nl === "\n" || serverLineBuf === "" ? nl + "[server] " : nl,
-      ),
-    );
-    // The server's trace losses (daemon/trace.py _Trace): each report is its running total; main
-    // writes the difference to main.jsonl as TRACE_LOST (process server) and counts it on
-    // APP_QUIT_COMPLETED.
-    serverLineBuf += text;
-    const lines = serverLineBuf.split("\n");
-    serverLineBuf = lines.pop() as string;
-    for (const line of lines) {
-      const m = SERVER_LOSS_RE.exec(line);
-      if (!m) continue;
-      const total = Number(m[1]);
-      noteServerLoss(total);
-    }
-    if (serverPort === null) {
-      stdoutBuf += text;
-      const match = stdoutBuf.match(PORT_READBACK_RE);
-      if (match) {
-        serverPort = Number(match[1]);
-        traceEmit(Signal.SERVER_BOUND, { port: serverPort, ms: Date.now() - serverSpawnedAt });
-      }
-    }
-  });
-  // The end of the server's stderr, for SERVER_EXITED.error_type (v0.24): a server that dies prints
-  // its traceback last, and a crash before its trace opened (an import that fails) leaves no other
-  // cause.
-  let stderrTail = "";
-  serverProc.stderr.on("data", (chunk: Buffer) => {
-    process.stderr.write("[server-stderr] " + chunk.toString("utf8"));
-    stderrTail = (stderrTail + chunk.toString()).slice(-4096);
-  });
-  serverProc.on("exit", (code, signal) => {
-    serverExited = true;
-    const diedInUse = serverUp && !quitAfterServer;
-    serverUp = false;
-    noteServerExit(code);
-    const lastLine =
-      stderrTail
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .pop() ?? "";
-    const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(
-      lastLine,
-    );
-    // expected false is the incident: the backend stopped while the app still needed it.
-    traceEmit(Signal.SERVER_EXITED, {
-      code: code ?? null,
-      signal: signal ?? null,
-      expected: serverStopRequested,
-      ...(died ? { error_type: died[1] } : {}),
-    });
-    log("server exited code=" + code + " signal=" + signal);
-    for (const win of BrowserWindow.getAllWindows())
-      win.webContents.send("server:dead", { code, signal });
-    // UI sprint 102: the backend died while the app was in use (not quitting, not starting).
-    // Nothing listened for `server:dead`, so the window sat with dead streams and failing turns
-    // and no word why. Say so, and offer the two ways out.
-    if (diedInUse) void onBackendDied(code, signal);
-  });
-}
-
-function waitForPortReadback(deadline: number) {
-  return new Promise<number>((resolve, reject) => {
-    const tick = () => {
-      if (serverPort !== null) resolve(serverPort);
-      else if (Date.now() > deadline)
-        reject(new Error("port readback timed out after " + READBACK_TIMEOUT_MS + "ms"));
-      else setTimeout(tick, 50);
-    };
-    tick();
-  });
-}
-
-function pollHealth(port: number, deadline: number) {
-  return new Promise<void>((resolve, reject) => {
-    const attempt = () => {
-      const req = http.get({ host: "127.0.0.1", port, path: "/", timeout: 500 }, (res) => {
-        res.resume();
-        if (res.statusCode === 200) resolve();
-        else retry();
-      });
-      req.on("error", retry);
-      req.on("timeout", () => {
-        req.destroy();
-        retry();
-      });
-    };
-    const retry = () => {
-      if (Date.now() > deadline)
-        reject(new Error("server health-check timed out after " + HEALTH_TIMEOUT_MS + "ms"));
-      else setTimeout(attempt, HEALTH_POLL_MS);
-    };
-    attempt();
-  });
-}
 
 function forwardDeepLink(raw: string) {
   // The window resolves `substrate://` links; an install with its own scheme passes them on in that
@@ -1023,14 +794,14 @@ function linksOf(windowId: number): WindowLinks {
 function senderWindow(
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
 ): BrowserWindow | null {
-  return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, serverPort);
+  return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, daemonPort());
 }
 
 /** True when the window's main frame is showing the app's own page. A port goes only to such a
  * page, the origin test
  *  `senderWindow` applies to a message a page sends. */
 function showsAppPage(win: BrowserWindow): boolean {
-  return atAppOrigin(win.webContents.mainFrame.url, serverPort);
+  return isAppUrl(win.webContents.mainFrame.url);
 }
 
 /** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits
@@ -1281,7 +1052,7 @@ const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean =
  * the menu and the Dock
  *  live): the window would load a port nothing answers. */
 function createWindow(cause: WindowOpenedCause) {
-  if (!serverUp) {
+  if (!daemonUp()) {
     log("window not opened: the backend is not running");
     return;
   }
@@ -1404,8 +1175,7 @@ function createWindow(cause: WindowOpenedCause) {
       traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action }, windowId);
       lastReopenAt.set(windowId, Date.now());
       if (rapid) {
-        const url =
-          "http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1&no-restore=1";
+        const url = appPageUrlWithoutRestore();
         setTimeout(() => {
           if (!win.isDestroyed()) void win.loadURL(url);
         }, 0);
@@ -1529,29 +1299,20 @@ function createWindow(cause: WindowOpenedCause) {
   // pages) as <a target="_blank">; users already have their vendor logins
   // in Safari/Chrome/Firefox. Anything not on the app's own origin gets
   // shell.openExternal + deny.
-  const isExternal = (url: string) => {
-    if (!/^https?:\/\//i.test(url)) return false;
-    try {
-      const app_origin = new URL("http://127.0.0.1:" + serverPort).origin;
-      return new URL(url).origin !== app_origin;
-    } catch {
-      return true;
-    }
-  };
   // Every refusal is NAVIGATION_BLOCKED with the target's kind, never its address (E1).
   const targetKind = (url: string) =>
-    isExternal(url)
+    isOutsideApp(url)
       ? NavigationBlockedTargetKind.EXTERNAL
       : /^file:/i.test(url)
         ? NavigationBlockedTargetKind.FILE
         : NavigationBlockedTargetKind.UNKNOWN;
   win.webContents.setWindowOpenHandler(({ url }) => {
     traceEmit(Signal.NAVIGATION_BLOCKED, { target_kind: targetKind(url) }, windowId);
-    if (isExternal(url)) void shell.openExternal(url);
+    if (isOutsideApp(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
-    if (isExternal(url)) {
+    if (isOutsideApp(url)) {
       traceEmit(
         Signal.NAVIGATION_BLOCKED,
         { target_kind: NavigationBlockedTargetKind.EXTERNAL },
@@ -1561,7 +1322,7 @@ function createWindow(cause: WindowOpenedCause) {
       void shell.openExternal(url);
     }
   });
-  void win.loadURL("http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1");
+  void win.loadURL(appPageUrl());
   if (process.env.SUBSTRATE_UI_DEBUG === "1") {
     win.webContents.openDevTools({ mode: "detach" });
   }
@@ -1588,7 +1349,6 @@ async function pickFolder(
   return picked;
 }
 
-let serverUp = false; // true from the backend's first health check to its exit
 let appLogPath: string | null = null;
 let singleInstanceLock: boolean;
 
@@ -1743,13 +1503,17 @@ export function startApplication() {
     // inherits the PATH the daemon's child gets (the CLIs and ptys it will hold later need it), and
     // before the daemon and the first window.
     forkServiceHost(ServiceHostStartedReason.BOOT);
-    spawnServer();
+    spawnDaemon(
+      STORE_ENV,
+      () => quitAfterServer,
+      (code, signal) => void onBackendDied(code, signal),
+    );
     try {
-      const port = await waitForPortReadback(Date.now() + READBACK_TIMEOUT_MS);
+      const port = await waitForPortReadback(daemonPort, Date.now() + READBACK_TIMEOUT_MS);
       log("server bound port=" + port);
       await pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS);
       log("server up on http://127.0.0.1:" + port);
-      serverUp = true;
+      markDaemonUp();
     } catch (err) {
       log("startup failed: " + (err as Error).message);
       // F7. On a packaged Finder-launched app, a silent quit leaves the
@@ -1765,7 +1529,7 @@ export function startApplication() {
         "Substrate could not start",
         "The backend server did not come up.\n\n" + (err as Error).message + logHint,
       );
-      killServerGroup();
+      stopDaemonGroup();
       pendingQuitCause = AppQuitRequestedCause.STARTUP_FAILED;
       app.quit();
       return;
@@ -1796,7 +1560,7 @@ export function startApplication() {
   });
   app.on("before-quit", (event) => {
     noteQuit(pendingQuitCause);
-    if (!serverProc || serverExited) {
+    if (!daemonRunning()) {
       holdQuitForHosts(event);
       return;
     }
@@ -1804,8 +1568,8 @@ export function startApplication() {
     if (quitAfterServer) return;
     quitAfterServer = true;
     log("quit requested; waiting for server shutdown");
-    serverProc.once("exit", () => app.quit());
-    killServerGroup();
+    whenDaemonExits(() => app.quit());
+    stopDaemonGroup();
   });
   // The launch's closing record: the server's exit and the trace's write and loss counts (S2: the
   // last line of main.jsonl). will-quit runs after before-quit has waited for the server.
