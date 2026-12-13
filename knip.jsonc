@@ -23,6 +23,7 @@
     "web/window/pages/__tests__/*.spec.ts",
     "web/window/run_initials/__tests__/*.spec.ts",
     "web/surface/__tests__/*.spec.ts",
+    "web/surface/input/__tests__/*.spec.ts",
     "web/views/__tests__/*.spec.ts",
     "web/views/transcript/__tests__/*.spec.ts",
     "web/editor/__tests__/*.spec.ts",

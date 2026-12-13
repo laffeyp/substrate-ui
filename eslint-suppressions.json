@@ -2773,22 +2773,6 @@
       "count": 13
     }
   },
-  "web/app/__tests__/input_chips.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/slash.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
   "web/app/derive/app_inputs.ts": {
     "complexity": {
       "count": 3
@@ -3599,6 +3583,22 @@
     },
     "id-length": {
       "count": 6
+    }
+  },
+  "web/surface/input/__tests__/input_chips.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/input/__tests__/slash.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "web/surface/input/attachment_chips.ts": {
