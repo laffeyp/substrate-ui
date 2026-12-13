@@ -1344,6 +1344,12 @@ export const gateIndex: GateEntry[] = [
     sets: [],
   },
   {
+    name: "test_server_address",
+    path: "harness/test_server_address.ts",
+    kind: "node",
+    sets: [],
+  },
+  {
     name: "vm_smoke",
     path: "harness/vm_smoke.ts",
     kind: "node",
