@@ -1,6 +1,0 @@
-{
-  "complexity": {
-    "daemon/sessions/routes_edit.py::session_patch": null,
-    "daemon/sessions/routes_edit.py::_apply_patch": 35
-  }
-}
