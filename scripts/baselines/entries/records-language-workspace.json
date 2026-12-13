@@ -21,6 +21,8 @@
     "substrate-ui/orchestration/session/context_slice.py": null,
     "substrate-ui/orchestration/session/language_producer.py": null,
     "substrate-ui/orchestration/session/record.py": null,
+    "substrate-ui/orchestration/session/workspace.py": null,
+    "substrate-ui/orchestration/workspace/git_rules.py": 6,
     "substrate-ui/tests/orchestration/language/test_language_lines.py": 1,
     "substrate-ui/tests/orchestration/language/test_language_lines_record_order.py": 1,
     "substrate-ui/tests/orchestration/language/test_language_producer.py": 7,
