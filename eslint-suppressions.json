@@ -3041,14 +3041,6 @@
       "count": 6
     }
   },
-  "web/app/__tests__/panes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/__tests__/picker.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 7
@@ -3102,17 +3094,6 @@
   "web/app/__tests__/status_line.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
-    }
-  },
-  "web/app/__tests__/store.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 6
     }
   },
   "web/app/__tests__/stream.spec.ts": {
@@ -4285,6 +4266,25 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/__tests__/store.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/__tests__/tiling.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
     },
     "id-length": {
       "count": 1

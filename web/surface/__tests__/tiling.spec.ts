@@ -16,7 +16,7 @@ import {
   splitPane,
   trackList,
   type Cell,
-} from "../../surface/tiling";
+} from "../tiling";
 
 type P = Cell & { name: string };
 const one: P[] = [{ id: 1, name: "a", col: 1, row: 1, cw: 1, rh: 1 }];

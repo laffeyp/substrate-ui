@@ -10,7 +10,9 @@
     "substrate-ui/web/app/state/find.ts": null,
     "substrate-ui/web/surface/find.ts": 1,
     "substrate-ui/web/app/state/context_menu.ts": null,
-    "substrate-ui/web/surface/context_menu.ts": 1
+    "substrate-ui/web/surface/context_menu.ts": 1,
+    "substrate-ui/web/app/__tests__/store.spec.ts": null,
+    "substrate-ui/web/surface/__tests__/store.spec.ts": 1
   },
   "product_imports": {
     "remove": [
