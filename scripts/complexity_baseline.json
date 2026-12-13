@@ -114,7 +114,7 @@
     {
       "path": "orchestration/inputs/attachments.py",
       "function": "resolve_attachments",
-      "complexity": 16
+      "complexity": 14
     },
     {
       "path": "orchestration/inputs/interrupt.py",

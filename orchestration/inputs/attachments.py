@@ -9,9 +9,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from orchestration.records.damage import damage_words
 from orchestration.vocabulary.events import Attachment
 from orchestration.workspace.folder import workspace_target
-from substrate import read_record
+from substrate import CRCMismatchError, RecordGapError, read_record
 
 ATTACHMENT_KINDS = (
     "file",
@@ -195,6 +196,22 @@ def _attachment_text(
     return f"({ref}{lines_note}{enc})\n{text}", used, False
 
 
+def _event_text(record_root: Path, reference: str, index: int) -> str:
+    found = re.fullmatch(r"seq:(\d+)", reference)
+    if found is None:
+        raise ValueError(f"attachments[{index}].ref must be seq:<n> for an event")
+    seq = int(found.group(1))
+    try:
+        entry = next((e for e in read_record(record_root) if e.get("seq") == seq), None)
+    except (RecordGapError, CRCMismatchError) as exc:
+        raise ValueError(damage_words(exc)) from exc
+    if entry is None:
+        raise ValueError(f"the record has no event at seq {seq}")
+    return json.dumps(
+        {"kind": entry.get("kind"), "payload": entry.get("payload")}, ensure_ascii=False
+    )
+
+
 def resolve_attachments(
     raw: object, workspace: Path, record_root: Path
 ) -> tuple[tuple[Any, ...], int]:
@@ -256,15 +273,6 @@ def resolve_attachments(
             room -= used
             by_reference += int(referred)
         elif kind == "event":
-            m = re.fullmatch(r"seq:(\d+)", ref)
-            if m is None:
-                raise ValueError(f"attachments[{i}].ref must be seq:<n> for an event")
-            seq = int(m.group(1))
-            entry = next((e for e in read_record(record_root) if e.get("seq") == seq), None)
-            if entry is None:
-                raise ValueError(f"the record has no event at seq {seq}")
-            text = json.dumps(
-                {"kind": entry.get("kind"), "payload": entry.get("payload")}, ensure_ascii=False
-            )
+            text = _event_text(record_root, ref, i)
         out.append(Attachment(kind=kind, label=label, ref=ref, span=span, text=text))
     return tuple(out), by_reference
