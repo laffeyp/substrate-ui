@@ -105,6 +105,7 @@
 - test harness 2d D4, then test harness 2d D5 (stage 10): both write `harness/shakeout/*.ts`
 - test harness 2e E1, then test harness 2f F10 (stage 10): both write `harness/gate_index.ts`
 - test harness 1 T15, then controller 2a (stage 8): both write `harness/golden_master.ts`
+- controller 15, then controller 21 (stage 8): both write `web/controller/run_record/session_lifecycle.ts`
 - controller 16, then controller 17 (stage 8): both write `web/controller/pane_view.ts`
 - controller 16, then controller 18 (stage 8): both write `web/controller/pane_view.ts`
 - controller 16, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
