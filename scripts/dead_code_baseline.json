@@ -115,6 +115,198 @@
       "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
     },
     {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "BOOL",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "INT",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "LINE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "ONE_SHOT",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "PROSE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "SESSION_COMPOSITE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/application_registry.py",
+      "kind": "unused variable",
+      "symbol": "required",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/context_windows.py",
+      "kind": "unused variable",
+      "symbol": "CONTEXT_SOURCE_LIVE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/delegate.py",
+      "kind": "unused variable",
+      "symbol": "hook",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/record.py",
+      "kind": "unused property",
+      "symbol": "pairings",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/registry.py",
+      "kind": "unused variable",
+      "symbol": "ISOLATE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/registry.py",
+      "kind": "unused variable",
+      "symbol": "exc_type",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/run.py",
+      "kind": "unused function",
+      "symbol": "_factory",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/runs/hold.py",
+      "kind": "unused method",
+      "symbol": "running",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "awaiting",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "cleared_through_seq",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "commits",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "detail",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "driver_model",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "dropped_seq_range",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "eof",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "kept_seq_start",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "preprocessing",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "series_length",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "source_name",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "strategy",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "token_scale",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "tool_suite",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/structs.py",
+      "kind": "unused variable",
+      "symbol": "total_tokens",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/session/views.py",
+      "kind": "unused function",
+      "symbol": "producer_kind_from_lifecycle_payload",
+      "note": "no caller; moved unchanged from substrate, where no dead-code check ran; orchestration O-20 deletes it"
+    },
+    {
+      "file": "orchestration/session/vocabulary.py",
+      "kind": "unused variable",
+      "symbol": "BUNDLE_CHANGED",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "scripts/gen_parked_session_record.py",
+      "kind": "unused attribute",
+      "symbol": "__qualname__",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
       "file": "web/app/App.tsx",
       "kind": "exports",
       "symbol": "TWEAK_PROPS",
