@@ -112,7 +112,7 @@ def _first_reply_usage(tmp_path: Path, harness: str, session_id: str) -> dict[st
         [sys.executable, str(script)], name="claude", stream_format="claude-stream-json"
     )
     reg = _registry(tmp_path, driver)
-    manifest = reg.create(
+    manifest = reg.catalog.create(
         session_id=session_id,
         name=None,
         driver="claude",
