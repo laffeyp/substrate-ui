@@ -4,60 +4,58 @@
 // Shakeout runner. Walks every flow, runs each N times, writes a
 // report. Owns the server.
 
-import { ServerHandle, BASE_URL } from "../flows/test_server";
-import { shakeoutOutDir } from "../library/run_folder";
-import type { Flow, EmittedRecord, Defect } from "../flows/flow";
-import { assembleFullReport, writeReport, printSummary, exitCodeFor } from "../flows/flow_report";
-import type { RunResult, FlowResult } from "../flows/flow_report";
-import { flow as coldBoot } from "../flows/cold_boot";
-import { flow as chatOneTurn } from "../flows/chat_one_turn";
-import { flow as slashRouter } from "./slash_router";
-import { flow as bundlePicked } from "../flows/bundle_picked";
-import { flow as refusedOpen } from "./refused_open";
-import { flow as refusedTurn } from "./refused_turn";
-import { flow as attachExisting } from "../flows/attach_existing";
-import { flow as streamReconnect } from "./stream_reconnect";
-import { flow as cliDiscovery } from "../flows/command_line_discovery";
-import { flow as cliVersionPicker } from "../flows/command_line_version_picker";
-import { flow as electronSmoke } from "../flows/electron_smoke";
-import { flow as electronMenu } from "../flows/electron_menu";
-import { flow as electronDeeplink } from "../flows/electron_deeplink";
-import { TOOL_FLOWS } from "./tools_index";
+import { ServerHandle } from "./flows/test_server";
+import { shakeoutOutDir } from "./library/run_folder";
+import type { Flow, EmittedRecord, Defect } from "./flows/flow";
+import { assembleFullReport, writeReport, printSummary, exitCodeFor } from "./flows/flow_report";
+import type { RunResult, FlowResult } from "./flows/flow_report";
+import { gateIndex } from "./gate_index";
 import { join } from "node:path";
 
 const RUNS_PER_FLOW = Number(process.env.SHAKEOUT_RUNS || "5");
-// Axis A: the session controller against the shakeout's own server (an ephemeral port), on the
-//   deterministic driver unless SHAKEOUT_DRIVER names one (flows/driver_choice.ts sessionDriver).
-// Axis B: real-model tool flows against the same server; opt in with SHAKEOUT_AXIS=AB.
-// Axis C: Electron flows that spawn their own Electron+server pair per run; opt in with
-// SHAKEOUT_AXIS=AC. The browser (Chrome) flows were retired on 2026-10-08 (lens-audit ledger,
-// sprint 108).
+// Axis A (set "flows"): the session controller against the shakeout's own server (an ephemeral
+//   port), on the deterministic driver unless SHAKEOUT_DRIVER names one (flows/driver_choice.ts
+//   sessionDriver).
+// Axis B (set "flows-tools"): real-model tool flows against the same server; opt in with
+//   SHAKEOUT_AXIS=AB.
+// Axis C (set "flows-electron"): Electron flows that spawn their own Electron+server pair per run;
+//   opt in with SHAKEOUT_AXIS=AC. The browser (Chrome) flows were retired on 2026-10-08 (lens-audit
+//   ledger, sprint 108).
 const AXIS_ONLY = process.env.SHAKEOUT_AXIS || "A";
-const AXIS_A: Flow[] = [
-  coldBoot,
-  chatOneTurn,
-  slashRouter,
-  bundlePicked,
-  attachExisting,
-  refusedTurn,
-  refusedOpen,
-  streamReconnect,
-  cliDiscovery,
-  cliVersionPicker,
+const AXIS_SETS: [string, string][] = [
+  ["A", "flows"],
+  ["B", "flows-tools"],
+  ["C", "flows-electron"],
 ];
-const AXIS_B: Flow[] = TOOL_FLOWS;
-const AXIS_C: Flow[] = [electronSmoke, electronMenu, electronDeeplink];
-const ALL_FLOWS: Flow[] = [
-  ...(AXIS_ONLY.includes("A") ? AXIS_A : []),
-  ...(AXIS_ONLY.includes("B") ? AXIS_B : []),
-  ...(AXIS_ONLY.includes("C") ? AXIS_C : []),
-];
+
+interface FlowModule {
+  flow?: Flow;
+  TOOL_FLOWS?: Flow[];
+}
+
+async function flowsOfEntry(path: string): Promise<Flow[]> {
+  const loaded = (await import(join(__dirname, "..", path))) as FlowModule;
+  const flows = loaded.TOOL_FLOWS ?? (loaded.flow ? [loaded.flow] : undefined);
+  if (!flows) throw new Error(`${path} is in a flow set and exports neither flow nor TOOL_FLOWS`);
+  return flows;
+}
+
+async function flowsOfAxes(): Promise<Flow[]> {
+  const flows: Flow[] = [];
+  for (const [axis, setName] of AXIS_SETS) {
+    if (!AXIS_ONLY.includes(axis)) continue;
+    for (const entry of gateIndex.filter((candidate) => candidate.sets.includes(setName))) {
+      flows.push(...(await flowsOfEntry(entry.path)));
+    }
+  }
+  return flows;
+}
+
 // SHAKEOUT_FLOWS=name,name runs only the named flows (UI sprint 097: targeted reruns).
 const ONLY = (process.env.SHAKEOUT_FLOWS || "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
-const FLOWS: Flow[] = ONLY.length ? ALL_FLOWS.filter((f) => ONLY.includes(f.name)) : ALL_FLOWS;
 
 const FLOW_TIMEOUT_MS = Number(process.env.SHAKEOUT_FLOW_TIMEOUT_MS || "900000");
 
@@ -91,9 +89,11 @@ async function runOne(flow: Flow, server: ServerHandle, runIndex: number): Promi
 }
 
 async function main(): Promise<void> {
+  const allFlows = await flowsOfAxes();
+  const FLOWS: Flow[] = ONLY.length ? allFlows.filter((f) => ONLY.includes(f.name)) : allFlows;
   const server = new ServerHandle();
   await server.start();
-  console.log(`[shakeout] server up on ${BASE_URL}`);
+  console.log(`[shakeout] server up on ${server.baseUrl}`);
 
   const flowResults: FlowResult[] = [];
   try {

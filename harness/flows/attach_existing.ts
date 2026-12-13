@@ -6,19 +6,18 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
 import { sessionDriver } from "./driver_choice";
-import type { Flow, EmittedRecord, Defect } from "./flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 
 const PARK_TIMEOUT_MS = 60_000;
 
 export const flow: Flow = {
   name: "attach_existing",
   declared: ["SESSION_ATTACH_STARTED", "STREAM_ATTACHED", "STREAM_BATCH_FOLDED"],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const driver = await sessionDriver(BASE_URL);
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+    const driver = await sessionDriver(ctx.server.baseUrl);
 
-    const openerClient = new NodeSubstrateClient(BASE_URL);
+    const openerClient = new NodeSubstrateClient(ctx.server.baseUrl);
     const opener = new RunController(openerClient);
     await opener.loadDriverRoster();
     await opener.openSession({ driver });
@@ -46,7 +45,7 @@ export const flow: Flow = {
       };
     }
 
-    const client = new NodeSubstrateClient(BASE_URL);
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
     const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));

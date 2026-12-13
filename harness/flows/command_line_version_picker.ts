@@ -15,8 +15,7 @@
 // present CLI is a defect.
 
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
-import type { Flow, EmittedRecord, Defect } from "./flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 90_000;
@@ -40,11 +39,11 @@ interface CliVersionsEntry {
 export const flow: Flow = {
   name: "cli_version_picker",
   declared: [],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const emitted: EmittedRecord[] = [];
     const defects: Defect[] = [];
 
-    const daemon = daemonAt(BASE_URL);
+    const daemon = daemonAt(ctx.server.baseUrl);
     const roster = await daemon.json<{
       cli?: string[];
       cli_versions?: Record<string, CliVersionsEntry>;
@@ -90,7 +89,7 @@ export const flow: Flow = {
       // Open the session directly against the HTTP API — this is what
       // the client does and it is what broke pre-fix. No RunController
       // here so we exercise the raw shape.
-      const client = new NodeSubstrateClient(BASE_URL);
+      const client = new NodeSubstrateClient(ctx.server.baseUrl);
       try {
         emitted.push({ tag: "SESSION_OPEN_REQUESTED", payload: { driver, pick: pickId } });
         const create = await client.fetchJson<{ session_id: string }>("/api/session", {

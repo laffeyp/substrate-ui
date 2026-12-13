@@ -1,0 +1,10 @@
+{
+  "reason": "Card D7 moves the flow runner from harness/shakeout/run.ts to harness/run_flows.ts; card E4 splits stream_resume.ts and moves readSse to harness/library/daemon_client.ts; each baseline count follows its code.",
+  "names": {
+    "substrate-ui/harness/shakeout/run.ts": null,
+    "substrate-ui/harness/run_flows.ts": 1,
+    "substrate-ui/harness/shakeout/stream_resume.ts": null,
+    "substrate-ui/harness/shakeout/stream_resume_controller.ts": 1,
+    "substrate-ui/harness/library/daemon_client.ts": 5
+  }
+}

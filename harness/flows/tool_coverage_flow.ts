@@ -10,9 +10,8 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
 import { pickRealDriver } from "./driver_choice";
-import type { Flow, EmittedRecord, Defect } from "./flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 
 interface ToolFlowConfig {
   tool: string;
@@ -33,13 +32,13 @@ export function makeToolFlow(cfg: ToolFlowConfig): Flow {
       "STREAM_BATCH_FOLDED",
       "TURN_PARKED",
     ],
-    async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-      const client = new NodeSubstrateClient(BASE_URL);
+    async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+      const client = new NodeSubstrateClient(ctx.server.baseUrl);
       const controller = new RunController(client);
       const emitted: EmittedRecord[] = [];
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-      const driver = await pickRealDriver(BASE_URL);
+      const driver = await pickRealDriver(ctx.server.baseUrl);
       await controller.loadDriverRoster();
       controller.pickDriver(driver);
       await controller.openSession({ driver });

@@ -16,7 +16,7 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
-import { BASE_URL, ServerHandle } from "../flows/test_server";
+import { ServerHandle } from "../flows/test_server";
 import { sessionDriver } from "../flows/driver_choice";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";
 
@@ -33,12 +33,12 @@ export const flow: Flow = {
   name: "stream_reconnect",
   declared: ["STREAM_RECONNECTING", "STREAM_ATTACHED"],
   async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
     const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    const driver = await sessionDriver(BASE_URL);
+    const driver = await sessionDriver(ctx.server.baseUrl);
     await controller.loadDriverRoster();
     controller.pickDriver(driver);
     await controller.openSession({ driver });

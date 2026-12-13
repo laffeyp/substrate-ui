@@ -5,8 +5,7 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
-import type { Flow, EmittedRecord, Defect } from "./flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 
 export const flow: Flow = {
   name: "cold_boot",
@@ -16,8 +15,8 @@ export const flow: Flow = {
     "WORKSPACES_LOADED",
     "BUNDLE_ROSTER_LOADED",
   ],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
     const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));

@@ -8,17 +8,16 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
-import { BASE_URL } from "../flows/test_server";
 import { sessionDriver } from "../flows/driver_choice";
-import type { Flow, EmittedRecord, Defect } from "../flows/flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";
 
 const UNKNOWN = ["/unknownslashfoobar", "/tools", "/workspace", "/isolate"];
 
 export const flow: Flow = {
   name: "slash_router",
   declared: ["SLASH_ROUTED", "SLASH_UNKNOWN"],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
     const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
@@ -26,7 +25,7 @@ export const flow: Flow = {
     const fail = (category: string, observed: string, expected: string) =>
       defects.push({ category, observed, expected, reproduces: true, severity: "high" });
 
-    const driver = await sessionDriver(BASE_URL);
+    const driver = await sessionDriver(ctx.server.baseUrl);
     await controller.loadDriverRoster();
     controller.pickDriver(driver);
     await controller.openSession({ driver });
