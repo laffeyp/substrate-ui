@@ -1,0 +1,30 @@
+---
+id: 195
+card: orchestration O-1
+status: pending
+pass_kind: functional
+---
+
+# Sprint 195 — the orchestration package exists, and import-linter holds its layers
+
+## scope
+
+Cards orchestration O-1 of `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-orchestration.md` (substrate-ui), in that order, one or more commits for each. Read each card's row there in full, the target table's rows for the files it names, and the checks it cites; the rows are the card. Line numbers in them are from 2026-12-10, before every TypeScript and Python file was reformatted: find the code by name. Where the code contradicts a row, stop that card, report it, and go on to the next one that does not depend on it.
+
+First read import-linter's own documentation (installed source and https://import-linter.readthedocs.io) on `forbidden_modules` below the top level of a package, on optional layers in parentheses, and on `containers`. `.importlinter` today already lists `substrate` as a root package; keep what it has learned. Create `orchestration/` and its 17 folders from section 1 (`vocabulary`, `runs`, `registry`, `turns`, `inputs`, `drivers`, `bundles`, `prompts`, `workspace`, `records`, `language`, `session`, `opening`, `delegation`, `tools`, `session_runs`, `applications`), each with an empty `__init__.py`, and the two contracts of section 3.1. Layers whose module does not exist yet are written as optional, so the contract passes now and binds as modules arrive. Add the contract of daemon plan section 3 that `orchestration` imports neither `daemon` nor `server`, if the first contract does not already say it.
+
+Then make every tool that names `daemon` as a folder of Python also see `orchestration`: the packaged app's file list (`electron-builder.config.js`) and the packaged smoke's freshness check, `mypy` in the `build` script, the `import-layers` and status-literal hooks, `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_complexity.py`, `check_dead_code.py`, ruff, and CI. Find them by searching tracked files for `daemon/` and `"daemon"`; list each in the report as changed or as needing nothing. Prove the two contracts bind: plant an upward import and a `substrate.kernel` import in a scratch module, show `lint-imports` fail on each, remove them. Do not commit the planted files. No code moves in this card. Gates: `lint-imports`, orchestration check 3.2, the checks whose scripts changed, the Python tests of those scripts.
+
+A move changes no behaviour: the code goes whole, its importers follow in the same commit, and no re-export or shim stays behind. Nothing exists twice. Full-word names; a name another module imports has no leading underscore. Every new file is under 500 lines. The canonical home registry (`WORKING_AGREEMENT.md`, or `process/WORKING_AGREEMENT.md` in substrate) carries every module created or moved, with its noun, decision and owned state, in the same commit, and names no path that is gone. A card that touches `web/` also leaves `npx tsx harness/golden_master.ts --compare` identical. No comment anywhere but one short description at the top of a file where it needs one. A defect's failing test is committed before its fix. The commit hook formats the staged files; never wrap a line by hand.
+
+## where to work
+
+From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-orchestration-package -b card/orchestration-package modular-refactor`, then `ln -s ../substrate-ui/node_modules node_modules` there. Other builders are at work in their own worktrees; touch no file outside these cards. A baseline that must change goes in `substrate-ui/scripts/baselines/entries/orchestration-package.json`, never in the shared files; a moved file takes its count with it and no total grows, except one or two import lines. Logs go in `/private/tmp/claude-501/s/562307510800/scratchpad/orchestration-package/`. Push the branch after each card; merge nothing. Never `--no-verify`, never bare `git stash`. A commit message says what changed and carries no attribution of any kind. Stop within ninety minutes and report what is left. Leave no background job running; stop only processes this card started.
+
+## the tests to run
+
+The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, `npm run test:unit:coverage` (the specs and the coverage floor GitHub enforces; add specs if it falls under, never lower it); `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
+
+## signal report
+
+For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.

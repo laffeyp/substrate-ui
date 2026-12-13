@@ -319,6 +319,19 @@ public names `runs/run_sequence.py` and `registry/record_status.py` use resolve 
 re-export kernel names, so every `import substrate` reaches `substrate.kernel` indirectly, and an
 indirect check would fail every module. Direct imports of `substrate.kernel` stay forbidden. Gate: `lint-imports`, check 3.2.
 
+**O-35. The session package moves whole (added 2026-12-12; after O-1, agent library A24 and building
+blocks B19, before O-2).** O-2 to O-14 move the session package out of substrate a few files at a
+time, the vocabulary first. The files left behind import it (`registry.py`, `topology.py` and 20 others),
+and substrate may not import substrate-ui, so the first of those moves could not have passed.
+`substrate/src/substrate/session/` therefore moves in one step to `orchestration/session/`, its data
+folders and `substrate/tests/session/` with it (to `tests/orchestration/`), and O-2 to O-14 then split
+it inside one repository; where they and section 2 say `substrate/src/substrate/session/`, read
+`orchestration/session/`. Substrate tests 1-M6 and 2-M2 already say the package's first card moves
+`session/`; they place and rename the test files after it. Imports of substrate become its public
+names; a name that is not public yet is made public in substrate in this card. Move. Gate:
+`lint-imports` in both repositories, the moved tests with the same ids, and no `substrate.session`
+in either repository's tracked code.
+
 **O-2. Vocabulary (fields).** `structs.py` → `vocabulary/events.py` with `Attachment`, `RunSession`;
 `vocabulary.py` → `kinds.py`, `prompt_sources.py`, `controls.py`. Every Struct and enum unchanged.
 The `vocabulary.py`/`structs.py` cycle (`vocabulary.py` 190; `__init__.py` 12–17) ends because

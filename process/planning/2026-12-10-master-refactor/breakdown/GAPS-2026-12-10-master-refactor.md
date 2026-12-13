@@ -116,10 +116,12 @@
 - controller 17, then controller 19 (stage 8): both write `web/controller/binding/pane_registry.ts`
 - controller 17, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
 - controller 18, then controller 21 (stage 8): both write `web/controller/pane_view.ts`
-- orchestration O-2, then orchestration O-12 (stage 5): both write `substrate/session/*.py`
-- orchestration O-6, then orchestration O-7 (stage 5): both write `substrate/session/registry.py`
+- orchestration O-2, then orchestration O-12 (stage 5): both write `orchestration/session/*.py`
+- orchestration O-6, then orchestration O-7 (stage 5): both write `orchestration/session/registry.py`
 - orchestration O-9, then orchestration O-15 (stage 5): both write `orchestration/applications/pair_coding.py`
-- orchestration O-10, then orchestration O-12 (stage 5): both write `substrate/session/*.py`
+- orchestration O-10, then orchestration O-12 (stage 5): both write `orchestration/session/*.py`
+- orchestration O-12, then orchestration O-20 (stage 5): both write `orchestration/session/*.py`
+- orchestration O-12, then orchestration O-21 (stage 5): both write `orchestration/session/*.py`
 - orchestration O-13, then agent library A5 (stage 5): both write `daemon/drivers/resolver.py`
 - orchestration O-17, then orchestration O-19 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
 - orchestration O-17, then orchestration O-21 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
