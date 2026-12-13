@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Peter Laffey
 """A stand-in for the language child's command, for tests (sprint 722).
 
-`language_child.child_command` names the process the daemon starts for each language view. A test
+`child_process.child_command` names the process the daemon starts for each language view. A test
 that needs to count the launches, slow one, fail one or load the CPU swaps it with the command this
 module builds: a script that records its pid, does what the test asks, then runs the real child
-(`language_child.main`), so the answer is the real one.
+(`child_process.main`), so the answer is the real one.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ _SCRIPT = """\
 import os, sys, time
 sys.path.insert(0, {repo!r})
 sys.path.insert(0, {tests!r})
-import language_child
+from orchestration.language import child_process
 from _language_stand_in import busy_work
 
 with open({log!r}, "a") as launches:
@@ -33,8 +33,8 @@ if {exit_code!r} is not None:
 if {raises!r}:
     def failing(root):
         raise {raises}
-    language_child.language_view = failing
-sys.exit(language_child.main(sys.argv))
+    child_process.language_view = failing
+sys.exit(child_process.main(sys.argv))
 """
 
 

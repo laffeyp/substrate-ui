@@ -8,12 +8,14 @@ each long call, and every other request in every window slows with it (Python `t
 documentation: the GIL lets one thread run Python code at a time). Run in a child process the
 daemon's interpreter stays free; the daemon's thread waits on a pipe, which holds no lock.
 
-Two halves live here. `LanguageChildren` is the daemon's: it starts the child with the interpreter
-the daemon runs under (`sys.executable`; in the packaged app the bundled one, with the `PYTHONHOME`
-`release_python_home` set aside), reads its answer without holding any lock, and kills it when the
-daemon stops, when the request that started it is gone, or when the daemon's thread leaves the wait.
-`main` is the child's entry: it loads the record, calls the same `language_view`, and writes the
-view as JSON on stdout (exit 0) or the exception, with its causes, as JSON on stdout (exit 1).
+Two halves live here. `LanguageChildren` is the daemon's: it starts the child as the module
+`orchestration.language.child_process` with the interpreter the daemon runs under (`sys.executable`;
+in the packaged app the bundled one, whose environment the daemon hands in through
+`child_environment`) and the program's root as its working directory, so the program's packages
+import, reads its answer without holding any lock, and kills it when the daemon stops, when the
+request that started it is gone, or when the daemon's thread leaves the wait. `main` is the child's
+entry: it loads the record, calls the same `language_view`, and writes the view as JSON on stdout
+(exit 0) or the exception, with its causes, as JSON on stdout (exit 1).
 
 The child ends itself when its parent does (it polls `os.getppid`), so a daemon that exits with
 `os._exit` or is killed leaves none behind.
@@ -34,9 +36,11 @@ from typing import Any, cast
 import msgspec
 
 from orchestration.language.view import language_view
-from substrate_boundary import own_interpreter_env
 
 LANGUAGE_IN_PROCESS_MAX_BYTES = 500_000
+
+PROGRAM_ROOT = Path(__file__).resolve().parents[2]
+MODULE_NAME = "orchestration.language.child_process"
 
 POLL_S = 0.25
 PARENT_POLL_S = 0.5
@@ -57,7 +61,7 @@ class ChildDied(Exception):
 
 
 def child_command(record_root: Path) -> list[str]:
-    return [sys.executable, str(Path(__file__).resolve()), str(record_root), str(os.getpid())]
+    return [sys.executable, "-m", MODULE_NAME, str(record_root), str(os.getpid())]
 
 
 def _holds_at_most(record_root: Path, limit: int) -> bool:
@@ -110,7 +114,8 @@ def _answer(code: int, stdout: bytes, stderr: bytes) -> dict[str, Any]:
 
 
 class LanguageChildren:
-    def __init__(self) -> None:
+    def __init__(self, child_environment: Callable[[], dict[str, str]]) -> None:
+        self._child_environment = child_environment
         self._lock = threading.Lock()
         self._running: set[subprocess.Popen[bytes]] = set()
         self._stopped = False
@@ -131,16 +136,16 @@ class LanguageChildren:
     def stop_all(self) -> int:
         with self._lock:
             self._stopped = True
-            running = list(self._running)
-        for proc in running:
+            started = list(self._running)
+        for proc in started:
             if proc.poll() is None:
                 proc.kill()
-        for proc in running:
+        for proc in started:
             try:
                 proc.wait(timeout=2.0)
             except subprocess.TimeoutExpired:
                 pass
-        return len(running)
+        return len(started)
 
     def _start(self, record_root: Path) -> subprocess.Popen[bytes]:
         with self._lock:
@@ -151,7 +156,8 @@ class LanguageChildren:
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                env=own_interpreter_env(),
+                env=self._child_environment(),
+                cwd=PROGRAM_ROOT,
             )
             self._running.add(proc)
         return proc

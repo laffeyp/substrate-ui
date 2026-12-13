@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 
-import language_child
 import server
+from orchestration.language import child_process
 from _language_stand_in import stand_in
 from _serving import call, serving
 
 
 @pytest.fixture(autouse=True)
 def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
 
 
 @pytest.fixture
@@ -54,7 +54,7 @@ def test_the_view_is_cached_until_the_record_grows(
     sid = body["session_id"]
     call("POST", base + f"/api/session/{sid}/turn", {"text": "one"}, timeout=60)
     launches = stand_in(tmp_path)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     call("GET", base + f"/api/session/{sid}/language")
     call("GET", base + f"/api/session/{sid}/language")
     assert len(launches.pids()) == 1
