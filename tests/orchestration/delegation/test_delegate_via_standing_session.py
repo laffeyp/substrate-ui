@@ -34,11 +34,11 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.records.session_record import turn_replies
-from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 
 def scratch_ws(name: str) -> str:
@@ -81,7 +81,7 @@ async def _open_reviewer(record_root: Path) -> None:
 async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
+    registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
     registry.create(
         session_id="s_reviewer",
         name="reviewer",
@@ -119,7 +119,7 @@ async def test_delegate_routes_into_standing_session(tmp_path: Path) -> None:
 async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
+    registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
     registry.create(
         session_id="s_reviewer",
         name="reviewer",
@@ -177,7 +177,7 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
 async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
+    registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
     registry.create(
         session_id="s_reviewer",
         name="reviewer",
@@ -226,7 +226,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
 async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_reviewer_factory)
+    registry = make_registry(base=base, session_topology_factory=_reviewer_factory)
     registry.create(
         session_id="s_reviewer",
         name="reviewer",

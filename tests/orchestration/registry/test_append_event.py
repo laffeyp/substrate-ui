@@ -19,6 +19,7 @@ from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from substrate.agents.testing.responders import arespond_respond_to
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 class _HoldsOnCue(DeterministicResponder):
@@ -50,7 +51,7 @@ def _registry(tmp_path: Path, responder: DeterministicResponder) -> SessionRegis
             )
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 def _create(reg: SessionRegistry, tmp_path: Path) -> str:

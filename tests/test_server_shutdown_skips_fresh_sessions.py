@@ -39,11 +39,12 @@ from substrate_boundary import SessionRegistry  # noqa: E402
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
 from daemon.sessions import lifecycle  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
 def registry(app: server.App, tmp_path: Path) -> SessionRegistry:
-    reg = SessionRegistry(
+    reg = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
@@ -99,7 +100,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
     lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
     assert registry.get(sid).status == "ended"
 
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )

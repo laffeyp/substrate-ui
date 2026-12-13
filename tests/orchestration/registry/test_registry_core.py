@@ -24,9 +24,9 @@ import pytest
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.topology import session_topology
 from orchestration.registry.name_index import NameCollision
-from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 def _session_factory(
@@ -46,7 +46,7 @@ def _session_factory(
 
 
 def test_registry_creates_manifest_on_disk(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     manifest = reg.create(
         session_id="s_alpha",
         name="alpha",
@@ -64,13 +64,13 @@ def test_registry_creates_manifest_on_disk(tmp_path: Path) -> None:
 
 
 def test_registry_by_name_returns_none_for_missing(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     assert reg.by_name("nobody") is None
     assert reg.get("s_nobody") is None
 
 
 def test_registry_rejects_duplicate_name(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     reg.create(
         session_id="s_a",
         name="dup",
@@ -95,7 +95,7 @@ def test_registry_rejects_duplicate_name(tmp_path: Path) -> None:
 
 
 def test_registry_list_all_returns_every_manifest(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     for name in ("alpha", "beta", "gamma"):
         reg.create(
             session_id=f"s_{name}",
@@ -111,7 +111,7 @@ def test_registry_list_all_returns_every_manifest(tmp_path: Path) -> None:
 
 
 def test_registry_survives_a_fresh_instance_at_same_base(tmp_path: Path) -> None:
-    reg1 = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg1 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     reg1.create(
         session_id="s_persistent",
         name="persistent",
@@ -122,7 +122,7 @@ def test_registry_survives_a_fresh_instance_at_same_base(tmp_path: Path) -> None
         seed="a seed",
     )
 
-    reg2 = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg2 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     manifest = reg2.get("s_persistent")
     assert manifest is not None
     assert manifest.name == "persistent"
@@ -131,7 +131,7 @@ def test_registry_survives_a_fresh_instance_at_same_base(tmp_path: Path) -> None
 
 
 def test_registry_status_transitions_via_update_status(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     reg.create(
         session_id="s_x",
         name="x",
@@ -148,7 +148,7 @@ def test_registry_status_transitions_via_update_status(tmp_path: Path) -> None:
 
 
 def test_registry_auto_boots_and_sees_prior_sessions(tmp_path: Path) -> None:
-    reg1 = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg1 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     reg1.create(
         session_id="s_prior",
         name="prior",
@@ -159,14 +159,14 @@ def test_registry_auto_boots_and_sees_prior_sessions(tmp_path: Path) -> None:
         seed="",
     )
     del reg1
-    reg2 = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg2 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     assert reg2.by_name("prior") == "s_prior"
     assert reg2.get("s_prior") is not None
     assert len(reg2.list_all()) == 1
 
 
 def test_registry_auto_boot_opts_out_with_auto_boot_false(tmp_path: Path) -> None:
-    reg1 = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg1 = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     reg1.create(
         session_id="s_prior",
         name="prior",
@@ -177,7 +177,7 @@ def test_registry_auto_boot_opts_out_with_auto_boot_false(tmp_path: Path) -> Non
         seed="",
     )
     del reg1
-    reg2 = SessionRegistry(
+    reg2 = make_registry(
         base=tmp_path,
         session_topology_factory=_session_factory,
         auto_boot=False,
@@ -190,7 +190,7 @@ def test_registry_auto_boot_opts_out_with_auto_boot_false(tmp_path: Path) -> Non
 def test_registry_explicit_boot_scan_stays_idempotent_after_auto_boot(
     tmp_path: Path,
 ) -> None:
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=_session_factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=_session_factory)
     reg.create(
         session_id="s_a",
         name="a",

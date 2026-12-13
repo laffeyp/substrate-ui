@@ -24,12 +24,13 @@ from orchestration.delegation.delegate_tool import DelegateArgs, make_delegate
 from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
 from substrate.agents.testing.tool_arguments import mask_root
 from substrate.agents.testing.tool_arguments import observe
+from support.registry_build import make_registry
 
 _FIELDS = ("task", "model", "child_session_name", "context", "timeout_seconds", "children")
 
 
 def _suite(root: Path) -> dict[str, Any]:
-    registry = SessionRegistry(base=root / "sessions", session_topology_factory=lambda *a: None)
+    registry = make_registry(base=root / "sessions", session_topology_factory=lambda *a: None)
     return {"delegate": make_delegate(session_registry=registry, parent_session_id="s_parent")}
 
 
@@ -287,7 +288,7 @@ def _recording(monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> 
 
 
 def _registry(base: Path, ws: Path) -> SessionRegistry:
-    reg = SessionRegistry(base=base / "sessions", session_topology_factory=lambda *a: None)
+    reg = make_registry(base=base / "sessions", session_topology_factory=lambda *a: None)
     reg.create(
         session_id="s_parent",
         name=None,

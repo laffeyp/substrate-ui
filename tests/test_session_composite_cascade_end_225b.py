@@ -20,6 +20,7 @@ from substrate_boundary import SessionRegistry, SessionStatus  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -117,7 +118,7 @@ def test_composite_of_survives_boot_scan(
     _url, base_path = base
     _builder_id, reviewer_id = _create_pair(app.registry)
 
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=base_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )

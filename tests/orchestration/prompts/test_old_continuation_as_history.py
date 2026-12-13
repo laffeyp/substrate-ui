@@ -25,9 +25,9 @@ from orchestration.session.topology import session_topology
 from orchestration.prompts.continued_session import continued_turns
 from orchestration.prompts.model_prompt import group_by_turn, render_turns
 from orchestration.vocabulary.prompt_sources import PromptSource
-from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 def _turns(n: int) -> list[dict[str, Any]]:
@@ -97,7 +97,7 @@ def _old_form_session(
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     sid = "s_00000000000000b9"
     manifest = reg.create(
         session_id=sid,

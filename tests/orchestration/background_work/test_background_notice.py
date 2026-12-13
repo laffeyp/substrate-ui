@@ -27,6 +27,7 @@ from substrate.home import substrate_home
 from substrate.agents.testing.responders import arespond_respond_to
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import positional
+from support.registry_build import make_registry
 
 
 class _Recording(DeterministicResponder):
@@ -68,7 +69,7 @@ def _registry(
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
     _TABLES.append(tasks)
     return reg, tasks

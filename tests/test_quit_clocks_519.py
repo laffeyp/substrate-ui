@@ -22,6 +22,7 @@ from daemon.sessions import lifecycle
 from substrate_boundary import DeterministicResponder
 from substrate_boundary import UserMessage, session_topology
 from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus
+from support.registry_build import make_registry
 
 MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main" / "daemon_process.ts"
 
@@ -70,7 +71,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
             first_turn_user_message=first,
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     app.registry = reg
     stuck, free = "s_00000000000000a5", "s_00000000000000a6"
     _session(reg, stuck, tmp_path)
@@ -92,7 +93,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
 def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
     app: server.App, tmp_path: Path
 ) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=lambda *_a: None)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=lambda *_a: None)
     app.registry = reg
     for sid in ("s_00000000000000b5", "s_00000000000000b6"):
         reg.create(

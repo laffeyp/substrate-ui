@@ -81,7 +81,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    from orchestration.session.registry import SessionRegistry
+    from support.registry_build import make_registry
     from orchestration.registry.manifest import SessionManifest
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
@@ -98,7 +98,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
             )
         )
 
-    registry = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=_child)
+    registry = make_registry(base=tmp_path / "sessions", session_topology_factory=_child)
     registry.create(
         session_id="s_spawn_test",
         name=None,

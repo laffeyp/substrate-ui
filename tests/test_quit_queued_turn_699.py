@@ -26,6 +26,7 @@ from substrate_boundary import (
     SessionStatus,
 )
 from substrate_boundary import UserMessage, session_topology
+from support.registry_build import make_registry
 
 
 def _registry(tmp_path: Path) -> SessionRegistry:
@@ -45,7 +46,7 @@ def _registry(tmp_path: Path) -> SessionRegistry:
             first_turn_user_message=first,
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 @pytest.mark.timeout(30)

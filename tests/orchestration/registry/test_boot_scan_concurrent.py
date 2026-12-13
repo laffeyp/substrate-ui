@@ -20,6 +20,7 @@ import pytest
 from orchestration.registry import catalog as catalog_module
 from orchestration.registry.manifest import SessionStatus
 from orchestration.session.registry import SessionRegistry
+from support.registry_build import make_registry
 
 
 def _create(reg: SessionRegistry, sid: str, name: str | None, tmp_path: Path) -> None:
@@ -36,7 +37,7 @@ def _create(reg: SessionRegistry, sid: str, name: str | None, tmp_path: Path) ->
 
 def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     base = tmp_path / "sessions"
-    reg = SessionRegistry(base=base)
+    reg = make_registry(base=base)
     _create(reg, "s_00000000aaaa", "before", tmp_path)
 
     real_scan = catalog_module.scan_record_status
@@ -62,7 +63,7 @@ def test_a_session_created_during_the_scan_keeps_its_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     base = tmp_path / "sessions"
-    reg = SessionRegistry(base=base)
+    reg = make_registry(base=base)
     _create(reg, "s_00000000aaaa", "first", tmp_path)
 
     real_scan = catalog_module.scan_record_status

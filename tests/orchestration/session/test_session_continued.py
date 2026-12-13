@@ -18,6 +18,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.registry_build import build_registry, run_turn
+from support.registry_build import make_registry
 
 TURNS: list[dict[str, Any]] = [
     {"kind": "UserMessage", "payload": {"text": "Remember the word: heron.", "turn_index": 0}},
@@ -89,7 +90,7 @@ def test_the_manifest_round_trips(tmp_path: Path) -> None:
     turns_file = tmp_path / "t.json"
     turns_file.write_text(json.dumps({"turns": TURNS}), encoding="utf-8")
     _run(tmp_path, "s_00000000000000c3", str(turns_file))
-    reloaded = SessionRegistry(
+    reloaded = make_registry(
         base=tmp_path / "sessions", session_topology_factory=lambda *_a, **_k: None
     )
     assert reloaded.get("s_00000000000000c3").continued_session == str(turns_file)

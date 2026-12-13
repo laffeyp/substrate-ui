@@ -16,11 +16,11 @@ from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 
 def _reviewer_factory(
@@ -44,7 +44,7 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     sessions_base.mkdir()
     reviewer_workspace = tmp_path / "reviewer_ws"
     reviewer_workspace.mkdir()
-    registry = SessionRegistry(base=sessions_base, session_topology_factory=_reviewer_factory)
+    registry = make_registry(base=sessions_base, session_topology_factory=_reviewer_factory)
     registry.create(
         session_id="s_reviewer",
         name="reviewer",

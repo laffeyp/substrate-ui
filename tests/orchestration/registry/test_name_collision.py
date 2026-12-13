@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 
 from orchestration.registry.name_index import NameCollision
-from orchestration.session.registry import SessionRegistry
+from support.registry_build import make_registry
 
 
 def scratch_ws(name: str) -> str:
@@ -35,7 +35,7 @@ def scratch_ws(name: str) -> str:
 
 
 def test_second_create_with_same_name_raises_collision(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     first = r.create(
         session_id="s_first",
         name="reviewer",
@@ -64,7 +64,7 @@ def test_second_create_with_same_name_raises_collision(tmp_path: Path) -> None:
 
 
 def test_idempotent_recreate_with_same_id_and_name_succeeds(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     r.create(
         session_id="s_only",
         name="reviewer",
@@ -87,7 +87,7 @@ def test_idempotent_recreate_with_same_id_and_name_succeeds(tmp_path: Path) -> N
 
 
 def test_100_concurrent_creates_never_corrupt_the_index(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     errors: list[BaseException] = []
 
     def _create_one(i: int) -> None:
@@ -116,7 +116,7 @@ def test_100_concurrent_creates_never_corrupt_the_index(tmp_path: Path) -> None:
 
 
 def test_concurrent_colliders_serialize_and_the_first_wins(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     outcomes: list[tuple[str, str | None, str | None]] = []
     outcomes_lock = threading.Lock()
 

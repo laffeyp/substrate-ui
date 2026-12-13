@@ -25,6 +25,7 @@ from orchestration.session.views import TurnHistory
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 def test_the_reply_carries_it_only_when_reported() -> None:
@@ -91,7 +92,7 @@ def _registry(tmp_path: Path, driver: CommandLineResponder) -> SessionRegistry:
             )
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) -> None:

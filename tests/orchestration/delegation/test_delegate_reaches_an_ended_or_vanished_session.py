@@ -21,11 +21,11 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate import RUN_FINALISED, RUN_STARTED, Topology, read_record
 from orchestration.vocabulary.events import SessionEndRequested
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 
 def scratch_ws(name: str) -> str:
@@ -48,7 +48,7 @@ def _factory(manifest: SessionManifest, first_turn_user_message: object = None) 
 def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_factory)
+    registry = make_registry(base=base, session_topology_factory=_factory)
     registry.create(
         session_id="s_dead",
         name="dead-reviewer",
@@ -71,7 +71,7 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
 def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_factory)
+    registry = make_registry(base=base, session_topology_factory=_factory)
     registry.create(
         session_id="s_dead2",
         name=None,
@@ -99,7 +99,7 @@ def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_rec
 
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_factory)
+    registry = make_registry(base=base, session_topology_factory=_factory)
     registry.create(
         session_id="s_dead3",
         name=None,
@@ -138,7 +138,7 @@ def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_rec
 def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base, session_topology_factory=_factory)
+    registry = make_registry(base=base, session_topology_factory=_factory)
 
     d = make_delegate(
         session_registry=registry,
@@ -151,7 +151,7 @@ def test_unknown_session_name_raises_typed_failure(tmp_path: Path) -> None:
 def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
     base = tmp_path / "sessions"
     base.mkdir()
-    registry = SessionRegistry(base=base)
+    registry = make_registry(base=base)
     registry.create(
         session_id="s_orphan",
         name="orphan",

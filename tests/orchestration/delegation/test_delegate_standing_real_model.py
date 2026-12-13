@@ -49,9 +49,9 @@ from substrate import Runtime, Topology, read_record
 from substrate.agents.ollama.responder import OllamaResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionRegistry
 from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 pytestmark = pytest.mark.realmodel
 
@@ -108,7 +108,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     sessions_base = tmp_path / "sessions"
     sessions_base.mkdir()
     factory = _reviewer_factory(tmp_path)
-    registry = SessionRegistry(base=sessions_base, session_topology_factory=factory)
+    registry = make_registry(base=sessions_base, session_topology_factory=factory)
     reviewer_ws = str(tmp_path / "reviewer_workspace")
     registry.create(
         session_id="s_reviewer",

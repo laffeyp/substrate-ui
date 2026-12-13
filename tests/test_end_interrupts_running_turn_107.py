@@ -22,10 +22,11 @@ from urllib.request import Request, urlopen
 
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import DeterministicResponder  # noqa: E402
-from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus  # noqa: E402
+from substrate_boundary import SessionManifest, SessionStatus  # noqa: E402
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 class _Thinks(DeterministicResponder):
@@ -58,7 +59,7 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
             first_turn_user_message=first,
         )
 
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=factory)
     app.registry = reg
     with serving(app) as base:
         sid = reg.create(
@@ -124,7 +125,7 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
             first_turn_user_message=first,
         )
 
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=factory)
     sid = reg.create(
         session_id="s_0123456789abcde8",
         name=None,
@@ -177,7 +178,7 @@ def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
             first_turn_user_message=first,
         )
 
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=factory)
     sid = reg.create(
         session_id="s_0123456789abcde9",
         name=None,

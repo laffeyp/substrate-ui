@@ -25,6 +25,7 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import cancel_ctx, run_decoded
+from support.registry_build import make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -58,7 +59,7 @@ def _registry(tmp_path: Path, **parent: Any) -> SessionRegistry:
     ws = tmp_path / "ws"
     ws.mkdir()
     (ws / "a.txt").write_text("a\n")
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=_factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=_factory)
     reg.create(
         session_id="s_parent",
         name=None,

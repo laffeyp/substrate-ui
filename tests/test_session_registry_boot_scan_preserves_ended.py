@@ -26,10 +26,10 @@ import time
 from pathlib import Path
 
 import pytest
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 def _write_ended_manifest(session_dir: Path) -> None:
@@ -58,7 +58,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
     sid = "s_test_abc"
     _write_ended_manifest(tmp_path / sid)
 
-    reg = SessionRegistry(
+    reg = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )
@@ -89,7 +89,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
 
     monkeypatch.setattr(record_status, "read_record", _raise_read)
 
-    reg = SessionRegistry(
+    reg = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )

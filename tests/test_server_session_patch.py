@@ -30,10 +30,10 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def test_patch_driver_survives_registry_reboot(app: server.App, base: tuple[str,
     url, tmp_path = base
     sid = _create(url, tmp_path / "wsp", name="rebooter", driver="deterministic")
     _s, _b = _patch_json(url + f"/api/session/{sid}", {"driver": "kimi-k2.6:cloud"})
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )

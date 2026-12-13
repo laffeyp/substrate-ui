@@ -13,11 +13,11 @@ import pytest
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.name_index import NameIndex
-from orchestration.session.registry import SessionRegistry
 from orchestration.turns.dispatcher import SessionEndedMidTurn, TurnDispatcher
 from orchestration.turns.handles import RunningTurns
 from orchestration.turns.queue import TurnQueue
 from orchestration.vocabulary.events import UserMessage
+from support.registry_build import make_registry
 
 SESSION_ID = "s_00000000000000f2"
 
@@ -55,7 +55,7 @@ def build(
 
 
 def test_a_registry_without_a_topology_factory_refuses_a_turn(tmp_path: Path) -> None:
-    registry = SessionRegistry(base=tmp_path / "sessions")
+    registry = make_registry(base=tmp_path / "sessions")
     with pytest.raises(RuntimeError, match="no session_topology_factory was injected"):
         registry.turn_sync(SESSION_ID, message("hello"))
 

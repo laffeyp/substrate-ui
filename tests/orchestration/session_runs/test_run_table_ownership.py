@@ -32,6 +32,7 @@ from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from orchestration.workspace.git_rules import ensure_repository
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
+from support.registry_build import make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
@@ -60,7 +61,7 @@ def _registry(
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / name, session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
     reg.register_on_session_end(lambda sid, _because: runs.stop_owner(sid))
     _TABLES.append(runs)
     return reg, runs
@@ -129,7 +130,7 @@ def _wait(runs: run_table.RunTable, owner: str, run_id: str) -> None:
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
     assert not hasattr(run_table, "TABLE")
-    assert not hasattr(SessionRegistry(base=tmp_path / "sessions"), "runs")
+    assert not hasattr(make_registry(base=tmp_path / "sessions"), "runs")
 
 
 def test_a_run_a_session_starts_is_listed_and_stopped_when_the_session_ends(

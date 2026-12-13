@@ -27,6 +27,7 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.testing.background_task_start import start_background_task
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 _TABLES: list[TaskTable] = []
 
@@ -56,7 +57,7 @@ def _registry(
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / name, session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
     reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
     _TABLES.append(tasks)
     return reg, tasks
@@ -86,7 +87,7 @@ def _open(reg: SessionRegistry, tmp_path: Path, sid: str) -> None:
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
     assert not hasattr(background_tasks, "TABLE")
-    assert not hasattr(SessionRegistry(base=tmp_path / "sessions"), "tasks")
+    assert not hasattr(make_registry(base=tmp_path / "sessions"), "tasks")
 
 
 def test_a_task_a_session_starts_is_stopped_when_the_session_ends(tmp_path: Path) -> None:

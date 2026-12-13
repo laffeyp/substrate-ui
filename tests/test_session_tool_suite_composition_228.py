@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 import server
 from daemon.sessions import build
-from substrate_boundary import SessionRegistry
 from orchestration.applications.catalog import load_manifests
+from support.registry_build import make_registry
 
 TOOLKIT = {
     "run_topology",
@@ -41,7 +41,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     setattr(app, "applications", load_manifests())
-    reg = SessionRegistry(
+    reg = make_registry(
         base=tmp_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )

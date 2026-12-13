@@ -26,8 +26,8 @@ from orchestration.vocabulary.prompt_sources import (
     SYSTEM_SOURCES,
     PromptSource,
 )
-from orchestration.session.registry import SessionRegistry
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]
 BLUNT = TONE_TEXTS[TonePosition.BLUNT]
@@ -144,7 +144,7 @@ def test_a_change_back_to_the_defaults_clears_the_text(tmp_path: Path) -> None:
 
 
 def test_the_registry_holds_the_positions_and_refuses_unknown_ones(tmp_path: Path) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions")
+    reg = make_registry(base=tmp_path / "sessions")
     m = reg.create(
         session_id="s_a",
         name=None,

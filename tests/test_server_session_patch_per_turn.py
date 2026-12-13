@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ def test_per_turn_survives_boot_scan(
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "carry-me"})
 
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=base_path,
         session_topology_factory=functools.partial(build.build_session_topology_from_manifest, app),
     )

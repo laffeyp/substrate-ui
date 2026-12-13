@@ -15,6 +15,7 @@ from orchestration.vocabulary.events import SessionEndRequested
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from support.registry_build import build_registry, run_turn
+from support.registry_build import make_registry
 
 SESSION_ID = "s_00000000000000b1"
 
@@ -75,5 +76,5 @@ def test_a_turn_refused_before_it_starts_leaves_an_ended_session_ended(tmp_path:
         registry.turn_sync(SESSION_ID, resume_event_builder=refuse)
 
     assert registry.get(SESSION_ID).status == SessionStatus.ENDED
-    on_disk = SessionRegistry(base=tmp_path / "sessions").get(SESSION_ID)
+    on_disk = make_registry(base=tmp_path / "sessions").get(SESSION_ID)
     assert on_disk is not None and on_disk.status == SessionStatus.ENDED

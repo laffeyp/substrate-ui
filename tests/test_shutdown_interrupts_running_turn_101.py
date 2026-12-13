@@ -20,11 +20,12 @@ from typing import Any
 
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import DeterministicResponder  # noqa: E402
-from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus  # noqa: E402
+from substrate_boundary import SessionManifest, SessionStatus  # noqa: E402
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import lifecycle  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 class _Thinks(DeterministicResponder):
@@ -58,7 +59,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
             first_turn_user_message=first,
         )
 
-    reg = SessionRegistry(base=tmp_path, session_topology_factory=factory)
+    reg = make_registry(base=tmp_path, session_topology_factory=factory)
     app.registry = reg
     sid = reg.create(
         session_id="s_0123456789abcdef",

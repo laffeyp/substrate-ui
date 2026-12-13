@@ -16,7 +16,7 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
     from substrate.agents.deterministic_responder import DeterministicResponder
     from orchestration.vocabulary.events import SessionEndRequested, UserMessage
     from orchestration.session.topology import session_topology
-    from orchestration.session.registry import SessionRegistry
+    from support.registry_build import make_registry
     from orchestration.registry.manifest import SessionManifest
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
@@ -31,7 +31,7 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     tasks = TaskTable(substrate_home() / "bash")
     reg.register_on_session_end(lambda sid, because: tasks.stop_owner(sid, because))
     for sid, how in (("s_00000000000000e1", "end"), ("s_00000000000000d1", "delete")):

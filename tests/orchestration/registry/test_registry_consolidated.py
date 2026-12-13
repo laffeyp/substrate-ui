@@ -23,6 +23,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
+from support.registry_build import make_registry
 
 
 class _RecordingResponder(DeterministicResponder):
@@ -71,7 +72,7 @@ def test_ended_session_takes_another_turn(tmp_path: Path) -> None:
 
     assert after.status != SessionStatus.ENDED
     assert any("second" in p for p in responder.prompts), "the resumed turn never reached the model"
-    on_disk = SessionRegistry(base=tmp_path / "sessions").get(sid)
+    on_disk = make_registry(base=tmp_path / "sessions").get(sid)
     assert on_disk is not None and on_disk.status == after.status
 
 

@@ -26,6 +26,7 @@ from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.turn_threads import plant_before_worker
+from support.registry_build import make_registry
 
 SID = "s_00000000000000d1"
 
@@ -45,7 +46,7 @@ def _session(tmp_path: Path) -> tuple[SessionRegistry, SessionManifest]:
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     manifest = reg.create(
         session_id=SID,
         name=None,

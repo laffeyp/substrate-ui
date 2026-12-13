@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.registry import SessionRegistry
+from support.registry_build import make_registry
 
 
 def _mk(base: Path, session_id: str, name: str | None) -> None:
-    SessionRegistry(base=base).create(
+    make_registry(base=base).create(
         session_id=session_id,
         name=name,
         driver="deterministic",
@@ -33,7 +33,7 @@ def _mk(base: Path, session_id: str, name: str | None) -> None:
 
 
 def test_by_name_resolves_after_create(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     r.create(
         session_id="s_alpha",
         name="reviewer",
@@ -53,7 +53,7 @@ def test_by_name_survives_boot_scan(tmp_path: Path) -> None:
     _mk(tmp_path, "s_beta", "planner")
     _mk(tmp_path, "s_gamma", "tester")
     _mk(tmp_path, "s_delta", None)
-    fresh = SessionRegistry(base=tmp_path)
+    fresh = make_registry(base=tmp_path)
     fresh.boot_scan()
     assert fresh.by_name("planner") == "s_beta"
     assert fresh.by_name("tester") == "s_gamma"
@@ -65,7 +65,7 @@ def test_by_name_survives_boot_scan(tmp_path: Path) -> None:
 
 
 def test_set_name_renames_index_atomically(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     r.create(
         session_id="s_zeta",
         name="oldname",
@@ -79,13 +79,13 @@ def test_set_name_renames_index_atomically(tmp_path: Path) -> None:
     r.set_name("s_zeta", "newname")
     assert r.by_name("newname") == "s_zeta"
     assert r.by_name("oldname") is None
-    fresh = SessionRegistry(base=tmp_path)
+    fresh = make_registry(base=tmp_path)
     fresh.boot_scan()
     assert fresh.by_name("newname") == "s_zeta"
     assert fresh.by_name("oldname") is None
 
 
 def test_set_name_raises_on_unknown_session(tmp_path: Path) -> None:
-    r = SessionRegistry(base=tmp_path)
+    r = make_registry(base=tmp_path)
     with pytest.raises(KeyError):
         r.set_name("s_unknown", "any")

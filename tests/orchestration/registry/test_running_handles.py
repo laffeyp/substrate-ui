@@ -26,6 +26,7 @@ from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
 from orchestration.turns.handles import TurnHandle
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 PARENT = "s_00000000000000a1"
 CHILD = "s_00000000000000a2"
@@ -46,7 +47,7 @@ def _registry(tmp_path: Path) -> tuple[SessionRegistry, dict[str, SessionManifes
             )
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     manifests = {}
     for sid in (PARENT, CHILD):
         manifests[sid] = reg.create(

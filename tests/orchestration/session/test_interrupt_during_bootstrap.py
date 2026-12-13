@@ -17,6 +17,7 @@ from orchestration.session.topology import session_topology
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 @pytest.fixture
@@ -39,7 +40,7 @@ def _registry(tmp_path: Path) -> SessionRegistry:
             )
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 def test_a_turn_interrupted_during_its_bootstrap_ends_interrupted(

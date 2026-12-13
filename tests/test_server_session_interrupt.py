@@ -35,13 +35,13 @@ from substrate_boundary import (  # noqa: E402
     Initial,
     Producer,
     ProducerCancelled,
-    SessionRegistry,
     Topology,
     Trigger,
     UserMessage,
 )
 
 import server  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 class SlowReply(Struct, frozen=True):
@@ -104,7 +104,7 @@ def _test_factory(manifest: object, first_turn_user_message: object = None) -> o
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path) -> str:
-    app.registry = SessionRegistry(
+    app.registry = make_registry(
         base=tmp_path,
         session_topology_factory=_test_factory,
     )

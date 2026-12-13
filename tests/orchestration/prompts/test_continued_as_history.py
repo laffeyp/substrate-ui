@@ -27,6 +27,7 @@ from orchestration.prompts.continued_session import continued_session_events
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
+from support.registry_build import make_registry
 
 
 def _turns(n: int, size: int = 40) -> list[dict[str, Any]]:
@@ -89,7 +90,7 @@ def _registry(tmp_path: Path, context_tokens: int) -> SessionRegistry:
             )
         )
 
-    return SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
 
 
 def _run(
@@ -153,7 +154,7 @@ def test_a_continued_session_opens_with_its_history_and_compacts_it(tmp_path: Pa
     compacted = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert compacted and compacted[-1]["dropped_seq_range"] is not None
     assert reg.next_turn_index(sid) == 1
-    reloaded = SessionRegistry(
+    reloaded = make_registry(
         base=tmp_path / "sessions", session_topology_factory=lambda *_a, **_k: None
     )
     assert reloaded.next_turn_index(sid) == 1
