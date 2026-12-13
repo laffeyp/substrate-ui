@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { ciede2000 } from "./colour_difference";
+import { ciede2000, lab } from "./colour_difference";
 import type { Image } from "./png";
 
 export type Rgb = [number, number, number];
@@ -163,4 +163,61 @@ export function cornerAverage(image: Image, scale: number, element: ColourBox): 
     width: CORNER_INSET.width,
     height: CORNER_INSET.height,
   });
+}
+
+/** The lightness (CIE L*) of a box's text: the mean of its brightest 1% of pixels, the glyphs'
+ * inked cores (a short row is mostly ground). */
+export function textLightness(image: Image, scale: number, box: ColourBox): number {
+  const lightnesses: number[] = [];
+  for (let row = Math.ceil(box.y * scale); row < Math.floor((box.y + box.height) * scale); row++)
+    for (
+      let column = Math.ceil(box.x * scale);
+      column < Math.floor((box.x + box.width) * scale);
+      column++
+    ) {
+      const offset = offsetOf(image, column, row);
+      lightnesses.push(
+        lab([image.data[offset], image.data[offset + 1], image.data[offset + 2]])[0],
+      );
+    }
+  lightnesses.sort((high, low) => low - high);
+  const core = lightnesses.slice(0, Math.max(1, Math.floor(lightnesses.length * 0.01)));
+  return core.reduce((sum, value) => sum + value, 0) / core.length;
+}
+
+/** The pitch, in CSS pixels, between the starts of consecutive text lines in `box`, read from the
+ * pixels. */
+export function linePitch(
+  image: Image,
+  scale: number,
+  box: ColourBox,
+): { pitch: number[]; lines: number } {
+  const left = Math.ceil(box.x * scale),
+    right = Math.floor((box.x + box.width) * scale),
+    top = Math.floor(box.y * scale),
+    bottom = Math.ceil((box.y + box.height) * scale);
+  const brightness = (column: number, row: number) => {
+    const offset = offsetOf(image, column, row);
+    return image.data[offset] + image.data[offset + 1] + image.data[offset + 2];
+  };
+  const ground = brightness(right - 2, top + 1);
+  const hasInk: boolean[] = [];
+  for (let row = top; row < bottom; row++) {
+    let inked = 0;
+    for (let column = left; column < right; column++)
+      if (Math.abs(brightness(column, row) - ground) > 90) inked++;
+    hasInk.push(inked > 2);
+  }
+  const starts: number[] = [];
+  for (let row = 0; row < hasInk.length; row++)
+    if (hasInk[row] && (row === 0 || !hasInk[row - 1])) starts.push(row);
+  // A text line can hold two bands (a letter's dot, an accent): starts closer than 8 CSS px belong
+  // to one line.
+  const lines = starts.filter(
+    (start, position) => position === 0 || start - starts[position - 1] > 8 * scale,
+  );
+  const pitch = lines
+    .slice(1)
+    .map((start, position) => Math.round(((start - lines[position]) / scale) * 10) / 10);
+  return { pitch, lines: lines.length };
 }
