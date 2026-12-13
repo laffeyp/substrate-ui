@@ -7,7 +7,20 @@ import { TaskStatus } from "../../vocabulary/statuses.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import type { SessionWorkHost } from "../host";
 
+/** One poll's read: the one in flight, the session it asks for, and the one that follows it. */
+interface PollRead {
+  sessionId: string | null;
+  current: Promise<void> | null;
+  next: Promise<void> | null;
+  since: number | undefined;
+}
+
+const idleRead = (): PollRead => ({ sessionId: null, current: null, next: null, since: undefined });
+
 export class RunListing {
+  private readonly tasksRead = idleRead();
+  private readonly runsRead = idleRead();
+  private readonly childrenRead = idleRead();
   /** The refresh timer that runs while a background task is running. */
   private tasksTimer: ReturnType<typeof setTimeout> | null = null;
   private runsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -41,10 +54,48 @@ export class RunListing {
     }
   }
 
-  /** Reload this session's background tasks; keep polling every 3 s while any runs. */
-  async refreshTasks(): Promise<void> {
+  /** Ask for a poll's read. While one is unanswered for the same session, a call sends nothing and
+   *  returns the one more read that runs when it ends; a call for another session reads at once. */
+  private request(
+    poll: PollRead,
+    since: number | undefined,
+    read: (sessionId: string, since: number | undefined) => Promise<void>,
+  ): Promise<void> {
     const sessionId = this.host.snapshot().sessionId;
-    if (!sessionId) return;
+    if (!sessionId) return Promise.resolve();
+    if (poll.current && poll.sessionId === sessionId) {
+      if (since !== undefined) poll.since = Math.min(poll.since ?? since, since);
+      if (!poll.next) {
+        const followUp = (): Promise<void> | undefined => {
+          if (poll.next !== next || this.disposed) return undefined;
+          const queuedSince = poll.since;
+          poll.next = null;
+          poll.since = undefined;
+          return this.request(poll, queuedSince, read);
+        };
+        const next: Promise<void> = poll.current.then(followUp, followUp);
+        poll.next = next;
+      }
+      return poll.next;
+    }
+    poll.next = null;
+    poll.since = undefined;
+    poll.sessionId = sessionId;
+    const current: Promise<void> = read(sessionId, since).finally(() => {
+      if (poll.current !== current) return;
+      poll.current = null;
+      poll.sessionId = null;
+    });
+    poll.current = current;
+    return current;
+  }
+
+  /** Reload this session's background tasks; keep polling every 3 s while any runs. */
+  refreshTasks(): Promise<void> {
+    return this.request(this.tasksRead, undefined, (sessionId) => this.readTasks(sessionId));
+  }
+
+  private async readTasks(sessionId: string): Promise<void> {
     const result = await this.host.client.fetchJson<{ tasks: BackgroundTaskRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/tasks`,
     );
@@ -66,9 +117,11 @@ export class RunListing {
   /** The runs this session started, as the server's run table holds them. While one
    *  runs, read again every 2 s, so the caller's rows show a run ending before the caller's model
    *  is told (which waits for the caller's next step). */
-  async refreshRuns(): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
-    if (!sessionId) return;
+  refreshRuns(): Promise<void> {
+    return this.request(this.runsRead, undefined, (sessionId) => this.readRuns(sessionId));
+  }
+
+  private async readRuns(sessionId: string): Promise<void> {
     const result = await this.host.client.fetchJson<{ runs: RunRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/runs`,
     );
@@ -90,9 +143,13 @@ export class RunListing {
   /** The session's delegate children. A child created at or after
    *  an open delegate call's record time is announced once, and the shell opens its pane. Read
    *  every 500 ms while a delegate call is open, and once more after it returns. */
-  async refreshChildren(since?: number): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
-    if (!sessionId) return;
+  refreshChildren(since?: number): Promise<void> {
+    return this.request(this.childrenRead, since, (sessionId, earliest) =>
+      this.readChildren(sessionId, earliest),
+    );
+  }
+
+  private async readChildren(sessionId: string, since: number | undefined): Promise<void> {
     const result = await this.host.client.fetchJson<{
       children: { session_id: string; driver: string; created_at: number }[];
     }>(`/api/session/${encodeURIComponent(sessionId)}/children`);
