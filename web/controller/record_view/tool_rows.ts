@@ -3,11 +3,12 @@
 // The rows of a tool call: the call, its streamed progress and its result.
 
 import type { RecordEnvelope } from "./record_types";
-import type { RowHost, RowState } from "../host";
+import type { RowHost } from "../host";
+import type { RecordView } from "./record_view";
 
 export function projectToolCall(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -58,7 +59,7 @@ export function projectToolCall(
 
 export function projectHarnessToolCall(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -100,7 +101,7 @@ export function projectHarnessToolCall(
 
 export function projectHarnessToolResult(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -127,7 +128,7 @@ export function projectHarnessToolResult(
 
 export function projectToolProgress(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -146,7 +147,7 @@ export function projectToolProgress(
 
 export function projectToolResult(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {

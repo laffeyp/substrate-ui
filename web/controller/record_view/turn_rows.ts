@@ -6,7 +6,8 @@ import type { RecordEnvelope, TranscriptRow } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { summariseModelError } from "./model_error_summary";
-import type { RowHost, RowState } from "../host";
+import type { RowHost } from "../host";
+import type { RecordView } from "./record_view";
 
 // Park.reason values on records before vocabulary v0.3, read as Returned.reason (§ K.3).
 const LEGACY_PARK_REASONS: Record<string, string> = {
@@ -19,7 +20,7 @@ const LEGACY_SESSION_END_REASONS: Record<string, string> = { timeout: "turn_cap"
 
 export function projectSessionStarted(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -46,7 +47,7 @@ export function projectSessionStarted(
 
 export function projectUserMessage(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -105,7 +106,7 @@ export function projectUserMessage(
 
 export function projectModelReply(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -138,7 +139,7 @@ export function projectModelReply(
 
 export function projectModelThinking(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -166,7 +167,7 @@ export function projectModelThinking(
 
 export function projectModelReplyFragment(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -196,7 +197,7 @@ export function projectModelReplyFragment(
 
 export function projectFinalAnswer(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -213,7 +214,7 @@ export function projectFinalAnswer(
 
 export function projectPark(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -255,7 +256,7 @@ export function projectPark(
 
 export function projectSessionEnded(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   sessionId: string,
   env: RecordEnvelope,
 ): void {
