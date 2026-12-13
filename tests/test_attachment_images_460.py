@@ -15,7 +15,6 @@ from typing import Any
 import pytest
 
 import server
-from orchestration.inputs import attachments
 from _serving import call, serving
 from substrate_boundary import read_record
 
@@ -36,6 +35,9 @@ def ws(tmp_path: Path) -> Path:
         "c.gif": GIF,
         "d.webp": WEBP,
         "e.zip": ZIP,
+        "f.gif": b"GIF87a" + bytes(100),
+        "g.wav": b"RIFF\0\0\0\0WAVE" + bytes(100),
+        "h.empty": b"",
     }.items():
         (root / "img" / name).write_bytes(data)
     (root / "img" / "notes.png").write_text("not a picture\n")
@@ -66,7 +68,7 @@ def _send(
 def test_each_image_format_goes_as_an_image_by_its_bytes(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
-    names = ["a.png", "b.jpg", "c.gif", "d.webp", "e.zip", "notes.png"]
+    names = ["a.png", "b.jpg", "c.gif", "d.webp", "e.zip", "notes.png", "f.gif", "g.wav", "h.empty"]
     texts = _send(
         app, tmp_path, ws, [{"kind": "file", "label": n, "ref": f"img/{n}"} for n in names]
     )
@@ -78,6 +80,9 @@ def test_each_image_format_goes_as_an_image_by_its_bytes(
         f"(not inlined: an image, WebP, 116 B; img/d.webp; {follow})",
         f"(not inlined: 104 B, binary; img/e.zip; {follow})",
         "(img/notes.png)\nnot a picture\n",
+        f"(not inlined: an image, GIF, 106 B; img/f.gif; {follow})",
+        f"(not inlined: 112 B, binary; img/g.wav; {follow})",
+        "(img/h.empty)\n",
     ]
 
 
@@ -97,20 +102,3 @@ def test_an_image_chip_names_its_format_and_one_without_a_signature_stays_an_ima
         "(not inlined: an image, PNG, 108 B; img/a.png; read it with your file tools)",
         "(not inlined: an image, 104 B; img/e.zip; read it with your file tools)",
     ]
-
-
-@pytest.mark.parametrize(
-    ("head", "fmt"),
-    [
-        (PNG, "PNG"),
-        (JPEG, "JPEG"),
-        (GIF, "GIF"),
-        (b"GIF87a", "GIF"),
-        (WEBP, "WebP"),
-        (ZIP, None),
-        (b"RIFF\0\0\0\0WAVE", None),
-        (b"", None),
-    ],
-)
-def test_image_format_reads_the_signatures(head: bytes, fmt: str | None) -> None:
-    assert attachments._image_format(head) == fmt
