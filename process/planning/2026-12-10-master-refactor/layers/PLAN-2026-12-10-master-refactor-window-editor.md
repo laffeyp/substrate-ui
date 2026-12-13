@@ -187,7 +187,7 @@ a file that comes out over 450 is split in its move card, by noun.
 | `window/window_signals.ts` | WindowSignals | when PANE_*, VIEW_CHANGED, EDITOR_* and PAGE_* are written | last-written memos | `window_state`, `editor/editor_drawn`, `views/session_bar_line`, `controller` | 230 |
 | `window/session_address.ts` | SessionAddress | the focused RunRecord in the URL, so a reload reopens it | `history` entry, last per pane | `controller` | 30 |
 | `window/top_bar.ts` | TopBar | the top bar's fields, cards and rename; the workspace card, a pane's title and driver (from `derive/workspace_card.ts`, App's `paneTitle`) | `.cards`, `.panes[i].rename` | `window_state`, `surface/use_pane_view`, `controller` | 230 |
-| `window/dialogs.ts` | Dialog | one dialog at a time, and which RunRecord an end-session ends | dialog store | `surface/store`, `surface/viewer_settings`, `controller` | 65 |
+| `window/dialog_state.ts` | Dialog | one dialog at a time, and which RunRecord an end-session ends | dialog store | `surface/store`, `surface/viewer_settings`, `controller` | 65 |
 | `window/first_run.ts` | FirstRun | the first-run rows and the pick | first-run store | `surface/store`, `controller` | 70 |
 | `window/tree_keys.ts` | TreeKeys | arrow, Enter and Alt keys over a flat tree | none | nothing | 35 |
 | `window/session_status_look.ts` | SessionStatusLook | a session status as label and dot | none | nothing | 20 |
@@ -351,7 +351,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/keymap.ts` | `window/window_keys.ts` | merge with App's `onKey` (W6) |
 | `substrate-ui/web/app/state/chrome.ts` | fields → `window/window_state.ts`; reads → `window/top_bar.ts` and `window/Footer.tsx` | delete as a store (W1): App writes it after each render as a copy of its own state (`App.tsx:942`) |
 | `substrate-ui/web/app/state/context_menu.ts` | `surface/context_menu.ts` | move: opened by the editor (`FileTree.tsx:34`, `Tab.tsx:9`, `Centre.tsx:28`, `Search.tsx:29`) |
-| `substrate-ui/web/app/state/dialogs.ts` | `window/dialogs.ts` | move; the end-session dialog gains its pane (window-editor D6) |
+| `substrate-ui/web/app/state/dialogs.ts` | `window/dialog_state.ts` | move (`dialogs.ts` beside `Dialogs.tsx` differs only in case, which `tsc` refuses); the end-session dialog gains its pane (window-editor D6) |
 | `substrate-ui/web/app/state/editor.ts` | `EditorState` pane fields, `initial`, `editorFor`, `showEditorFor`, `dropEditor`, `editor`, the gate global (13-146) → `editor/editor_pane_state.ts`; `GROUP_FIELDS` and the group stores (148-266) → `editor/editor_groups.ts`; `anchor`, `anchor2`, `anchor3`, `treeRows`, `modifiedDots`, `inspector` fields → `editor/editor_drawn.ts`; `unsaved`, `conflict` → `editor/document_registry.ts` (E1) | split: four owners in one store; checked as a move except the two fields E1 moves |
 | `substrate-ui/web/app/state/find.ts` | `surface/find.ts` | move: the stream View reads it (`StreamLens.tsx:23, 173`); `streamMatches` (18-19) is computed by the find bar from the focused RunRecord after W2 in place of App (`App.tsx:1253`) |
 | `substrate-ui/web/app/state/first_run.ts` | `window/first_run.ts` | merge |
@@ -680,6 +680,7 @@ run with a CLI driver editing the open file.
 pane is ignored, pane 1's session is replaced, its pane fields stay as they were, and PANE_BOUND
 carries no `how` of its own. Fix: the three go through `bindPane(focusedPane, runRecord, how)` (W5).
 Spec: `binding.spec.ts`, with pane 2 focused. Gate: deep-link and open-record shakeout runs.
+Amended 2026-12-13 (sprint 234): the first half needs no window store. `App.tsx:527` attaches a picked record to `vmOf()?.get(1)` where `this.state.focused` (line 512, `openKey`) names the focused pane, and `App` already holds it. That half is the card **D3a** (stage 6, first wave): `get(1)` becomes `get(s.focused)`, with the gate `harness/shakeout/open_record_focused_pane.ts` (two panes, pane 2 focused, the native dialog answers a record root, pane 2 is bound; it fails before, binding pane 1) and `record_open_signals.ts`. The deep-link half (`reveal.ts:114` and `:148`) needs `bindPane` and stays with W5 here.
 
 **D4. A session already in a pane opens in a second.** `openRunPanes` and `openSessionPane` look for
 a pane already showing the record (`App.tsx:611, 628`); the workspace row's attach (473-479), the
@@ -690,7 +691,7 @@ names the picker's case. Fix: `bindPane` focuses a pane already bound to the Run
 ~~**D5. Defect 1, the window's part.** After window-editor D3 and window-editor D4 every open goes through `bindPane` with a RunRecord resolved from its record root, so it gets the cursor and reconnect the controller's Follower gives. Specs: the controller's Follower specs. Gate: deep-link shakeout with a daemon restart.~~ **Merged into W5.** D5 names no field or function of its own: D3 and D4 send every open through `bindPane`, and the cursor and reconnect come from controller card 15. The one check it adds, a deep-link shakeout with a daemon restart, is W5's, and W5 needs card 15.
 
 **D6. The end-session dialog ends the active pane's session, not its own.** `openEndSession(title)`
-(`state/input_bar.ts:132`, `state/dialogs.ts:45-47`) keeps the title only; `endSession`
+(`web/surface/input/input_draft.ts:177`, `web/window/dialog_state.ts:43`) keeps the title only; `endSession`
 (`Dialogs.tsx:217-227`) acts through the registry's back-compat calls, which go to whichever pane
 `computeViews` last made active (`App.tsx:1243-1244`). Fix: the dialog state carries the pane;
 `endSession` acts on that pane's controller. Spec: open the dialog from pane 2's bar, move focus,
@@ -699,7 +700,11 @@ Amended 2026-12-13: stage 6, with no need. The dialog state carries the pane wit
 person can lose a running turn in the wrong pane until it does. The same card corrects the dialog's text
 (`web/window/Dialogs.tsx:648`): it says the session "cannot be resumed", and since ruling 6 a message to an ended
 session starts its next run. The spec is
-`web/window/__tests__/end_session_dialog.spec.ts`. W1 and W5 then move correct code.
+`web/window/__tests__/end_session_dialog.spec.ts`. W1 and W5 then move correct code. The card writes `web/window/dialog_state.ts`, the file as the tree holds it (`dialogs.ts` beside `Dialogs.tsx` is refused by `tsc`).
+
+**D8. Defect: unsaved edits are lost on quit, on closing a window and on reload (test, then fix; stage 6, first wave; added 2026-12-13).** The editor's unsaved text lives in the page's memory (`BUFFERS`, `web/app/editor/buffers.ts`), and `git grep -nE 'beforeunload|will-prevent-unload' -- web electron harness tests` prints nothing: no step asks before the page goes. On quit, `before-quit` (`electron/main/quit.ts:59-76`) stops the daemon before any window closes, so a guard in the page alone would ask when a save can no longer reach the record. Fix: Electron main asks each window for its unsaved paths before it notes the quit or stops the daemon, and before a window closes or reloads; with none it goes on at once; with some it names the files and offers Save, Discard and Cancel. A save that fails keeps the window open and says why. A window that does not answer within a bound does not hold the quit: main says that its edits could not be read and asks. A daemon that died has its own dialog (`onBackendDied`), which destroys the windows: it names the unsaved files first. Gate that fails before: `harness/shakeout/unsaved_on_quit.ts` types in a file and quits, closes the window, and reloads, each with Cancel (text still there), Save (bytes on disk) and Discard. Any new tag goes through the vocabulary card's rule. Found by reading, not yet reproduced: the gate does that first.
+
+**D9. Defect: closing a pane ends a session that another pane or window still shows (test, then fix; stage 6, first wave; added 2026-12-13).** `closePaneNow` (`web/app/App.tsx:612-617`) calls `endSession("user_close")` for whatever session the pane holds and does not look for another holder, though the workspace row's attach opens a session a second time (D4). Fix: a pane whose session another pane of this window or another window shows is dropped and the session goes on; the last holder ends it, as today. Electron main answers for the other windows. The card reads what a delegate child's pane does on close and states the rule for it. D4, in stage 9, stops the second pane from opening and does not cover a second window. Gate that fails before: `harness/shakeout/close_shared_session.ts`, two panes and then two windows on one session with a turn running: closing one leaves the turn running, closing the last ends it. Found by reading, not yet reproduced.
 
 **D7. Defect 7: a save into an ended session.** The editor draws the daemon's answer from `Document.save`'s result; nothing is invented here before the daemon decides (ruling 6, O-18). Depends on that card.
 
