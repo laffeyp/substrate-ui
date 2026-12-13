@@ -29,6 +29,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs } from "../library/launch";
+import { runFolder } from "../library/run_folder";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { openView, VIEWS, type View } from "../library/long_pane_views";
 
@@ -250,13 +251,8 @@ async function main(): Promise<void> {
     table("fold_frame_profile: by self time", self, ms.length);
     table("fold_frame_profile: by time on the stack", stack, ms.length);
     const saved = join(
-      __dirname,
-      "..",
-      "..",
-      "runs",
-      "packaged",
-      "sprint-724",
-      `frame-${size}${VIEW === "none" ? "" : `-${VIEW}`}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "")}.cpuprofile`,
+      runFolder("sprint-724", VIEW),
+      `frame-${size}${VIEW === "none" ? "" : `-${VIEW}`}.cpuprofile`,
     );
     writeFileSync(saved, JSON.stringify(profile));
     console.log(`fold_frame_profile: profile saved at ${saved}`);
