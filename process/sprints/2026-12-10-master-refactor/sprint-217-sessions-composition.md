@@ -34,6 +34,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 ## prerequisites
 
 - Sprints 209, 211 and 214 (`delegation/` and `session_runs/`). Does not start before 214 has landed: both change how `delegate` is given the registry.
+- Sprint 218, which takes the attachments, the session list and the recent folders out of the session routes and makes `orchestration/inputs/`.
 
 ## context_files
 
