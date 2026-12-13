@@ -9,6 +9,8 @@
     "substrate-ui/orchestration/session/environment.py": null,
     "substrate-ui/orchestration/prompts/baseline.py": 2,
     "substrate-ui/orchestration/session/skills.py": null,
-    "substrate-ui/orchestration/skills.py": 3
+    "substrate-ui/orchestration/skills.py": 3,
+    "substrate-ui/orchestration/session/mcp_channel.py": null,
+    "substrate-ui/orchestration/mcp_channel.py": 6
   }
 }

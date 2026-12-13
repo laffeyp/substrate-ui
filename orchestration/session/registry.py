@@ -96,7 +96,7 @@ from orchestration.registry.manifest import (
 from orchestration.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
 from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.state_folders import sessions_base
-from .mcp_channel import McpChannels
+from orchestration.mcp_channel import McpChannels
 from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from orchestration.vocabulary.events import UserMessage
 

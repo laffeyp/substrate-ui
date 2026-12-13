@@ -119,7 +119,7 @@ if TYPE_CHECKING:
     from .config import SessionConfig
     from .runs.hold import RunTable
     from substrate.agents.tools.background_tasks import TaskTable
-    from .mcp_channel import McpChannels
+    from orchestration.mcp_channel import McpChannels
 
 
 def _refuse_all_completed(policy: TerminationPolicy) -> None:
@@ -676,7 +676,7 @@ async def _harness_stream(
     from substrate.models.harness_streams import calls_substrate_mcp
     from substrate.agents.model_call import joined_prompt
     from substrate.agents.tools.tool_arguments import named_to_positional
-    from .mcp_channel import McpCall
+    from orchestration.mcp_channel import McpCall
 
     if system_text and driver.system_channel:
         items = driver.astream(prompt, system=system_text)
