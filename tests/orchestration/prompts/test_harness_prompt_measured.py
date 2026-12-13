@@ -18,8 +18,8 @@ from typing import Any
 
 from substrate import Event, read_record
 from substrate.agents.command_line.responder import CommandLineResponder
-from orchestration.session import UserMessage, session_topology
-from orchestration.session.topology import _usage_of
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology, _usage_of
 from substrate.agents.model_call import ModelUsage
 from orchestration.session.views import TurnHistory
 from orchestration.session.registry import SessionManifest, SessionRegistry

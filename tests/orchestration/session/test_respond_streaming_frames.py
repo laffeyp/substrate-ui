@@ -12,11 +12,10 @@ from typing import Any
 
 from substrate import BlobStore, Runtime, current_record_root, read_record
 from substrate.agents.model_capabilities import VisionCapable
-from substrate.agents.ollama.responder import OllamaResponder
+from substrate.agents.ollama.responder import OllamaResponder, ToolStreamEvent
 from substrate.agents.model_call import ModelRequest, ModelResponse
-from substrate.agents.ollama.responder import ToolStreamEvent
-from orchestration.session import UserMessage, session_topology
-from orchestration.session.topology import _image_payloads
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology, _image_payloads
 from substrate.agents.tools.tool import Tool
 from substrate.agents.testing.calculator import CALCULATOR
 from support.session_build import session_config

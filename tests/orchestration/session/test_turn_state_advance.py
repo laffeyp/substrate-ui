@@ -51,8 +51,8 @@ from orchestration.session.turn import (
     TurnState,
     advance,
 )
-from orchestration.session import ModelReply, Returned, SessionEnded, UserMessage
-from orchestration.session.vocabulary import SessionProducerKind
+from orchestration.vocabulary.events import ModelReply, Returned, SessionEnded, UserMessage
+from orchestration.vocabulary.kinds import SessionProducerKind
 from substrate.agents.tool_loop.events import ToolCall, ToolResult
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"

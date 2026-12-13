@@ -33,7 +33,7 @@ from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from orchestration.bundles.guidance_level import LEVEL_BUNDLES
 from .notices import ended_run_line, ended_task_line
 from substrate.agents.token_count import count_tokens
-from .structs import (
+from orchestration.vocabulary.events import (
     BackgroundTaskEnded,
     HarnessToolCall,
     HarnessToolResult,
@@ -45,9 +45,11 @@ from .structs import (
     TranscriptCompacted,
     UserMessage,
 )
-from .vocabulary import (
-    DRIVER_SLASH_SOURCE,
-    StopReason,
+from orchestration.vocabulary.kinds import DRIVER_SLASH_SOURCE, StopReason
+from orchestration.vocabulary.prompt_sources import (
+    SYSTEM_SOURCES,
+    PromptSource,
+    parse_prompt_source,
 )
 
 _CONTEXT_CACHE_TTL_SECONDS = 60.0
@@ -423,7 +425,6 @@ def head_block(
     fragments: list[tuple[int, dict[str, Any]]],
     system_sources: frozenset[str] | None = None,
 ) -> tuple[str, str, str, tuple[int, ...]]:
-    from .vocabulary import SYSTEM_SOURCES, PromptSource, parse_prompt_source
 
     system_parts: list[tuple[int, int, str]] = []
     parts: list[tuple[int, int, str]] = []

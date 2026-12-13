@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from orchestration.session import PromptFragment
+from orchestration.vocabulary.events import PromptFragment
 from orchestration.session.views import FragmentCohort
-from orchestration.session.vocabulary import parse_prompt_source
+from orchestration.vocabulary.prompt_sources import parse_prompt_source
 from substrate import Event
 
 

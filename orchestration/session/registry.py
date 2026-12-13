@@ -91,6 +91,9 @@ from substrate import (
 )
 from substrate.models import DriverParamKey
 from .mcp_channel import McpChannels
+from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
+from orchestration.vocabulary.events import UserMessage
+from orchestration.vocabulary.controls import HandoffPosition, LengthPosition, TonePosition, Control
 
 if TYPE_CHECKING:
     from substrate import Topology
@@ -144,7 +147,6 @@ class SessionManifest(Struct, frozen=True):
 
 
 def _check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
-    from .vocabulary import HandoffPosition, LengthPosition, TonePosition
 
     if handoff is not None:
         try:
@@ -708,8 +710,6 @@ class _SessionTurnDispatcher:
                 if resume_event is None:
                     raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
                 effective_resume_event = resume_event
-            from . import UserMessage
-            from .vocabulary import CONTINUED_SLASH_SOURCE
 
             record_state, torn_cause = _record_state(record_root)
             if record_state == "torn":
@@ -1116,7 +1116,7 @@ def _cancel_step(
                     ref = runtime.cancel_producer(live_tool, cause="external", caller=caller)
                     fut.set_result(ref)
                     return
-                from . import InterruptRequested
+                from orchestration.vocabulary.events import InterruptRequested
 
                 runtime.inject_event(
                     InterruptRequested(
@@ -1337,8 +1337,6 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
 
 
 def _next_turn_index_from_record(record_root: Path) -> int:
-    from .structs import UserMessage
-    from .vocabulary import CONTINUED_SLASH_SOURCE
 
     if not record_root.exists():
         return 0
@@ -1358,7 +1356,6 @@ def _next_turn_index_from_record(record_root: Path) -> int:
 
 
 def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
-    from .vocabulary import Control
 
     return {
         "session_id": m.session_id,
@@ -1390,7 +1387,6 @@ _VALID_STATUS: frozenset[str] = frozenset(
 
 
 def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-    from .vocabulary import Control
 
     status_raw = str(d["status"])
     if status_raw not in _VALID_STATUS:

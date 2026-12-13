@@ -15,12 +15,11 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
-from orchestration.session.language_lines import language_lines
-from orchestration.session.language_lines import line_json
+from orchestration.session.language_lines import language_lines, line_json, Pairing, Stream
 from substrate.language import profile
 from substrate.language.profile import LIBRARY_VERSION
-from orchestration.session import UserMessage, session_topology
-from orchestration.session.language_lines import Pairing, Stream
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.testing.responders import plain_respond_to
 from support.session_build import session_config
 

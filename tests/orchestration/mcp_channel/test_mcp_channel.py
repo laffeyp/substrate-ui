@@ -23,15 +23,15 @@ from substrate.agents.command_line.stream_parsers import (
     StreamToolResult,
     StreamUsage,
 )
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.mcp_channel import McpChannels
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from substrate.testing import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

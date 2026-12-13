@@ -15,17 +15,16 @@ import pytest
 
 from substrate import PRODUCER_FAILED, Runtime, TRIGGER_FIRED, read_record
 from orchestration.session.language_lines import language_lines
-from orchestration.session import (
+from orchestration.vocabulary.events import (
     LanguageDrift,
     LanguageProfile,
     ModelReply,
     Returned,
     UserMessage,
-    session_topology,
 )
-from orchestration.session import vocabulary as v
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from orchestration.session.topology import session_topology
+from orchestration.vocabulary.kinds import SessionTriggerId
+from substrate.testing import normalize, pin_frames
 from substrate.agents.testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -115,8 +114,8 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
         ]
         assert all(p["turn_index"] == turn for p in profiles)
     fired = [e["payload"]["trigger_id"] for e in events if e["kind"] == TRIGGER_FIRED]
-    assert v.SessionTriggerId.RETURN_ON_REPLY not in fired
-    assert fired.count(v.SessionTriggerId.RETURN_ON_LANGUAGE) == 2
+    assert SessionTriggerId.RETURN_ON_REPLY not in fired
+    assert fired.count(SessionTriggerId.RETURN_ON_LANGUAGE) == 2
     assert sum(1 for e in events if e["kind"] == Returned.__name__) == 2
 
 

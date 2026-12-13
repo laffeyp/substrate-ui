@@ -27,10 +27,10 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import InterruptRequested, UserMessage, session_topology
+from orchestration.vocabulary.events import InterruptRequested, UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from substrate.testing import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

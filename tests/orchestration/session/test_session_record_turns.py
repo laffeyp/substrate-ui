@@ -30,19 +30,15 @@ from typing import Any
 import pytest
 
 from substrate import read_record
-from orchestration.session import ModelReply, ModelThinking, UserMessage
+from orchestration.vocabulary.events import ModelReply, ModelThinking, UserMessage, SESSION_KINDS
 from orchestration.session.record import (
     SessionRecord,
     Turn,
     is_final_reply,
     turn_pairings,
-)
-from orchestration.session.vocabulary import (
-    SESSION_KINDS,
-    LanguagePairing,
-    StopReason,
     turn_replies,
 )
+from orchestration.vocabulary.kinds import LanguagePairing, StopReason
 from substrate.agents.tool_loop.events import FinalAnswer
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"

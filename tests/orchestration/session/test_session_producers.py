@@ -17,9 +17,10 @@ from typing import Any
 
 from substrate import PRODUCER_COMPLETED, Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from support.ci_session import calculator_ci_session
-from orchestration.session.vocabulary import SessionProducerKind
+from orchestration.vocabulary.kinds import SessionProducerKind
 from substrate.agents.testing.calculator import CALCULATOR
 
 from support.text import varied_text

@@ -18,7 +18,7 @@ from orchestration.session.session_prompt_producer import (
     memory_fragments,
     session_prompt_sources,
 )
-from orchestration.session.vocabulary import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
+from orchestration.vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
 
 
 def _index(directory: Path, lines: list[str]) -> Path:

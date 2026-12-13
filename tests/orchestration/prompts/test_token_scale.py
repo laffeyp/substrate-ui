@@ -17,7 +17,8 @@ from typing import Any
 
 from substrate import read_record
 from substrate.agents.command_line.responder import CommandLineResponder
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from substrate.agents.testing.claude_token_texts import CODE, PROSE, SEED

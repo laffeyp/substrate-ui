@@ -3,7 +3,7 @@
 """The session turn as one definition: `Turn`, `SessionRecord` and the reply rule.
 
 Three readers used to decide what a turn's reply is by folding a session's event dicts, and two of
-them re-encoded the same rule: `turn_replies` (`vocabulary.py`) and `slice_kind_matches`
+them re-encoded the same rule: `turn_replies` and `slice_kind_matches`
 (`context_slice.py`) both carried "a `ModelReply` whose `stop_reason` is not `tool_use`, or an
 old-record `FinalAnswer`". This module gives that rule one home — `is_final_reply` — and gives the
 turn one type — `Turn` — reconstructed from a record's events by `SessionRecord.turns()`.
@@ -13,8 +13,7 @@ turn one type — `Turn` — reconstructed from a record's events by `SessionRec
 rule appears once, here.
 
 Build-time types, not record vocabulary (K266): `Turn` names nothing on the wire — no Producer emits
-it and no record carries it — so it stays out of `SESSION_KINDS` and out of the
-`session/__init__.py` namespace the vocabulary test enumerates, the same treatment `turn.py`'s
+it and no record carries it — so it stays out of `SESSION_KINDS`, the same treatment `turn.py`'s
 `Phase` / `TurnState` take. `SessionRecord` is the kernel `Record` with `.turns()`: it shares the
 record's cached frames and blob resolver, and is built from a `Record`, a path or envelope dicts by
 `SessionRecord.of`.
@@ -30,11 +29,8 @@ from msgspec import Struct
 
 from substrate import Record, resolve_blob_payload
 from substrate.agents.tool_loop.events import FinalAnswer
-from .structs import ModelReply, ModelThinking, UserMessage
-from .vocabulary import (
-    LanguagePairing as Pairing,
-    StopReason,
-)
+from orchestration.vocabulary.events import ModelReply, ModelThinking, UserMessage
+from orchestration.vocabulary.kinds import LanguagePairing as Pairing, StopReason
 
 
 def is_final_reply(kind: str | None, payload: Mapping[str, Any]) -> bool:
@@ -136,6 +132,15 @@ class SessionRecord(Record):
         return [b.build() for b in builders]
 
 
+def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:
+    replies: list[tuple[int, str]] = []
+    for turn in SessionRecord.of(events).turns():
+        seq = turn.final_reply_seq
+        if seq is not None:
+            replies.append((seq, turn.final_reply_text))
+    return replies
+
+
 def turn_pairings(replies: Sequence[tuple[str, str | None]]) -> list[tuple[Pairing, str]]:
     finals = [text for text, stop in replies if stop in (StopReason.END_TURN, StopReason.WRAP_UP)]
     return [
@@ -144,4 +149,4 @@ def turn_pairings(replies: Sequence[tuple[str, str | None]]) -> list[tuple[Pairi
     ]
 
 
-__all__ = ["SessionRecord", "Turn", "is_final_reply", "turn_pairings"]
+__all__ = ["SessionRecord", "Turn", "is_final_reply", "turn_pairings", "turn_replies"]

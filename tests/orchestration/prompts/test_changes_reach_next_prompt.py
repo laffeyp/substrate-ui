@@ -13,12 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.vocabulary import (
-    LENGTH_TEXTS,
-    TONE_TEXTS,
-    LengthPosition,
-    TonePosition,
-)
+from orchestration.vocabulary.controls import LENGTH_TEXTS, TONE_TEXTS, LengthPosition, TonePosition
 from support.session_turns import Capture, record_events, run_turn, whole_prompt
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]

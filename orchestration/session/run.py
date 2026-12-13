@@ -18,12 +18,8 @@ from typing import Any
 
 from substrate import Fragment, Once, Producer, Trigger, read_record
 from .topology import ReportWritten, Returned, UserMessage
-from .vocabulary import (
-    RUN_SLASH_SOURCE,
-    ReturnReason,
-    RunOutcome,
-    turn_replies,
-)
+from orchestration.vocabulary.kinds import RUN_SLASH_SOURCE, ReturnReason, RunOutcome
+from .record import turn_replies
 
 _OUTCOMES = {
     ReturnReason.REPLIED: RunOutcome.DONE,

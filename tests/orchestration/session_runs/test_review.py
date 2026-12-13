@@ -23,7 +23,7 @@ from orchestration.session.runs.review import (
     start_review,
     style_text,
 )
-from orchestration.session.vocabulary import RunOutcome
+from orchestration.vocabulary.kinds import RunOutcome
 from orchestration.session.workspace import ensure_repository
 from support.session_build import session_config
 
@@ -162,7 +162,8 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 ) -> None:
     import asyncio
 
-    from orchestration.session import UserMessage, session_topology
+    from orchestration.vocabulary.events import UserMessage
+    from orchestration.session.topology import session_topology
 
     repo = _repo_with_branch(tmp_path)
     table = RunTable()

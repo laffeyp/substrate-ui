@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session import transcript
 from substrate.agents.token_count import count_tokens
 from orchestration.session.transcript import compose_model_prompt

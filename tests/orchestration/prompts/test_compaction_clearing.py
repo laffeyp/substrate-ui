@@ -14,7 +14,8 @@ import json
 from pathlib import Path
 
 from substrate import Runtime, read_record
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.transcript import (
     TURN_EVENT_KINDS,
     compose_model_prompt,

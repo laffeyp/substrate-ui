@@ -1,0 +1,45 @@
+{
+  "dead_code": {
+    "orchestration/session/structs.py::unused variable::awaiting": null,
+    "orchestration/vocabulary/events.py::unused variable::awaiting": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::cleared_through_seq": null,
+    "orchestration/vocabulary/events.py::unused variable::cleared_through_seq": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::commits": null,
+    "orchestration/vocabulary/events.py::unused variable::commits": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::detail": null,
+    "orchestration/vocabulary/events.py::unused variable::detail": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::driver_model": null,
+    "orchestration/vocabulary/events.py::unused variable::driver_model": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::dropped_seq_range": null,
+    "orchestration/vocabulary/events.py::unused variable::dropped_seq_range": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::eof": null,
+    "orchestration/vocabulary/events.py::unused variable::eof": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::kept_seq_start": null,
+    "orchestration/vocabulary/events.py::unused variable::kept_seq_start": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::preprocessing": null,
+    "orchestration/vocabulary/events.py::unused variable::preprocessing": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::series_length": null,
+    "orchestration/vocabulary/events.py::unused variable::series_length": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::source_name": null,
+    "orchestration/vocabulary/events.py::unused variable::source_name": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::strategy": null,
+    "orchestration/vocabulary/events.py::unused variable::strategy": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::token_scale": null,
+    "orchestration/vocabulary/events.py::unused variable::token_scale": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::tool_suite": null,
+    "orchestration/vocabulary/events.py::unused variable::tool_suite": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/structs.py::unused variable::total_tokens": null,
+    "orchestration/vocabulary/events.py::unused variable::total_tokens": "a field of a frozen Struct: set when the event is built and read back from the record by name",
+    "orchestration/session/vocabulary.py::unused variable::BUNDLE_CHANGED": null,
+    "orchestration/vocabulary/kinds.py::unused variable::BUNDLE_CHANGED": "moved unchanged from substrate, where no dead-code check ran"
+  },
+  "file_size": {
+    "substrate-ui/orchestration/session/vocabulary.py": null,
+    "substrate-ui/orchestration/session/topology.py": 1691
+  },
+  "names": {
+    "substrate-ui/orchestration/session/structs.py": null,
+    "substrate-ui/orchestration/session/vocabulary.py": null,
+    "substrate-ui/orchestration/vocabulary/events.py": 2
+  }
+}
