@@ -86,6 +86,7 @@ def _refused_as_damage(answer: tuple[int, Any], damaged: Damaged) -> None:
     status, body = answer
     assert status == 410, body
     assert body["error"] == RECORD_TORN
+    assert body["failure_class"] == RECORD_TORN
     assert body["status"] == SessionStatus.INTERRUPTED
     assert f"line {damaged.line}" in body["detail"]
     assert f"seq {damaged.line} was expected" in body["detail"]
