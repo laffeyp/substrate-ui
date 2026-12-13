@@ -7,7 +7,7 @@ through the same layers as roles, most specific first:
 
   1. `<repo>/.substrate/skills/<name>/SKILL.md`
   2. `~/.substrate/skills/<name>/SKILL.md`
-  3. `orchestration/session/skills/<name>/SKILL.md` (shipped)
+  3. `orchestration/shipped_skills/<name>/SKILL.md` (shipped)
 
 A small model's class reads `<name>-small` first when a layer has it (K278).
 
@@ -20,6 +20,7 @@ history).
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,7 @@ from msgspec import Struct
 from substrate import describe_error
 from orchestration.names import check_path_component
 from substrate.agents.tools.tool import Tool, ToolContext
-from .topology import PromptFragment, SessionWarning
+from orchestration.vocabulary.events import PromptFragment, SessionWarning
 from orchestration.vocabulary.prompt_sources import PromptSource
 from orchestration.vocabulary.kinds import SessionWarningKind
 
@@ -43,7 +44,7 @@ TOOL_NAME_SKILL = "skill"
 
 
 def _shipped_skills_dir() -> Path:
-    return Path(__file__).parent / "skills"
+    return Path(str(files("orchestration").joinpath("shipped_skills")))
 
 
 def _user_skills_dir() -> Path:

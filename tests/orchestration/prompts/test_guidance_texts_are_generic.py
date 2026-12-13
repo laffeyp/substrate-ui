@@ -16,11 +16,10 @@ from pathlib import Path
 import pytest
 
 ORCHESTRATION = Path(__file__).resolve().parents[3] / "orchestration"
-SESSION = ORCHESTRATION / "session"
 TEXTS = sorted(
     [
         *(ORCHESTRATION / "bundles" / "shipped").glob("*/*.md"),
-        *(SESSION / "skills").glob("*/SKILL.md"),
+        *(ORCHESTRATION / "shipped_skills").glob("*/SKILL.md"),
         *(ORCHESTRATION / "prompts" / "role_prompts").glob("*.md"),
     ]
 )
@@ -49,7 +48,7 @@ def test_a_text_does_not_speak_as_the_operator(path: Path) -> None:
 GUIDANCE = sorted(
     [
         *(ORCHESTRATION / "bundles" / "shipped").glob("*/*.md"),
-        *(SESSION / "skills").glob("*/SKILL.md"),
+        *(ORCHESTRATION / "shipped_skills").glob("*/SKILL.md"),
     ]
     + [
         ORCHESTRATION / "prompts" / "role_prompts" / "default.md",

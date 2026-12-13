@@ -12,7 +12,7 @@ from orchestration.bundles.guidance_level import GuidanceLevel, guidance_bundle,
 from orchestration.drivers.model_class import HARNESS_AGENT, LARGE, MEDIUM, SMALL
 from orchestration.bundles.bundles import resolve_extends
 from orchestration.session.session_prompt_producer import session_prompt_sources
-from orchestration.session.skills import list_skills, resolve_skill
+from orchestration.skills import list_skills, resolve_skill
 from orchestration.session.transcript import head_block
 from substrate.agents.token_count import count_tokens
 
