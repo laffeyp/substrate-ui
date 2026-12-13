@@ -19,7 +19,7 @@
 // 10 s; the quit 3 s (the design review puts the baseline near 1 s).
 //
 // How it reads the requests: Playwright's request, response, finished and failed events for the
-// window (the page's own), and, since sprint 695, the client boundary (lib/window_load.ts
+// window (the page's own), and, since sprint 695, the client boundary (library/request_tracker.ts
 // `Network.watchClient`): the panes' `fetchJson` and streams and the window link's requests, which
 // run in the window host and which Chromium never sees. A request with no answer is a request held.
 // A failed run names the requests still without a response, with their age and sender, and the
@@ -27,7 +27,7 @@
 // budget's failure is exit 1. A pass is exit 0.
 //
 // The drivers (the editor run, the streaming panes, the request bookkeeping) are in
-// lib/window_load.ts, shared with four_windows_load.ts (sprint 664).
+// harness/library/, shared with four_windows_load.ts (sprint 664).
 //
 // Round 2 (sprint 657 r2; inventory 2026-12-05, gaps C17, D03-D05, D10-D18, P02) adds what the
 // window's own code holds open, with no round-1 step changed:
@@ -53,40 +53,31 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { windowRecords, fileServiceRecords } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
-import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { clickMenuItem, setContentSize, QUIT_BOUND, quit } from "../library/main_process_driving";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
 import {
-  ATTACH_BOUND,
-  QUIT_BOUND,
-  READ_BOUND,
-  Network,
-  isTurnPost,
-  pendingLine,
-  plantHang,
-  reportTracker,
-  Steps,
-  addFamilyFiles,
-  createSession,
   editorWorkspace,
   exercise,
-  exerciseFamilies,
-  extraSession,
-  fileServiceRecords,
-  paneState,
-  quit,
   saveBeforeSend,
-  sendFromPane,
-  sessionApi,
-  smallWorkspace,
-  startAttach,
-  startStreams,
-  until,
   type Ctx,
-  type HangPlant,
+} from "../library/editor_load_exercise";
+import { addFamilyFiles, exerciseFamilies } from "../library/editor_load_families";
+import { paneState, sendFromPane, startAttach } from "../library/pane_driving";
+import { Network, isTurnPost, pendingLine, reportTracker } from "../library/request_tracker";
+import { READ_BOUND, Steps, pollUntil } from "../library/step_verdicts";
+import {
+  ATTACH_BOUND,
+  createSession,
+  extraSession,
+  smallWorkspace,
+  startStreams,
   type Session,
   type TurnStart,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 
 const PANES = Number(process.env.BUDGET_PANES ?? 6);
 const TURNS = (process.env.BUDGET_TURNS ?? "node") as TurnStart;
@@ -185,7 +176,7 @@ async function quietSaveBeforeSend(ctx: Ctx, api: Session): Promise<void> {
   const win = ctx.win;
   const quiet = await createSession(api, "budget-send", smallWorkspace("send"), false);
   await startAttach(win, 1, quiet);
-  await until(
+  await pollUntil(
     "pane 1 on the quiet session",
     ATTACH_BOUND,
     () => paneState(win, 1),
@@ -207,7 +198,7 @@ async function queueSecondMessage(win: Page): Promise<void> {
   const before = net.tracked.filter(isTurnPost).length;
   await steps.step("a second message queues behind pane 1's running turn", READ_BOUND, async () => {
     await sendFromPane(win, 1, "and then this");
-    await until(
+    await pollUntil(
       "the queued turn's POST sent",
       READ_BOUND,
       () => Promise.resolve(net.tracked.filter(isTurnPost).length),
@@ -245,7 +236,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
   // do not reach.
   const ctx: Ctx = { win, net, steps, save: () => clickMenuItem(app, "menu-save") };
   ctx.after = (ws) => exerciseFamilies(ctx, ws);
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   const editorRoots = [editorWorkspace("alpha"), editorWorkspace("beta")];
   for (const root of editorRoots) addFamilyFiles(root);
   const roots = [
@@ -300,7 +291,7 @@ async function main(): Promise<void> {
     );
   const shots = runFolder("sprint-657", `${PANES}-panes-${TURNS}`);
   const launch = launchArgs();
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {

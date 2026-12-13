@@ -9,10 +9,10 @@
 // What it drives: WINDOWS windows (default 4) of PANES session panes each (default 3), every pane's
 // session running a turn that prints STREAM_PER_S lines a second (window signals; the default, 5,
 // is card 658's pace, a line every 0.2 s, so the quit below compares with 658's), the page loaded
-// as lib/window_load.ts loads it. Then a flood of real requests from a separate process (a Node
-// client, so this process's event loop is not the one measured): WORKERS concurrent GETs of the
-// daemon's /bytes route on a session's workspace. Each is a real request, and the daemon writes one
-// FILE_BYTES_READ record to server.jsonl per answer (daemon/workspace/routes_read.py
+// as library/streaming_sessions.ts loads it. Then a flood of real requests from a separate process
+// (a Node client, so this process's event loop is not the one measured): WORKERS concurrent GETs of
+// the daemon's /bytes route on a session's workspace. Each is a real request, and the daemon writes
+// one FILE_BYTES_READ record to server.jsonl per answer (daemon/workspace/routes_read.py
 // `session_bytes`), so server.jsonl grows by the daemon's own tracing and nothing here writes to
 // it. The flood runs until server.jsonl passes TRACE_MB (default 50), then HOLD_S seconds more.
 //
@@ -37,12 +37,12 @@
 // ms between two launches of this same load, so the total is reported against 2507 and not judged.
 //
 // A request held fails it too (sprint 707: no answer at the end, or ended by its deadline; the
-// tracker of lib/window_load.ts reads each window's requests, and `LOAD_PLANT_HANG=1` holds one
-// route). The flood's own requests are the gate's, from another process, and not read. Exit codes:
-// 0 every bound holds; 1 a bound broke; 2 the load could not be made (server.jsonl never reached
-// TRACE_MB, a window never opened). RAMP=1 raises WORKERS through RAMP_STEPS, STAGE_S seconds each,
-// and reports each stage instead of asserting (exit 0 when it ran): it is how the load at which a
-// bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// tracker of library/request_tracker.ts reads each window's requests, and `LOAD_PLANT_HANG=1` holds
+// one route). The flood's own requests are the gate's, from another process, and not read. Exit
+// codes: 0 every bound holds; 1 a bound broke; 2 the load could not be made (server.jsonl never
+// reached TRACE_MB, a window never opened). RAMP=1 raises WORKERS through RAMP_STEPS, STAGE_S
+// seconds each, and reports each stage instead of asserting (exit 0 when it ran): it is how the
+// load at which a bound breaks is found. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -54,7 +54,7 @@ import {
 } from "playwright";
 import { forEachJsonlLine, latestBoot } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
-import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
+import { openNewWindow, setHandleContentSize, quit } from "../library/main_process_driving";
 import { distribution, distributionLine, formatRounded, round } from "../library/statistics";
 import { waitForApp } from "../library/window_reading";
 import {
@@ -66,20 +66,17 @@ import {
   sizeOf,
   type Sample,
 } from "./main_free_probes";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { Network, heldRequests } from "../library/request_tracker";
+import { Steps, sleep } from "../library/step_verdicts";
 import {
-  Network,
-  Steps,
   createSession,
-  heldRequests,
-  plantHang,
-  quit,
-  sessionApi,
-  sleep,
   smallWorkspace,
   startStreams,
-  type HangPlant,
   type Session,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 
 const net = new Network();
 
@@ -196,7 +193,7 @@ const setPhase = (rig: Rig, label: string) => {
 async function setUp(app: ElectronApplication, launch: Launch, steps: Steps): Promise<Rig> {
   const wins = await openWindows(app, WINDOWS);
   const origin = new URL(wins[0].page.url()).origin;
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   const serverFile = join(latestBoot(launch.state), "server.jsonl");
   const t0 = performance.now();
   const rig: Rig = {
@@ -389,7 +386,7 @@ async function finish(
 async function run(): Promise<number> {
   const launch = launchArgs();
   const steps = new Steps();
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 0;
   let rig: Rig | null = null;

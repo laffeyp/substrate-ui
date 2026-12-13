@@ -2,7 +2,11 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { ElectronApplication, JSHandle, Page } from "playwright";
+import type { Launch } from "./launch";
+import { backendPids } from "./process_lookup";
+import { sleep, type Steps } from "./step_verdicts";
 
+export const QUIT_BOUND = 3_000;
 const DEFAULT_WIDTH = 1512;
 const DEFAULT_HEIGHT = 945;
 
@@ -92,4 +96,31 @@ export async function closeAndWait(app: ElectronApplication, bound: number): Pro
   const quit = closing(app, bound);
   await app.close().catch(() => undefined);
   await quit;
+}
+
+/** ⌘Q as the app's own quit, timed to its process's exit and its backend's. */
+export async function quit(
+  app: ElectronApplication,
+  launch: Launch,
+  steps: Steps,
+  bound: number,
+  who: string,
+): Promise<void> {
+  const gone = new Promise<void>((resolve) => app.process().once("exit", () => resolve()));
+  const started = Date.now();
+  await app.evaluate(({ app: electronApp }) => {
+    electronApp.quit();
+  });
+  await gone;
+  for (let tick = 0; tick < 100 && backendPids(launch.state).length > 0; tick++) await sleep(100);
+  const ms = Date.now() - started;
+  console.log(`${who}: quit took ${ms} ms (bound ${bound} ms)`);
+  steps.verdicts.push({
+    name: "quit",
+    bound,
+    ms,
+    ok: ms <= bound,
+    why: `the quit took ${ms} ms`,
+    streams: "",
+  });
 }

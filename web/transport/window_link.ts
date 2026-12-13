@@ -33,17 +33,17 @@
 // open waits under the stream family's open deadline and ends as a stream that could not open ends
 // (`onEnded`, not fatal), so the page reconnects. The queue is observable: `windowLinkObserver` is
 // told when a request enters it and how it leaves, and is on `window.__windowLinkObserver` so a
-// gate's tracker can wrap its two methods (harness/shakeout/lib/window_load.ts reads a request as
-// the port takes it, and a queued one is not yet taken). A window-level request belongs to no pane,
-// so REQUEST_TIMED_OUT and REQUEST_CANCELLED name its window, not a pane (sprint 696, vocabulary
-// 0.78): `window_id`, taken from the port's own meta, and no `pane_id`. A request that passes its
-// deadline while it waits for the port, before any meta has named the window, carries `window_id:
-// null`; the record's own window id (main stamps it) names the window. REQUEST_TIMED_OUT is written
-// when a request's deadline passes, in the queue or in the host, and when an event stream's open
-// does. REQUEST_CANCELLED (reason `aborted`) is written when the caller aborts a request, sent or
-// still queued; an event stream its owner cancels is an end, not a cancellation, and writes
-// nothing, as a pane's unsubscribed stream writes nothing. The typed rejection is the caller's
-// answer as before.
+// gate's tracker can wrap its two methods (harness/library/request_tracker_page_script.ts reads a
+// request as the port takes it, and a queued one is not yet taken). A window-level request belongs
+// to no pane, so REQUEST_TIMED_OUT and REQUEST_CANCELLED name its window, not a pane (sprint 696,
+// vocabulary 0.78): `window_id`, taken from the port's own meta, and no `pane_id`. A request that
+// passes its deadline while it waits for the port, before any meta has named the window, carries
+// `window_id: null`; the record's own window id (main stamps it) names the window.
+// REQUEST_TIMED_OUT is written when a request's deadline passes, in the queue or in the host, and
+// when an event stream's open does. REQUEST_CANCELLED (reason `aborted`) is written when the caller
+// aborts a request, sent or still queued; an event stream its owner cancels is an end, not a
+// cancellation, and writes nothing, as a pane's unsubscribed stream writes nothing. The typed
+// rejection is the caller's answer as before.
 //
 // A request the caller aborts is cancelled in the host (`{ op: "cancel" }`) and rejects with the
 // signal's reason, as `fetch`'s does. A request the host cannot answer, because its port closed or

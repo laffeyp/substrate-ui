@@ -8,7 +8,7 @@
 // stage 8, when the page loads from `file://` and a relative URL has no daemon). A gate that needs
 // a session made, a manifest read, a file saved by hand or a watch opened for its own purposes
 // calls the daemon here, in Node, at the origin of the window it launched. It sends the `Origin`
-// header the daemon checks on writes, as `harness/shakeout/lib/window_load.ts` `sessionApi` always
+// header the daemon checks on writes, as `harness/library/daemon_client.ts` `daemonAt` always
 // has (sprint 704); `sessionApi` is this helper under its older name.
 //
 // What the page does for itself (the app's own requests through the window host) is not touched: a

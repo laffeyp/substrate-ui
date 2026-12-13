@@ -13,15 +13,16 @@
 // an interrupt from it would have come before). Typed text selected and ⌘C puts it on the clipboard
 // and sends no interrupt. Split; pane 2 opens a session; Ctrl+C in pane 2's empty prompt interrupts
 // pane 2's session.
-// An interrupt is read where the window host sends it, at the daemon's socket (lib/window_load.ts
-// `watchDaemon` `waitFor`, sprint 704: since cards 681 to 691 the window host makes the request, so
-// the page's `request` event never fired).
+// An interrupt is read where the window host sends it, at the daemon's socket
+// (library/daemon_relay.ts `watchDaemon` `waitFor`, sprint 704: since cards 681 to 691 the window
+// host makes the request, so the page's `request` event never fired).
 
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { watchDaemon, type RequestMatch } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
+import type { RequestMatch } from "../library/daemon_relay_contract";
 
 const sid = (win: Page, pane: number) =>
   win.evaluate((id) => (window as any).__vm.get(id).snapshot().sessionId as string, pane);

@@ -16,7 +16,8 @@
 
 import type { Page } from "playwright";
 import { waitForExpression } from "./window_reading";
-import { setEditor, until } from "../shakeout/lib/window_load";
+import { setEditor } from "./pane_driving";
+import { pollUntil } from "./step_verdicts";
 
 export const VIEWS = [
   "meta-down",
@@ -49,7 +50,7 @@ export async function openView(win: Page, view: View): Promise<void> {
   if (view === "editor-activity")
     await win.locator('[data-editor-activity-tab="1"]').waitFor({ timeout: BUDGET_MS });
   if (view === "editor-inspector") {
-    await until(
+    await pollUntil(
       "the tree row sample.py",
       20_000,
       () => win.evaluate<boolean>("!!document.querySelector('[data-tree-row=\"sample.py\"]')"),

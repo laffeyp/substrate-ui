@@ -9,12 +9,12 @@
 // with what it cancelled, and the page writes REQUEST_CANCELLED from that). This gate is that
 // claim's test. It joins gates:electron at milestone 1, with part 2 on.
 //
-// Sprint 692 retargeted it onto card 695's tracker (lib/window_load.ts `Network.watchClient`): the
-// held request is a pane client's `fetchJson`, which Chromium no longer sees, so `seen`, `ended`
-// and `occupancy` read the tracker's list (the client's calls, the page's network) and the trace.
-// The host's socket to the daemon is cut by its abort, which the trace tag reports and
-// harness/request_deadlines.ts shows at the socket (a stub daemon sees its connection cut); this
-// gate cannot see the host's sockets.
+// Sprint 692 retargeted it onto card 695's tracker (library/request_tracker.ts
+// `Network.watchClient`): the held request is a pane client's `fetchJson`, which Chromium no longer
+// sees, so `seen`, `ended` and `occupancy` read the tracker's list (the client's calls, the page's
+// network) and the trace. The host's socket to the daemon is cut by its abort, which the trace tag
+// reports and harness/request_deadlines.ts shows at the socket (a stub daemon sees its connection
+// cut); this gate cannot see the host's sockets.
 //
 // The held request. One the daemon takes a long time to answer and that does not end with the
 // session: GET /api/session/<id>/language on a record large enough that the answer takes at least
@@ -26,7 +26,7 @@
 // written again here) and removed with the launch.
 //
 // What it drives, in Electron from source: PANES (default 4) session panes whose turns stream
-// (lib/window_load.ts startStreams, card 657's STREAM_COMMAND), and in order:
+// (library/streaming_sessions.ts startStreams, card 657's STREAM_COMMAND), and in order:
 //   part 3 first, with window 1 idle: a second window (File > New Window) attaches the large
 //   session in its pane 1, its /language request
 //     is held, and the window is reloaded with webContents.reload() (the call electron/main.ts:791
@@ -68,16 +68,16 @@
 //
 // PANES runs 1 to 5. When the gate passes it runs itself at the larger PANES to name the smallest
 // at which it fails; CLOSE_SWEEP=1 runs it at 1 to 5 and names the smallest that fails. Drivers are
-// lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts and the load gates of
+// harness/library/, shared with connection_budget.ts, four_windows_load.ts and the load gates of
 // cards 663 to 672. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 //
 // Sprint 697: the gate reads the daemon's side. Cards 692 and 695 made the page's evidence (the
 // tracker's entry, the trace tag) the host's own account of what it cancelled; none of it shows
 // that the host's socket to the daemon was cut, which is the claim. A relay in front of daemon.sock
-// (lib/window_load.ts `watchDaemon`, in place before the window's first request, as card 695's
-// `plantHang` is) forwards every byte and records, per request, when it came, when the daemon first
-// answered it, whether the answer was complete, and when the host closed its end of the connection
-// (the relay closes its end to the daemon at that moment, so the daemon sees it close). For each of
+// (library/daemon_relay.ts `watchDaemon`, in place before the window's first request) forwards
+// every byte and records, per request, when it came, when the daemon first answered it, whether
+// the answer was complete, and when the host closed its end of the connection (the relay closes
+// its end to the daemon at that moment, so the daemon sees it close). For each of
 // the three ways a request's holder goes away:
 //   pane close  (part 1): every request of the pane's session the daemon held open when the pane
 //               closed has its connection cut within
@@ -133,19 +133,18 @@ import {
   printFailure,
   printVerdicts,
   type BreakJudgement,
+  pollUntil,
 } from "../library/step_verdicts";
 import { waitForApp } from "../library/window_reading";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import { reportTracker, timedOut } from "../library/request_tracker";
 import {
   createSession,
-  reportTracker,
-  sessionApi,
   smallWorkspace,
   startStreams,
-  timedOut,
-  until,
-  watchDaemon,
   type TurnStart,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 
 const PANES = Number(process.env.PANES ?? 4);
 const MAX_PANES = 5;
@@ -200,7 +199,7 @@ async function run(
   rig.origin = new URL(win.url()).origin;
   rig.port = new URL(rig.origin).port;
   net.watch(win, rig.origin, 1);
-  const api = sessionApi(rig.origin);
+  const api = daemonAt(rig.origin);
   const held = WINDOWS >= 2;
   const target = held
     ? await largeSession(api, rig.origin, TARGET_S, SIZING)
@@ -222,7 +221,7 @@ async function run(
   if (held) await deadlineHolds(win, api, target, launch, windowId);
   // The close's own POST .../end is short; the requests listed as pending are the ones that
   // outlived it.
-  await until(
+  await pollUntil(
     "the end requests answered",
     3_000,
     () =>

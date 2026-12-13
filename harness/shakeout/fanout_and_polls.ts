@@ -16,12 +16,12 @@
 // loads none of these.
 //
 // What it drives, in one window: PANES session panes (default 2) whose turns stream
-// (lib/window_load.ts STREAM_COMMAND), the first on a workspace with the editor's files; then one
-// more pane, the fan-out session, whose script is one `delegate` with three children, two `build`
-// calls, and one `bash` in the background form that runs for 30 s. Its message is sent from the
-// input bar when FANOUT_TURNS=window and from this process when FANOUT_TURNS=node (every streaming
-// turn follows the same mode, as in cards 657, 664 and 669). The window then opens a pane per child
-// and per run.
+// (library/streaming_sessions.ts STREAM_COMMAND), the first on a workspace with the editor's files;
+// then one more pane, the fan-out session, whose script is one `delegate` with three children, two
+// `build` calls, and one `bash` in the background form that runs for 30 s. Its message is sent from
+// the input bar when FANOUT_TURNS=window and from this process when FANOUT_TURNS=node (every
+// streaming turn follows the same mode, as in cards 657, 664 and 669). The window then opens a pane
+// per child and per run.
 //
 // What it measures, each request named: the polls' rate by route (/children, /runs, /tasks: count,
 // rate, median gap, the most held open at once) and, from the window's own events, how many panes
@@ -45,7 +45,7 @@
 //
 // T4 (electron/main/invariants) breaks for each pane the editor hides while it folds (BLACKBOARD
 // 2026-12-05, card 667); the editor is opened in pane 1, so a T4 for any other pane is counted and
-// reported, and any other break fails the run. Drivers are lib/window_load.ts, shared with
+// reported, and any other break fails the run. Drivers are in harness/library/, shared with
 // connection_budget.ts, four_windows_load.ts and write_rate.ts. Sprint 695: the polls, the stops
 // and the new panes' attach reads are the controller's, which run in the pane's window host, and
 // the editor's run in the window's; the gate reads them at the client boundary
@@ -56,7 +56,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { windowRecords } from "../library/trace_reading";
+import { windowRecords, fileServiceRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
@@ -67,37 +67,34 @@ import {
   printFailure,
   printVerdicts,
   type BreakJudgement,
+  READ_BOUND,
+  Steps,
+  sleep,
+  pollUntil,
 } from "../library/step_verdicts";
 import { PoolOccupancy } from "./pool_occupancy";
 import { TICK, Timeline, allPollRequests, pollRates, type Born } from "./fan_out_timeline";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { editorWorkspace, exercise } from "../library/editor_load_exercise";
+import { paneState, sendFromPane, splitPane, startAttach } from "../library/pane_driving";
+import {
+  Network,
+  isTurnPost,
+  pendingLine,
+  reportTracker,
+  type Tracked,
+} from "../library/request_tracker";
 import {
   ATTACH_BOUND,
-  READ_BOUND,
   REPLY_BOUND,
-  Network,
-  Steps,
   createSession,
-  editorWorkspace,
-  exercise,
-  fileServiceRecords,
-  isTurnPost,
-  paneState,
-  pendingLine,
-  plantHang,
-  reportTracker,
-  sendFromPane,
-  sessionApi,
-  sleep,
   smallWorkspace,
-  splitPane,
-  startAttach,
   startStreams,
-  until,
-  type HangPlant,
   type Session,
   type TurnStart,
-  type Tracked,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 
 const PANES = Number(process.env.PANES ?? 2);
 const TURNS = (process.env.FANOUT_TURNS ?? "node") as TurnStart;
@@ -166,7 +163,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   const origin = new URL(win.url()).origin;
   pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   const editorRoot = editorWorkspace("fan");
   const roots = [
     editorRoot,
@@ -192,7 +189,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
     `pane ${fanPane} (the fan-out session) stream attached`,
     ATTACH_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         `pane ${fanPane} connected`,
         ATTACH_BOUND,
         () => paneState(win, fanPane),
@@ -256,7 +253,7 @@ async function fanOut(rig: Rig): Promise<void> {
     `the delegate call starts its ${CHILDREN} children`,
     START_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         "children announced",
         START_BOUND,
         () => Promise.resolve(timeline.children.size),
@@ -271,7 +268,7 @@ async function fanOut(rig: Rig): Promise<void> {
     RUNS > 0
       ? steps
           .step(`the ${RUNS} builds start their runs`, START_BOUND, async () => {
-            await until(
+            await pollUntil(
               "runs announced",
               START_BOUND,
               () => Promise.resolve(timeline.runs.length),
@@ -384,7 +381,7 @@ function judgePanes(): void {
  *  `/run stop` makes, so the request still crosses the pool and is timed. */
 async function stopRun(rig: Rig): Promise<void> {
   const { win, fan, fanPane, timeline } = rig;
-  const listed = await until(
+  const listed = await pollUntil(
     "the pane lists a run",
     START_BOUND,
     () => Promise.resolve(timeline.fan()?.runs ?? []),
@@ -423,7 +420,7 @@ async function stopRun(rig: Rig): Promise<void> {
     await win.evaluate(
       `(function () { void window.__vm.get(${fanPane}).stopRun(${JSON.stringify(target)}); return null; })()`,
     );
-  const ms = await until(
+  const ms = await pollUntil(
     "the stop request answered",
     STOP_BOUND,
     () => Promise.resolve(asked() ?? null),
@@ -450,7 +447,7 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
     "the activity line lists the background task",
     START_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         "a running task",
         START_BOUND,
         () => Promise.resolve(timeline.fan()?.tasks.some((task) => task.running) ?? false),
@@ -478,7 +475,7 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
     );
   let ms: number | null = null;
   try {
-    const entry = (await until(
+    const entry = (await pollUntil(
       "the task stop answered",
       STOP_BOUND,
       () => Promise.resolve(asked() ?? null),
@@ -494,7 +491,7 @@ async function stopTask(rig: Rig, shots: string): Promise<void> {
     ms,
     `the stop of task ${task || "(link gone)"}, from the click to the answer`,
   );
-  const gone = await until(
+  const gone = await pollUntil(
     "the task no longer running",
     STOP_BOUND,
     () => Promise.resolve(timeline.fan()?.tasks.some((row) => row.running) ?? false),
@@ -679,7 +676,7 @@ async function main(): Promise<void> {
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor;
   // judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   let pending: string[] = [];

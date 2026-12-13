@@ -8,20 +8,11 @@ import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
 import { FRAME_SAMPLER, WATCH_EDITOR } from "../library/frame_sampler";
 import { setContentSize } from "../library/main_process_driving";
 import { waitForApp } from "../library/window_reading";
-import {
-  ATTACH_BOUND,
-  Network,
-  READ_BOUND,
-  createSession,
-  focusPane,
-  paneState,
-  sessionApi,
-  setEditor,
-  smallWorkspace,
-  splitPane,
-  startAttach,
-  until,
-} from "./lib/window_load";
+import { daemonAt } from "../library/daemon_client";
+import { clickPane, paneState, setEditor, splitPane, startAttach } from "../library/pane_driving";
+import { Network } from "../library/request_tracker";
+import { READ_BOUND, pollUntil } from "../library/step_verdicts";
+import { ATTACH_BOUND, createSession, smallWorkspace } from "../library/streaming_sessions";
 import { drawnTreeRows } from "../library/editor_reading";
 
 export const codeText = (win: Page) =>
@@ -48,7 +39,7 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
   await setContentSize(app);
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
 
   // Pane 1: a streaming session whose workspace the editor opens; its turn starts from this
   // process, outside the page's pool.
@@ -57,7 +48,7 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
   writeFileSync(join(root, "save_me.txt"), original);
   const streaming = await createSession(api, "drawing-free-stream", root, true);
   await startAttach(win, 1, streaming);
-  await until(
+  await pollUntil(
     "pane 1 connected",
     ATTACH_BOUND,
     () => paneState(win, 1),
@@ -68,7 +59,7 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
   void api
     .post(`/api/session/${streaming}/turn`, { text: "run the script" })
     .catch(() => undefined);
-  await until(
+  await pollUntil(
     "pane 1 receives its streaming turn",
     ATTACH_BOUND,
     () => paneState(win, 1),
@@ -77,16 +68,16 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
 
   // The editor on pane 1, save_me.txt shown, before the load: the file open is a request and must
   // not wait on the pool.
-  await focusPane(win, 1);
+  await clickPane(win, 1);
   await setEditor(win, true, READ_BOUND);
-  await until(
+  await pollUntil(
     "the tree row save_me.txt",
     READ_BOUND,
     () => drawnTreeRows(win),
     (rows) => rows.includes("save_me.txt"),
   );
   await win.locator('[data-tree-row="save_me.txt"]').first().click();
-  const before = await until(
+  const before = await pollUntil(
     "save_me.txt shown",
     READ_BOUND,
     () => codeText(win),

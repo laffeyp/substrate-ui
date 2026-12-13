@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { Signal } from "../../web/vocabulary/signals.gen";
-import { windowRecords } from "../library/trace_reading";
+import { windowRecords, fileServiceRecords } from "../library/trace_reading";
 import type { Launch } from "../library/launch";
-import { fileServiceRecords, type Network, type Tracked } from "./lib/window_load";
+import type { Network, Tracked } from "../library/request_tracker";
 
 export interface Storm {
   tStart: number;

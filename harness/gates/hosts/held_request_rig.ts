@@ -3,22 +3,12 @@
 
 import type { Page } from "playwright";
 import { languagePath } from "../../library/language_record_sizing";
-import {
-  ATTACH_BOUND,
-  Network,
-  Steps,
-  chromiumConnections,
-  isTurnPost,
-  paneState,
-  pendingLine,
-  sleep,
-  splitPane,
-  startAttach,
-  until,
-  type DaemonWatch,
-  type RelayRequest,
-  type Tracked,
-} from "../../shakeout/lib/window_load";
+import type { DaemonWatch, RelayRequest } from "../../library/daemon_relay_contract";
+import { paneState, splitPane, startAttach } from "../../library/pane_driving";
+import { chromiumConnections } from "../../library/process_lookup";
+import { Network, isTurnPost, pendingLine, type Tracked } from "../../library/request_tracker";
+import { Steps, pollUntil, sleep } from "../../library/step_verdicts";
+import { ATTACH_BOUND } from "../../library/streaming_sessions";
 
 export const DEADLINE_MS = process.env.DEADLINE_MS ? Number(process.env.DEADLINE_MS) : null;
 /** A closed pane's request ends, and the pool falls, within this (the card's bound). */
@@ -100,7 +90,7 @@ export async function daemonSawCut(
           `the daemon held no open request of the session when the ${action} came, so nothing was shown cut`,
         );
       const uncut = () => open.filter((request) => request.cutAt === null);
-      await until(
+      await pollUntil(
         "the daemon's sockets cut",
         Math.max(0, at + RELEASE_BOUND - Date.now()),
         () => Promise.resolve(uncut()),
@@ -179,7 +169,7 @@ export async function attachAndHold(
     `premise: w${no} pane ${pane} attaches ${held ? "the large" : "the small"} session`,
     ATTACH_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         `w${no} pane ${pane} bound`,
         ATTACH_BOUND,
         () => paneState(win, pane),
@@ -189,7 +179,7 @@ export async function attachAndHold(
   );
   // The window asks /language 200 ms after the attach (refreshLanguage's debounce); the control
   // waits for it too, and is not failed by its absence.
-  const entry = await until(
+  const entry = await pollUntil(
     `w${no} pane ${pane}'s /language request sent`,
     held ? ATTACH_BOUND : 1_500,
     () => Promise.resolve(seen(no, session, since)),

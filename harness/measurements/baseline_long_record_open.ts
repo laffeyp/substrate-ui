@@ -17,7 +17,7 @@ import { launchArgs } from "../library/launch";
 import { buildLongRecord } from "../library/long_record_build";
 import { waitForApp } from "../library/window_reading";
 import { forEachJsonlLine, latestBoot } from "../library/trace_reading";
-import { sleep } from "../shakeout/lib/window_load";
+import { sleep } from "../library/step_verdicts";
 import { RESULT_PREFIX } from "./baseline_settings";
 
 const SESSION_TURNS = 2500;

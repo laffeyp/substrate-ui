@@ -214,3 +214,34 @@ export function openedWindows(launch: { state: string }): { id: number; wall: nu
   }
   return found;
 }
+
+/** A record of a launch's trace, as a gate reads it from `main.jsonl` or `server.jsonl`. */
+interface TraceRecord {
+  name: string;
+  wall: string;
+  payload: Record<string, unknown>;
+}
+
+/** Sprints 713 to 717: the records of the last launch's trace named `names`. The service host
+ *  reports the file service's tags (the watch's, the read group's, the listing group's, the diff
+ *  group's, the search group's) and main writes them, so they are in `main.jsonl`; the daemon
+ *  writes the same tags for a request it answers itself, in `server.jsonl`. A gate that reads one
+ *  of them reads both files, in the order written (wall time; a file's own records keep their
+ *  order). */
+export function fileServiceRecords(
+  launch: { state: string },
+  names: readonly Signal[],
+): TraceRecord[] {
+  const traces = join(launch.state, "electron", "logs", "traces");
+  const boot = readdirSync(traces).sort().pop() as string;
+  const wanted = new Set<string>(names.map(String));
+  return ["server.jsonl", "main.jsonl"]
+    .flatMap((file) =>
+      readFileSync(join(traces, boot, file), "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as TraceRecord),
+    )
+    .filter((record) => wanted.has(record.name))
+    .sort((left, right) => Date.parse(left.wall) - Date.parse(right.wall));
+}

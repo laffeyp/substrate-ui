@@ -5,7 +5,9 @@ import type { ElectronApplication, Page } from "playwright";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import type { Launch } from "../library/launch";
 import { wallsOf } from "../library/trace_reading";
-import { type Network, chromiumConnections, isTurnPost, sleep } from "./lib/window_load";
+import { chromiumConnections } from "../library/process_lookup";
+import { isTurnPost, type Network } from "../library/request_tracker";
+import { sleep } from "../library/step_verdicts";
 
 /** From WINDOW_OPENED (or the reload call) to WINDOW_BOOTED, and to the four boot loaders settled.
  */

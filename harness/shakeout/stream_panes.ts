@@ -3,21 +3,12 @@
 
 import type { Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import {
-  ATTACH_BOUND,
-  READ_BOUND,
-  paneState,
-  sendFromPane,
-  splitLargest,
-  startAttach,
-  until,
-  type Session,
-  type Steps,
-  type TurnStart,
-} from "./lib/window_load";
+import { paneState, sendFromPane, splitLargest, startAttach } from "../library/pane_driving";
+import { READ_BOUND, pollUntil, type Steps } from "../library/step_verdicts";
+import { ATTACH_BOUND, type Session, type TurnStart } from "../library/streaming_sessions";
 
 /** The session panes, in panes `first` and up, one stream each, then every session's turn running.
- *  lib/window_load.ts startStreams numbers its panes from 1. */
+ *  library/streaming_sessions.ts startStreams numbers its panes from 1. */
 export async function streamPanes(
   win: Page,
   api: Session,
@@ -31,7 +22,7 @@ export async function streamPanes(
     await splitLargest(win, pane);
     await startAttach(win, pane, sessions[index]);
     await steps.step(`pane ${pane} stream attached`, ATTACH_BOUND, async () => {
-      await until(
+      await pollUntil(
         `pane ${pane} connected`,
         ATTACH_BOUND,
         () => paneState(win, pane),
@@ -56,7 +47,7 @@ export async function streamPanes(
   }
   for (const [index, pane] of panes.entries()) {
     await steps.step(`pane ${pane} receives its streaming turn`, ATTACH_BOUND, async () => {
-      await until(
+      await pollUntil(
         `pane ${pane} envelopes grow`,
         ATTACH_BOUND,
         () => paneState(win, pane),

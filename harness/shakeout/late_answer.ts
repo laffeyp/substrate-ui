@@ -19,7 +19,7 @@
 //
 // Exit 0 the answers landed in their own panes with the focus unmoved; 1 an answer landed in the
 // wrong pane, or did not land; 2 the run failed. A request still without an answer at the end, or
-// ended by its deadline, fails it too (sprint 707: the tracker of lib/window_load.ts,
+// ended by its deadline, fails it too (sprint 707: the tracker of library/request_tracker.ts,
 // `LOAD_PLANT_HANG=1` holds one route); the daemon's 1.5 s stop is shorter than any deadline, so
 // none of its held requests counts. Run it with `npm run gate:late-answer`; it is in
 // gates:electron.
@@ -32,22 +32,13 @@ import { backendPids } from "../library/process_lookup";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import {
-  ATTACH_BOUND,
-  Network,
-  createSession,
-  focusPane,
-  heldRequests,
-  paneState,
-  plantHang,
-  sessionApi,
-  sleep,
-  smallWorkspace,
-  splitPane,
-  startAttach,
-  until,
-  type HangPlant,
-} from "./lib/window_load";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { clickPane, paneState, splitPane, startAttach } from "../library/pane_driving";
+import { Network, heldRequests } from "../library/request_tracker";
+import { pollUntil, sleep } from "../library/step_verdicts";
+import { ATTACH_BOUND, createSession, smallWorkspace } from "../library/streaming_sessions";
 
 const FROZEN_MS = 1_500;
 const LAND_BOUND = 5_000;
@@ -78,7 +69,7 @@ async function attachPanes(win: Page, sessions: [string, string]): Promise<void>
   await startAttach(win, 2, sessions[1]);
   for (const [index, session] of sessions.entries()) {
     const pane = index + 1;
-    await until(
+    await pollUntil(
       `pane ${pane} connected`,
       ATTACH_BOUND,
       () => paneState(win, pane),
@@ -91,9 +82,9 @@ async function attachPanes(win: Page, sessions: [string, string]): Promise<void>
 /** The focus follows a click, and the probe can read it: pane 2 takes it and pane 1 takes it back.
  */
 async function checkFocusReadable(win: Page): Promise<void> {
-  await focusPane(win, 2);
+  await clickPane(win, 2);
   const two = await focused(win);
-  await focusPane(win, 1);
+  await clickPane(win, 1);
   const one = await focused(win);
   if (two !== 2 || one !== 1)
     throw new Error(
@@ -208,7 +199,7 @@ async function probe(
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setContentSize(1512, 945);
   });
-  const api = sessionApi(new URL(win.url()).origin);
+  const api = daemonAt(new URL(win.url()).origin);
   const sessions: [string, string] = [
     await createSession(api, "late-answer-1", smallWorkspace("late1"), false),
     await createSession(api, "late-answer-2", smallWorkspace("late2"), false),
@@ -240,7 +231,7 @@ function breaksOf(state: string): string[] {
 async function main(): Promise<void> {
   const launch = launchArgs({ plantsBreaks: true });
   let code = 2;
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     code = await probe(app, launch, plant);

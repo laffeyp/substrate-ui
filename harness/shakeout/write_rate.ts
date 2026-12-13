@@ -16,9 +16,9 @@
 // bash calls, each writing one file under the workspace (`echo wr-needle-<i> > f<i>.txt && echo
 // step <i> > last.txt`). Pane 1's editor is open with the tree expanded over three folders,
 // last.txt shown, and the search tab holding the query `wr-needle`. Panes 2 to PANES (default 3)
-// are session panes whose turns stream (lib/window_load.ts STREAM_COMMAND), so the pool is not
-// empty. One more pane holds a second session that is sent a message and has a file read while the
-// writes run.
+// are session panes whose turns stream (library/streaming_sessions.ts STREAM_COMMAND), so the pool
+// is not empty. One more pane holds a second session that is sent a message and has a file read
+// while the writes run.
 //
 // What it measures, each request named: the editor's requests per second by route family while the
 // writes run, and the total per write; the delay from the last write on disk to the tree, the open
@@ -39,17 +39,17 @@
 // behind the editor by construction, so a T4 for any pane but pane 1 is counted and reported, and
 // any other break fails the run.
 //
-// Drivers are lib/window_load.ts, shared with connection_budget.ts and four_windows_load.ts. Sprint
-// 695: the editor's requests run in the window host (the window link, cards 690 and 691) and the
-// controller's in the pane's, so the gate reads them at the client boundary (`Network.watchClient`)
-// beside the page's network; the rates below count the requests there. SHAKEOUT_APP=<Substrate.app>
-// runs the bundle. It joins gates:electron at milestone 1.
+// Drivers are in harness/library/, shared with connection_budget.ts and four_windows_load.ts.
+// Sprint 695: the editor's requests run in the window host (the window link, cards 690 and 691) and
+// the controller's in the pane's, so the gate reads them at the client boundary
+// (`Network.watchClient`) beside the page's network; the rates below count the requests there.
+// SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins gates:electron at milestone 1.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import { daemonOf } from "../library/daemon_client";
+import { daemonOf, daemonAt } from "../library/daemon_client";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
@@ -59,36 +59,32 @@ import {
   judgeBreaks,
   printFailure,
   printVerdicts,
+  READ_BOUND,
+  Steps,
+  sleep,
+  pollUntil,
 } from "../library/step_verdicts";
 import { printTrace, rates, type Storm } from "./write_rate_report";
 import { bigWorkspace } from "../library/code_fixture_workspace";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { QUIT_BOUND, quit } from "../library/main_process_driving";
+import { clickPane, paneState, setEditor, splitPane, startAttach } from "../library/pane_driving";
+import {
+  Network,
+  isTurnPost,
+  pendingLine,
+  reportTracker,
+  type Tracked,
+} from "../library/request_tracker";
 import {
   ATTACH_BOUND,
-  QUIT_BOUND,
-  READ_BOUND,
   REPLY_BOUND,
-  Network,
-  Steps,
   createSession,
-  focusPane,
-  isTurnPost,
-  paneState,
-  pendingLine,
-  plantHang,
-  quit,
-  reportTracker,
-  sessionApi,
-  sleep,
   smallWorkspace,
-  splitPane,
-  startAttach,
-  setEditor,
-  until,
-  type HangPlant,
   type Session,
-  type Tracked,
   type TurnStart,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 
 const WRITES = Number(process.env.WRITES ?? 100);
 const PANES = Number(process.env.PANES ?? 3);
@@ -151,7 +147,7 @@ const shownFile = (win: Page) =>
 
 async function openLast(win: Page): Promise<void> {
   await win.locator('[data-tree-row="last.txt"]').first().click();
-  await until(
+  await pollUntil(
     "last.txt shown with its first text",
     READ_BOUND,
     () => shownFile(win),
@@ -163,14 +159,14 @@ async function openLast(win: Page): Promise<void> {
  *  file shown, the search tab holding a query. Pane 1's editor is open when this runs. */
 async function setUpEditor(win: Page): Promise<void> {
   for (const dir of [TAG, `${TAG}/a`, `${TAG}/d`]) {
-    await until(
+    await pollUntil(
       `the tree row ${dir}`,
       READ_BOUND,
       () => treeHas(win, dir),
       (found) => found,
     );
     await win.locator(`[data-tree-row="${dir}"]`).first().click();
-    await until(
+    await pollUntil(
       `${dir} opened`,
       READ_BOUND,
       () =>
@@ -180,7 +176,7 @@ async function setUpEditor(win: Page): Promise<void> {
       (open) => open,
     );
   }
-  await until(
+  await pollUntil(
     "the tree row last.txt",
     READ_BOUND,
     () => treeHas(win, "last.txt"),
@@ -284,7 +280,7 @@ async function secondPane(win: Page, pane: number, session: string): Promise<Sec
       (err: Error) => ({ error: err.message }),
     );
   await sent;
-  const reply = until(
+  const reply = pollUntil(
     "the second pane's reply parked",
     REPLY_BOUND,
     () => paneState(win, pane),
@@ -330,7 +326,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   });
   const origin = new URL(win.url()).origin;
   net.watch(win, origin, 1);
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   const { root } = bigWorkspace(TAG);
   writeFileSync(join(root, "last.txt"), "step 0\n");
   const script = Array.from({ length: WRITES }, (_, index) => [
@@ -356,7 +352,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
     if (pane > 1) await splitPane(win, pane);
     await startAttach(win, pane, sessions[pane - 1]);
     await steps.step(`pane ${pane} stream attached`, ATTACH_BOUND, async () => {
-      await until(
+      await pollUntil(
         `pane ${pane} connected`,
         ATTACH_BOUND,
         () => paneState(win, pane),
@@ -373,7 +369,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
     void api.post(`/api/session/${id}/turn`, { text: "run the script" }).catch(() => undefined);
   for (let index = 0; index < streamers.length; index++) {
     await steps.step(`pane ${index + 2} receives its streaming turn`, ATTACH_BOUND, async () => {
-      await until(
+      await pollUntil(
         `pane ${index + 2} envelopes grow`,
         ATTACH_BOUND,
         () => paneState(win, index + 2),
@@ -408,7 +404,7 @@ async function settle(
 
 async function drive(rig: Rig, shots: string): Promise<void> {
   const { win, writer, root } = rig;
-  await steps.step("focus pane 1", READ_BOUND, () => focusPane(win, 1));
+  await steps.step("focus pane 1", READ_BOUND, () => clickPane(win, 1));
   await steps.step("open the editor", READ_BOUND, () => setEditor(win, true, READ_BOUND));
   await steps.step(
     "the tree open over three folders, last.txt shown, the search tab holding the query",
@@ -555,7 +551,7 @@ async function main(): Promise<void> {
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor;
   // judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {

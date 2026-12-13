@@ -13,14 +13,9 @@ import type { Launch } from "../../library/launch";
 import { clickMenuItem, setHandleContentSize } from "../../library/main_process_driving";
 import { writtenRecords } from "../../library/trace_reading";
 import { waitForApp } from "../../library/window_reading";
-import {
-  ATTACH_BOUND,
-  READ_BOUND,
-  chromiumConnections,
-  sleep,
-  until,
-  type Session,
-} from "../../shakeout/lib/window_load";
+import { chromiumConnections } from "../../library/process_lookup";
+import { READ_BOUND, pollUntil, sleep } from "../../library/step_verdicts";
+import { ATTACH_BOUND, type Session } from "../../library/streaming_sessions";
 import {
   HOLD_MS,
   RELEASE_BOUND,
@@ -84,7 +79,7 @@ export async function reloadReleases(
     RELEASE_BOUND,
     async () => {
       const open = () => old.filter((item) => item.tEnd === null);
-      await until(
+      await pollUntil(
         "the old page's requests ended",
         RELEASE_BOUND,
         () => Promise.resolve(open()),
@@ -106,7 +101,7 @@ export async function reloadReleases(
   await daemonSawCut("part 3", "reload", daemonOpenAtReload, startedAt);
   await windowCloseReleases(app, launch, second, large, startedAt);
   net.markClosed(2);
-  await until(
+  await pollUntil(
     "window 2's connections released",
     READ_BOUND,
     () => Promise.resolve(chromiumConnections(rig.port)),
@@ -153,7 +148,7 @@ async function windowCloseReleases(
     "part 4: the reloaded page of window 2 asks the daemon again (its stream and its /language request)",
     ATTACH_BOUND,
     async () => {
-      await until(
+      await pollUntil(
         "the reloaded page's requests",
         ATTACH_BOUND,
         () => Promise.resolve(mine().map((request) => routeFamily(request.path))),
@@ -191,7 +186,7 @@ async function windowCloseReleases(
     RELEASE_BOUND,
     async () => {
       const expected = open.map((request) => routeFamily(request.path));
-      await until(
+      await pollUntil(
         "the tags in main.jsonl",
         Math.max(0, closedAt + RELEASE_BOUND - Date.now()),
         () => Promise.resolve(windowClosedTags(launch, second.id)),
@@ -230,7 +225,7 @@ async function closeWindow(
   await handle.evaluate((window) => {
     (window as unknown as { close(): void }).close();
   });
-  await until(
+  await pollUntil(
     "window 2 closed",
     READ_BOUND,
     () => Promise.resolve(second.page.isClosed()),

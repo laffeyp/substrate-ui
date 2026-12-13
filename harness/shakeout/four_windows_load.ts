@@ -15,15 +15,15 @@
 // /api/workspaces, /api/bundles: web/reveal.ts), both within 5 s: the page, its module script and
 // its stylesheet come from the daemon's origin and queue in the pool the earlier windows' streams
 // fill (inventory rows M02, P01), which no gate that watches /api/ alone can see. In each window
-// the streams of lib/window_load.ts (a bash that prints a line every 0.2 s for five minutes) start
-// from the pane's input bar (the `window` turn mode card 657 round 2 added), so each running turn's
-// held POST /turn sits in the pool beside its stream: twelve streams plus twelve held requests, not
-// twelve streams alone. Then in every window AT ONCE what a person does in the editor (the same run
-// card 657's gate makes in one window): list the tree, open a file, type and save it, open and
-// scroll a 100,000-line file, read a lines page and a bytes page, let the file watch fire, search.
-// Then one more session in a new pane of the last window that came up takes a turn (a pane whose
-// turn is streaming cannot take another). Then the last window is reloaded through
-// webContents.reload(), the call main makes on the crash and unresponsive-window recoveries
+// the streams of library/streaming_sessions.ts (a bash that prints a line every 0.2 s for five
+// minutes) start from the pane's input bar (the `window` turn mode card 657 round 2 added), so each
+// running turn's held POST /turn sits in the pool beside its stream: twelve streams plus twelve
+// held requests, not twelve streams alone. Then in every window AT ONCE what a person does in the
+// editor (the same run card 657's gate makes in one window): list the tree, open a file, type and
+// save it, open and scroll a 100,000-line file, read a lines page and a bytes page, let the file
+// watch fire, search. Then one more session in a new pane of the last window that came up takes a
+// turn (a pane whose turn is streaming cannot take another). Then the last window is reloaded
+// through webContents.reload(), the call main makes on the crash and unresponsive-window recoveries
 // (electron/main.ts:791, :826), timed to its WINDOW_BOOTED and loaders again (5 s), and its pane 1
 // attaches again (10 s, card 657's attach bound). Then window 2 closes, and the streams open before
 // and after are counted. Then the app quits as ⌘Q does (app.quit(), the call 657 times).
@@ -40,12 +40,12 @@
 // How it reads the requests: Playwright's request, response, finished and failed events for each
 // window, which fire in the renderer before Chromium's per-origin queue, so a request held in the
 // queue is a request with no response, and, since sprint 695, the client boundary of each window
-// (lib/window_load.ts `Network.watchClient`): the panes' requests and streams and the window link's
-// requests, which run in the window's host and which Chromium never sees. The four boot loaders are
-// read from the controller's own signals (SESSIONS_LOADED and the others, written when the answer
-// is handled) and, in a window whose tracker was in place before they ran, from the client
-// boundary; the page's resource timing, which the gate read before, no longer carries them. Each
-// request keeps the streams open in its window and in all windows at the moment it was sent.
+// (library/request_tracker.ts `Network.watchClient`): the panes' requests and streams and the
+// window link's requests, which run in the window's host and which Chromium never sees. The four
+// boot loaders are read from the controller's own signals (SESSIONS_LOADED and the others, written
+// when the answer is handled) and, in a window whose tracker was in place before they ran, from the
+// client boundary; the page's resource timing, which the gate read before, no longer carries them.
+// Each request keeps the streams open in its window and in all windows at the moment it was sent.
 // Chromium's own connections to the daemon are counted from the operating system (lsof) at the
 // points the report names. A failed run names the requests still without a response, by window and
 // pane (the pane is the one whose session the request's path names; a request with no session in
@@ -74,33 +74,26 @@ import {
   type Page,
 } from "playwright";
 import { launchArgs, type Launch } from "../library/launch";
-import { openedWindows } from "../library/trace_reading";
+import { openedWindows, fileServiceRecords } from "../library/trace_reading";
 import { waitForApp } from "../library/window_reading";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { editorWorkspace, exercise, type Ctx } from "../library/editor_load_exercise";
+import { QUIT_BOUND, quit } from "../library/main_process_driving";
+import { paneState, startAttach } from "../library/pane_driving";
+import { chromiumConnections } from "../library/process_lookup";
+import { Network, reportTracker } from "../library/request_tracker";
+import { Steps, pollUntil } from "../library/step_verdicts";
 import {
   ATTACH_BOUND,
-  QUIT_BOUND,
-  Network,
-  Steps,
-  chromiumConnections,
   createSession,
-  editorWorkspace,
-  exercise,
   extraSession,
-  fileServiceRecords,
-  paneState,
-  plantHang,
-  quit,
-  reportTracker,
-  sessionApi,
   smallWorkspace,
-  startAttach,
   startStreams,
-  until,
-  type Ctx,
-  type HangPlant,
   type Session,
   type TurnStart,
-} from "./lib/window_load";
+} from "../library/streaming_sessions";
 import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { FourWindowsReport } from "./four_windows_report";
 import {
@@ -113,10 +106,10 @@ import {
 
 const WINDOWS = Number(process.env.WINDOWS ?? 4);
 const PANES = Number(process.env.PANES ?? 3);
-/** Who starts the streaming turns (lib/window_load.ts TurnStart), as card 657's BUDGET_TURNS does:
- *  `node` this process, so the turn's POST is outside every window's pool (round 1); `window` each
- *  pane's input bar, so the POST stays held beside the pane's stream until the turn parks
- *  (inventory row C17). Milestone 1 requires both. */
+/** Who starts the streaming turns (library/streaming_sessions.ts TurnStart), as card 657's
+ *  BUDGET_TURNS does: `node` this process, so the turn's POST is outside every window's pool (round
+ *  1); `window` each pane's input bar, so the POST stays held beside the pane's stream until the
+ *  turn parks (inventory row C17). Milestone 1 requires both. */
 const TURNS = (process.env.WINDOW_TURNS ?? "node") as TurnStart;
 const CLOSE_BOUND = 3_000;
 
@@ -231,7 +224,7 @@ async function openWindow(
     port = new URL(origin).port;
     watchWindow(first, 1);
     app.on("window", onWindow);
-    const opened = await until(
+    const opened = await pollUntil(
       "window 1's WINDOW_OPENED in main.jsonl",
       5_000,
       () => Promise.resolve(openedWindows(launch)),
@@ -267,7 +260,7 @@ async function openWindow(
   await app.evaluate(({ Menu }) => {
     Menu.getApplicationMenu()?.getMenuItemById("menu-new-window")?.click();
   });
-  const opened = await until(
+  const opened = await pollUntil(
     `w${no}'s WINDOW_OPENED in main.jsonl`,
     5_000,
     () => Promise.resolve(openedWindows(launch)),
@@ -336,7 +329,7 @@ async function reload(
   await steps.step(`w${host.no} reload: pane 1 attaches again`, ATTACH_BOUND, async () => {
     await waitForApp(host.page);
     await startAttach(host.page, 1, host.sessions[0]);
-    await until(
+    await pollUntil(
       "pane 1 connected",
       ATTACH_BOUND,
       () => paneState(host.page, 1),
@@ -414,7 +407,7 @@ async function closeOne(launch: Launch, target: Drawn): Promise<void> {
   await target.bw.evaluate((handle) => {
     (handle as unknown as { close(): void }).close();
   });
-  await until(
+  await pollUntil(
     `w${target.no} closed`,
     CLOSE_BOUND,
     () => Promise.resolve(target.page.isClosed()),
@@ -423,7 +416,7 @@ async function closeOne(launch: Launch, target: Drawn): Promise<void> {
   net.markClosed(target.no);
   let conns = chromiumConnections(port);
   let waited = Date.now() - closedAt;
-  const settled = await until(
+  const settled = await pollUntil(
     "Chromium's connections to the daemon within what the other windows account for",
     CLOSE_BOUND,
     () => {
@@ -458,7 +451,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
     const host = await bootNew(app, launch, shots, no);
     if (no === 1) {
       if (!host.booted) throw new Error("window 1 did not boot; nothing can be measured");
-      api = sessionApi(origin);
+      api = daemonAt(origin);
     }
     if (!host.booted || !host.page) {
       console.log(
@@ -556,7 +549,7 @@ async function main(): Promise<void> {
   );
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {

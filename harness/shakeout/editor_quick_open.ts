@@ -22,8 +22,14 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { editorSnapshot, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
-import { fileServiceRecords, readsNotAtDaemon, watchDaemon } from "./lib/window_load";
+import {
+  bootedPayload,
+  buildKind,
+  windowRecords,
+  fileServiceRecords,
+} from "../library/trace_reading";
+import { watchDaemon } from "../library/daemon_relay";
+import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";

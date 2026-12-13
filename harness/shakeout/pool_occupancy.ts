@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { Network, chromiumConnections, isTurnPost, type Tracked } from "./lib/window_load";
+import { chromiumConnections } from "../library/process_lookup";
+import { Network, isTurnPost, type Tracked } from "../library/request_tracker";
 
 /** The most requests of one list held open at once, each from its send to its answer (or to now).
  */

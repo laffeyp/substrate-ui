@@ -55,19 +55,16 @@ import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { windowRecords, type WindowRecord } from "../library/trace_reading";
+import { daemonAt } from "../library/daemon_client";
 import {
-  ATTACH_BOUND,
-  READ_BOUND,
-  REPLY_BOUND,
-  focusPane,
+  clickPane,
   paneState,
   sendFromPane,
-  sessionApi,
   setEditor,
-  smallWorkspace,
   startAttach,
-  until,
-} from "./lib/window_load";
+} from "../library/pane_driving";
+import { READ_BOUND, pollUntil } from "../library/step_verdicts";
+import { ATTACH_BOUND, REPLY_BOUND, smallWorkspace } from "../library/streaming_sessions";
 import { drawnActiveTab, drawnTreeRows } from "../library/editor_reading";
 
 const FIXTURE = join(__dirname, "..", "fixtures", "window_trace", "scripted_session.json");
@@ -243,7 +240,7 @@ const buffered = (win: Page) =>
 const countOf = (records: Buffered[], tag: Signal) =>
   records.filter((record) => is(record.name, tag)).length;
 const waitCount = (win: Page, what: string, bound: number, tag: Signal, atLeast: number) =>
-  until(
+  pollUntil(
     what,
     bound,
     () => buffered(win).then((records) => countOf(records, tag)),
@@ -280,7 +277,7 @@ async function script(
 ): Promise<number> {
   // attach
   await startAttach(win, 1, session);
-  await until(
+  await pollUntil(
     "pane 1 connected",
     ATTACH_BOUND,
     () => paneState(win, 1),
@@ -293,23 +290,23 @@ async function script(
     await waitCount(win, `turn ${turn} parked`, REPLY_BOUND, Signal.TURN_PARKED, turn);
   }
   const folded = lastFoldedSeq(await buffered(win));
-  await until(
+  await pollUntil(
     "the turns' envelopes folded",
     REPLY_BOUND,
     () => buffered(win),
     (records) => lastFoldedSeq(records) >= folded && countOf(records, Signal.TURN_PARKED) === 2,
   );
   // the editor, a file, a file written on disk, the editor closed
-  await focusPane(win, 1);
+  await clickPane(win, 1);
   await setEditor(win, true, READ_BOUND);
-  await until(
+  await pollUntil(
     "the tree lists note.txt",
     READ_BOUND,
     () => drawnTreeRows(win),
     (rows) => rows.includes("note.txt"),
   );
   await win.locator('[data-tree-row="note.txt"]').first().click();
-  await until(
+  await pollUntil(
     "note.txt active",
     READ_BOUND,
     () => drawnActiveTab(win),
@@ -317,7 +314,7 @@ async function script(
   );
   await waitCount(win, "the file's text shown", READ_BOUND, Signal.EDITOR_FILE_SHOWN, 1);
   writeFileSync(join(workspace, "touched.txt"), "touched on disk\n");
-  await until(
+  await pollUntil(
     "the tree shows touched.txt",
     READ_BOUND,
     () => drawnTreeRows(win),
@@ -332,7 +329,7 @@ async function script(
   await waitCount(win, "the stream closed twice", ATTACH_BOUND, Signal.STREAM_CLOSED, 2);
   await waitCount(win, "the session ended", ATTACH_BOUND, Signal.SESSION_ENDED_LOCAL, 1);
   const endedAt = procSeqOf(await buffered(win), Signal.SESSION_ENDED_LOCAL, 1);
-  await until(
+  await pollUntil(
     "the SessionEnded envelope folded",
     ATTACH_BOUND,
     () => foldedPast(win, endedAt, folded + 1),
@@ -347,7 +344,7 @@ async function script(
   await win.evaluate(`window.__vm.get(1).attachRecordRoot(${JSON.stringify(recordRoot)}, "run")`);
   await waitCount(win, "the record's stream attached", ATTACH_BOUND, Signal.STREAM_ATTACHED, 2);
   await waitCount(win, "the record's stream errored", ATTACH_BOUND, Signal.STREAM_RECONNECTING, 1);
-  await until(
+  await pollUntil(
     "the record replayed",
     ATTACH_BOUND,
     () => foldedPast(win, detachedAt, ending),
@@ -371,7 +368,7 @@ async function script(
     Signal.STREAM_CLOSED,
     3,
   );
-  await until(
+  await pollUntil(
     "the record replayed again",
     ATTACH_BOUND,
     () => foldedPast(win, reattachedAt, ending),
@@ -399,7 +396,7 @@ async function runScripted(dump: boolean): Promise<Trace | null> {
       ),
     );
     const id = await bw.evaluate((handle) => (handle as unknown as { id: number }).id);
-    const api = sessionApi(new URL(win.url()).origin);
+    const api = daemonAt(new URL(win.url()).origin);
     const workspace = smallWorkspace("window-trace");
     const made = await api.post("/api/session", {
       driver: "deterministic",

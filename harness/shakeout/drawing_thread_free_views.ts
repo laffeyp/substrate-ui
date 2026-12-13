@@ -18,7 +18,7 @@ import {
   formatMilliseconds,
   type Distribution,
 } from "../library/statistics";
-import { sleep } from "./lib/window_load";
+import { sleep } from "../library/step_verdicts";
 
 const VIEW_TYPING_MS = 4000;
 const VIEW_SETTLE_MS = 1500;

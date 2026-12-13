@@ -5,7 +5,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { formatMilliseconds } from "../library/statistics";
 import { slowest } from "../library/frame_sampler";
-import { Network, sleep } from "./lib/window_load";
+import { Network } from "../library/request_tracker";
+import { sleep } from "../library/step_verdicts";
 
 const POOL_LIMIT = 6;
 const run = promisify(execFile);

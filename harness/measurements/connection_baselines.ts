@@ -6,10 +6,11 @@
 //
 //   quit-1w, quit-4w  The quit on a busy page, with one window and with four. Each window holds
 //                     PANES streaming session panes (default 3) and the editor in the first, driven
-//                     by lib/window_load.ts the way card 664's gate drives them
-//                     (four_windows_load.ts); then the app quits as ⌘Q does (app.quit()). Two times
-//                     per run: until the app's process exits, and until its backend has gone too
-//                     (the number cards 657 and 664 call "quit", 3000 ms bound there).
+//                     by library/streaming_sessions.ts and library/editor_load_exercise.ts the way
+//                     card 664's gate drives them (four_windows_load.ts); then the app quits as ⌘Q
+//                     does (app.quit()). Two times per run: until the app's process exits, and
+//                     until its backend has gone too (the number cards 657 and 664 call "quit",
+//                     3000 ms bound there).
 //   w1-open           The W1 gate's open time. The record is built once the way
 //                     harness/shakeout/long_session_open.ts builds it (2500 turns of a Claude Code
 //                     session continued with one bash that streams tens of thousands of chunks);

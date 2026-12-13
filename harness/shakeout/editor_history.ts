@@ -17,13 +17,13 @@
 // The three saves are made in the order a loaded machine produced by holding the answers to the
 // page's re-reads of the file and its diff where they reach the page: on the window's port
 // (`HOLD_SCRIPT`, sprint 713). The daemon's socket was the place until sprint 713 (a stub on
-// lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes those
-// requests, so the page route that held them never fired and the gate passed with nothing held);
-// the service host now answers the file read, which the socket never sees, and each later stage-5
-// card moves another route there. The answer is made at once and delivered late, whoever makes it.
-// A gate whose hold served no read of the file, or none of the diff, fails. Since sprint 715 the
-// diff is the service host's too: a relay in front of the daemon's socket must have seen no `/file`
-// or `/diff` request. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// library/daemon_relay.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes
+// those requests, so the page route that held them never fired and the gate passed with nothing
+// held); the service host now answers the file read, which the socket never sees, and each later
+// stage-5 card moves another route there. The answer is made at once and delivered late, whoever
+// makes it. A gate whose hold served no read of the file, or none of the diff, fails. Since sprint
+// 715 the diff is the service host's too: a relay in front of the daemon's socket must have seen no
+// `/file` or `/diff` request. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +34,9 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
-import { readsNotAtDaemon, sessionApi, watchDaemon } from "./lib/window_load";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
@@ -266,7 +268,7 @@ async function main(): Promise<void> {
 
     // The kernel record.
     const record = (
-      await sessionApi(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)
+      await daemonAt(new URL(win.url()).origin).get(`/api/session/${encodeURIComponent(sid)}`)
     ).record as string;
     await app.close();
     const atDaemon = readsNotAtDaemon(relay);

@@ -12,8 +12,8 @@
 //
 // Exit 0: the page started none of them and the work was done. Exit 1: it started one, or the work
 // was not done, or a request is held (no answer at the end, or ended by its deadline: sprint 707,
-// the tracker of lib/window_load.ts; `LOAD_PLANT_HANG=1` holds one route). Exit 2: the run itself
-// failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
+// the tracker of library/request_tracker.ts; `LOAD_PLANT_HANG=1` holds one route). Exit 2: the run
+// itself failed. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +21,8 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { Network, heldRequests, plantHang } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
+import { Network, heldRequests } from "../library/request_tracker";
 import { scratchRepository } from "../library/scratch_repository";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
@@ -56,7 +57,7 @@ async function main(): Promise<number> {
     },
   });
   const launch = launchArgs();
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const net = new Network();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {

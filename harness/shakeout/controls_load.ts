@@ -10,8 +10,8 @@
 // driver; the roster is the offline one): pane 1 and pane 2 stay unbound with their loaders settled
 // (a new pane loads its roster when it is made, so a pane made once the pool is full could not list
 // a model at all); PANES (default 6) session panes, in panes 3 and up, stream turns as card 657
-// builds them (lib/window_load.ts STREAM_COMMAND), so the six connections are held. Then, one
-// trigger each, from the surface that sends it:
+// builds them (library/streaming_sessions.ts STREAM_COMMAND), so the six connections are held.
+// Then, one trigger each, from the surface that sends it:
 //   C07  pane 1's picker: a typed folder, the deterministic row, guidance, length, tone (the tone
 //        pick binds the pane and records the folder: POST /api/workspaces).
 //   C10  the first message in pane 1: POST /api/session.
@@ -56,16 +56,16 @@
 // PANES runs 1 to 6 (the window holds eight panes: PANES + the two unbound ones). When the gate
 // passes it says so and runs itself at the larger PANES to name the smallest at which it fails;
 // CONTROLS_SWEEP=1 runs it at 1 to 6 and names the smallest that fails. Drivers are
-// lib/window_load.ts, shared with connection_budget.ts, four_windows_load.ts, write_rate.ts,
+// harness/library/, shared with connection_budget.ts, four_windows_load.ts, write_rate.ts,
 // fanout_and_polls.ts and signin_load.ts. SHAKEOUT_APP=<Substrate.app> runs the bundle. It joins
 // gates:electron at milestone 1.
 //
 // Sprint 688: `SubstrateClient.fetchJson` goes over the pane's port to its window host, so the C
 // rows' requests no longer appear in the page's network. Sprint 695: the gate reads them with the
-// tracker the other load gates share (lib/window_load.ts `Network.watchClient`: the pane clients'
-// methods and the window link's port), beside the page's network; the D19 row's request, which
-// `daemonFetch` sends over the window link, is read there too. A row's answer is the call's promise
-// settling, which is when the controller has the answer.
+// tracker the other load gates share (library/request_tracker.ts `Network.watchClient`: the pane
+// clients' methods and the window link's port), beside the page's network; the D19 row's request,
+// which `daemonFetch` sends over the window link, is read there too. A row's answer is the call's
+// promise settling, which is when the controller has the answer.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -74,21 +74,19 @@ import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-import { judgeBreaks, printFailure, type BreakJudgement } from "../library/step_verdicts";
-import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
 import {
-  ATTACH_BOUND,
-  createSession,
-  isTurnPost,
-  pendingLine,
-  plantHang,
-  reportTracker,
-  sessionApi,
-  smallWorkspace,
-  splitLargest,
-  until,
-  type HangPlant,
-} from "./lib/window_load";
+  judgeBreaks,
+  printFailure,
+  type BreakJudgement,
+  pollUntil,
+} from "../library/step_verdicts";
+import { smallestFailing, type SweepGate } from "../library/pane_count_sweep";
+import { daemonAt } from "../library/daemon_client";
+import { watchDaemon } from "../library/daemon_relay";
+import type { HangPlant } from "../library/daemon_relay_contract";
+import { splitLargest } from "../library/pane_driving";
+import { isTurnPost, pendingLine, reportTracker } from "../library/request_tracker";
+import { ATTACH_BOUND, createSession, smallWorkspace } from "../library/streaming_sessions";
 import { armFolder, controls, endSession, firstMessage, interrupt } from "./controls_load_bars";
 import { assayPage, deepLink, recordsPage, studioPage } from "./controls_load_pages";
 import {
@@ -140,7 +138,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   const origin = new URL(win.url()).origin;
   pool.port = new URL(origin).port;
   net.watch(win, origin, 1);
-  const api = sessionApi(origin);
+  const api = daemonAt(origin);
   // Pane 1's loaders ran at boot, before the page's network was watched; its roster's arrival is
   // the window's own signal. Pane 2's run after `net.watch`, so each of its three requests is seen
   // to answer.
@@ -154,7 +152,7 @@ async function setUp(app: ElectronApplication): Promise<Rig> {
   );
   await splitLargest(win, LINK_PANE);
   for (const route of ["/api/models", "/api/bundles", "/api/workspaces"]) {
-    await until(
+    await pollUntil(
       `pane ${LINK_PANE}'s ${route} answered`,
       ATTACH_BOUND,
       () => loadersSettled(route),
@@ -306,7 +304,7 @@ async function main(): Promise<void> {
   const shots = runFolder("sprint-672", `${PANES}-panes-${TURNS}`);
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);
   plant?.stop();
   rmSync(join(__dirname, ".scratch", `controls-ws-${process.pid}`), {

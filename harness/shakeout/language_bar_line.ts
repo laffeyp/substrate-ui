@@ -7,8 +7,8 @@
 // scripted driver. Here the gate adds one shift to every response of the language route (stated in
 // the output), so each of the app's own refreshes carries it, and reads how the bar draws it and
 // what each command does. The shift is added to the route's answer at the daemon's socket (a stub
-// on lib/window_load.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host makes the
-// request, so a page route never fired):
+// on library/daemon_relay.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host
+// makes the request, so a page route never fired):
 //   1. two turns, the shift on the first turn's reply: "length normal words ↑", its hover the
 //      shift's note;
 //   2. /language off hides it, and the line ends "· guidance <level> · length normal · tone neutral
@@ -25,7 +25,7 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-import { watchDaemon } from "./lib/window_load";
+import { watchDaemon } from "../library/daemon_relay";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 
