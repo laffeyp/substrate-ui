@@ -57,7 +57,6 @@ forbidden_modules =
     substrate.kernel
     substrate.record_views
     substrate.cli._common
-    substrate.topologies._shared
 allow_indirect_imports = True
 
 [importlinter:contract:orchestration-below-daemon]
@@ -70,7 +69,6 @@ forbidden_modules =
     daemon
     server
     substrate_boundary
-    substrate.topologies
     substrate.assay
     substrate.cli
     substrate.testing

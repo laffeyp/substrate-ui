@@ -9,11 +9,10 @@ Serves the substrate read API as JSON: `read_record`, the projections (`run_grap
 listener and a Unix-socket listener. The UI reads a record through this server and does not
 re-implement the runtime.
 
-Reads go through `substrate.api`. The bundled-topology registry is imported only to enumerate the
-demo records (`record_path` / `names`); it is not on the read path and is not needed when the
-server points at a live `runs/` dir. The server uses the stdlib `http.server` and `msgspec`, which
-substrate ships. The records it serves are the generated `runs/*.record` and the bundled CI
-records; a live `attach()` source goes through the same read code.
+Reads go through `substrate.api`. The server uses the stdlib `http.server` and `msgspec`, which
+substrate ships. The records it serves are the generated `runs/*.record` and the session records;
+a live `attach()` source goes through the same read code. It lists its own work only: the records
+under `runs/` and the applications of its catalog.
 
 Run (from the substrate venv so `substrate` imports):
     cd substrate && uv run python ../substrate-ui/server.py
@@ -32,7 +31,6 @@ from signals_gen import (
     TraceOpenedProcess,
 )
 from substrate_boundary import api
-from substrate_boundary import bundled
 
 from substrate_boundary import (
     SessionStatus,
@@ -82,7 +80,7 @@ def main() -> None:
     app.applications = load_manifests(on_error="skip")
     summary = (
         f"substrate-ui read-API server on http://{HOST}:{PORT}  "
-        f"(records: {', '.join(bundled.names())}; sessions: scanning in background)"
+        f"(applications: {', '.join(sorted(app.applications))}; sessions: scanning in background)"
     )
 
     def _run_boot_scan() -> None:

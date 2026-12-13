@@ -30,7 +30,6 @@ from substrate import (
     Topology,
     Trigger,
     View,
-    topologies as bundled,
 )
 from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
@@ -270,7 +269,6 @@ __all__ = [
     "assert_event",
     "assert_no_event",
     "build",
-    "bundled",
     "class_variant",
     "classify",
     "daemon_client",

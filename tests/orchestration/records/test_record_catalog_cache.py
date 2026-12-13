@@ -37,7 +37,7 @@ def test_the_records_index_rereads_only_a_changed_record(
     for name in ("one", "two"):
         asyncio.run(Runtime(runs / f"{name}.record").run(topo))
     monkeypatch.setattr(state_folders, "runs_dir", lambda: runs)
-    catalog = RecordCatalog(lambda: [], lambda name: tmp_path / "no_demonstration" / name)
+    catalog = RecordCatalog()
 
     reads: list[str] = []
     real_read = record_catalog.read_record

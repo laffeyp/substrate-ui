@@ -11,16 +11,37 @@ contract under test; it runs under `npm run test:py`.
 from __future__ import annotations
 
 import json
+import shutil
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.request import urlopen
 
 import pytest
 from _serving import call, serving  # noqa: E402
 from substrate_boundary import api  # noqa: E402
-from substrate_boundary import bundled  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from orchestration import state_folders  # noqa: E402
+
+
+CODE_REVIEW_RECORD = (
+    Path(__file__).resolve().parent
+    / "orchestration"
+    / "fixtures"
+    / "records"
+    / "code_review"
+    / "ci_mode.record"
+)
+
+
+@pytest.fixture(autouse=True)
+def _code_review_record() -> Iterator[None]:
+    runs = state_folders.runs_dir()
+    runs.mkdir(parents=True, exist_ok=True)
+    target = runs / "code_review.record"
+    shutil.copytree(CODE_REVIEW_RECORD, target)
+    yield
+    shutil.rmtree(target, ignore_errors=True)
 
 
 @pytest.fixture
@@ -57,7 +78,7 @@ def post_json(base: str, path: str, body: object) -> object:
 def test_records_index_carries_real_run_level_status(base: str) -> None:
     recs = get(base, "/api/records")
     names = {r["name"] for r in recs}
-    assert {"code_review", "debate", "natural_conversation"} <= names
+    assert "code_review" in names
     cr = next(r for r in recs if r["name"] == "code_review")
     assert cr["status"] == "finalised"
     assert cr["application_events"]["CritiquePosted"] == 3
@@ -66,7 +87,7 @@ def test_records_index_carries_real_run_level_status(base: str) -> None:
 
 def test_run_graph_endpoint_matches_the_projection(base: str) -> None:
     served = get(base, "/api/records/code_review/run_graph")
-    direct = api.run_graph(bundled.record_path("code_review"))
+    direct = api.run_graph(CODE_REVIEW_RECORD)
     assert served["status"] == direct.status == "finalised"
     assert len(served["instances"]) == len(direct.instances) == 6
     judge = next(i for i in served["instances"] if i["kind"] == "judge")
@@ -122,7 +143,7 @@ def test_diff_endpoint_first_divergence(base: str) -> None:
     assert div["equivalent"] is False
     assert div["divergence"]["seq"] == 5 and div["divergence"]["kind_a"] == "Num"
     assert div["divergence"]["hash_a"] != div["divergence"]["hash_b"]
-    cross = get(base, "/api/diff?a=code_review&b=debate")
+    cross = get(base, "/api/diff?a=code_review&b=demo_solo_chat")
     assert cross["equivalent"] is False
     assert (
         cross["divergence"]["seq"] == 0 and cross["divergence"]["kind_a"] == "substrate.RunStarted"
@@ -308,4 +329,4 @@ def test_clear_runs_prunes_generated_runs_but_keeps_demos_and_fixtures(
     names_after = {r["name"] for r in get(base, "/api/records")}
     assert generated not in names_after
     assert demos_before <= names_after
-    assert "demo_failed" in names_after and "game_of_life" in names_after
+    assert "demo_failed" in names_after and "code_review" in names_after
