@@ -1,7 +1,7 @@
 ---
 id: 196
 card: test harness 1 T16
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Merged `e90fe047`: `editor_save` now requires the save made after a session ends to reach the record as the sixth `FileWritten`, at rest. It fails on that save and on nothing before it, and is listed in `known_failing` until orchestration O-18. No product code changed. Checks pass on the merged tree.
