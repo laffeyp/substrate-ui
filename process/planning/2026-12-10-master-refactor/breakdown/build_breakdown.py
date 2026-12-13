@@ -71,6 +71,12 @@ shared = []
 by_stage = collections.defaultdict(list)
 for card_id, row in cards.items():
     by_stage[stage_of(row)].append(card_id)
+INTEGRATOR = re.compile(r"test harness 1 T27\.\d+")
+for card_id, row in cards.items():
+    if INTEGRATOR.fullmatch(card_id):  # the card that closes a stage needs every other card of that stage
+        edges[card_id].update(
+            c for c in by_stage[stage_of(row)] if not INTEGRATOR.fullmatch(c) and card_id not in edges[c]
+        )
 
 
 def reaches(card_id, other, seen=None):

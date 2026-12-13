@@ -18,7 +18,6 @@
 
 ## Cards run one after the other because they write a common file
 
-- test harness 1 T2, then test harness 1 T27.1 (stage 1): both write `harness/library/product_imports.json`
 - test harness 2a T2A-1, then test harness 2b H2b-1 (stage 1): both write `scripts/check_harness_shape.py`
 - test harness 2a T2A-1, then test harness 2c T2c.1 (stage 1): both write `scripts/check_harness_shape.py`
 - test harness 2a T2A-1, then test harness 2d D1 (stage 1): both write `scripts/check_harness_shape.py`
@@ -86,10 +85,8 @@
 - controller 10, then window-editor M7 (stage 2): both write `web/reveal.ts`
 - controller 12, then controller 14 (stage 2): both write `web/controller/record_view/record_types.ts`
 - controller 13, then controller 14 (stage 2): both write `web/controller/record_view/turn_rows.ts`
-- electron-main M10, then test harness 1 T27.2 (stage 2): both write `harness/library/product_imports.json`
 - electron-main M12, then electron-main D1 (stage 2): both write `electron/main/channels/sender.ts`
 - test harness 1 T9, then test harness 2c T2c.7 (stage 10): both write `harness/gate_index.ts`
-- test harness 1 T14, then test harness 1 T27.10 (stage 10): both write `scripts/baselines/names.json`
 - test harness 2a T2A-8, then test harness 2c T2c.7 (stage 10): both write `harness/gate_index.ts`
 - test harness 2a T2A-8, then test harness 2e E1 (stage 10): both write `harness/gate_index.ts`
 - test harness 2a T2A-8, then test harness 2f F10 (stage 10): both write `harness/gate_index.ts`
