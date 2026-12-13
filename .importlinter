@@ -96,8 +96,6 @@ layers =
     drivers
     runs
     vocabulary | (names) | (state_folders)
-ignore_imports =
-    orchestration.drivers.ollama_probe -> orchestration.session.model_class
 
 [importlinter:contract:nothing-imports-command-line]
 name = nothing but tests imports command_line

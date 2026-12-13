@@ -84,14 +84,13 @@ from orchestration.session import (
 )
 from orchestration.session.config import SessionConfig
 from orchestration.session.environment import session_baseline
-from orchestration.session.model_class import (
+from orchestration.bundles.guidance_level import (
     GuidanceLevel,
     LEVEL_BUNDLES,
-    class_variant,
-    classify,
     guidance_bundle,
     guidance_level,
 )
+from orchestration.drivers.model_class import class_variant, classify
 from orchestration.session.roles import resolve_role_prompt
 from orchestration.session.skills import make_skill_tool
 from orchestration.session.transcript import DriverContextCache, resolve_driver_context

@@ -15,5 +15,9 @@
     "substrate-ui/tests/test_e2e_cli_reasoning_in_argv.py": null,
     "substrate-ui/tests/test_e2e_ollama_reasoning_in_request.py": null,
     "substrate-ui/tests/test_roster_reasoning_levels_17.py": null
+  },
+  "complexity": {
+    "daemon/drivers/cli_versions.py::_parse_cursor_agent_list_models": null,
+    "orchestration/drivers/cli_versions.py::parse_cursor_agent_list_models": 12
   }
 }

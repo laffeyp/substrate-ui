@@ -10,9 +10,9 @@ from typing import Any
 
 import msgspec
 from substrate.agents.ollama.connection import ollama_base_url
-from orchestration.session.model_class import classify
 
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.model_class import classify
 
 
 @dataclass(frozen=True)
