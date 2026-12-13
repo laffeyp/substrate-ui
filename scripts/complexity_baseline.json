@@ -32,16 +32,6 @@
       "complexity": 16
     },
     {
-      "path": "daemon/sessions/attachments.py",
-      "function": "_attachment_text",
-      "complexity": 14
-    },
-    {
-      "path": "daemon/sessions/attachments.py",
-      "function": "resolve_attachments",
-      "complexity": 16
-    },
-    {
       "path": "daemon/sessions/routes_agent.py",
       "function": "agent_turn",
       "complexity": 11
@@ -80,16 +70,6 @@
       "path": "daemon/sessions/routes_turn.py",
       "function": "session_turn",
       "complexity": 23
-    },
-    {
-      "path": "daemon/sessions/workspaces.py",
-      "function": "recent_workspaces",
-      "complexity": 20
-    },
-    {
-      "path": "daemon/sessions/workspaces.py",
-      "function": "remember_workspace",
-      "complexity": 11
     },
     {
       "path": "daemon/workspace/listing.py",
@@ -135,6 +115,16 @@
       "path": "orchestration/drivers/cli_versions.py",
       "function": "parse_cursor_agent_list_models",
       "complexity": 12
+    },
+    {
+      "path": "orchestration/inputs/attachments.py",
+      "function": "_attachment_text",
+      "complexity": 14
+    },
+    {
+      "path": "orchestration/inputs/attachments.py",
+      "function": "resolve_attachments",
+      "complexity": 16
     },
     {
       "path": "orchestration/language/lines.py",
@@ -220,6 +210,16 @@
       "path": "orchestration/turns/dispatcher.py",
       "function": "TurnDispatcher.turn_sync",
       "complexity": 19
+    },
+    {
+      "path": "orchestration/workspace/recent_workspaces.py",
+      "function": "recent_workspaces",
+      "complexity": 18
+    },
+    {
+      "path": "orchestration/workspace/recent_workspaces.py",
+      "function": "remember_workspace",
+      "complexity": 11
     },
     {
       "path": "scripts/read_trace.py",
