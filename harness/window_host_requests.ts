@@ -19,15 +19,7 @@
 // Exit 0: every check held. Exit 1: a check failed. Exit 2: the run itself failed.
 
 import { spawn } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, renameSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -42,11 +34,11 @@ import {
   type RequestResult,
   type StreamEnd,
 } from "../electron/window_host/requests";
+import { installRecords, type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";
 import { ServerHandle } from "./shakeout/lib/server";
 
 const FIXTURES = join(__dirname, "fixtures", "golden_master");
-const HOME_TOKEN = "$HOME";
 /** A Unix socket path is limited to sizeof(sun_path): 104 bytes on macOS (unix(4)). */
 const SOCKET_PATH_LIMIT = 104;
 
@@ -61,35 +53,11 @@ const ms = (value: number): string => `${value.toFixed(1)} ms`;
 // ── records and captures
 // ──────────────────────────────────────────────────────────────────────────
 
-interface Manifest {
-  session_id: string;
-  record_root: string;
-  workspace: string;
-}
 type StreamEvent =
   | { event: "open" }
   | { event: "envelope"; envelope: unknown }
   | { event: "close" }
   | { event: "error" };
-
-/** Put the committed records into the state root the way the kernel left them: a session directory
- *  each, its manifest pointing at this state root, an empty workspace (as golden_master.ts
- *  `installRecords`). */
-function installRecords(state: string): Record<string, Manifest> {
-  const out: Record<string, Manifest> = {};
-  for (const name of readdirSync(join(FIXTURES, "records")).sort()) {
-    const source = join(FIXTURES, "records", name);
-    const manifest = JSON.parse(
-      readFileSync(join(source, "session.json"), "utf8").split(HOME_TOKEN).join(state),
-    ) as Manifest;
-    const target = join(state, "sessions", manifest.session_id);
-    mkdirSync(manifest.workspace, { recursive: true });
-    cpSync(join(source, "record"), join(target, "record"), { recursive: true });
-    writeFileSync(join(target, "manifest.json"), JSON.stringify(manifest, null, 2));
-    out[name] = manifest;
-  }
-  return out;
-}
 
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
@@ -132,7 +100,7 @@ function firstDifference(want: StreamEvent[], got: StreamEvent[]): string | null
 
 async function checkRecords(
   requests: DaemonRequests,
-  manifests: Record<string, Manifest>,
+  manifests: Record<string, SessionManifest>,
 ): Promise<void> {
   const jobs = Object.entries(manifests).flatMap(([name, manifest]) => {
     const capture = JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), "utf8")) as {
@@ -489,7 +457,7 @@ const summarize = (results: RequestResult[]) => {
 
 async function checkDaemon(
   requests: DaemonRequests,
-  manifests: Record<string, Manifest>,
+  manifests: Record<string, SessionManifest>,
 ): Promise<void> {
   const probe = await requests.request({ path: "/api/bundles", deadlineMs: 10_000 });
   check(
@@ -564,7 +532,7 @@ const describe = (result: RequestResult): string =>
  *  socket, a refusal whose body no route read ends its connection, a stream ends its own. */
 async function checkKeepAlive(
   requests: DaemonRequests,
-  manifests: Record<string, Manifest>,
+  manifests: Record<string, SessionManifest>,
 ): Promise<void> {
   const solo = new DaemonRequests({ socketPath: requests.socketPath, maxSockets: 1 });
   try {
@@ -641,7 +609,10 @@ async function checkReadBody(solo: DaemonRequests): Promise<void> {
 }
 
 /** Both record streams answer `Connection: close`: they hold their own connection to its end. */
-async function checkStreamsClose(requests: DaemonRequests, manifest: Manifest): Promise<void> {
+async function checkStreamsClose(
+  requests: DaemonRequests,
+  manifest: SessionManifest,
+): Promise<void> {
   const streams: Array<[string, string]> = [
     ["session", sessionEventsPath(manifest.session_id, -1)],
     ["by-path", recordEventsPath(manifest.record_root, -1)],
@@ -726,7 +697,7 @@ async function main(): Promise<number> {
     throw new Error(
       `the daemon's socket path is ${socketPath.length} bytes; a Unix socket allows ${SOCKET_PATH_LIMIT - 1}: ${socketPath}`,
     );
-  const manifests = installRecords(server.substrateHome);
+  const manifests = installRecords(server.substrateHome, FIXTURES);
   const requests = new DaemonRequests({ socketPath });
   try {
     await server.start();

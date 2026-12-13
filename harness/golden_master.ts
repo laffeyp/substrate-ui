@@ -27,15 +27,7 @@
 // compare.
 
 import { execFileSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -44,12 +36,17 @@ import { launchArgs, type Launch } from "./library/launch";
 import { waitForApp, waitForExpression } from "./library/window_reading";
 import { scratchDir } from "./library/scratch_folders";
 import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
+import {
+  HOME_TOKEN,
+  installRecords,
+  recordNames,
+  recordsDir,
+  type SessionManifest,
+} from "./library/committed_records";
 import { isEventFile } from "./library/record_reading";
 
 const REPO = join(__dirname, "..");
 const DEFAULT_DIR = join(__dirname, "fixtures", "golden_master");
-/** Stands for the app state root inside a committed session manifest. */
-const HOME_TOKEN = "$HOME";
 
 type StreamEvent =
   | { event: "open" }
@@ -66,21 +63,8 @@ interface Capture {
   streams: Streams;
 }
 
-interface SessionManifest {
-  session_id: string;
-  record_root: string;
-  workspace: string;
-  [key: string]: unknown;
-}
-
 // ── records
 // ───────────────────────────────────────────────────────────────────────────────────────
-
-const recordsDir = (dir: string) => join(dir, "records");
-
-function recordNames(dir: string): string[] {
-  return existsSync(recordsDir(dir)) ? readdirSync(recordsDir(dir)).sort() : [];
-}
 
 /** RFC 8785 canonical JSON, the encoding the record layer frames (kernel `kernel/log/framing.py`).
  *  The keys sort by UTF-16 code unit, which is the order JavaScript's default sort gives. */
@@ -150,24 +134,6 @@ function saveRecord(
     .join("")
     .match(/\/(Users|private|var\/folders)\/[^"\\]*/);
   if (left) throw new Error(`record ${name} still names a machine path: ${left[0]}`);
-}
-
-/** Put the committed records into a state root the way the kernel left them: a session directory
- *  each, its manifest pointing at this state root, an empty workspace. */
-function installRecords(state: string, dir: string): Record<string, SessionManifest> {
-  const out: Record<string, SessionManifest> = {};
-  for (const name of recordNames(dir)) {
-    const source = join(recordsDir(dir), name);
-    const manifest = JSON.parse(
-      readFileSync(join(source, "session.json"), "utf8").split(HOME_TOKEN).join(state),
-    ) as SessionManifest;
-    const target = join(state, "sessions", manifest.session_id);
-    mkdirSync(manifest.workspace, { recursive: true });
-    cpSync(join(source, "record"), join(target, "record"), { recursive: true });
-    writeFileSync(join(target, "manifest.json"), JSON.stringify(manifest, null, 2));
-    out[name] = manifest;
-  }
-  return out;
 }
 
 /** The two sessions both_session_shapes writes: a record from before vocabulary v0.3 and one after.
