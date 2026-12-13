@@ -1,22 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A run record holds its record root, its starter, whether a person may write to it and its parent
-link; a session's manifest and a held run each give theirs."""
+"""A run record holds its record root and its parent link; a session's manifest gives its own."""
 
 from __future__ import annotations
 
 import dataclasses
-import threading
 from pathlib import Path
 
 import pytest
 
-from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.registry.manifest import SessionManifest, SessionStatus
-from orchestration.runs.run_record import ParentLink, RunRecord, Starter
-from orchestration.session_runs.run_table import HeldRun, RunTable
-from orchestration.session.topology import session_topology
-from support.session_build import session_config
+from orchestration.runs.run_record import ParentLink, RunRecord
 
 
 def manifest(session_id: str, parent: ParentLink | None) -> SessionManifest:
@@ -46,41 +40,16 @@ def test_a_parent_link_and_a_run_record_are_frozen() -> None:
     link = ParentLink("s_parent")
     with pytest.raises(dataclasses.FrozenInstanceError):
         link.session_id = "s_other"  # type: ignore[misc]
-    record = RunRecord(Path("/records/r"), Starter.PERSON, True, None)
+    record = RunRecord(Path("/records/r"), None)
     with pytest.raises(dataclasses.FrozenInstanceError):
-        record.writable = False  # type: ignore[misc]
+        record.parent = link  # type: ignore[misc]
 
 
-def test_a_session_a_person_opened_is_started_by_a_person_and_writable() -> None:
+def test_a_session_a_person_opened_has_no_parent() -> None:
     record = manifest("s_root", None).run_record
-    assert record == RunRecord(Path("/state/sessions/s_root/record"), Starter.PERSON, True, None)
+    assert record == RunRecord(Path("/state/sessions/s_root/record"), None)
 
 
-def test_a_session_with_a_parent_is_started_by_its_parent_and_writable() -> None:
+def test_a_session_with_a_parent_gives_its_link() -> None:
     record = manifest("s_child", ParentLink("s_root")).run_record
-    assert record == RunRecord(
-        Path("/state/sessions/s_child/record"), Starter.PARENT, True, ParentLink("s_root")
-    )
-
-
-def test_a_held_run_is_started_by_its_parent_and_not_writable(tmp_path: Path) -> None:
-    table = RunTable()
-    root = tmp_path / "run"
-    held = table.start(
-        ParentLink("s_caller"),
-        "r_1",
-        "build",
-        [],
-        session_topology(
-            config=session_config(
-                driver=DeterministicResponder(seed=0),
-                tools={},
-                session_id="s_r_1",
-                workspace_path=str(tmp_path),
-            )
-        ),
-        root,
-    )
-    held.done.wait(30)
-    assert isinstance(held, HeldRun) and isinstance(held.done, threading.Event)
-    assert held.run_record == RunRecord(root, Starter.PARENT, False, ParentLink("s_caller"))
+    assert record == RunRecord(Path("/state/sessions/s_child/record"), ParentLink("s_root"))

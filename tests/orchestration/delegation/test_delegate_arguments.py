@@ -20,7 +20,7 @@ import pytest
 from orchestration.sessions import Sessions
 from orchestration.delegation import delegate_tool as new_mod
 from orchestration.delegation.child_session import ChildOutcome, register_nothing
-from orchestration.runs.run_record import ParentLink, RunRecord, Starter
+from orchestration.runs.run_record import ParentLink, RunRecord
 from orchestration.delegation.delegate_tool import DelegateArgs, make_delegate
 from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
 from substrate.agents.testing.tool_arguments import mask_root
@@ -285,7 +285,7 @@ def _recording(monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> 
         registrar = kw.pop("register_cancel", None)
         registers = registrar not in (None, register_nothing)
         calls.append({**kw, "registers_cancel": registers})
-        record = RunRecord(Path("r"), Starter.PARENT, True, ParentLink("s_parent"))
+        record = RunRecord(Path("r"), ParentLink("s_parent"))
         return ChildOutcome("s_x", record, answer="A")
 
     monkeypatch.setattr(new_mod, "session_child", fake_child)

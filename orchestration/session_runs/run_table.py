@@ -30,7 +30,7 @@ from substrate import Runtime, Topology, describe_error, read_record, replay
 from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import ToolContext
 from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
-from orchestration.runs.run_record import ParentLink, RunRecord, Starter
+from orchestration.runs.run_record import ParentLink
 from orchestration.vocabulary.events import (
     ReportWritten,
     SessionEnded,
@@ -55,12 +55,6 @@ class HeldRun:
     done: threading.Event = field(default_factory=threading.Event)
     error: str = ""
     reported: bool = False
-
-    @property
-    def run_record(self) -> RunRecord:
-        return RunRecord(
-            record_root=self.record_root, starter=Starter.PARENT, writable=False, parent=self.parent
-        )
 
 
 def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:

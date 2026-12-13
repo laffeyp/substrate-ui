@@ -10,7 +10,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from orchestration.runs.run_record import ParentLink, RunRecord, Starter
+from orchestration.runs.run_record import ParentLink, RunRecord
 
 
 class SessionStatus(StrEnum):
@@ -50,12 +50,7 @@ class SessionManifest(Struct, frozen=True):
 
     @property
     def run_record(self) -> RunRecord:
-        return RunRecord(
-            record_root=Path(self.record_root),
-            starter=Starter.PERSON if self.parent is None else Starter.PARENT,
-            writable=True,
-            parent=self.parent,
-        )
+        return RunRecord(record_root=Path(self.record_root), parent=self.parent)
 
 
 def check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
