@@ -2,6 +2,13 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { PaneDrawnConnection } from "../../vocabulary/signals.gen";
+import type { Unsubscribe } from "../../transport/substrate_client";
 
 /** The connection lifecycle the transcript reflects. */
 export type ConnectionState = PaneDrawnConnection;
+
+export class Follower {
+  unsubscribeStream: Unsubscribe | null = null;
+  lastSeq = -1;
+  reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+}

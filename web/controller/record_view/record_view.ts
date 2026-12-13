@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Peter Laffey
+
+export class RecordView {
+  /** The seqs in `rawEnvelopes`, so a replayed envelope is found without a scan; cleared wherever
+   *  `rawEnvelopes` is. */
+  readonly seenSeqs = new Set<number>();
+  /** Seqs that produced a transcript row, maintained by `appendTranscript`;
+   *  read by `noteSkipped`, which needs no O(n) scan of the transcript. */
+  readonly rowSeqs = new Set<number>();
+  /** Outstanding tool calls in the current turn, for `turnLiveToolName`. */
+  readonly activityOutstanding = new Map<string, string>();
+  /** callId → callKey of the ToolCall currently open under that id. */
+  readonly openCallKey = new Map<string, string>();
+  /** A harness call's tool name by call id, for its result row. */
+  readonly harnessToolNames = new Map<string, string>();
+  /** A thinking step's transcript row seq, keyed `turn:step`, so its chunks fold
+   *  into one dimmed row (the kernel emits one frame under 64 KiB, several above it). */
+  readonly thinkingRowSeq = new Map<string, number>();
+  readonly replyRowSeq = new Map<string, number>();
+  // The open delegate calls with their record time (a child created at or after an open call's time
+  // is that call's).
+  readonly delegateCalls = new Map<string, number>();
+  // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
+  lastCompactionCut: string | null = null;
+  endedEmittedFor: string | null = null;
+}
