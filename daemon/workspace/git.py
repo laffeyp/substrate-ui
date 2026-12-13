@@ -14,7 +14,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import cast
 
-from daemon.text_forms import decode_any
+from orchestration.inputs.attachments import decode_any
 from orchestration.workspace.folder import workspace_target
 from signals_gen import DiffReadBase
 

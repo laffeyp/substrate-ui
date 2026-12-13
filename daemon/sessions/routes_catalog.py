@@ -4,26 +4,33 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
 from substrate_boundary import Control
 from daemon.exchange import Exchange
-from daemon.sessions.catalog import list_sessions_snapshot
-from daemon.sessions.workspaces import (
-    canonical_workspace,
-    is_per_session_sandbox,
-    recent_workspaces,
-    remember_workspace,
-)
-from orchestration import state_folders
+from orchestration.registry.manifest import SessionManifest
+from orchestration.registry.status_buckets import STATUS_ORDER, by_workspace, sessions_by_status
+from orchestration.workspace.recent_workspaces import recent_workspaces, remember_workspace
+
+if TYPE_CHECKING:
+    from daemon.app_state import App
+
+
+def listed_manifests(app: App) -> list[SessionManifest]:
+    return [] if app.registry is None else app.registry.list_all()
+
+
+def session_rows(app: App) -> list[dict[str, Any]]:
+    snapshot = sessions_by_status(listed_manifests(app))
+    return [row for bucket in STATUS_ORDER for row in snapshot[bucket]]
 
 
 def session_list(h: Exchange) -> None:
     if h.app.registry is None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
-    h.json(list_sessions_snapshot(h.app))
+    h.json(sessions_by_status(h.app.registry.list_all()))
 
 
 def session_get(h: Exchange, session_id: str) -> None:
@@ -81,11 +88,11 @@ def workspace_add(h: Exchange) -> None:
         h.error(400, "workspace add: {path: string} required")
         return
     remember_workspace(ws_path)
-    h.json({"ok": True, "workspaces": recent_workspaces(h.app)})
+    h.json({"ok": True, "workspaces": recent_workspaces(session_rows(h.app))})
 
 
 def workspaces_list(h: Exchange) -> None:
-    h.json(recent_workspaces(h.app))
+    h.json(recent_workspaces(session_rows(h.app)))
 
 
 def sessions_by_workspace(h: Exchange) -> None:
@@ -100,24 +107,4 @@ def sessions_by_workspace(h: Exchange) -> None:
     except ValueError:
         h.error(400, "offset and limit must be integers")
         return
-    target_c = canonical_workspace(target)
-    sessions_root_c = canonical_workspace(str(state_folders.sessions_base()))
-    snap = list_sessions_snapshot(h.app)
-    merged: list[dict[str, Any]] = []
-    for bucket_name in ("live", "parked", "interrupted", "ended"):
-        for row in snap.get(bucket_name, []):
-            if not isinstance(row, dict):
-                continue
-            ws = row.get("workspace")
-            if not isinstance(ws, str):
-                continue
-            ws_c = canonical_workspace(ws)
-            matches = ws_c == target_c or (
-                target_c == sessions_root_c and is_per_session_sandbox(ws_c)
-            )
-            if matches:
-                merged.append({**row, "workspace": ws_c, "status": bucket_name})
-    merged.sort(key=lambda r: r.get("created_at") or 0, reverse=True)
-    total = len(merged)
-    page = merged[offset : offset + limit]
-    h.json({"rows": page, "total": total, "offset": offset, "limit": limit})
+    h.json(by_workspace(listed_manifests(h.app), target, offset, limit))

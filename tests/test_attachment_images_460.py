@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 import server
-from daemon.sessions import attachments
+from orchestration.inputs import attachments
 from _serving import call, serving
 from substrate_boundary import read_record
 

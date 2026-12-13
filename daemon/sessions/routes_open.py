@@ -12,12 +12,12 @@ from typing import Any
 from signals_gen import Signal, SessionCreatedContinuedFrom
 from substrate_boundary import Control, NameCollision, guidance_bundle, guidance_level
 from daemon.exchange import Exchange
-from daemon.sessions.workspaces import remember_workspace
 from daemon.trace import TRACE
 from orchestration import state_folders
 from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.opening.claude_code_transcript import claude_code_continuation
 from orchestration.workspace.folder import resolve_workspace_argument
+from orchestration.workspace.recent_workspaces import remember_workspace
 
 
 def session_create(h: Exchange) -> None:
