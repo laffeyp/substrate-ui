@@ -10,12 +10,12 @@ from typing import Any, cast
 
 from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorkspaceShape
 from substrate_boundary import NameCollision, SessionEndedMidTurn, SessionRegistry
-from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
 from daemon.trace import TRACE
 from orchestration import state_folders
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.records.catalog import SAFE_RECORD_NAME
 from orchestration.workspace.folder import resolve_workspace_argument
 

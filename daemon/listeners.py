@@ -54,4 +54,4 @@ class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
     def __init__(self, address: tuple[str, int], app: App) -> None:
         super().__init__(address, Handler)
         self.app = app
-        app.mcp_base = f"http://127.0.0.1:{self.server_address[1]}"
+        app.responders.set_mcp_address(f"http://127.0.0.1:{self.server_address[1]}")

@@ -32,7 +32,7 @@ from substrate import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD
 from .. import session_topology
 from ..config import SessionConfig
-from ..model_class import class_variant
+from orchestration.drivers.model_class import class_variant
 from ..run import RunSpec
 from ..vocabulary import RunRole, RunSession
 from ..workspace import make_worktree

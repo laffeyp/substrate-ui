@@ -14,7 +14,6 @@ from substrate_boundary import api
 from substrate_boundary import DeterministicResponder
 
 import server
-from daemon.drivers import resolver
 
 
 @pytest.fixture
@@ -43,14 +42,14 @@ def test_a_new_session_opens_on_standard(app: server.App, base: str) -> None:
 def test_a_model_change_mid_session_is_told(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = resolver.daemon_driver_resolver
+    real = app.responders.responder
     monkeypatch.setattr(
-        resolver,
-        "daemon_driver_resolver",
-        lambda app, name, params=None, workspace=None, session_id=None: (
+        app.responders,
+        "responder",
+        lambda name, params=None, workspace=None, session_id=None: (
             DeterministicResponder(seed=0)
             if name == "stand-in"
-            else real(app, name, params, workspace=workspace)
+            else real(name, params, workspace=workspace)
         ),
     )
     _s, body = call("POST", base + "/api/session", {"driver": "deterministic", "bundle": "harness"})

@@ -15,7 +15,7 @@ start answer, decodes each frame's base64, ends on the `exit` event, posts each 
 body, and posts close when the card goes.
 
 The CLI is a script the test writes on PATH under the test's own name (`tests/fixtures/fake_cli.py`
-behind a one-line wrapper), registered in `cli_adapters.KNOWN_CLI_ADAPTERS` for the test and put
+behind a one-line wrapper), registered in `cli_catalog.KNOWN_CLI_ADAPTERS` for the test and put
 back after. A server trace of each refusal (API_REFUSED, area `cli`) is pinned beside its answer,
 because the service host takes the refusals over with the routes.
 """
@@ -38,7 +38,7 @@ from urllib.parse import urlparse
 import pytest
 
 import server
-from daemon.drivers import cli_adapters
+from orchestration.drivers import cli_catalog
 from daemon.drivers import login
 from _serving import serving
 from signals_gen import ApiRefusedArea
@@ -179,7 +179,7 @@ def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., str]:
             f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(FAKE_CLI))} {mode}\n"
         )
         script.chmod(0o755)
-        monkeypatch.setitem(cli_adapters.KNOWN_CLI_ADAPTERS, name, {"login_command": [name]})
+        monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, name, {"login_command": [name]})
         return name
 
     return register
@@ -209,12 +209,12 @@ def test_start_refuses_a_cli_it_cannot_spawn(
     base: str, cli: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mark = _mark()
-    monkeypatch.setitem(cli_adapters.KNOWN_CLI_ADAPTERS, "no-login", {"command": ["no-login"]})
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "no-login", {"command": ["no-login"]})
     monkeypatch.setitem(
-        cli_adapters.KNOWN_CLI_ADAPTERS, "no-binary", {"login_command": ["fake-login-not-on-path"]}
+        cli_catalog.KNOWN_CLI_ADAPTERS, "no-binary", {"login_command": ["fake-login-not-on-path"]}
     )
     monkeypatch.setitem(
-        cli_adapters.KNOWN_CLI_ADAPTERS, "shell-string", {"login_command": "claude auth login"}
+        cli_catalog.KNOWN_CLI_ADAPTERS, "shell-string", {"login_command": "claude auth login"}
     )
     cases = [
         ("not-a-cli", 400, {"error": "unknown cli 'not-a-cli'"}),

@@ -17,8 +17,6 @@ from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
 
 import server
 from daemon.sessions import build
-from daemon.drivers import resolver
-from daemon.drivers import cli_versions
 
 _PWD = [
     sys.executable,
@@ -30,16 +28,17 @@ _PWD = [
 def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_PWD))
+    app = server.App()
+    monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     built: list[Any] = []
-    real = resolver.daemon_driver_resolver
+    real = app.responders.responder
 
-    def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
-        responder = real(app, name, params, **kw)
+    def spy(name: str, params: Any = None, **kw: Any) -> Any:
+        responder = real(name, params, **kw)
         built.append(responder)
         return responder
 
-    monkeypatch.setattr(resolver, "daemon_driver_resolver", spy)
+    monkeypatch.setattr(app.responders, "responder", spy)
     sandbox = api.substrate_home() / "sandbox"
     sandbox.mkdir(parents=True, exist_ok=True)
     manifest = SessionManifest(
@@ -55,7 +54,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
         seed="",
         driver_params={"driver_version": "opus-4-5"},
     )
-    build.build_session_topology_from_manifest(server.App(), manifest)
+    build.build_session_topology_from_manifest(app, manifest)
     assert built, "the turn builder resolved no driver"
     reply = asyncio.run(built[0].respond(ModelRequest(prompt="where are you?")))
     assert reply.text == str(sandbox.resolve())

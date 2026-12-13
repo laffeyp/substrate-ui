@@ -7,21 +7,14 @@ replaced."""
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import check_dead_code as cdc
 import pytest
-
-SPEC = importlib.util.spec_from_file_location(
-    "check_dead_code",
-    Path(__file__).resolve().parent.parent / "scripts" / "check_dead_code.py",
-)
-assert SPEC and SPEC.loader
-cdc = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(cdc)
+from baselines import entries
 
 
 @pytest.fixture
@@ -29,6 +22,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(cdc, "ROOT", tmp_path)
     monkeypatch.setattr(cdc, "BASELINE", tmp_path / "scripts" / "dead_code_baseline.json")
+    monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
     return tmp_path
 
 

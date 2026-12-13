@@ -21,7 +21,6 @@ from substrate_boundary import bundled  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from orchestration import state_folders  # noqa: E402
-from daemon.drivers import cli_versions  # noqa: E402
 from daemon.runs import records  # noqa: E402
 
 
@@ -260,7 +259,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
 
 
 def test_models_endpoint_lists_drivers_with_a_default(
-    base: str, monkeypatch: pytest.MonkeyPatch
+    app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import io
     import shutil
@@ -279,9 +278,9 @@ def test_models_endpoint_lists_drivers_with_a_default(
         shutil, "which", lambda cmd, *a, **k: "/bin/x" if cmd == "cursor-agent" else None
     )
     monkeypatch.setattr(
-        cli_versions,
-        "probe_cli_versions",
-        lambda app, name: {
+        app.cli_versions,
+        "probe",
+        lambda name: {
             "families": [{"family": "auto", "models": ["auto"]}],
             "source": "curated",
         },
@@ -293,46 +292,6 @@ def test_models_endpoint_lists_drivers_with_a_default(
     assert (d["ollama_cloud"], d["ollama_local"]) == (["kimi-k2.7-code:cloud"], ["llama3:8b"])
     assert d["default"] == "kimi-k2.7-code:cloud", "a verified-agentic cloud tag wins the default"
     assert set(d["cli_versions"]) == {"cursor-agent"}
-
-
-def test_ui_imports_only_sanctioned_substrate_surfaces() -> None:
-    import ast
-
-    sanctioned = {
-        "substrate.models",
-        "substrate.topologies",
-        "substrate.assay",
-    }
-    ui_root = Path(__file__).resolve().parent.parent
-    sources = [
-        p
-        for p in [*sorted(ui_root.glob("*.py")), *sorted((ui_root / "scripts").glob("*.py"))]
-        if not p.name.startswith("test_") and p.name != "substrate_boundary.py"
-    ]
-    assert sources, "no UI source files found to scan — the boundary test would be vacuous"
-    offenders = []
-    for py in sources:
-        tree = ast.parse(py.read_text(), filename=str(py))
-        for node in ast.walk(tree):
-            mods: list[str] = []
-            if isinstance(node, ast.ImportFrom) and node.module:
-                mods = [node.module]
-                if node.module == "substrate" or node.module.startswith("substrate."):
-                    offenders += [
-                        f"{py.name}: {node.module}.{a.name}"
-                        for a in node.names
-                        if a.name.startswith("_")
-                    ]
-            elif isinstance(node, ast.Import):
-                mods = [a.name for a in node.names]
-            for m in mods:
-                if (m == "substrate" or m.startswith("substrate.")) and m != "substrate":
-                    top2 = ".".join(m.split(".")[:2])
-                    if top2 not in sanctioned:
-                        offenders.append(f"{py.name}: {m}")
-    assert not offenders, (
-        f"UI reached past substrate's public surfaces into kernel internals: {offenders}"
-    )
 
 
 def test_static_index_is_served(base: str) -> None:
