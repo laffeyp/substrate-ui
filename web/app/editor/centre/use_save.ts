@@ -9,6 +9,7 @@ import { HISTORY_VIEW } from "../../../views/workspace_calls";
 import { SAVE_KEY, historyStep } from "../../../editor/focused_group";
 import { BUFFERS, DISK, ENDS, SHAS, codecOf, normal, wrote } from "../buffers";
 import { daemonFetch } from "../../../transport/daemon_requests";
+import { refusalDetail } from "../save_refusal";
 import { emit as emitSignal } from "../../../instrumentation/signal_emitter";
 import {
   EditorConflictResolvedChoice,
@@ -47,6 +48,7 @@ export function useSave(ctx: CentreContext) {
       ...(overwrite ? {} : { base_sha256: SHAS.get(key(rel)) }),
     };
     wrote(key(rel));
+    editor.set({ saveRefused: null });
     const r = await daemonFetch(
       `/api/session/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(rel)}`,
       {
@@ -71,6 +73,8 @@ export function useSave(ctx: CentreContext) {
       conflictCommand.current = command;
       editor.set({ conflict: rel });
       emitSignal(Signal.EDITOR_SAVE_CONFLICTED, {}, { pane_id: paneId });
+    } else {
+      editor.set({ saveRefused: { path: rel, detail: await refusalDetail(r) } });
     }
   };
   const resolve = (choice: EditorConflictResolvedChoice) => {

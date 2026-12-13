@@ -32,6 +32,7 @@ export interface EditorState extends EditorDrawnFields {
   vsBase: { base: string; plus: number; minus: number } | null;
   nanoHelp: boolean;
   conflict: string | null;
+  saveRefused: { path: string; detail: string } | null;
   find: {
     search: string;
     caseSensitive: boolean;
@@ -90,6 +91,7 @@ export const initialEditorState = (): EditorState => ({
   vsBase: null,
   nanoHelp: false,
   conflict: null,
+  saveRefused: null,
   find: {
     search: "",
     caseSensitive: false,
