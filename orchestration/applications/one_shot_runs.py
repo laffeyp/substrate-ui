@@ -195,21 +195,29 @@ class OneShotRuns:
         timeout_seconds: float | None,
     ) -> StartedRun:
         box: dict[str, Any] = {}
+        decision = threading.Lock()
 
         def work() -> None:
+            failure: Exception | None = None
             try:
-                box["result"] = asyncio.run(
+                result = asyncio.run(
                     Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
                         topology_factory, name=name
                     )
                 )
             except Exception as exc:  # noqa: BLE001
-                box["error"] = exc
-                if box.get("abandoned"):
-                    self._on_fault(run_id, exc, work.__name__)
+                failure = exc
             finally:
                 self._runs.pop(run_id, None)
                 shutil.rmtree(folder, ignore_errors=True)
+            with decision:
+                if failure is None:
+                    box["result"] = result
+                else:
+                    box["error"] = failure
+                abandoned = box.get("abandoned", False)
+            if failure is not None and abandoned:
+                self._on_fault(run_id, failure, work.__name__)
 
         handle: dict[str, Any] = {
             "record_root": record_root,
@@ -227,9 +235,10 @@ class OneShotRuns:
             self.register(run_id, handle)
             worker.start()
             worker.join(timeout_seconds)
-            if worker.is_alive():
-                box["abandoned"] = True
-                raise TimeoutError("timed out")
+            with decision:
+                if not box:
+                    box["abandoned"] = True
+                    raise TimeoutError("timed out")
         if "error" in box:
             raise box["error"]
         return StartedRun(
