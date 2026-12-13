@@ -21,6 +21,9 @@ from orchestration.applications.catalog import load_manifests
 from orchestration.registry.manifest import SessionStatus
 
 
+STREAM_DRAIN_SECONDS = 5.0
+
+
 class ListTarget(StrEnum):
     SESSIONS = "sessions"
     TOPOLOGIES = "topologies"
@@ -196,6 +199,18 @@ def slash_route(
     return True
 
 
+def _end_session_at_end_of_input(session_id: str) -> bool:
+    try:
+        daemon_client.end_session(session_id, source="user_end")
+    except daemon_client.DaemonError as exc:
+        console.print(f"[repl] end failed: HTTP {exc.status}: {exc.body}")
+        return False
+    except daemon_client.DaemonNotRunning as exc:
+        console.print(f"[repl] daemon unreachable at end: {exc}")
+        return False
+    return True
+
+
 def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     import signal as _signal
     import threading as _threading
@@ -233,18 +248,14 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
     os.environ["SUBSTRATE_SESSION"] = label
 
     pending_context: dict[str, Any] = {}
+    session_ended = False
 
     try:
         while True:
             try:
                 line = _readline_with_interrupt("> ")
             except EOFError:
-                try:
-                    daemon_client.end_session(sid, source="user_end")
-                except daemon_client.DaemonError as exc:
-                    console.print(f"[repl] end failed: HTTP {exc.status}: {exc.body}")
-                except daemon_client.DaemonNotRunning as exc:
-                    console.print(f"[repl] daemon unreachable at end: {exc}")
+                session_ended = _end_session_at_end_of_input(sid)
                 break
             except KeyboardInterrupt:
                 continue
@@ -268,8 +279,11 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
                 turn_in_flight.clear()
             status = result.get("status")
             if status == SessionStatus.ENDED:
+                session_ended = True
                 break
     finally:
+        if session_ended:
+            stream_thread.join(timeout=STREAM_DRAIN_SECONDS)
         stop_event.set()
 
 
