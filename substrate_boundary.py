@@ -41,7 +41,7 @@ from orchestration.turns.dispatcher import (
     TornRecordOnResume,
 )
 from orchestration.registry.manifest import SessionManifest, SessionStatus
-from orchestration.session.runs import build, hold as run_hold, review
+from orchestration.session_runs import build, review, run_table, run_tool
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
 from orchestration.session import registry as session_registry
@@ -294,7 +294,8 @@ __all__ = [
     "resolve_driver_context",
     "resolve_role_prompt",
     "review",
-    "run_hold",
+    "run_table",
+    "run_tool",
     "session_baseline",
     "session_registry",
     "session_topology",

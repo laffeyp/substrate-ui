@@ -25,7 +25,7 @@ from substrate_boundary import (
     make_delegate,
     make_skill_tool,
     review,
-    run_hold,
+    run_tool,
     session_baseline,
 )
 
@@ -113,7 +113,7 @@ def build_session_topology_from_manifest(
         review.REVIEW_TOOL_NAME: review.make_review_tool(
             functools.partial(_start_review, app, manifest)
         ),
-        run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(manifest.session_id, app.runs),
+        run_tool.RUN_TOOL_NAME: run_tool.make_run_tool(manifest.session_id, app.runs),
     }
     model_class = app.ollama_probe.model_class(manifest.driver)
     session_tools["skill"] = make_skill_tool(Path(manifest.workspace), model_class)

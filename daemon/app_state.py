@@ -24,7 +24,7 @@ from substrate_boundary import (
     SessionRegistry,
     TaskTable,
     api,
-    run_hold,
+    run_table,
 )
 
 
@@ -32,7 +32,7 @@ from substrate_boundary import (
 class App:
     registry: SessionRegistry | None = None
     tasks: TaskTable = field(default_factory=lambda: TaskTable(api.substrate_home() / "bash"))
-    runs: run_hold.RunTable = field(default_factory=run_hold.RunTable)
+    runs: run_table.RunTable = field(default_factory=run_table.RunTable)
     applications: dict[str, Any] = field(default_factory=dict)
     one_shot_runs: OneShotRuns = field(default_factory=OneShotRuns)
     shutdown_started: threading.Event = field(default_factory=threading.Event)

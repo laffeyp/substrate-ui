@@ -9,9 +9,10 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.testing.tool_arguments import run_decoded
-from orchestration.session.runs.build import make_build_tool
-from orchestration.session.runs.hold import RunTable, make_run_tool
-from orchestration.session.runs.review import make_review_tool
+from orchestration.session_runs.build import make_build_tool
+from orchestration.session_runs.run_table import RunTable
+from orchestration.session_runs.run_tool import make_run_tool
+from orchestration.session_runs.review import make_review_tool
 from orchestration.vocabulary.events import ReportWritten, TopologyRunEnded
 from orchestration.prompts.notices import run_notice
 from orchestration.vocabulary.kinds import RunOutcome
