@@ -135,7 +135,8 @@ def turn(
     if context is not None:
         body["context"] = context
     status, payload = _request("POST", f"/api/session/{session_id}/turn", body, timeout=timeout)
-    payload["_status"] = status
+    if status != 200:
+        raise DaemonError(status, payload)
     return payload
 
 
