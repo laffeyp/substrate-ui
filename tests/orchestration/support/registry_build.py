@@ -21,7 +21,12 @@ def make_registry(
     session_topology_factory: SessionTopologyFactory | None = None,
     **construction: Any,
 ) -> Sessions:
-    return Sessions(base=base, session_topology_factory=session_topology_factory, **construction)
+    return Sessions(
+        base=base,
+        session_topology_factory=session_topology_factory,
+        on_session_created=lambda manifest: None,
+        **construction,
+    )
 
 
 def delegate_owners(sessions: Sessions) -> dict[str, Any]:

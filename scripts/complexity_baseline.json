@@ -4,7 +4,7 @@
     {
       "path": "command_line/chat.py",
       "function": "_repl",
-      "complexity": 17
+      "complexity": 16
     },
     {
       "path": "command_line/chat.py",
@@ -33,8 +33,8 @@
     },
     {
       "path": "daemon/sessions/routes_edit.py",
-      "function": "session_patch",
-      "complexity": 36
+      "function": "_apply_patch",
+      "complexity": 35
     },
     {
       "path": "daemon/sessions/routes_events.py",

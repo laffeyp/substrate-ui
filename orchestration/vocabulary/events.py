@@ -253,6 +253,7 @@ SESSION_KINDS: frozenset[str] = frozenset(
             HarnessToolResult,
             FileWritten,
             ModelThinking,
+            ModelReplyFragment,
             LanguageProfile,
             LanguageDrift,
             TopologyRunStarted,

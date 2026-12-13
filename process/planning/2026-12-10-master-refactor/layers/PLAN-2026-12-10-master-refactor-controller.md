@@ -453,14 +453,7 @@ publishes. Today each pane fetches `/api/models` and `/api/bundles` into its own
 `workspace_card.ts`, `records_workspace_box.ts`, `assay_page.ts`, `studio_page.ts`,
 `gate:fanout`, `gate:budget`.
 
-**Card 18. Rewrite: kernel projections requested by record root.** `KernelProjections` fetches the
-language view by record root instead of session id. Today `loadLanguage` returns early when
-`sessionId` is null (`language.ts:26–27`), so a pane opened by path never has one. It also requests
-the record's turns and run graph from the daemon's View route, and publishes them on `PaneView`, so
-the window-editor plan can delete `web/app/derive/record_index.ts` and `stream_index.ts`. Specs and
-gates: `web/views/__tests__/stream_index_view.spec.ts` and `web/views/__tests__/record_folds.spec.ts` (the window-editor plan's, moved by its M2; they test the Views this card makes deletable), `structure_lists_producers.ts`,
-`app_view_delegate_lane.ts`, `language_lens_turns.ts`, `language_lens_views.ts`,
-`gate:language-load`.
+**Card 18. Rewrite: the language view and the topology graph requested by record root.** `KernelProjections` fetches both by record root instead of session id. Today `loadLanguage` returns early when `sessionId` is null (`web/controller/projections/kernel_projections.ts:44-46`), so a pane opened by path never has a language view, and `loadTopologyGraph` is keyed by record name (line 58); both read daemon DM26's route by root. The card no longer fetches the record's turns or run graph and no longer makes `record_index_view.ts` and `stream_index_view.ts` deletable. `PaneView` has no field for either (`pane_view.ts:60` holds the topology graph and the language view only), no page code reads a run graph, DM26 serves neither, and the two Views hold what the daemon's Views do not: `record_index_view.ts:8-13` answers the turn of a seq and the result of a call over an array that grows in place, and `stream_index_view.ts:11-22` keeps rows, spans, lanes, the seq-to-row map and find's match count between frames. Ruling 12 keeps them, and the flat-cost gate at 193,605 envelopes holds. Specs and gates: `structure_lists_producers.ts`, `language_lens_views.ts`, `gate:language-load`; a pane opened by path has a language view and a topology graph.
 
 **Card 19. Defect and rewrite: the registry keyed by record root.** This is synthesis 7, defect 6.
 The registry's header says "one SessionController per session" (`pane_registry.ts:5`), but its map
@@ -508,9 +501,11 @@ comment older than the fix. The card: run `npm run gate:windows` at `WINDOWS=4 P
   the gate to `gates:electron`.
 - If it fails, the failing request it names is the finding. If that request is the page load
   behind long streams, the fix is the page's assets served by `app://` and not by the daemon's
-  origin. That is Electron main's card M16, reserved in stage 9 (Electron main plan, section 4):
-  it is written from this card's measured evidence and runs only if this card fails.
+  origin. That was Electron main's card M16, struck: this card passed in sprint 182 (`four_windows_load` at
+  4 x 3 in both turn modes, `e8765afb`).
 Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
+
+**Card 23. Every name in `web/controller/` and `web/transport/`, with their specs, is a full word (rename; stage 8, after card 21; added 2026-12-13).** `names.json` allows 48 names under `web/controller/` and 2 under `web/transport/`. Each becomes a full word with its callers in the same commit; the entries leave `scripts/baselines/entries/controller-23.json`. Gate: `check_names.py` names no file under either folder; `npx tsx harness/golden_master.ts --compare` identical.
 
 ## 5. What this layer needs from other layers
 
@@ -518,8 +513,8 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
   - Before card 15: one follow route keyed by record root, with the session route's resume cursor
     (`since_seq` and `Last-Event-ID`; see `client.ts:111–116`) and its `end` event.
   - The record root in the manifest and in the open's ack.
-  - Before card 18: a View route for the kernel's turns and run graph, and the language view and
-    topology graph served by record root.
+  - Before card 18: a View route that serves the language view and the topology graph by record
+    root (daemon DM26).
 - **Orchestration.**
   - Before card 21: the `RunRecord` and `ParentLink` wire shape (record root, starter, writable, parent
     root).
@@ -541,7 +536,7 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
   - After card 2, rename `useController.ts`'s snapshot copy and `app_inputs.spec.ts`'s literal
     snapshot (`app_inputs.spec.ts:23`, `useController.ts:64`), both of which repeat the field
     list.
-  - After card 18, delete `record_index.ts` and `stream_index.ts`.
+  - `record_index_view.ts` and `stream_index_view.ts` stay (ruling 12); card 18 does not delete them.
   - With card 16, rename the `writeCount` reader (`web/editor/EditorCentre.tsx`, today `Centre.tsx:72`).
   - With card 19, call `bind(paneId, recordRoot)`.
   - Register the before-send save through `Input.setBeforeSend`. Today

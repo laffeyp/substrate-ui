@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// scripts/smallest_test_set.ts: the test files of the changed code files; --run runs them.
+// scripts/smallest_test_set.ts: the test files of the changed code files, those that import one and
+// those that name one in quotes, since they read its text; --run runs them.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -204,13 +205,21 @@ function testsOfChangedFixtures(changed: string[]): string[] {
   });
 }
 
+function namesChangedFile(test: string, changedCode: string[]): boolean {
+  const text = readFileSync(test, "utf8");
+  return changedCode
+    .filter((path) => !path.endsWith("__init__.py"))
+    .some((path) => text.includes(`"${posix.basename(path)}"`) || text.includes(`"${path}"`));
+}
+
 function selectPyTests(changed: string[]): string[] {
   const changedTests = changed.filter((path) => path.startsWith("tests/") && isTest(path));
   const changedCode = changed.filter((path) => path.endsWith(".py") && isProduct(path));
   const tests = new Set(changedTests.filter((path) => existsSync(path)));
   if (changedCode.length > 0) {
     for (const test of walk("tests", isTest)) {
-      if (localImports(test).some((path) => changedCode.includes(path))) {
+      const imports = localImports(test).some((path) => changedCode.includes(path));
+      if (imports || namesChangedFile(test, changedCode)) {
         tests.add(test);
       }
     }

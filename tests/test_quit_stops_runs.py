@@ -11,6 +11,7 @@ before its hard limit, and the run's record is whole.
 
 from __future__ import annotations
 
+import json
 import threading
 from pathlib import Path
 from typing import Any
@@ -66,6 +67,17 @@ def quit_and_check(served: QuitDaemon, drivers: list[int]) -> None:
     assert left == [], f"stand-in processes still running after the daemon exited: {left}"
 
 
+def closing_tags(root: Path) -> list[tuple[str, str]]:
+    records = [
+        json.loads(line) for line in (root / "trace" / "server.jsonl").read_text().splitlines()
+    ]
+    return [
+        (record["name"], record["payload"].get("status", ""))
+        for record in records
+        if record["name"] in ("APPLICATION_RUN_STARTED", "APPLICATION_RUN_FINISHED", "RUN_FAULTED")
+    ]
+
+
 def assert_record_whole(record_root: Path) -> list[str]:
     assert not has_torn_tail(record_root), f"{record_root} has a torn tail"
     return record_kinds(record_root)
@@ -109,6 +121,10 @@ def test_an_application_run_in_the_background_does_not_outlive_the_daemon(tmp_pa
         driver = served.wait_for_run_driver()
         quit_and_check(served, [driver])
         assert_record_whole(Path(started["record_root"]))
+    assert closing_tags(tmp_path) == [
+        ("APPLICATION_RUN_STARTED", ""),
+        ("APPLICATION_RUN_FINISHED", "finalised"),
+    ]
 
 
 @pytest.mark.timeout(180)
@@ -127,3 +143,7 @@ def test_an_application_run_a_caller_awaits_does_not_outlive_the_daemon(tmp_path
         caller.join(10)
         assert_record_whole(record_root)
         assert answers, "the caller that awaited the run got a dropped connection"
+    assert closing_tags(tmp_path) == [
+        ("APPLICATION_RUN_STARTED", ""),
+        ("APPLICATION_RUN_FINISHED", "finalised"),
+    ]

@@ -318,6 +318,8 @@ and `full_suite` (A7). `run_tool_agent.py` drops `--delegate` (`:50-66, 119-123`
 may import after stage 5. `Dockerfile.arena` keeps running the script. Gate: `--help` on both exits 0;
 building blocks C11's script grep.
 
+**A27. Every name in the agent library is a full word (rename; stage 6, after building blocks B20; added 2026-12-13).** `names.json` allows 85 names under `substrate/src/substrate/agents`. Each becomes a full word with its callers, in `substrate-ui` too, in the same commit; the entries leave `scripts/baselines/entries/agent-library-A27.json`. Gate: `check_names.py` names no file under `substrate/src/substrate/agents`; `uv run pytest tests/agents`.
+
 **A25. The old packages go.** `substrate/models/`, `substrate/tools/`,
 `substrate/topologies/tool_loop/` are deleted once nothing imports them;
 `tests/substrate_ui_boundary_names.py` and `substrate_boundary.py` re-point to `substrate.agents`

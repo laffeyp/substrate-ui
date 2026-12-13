@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import orchestration
 from _serving import call, serving
 from orchestration.applications import one_shot_runs
 
@@ -128,6 +129,51 @@ def test_fault_where_names_a_function_in_a_file_under_daemon(
     monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
     exc = _raise_from(daemon_dir + "probe.py")
     assert fault_where(exc) == "probe_function"
+
+
+def test_the_folders_whose_frames_count_are_the_daemon_and_orchestration_packages() -> None:
+    assert trace._DAEMON_DIR == str(Path(trace.__file__).resolve().parent) + os.sep
+    assert trace._ORCHESTRATION_DIR == str(Path(orchestration.__file__).resolve().parent) + os.sep
+
+
+def test_fault_where_names_a_function_in_a_file_under_orchestration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    orchestration_dir = str(tmp_path / "orchestration") + os.sep
+    monkeypatch.setattr(trace, "_ORCHESTRATION_DIR", orchestration_dir)
+    exc = _raise_from(orchestration_dir + "probe.py")
+    assert fault_where(exc) == "probe_function"
+
+
+def test_fault_where_names_the_deepest_function_between_the_route_and_the_fault(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon_dir = str(tmp_path / "daemon") + os.sep
+    orchestration_dir = str(tmp_path / "orchestration") + os.sep
+    monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
+    monkeypatch.setattr(trace, "_ORCHESTRATION_DIR", orchestration_dir)
+    inner: dict[str, Any] = {}
+    exec(  # noqa: S102 - a fixed probe
+        compile(
+            "def deep_function():\n    raise ValueError('probe')\n",
+            orchestration_dir + "deep.py",
+            "exec",
+        ),
+        inner,
+    )
+    outer: dict[str, Any] = {"deep_function": inner["deep_function"]}
+    exec(  # noqa: S102 - a fixed probe
+        compile(
+            "def route_function():\n    deep_function()\n", daemon_dir + "route_probe.py", "exec"
+        ),
+        outer,
+    )
+    try:
+        outer["route_function"]()
+    except ValueError as exc:
+        assert fault_where(exc) == "deep_function"
+    else:
+        raise AssertionError("the probe did not raise")
 
 
 def test_fault_where_ignores_a_file_outside_server_and_daemon(tmp_path: Path) -> None:

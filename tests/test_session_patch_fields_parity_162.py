@@ -18,7 +18,7 @@ SOURCE = (
 
 def _patch_section() -> str:
     start = SOURCE.index("_PATCHABLE = {")
-    end = SOURCE.index("h.json(", SOURCE.index('if "driver_params" in body:', start))
+    end = SOURCE.index("exchange.json(", SOURCE.index('if "driver_params" in body:', start))
     return SOURCE[start:end]
 
 

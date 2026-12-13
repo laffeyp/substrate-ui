@@ -98,7 +98,7 @@ Before stage 10 a card here edits each gate at today's path and under today's na
 
 **T2c.8 `long_session_open` asserts what it says (defect).** The header says "On today's tree the gate FAILS" (line 11), and the gate is in no script, so a passing or failing window goes unseen. Its comment says the last row is accepted "within 100" of the total (236); the code accepts 500 (237). Fix: the comment states 500 and why (hidden kinds), and the gate runs once on today's tree; it enters `electron` when it passes, and stays in `known_failing` with its failing verdict recorded otherwise. Its build phase calls part 1's `long_record_build` (T12). Gate: `npx tsx harness/gates/window/long_session_open.ts` and its verdict line.
 
-**T2c.9 Names.** `lifecycle_gates` to `lifecycle`, `meta_inspector_io_scene` to `meta_inspector_inputs_outputs_scene`, the `lens` words in `meta_inspector_io_scene.ts`'s comments (3, 8) to View; they land in their move cards and this card checks them. Gate: `scripts/check_names.py` (part 1, T22) names no file of this part.
+~~**T2c.9 Names.** The renames of this part land in their move cards; this card checks them.~~ **Merged into test harness part 1 T14**, which checks every layer's names.
 
 ## 6. Needs from other layers, and contradictions
 
