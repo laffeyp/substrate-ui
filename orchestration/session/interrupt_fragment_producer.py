@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from .topology import PromptFragment
+from orchestration.vocabulary.events import PromptFragment
 from orchestration.vocabulary.prompt_sources import PromptSource
 
 _PRECEDENCE = 95

@@ -27,7 +27,7 @@ from orchestration.bundles.bundles import Bundle, resolve_extends
 from substrate import describe_error
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite
-from .topology import PromptFragment, SessionChanged, SessionWarning
+from orchestration.vocabulary.events import PromptFragment, SessionChanged, SessionWarning
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
 from orchestration.prompts.baseline import render_baseline
 from orchestration.prompts.roles import resolve_role_prompt_with_source

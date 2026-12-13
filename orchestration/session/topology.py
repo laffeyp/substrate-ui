@@ -115,6 +115,41 @@ from orchestration.vocabulary.prompt_sources import (
 )
 
 
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from orchestration.language.producer import language_input, language_producer_factory
+from .interrupt_fragment_producer import (
+    interrupt_fragment_producer_factory,
+)
+from .session_prompt_producer import (
+    resolve_per_turn,
+    session_prompt_producer_factory,
+    session_prompt_sources,
+)
+from orchestration.skills import skill_fragment_producer_factory
+from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
+from .turn import Phase
+from .transcript import (
+    TURN_EVENT_KINDS,
+    _group_by_turn,
+    compose_model_prompt,
+    head_block,
+    output_savings,
+    plan_history,
+    resolve_driver_context,
+    resolve_driver_context_tokens,
+    turn_cost,
+)
+from .views import (
+    FragmentCohort,
+    LiveUserTurns,
+    SessionSettings,
+    TurnHistory,
+    TurnStateView,
+)
+from .session_prompt_producer import continued_session_events
+from .run import first_message as _run_first_message
+from .run import compose_run
+
 if TYPE_CHECKING:
     from .config import SessionConfig
     from .runs.hold import RunTable
@@ -297,8 +332,6 @@ def _continued_turns(continued: dict[str, Any] | None) -> list[list[dict[str, An
     if not continued:
         return []
     from msgspec.structs import asdict
-
-    from .session_prompt_producer import continued_session_events
 
     events = continued_session_events(continued)
     return _group_by_turn(
@@ -974,7 +1007,6 @@ def session_topology(config: SessionConfig) -> Topology:
     if run is not None:
         if first_turn_user_message is not None:
             raise ValueError("a run session's first message comes from its topology")
-        from .run import first_message as _run_first_message
 
         first_turn_user_message = _run_first_message(run)
 
@@ -1595,8 +1627,6 @@ def session_topology(config: SessionConfig) -> Topology:
 
     termination = config.termination
     if run is not None:
-        from .run import compose_run
-
         run_fragment = compose_run(run, own_record=_own_record)
         producers.extend(run_fragment.producers)
         triggers.extend(run_fragment.triggers)
@@ -1624,38 +1654,6 @@ def session_topology(config: SessionConfig) -> Topology:
         external=_SESSION_EXTERNAL,
     )
 
-
-from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult  # noqa: E402
-from orchestration.language.producer import language_input, language_producer_factory  # noqa: E402  # K310
-from .interrupt_fragment_producer import (  # noqa: E402  # phase 8 item 7
-    interrupt_fragment_producer_factory,
-)
-from .session_prompt_producer import (  # noqa: E402
-    resolve_per_turn,
-    session_prompt_producer_factory,
-    session_prompt_sources,
-)
-from orchestration.skills import skill_fragment_producer_factory  # noqa: E402
-from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens  # noqa: E402
-from .turn import Phase  # noqa: E402  # the phase the Triggers read via phase_is
-from .transcript import (  # noqa: E402
-    TURN_EVENT_KINDS,
-    _group_by_turn,
-    compose_model_prompt,
-    head_block,
-    output_savings,
-    plan_history,
-    resolve_driver_context,
-    resolve_driver_context_tokens,
-    turn_cost,
-)
-from .views import (  # noqa: E402
-    FragmentCohort,
-    LiveUserTurns,
-    SessionSettings,
-    TurnHistory,
-    TurnStateView,
-)
 
 __all__ = [
     "Attachment",
