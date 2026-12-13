@@ -46,7 +46,11 @@ from substrate.agents.tools.tool_arguments import (
 _KEY = b"k" * 32
 _APPLICATION_NAMES = sorted(load_manifests())
 CODE_REVIEW_RECORD = (
-    Path(__file__).resolve().parents[1] / "fixtures" / "records" / "code_review" / "ci_mode.record"
+    Path(__file__).resolve().parents[1]
+    / "fixtures"
+    / "pattern_records"
+    / "code_review"
+    / "ci_mode.record"
 )
 
 
