@@ -11,6 +11,7 @@ from orchestration.vocabulary.refusals import (
     MissingInput,
     NoBuilder,
     SessionApplication,
+    Stopping,
     UnknownApplication,
     UnknownRun,
 )
@@ -47,6 +48,8 @@ def topology_run(h: Exchange, application_name: str) -> None:
         h.error(501, str(exc))
     except BuilderFailed as exc:
         h.error(400, str(exc))
+    except Stopping as exc:
+        h.error(503, str(exc))
 
 
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:

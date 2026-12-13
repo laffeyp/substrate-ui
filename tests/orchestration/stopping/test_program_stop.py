@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from orchestration.background_work import BackgroundWork
 from orchestration.registry.manifest import SessionStatus
-from orchestration.stopping import ProgramStop
+from orchestration.stopping import RUNS_STOP_WAIT_S, ProgramStop
 from orchestration.turns.dispatcher import FreshSessionRequiresUserMessage, SessionBusy
 from orchestration.vocabulary.refusals import Stopping
 from support.registry_build import make_registry
@@ -26,6 +26,22 @@ class Language:
     def stop(self) -> int:
         self.stopped += 1
         return 0
+
+
+class NoRuns:
+    def __init__(self, flying: bool = False, ending: Any = None) -> None:
+        self.flying = flying
+        self.ending = ending
+        self.limits: list[float] = []
+        self.sessions_ended_before: list[int] = []
+
+    def in_flight(self) -> bool:
+        return self.flying
+
+    def stop_every_run(self, limit_seconds: float) -> None:
+        self.limits.append(limit_seconds)
+        if self.ending is not None:
+            self.sessions_ended_before.append(len(self.ending.calls))
 
 
 class Ending:
@@ -47,7 +63,10 @@ class Ending:
 
 
 def _stop(
-    tmp_path: Path, outcomes: dict[str, BaseException | None], statuses: dict[str, SessionStatus]
+    tmp_path: Path,
+    outcomes: dict[str, BaseException | None],
+    statuses: dict[str, SessionStatus],
+    flying: bool = False,
 ) -> tuple[ProgramStop, Ending, Language, Any]:
     catalog = make_registry(base=tmp_path / "sessions").catalog
     for session_id, status in statuses.items():
@@ -64,12 +83,17 @@ def _stop(
         catalog.update(session_id, status=status)
     ending, language = Ending(outcomes), Language()
     owners = SimpleNamespace(catalog=catalog, ending=ending)
-    stop = ProgramStop(language, BackgroundWork(), lambda: owners)  # type: ignore[arg-type]
+    stop = ProgramStop(
+        language,
+        BackgroundWork(),
+        NoRuns(flying, ending),
+        lambda: owners,  # type: ignore[arg-type]
+    )
     return stop, ending, language, catalog
 
 
 def test_only_the_first_caller_begins_the_stop() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), lambda: None)  # type: ignore[arg-type]
+    stop = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
     assert not stop.is_stopping()
     results: list[bool] = []
     callers = [
@@ -85,22 +109,22 @@ def test_only_the_first_caller_begins_the_stop() -> None:
 
 
 def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), lambda: None)  # type: ignore[arg-type]
-    stop.refuse_turn_while_stopping()
+    stop = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
+    stop.refuse_while_stopping()
     stop.begin_stopping()
     with pytest.raises(Stopping, match="the daemon is shutting down"):
-        stop.refuse_turn_while_stopping()
+        stop.refuse_while_stopping()
 
 
 def test_two_stops_do_not_share_a_claim() -> None:
-    first = ProgramStop(Language(), BackgroundWork(), lambda: None)  # type: ignore[arg-type]
-    second = ProgramStop(Language(), BackgroundWork(), lambda: None)  # type: ignore[arg-type]
+    first = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
+    second = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
     assert first.begin_stopping() and second.begin_stopping()
 
 
 def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing() -> None:
     language = Language()
-    stop = ProgramStop(language, BackgroundWork(), lambda: None)  # type: ignore[arg-type]
+    stop = ProgramStop(language, BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
     assert stop.end_all_runs() == dict.fromkeys(
         [
             "ended",
@@ -168,3 +192,34 @@ def test_a_session_past_the_deadline_is_deferred_and_never_ended(tmp_path: Path)
     result = stop.end_all_runs(per_session_timeout=1.0, deadline_s=0.0)
     assert result["deferred"] == 2 and result["ended"] == 0
     assert ending.calls == []
+
+
+def test_the_runs_share_comes_off_the_sessions_deadline_when_a_run_is_in_flight(
+    tmp_path: Path,
+) -> None:
+    stop, ending, _, _ = _stop(
+        tmp_path, {}, {"s_00000000000fb01": SessionStatus.PARKED}, flying=True
+    )
+    result = stop.end_all_runs(per_session_timeout=1.0, deadline_s=2 * RUNS_STOP_WAIT_S)
+    assert result["deferred"] == 1 and result["ended"] == 0
+    assert ending.calls == []
+
+
+def test_the_sessions_keep_the_whole_deadline_when_no_run_is_in_flight(tmp_path: Path) -> None:
+    stop, ending, _, _ = _stop(tmp_path, {}, {"s_00000000000fb02": SessionStatus.PARKED})
+    result = stop.end_all_runs(per_session_timeout=1.0, deadline_s=2 * RUNS_STOP_WAIT_S)
+    assert result["deferred"] == 0 and result["ended"] == 1
+    assert len(ending.calls) == 1
+
+
+def test_the_runs_are_stopped_after_every_session_has_been_asked_to_end(tmp_path: Path) -> None:
+    stop, ending, _, _ = _stop(
+        tmp_path,
+        {},
+        {"s_00000000000fb03": SessionStatus.PARKED, "s_00000000000fb04": SessionStatus.PARKED},
+        flying=True,
+    )
+    runs = stop._one_shot_runs
+    stop.end_all_runs(per_session_timeout=1.0, deadline_s=100.0)
+    assert runs.limits == [RUNS_STOP_WAIT_S]
+    assert runs.sessions_ended_before == [2]

@@ -1,7 +1,7 @@
 ---
 id: 229
 card: defect found in sprint 222 and in the direction review of 2026-12-13
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -111,3 +111,20 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. A quit leaves no run behind. The sweep ends the sessions, then asks every held run and then every application run in flight to stop, each table within four seconds; `stop_in_flight` (`orchestration/turns/threads.py`) is the one routine for a turn that timed out and for the quit, and a cancelled run's producer kills its own driver as an interrupt does.
+
+| In flight at quit | Stand-in drivers left, before / after | Exit, before / after | The record after |
+|---|---|---|---|
+| held run, parent at rest | 0 / 0 | 0.60 s / 0.58 s | ends `RunFinalised` |
+| held run, parent's lock held | 1 / 0 | 10.61 s / 10.63 s | ends `RunFinalised`; before it broke off at `PromptComposed` |
+| application run in the background | 1 / 0 | 0.53 s / 0.49 s | `ProducerCancelled`, `TerminationMatched`, `RunFinalised` |
+| application run awaited | 1 / 0 | same daemon | the same; the caller is answered 200 with status `finalised`, where its connection was dropped before |
+
+The death of the parent process with a held run in flight leaves 0 drivers before and after. The printed line and the counts of `SERVER_STOPPED` are the same in every row. A quit with nothing in flight takes about 0.45 s or about 0.95 s in both trees: each of the two listeners stops only when its `serve_forever` next wakes, every 0.5 s. The sweep itself took 9 to 19 µs before and 23 to 27 µs after, over six quits each. With one session at rest the quit took 0.37 to 0.42 s before and 0.43 to 0.45 s after.
+
+Nothing starts once the stop has begun: the dispatcher refuses every turn but a `SessionEndRequested` under the session's lock, and both run tables refuse a start; the two routes lost their own check and answer 503 with the same text. A run is registered first and then asks, so the sweep sees it or it is refused. A run that has no loop yet is asked again within the grace. A run is live until its `done` event is set, and a clear asks `is_live` just before each delete. Each defect's failing test was committed before its fix. Found on the way and fixed: the sweep raised `KeyError` or `IndexError` on a held run that had just left its table.
+
+**Rubber Duck Pass.** The vocabulary is unchanged and the trace of `sigterm_five` equals sprint 222's, step for step. Observations: a cancelled application run wrote no closing tag, since none exists (vocabulary gap, `deferred` to sprint 227, which adds `APPLICATION_RUN_FINISHED` and lands next); a session whose lock is held still costs the quit its ten seconds (timing, `recorded`: the session's own wait, unchanged by this card); an awaited application run that the quit cut short answers 200 with `finalised` (payload anomaly, `recorded`). Decision: the answer stays. `finalised` is the kernel's status for a run whose record is closed, the record names the cut (`ProducerCancelled`, caller `daemon:quit`), and a 503 would say that the run never started. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (f1b4ddd1) and passed.

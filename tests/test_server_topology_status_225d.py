@@ -95,14 +95,13 @@ def test_missing_run_id_returns_400(base: str) -> None:
 def test_a_run_whose_worker_died_reports_failed_not_running(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    dead = threading.Thread(target=lambda: None)
-    dead.start()
-    dead.join()
+    dead = threading.Event()
+    dead.set()
     app.one_shot_runs.register(
         "r_dead",
         {
             "record_root": tmp_path / "never-written",
-            "thread": dead,
+            "done": dead,
             "started_at": time.time(),
             "application": "research_sweep",
             "error": "RuntimeError: boom",
@@ -113,14 +112,13 @@ def test_a_run_whose_worker_died_reports_failed_not_running(
     assert body["status"] == "failed"
     assert body["output"] == {"error": "RuntimeError: boom"}
 
-    paused = threading.Thread(target=lambda: None)
-    paused.start()
-    paused.join()
+    paused = threading.Event()
+    paused.set()
     app.one_shot_runs.register(
         "r_paused",
         {
             "record_root": tmp_path / "never-written",
-            "thread": paused,
+            "done": paused,
             "started_at": time.time(),
             "application": "research_sweep",
             "result_status": "paused",

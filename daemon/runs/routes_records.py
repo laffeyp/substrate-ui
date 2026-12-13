@@ -75,11 +75,10 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
 
 def runs_clear(h: Exchange) -> None:
 
-    live = h.app.one_shot_runs.live_run_ids()
     removed, kept = 0, 0
     if state_folders.runs_dir().exists():
         for rec in sorted(state_folders.runs_dir().glob("*.record")):
-            if not rec.stem.startswith(SESSION_PREFIXES) or rec.stem in live:
+            if not rec.stem.startswith(SESSION_PREFIXES) or h.app.one_shot_runs.is_live(rec.stem):
                 kept += 1
                 continue
             try:

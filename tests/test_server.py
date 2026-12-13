@@ -211,11 +211,11 @@ def test_run_graph_reports_server_authoritative_liveness(
 
     done = _topology_run(app, base)
     name = Path(done["record_root"]).stem
-    release = threading.Event()
-    writer = threading.Thread(target=release.wait, daemon=True)
+    release, finished = threading.Event(), threading.Event()
+    writer = threading.Thread(target=lambda: (release.wait(), finished.set()), daemon=True)
     writer.start()
     app.one_shot_runs.register(
-        name, {"thread": writer, "started_at": 0.0, "record_root": done["record_root"]}
+        name, {"done": finished, "started_at": 0.0, "record_root": done["record_root"]}
     )
     assert get(base, f"/api/records/{name}/run_graph")["live"] is True
     release.set()
