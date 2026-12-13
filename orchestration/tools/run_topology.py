@@ -24,6 +24,7 @@ from orchestration.vocabulary.refusals import (
 
 TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
 TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
+REFUSALS = (UnknownApplication, SessionApplication, MissingInput, NoBuilder, BuilderFailed)
 
 
 class StartedRunView(Protocol):
@@ -120,15 +121,6 @@ class RunTopologyPollArgs(Struct, frozen=True):
     run_id: Any = UNSET
 
 
-def _no_builder_text(name: str, composite: bool) -> str:
-    if composite:
-        return f"composite application {name!r} has no builder in COMPOSITE_APP_BUILDERS"
-    return (
-        f"application {name!r} has no dispatch builder in "
-        "APP_BUILDERS; the manifest parses but no runner is wired"
-    )
-
-
 def _composite_answer(started: StartedCompositeView) -> dict[str, Any]:
     return {
         "application": started.application,
@@ -152,23 +144,10 @@ def _run_topology_impl(
     await_completion = bool(args.await_completion) if args.await_completion is not UNSET else True
     timeout_seconds = float(args.timeout_seconds) if args.timeout_seconds is not UNSET else None
     try:
-        composite = runs.is_composite(name)
-    except UnknownApplication:
-        raise ValueError(f"unknown application {name!r}") from None
-    except SessionApplication:
-        raise ValueError(
-            f"application {name!r} has runs='session'; open it via "
-            "POST /api/session (session-shape apps do not dispatch through /run)"
-        ) from None
-    try:
-        if composite:
+        if runs.is_composite(name):
             return _composite_answer(runs.start_composite(name, inputs))
         started = runs.start(name, inputs, await_completion, timeout_seconds)
-    except MissingInput as exc:
-        raise ValueError(str(exc)) from None
-    except NoBuilder:
-        raise ValueError(_no_builder_text(name, composite)) from None
-    except BuilderFailed as exc:
+    except REFUSALS as exc:
         raise ValueError(str(exc)) from None
     if started.status == RunStatus.FINALISED:
         record_root = str(started.record_root)
@@ -192,10 +171,8 @@ def _run_topology_poll_impl(
     run_id = str(require_argument(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
     try:
         report = runs.status(run_id)
-    except UnknownRun:
-        raise ValueError(
-            f"unknown run_id {run_id!r} (started via await_completion=false?)"
-        ) from None
+    except UnknownRun as exc:
+        raise ValueError(str(exc)) from None
     return {
         "run_id": run_id,
         "status": report.status,

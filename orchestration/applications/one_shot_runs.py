@@ -125,7 +125,7 @@ class OneShotRuns:
         resolved = self._resolved(spec, inputs)
         builder = COMPOSITE_APP_BUILDERS.get(name)
         if builder is None:
-            raise NoBuilder(name)
+            raise NoBuilder(name, composite=True)
         try:
             builder_manifest, reviewer_manifest = builder(self._catalog(), resolved)
         except Exception as exc:

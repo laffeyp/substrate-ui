@@ -20,15 +20,11 @@ def topology_run(h: Exchange, application_name: str) -> None:
     runs = h.app.one_shot_runs
     try:
         composite = runs.is_composite(application_name)
-    except UnknownApplication:
-        h.error(404, f"unknown application {application_name!r}")
+    except UnknownApplication as exc:
+        h.error(404, str(exc))
         return
-    except SessionApplication:
-        h.error(
-            400,
-            f"application {application_name!r} has runs='session'; open it via "
-            "POST /api/session (session-shape apps do not dispatch through /run)",
-        )
+    except SessionApplication as exc:
+        h.error(400, str(exc))
         return
     try:
         body = h.read_json_body()
@@ -47,8 +43,8 @@ def topology_run(h: Exchange, application_name: str) -> None:
             h.json(_started_answer(runs.start(application_name, inputs, await_completion)))
     except MissingInput as exc:
         h.error(400, str(exc))
-    except NoBuilder:
-        h.error(501, _no_builder_text(application_name, composite))
+    except NoBuilder as exc:
+        h.error(501, str(exc))
     except BuilderFailed as exc:
         h.error(400, str(exc))
 
@@ -56,11 +52,8 @@ def topology_run(h: Exchange, application_name: str) -> None:
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
     try:
         report = h.app.one_shot_runs.status(run_id)
-    except UnknownRun:
-        h.error(
-            404,
-            f"unknown run_id {run_id!r} (started via await_completion=false?)",
-        )
+    except UnknownRun as exc:
+        h.error(404, str(exc))
         return
     h.json(
         {
@@ -71,17 +64,6 @@ def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
             "application": application_name,
             **({"output": report.output} if report.output is not None else {}),
         }
-    )
-
-
-def _no_builder_text(application_name: str, composite: bool) -> str:
-    if composite:
-        return (
-            f"composite application {application_name!r} has no builder in COMPOSITE_APP_BUILDERS"
-        )
-    return (
-        f"application {application_name!r} has no dispatch builder in "
-        "APP_BUILDERS; the manifest parses but no runner is wired"
     )
 
 
