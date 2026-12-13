@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The POSTs of one Input go out in the order sendTurn was called, whatever each send waits for
-// first; a send waits for the one before it to issue its POST or give up, never for its answer.
+// first; a send waits for the one before it to issue its POST or give up, never for its answer, and
+// its TURN_SUBMITTED, which starts the 10 s the turn has to be acknowledged (rule T6), is written
+// once its own turn to go out has come.
 
 import { test } from "node:test";
 import assert from "node:assert";
 import { RunController } from "../run_controller";
 import { setBeforeTurn } from "../input/input";
 import type { FetchOpts, FetchResult, SubstrateClient } from "../../transport/substrate_client";
+import { bufferedSignals, clearBuffer } from "../../instrumentation/signal_emitter";
+import { Signal } from "../../vocabulary/signals.gen";
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -43,12 +47,12 @@ const texts = (posted: Posted[]): string[] => posted.map((turn) => turn.text);
 
 function paneOn(
   posted: Posted[],
-  listing: () => Answer,
+  listing: (url: string) => Answer,
   post: (text: string) => Answer = () => Promise.resolve(GOOD),
 ): RunController {
   const client = {
     fetchJson: (url: string, opts?: FetchOpts): Answer => {
-      if (url.includes("/files/list")) return listing();
+      if (url.includes("/files/list")) return listing(url);
       const text = (opts?.body as { text: string }).text;
       posted.push({ url, text });
       return post(text);
@@ -147,4 +151,34 @@ void test("a message in another session does not wait for one still listing in t
   slow.settle({ ok: true, data: { files: [] } });
   await first;
   assert.deepStrictEqual(texts(posted), ["two", "one"]);
+});
+
+void test("a message queued behind a slow listing writes TURN_SUBMITTED when its own turn to go out has come", async () => {
+  const posted: Posted[] = [];
+  const submitted = (): number =>
+    bufferedSignals().filter((record) => String(record.name) === String(Signal.TURN_SUBMITTED))
+      .length;
+  const lists = new Map([
+    ["lib", deferred<FetchResult<unknown>>()],
+    ["src", deferred<FetchResult<unknown>>()],
+  ]);
+  const pane = paneOn(posted, (url) => {
+    const folder = decodeURIComponent(url.split("dir=")[1]);
+    return lists.get(folder)!.promise;
+  });
+  clearBuffer();
+  const first = pane.input.sendTurn("one", { attachments: [FOLDER] });
+  const second = pane.input.sendTurn("two", {
+    attachments: [{ kind: "folder", label: "src/", ref: "src" }],
+  });
+  await flush();
+  assert.strictEqual(submitted(), 1);
+  lists.get("lib")!.settle({ ok: true, data: { files: ["lib/a.ts"] } });
+  await first;
+  await flush();
+  assert.deepStrictEqual(texts(posted), ["one"]);
+  assert.strictEqual(submitted(), 2);
+  lists.get("src")!.settle({ ok: true, data: { files: ["src/b.ts"] } });
+  await second;
+  assert.deepStrictEqual(texts(posted), ["one", "two"]);
 });
