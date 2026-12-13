@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { revealByWheel } from "../library/transcript_reveal";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
 import { linePitch, textLightness } from "../pixel/screenshot_colours";
@@ -43,31 +44,55 @@ const returned = (win: Page) =>
   );
 
 /** The message row's text box (right of its glyph) inside the container `scope`, in CSS pixels: the
- *  row scrolled to the top of its scroller (the editor's terminal is short), and the box cut to
- *  what the scroller shows. */
-const messageBox = (win: Page, scope: string, mark = "›") =>
-  win.evaluate(
-    ([sel, m]) => {
-      const root = document.querySelector(sel);
-      if (!root) return null;
-      const glyph = Array.from(root.querySelectorAll("span")).find((s) => s.textContent === m);
-      if (!glyph) return null;
-      const row = glyph.parentElement as HTMLElement;
-      row.scrollIntoView({ block: "start" });
+ *  row brought into its scroller's view by the wheel, as a person reads it (the transcript puts a
+ *  script's scroll back at the bottom while it follows; library/transcript_reveal.ts), and the box
+ *  cut to what the scroller shows. */
+const messageBox = async (win: Page, scope: string, mark = "›") => {
+  const marked = await win.evaluate(
+    ([selector, glyphText]) => {
+      const root = document.querySelector(selector);
+      const glyph = root
+        ? Array.from(root.querySelectorAll("span")).find((span) => span.textContent === glyphText)
+        : undefined;
+      if (!glyph) return false;
+      glyph.parentElement?.setAttribute("data-spacing-row", "1");
+      return true;
+    },
+    [scope, mark] as const,
+  );
+  if (!marked) return null;
+  try {
+    await revealByWheel(win, win.locator("[data-spacing-row]"));
+    return await win.evaluate((glyphText) => {
+      const row = document.querySelector("[data-spacing-row]") as HTMLElement;
+      const glyph = Array.from(row.children).find(
+        (child) => child.textContent === glyphText,
+      ) as HTMLElement;
       let scroller: HTMLElement | null = row.parentElement;
       while (scroller && getComputedStyle(scroller).overflowY !== "auto")
         scroller = scroller.parentElement;
       const view = scroller
         ? scroller.getBoundingClientRect()
         : { top: 0, bottom: window.innerHeight };
-      const r = row.getBoundingClientRect();
-      const g = glyph.getBoundingClientRect();
-      const top = Math.max(r.top, view.top),
-        bottom = Math.min(r.bottom, view.bottom);
-      return { x: g.right + 2, y: top, width: r.right - g.right - 2, height: bottom - top };
-    },
-    [scope, mark] as const,
-  );
+      const rowRect = row.getBoundingClientRect();
+      const glyphRect = glyph.getBoundingClientRect();
+      const top = Math.max(rowRect.top, view.top),
+        bottom = Math.min(rowRect.bottom, view.bottom);
+      return {
+        x: glyphRect.right + 2,
+        y: top,
+        width: rowRect.right - glyphRect.right - 2,
+        height: bottom - top,
+      };
+    }, mark);
+  } finally {
+    await win.evaluate(() =>
+      document
+        .querySelectorAll("[data-spacing-row]")
+        .forEach((marked) => marked.removeAttribute("data-spacing-row")),
+    );
+  }
+};
 
 /** The code's box in the editor: the content, cut to what its scroller shows. */
 const codeBox = (win: Page) =>
