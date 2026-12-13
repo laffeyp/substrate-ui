@@ -20,7 +20,6 @@ from substrate_boundary import (
     SUBSTRATE_LAUNCH_VARS,
     SessionRegistry,
     build,
-    bundled,
     class_variant,
     file_and_shell_suite,
     make_delegate,
@@ -100,7 +99,7 @@ def build_session_topology_from_manifest(
         "run_topology_poll": make_run_topology_poll(_substrate_daemon),
         "inspect_record": make_inspect_record(),
         "list_records": make_list_records(state_folders.sessions_base()),
-        "list_topologies": make_list_topologies(bundled.names()),
+        "list_topologies": make_list_topologies(sorted(app.applications)),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
         "delegate": make_delegate(

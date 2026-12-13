@@ -30,17 +30,15 @@ from substrate import (
     Topology,
     Trigger,
     View,
-    topologies as bundled,
 )
 from orchestration.registry.name_index import NameCollision
 from orchestration.registry.record_status import record_state, scan_record_status
-from orchestration.session.registry import (
+from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
+from orchestration.turns.dispatcher import (
     FreshSessionRequiresUserMessage,
-    SessionEndedMidTurn,
-    SessionRegistry,
-    TornRecordOnResume,
-    PENDING_INTERRUPT,
     SessionBusy,
+    SessionEndedMidTurn,
+    TornRecordOnResume,
 )
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session.runs import build, hold as run_hold, review
@@ -267,7 +265,6 @@ __all__ = [
     "assert_event",
     "assert_no_event",
     "build",
-    "bundled",
     "class_variant",
     "classify",
     "daemon_client",

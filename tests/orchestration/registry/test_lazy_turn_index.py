@@ -13,6 +13,7 @@ from pathlib import Path
 
 from orchestration.registry import record_status
 from orchestration.session import registry as sr
+from orchestration.turns import queue
 
 
 def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
@@ -28,7 +29,7 @@ def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
     )
 
     calls: list[Path] = []
-    monkeypatch.setattr(sr, "next_turn_index_from_record", lambda root: calls.append(root) or 3)
+    monkeypatch.setattr(queue, "next_turn_index_from_record", lambda root: calls.append(root) or 3)
 
     reborn = sr.SessionRegistry(base=tmp_path)
     reborn.boot_scan()

@@ -16,8 +16,8 @@ from command_line.chat_stream import sse_stream
 from command_line.console import EXIT_CONFIG, EXIT_OK, console
 from command_line.daemon import ensure_daemon_running
 from substrate import narrate, read_record
-from substrate import topologies as bundled
 from substrate.replay import assert_replayable
+from orchestration.applications.catalog import load_manifests
 from orchestration.registry.manifest import SessionStatus
 
 
@@ -164,16 +164,8 @@ def slash_route(
             except daemon_client.DaemonError as exc:
                 console.print(f"[repl] /list failed: HTTP {exc.status}")
         elif target is ListTarget.TOPOLOGIES:
-            try:
-                bundled_mod = bundled
-                names = getattr(bundled_mod, "names", None)
-                if callable(names):
-                    for n in names():
-                        console.print(n)
-                else:
-                    console.print("[repl] /list topologies: bundled registry has no names()")
-            except Exception as exc:  # noqa: BLE001 — importlib on a caller-supplied bundle path can raise anything the bundle's __init__ does; the router's job is to surface, not classify.
-                console.print(f"[repl] /list topologies failed: {type(exc).__name__}: {exc}")
+            for name in sorted(load_manifests()):
+                console.print(name)
         elif target is ListTarget.RECORDS:
             console.print("[repl] /list records — reads the record dir; not implemented yet")
         elif target is ListTarget.APPLICATIONS:

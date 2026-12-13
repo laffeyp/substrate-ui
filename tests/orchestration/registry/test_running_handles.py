@@ -3,7 +3,7 @@
 """The descent-scope interrupt reaches a child's runtime through the registry's running handle.
 
 A delegate child runs through `SessionRegistry.turn_sync`, so the registry holds its `TurnHandle`
-in `_running_handles`. `running_handle_at(record_root)` reaches that handle by the child's record
+in the running turns. `running_handle_at(record_root)` reaches that handle by the child's record
 path (a relative and an absolute spelling find the same one), and `interrupt(parent, record_root=
 child_root)` cancels the child's run on the child's loop. No `Runtime` publishes itself in a
 process-global map (card 448).
@@ -22,7 +22,8 @@ from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry, TurnHandle
+from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
+from orchestration.turns.handles import TurnHandle
 from orchestration.registry.manifest import SessionManifest
 from support.session_build import session_config
 
@@ -97,7 +98,7 @@ def test_interrupting_a_child_by_record_root_cancels_the_childs_run(
 
     def esc() -> None:
         for _ in range(500):
-            ph, ch = reg._running_handles.get(PARENT), reg._running_handles.get(CHILD)
+            ph, ch = reg.running_turns.get(PARENT), reg.running_turns.get(CHILD)
             if (
                 ph is not None
                 and ph.loop is not None
@@ -108,7 +109,7 @@ def test_interrupting_a_child_by_record_root_cancels_the_childs_run(
                 break
             time.sleep(0.01)
         handle = reg.running_handle_at(child_manifest.record_root)
-        assert handle is reg._running_handles[CHILD]
+        assert handle is reg.running_turns.get(CHILD)
         assert handle.runtime is not None
         child_runtime.append(handle.runtime)
         answers.append(reg.interrupt(PARENT, record_root=child_manifest.record_root))
@@ -139,13 +140,13 @@ def test_a_record_root_with_no_running_handle_answers_none(tmp_path: Path) -> No
     parent = TurnHandle()
     parent.runtime = object()  # type: ignore[assignment]  # only presence is read before the descent
     parent.loop = object()  # type: ignore[assignment]
-    reg._running_handles[PARENT] = parent
+    reg.running_turns.enter(PARENT, parent)
     try:
         assert reg.running_handle_at(manifests[CHILD].record_root) is None
         assert reg.interrupt(PARENT, record_root=manifests[CHILD].record_root) is None
         assert reg.running_handle_at(tmp_path / "never-started") is None
     finally:
-        reg._running_handles.pop(PARENT, None)
+        reg.running_turns.leave(PARENT)
 
 
 def test_a_child_handle_whose_runtime_is_not_yet_made_answers_none(tmp_path: Path) -> None:
@@ -155,13 +156,13 @@ def test_a_child_handle_whose_runtime_is_not_yet_made_answers_none(tmp_path: Pat
     parent.loop = object()  # type: ignore[assignment]
     child = TurnHandle()
     child.record_root_key = str(Path(manifests[CHILD].record_root).resolve())
-    reg._running_handles[PARENT] = parent
-    reg._running_handles[CHILD] = child
+    reg.running_turns.enter(PARENT, parent)
+    reg.running_turns.enter(CHILD, child)
     try:
         assert reg.interrupt(PARENT, record_root=manifests[CHILD].record_root) is None
     finally:
-        reg._running_handles.pop(PARENT, None)
-        reg._running_handles.pop(CHILD, None)
+        reg.running_turns.leave(PARENT)
+        reg.running_turns.leave(CHILD)
 
 
 def test_a_relative_and_an_absolute_root_reach_the_same_handle(
@@ -171,10 +172,10 @@ def test_a_relative_and_an_absolute_root_reach_the_same_handle(
     root = Path(manifests[CHILD].record_root)
     handle = TurnHandle()
     handle.record_root_key = str(root.resolve())
-    reg._running_handles[CHILD] = handle
+    reg.running_turns.enter(CHILD, handle)
     try:
         monkeypatch.chdir(root.parent)
         assert reg.running_handle_at(root) is handle
         assert reg.running_handle_at(root.name) is handle
     finally:
-        reg._running_handles.pop(CHILD, None)
+        reg.running_turns.leave(CHILD)

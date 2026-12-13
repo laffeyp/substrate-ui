@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import re
 import threading
-from collections.abc import Callable
 from pathlib import Path
 
 from substrate import RUN_STARTED, narration_summary, read_record, run_graph
@@ -39,13 +38,7 @@ def _segment_fingerprint(path: Path) -> SegmentFingerprint:
 
 
 class RecordCatalog:
-    def __init__(
-        self,
-        demonstration_names: Callable[[], list[str]],
-        demonstration_path: Callable[[str], Path],
-    ) -> None:
-        self._demonstration_names = demonstration_names
-        self._demonstration_path = demonstration_path
+    def __init__(self) -> None:
         self._summary_cache: dict[Path, tuple[SegmentFingerprint, dict[str, object]]] = {}
         self._summary_lock = threading.Lock()
 
@@ -55,9 +48,6 @@ class RecordCatalog:
         local = state_folders.runs_dir() / f"{name}.record"
         if local.exists():
             return local
-        path = self._demonstration_path(name)
-        if path.exists():
-            return path
         if _SESSION_ID_RE.match(name):
             session_record = state_folders.sessions_base() / name / "record"
             if session_record.exists():
@@ -65,12 +55,9 @@ class RecordCatalog:
         return None
 
     def _record_names(self) -> list[str]:
-        local = (
-            sorted(p.stem for p in state_folders.runs_dir().glob("*.record"))
-            if state_folders.runs_dir().exists()
-            else []
-        )
-        return local + self._demonstration_names()
+        if not state_folders.runs_dir().exists():
+            return []
+        return sorted(p.stem for p in state_folders.runs_dir().glob("*.record"))
 
     def resolve_child_name(self, path_text: str) -> str | None:
         if not path_text:

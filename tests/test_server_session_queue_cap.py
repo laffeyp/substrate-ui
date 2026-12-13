@@ -90,8 +90,10 @@ def test_429_returns_immediately_not_after_lock_wait(
     sid = _create(base_cap3, tmp_path / "wsp", "immediate")
 
     real_turn_sync = app.registry.turn_sync
+    entered: list[str] = []
 
     def _slow_turn_sync(session_id: str, *args, **kwargs):
+        entered.append(session_id)
         time.sleep(1.0)
         return real_turn_sync(session_id, *args, **kwargs)
 
@@ -104,9 +106,9 @@ def test_429_returns_immediately_not_after_lock_wait(
     for t in admitted:
         t.start()
     deadline = time.monotonic() + 5
-    while app.registry._queue_depths.get(sid, 0) < 3 and time.monotonic() < deadline:
+    while len(entered) < 3 and time.monotonic() < deadline:
         time.sleep(0.01)
-    assert app.registry._queue_depths.get(sid, 0) == 3
+    assert len(entered) == 3
 
     start = time.monotonic()
     status, body = _post_json(base_cap3 + f"/api/session/{sid}/turn", {"text": "no"}, timeout=5)
