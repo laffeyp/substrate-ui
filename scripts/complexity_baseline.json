@@ -4,7 +4,7 @@
     {
       "path": "command_line/chat.py",
       "function": "_repl",
-      "complexity": 17
+      "complexity": 16
     },
     {
       "path": "command_line/chat.py",
