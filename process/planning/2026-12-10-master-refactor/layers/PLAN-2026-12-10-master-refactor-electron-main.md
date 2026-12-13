@@ -175,7 +175,7 @@ cards (EM-D4 needs M5 and M11), so the two security defects EM-D1 and EM-D4 both
 EM-D2 lands in stage 8 after controller card 2a, whose one vocabulary bump carries its value
 (section 5, need 1). EM-D5 and M14 wait on window-editor M7, which moves the page's menu branches
 from `web/reveal.ts` to `web/window/boot.ts`; M13, M15 and EM-D6 on the hosts stage (section 5,
-item 3). M16 is reserved in stage 9 and runs only if controller card 22 fails.
+item 3). M16 is struck: controller card 22 passed in sprint 182.
 
 **Fields first**
 
@@ -240,13 +240,11 @@ item 3). M16 is reserved in stage 9 and runs only if controller card 22 fails.
   posting it: `openServiceLink`, `closeServiceLink`, `ServiceLink` and the `service` half of
   `windowsLinkedToService` go. *Grades:* `new_window.ts`, `window_host_isolation.ts`; no
   `PORT_OPENED { host: service_host }` without `window_id` of a host link.
-- **M16. The page's assets off the daemon's origin (stage 9; only if controller card 22 fails).**
-  Reserved so the fix has a stage and an id. Controller card 22 runs `four_windows_load` at 4 x 3 in
-  stage 2. If it fails and the failing request is the page load (page, module script, stylesheet)
-  behind long streams on the daemon's origin, this card serves those assets through an `app://`
-  protocol handler that main registers, so the page load leaves Chromium's six-per-origin pool. The
-  card's text is written from card 22's measured evidence; if card 22 passes, M16 is struck.
-  *Grades:* `four_windows_load.ts` at 4 x 3; `electron_security.ts`; `new_window.ts`.
+- ~~**M16. The page's assets off the daemon's origin (stage 9; only if controller card 22 fails).**~~ **Struck.** Controller card 22 passed in sprint 182: `four_windows_load.ts` holds 4 windows of 3 panes in both turn modes (`e8765afb`; the close of `process/sprints/2026-12-10-master-refactor/sprint-182-red-gates-and-four-windows.md`). No request needs serving off the daemon's origin, so no card is written.
+
+- **M17. Every name under `electron/` is a full word (rename; stage 9, after M15 and hosts-workspace H-16; added 2026-12-13).** `names.json` allows 21 names under `electron/` (15 in `service_host/`, 3 in `window_host/`, 1 in `main/`, 2 in `electron/` itself). Each becomes a full word with its callers in the same commit; the entries leave `scripts/baselines/entries/electron-main-M17.json`. Gate: `check_names.py` names no file under `electron/`; the electron unit specs.
+
+- **M18. A daemon that exits before it is up is reported with its own last line (stage 6, after daemon DM30; added 2026-12-13).** `spawnDaemon` (`electron/main/daemon_process.ts`) keeps the last 4,096 bytes of the daemon's stderr (line 160-163) and uses its last line only to name an `error_type` in the trace (170-181). When the daemon exits before it is up, `diedInUse` is false (line 172) and nothing else reacts: `waitForPortReadback` (`application.ts:314`, `daemon_readiness.ts:10-20`) keeps polling for `READBACK_TIMEOUT_MS` (5,000 ms) and rejects with `port readback timed out after 5000ms`, which `showStartupFailed` (`application.ts:321`, `dialogs.ts:45-52`) shows under "The backend server did not come up". The person reads a timeout, not that a daemon already answers on the store. The card rejects the readback at once when the daemon exits before it is up, with the last line of its stderr as the message. Spec: `electron/main/__tests__/daemon_start_failure.spec.ts` spawns a stand-in that prints a line and exits 3, and expects the failure to carry that line within a second. Gate: `new_window.ts`; `electron_security.ts`.
 
 **Defects, each its own card**
 

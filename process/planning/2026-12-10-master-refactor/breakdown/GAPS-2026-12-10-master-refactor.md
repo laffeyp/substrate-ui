@@ -4,26 +4,20 @@
 
 - test harness 1 T8, needs: test harness 1 T4,?
 - test harness 1 T9, needs: test harness 1 T8,test harness 1 T21,?
-- test harness 1 T14, needs: test harness 1 T8,?
-- test harness 2a T2A-4, needs: test harness 1 T8,?
 - test harness 2a T2A-8, needs: test harness 1 T9,?
 - test harness 2c T2c.7, needs: ?
-- test harness 2c T2c.9, needs: test harness 1 T8,?
 - test harness 2f F8, needs: ?
 - test harness 2f F10, needs: test harness 1 T9,?
 - test harness 2f F14, needs: test harness 1 T8,?
-- controller 18, needs: controller 3, ?
 - controller 20, needs: controller 19, ?
 - controller 21, needs: controller 11, ?
 - window-editor W3, needs: window-editor W1, ?
 - window-editor E1, needs: window-editor M6, ?
-- window-editor D1, needs: window-editor M6, ?
 - window-editor D7, checks: ?
 - electron-main M13, needs: electron-main M3, ?
 
 ## Cards run one after the other because they write a common file
 
-- test harness 1 T2, then test harness 1 T27.1 (stage 1): both write `harness/library/product_imports.json`
 - test harness 2a T2A-1, then test harness 2b H2b-1 (stage 1): both write `scripts/check_harness_shape.py`
 - test harness 2a T2A-1, then test harness 2c T2c.1 (stage 1): both write `scripts/check_harness_shape.py`
 - test harness 2a T2A-1, then test harness 2d D1 (stage 1): both write `scripts/check_harness_shape.py`
@@ -91,7 +85,6 @@
 - controller 10, then window-editor M7 (stage 2): both write `web/reveal.ts`
 - controller 12, then controller 14 (stage 2): both write `web/controller/record_view/record_types.ts`
 - controller 13, then controller 14 (stage 2): both write `web/controller/record_view/turn_rows.ts`
-- electron-main M10, then test harness 1 T27.2 (stage 2): both write `harness/library/product_imports.json`
 - electron-main M12, then electron-main D1 (stage 2): both write `electron/main/channels/sender.ts`
 - test harness 1 T9, then test harness 2c T2c.7 (stage 10): both write `harness/gate_index.ts`
 - test harness 2a T2A-8, then test harness 2c T2c.7 (stage 10): both write `harness/gate_index.ts`
@@ -160,11 +153,10 @@
 - substrate tests 1-M5, then substrate tests 2-M1 (stage 5): both write `substrate/examples/tests/*`
 - substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
 - orchestration O-32, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
-- daemon DM7, then daemon DM8 (stage 6): both write `daemon/process/trace.py`
 - daemon DM9.4, then daemon DM9.5 (stage 6): both write `daemon/application.py`
 - daemon DM9.4, then building blocks B17 (stage 6): both write `daemon/application.py`
 - daemon DM9.5, then building blocks B17 (stage 6): both write `daemon/application.py`
-- orchestration O-34, then orchestration O-36 (stage 6): both write `orchestration/applications/one_shot_runs.py`
+- orchestration O-34, then orchestration O-36a (stage 6): both write `orchestration/applications/one_shot_runs.py`
 - test harness 2a T2A-11, then test harness 2d D12 (stage 3): both write `harness/gate_index.ts`
 - building blocks B1, then building blocks B7 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
 - building blocks B1, then building blocks B9 (stage 3): both write `substrate/kernel/kinds.py`
@@ -176,15 +168,12 @@
 - building blocks B4, then building blocks B15 (stage 3): both write `substrate/composition.py`
 - building blocks B6, then building blocks B15 (stage 3): both write `substrate/kernel/protocols.py`
 - building blocks B7, then building blocks B14 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
+- orchestration O-18, then hosts workspace H-12 (stage 7): both write `electron/service_host/workspace/__tests__/save.spec.ts`
 - orchestration O-18, then daemon DM25 (stage 7): both write `orchestration/inputs/append.py`
+- daemon DM20, then hosts workspace H-13 (stage 7): both write `harness/gate_index.ts`
 - hosts workspace H-6, then hosts workspace H-7 (stage 7): both write `electron/service_host/file_service.ts`
 - hosts workspace H-6, then hosts workspace H-8 (stage 7): both write `electron/service_host/workspace/*.ts`
-- hosts workspace H-6, then hosts workspace H-12 (stage 7): both write `electron/service_host/file_service.ts`
 - hosts workspace H-7, then hosts workspace H-8 (stage 7): both write `electron/service_host/workspace/*.ts`
-- hosts workspace H-7, then hosts workspace H-12 (stage 7): both write `electron/service_host/file_service.ts`
-- hosts workspace H-9, then hosts workspace H-12 (stage 7): both write `harness/file_service_parity.ts`
-- hosts workspace H-9, then hosts workspace H-13 (stage 7): both write `harness/file_service_parity.ts`
-- hosts workspace H-14, then hosts workspace H-15 (stage 7): both write `electron/window_host/service_link.ts`
 - hosts workspace H-15, then hosts workspace H-16 (stage 7): both write `electron/service_host/**/*.ts`
 - building blocks R2, then building blocks R3 (stage 4): both write `substrate/assay/swebench.py`
 - building blocks R3, then building blocks R4 (stage 4): both write `substrate/assay/swebench_suite.py`
@@ -218,3 +207,5 @@
 - window-editor E2, then window-editor E3 (stage 9): both write `web/editor/document.ts`
 - window-editor E3, then window-editor D7 (stage 9): both write `web/editor/document.ts`
 - window-editor D3, then window-editor D4 (stage 9): both write `web/window/binding.ts`
+- window-editor D6, then window-editor W13 (stage 9): both write `web/window/Dialogs.tsx`
+- window-editor W12, then window-editor W14 (stage 9): both write `web/editor/*.ts`

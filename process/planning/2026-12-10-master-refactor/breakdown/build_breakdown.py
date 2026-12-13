@@ -1,4 +1,10 @@
-"""Merge the breakdown parts into the ordered breakdown; report needs that name no card or land later; group cards into waves."""
+"""Merge the breakdown parts into the ordered breakdown; report needs that name no card or land later; group cards into waves.
+
+A CHANGES row replaces the card of the same id. A merged card names the card it joined. ACTIVE_STAGE is the stage whose
+cards are being run, raised in the commit that starts the next one. No stage from OPEN_CARDS_BEFORE on starts while a card
+in OPEN-*.txt is unbuilt. Cards of one wave that write a common file run one after the other, in list order (plan section
+10). Each stage's integrator (test harness 1 T27.n) needs every other card of its stage, so it is the stage's last wave.
+"""
 
 import collections
 import csv
@@ -7,22 +13,24 @@ import re
 import sys
 
 FOLDER = pathlib.Path(__file__).parent
-ACTIVE_STAGE = 6  # the stage whose cards are being run; raised in the commit that starts the next one
-OPEN_CARDS_BEFORE = 6  # no stage from this one on starts while a card in OPEN-*.txt is unbuilt
+ACTIVE_STAGE = 6
+OPEN_CARDS_BEFORE = 6
 cards = {}
 for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + sorted(
     FOLDER.glob("CHANGES-2026-12-10-master-refactor-*.tsv")
 ):
     for row in csv.DictReader(part.open(), delimiter="\t"):
-        cards[row["id"].strip()] = row  # a CHANGES row replaces the card of the same id
+        cards[row["id"].strip()] = row
 for card_id in [c for c, r in cards.items() if r["kind"].strip() in ("merged", "pointer")]:
-    target = cards[card_id]["needs"].strip()  # a merged card names the card it joined
+    target = cards[card_id]["needs"].strip()
     for row in cards.values():
         row["needs"] = ",".join(target if n.strip() == card_id else n for n in row["needs"].split(","))
     del cards[card_id]
 
 INVENTORY = (FOLDER.parent / "coverage" / "inventory-current.txt").read_text().split()
-PLANS = "\n".join(p.read_text() for p in (FOLDER.parent / "layers").glob("*.md"))
+PLANS = "\n".join(
+    p.read_text() for p in [*(FOLDER.parent / "layers").glob("*.md"), FOLDER.parent / "PLAN-2026-12-10-master-refactor.md"]
+)
 PATH = re.compile(r"[\w.-]+(?:/[\w.*{}-]+)+")
 
 
@@ -71,6 +79,12 @@ shared = []
 by_stage = collections.defaultdict(list)
 for card_id, row in cards.items():
     by_stage[stage_of(row)].append(card_id)
+INTEGRATOR = re.compile(r"test harness 1 T27\.\d+")
+for card_id, row in cards.items():
+    if INTEGRATOR.fullmatch(card_id):
+        edges[card_id].update(
+            c for c in by_stage[stage_of(row)] if not INTEGRATOR.fullmatch(c) and card_id not in edges[c]
+        )
 
 
 def reaches(card_id, other, seen=None):
@@ -86,7 +100,7 @@ for stage, ids in by_stage.items():
         for second in ids[i + 1:]:
             common = written[first] & written[second]
             if common and not reaches(first, second) and not reaches(second, first):
-                edges[second].add(first)  # one after the other, in list order (section 10)
+                edges[second].add(first)
                 shared.append(f"- {first}, then {second} (stage {stage}): both write `{sorted(common)[0]}`")
 
 level = {}
