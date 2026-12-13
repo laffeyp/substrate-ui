@@ -45,8 +45,8 @@ import {
   editorFor,
   showEditorFor,
   dropEditor,
-  groupLayout,
-} from "./state/editor";
+} from "../editor/editor_pane_state";
+import { groupLayout } from "../editor/editor_groups";
 import { firstRun } from "./state/first_run";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "./state/top_bar";
 import { workspaceCard } from "./derive/workspace_card";

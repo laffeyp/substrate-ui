@@ -13,7 +13,7 @@ import {
 } from "../../vocabulary/signals.gen";
 import { stopFollowing } from "../../reveal/follow_bottom";
 import { selectSeqFromEditor, setMode } from "../state/meta";
-import { editorFor } from "../state/editor";
+import { editorFor } from "../../editor/editor_pane_state";
 
 export type Column = "left" | "right" | "bottom";
 

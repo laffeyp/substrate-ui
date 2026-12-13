@@ -6,7 +6,7 @@
 import * as React from "react";
 import { FollowView } from "../../views/follow_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
-import { editorFor } from "../state/editor";
+import { editorFor } from "../../editor/editor_pane_state";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
 import { shell } from "../state/shell";

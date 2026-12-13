@@ -12,7 +12,7 @@
 // for EDITOR_DRAWN and the pixel anchor; each drawn hunk is an EDITOR_HUNK_DRAWN.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../state/editor";
+import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { shell } from "../state/shell";

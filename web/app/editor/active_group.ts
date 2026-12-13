@@ -3,7 +3,7 @@
 // The focused group's save, undo, find and buffer, for the menu, the keys and the inspector.
 
 import type { FindChange, FindSpec } from "../../editor/codemirror/find";
-import { editor } from "../state/editor";
+import { editor } from "../../editor/editor_pane_state";
 import { sendCommand } from "../../surface/menu_commands";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {

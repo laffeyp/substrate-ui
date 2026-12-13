@@ -37,13 +37,8 @@ import {
 import { Inspector } from "./Inspector";
 import { MetaView } from "../MetaView";
 import { ADD_HINT } from "../../surface/control_notes";
-import {
-  editor as shownEditor,
-  editorFor,
-  focusGroup,
-  groupLayout,
-  showEditorFor,
-} from "../state/editor";
+import { editor as shownEditor, editorFor, showEditorFor } from "../../editor/editor_pane_state";
+import { focusGroup, groupLayout } from "../../editor/editor_groups";
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
 import { settings } from "../../surface/viewer_settings";

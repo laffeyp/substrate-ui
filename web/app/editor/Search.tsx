@@ -21,7 +21,7 @@
 // 85"; BLACKBOARD 2026-11-11). Sprint 458: each of those rows drags the same chip to the bar.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../state/editor";
+import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import {

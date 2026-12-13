@@ -13,14 +13,14 @@ import {
   EditorMarkdownShownForm,
   Signal,
 } from "../../vocabulary/signals.gen";
+import { editorFor } from "../../editor/editor_pane_state";
 import {
   closeEditorGroup,
-  editorFor,
   focusGroup,
   groupHolding,
   groupLayout,
   splitEditorGroup,
-} from "../state/editor";
+} from "../../editor/editor_groups";
 import { SHOWN, bufferKey, storeSession } from "./buffers";
 
 /** Open a file in a tab, or show its tab; with `line` (a search result), the caret goes to that

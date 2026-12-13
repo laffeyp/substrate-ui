@@ -2906,14 +2906,6 @@
       "count": 4
     }
   },
-  "web/app/__tests__/editor_groups.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 4
-    }
-  },
   "web/app/__tests__/first_run.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
@@ -3010,11 +3002,6 @@
     "complexity": {
       "count": 2
     },
-    "id-length": {
-      "count": 3
-    }
-  },
-  "web/app/derive/editor_groups.ts": {
     "id-length": {
       "count": 3
     }
@@ -3314,17 +3301,6 @@
   "web/app/keymap.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "web/app/state/editor.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 10
     }
   },
   "web/app/state/meta.ts": {
@@ -3644,6 +3620,14 @@
       "count": 6
     }
   },
+  "web/editor/__tests__/editor_groups.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
   "web/editor/__tests__/markdown_links.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
@@ -3727,6 +3711,19 @@
   "web/editor/column_sizes.ts": {
     "id-length": {
       "count": 5
+    }
+  },
+  "web/editor/editor_groups.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
+  "web/editor/editor_pane_state.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "web/editor/instrumentation/__tests__/pixel_anchor.spec.ts": {

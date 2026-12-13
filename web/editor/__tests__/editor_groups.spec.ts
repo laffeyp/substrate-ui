@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closeGroup, crossed, splitGroup } from "../derive/editor_groups";
+import { closeGroup, crossed, splitGroup } from "../editor_groups";
 import { SINGLE, type Cell, type Grid } from "../../surface/tiling";
 
 const one: Cell[] = [{ id: 1, col: 1, row: 1, cw: 1, rh: 1 }];

@@ -1,0 +1,8 @@
+{
+  "reason": "Window-editor M6 splits web/app/state/editor.ts into web/editor/editor_pane_state.ts, editor_groups.ts and editor_drawn.ts, so the abbreviated names it held follow the two modules that carry them.",
+  "names": {
+    "substrate-ui/web/app/state/editor.ts": null,
+    "substrate-ui/web/editor/editor_groups.ts": 1,
+    "substrate-ui/web/editor/editor_pane_state.ts": 1
+  }
+}

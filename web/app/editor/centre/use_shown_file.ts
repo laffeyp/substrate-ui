@@ -9,7 +9,7 @@ import { EditorView, lineNumbers } from "@codemirror/view";
 import { search, setSearchQuery } from "@codemirror/search";
 import { baseText } from "../../../editor/status_line_text";
 import { lineHunks, type Hunk } from "../../../views/line_diff";
-import type { EditorState as EditorStoreState } from "../../state/editor";
+import type { EditorState as EditorStoreState } from "../../../editor/editor_pane_state";
 import { findCount, findMarks, queryOf, scopeField } from "../../../editor/codemirror/find";
 import { firstChange, followField } from "../../../editor/codemirror/follow_marks";
 import { outlineOf } from "../../../editor/codemirror/outline";

@@ -3,7 +3,7 @@
 // The save before a turn: the session's unsaved buffers written so the model reads the text on
 // screen.
 
-import { editor as shownEditor, editorFor } from "../state/editor";
+import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
 import { SEND_VIEW } from "../../views/workspace_calls";

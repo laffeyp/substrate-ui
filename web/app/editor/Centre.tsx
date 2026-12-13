@@ -18,7 +18,7 @@ import { EditorView } from "@codemirror/view";
 import { LOOK, type Look, type Scheme } from "../../surface/appearance/look";
 import { followRanges, setFollowMarks } from "../../editor/codemirror/follow_marks";
 import { CONF, languageOf, lookTheme, matchesFor } from "../../editor/codemirror/code_look";
-import { groupEditor, groupLayout } from "../state/editor";
+import { groupEditor, groupLayout } from "../../editor/editor_groups";
 import {
   ContextMenuOpenedSource,
   EditorConflictResolvedChoice,
