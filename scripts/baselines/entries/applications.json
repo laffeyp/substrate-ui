@@ -14,7 +14,10 @@
     "substrate-ui/orchestration/applications/research_sweep.py": 1,
     "substrate/scripts/run_best_of_n_verified.py": null,
     "substrate/scripts/run_fanout_review.py": null,
-    "substrate/scripts/run_research_sweep.py": null
+    "substrate/scripts/run_research_sweep.py": null,
+    "substrate-ui/scripts/run_best_of_n_verified.py": 1,
+    "substrate-ui/scripts/run_fanout_review.py": 1,
+    "substrate-ui/scripts/run_research_sweep.py": 1
   },
   "private_imports": {
     "substrate/tests/topologies/best_of_n/test_best_of_n_verified.py": null,
