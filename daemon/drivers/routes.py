@@ -10,10 +10,10 @@ import time
 
 import msgspec
 
-from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from daemon.drivers.login import cli_pty_close, cli_pty_start, cli_pty_write, cli_status
-from daemon.drivers.roster import agent_models
 from daemon.exchange import Exchange
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.roster import agent_models
 
 
 def cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
@@ -113,7 +113,7 @@ def cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
 
 
 def models_endpoint(h: Exchange) -> None:
-    h.json(agent_models(h.app))
+    h.json(agent_models(h.app.cli_versions, h.app.ollama_probe))
 
 
 def cli_status_endpoint(h: Exchange, cli_name: str) -> None:

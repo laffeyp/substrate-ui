@@ -10,10 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import pytest
-from substrate_boundary import classify
 
-import server
-from daemon.drivers import resolver
+from orchestration.drivers.ollama_probe import OllamaProbe
 
 _SHOW: dict[str, Any] = {
     "details": {"parameter_size": "7B"},
@@ -45,7 +43,7 @@ def _counting_server(shown: list[str]) -> ThreadingHTTPServer:
 
 
 def test_the_three_questions_about_one_model_send_one_request(
-    app: server.App, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     shown: list[str] = []
     httpd = _counting_server(shown)
@@ -54,13 +52,14 @@ def test_the_three_questions_about_one_model_send_one_request(
     try:
         monkeypatch.setenv("OLLAMA_BASE_URL", f"http://127.0.0.1:{httpd.server_address[1]}")
         name = "one-request-probe:7b"
-        model_class = resolver.model_class(name)
-        thinks = resolver._model_supports_thinking(app, name)
-        reasoning = resolver.model_reasoning(app, name)
+        probe = OllamaProbe()
+        model_class = probe.model_class(name)
+        thinks = probe.supports_thinking(name)
+        reasoning = probe.reasoning(name)
     finally:
         httpd.shutdown()
         thread.join(timeout=5)
-    assert model_class == classify(is_cli=False, parameter_size="7B")
+    assert model_class == "small"
     assert thinks is True
     assert reasoning == {"levels": ["low", "high"], "default": "low", "can_disable": True}
     assert shown == [name]

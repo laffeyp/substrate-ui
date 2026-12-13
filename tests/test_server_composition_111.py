@@ -26,7 +26,6 @@ from substrate_boundary import daemon_client
 import server  # noqa: E402
 from daemon import paths  # noqa: E402
 from orchestration.drivers import cli_catalog  # noqa: E402
-from daemon.drivers import resolver  # noqa: E402
 from daemon.runs import records  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -89,13 +88,16 @@ def test_a_failed_thinking_probe_is_not_cached(
 ) -> None:
     import urllib.request
 
+    attempts: list[object] = []
+
     def unreachable(*_a: object, **_k: object) -> object:
+        attempts.append(_a)
         raise OSError("connection refused")
 
     monkeypatch.setattr(urllib.request, "urlopen", unreachable)
-    app.model_thinking_cache.pop("probe-test:1b", None)
-    assert resolver._model_supports_thinking(app, "probe-test:1b") is True
-    assert "probe-test:1b" not in app.model_thinking_cache
+    assert app.ollama_probe.supports_thinking("probe-test:1b") is True
+    assert app.ollama_probe.supports_thinking("probe-test:1b") is True
+    assert len(attempts) == 2
 
 
 def test_the_default_address_is_the_cli_fallback(monkeypatch: pytest.MonkeyPatch) -> None:

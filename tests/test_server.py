@@ -21,7 +21,6 @@ from substrate_boundary import bundled  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from daemon import paths  # noqa: E402
-from daemon.drivers import cli_versions  # noqa: E402
 from daemon.runs import records  # noqa: E402
 
 
@@ -260,7 +259,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
 
 
 def test_models_endpoint_lists_drivers_with_a_default(
-    base: str, monkeypatch: pytest.MonkeyPatch
+    app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import io
     import shutil
@@ -279,9 +278,9 @@ def test_models_endpoint_lists_drivers_with_a_default(
         shutil, "which", lambda cmd, *a, **k: "/bin/x" if cmd == "cursor-agent" else None
     )
     monkeypatch.setattr(
-        cli_versions,
-        "probe_cli_versions",
-        lambda app, name: {
+        app.cli_versions,
+        "probe",
+        lambda name: {
             "families": [{"family": "auto", "models": ["auto"]}],
             "source": "curated",
         },

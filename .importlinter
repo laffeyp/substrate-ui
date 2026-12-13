@@ -78,6 +78,7 @@ forbidden_modules =
     substrate.kernel
 ignore_imports =
     orchestration.tools.listings -> substrate.session.registry
+    orchestration.drivers.ollama_probe -> substrate.session.model_class
 
 [importlinter:contract:orchestration-layers]
 name = orchestration: each part imports only the parts below it

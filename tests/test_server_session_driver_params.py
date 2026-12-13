@@ -21,7 +21,8 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
-from daemon.drivers import cli_versions, resolver  # noqa: E402
+from daemon.drivers import resolver  # noqa: E402
+from orchestration.drivers import cli_versions  # noqa: E402
 
 
 @pytest.fixture
@@ -148,7 +149,7 @@ def test_create_rejects_bad_driver_params(base: str, tmp_path: Path) -> None:
 def test_resolver_returns_distinct_responders_per_params(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(resolver, "_model_supports_thinking", lambda app, model: False)
+    monkeypatch.setattr(app.ollama_probe, "supports_thinking", lambda model: False)
     responder_default = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud")
     responder_thinking = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud", {"think": True})
     responder_thinking_again = resolver.daemon_driver_resolver(
@@ -225,7 +226,7 @@ def test_resolver_carries_effort_to_ollama_responder(
     app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
-    monkeypatch.setattr(resolver, "_model_supports_thinking", lambda app, model: False)
+    monkeypatch.setattr(app.ollama_probe, "supports_thinking", lambda model: False)
     responder = resolver.daemon_driver_resolver(
         app, "kimi-k2.6:cloud", {"reasoning_effort": "high"}
     )
@@ -236,7 +237,7 @@ def test_resolver_ollama_default_leaves_effort_none(
     app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
-    monkeypatch.setattr(resolver, "_model_supports_thinking", lambda app, model: False)
+    monkeypatch.setattr(app.ollama_probe, "supports_thinking", lambda model: False)
     responder = resolver.daemon_driver_resolver(app, "kimi-k2.6:cloud")
     assert getattr(responder, "_reasoning_effort") is None
 

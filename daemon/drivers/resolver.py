@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A session's responder: the MCP flags, the driver cache, and the model class."""
+"""A session's responder: the MCP flags and the driver cache."""
 
 from __future__ import annotations
 
@@ -8,19 +8,16 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import msgspec
 from substrate_boundary import (
     SUBSTRATE_MCP_SERVER,
     CommandLineResponder,
     DeterministicResponder,
     DriverParamKey,
     OllamaResponder,
-    classify,
-    ollama_base_url,
 )
 
 from daemon import paths
-from daemon.drivers import cli_versions
+from orchestration.drivers import cli_versions
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
@@ -96,7 +93,7 @@ def daemon_driver_resolver(
             raw = params.get("driver_version")
             if isinstance(raw, str) and raw:
                 version = raw
-        cli_cmd = cli_versions.cli_command(app, name, version=version)
+        cli_cmd = app.cli_versions.command(name, version=version)
         if cli_cmd is None:
             raise ValueError(f"no command for CLI driver {name!r}")
         if isinstance(params, dict):
@@ -116,13 +113,13 @@ def daemon_driver_resolver(
         )
     else:
         p = params or {}
-        probe = OllamaResponder(model=name)
+        advertising = OllamaResponder(model=name)
         try:
-            advertised = probe.context_tokens()
-        except Exception:  # noqa: BLE001 — /api/show unreachable → fall back
+            advertised = advertising.context_tokens()
+        except Exception:  # noqa: BLE001 — introspection unreachable → fall back
             advertised = 32768
         num_ctx_default = min(advertised, 262144)
-        think_default = _model_supports_thinking(app, name)
+        think_default = app.ollama_probe.supports_thinking(name)
         responder = OllamaResponder(
             model=name,
             think=bool(p.get("think", think_default)),
@@ -133,103 +130,3 @@ def daemon_driver_resolver(
         )
     app.responder_cache[key] = responder
     return responder
-
-
-_MODEL_CLASS_CACHE: dict[str, str] = {}
-
-
-def model_class(name: str) -> str:
-    if name in KNOWN_CLI_ADAPTERS:
-        return classify(is_cli=True)
-    if name == "deterministic":
-        return ""
-    if name in _MODEL_CLASS_CACHE:
-        return _MODEL_CLASS_CACHE[name]
-    import urllib.request as _u
-
-    try:
-        req = _u.Request(  # noqa: S310 - localhost
-            f"{ollama_base_url()}/api/show",
-            data=msgspec.json.encode({"name": name}),
-            headers={"Content-Type": "application/json"},
-        )
-        with _u.urlopen(req, timeout=3) as r:  # noqa: S310
-            info = msgspec.json.decode(r.read())
-        size = (info.get("details") or {}).get("parameter_size")
-    except Exception:  # noqa: BLE001 — Ollama unreachable: large, uncached
-        return classify(is_cli=False)
-    result = classify(is_cli=False, parameter_size=size)
-    _MODEL_CLASS_CACHE[name] = result
-    return result
-
-
-def _model_supports_thinking(app: App, name: str) -> bool:
-    if name in app.model_thinking_cache:
-        return app.model_thinking_cache[name]
-    import urllib.request as _u
-
-    try:
-        req = _u.Request(  # noqa: S310 - localhost
-            f"{ollama_base_url()}/api/show",
-            data=msgspec.json.encode({"name": name}),
-            headers={"Content-Type": "application/json"},
-        )
-        with _u.urlopen(req, timeout=3) as r:  # noqa: S310
-            info = msgspec.json.decode(r.read())
-        caps = info.get("capabilities") or []
-        result = "thinking" in caps
-    except Exception:  # noqa: BLE001 — Ollama unreachable: answer the default, cache nothing
-        return True
-    app.model_thinking_cache[name] = result
-    return result
-
-
-def _ollama_show(name: str) -> dict[str, Any] | None:
-    import urllib.request as _u
-
-    try:
-        req = _u.Request(  # noqa: S310 - localhost
-            f"{ollama_base_url()}/api/show",
-            data=msgspec.json.encode({"name": name}),
-            headers={"Content-Type": "application/json"},
-        )
-        with _u.urlopen(req, timeout=3) as r:  # noqa: S310
-            return msgspec.json.decode(r.read())
-    except Exception:  # noqa: BLE001 — Ollama unreachable: caller degrades to no levels
-        return None
-
-
-def _thinking_to_levels(thinking: Any) -> dict[str, Any]:
-    values = thinking.get("values") if isinstance(thinking, dict) else None
-    if not isinstance(values, list):
-        return {"levels": [], "default": None, "can_disable": False}
-    levels: list[str] = []
-    can_disable = False
-    for v in values:
-        if v is False:
-            can_disable = True
-        elif v is True:
-            levels.append("on")
-        elif isinstance(v, str):
-            levels.append(v)
-    raw_default = thinking.get("default")
-    default = (
-        "on" if raw_default is True else (raw_default if isinstance(raw_default, str) else None)
-    )
-    return {"levels": levels, "default": default, "can_disable": can_disable}
-
-
-def model_reasoning(app: App, name: str) -> dict[str, Any]:
-    if name in KNOWN_CLI_ADAPTERS:
-        levels = KNOWN_CLI_ADAPTERS[name].get("reasoning_levels") or []
-        return {"levels": list(levels), "default": None, "can_disable": False}
-    if name == "deterministic":
-        return {"levels": [], "default": None, "can_disable": False}
-    if name in app.model_reasoning_cache:
-        return app.model_reasoning_cache[name]
-    info = _ollama_show(name)
-    if info is None:
-        return {"levels": [], "default": None, "can_disable": False}
-    result = _thinking_to_levels(info.get("thinking"))
-    app.model_reasoning_cache[name] = result
-    return result

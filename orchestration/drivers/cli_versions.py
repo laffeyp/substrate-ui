@@ -6,12 +6,9 @@ from __future__ import annotations
 
 import subprocess
 import time
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-
-if TYPE_CHECKING:
-    from daemon.app_state import App
 
 
 def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] | None:
@@ -39,7 +36,7 @@ def _resolve_pin(entry: dict[str, Any], version: str | None) -> dict[str, Any] |
 _VERSION_CACHE_TTL_S = 300.0
 
 
-def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
+def parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
     if not text:
         return None
     ids: list[str] = []
@@ -87,51 +84,6 @@ def _parse_cursor_agent_list_models(text: str) -> dict[str, Any] | None:
     }
 
 
-def probe_cli_versions(app: App, name: str) -> dict[str, Any]:
-    now = time.monotonic()
-    cached_at = app.version_cache_at.get(name, 0.0)
-    if now - cached_at < _VERSION_CACHE_TTL_S and name in app.version_cache:
-        return app.version_cache[name]
-    entry = KNOWN_CLI_ADAPTERS.get(name) or {}
-    curated_families = entry.get("versions") or []
-    curated_default_family = entry.get("default_family")
-    curated = {
-        "families": [
-            {
-                "id": f["id"],
-                "label": f["label"],
-                "default_pin": f.get("default_pin"),
-                "pins": [
-                    {"id": p["id"], "label": p["label"], "flag": p.get("flag") or []}
-                    for p in (f.get("pins") or [])
-                ],
-            }
-            for f in curated_families
-        ],
-        "default_family": curated_default_family,
-        "source": "curated",
-    }
-    list_cmd = entry.get("list_command")
-    if isinstance(list_cmd, list) and list_cmd:
-        try:
-            proc = subprocess.run(  # noqa: S603 — operator-configured CLI probe
-                list_cmd, capture_output=True, text=True, timeout=6.0
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
-                parsed = None
-                if name == "cursor-agent":
-                    parsed = _parse_cursor_agent_list_models(proc.stdout)
-                if parsed and parsed.get("families"):
-                    app.version_cache[name] = parsed
-                    app.version_cache_at[name] = now
-                    return parsed
-        except (OSError, subprocess.SubprocessError):
-            pass
-    app.version_cache[name] = curated
-    app.version_cache_at[name] = now
-    return curated
-
-
 def cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | None:
     if not params or not params.get("cache_layout"):
         return None
@@ -142,20 +94,69 @@ def cache_layout_refusal(driver: str, params: dict[str, Any] | None) -> str | No
     )
 
 
-def cli_command(app: App, name: str, version: str | None = None) -> list[str] | None:
-    entry = KNOWN_CLI_ADAPTERS.get(name)
-    if entry is None:
-        return None
-    cmd = list(entry["command"]) + list(entry.get("isolation_flags") or [])
-    tree = probe_cli_versions(app, name)
-    pin = _resolve_pin(
-        {"versions": tree.get("families", []), "default_family": tree.get("default_family")},
-        version,
-    )
-    if pin is None:
-        return cmd
-    flag = pin.get("flag") or []
-    return cmd + list(flag)
+class CliVersions:
+    def __init__(self) -> None:
+        self._trees: dict[str, dict[str, Any]] = {}
+        self._probed_at: dict[str, float] = {}
+
+    def probe(self, name: str) -> dict[str, Any]:
+        now = time.monotonic()
+        cached_at = self._probed_at.get(name, 0.0)
+        if now - cached_at < _VERSION_CACHE_TTL_S and name in self._trees:
+            return self._trees[name]
+        entry = KNOWN_CLI_ADAPTERS.get(name) or {}
+        curated_families = entry.get("versions") or []
+        curated_default_family = entry.get("default_family")
+        curated = {
+            "families": [
+                {
+                    "id": f["id"],
+                    "label": f["label"],
+                    "default_pin": f.get("default_pin"),
+                    "pins": [
+                        {"id": p["id"], "label": p["label"], "flag": p.get("flag") or []}
+                        for p in (f.get("pins") or [])
+                    ],
+                }
+                for f in curated_families
+            ],
+            "default_family": curated_default_family,
+            "source": "curated",
+        }
+        list_cmd = entry.get("list_command")
+        if isinstance(list_cmd, list) and list_cmd:
+            try:
+                proc = subprocess.run(  # noqa: S603 — operator-configured CLI probe
+                    list_cmd, capture_output=True, text=True, timeout=6.0
+                )
+                if proc.returncode == 0 and proc.stdout.strip():
+                    parsed = None
+                    if name == "cursor-agent":
+                        parsed = parse_cursor_agent_list_models(proc.stdout)
+                    if parsed and parsed.get("families"):
+                        self._trees[name] = parsed
+                        self._probed_at[name] = now
+                        return parsed
+            except (OSError, subprocess.SubprocessError):
+                pass
+        self._trees[name] = curated
+        self._probed_at[name] = now
+        return curated
+
+    def command(self, name: str, version: str | None = None) -> list[str] | None:
+        entry = KNOWN_CLI_ADAPTERS.get(name)
+        if entry is None:
+            return None
+        cmd = list(entry["command"]) + list(entry.get("isolation_flags") or [])
+        tree = self.probe(name)
+        pin = _resolve_pin(
+            {"versions": tree.get("families", []), "default_family": tree.get("default_family")},
+            version,
+        )
+        if pin is None:
+            return cmd
+        flag = pin.get("flag") or []
+        return cmd + list(flag)
 
 
 def effort_argv(name: str, level: str, cmd: list[str]) -> list[str]:

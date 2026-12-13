@@ -17,8 +17,8 @@
       "complexity": 11
     },
     {
-      "path": "daemon/drivers/cli_versions.py",
-      "function": "_parse_cursor_agent_list_models",
+      "path": "orchestration/drivers/cli_versions.py",
+      "function": "parse_cursor_agent_list_models",
       "complexity": 12
     },
     {

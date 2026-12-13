@@ -32,9 +32,9 @@ from substrate_boundary import (
 
 from daemon import paths
 from daemon.drivers import resolver
-from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.resolver import mcp_flags, write_mcp_config
 from daemon.workspace.target import resolve_workspace_arg
+from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.tools.listings import (
     make_list_applications,
     make_list_records,
@@ -117,7 +117,7 @@ def build_session_topology_from_manifest(
         ),
         run_hold.RUN_TOOL_NAME: run_hold.make_run_tool(manifest.session_id, app.runs),
     }
-    model_class = resolver.model_class(manifest.driver)
+    model_class = app.ollama_probe.model_class(manifest.driver)
     session_tools["skill"] = make_skill_tool(Path(manifest.workspace), model_class)
     allowed = _allowed_tool_names(manifest)
     if allowed is not None:
@@ -202,7 +202,7 @@ def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[s
         driver_for=driver_for,
         driver_name=manifest.driver,
         driver_context_tokens=tokens,
-        model_class=resolver.model_class(manifest.driver),
+        model_class=app.ollama_probe.model_class(manifest.driver),
         bundle=manifest.bundle,
         worktrees=base / "wt",
         records=base / "runs",

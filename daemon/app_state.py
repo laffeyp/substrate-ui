@@ -13,6 +13,8 @@ from typing import Any
 from daemon.sessions.build import build_session_topology_from_manifest
 from daemon.sessions.language import LanguageFlights
 from language_child import LanguageChildren
+from orchestration.drivers.cli_versions import CliVersions
+from orchestration.drivers.ollama_probe import OllamaProbe
 from substrate_boundary import (
     DriverContextCache,
     SessionRegistry,
@@ -36,10 +38,8 @@ class App:
     responder_cache: dict[tuple[str, tuple[tuple[str, Any], ...], str | None, str | None], Any] = (
         field(default_factory=dict)
     )
-    model_thinking_cache: dict[str, bool] = field(default_factory=dict)
-    model_reasoning_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
-    version_cache: dict[str, dict[str, Any]] = field(default_factory=dict)
-    version_cache_at: dict[str, float] = field(default_factory=dict)
+    cli_versions: CliVersions = field(default_factory=CliVersions)
+    ollama_probe: OllamaProbe = field(default_factory=OllamaProbe)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
     record_summary_cache: dict[Path, tuple[tuple[tuple[str, int, int], ...], dict[str, object]]] = (
