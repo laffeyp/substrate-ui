@@ -136,13 +136,24 @@ class OneShotRuns:
             raise BuilderFailed(describe_error(exc)) from exc
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
         record_root = state_folders.runs_dir() / f"{run_id}.record"
-        record_root.mkdir(parents=True, exist_ok=True)
-        self._forget_finished()
+        handle: dict[str, Any] = {
+            "record_root": record_root,
+            "thread": None,
+            "started_at": time.time(),
+            "application": name,
+            "done": threading.Event(),
+            **({"awaited": True} if await_completion else {}),
+        }
+        self.register(run_id, handle)
+        try:
+            record_root.mkdir(parents=True, exist_ok=True)
+            self._forget_finished()
+        except BaseException:
+            self._runs.pop(run_id, None)
+            raise
         if await_completion:
-            return self._run_to_end(
-                run_id, name, record_root, topology_factory, folder, timeout_seconds
-            )
-        return self._run_in_background(run_id, name, record_root, topology_factory, folder)
+            return self._run_to_end(run_id, handle, name, topology_factory, folder, timeout_seconds)
+        return self._run_in_background(run_id, handle, name, topology_factory, folder)
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedComposite:
         self._refuse_if_stopping()
@@ -191,10 +202,7 @@ class OneShotRuns:
 
     def is_live(self, run_id: str) -> bool:
         handle = self._runs.get(run_id)
-        return handle is not None and handle["thread"].is_alive()
-
-    def live_run_ids(self) -> set[str]:
-        return {run_id for run_id in list(self._runs) if self.is_live(run_id)}
+        return handle is not None and self._alive(handle)
 
     def in_flight(self) -> bool:
         return bool(self._unfinished())
@@ -215,6 +223,11 @@ class OneShotRuns:
             for handle in list(self._runs.values())
             if "done" in handle and not handle["done"].is_set()
         ]
+
+    @staticmethod
+    def _alive(handle: dict[str, Any]) -> bool:
+        thread = handle["thread"]
+        return thread is None or bool(thread.is_alive())
 
     def _refuse_if_stopping(self) -> None:
         if self._refuse_while_stopping is not None:
@@ -237,21 +250,15 @@ class OneShotRuns:
     def _run_to_end(
         self,
         run_id: str,
+        handle: dict[str, Any],
         name: str,
-        record_root: Path,
         topology_factory: Any,
         folder: Path,
         timeout_seconds: float | None,
     ) -> StartedRun:
         box: dict[str, Any] = {}
         decision = threading.Lock()
-        handle: dict[str, Any] = {
-            "record_root": record_root,
-            "started_at": time.time(),
-            "application": name,
-            "awaited": True,
-            "done": threading.Event(),
-        }
+        record_root = handle["record_root"]
 
         def work() -> None:
             failure: Exception | None = None
@@ -275,12 +282,10 @@ class OneShotRuns:
 
         if timeout_seconds is None:
             handle["thread"] = threading.current_thread()
-            self.register(run_id, handle)
             work()
         else:
             worker = threading.Thread(target=work, daemon=True)
             handle["thread"] = worker
-            self.register(run_id, handle)
             worker.start()
             worker.join(timeout_seconds)
             with decision:
@@ -294,9 +299,14 @@ class OneShotRuns:
         )
 
     def _run_in_background(
-        self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
+        self,
+        run_id: str,
+        handle: dict[str, Any],
+        name: str,
+        topology_factory: Any,
+        folder: Path,
     ) -> StartedRun:
-        handle: dict[str, Any] = {}
+        record_root = handle["record_root"]
 
         def _run_background() -> None:
             try:
@@ -312,16 +322,7 @@ class OneShotRuns:
                 shutil.rmtree(folder, ignore_errors=True)
 
         thread = threading.Thread(target=_run_background, daemon=True)
-        handle.update(
-            {
-                "record_root": record_root,
-                "thread": thread,
-                "started_at": time.time(),
-                "application": name,
-                "done": threading.Event(),
-            }
-        )
-        self.register(run_id, handle)
+        handle["thread"] = thread
         thread.start()
         return StartedRun(run_id, record_root, "running", name, None)
 
@@ -360,5 +361,5 @@ class OneShotRuns:
     def _forget_finished(self) -> None:
         now = time.time()
         for run_id, handle in list(self._runs.items()):
-            if not handle["thread"].is_alive() and now - handle["started_at"] > _LINGER_SECONDS:
+            if not self._alive(handle) and now - handle["started_at"] > _LINGER_SECONDS:
                 self._runs.pop(run_id, None)
