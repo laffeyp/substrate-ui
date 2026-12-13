@@ -9,7 +9,13 @@ import { highlightSelectionMatches } from "@codemirror/search";
 import { HighlightStyle, LanguageDescription, syntaxHighlighting } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { tags as t } from "@lezer/highlight";
-import { LOOK, SYNTAX_GHOST, type Look, type Scheme, type Syntax } from "../../derive/look";
+import {
+  LOOK,
+  SYNTAX_GHOST,
+  type Look,
+  type Scheme,
+  type Syntax,
+} from "../../../surface/appearance/look";
 
 export const ACCENT = "#82a5c8";
 export const ADDED = "#7fb3b8";
@@ -22,10 +28,11 @@ export function languageOf(path: string): LanguageDescription | null {
   return LanguageDescription.matchFilename(languages, path.slice(path.lastIndexOf("/") + 1));
 }
 
-/** The code's highlighting for a look's palette (the colours come from `derive/look.ts`): hues a
- *  person tells apart, with no green, no yellow and red for failure only, each readable on the
- *  look's ground (`#1a1c20` under `new`). A style on a parent tag applies to its children
- *  (@lezer/highlight), so `t.keyword` covers control, definition, module and operator keywords. */
+/** The code's highlighting for a look's palette (the colours come from
+ *  `surface/appearance/look.ts`): hues a person tells apart, with no green, no yellow and red for
+ *  failure only, each readable on the look's ground (`#1a1c20` under `new`). A style on a parent
+ *  tag applies to its children (@lezer/highlight), so `t.keyword` covers control, definition,
+ *  module and operator keywords. */
 const highlightFor = (c: Syntax) =>
   HighlightStyle.define([
     { tag: t.comment, color: c.comment, fontStyle: "italic" },
@@ -117,9 +124,9 @@ const HIGHLIGHTS: Record<Look, ReturnType<typeof highlightFor>> = {
 };
 /** Ghost: the same notes in greys, whatever the look. */
 const GHOST = highlightFor(SYNTAX_GHOST);
-// The ground is the look's (`derive/look.ts`); the static THEME above sets no background, so this
-// theme's `&` and `.cm-gutters` are the code area's ground, and the fat cursor's text keeps its
-// contrast on it.
+// The ground is the look's (`surface/appearance/look.ts`); the static THEME above sets no
+// background, so this theme's `&` and `.cm-gutters` are the code area's ground, and the fat
+// cursor's text keeps its contrast on it.
 export const lookTheme = (look: Look, scheme: Scheme): Extension[] => [
   EditorView.theme({
     "&": { backgroundColor: LOOK[look].ground },

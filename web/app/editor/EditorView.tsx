@@ -9,8 +9,8 @@
 
 import * as React from "react";
 import { Transcript } from "../../reveal/transcript";
-import { LOOK, transcriptVars } from "../derive/look";
-import { transcriptTypeStyle } from "../derive/terminal_type";
+import { LOOK, transcriptVars } from "../../surface/appearance/look";
+import { transcriptTypeStyle } from "../../surface/appearance/terminal_typography";
 import { ActivityLine, TaskRows } from "../ActivityLine";
 import { FindBar } from "../FindBar";
 import { InputBar } from "../InputBar";
@@ -46,7 +46,7 @@ import {
 } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
-import { settings } from "../state/settings";
+import { settings } from "../../surface/viewer_settings";
 import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./sizes";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {

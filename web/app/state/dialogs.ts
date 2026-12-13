@@ -10,7 +10,7 @@
 // (BLACKBOARD, 2026-11-05 failure entry).
 
 import { createStore } from "../../surface/store";
-import { clearNote } from "./settings";
+import { clearNote } from "../../surface/viewer_settings";
 import { emit } from "../../instrumentation/signal_emitter";
 import { DialogClosedOutcome, Signal } from "../../vocabulary/signals.gen";
 

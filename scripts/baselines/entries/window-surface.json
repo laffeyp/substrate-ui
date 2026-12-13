@@ -1,0 +1,7 @@
+{
+  "reason": "Window-editor M1 moves modules of web/app into web/surface, so each baselined count follows the file that holds its names.",
+  "names": {
+    "substrate-ui/web/app/derive/terminal_type.ts": null,
+    "substrate-ui/web/surface/appearance/terminal_typography.ts": 1
+  }
+}

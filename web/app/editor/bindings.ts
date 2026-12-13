@@ -17,7 +17,7 @@ import { Prec, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, drawSelection, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Vim, getCM, vim } from "@replit/codemirror-vim";
-import type { Binding } from "../state/settings";
+import type { Binding } from "../../surface/viewer_settings";
 import type { VimMode } from "../derive/status_line";
 
 export interface BindingHooks {

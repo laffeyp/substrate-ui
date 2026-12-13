@@ -8,15 +8,15 @@
 // App loads them at mount (`loadSettings`) and reads the type size; the settings dialog
 // (web/app/Dialogs.tsx) calls `pickTheme` and `stepFont`.
 
-import { createStore } from "../../surface/store";
-import { LOOKS, SCHEMES, type Look, type Scheme } from "../derive/look";
-import { setToolView, TOOL_VIEWS, type ToolView } from "../../display_settings/tool_view";
+import { createStore } from "./store";
+import { LOOKS, SCHEMES, type Look, type Scheme } from "./appearance/look";
+import { setToolView, TOOL_VIEWS, type ToolView } from "../display_settings/tool_view";
 import {
   DEFAULT_TERMINAL_TYPE,
   DENSE_PRESET,
   sanitizeTerminalType,
   type TerminalType,
-} from "../derive/terminal_type";
+} from "./appearance/terminal_typography";
 
 export type Theme = "dark" | "light" | "system";
 export const THEMES: readonly Theme[] = ["dark", "light", "system"];

@@ -12,9 +12,9 @@
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { Transcript } from "../reveal/transcript";
-import { settings } from "./state/settings";
-import { LOOK, transcriptVars } from "./derive/look";
-import { transcriptTypeStyle } from "./derive/terminal_type";
+import { settings } from "../surface/viewer_settings";
+import { LOOK, transcriptVars } from "../surface/appearance/look";
+import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
 import { ActivityLine, TaskRows } from "./ActivityLine";
 import { FindBar } from "./FindBar";
 import { InputBar } from "./InputBar";

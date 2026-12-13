@@ -10,7 +10,7 @@ import {
   pauseReveal,
   policyCursor,
 } from "../transcript/reveal_text";
-import type { RevealPolicy } from "../../app/state/settings";
+import type { RevealPolicy } from "../../surface/viewer_settings";
 
 const POLICIES: RevealPolicy[] = ["strict", "offset", "realtime"];
 

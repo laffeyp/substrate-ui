@@ -42,11 +42,11 @@ const GROUND: Record<"new" | "original" | "ghost", Rgb> = {
   original: hex("#212327"),
   ghost: hex("#212327"),
 };
-/** Each look's palette, as `web/app/derive/look.ts` holds it: sprint 481's notes (new) and sprint
- * 475's (original). */
+/** Each look's palette, as `web/surface/appearance/look.ts` holds it: sprint 481's notes (new) and
+ * sprint 475's (original). */
 type Cls = "keyword" | "string" | "number" | "type" | "name" | "meta";
 const PALETTE: Record<"new" | "original" | "ghost", Record<Cls, string>> = {
-  // Sprint 485: the ghost scheme (`derive/look.ts` SYNTAX_GHOST).
+  // Sprint 485: the ghost scheme (`surface/appearance/look.ts` SYNTAX_GHOST).
   ghost: {
     keyword: "#93969a",
     string: "#aeb1b5",

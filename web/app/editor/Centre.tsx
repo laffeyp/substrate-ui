@@ -15,7 +15,7 @@
 import { MarkdownView } from "./MarkdownView";
 import * as React from "react";
 import { EditorView } from "@codemirror/view";
-import { LOOK, type Look, type Scheme } from "../derive/look";
+import { LOOK, type Look, type Scheme } from "../../surface/appearance/look";
 import { followRanges, setFollowMarks } from "./cm/follow_marks";
 import { CONF, languageOf, lookTheme, matchesFor } from "./cm/look";
 import { groupEditor, groupLayout } from "../state/editor";
@@ -26,7 +26,7 @@ import {
 } from "../../vocabulary/signals.gen";
 import { isolateHistory } from "@codemirror/commands";
 import { shell } from "../state/shell";
-import { settings, type Binding } from "../state/settings";
+import { settings, type Binding } from "../../surface/viewer_settings";
 import { bindingExtension } from "./bindings";
 import { vsBase } from "../derive/status_line";
 import { addItem, carriesChip } from "./chips";

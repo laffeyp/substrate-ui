@@ -3279,14 +3279,6 @@
       "count": 2
     }
   },
-  "web/app/derive/look.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
   "web/app/derive/md_links.ts": {
     "complexity": {
       "count": 1
@@ -3390,11 +3382,6 @@
     },
     "id-length": {
       "count": 19
-    }
-  },
-  "web/app/derive/terminal_type.ts": {
-    "id-length": {
-      "count": 3
     }
   },
   "web/app/derive/tree_find.ts": {
@@ -3755,14 +3742,6 @@
     },
     "id-length": {
       "count": 12
-    }
-  },
-  "web/app/state/settings.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
     }
   },
   "web/app/state/studio.ts": {
@@ -4329,7 +4308,28 @@
       "count": 1
     }
   },
+  "web/surface/appearance/look.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/appearance/terminal_typography.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
   "web/surface/store.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/viewer_settings.ts": {
+    "complexity": {
+      "count": 1
+    },
     "id-length": {
       "count": 1
     }

@@ -10,7 +10,7 @@ import {
   setRevealRate,
   setRevealRateThinking,
   settings,
-} from "../state/settings";
+} from "../../surface/viewer_settings";
 import { revealRateFor } from "../../reveal/transcript/reveal_text";
 
 const stored = new Map<string, string>();

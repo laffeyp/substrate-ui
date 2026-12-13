@@ -27,8 +27,8 @@ import {
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
 import { Transcript } from "../reveal/transcript";
 import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
-import { LOOK, transcriptVars } from "./derive/look";
-import { transcriptTypeStyle } from "./derive/terminal_type";
+import { LOOK, transcriptVars } from "../surface/appearance/look";
+import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
 import { liveActivity } from "../reveal/activity";
 import {
   fontSize,
@@ -37,7 +37,7 @@ import {
   setRevealRateThinking,
   settings,
   toggleThinkingOpen,
-} from "./state/settings";
+} from "../surface/viewer_settings";
 import { closeDialog, dialogOpen, openSettings } from "./state/dialogs";
 import { chrome } from "./state/chrome";
 import {
@@ -1175,7 +1175,7 @@ export class App extends React.Component<AppProps, AppState> {
     // A reload's ?session= is attached to pane 1 by web/reveal.ts, outside the window's controls.
     if (new URLSearchParams(window.location.search).get("session"))
       this.bindHow.set(1, PaneBoundHow.RESTORE);
-    // 19c settings: theme and type size, per viewer (web/app/state/settings.ts, sprint 204).
+    // 19c settings: theme and type size, per viewer (web/surface/viewer_settings.ts, sprint 204).
     loadSettings();
     this.offs.push(settings.subscribe(() => this.forceUpdate()));
     this.offs.push(find.subscribe(() => this.forceUpdate()));

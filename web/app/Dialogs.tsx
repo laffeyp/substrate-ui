@@ -33,9 +33,9 @@ import {
   settings,
   stepFont,
   THEMES,
-} from "./state/settings";
-import { LOOKS, SCHEMES } from "./derive/look";
-import { TERM_ALIGNS, TERM_SLIDERS } from "./derive/terminal_type";
+} from "../surface/viewer_settings";
+import { LOOKS, SCHEMES } from "../surface/appearance/look";
+import { TERM_ALIGNS, TERM_SLIDERS } from "../surface/appearance/terminal_typography";
 import { TOOL_VIEWS } from "../display_settings/tool_view";
 import { DialogClosedOutcome, PaneDrawnConnection } from "../vocabulary/signals.gen";
 
