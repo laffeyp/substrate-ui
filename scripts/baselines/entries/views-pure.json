@@ -1,6 +1,7 @@
 {
-  "reason": "Window-editor M2 moves modules of web/app and web/reveal into web/views and web/workspace, so each baselined count follows the file that holds its names, and the harness's imports of the language lens follow it to the two modules it splits into.",
+  "reason": "Window-editor M2 moves the pure Views of web/app and web/reveal into web/views and the edit-call shapes into web/workspace, so each baselined count follows the file that holds its names; the harness's imports of the language lens follow it to the two modules it splits into.",
   "names": {
+    "substrate-ui/harness/shakeout/editor_markdown_links.ts": 2,
     "substrate-ui/web/app/__tests__/activity_files.spec.ts": null,
     "substrate-ui/web/app/__tests__/follow.spec.ts": null,
     "substrate-ui/web/app/__tests__/inspector.spec.ts": null,
