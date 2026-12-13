@@ -19,6 +19,7 @@ Run once, on one commit of each repository:
 - The Electron gate set, and the golden master.
 - `npm run pack:dev`, then `packaged_app_smoke`. Then, in the packaged app with a temporary state folder, one session with a bundle, a role, a skill and a review run, a language view over the size that starts a child, and the trace sprint 200 owes.
 - Owed with a real model: the tool tests of sprint 197, `handoff_live` (198), `tool_delegate_many` (214).
+- The Rubber Duck Pass sprint 204 closed without: over the packaged session's trace, for the records list, a record's views, an attachment and the list of sessions by status. It goes in `sprint-204-CLOSEOUT-ADDENDUM.md`.
 - `chat` with piped input that ends at once: sprint 198 could not confirm that it prints its reply. Confirm it or write the defect's card.
 
 Then `python3 scripts/fold_entries.py`, the checks again with the same result, and `scripts/baselines/entries/` left empty.
@@ -29,7 +30,9 @@ Then the plan's stage 6 is read against the code. Rows that landed early are str
 
 Two things the plan's goal needs and no card holds are written as cards. One brings both branches to `main`: the order of the two merges, what an old state folder meets, and how to go back. The others make every name a full word, one card for each layer, orchestration first: `scripts/baselines/names.json` still allows 2,805.
 
-A later card that names a file that is gone is corrected, and the breakdown's builder checks paths against today's files and not the inventory of 2026-12-10.
+`coverage/inventory.txt`, which the breakdown's builder checks paths against, dates from 2026-12-10: write it again from `git ls-files`, here and at the start of each later stage, and correct each card it then refuses. Three cards are known: hosts and workspace H-9 (`daemon/workspace/target.py`, `harness/daemon_fetch_parity.ts`), controller 15 (`harness/shakeout/stream_resume.ts`, now two files) and test harness 2b H2b-12 (`harness/shakeout/lib/client.ts`).
+
+Substrate tests 2-R2 is closed on evidence: on 2026-12-13 a search found no test in either repository that reads a record through `BUNDLED`, `bundled.record_path` or a private factory. In stage 10, test harness 1 T14, 2a T2A-4, 2c T2c.9 and 2d D7a each only run `check_names.py`, which the commit hook and GitHub run: they become one card.
 
 ## prerequisites
 
