@@ -48,7 +48,7 @@ def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
         "LanguageStream",
         "LanguagePairing",
     ):
-        assert hasattr(kinds, name)
+        assert name in kinds.__all__
 
 
 def test_the_events_round_trip() -> None:
