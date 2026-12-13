@@ -42,5 +42,5 @@ orchestration O-23	orchestration	5	defect	The final-reply rule in three places	o
 orchestration O-24	orchestration	5	defect	A session's branch resets an existing branch	orchestration O-14	orchestration/workspace/git_rules.py, tests/orchestration/*/test_defect_*.py	defect test in scratch repository; git help worktree
 orchestration O-25	orchestration	5	defect	A run's report hides git failures	orchestration O-10	orchestration/session/run_report.py, tests/orchestration/*/test_defect_*.py	defect test with a removed worktree
 orchestration O-26	orchestration	5	defect	An MCP call against an ending step raises	orchestration O-14	orchestration/mcp_channel.py, tests/orchestration/*/test_defect_*.py	defect test with a closed loop
-orchestration O-27	orchestration	5	defect	ci_session_topology(turns=()) raises IndexError	?	tests/fixtures/session_ci_topology.py, tests/orchestration/*/test_defect_*.py	defect test
+orchestration O-27	orchestration	5	defect	ci_session_topology(turns=()) raises IndexError	orchestration O-10	tests/fixtures/session_ci_topology.py, tests/orchestration/*/test_defect_*.py	defect test
 orchestration O-34	orchestration	5	rewrite	One listing of the RunRecords under a RunRecord	orchestration O-9, orchestration O-29	orchestration/run_listing.py	tests/orchestration/session_runs/test_run_listing.py; lint-imports

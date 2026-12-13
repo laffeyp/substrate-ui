@@ -7,7 +7,7 @@ import re
 import sys
 
 FOLDER = pathlib.Path(__file__).parent
-ACTIVE_STAGE = 4  # the stage whose cards are being run; raised in the commit that starts the next one
+ACTIVE_STAGE = 5  # the stage whose cards are being run; raised in the commit that starts the next one
 OPEN_CARDS_BEFORE = 6  # no stage from this one on starts while a card in OPEN-*.txt is unbuilt
 cards = {}
 for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + sorted(

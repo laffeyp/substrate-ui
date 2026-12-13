@@ -16,17 +16,6 @@
 - test harness 2f F9, needs: ?
 - test harness 2f F10, needs: test harness 1 T9,?
 - test harness 2f F14, needs: test harness 1 T8,?
-- orchestration O-27, needs: ?
-- building blocks L2, needs: building blocks L1,?
-- building blocks E1, needs: ?
-- building blocks E3, needs: building blocks E1,?
-- agent library A5, needs: agent library A4,?
-- agent library A24, needs: agent library A9,?
-- substrate tests 1-X6, needs: substrate tests 1-M6,?
-- substrate tests 1-M6, needs: substrate tests 1-P3,substrate tests 1-P4,?
-- substrate tests 2-R2, needs: building blocks E1,?
-- substrate tests 2-R6, needs: ?
-- substrate tests 2-M2, needs: ?
 - controller 18, needs: controller 3, ?
 - controller 20, needs: controller 19, ?
 - controller 21, needs: controller 11, ?
@@ -35,7 +24,6 @@
 - window-editor D1, needs: window-editor M6, ?
 - window-editor D7, checks: ?
 - electron-main M13, needs: electron-main M3, ?
-- building blocks S1, needs: building blocks E1,building blocks B7,?
 
 ## Cards run one after the other because they write a common file
 
@@ -175,7 +163,6 @@
 - orchestration O-26, then orchestration O-27 (stage 5): both write `tests/orchestration/*/test_defect_*.py`
 - orchestration O-26, then agent library A5 (stage 5): both write `orchestration/mcp_channel.py`
 - orchestration O-28, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
-- building blocks E3, then substrate tests 1-M5 (stage 5): both write `substrate/tests/kernel/*`
 - substrate tests 1-M5, then substrate tests 2-M1 (stage 5): both write `substrate/examples/tests/*`
 - substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
 - orchestration O-32, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
