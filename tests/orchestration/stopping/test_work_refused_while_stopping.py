@@ -11,6 +11,7 @@ from typing import Any, cast
 
 import pytest
 import server
+from orchestration import state_folders
 from orchestration.registry.manifest import SessionStatus
 from orchestration.runs.run_record import ParentLink
 from orchestration.sessions import Sessions
@@ -18,6 +19,11 @@ from orchestration.vocabulary.events import UserMessage
 from orchestration.vocabulary.refusals import Stopping
 
 SESSION_ID = "s_00000000000000c1"
+APPLICATION_INPUTS = {
+    "task": "late",
+    "drafter_model": "deterministic",
+    "verify_model": "deterministic",
+}
 
 
 def message(text: str) -> UserMessage:
@@ -88,10 +94,16 @@ def test_a_held_run_started_after_the_stop_has_begun_is_refused_and_not_held(
     assert runs.listing(ParentLink(SESSION_ID)) == []
 
 
-def test_an_application_run_started_after_the_stop_has_begun_is_refused(app: server.App) -> None:
+def test_an_application_run_started_after_the_stop_has_begun_is_refused_and_not_kept(
+    app: server.App,
+) -> None:
+    app.applications.load()
     app.program_stop.begin_stopping()
+    earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
     with pytest.raises(Stopping):
-        app.one_shot_runs.start("no_such_application", {}, False)
+        app.one_shot_runs.start("best_of_n_verified", APPLICATION_INPUTS, False)
+    assert not app.one_shot_runs.in_flight()
+    assert set(state_folders.runs_dir().glob("s_topo_*.record")) == earlier
 
 
 def test_a_composite_started_after_the_stop_has_begun_is_refused(app: server.App) -> None:

@@ -122,7 +122,6 @@ class OneShotRuns:
         await_completion: bool,
         timeout_seconds: float | None = None,
     ) -> StartedRun:
-        self._refuse_if_stopping()
         spec = self._spec(name)
         resolved = self._resolved(spec, inputs)
         builder = APP_BUILDERS.get(name)
@@ -138,7 +137,6 @@ class OneShotRuns:
         record_root = state_folders.runs_dir() / f"{run_id}.record"
         handle: dict[str, Any] = {
             "record_root": record_root,
-            "thread": None,
             "started_at": time.time(),
             "application": name,
             "done": threading.Event(),
@@ -146,10 +144,13 @@ class OneShotRuns:
         }
         self.register(run_id, handle)
         try:
+            self._refuse_if_stopping()
             record_root.mkdir(parents=True, exist_ok=True)
             self._forget_finished()
         except BaseException:
+            handle["done"].set()
             self._runs.pop(run_id, None)
+            shutil.rmtree(folder, ignore_errors=True)
             raise
         if await_completion:
             return self._run_to_end(run_id, handle, name, topology_factory, folder, timeout_seconds)
@@ -180,8 +181,7 @@ class OneShotRuns:
             raise UnknownRun(run_id)
         record_root = Path(handle["record_root"])
         status, ended, output = self._read_tail(record_root)
-        thread = handle.get("thread")
-        if not ended and thread is not None and not thread.is_alive():
+        if not ended and handle["done"].is_set():
             if "result_status" in handle:
                 status = str(handle["result_status"])
             else:
@@ -202,14 +202,14 @@ class OneShotRuns:
 
     def is_live(self, run_id: str) -> bool:
         handle = self._runs.get(run_id)
-        return handle is not None and self._alive(handle)
+        return handle is not None and not handle["done"].is_set()
 
     def in_flight(self) -> bool:
         return bool(self._unfinished())
 
     def stop_every_run(self, limit_seconds: float) -> None:
         stop_in_flight(
-            self._unfinished(),
+            self._unfinished,
             cause=QUIT_CAUSE,
             caller=QUIT_CALLER,
             grace_seconds=limit_seconds / 2,
@@ -221,13 +221,8 @@ class OneShotRuns:
                 handle.get("loop"), handle.get("task"), handle.get("runtime"), handle["done"]
             )
             for handle in list(self._runs.values())
-            if "done" in handle and not handle["done"].is_set()
+            if not handle["done"].is_set()
         ]
-
-    @staticmethod
-    def _alive(handle: dict[str, Any]) -> bool:
-        thread = handle["thread"]
-        return thread is None or bool(thread.is_alive())
 
     def _refuse_if_stopping(self) -> None:
         if self._refuse_while_stopping is not None:
@@ -264,8 +259,6 @@ class OneShotRuns:
             failure: Exception | None = None
             try:
                 result = self._execute(handle, record_root, topology_factory, name)
-            except asyncio.CancelledError:
-                failure = Stopping()
             except Exception as exc:  # noqa: BLE001
                 failure = exc
             finally:
@@ -281,11 +274,9 @@ class OneShotRuns:
                 self._on_fault(run_id, failure, work.__name__)
 
         if timeout_seconds is None:
-            handle["thread"] = threading.current_thread()
             work()
         else:
             worker = threading.Thread(target=work, daemon=True)
-            handle["thread"] = worker
             worker.start()
             worker.join(timeout_seconds)
             with decision:
@@ -310,29 +301,33 @@ class OneShotRuns:
 
         def _run_background() -> None:
             try:
-                result = self._execute(handle, record_root, topology_factory, name)
-                handle["result_status"] = result.status
-            except asyncio.CancelledError:
-                handle["error"] = str(Stopping())
+                self._execute(handle, record_root, topology_factory, name)
+            except Stopping:
+                pass
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()
                 self._on_fault(run_id, exc, _run_background.__name__)
-                handle["error"] = describe_error(exc)
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
 
-        thread = threading.Thread(target=_run_background, daemon=True)
-        handle["thread"] = thread
-        thread.start()
+        threading.Thread(target=_run_background, daemon=True).start()
         return StartedRun(run_id, record_root, "running", name, None)
 
     def _execute(
         self, handle: dict[str, Any], record_root: Path, topology_factory: Any, name: str
     ) -> Any:
-        runtime = Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
-        handle["runtime"] = runtime
         try:
-            return asyncio.run(self._drive(handle, runtime, topology_factory, name))
+            runtime = Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
+            handle["runtime"] = runtime
+            result = asyncio.run(self._drive(handle, runtime, topology_factory, name))
+            handle["result_status"] = result.status
+            return result
+        except asyncio.CancelledError:
+            handle["error"] = str(Stopping())
+            raise Stopping from None
+        except Exception as exc:
+            handle["error"] = describe_error(exc)
+            raise
         finally:
             handle["done"].set()
 
@@ -361,5 +356,5 @@ class OneShotRuns:
     def _forget_finished(self) -> None:
         now = time.time()
         for run_id, handle in list(self._runs.items()):
-            if not self._alive(handle) and now - handle["started_at"] > _LINGER_SECONDS:
+            if handle["done"].is_set() and now - handle["started_at"] > _LINGER_SECONDS:
                 self._runs.pop(run_id, None)

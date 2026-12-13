@@ -97,8 +97,6 @@ class RunTable:
         record_root: Path,
         ctx: ToolContext | None = None,
     ) -> HeldRun:
-        if self._refuse_while_stopping is not None:
-            self._refuse_while_stopping()
         held = HeldRun(
             parent=parent,
             run_id=run_id,
@@ -112,6 +110,7 @@ class RunTable:
             if run_id in runs:
                 raise ValueError(f"session {parent.session_id!r} already holds a run {run_id!r}")
             runs[run_id] = held
+        self._refuse_or_leave(held)
         self._run_on_thread(held, lambda runtime: runtime.run(factory, name=topology))
         caller = _caller_call_seq(ctx)
         if caller is not None:
@@ -121,6 +120,17 @@ class RunTable:
             )
             runtime.loop.call_soon_threadsafe(runtime.inject_event, started)
         return held
+
+    def _refuse_or_leave(self, held: HeldRun) -> None:
+        if self._refuse_while_stopping is None:
+            return
+        try:
+            self._refuse_while_stopping()
+        except BaseException:
+            held.done.set()
+            with self._lock:
+                self._runs[held.parent].pop(held.run_id, None)
+            raise
 
     @staticmethod
     def _run_on_thread(held: HeldRun, body: Callable[[Any], Any]) -> None:
@@ -156,7 +166,10 @@ class RunTable:
         return not self._get(parent, run_id).done.is_set()
 
     def stop(self, parent: ParentLink, run_id: str) -> None:
-        held = self._get(parent, run_id)
+        self._ask_to_end(self._get(parent, run_id))
+
+    @staticmethod
+    def _ask_to_end(held: HeldRun) -> None:
         if held.done.is_set() or held.loop is None or held.loop.is_closed():
             return
         request = SessionEndRequested(
@@ -196,7 +209,7 @@ class RunTable:
         stopped = 0
         for held in runs:
             if not held.done.is_set():
-                self.stop(parent, held.run_id)
+                self._ask_to_end(held)
                 stopped += 1
         return stopped
 
@@ -206,14 +219,13 @@ class RunTable:
     def stop_every_run(self, limit_seconds: float) -> None:
         flying = self._unfinished()
         for held in flying:
-            self.stop(held.parent, held.run_id)
+            self._ask_to_end(held)
         if wait_all_set([held.done for held in flying], limit_seconds / 2):
             return
         stop_in_flight(
-            [
+            lambda: [
                 RunInFlight(held.loop, held.task, held.runtime, held.done)
-                for held in flying
-                if not held.done.is_set()
+                for held in self._unfinished()
             ],
             cause=QUIT_CAUSE,
             caller=QUIT_CALLER,

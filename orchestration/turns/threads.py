@@ -18,6 +18,7 @@ from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
 from orchestration.turns.handles import TurnHandle
 
 _STOP_GRACE_S = 10.0
+_ASK_AGAIN_S = 0.01
 QUIT_CAUSE = "external"
 QUIT_CALLER = "daemon:quit"
 
@@ -54,25 +55,40 @@ def _cancel_live(runtime: Runtime | None, cause: str, caller: str) -> Callable[[
     return cancel
 
 
+def _ask_every(
+    runs: Callable[[], Sequence[RunInFlight]],
+    deadline: float,
+    ask: Callable[[RunInFlight, asyncio.AbstractEventLoop], bool],
+) -> list[RunInFlight]:
+    asked: dict[int, RunInFlight] = {}
+    while True:
+        current = runs()
+        for run in current:
+            if id(run.done) not in asked and run.loop is not None and ask(run, run.loop):
+                asked[id(run.done)] = run
+        if all(id(run.done) in asked for run in current) or time.monotonic() >= deadline:
+            return list(asked.values())
+        time.sleep(_ASK_AGAIN_S)
+
+
 def stop_in_flight(
-    runs: Sequence[RunInFlight], *, cause: str, caller: str, grace_seconds: float
+    runs: Callable[[], Sequence[RunInFlight]], *, cause: str, caller: str, grace_seconds: float
 ) -> None:
-    asked = [
-        run
-        for run in runs
-        if run.loop is not None and _ask(run.loop, _cancel_live(run.runtime, cause, caller))
-    ]
-    if wait_all_set([run.done for run in asked], grace_seconds):
+    producers_deadline = time.monotonic() + grace_seconds
+    asked = _ask_every(
+        runs,
+        producers_deadline,
+        lambda run, loop: _ask(loop, _cancel_live(run.runtime, cause, caller)),
+    )
+    if wait_all_set([run.done for run in asked], producers_deadline - time.monotonic()):
         return
-    cancelled = [
-        run
-        for run in asked
-        if not run.done.is_set()
-        and run.loop is not None
-        and run.task is not None
-        and _ask(run.loop, run.task.cancel)
-    ]
-    wait_all_set([run.done for run in cancelled], grace_seconds)
+    tasks_deadline = time.monotonic() + grace_seconds
+    cancelled = _ask_every(
+        runs,
+        tasks_deadline,
+        lambda run, loop: run.task is not None and _ask(loop, run.task.cancel),
+    )
+    wait_all_set([run.done for run in cancelled], tasks_deadline - time.monotonic())
 
 
 def run_on_worker(
@@ -114,7 +130,11 @@ def run_on_worker(
     if not done.wait(timeout_seconds):
         ready.wait(1.0)
         stop_in_flight(
-            [RunInFlight(handle_out.loop, handle_out.task, handle_out.runtime, done)],
+            lambda: (
+                [RunInFlight(handle_out.loop, handle_out.task, handle_out.runtime, done)]
+                if not done.is_set()
+                else []
+            ),
             cause="timeout",
             caller="turn_sync:timeout",
             grace_seconds=_STOP_GRACE_S,

@@ -152,6 +152,6 @@ def test_waiting_for_many_events_shares_one_deadline() -> None:
 def test_runs_in_flight_are_cancelled_together_against_one_grace() -> None:
     runs = [start_sleeping_run() for _ in range(5)]
     started = time.monotonic()
-    threads.stop_in_flight(runs, cause="external", caller="test", grace_seconds=0.3)
+    threads.stop_in_flight(lambda: runs, cause="external", caller="test", grace_seconds=0.3)
     assert all(run.done.is_set() for run in runs)
     assert time.monotonic() - started < 1.0
