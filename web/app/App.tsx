@@ -38,7 +38,7 @@ import {
   settings,
   toggleThinkingOpen,
 } from "../surface/viewer_settings";
-import { closeDialog, dialogOpen, openSettings } from "./state/dialogs";
+import { closeDialog, dialogOpen, openEndSession, openSettings } from "./state/dialogs";
 import { chrome } from "./state/chrome";
 import {
   editor as editorStore,
@@ -56,7 +56,7 @@ import {
   LENGTH_META,
   TONE_META,
 } from "../surface/control_notes";
-import { setTitleOf } from "./state/input_bar";
+import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { closeFind, find, findQuery, setFindScope, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "./state/records";
 import { lineStep, paneShape, SHARED_SANDBOX, tabFill, workspaceRows } from "./derive/picker";
@@ -118,7 +118,7 @@ import { Dialogs } from "./Dialogs";
 import { FindBar } from "../surface/FindBar";
 import { FirstRun } from "./FirstRun";
 import { Footer } from "./Footer";
-import { InputBar } from "./InputBar";
+import { InputBar } from "../surface/input/InputBar";
 import { MetaView } from "./MetaView";
 import { PanesView } from "./PanesView";
 import { RecordsPage } from "./RecordsPage";
@@ -1250,13 +1250,15 @@ export class App extends React.Component<AppProps, AppState> {
     this.notePaneDrawn();
     // The left column's width follows the meta view's split (web/app/state/meta.ts, sprint 313).
     this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
-    // The input bar's /exit names the pane's session (web/app/state/input_bar.ts, sprint 261).
+    // The input bar's /exit names the pane's session (web/surface/input/input_draft.ts, sprint
+    // 261).
     this.offs.push(
       setTitleOf((paneId) => {
         const p = this.pane(paneId);
         return p ? this.paneTitle(p) : "pane-" + paneId;
       }),
     );
+    this.offs.push(setEndSessionOpener(openEndSession));
     // A session picked on the records page opens in the focused pane (sprint 240), marked bound
     // first with the record's own folder and shape, so the pane draws the transcript.
     this.offs.push(

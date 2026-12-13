@@ -2815,20 +2815,6 @@
       "count": 12
     }
   },
-  "web/app/InputBar.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 6
-    }
-  },
   "web/app/IoLens.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
@@ -3306,11 +3292,6 @@
       "count": 9
     }
   },
-  "web/app/derive/slash.ts": {
-    "id-length": {
-      "count": 11
-    }
-  },
   "web/app/derive/status_line.ts": {
     "id-length": {
       "count": 4
@@ -3578,14 +3559,6 @@
       "count": 1
     }
   },
-  "web/app/editor/chips.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/editor/cm/change_marks.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
@@ -3673,14 +3646,6 @@
     },
     "id-length": {
       "count": 10
-    }
-  },
-  "web/app/state/input_bar.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 6
     }
   },
   "web/app/state/meta.ts": {
@@ -4311,6 +4276,41 @@
   "web/surface/find.ts": {
     "id-length": {
       "count": 2
+    }
+  },
+  "web/surface/input/InputBar.tsx": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 6
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/input/attachment_chips.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/input/input_draft.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/input/slash_menu.ts": {
+    "id-length": {
+      "count": 11
     }
   },
   "web/surface/store.ts": {

@@ -33,7 +33,13 @@ import {
   EditorSearchReplacedScope,
   Signal,
 } from "../../vocabulary/signals.gen";
-import { addItem, dragChip, fileChip, folderChip, lineChip } from "./chips";
+import {
+  addItem,
+  dragChip,
+  fileChip,
+  folderChip,
+  lineChip,
+} from "../../surface/input/attachment_chips";
 import { openMenu } from "../../surface/context_menu";
 import { find } from "./active_group";
 import { onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "./buffers";

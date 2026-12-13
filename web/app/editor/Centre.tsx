@@ -29,7 +29,7 @@ import { shell } from "../state/shell";
 import { settings, type Binding } from "../../surface/viewer_settings";
 import { bindingExtension } from "./bindings";
 import { vsBase } from "../derive/status_line";
-import { addItem, carriesChip } from "./chips";
+import { addItem, carriesChip } from "../../surface/input/attachment_chips";
 import { openMenu } from "../../surface/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";

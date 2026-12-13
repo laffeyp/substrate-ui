@@ -9,7 +9,7 @@
 import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { topBar, topBarActions } from "./state/top_bar";
-import "./hover.css";
+import "../surface/hover.css";
 
 const light: React.CSSProperties = {
   width: 12,

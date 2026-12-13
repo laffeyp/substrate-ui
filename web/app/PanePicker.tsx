@@ -10,7 +10,7 @@
 import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { picker, type PickerView } from "./state/picker";
-import "./hover.css";
+import "../surface/hover.css";
 
 const head: React.CSSProperties = { padding: "0 14px", fontSize: 9.5, letterSpacing: ".14em" };
 

@@ -17,7 +17,7 @@ import { LOOK, transcriptVars } from "../surface/appearance/look";
 import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
 import { ActivityLine, TaskRows } from "./ActivityLine";
 import { FindBar } from "../surface/FindBar";
-import { InputBar } from "./InputBar";
+import { InputBar } from "../surface/input/InputBar";
 import { PanePicker } from "./PanePicker";
 import { panes, type PaneCellView } from "./state/panes";
 

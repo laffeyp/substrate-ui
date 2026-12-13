@@ -12,7 +12,11 @@
     "substrate-ui/web/app/state/context_menu.ts": null,
     "substrate-ui/web/surface/context_menu.ts": 1,
     "substrate-ui/web/app/__tests__/store.spec.ts": null,
-    "substrate-ui/web/surface/__tests__/store.spec.ts": 1
+    "substrate-ui/web/surface/__tests__/store.spec.ts": 1,
+    "substrate-ui/web/app/derive/slash.ts": null,
+    "substrate-ui/web/surface/input/slash_menu.ts": 2,
+    "substrate-ui/web/app/state/input_bar.ts": null,
+    "substrate-ui/web/surface/input/input_draft.ts": 3
   },
   "product_imports": {
     "remove": [
@@ -23,6 +27,9 @@
     ]
   },
   "file_size": {
-    "substrate-ui/web/app/App.tsx": 2525
+    "substrate-ui/web/app/App.tsx": 2527,
+    "substrate-ui/web/app/editor/EditorView.tsx": 850,
+    "substrate-ui/web/app/editor/FileTree.tsx": 580,
+    "substrate-ui/web/app/editor/Search.tsx": 777
   }
 }

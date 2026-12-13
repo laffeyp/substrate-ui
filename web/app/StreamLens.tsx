@@ -29,7 +29,7 @@ import { stopFollowingStream } from "../reveal/follow_bottom";
 import { STICK_PX } from "../reveal/scroll_stick";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
 import { GraphDirection, RevealLevel } from "./state/meta";
-import "./hover.css";
+import "../surface/hover.css";
 
 const LANE_W = LANES.length * 12 - 4;
 const LEGEND_TITLE =

@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The input bar's slash menu, hint and Tab completion (web/app/derive/slash.ts, sprint 258).
+// The input bar's slash menu, hint and Tab completion (web/surface/input/slash_menu.ts, sprint
+// 258).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import type { SlashCatalogEntry } from "../../controller/input/slash_commands";
+import type { SlashCatalogEntry } from "../../controller";
 import { CHOICE_NOTES } from "../../surface/control_notes";
-import { slashHint, slashRows, tabComplete } from "../derive/slash";
+import { slashHint, slashRows, tabComplete } from "../../surface/input/slash_menu";
 
 const CATALOG: SlashCatalogEntry[] = [
   {
