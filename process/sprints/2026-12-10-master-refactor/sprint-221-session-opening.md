@@ -1,7 +1,7 @@
 ---
 id: 221
 card: O-11 and O-33
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -114,3 +114,15 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. orchestration/opening/ opens a session: tool_set.py its tools, from_manifest.py its SessionConfig, run_starters.py its builds and reviews. daemon/sessions/build.py is gone, and SessionOpening carries what the daemon hands over. run_topology and run_topology_poll call the one-shot runs' owner and no socket; ruling 19's words follow.
+
+Found in review and fixed, each with its failing test first. An awaited run keeps the limit a model sets with timeout_seconds: past it the tool answers "timed out", the run goes on, and a failure after that reaches the caller or the fault log, once. A composite application answers the ids of its two sessions, where it raised KeyError after opening them. run_topology no longer offers bundle, baseline and context, which nothing read, nor a default of 600 seconds that did not exist. A refusal's words, a composite's answer and a poll's answer are each written once; the route's bodies and status codes are unchanged. command_line/daemon_client.py loses two functions nothing calls.
+
+Not done, because the card was wrong: list_records' description never held the sentence the card wanted corrected. session_topology_factory, Sessions' keyword, keeps its name. The wrapper session_topology(**settings) has five callers left, four tests and scripts/gen_kinds.py; O-16 takes them.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: lint-imports 6 kept, ruff, mypy and the six checkers pass; no baseline grew; 652 picked tests pass, 5 skipped. Observation contract, through a served daemon before and after: ten session shapes, a build, a review, a delegate and the tool JSON under three allow-lists are equal but for ids, times, RunStarted.config.budget_us (sprint 225), run_topology's usage line and schema, and what the shorter text changes; a run starts and is polled with no listener up. delegate_pane, session_action_signals and session_prompt_once_across_restart each exit 0.
+
+Rubber Duck Pass over a default session's first turn, 35 events: RunStarted, SessionStarted, seven PromptFragments in source order, UserMessage, PromptComposed, ModelReply, four LanguageProfiles, Returned, TerminationMatched; every ProducerStarted has its ProducerCompleted. Observation, payload anomaly: UserMessage.slash_source reads "daemon" for a turn orchestration takes in; recorded, the vocabulary names it so. Observation, payload anomaly: a model that names one of the removed settings has it dropped with no word; recorded, as for any unknown argument today. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (bfa319c3) and passed.
