@@ -139,7 +139,12 @@ class McpChannels:
         if not isinstance(name, str) or not isinstance(arguments, dict):
             return _err(msg_id, _INVALID_PARAMS, "tools/call takes a name and an arguments object")
         call = McpCall(tool=name, arguments=arguments)
-        asyncio.run_coroutine_threadsafe(channel.calls.put(call), channel.loop)
+        enqueue = channel.calls.put(call)
+        try:
+            asyncio.run_coroutine_threadsafe(enqueue, channel.loop)
+        except RuntimeError:
+            enqueue.close()
+            return _err(msg_id, _NO_RUNNING_STEP, f"session {session_id} has no running model step")
         try:
             ok, output = call.reply.result(timeout=_CALL_WAIT_SECONDS)
         except concurrent.futures.TimeoutError:
