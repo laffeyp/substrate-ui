@@ -6,11 +6,12 @@ import type { RecordEnvelope } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
-import type { RowHost, RowState } from "../host";
+import type { RowHost } from "../host";
+import type { RecordView } from "./record_view";
 
 export function projectBackgroundTaskEnded(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -34,7 +35,7 @@ export function projectBackgroundTaskEnded(
 
 export function projectTopologyRunStarted(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -58,7 +59,7 @@ export function projectTopologyRunStarted(
 
 export function projectTopologyRunEnded(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -77,7 +78,7 @@ export function projectTopologyRunEnded(
 
 export function projectReportWritten(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -90,7 +91,7 @@ export function projectReportWritten(
 
 export function projectSessionChanged(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -108,7 +109,7 @@ export function projectSessionChanged(
 
 export function projectSessionWarning(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -129,7 +130,7 @@ export function projectSessionWarning(
 
 export function projectTranscriptCompacted(
   host: RowHost,
-  state: RowState,
+  state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -158,7 +159,7 @@ export function projectTranscriptCompacted(
 
 export function projectInputBuildFailed(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -175,7 +176,7 @@ export function projectInputBuildFailed(
 
 export function projectRunFinalised(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -199,7 +200,7 @@ export function projectRunFinalised(
 
 export function projectPredicateQuarantined(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -219,7 +220,7 @@ export function projectPredicateQuarantined(
 
 export function projectProducerEmittedInvalidEvent(
   host: RowHost,
-  _state: RowState,
+  _state: RecordView,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {

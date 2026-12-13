@@ -15,10 +15,10 @@
 // process is the shape the reconnect code exists to handle.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL, ServerHandle } from "./lib/server";
-import { sessionDriver } from "./lib/driver";
-import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
+import { BASE_URL, ServerHandle } from "../flows/test_server";
+import { sessionDriver } from "../flows/driver_choice";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";
 
 const PARK_TIMEOUT_MS = 300_000;
 const REATTACH_TIMEOUT_MS = 20_000;

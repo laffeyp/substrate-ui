@@ -10,6 +10,8 @@ import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import { PaneDrawnConnection, Signal, TranscriptRowSkippedReason } from "../vocabulary/signals.gen";
 import { KIND_DISPOSITION_BY_VALUE } from "./record_view/row_table";
 import type { FoldHost } from "./host";
+import { Follower } from "./record_view/record_follower";
+import { FrameBatch } from "./record_view/frame_batch";
 import { rowsFor } from "./record_view/row_table";
 
 /** Milliseconds per frame the batch drain budgets before yielding to the next rAF. */
@@ -32,73 +34,38 @@ function trimStreamText(text: string): { text: string; droppedLines: number } {
 }
 
 export class StreamFold {
-  private unsubscribeStream: Unsubscribe | null = null;
-  private lastSeq = -1;
-  /** The seqs in `rawEnvelopes`, so a replayed envelope is found without a scan; cleared wherever
-   *  `rawEnvelopes` is. */
-  private readonly seenSeqs = new Set<number>();
-  /** Seqs that produced a transcript row, maintained by `appendTranscript`;
-   *  read by `noteSkipped`, which needs no O(n) scan of the transcript. */
-  readonly rowSeqs = new Set<number>();
-  /** Queued envelopes awaiting the next batch drain. A drain takes from `queueHead`, the
-   *  index of the oldest envelope still waiting, and never `shift()`s: `Array.prototype.shift`
-   *  moves every element behind the first, so draining a backlog of N envelopes one by one would
-   *  cost N squared moves (a long session's backlog is its whole record). Taken slots are set to
-   *  undefined; `takeEnvelope` compacts. */
-  private envelopeQueue: ({ sessionId: string; env: RecordEnvelope } | undefined)[] = [];
-  private queueHead = 0;
-  /** Which in-place collections the batch in progress has changed (see `flushBatch`). */
-  private dirtyEnvelopes = false;
-  private dirtyTranscript = false;
-  private dirtyProgress = false;
-  private dirtyResults = false;
-  /** The rAF id of the pending drain callback, or null if none is scheduled. */
-  private batchRafId: number | null = null;
+  private readonly follower = new Follower();
+  private readonly frames = new FrameBatch();
   /** True while `drainBatch` is processing; `patch` suppresses listeners during a drain. */
   draining = false;
-  /** Chunk buffer for ToolProgress during a batch drain; keyed by callKey, joined at flush. */
-  private batchChunks: Map<string, string[]> | null = null;
-  /** Per-batch signal accumulators. One STREAM_BATCH_FOLDED and at most one
-   *  TRANSCRIPT_ROWS_SKIPPED are emitted per frame batch.
-   *  `batchFirstSeq`/`batchLastSeq`/`batchSkipLastSeq` are -1 until an envelope with a numeric seq
-   *  is seen. */
-  private batchAppendCount = 0;
-  private batchFirstSeq = -1;
-  private batchLastSeq = -1;
-  private batchSkipCount = 0;
-  private batchSkipReasons: Record<string, number> = {};
-  private batchSkipLastSeq = -1;
-  /** Outstanding tool calls in the current turn, for `turnLiveToolName`. */
-  private activityOutstanding = new Map<string, string>();
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly host: FoldHost) {}
 
   reset(): void {
-    this.lastSeq = -1;
-    this.seenSeqs.clear();
-    this.rowSeqs.clear();
+    this.follower.lastSeq = -1;
+    this.host.recordView.seenSeqs.clear();
+    this.host.recordView.rowSeqs.clear();
     this.cancelPendingBatch();
-    this.activityOutstanding.clear();
+    this.host.recordView.activityOutstanding.clear();
   }
 
   bindStream(unsubscribe: Unsubscribe): void {
-    this.unsubscribeStream = unsubscribe;
+    this.follower.unsubscribeStream = unsubscribe;
   }
 
   closeStream(): boolean {
-    const had = this.unsubscribeStream != null;
-    if (this.unsubscribeStream) {
-      this.unsubscribeStream();
-      this.unsubscribeStream = null;
+    const had = this.follower.unsubscribeStream != null;
+    if (this.follower.unsubscribeStream) {
+      this.follower.unsubscribeStream();
+      this.follower.unsubscribeStream = null;
     }
     return had;
   }
 
   cancelReconnect(): void {
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
+    if (this.follower.reconnectTimer) {
+      clearTimeout(this.follower.reconnectTimer);
+      this.follower.reconnectTimer = null;
     }
   }
 
@@ -110,32 +77,36 @@ export class StreamFold {
 
   private cancelPendingBatch(): void {
     this.clearQueue();
-    if (this.batchRafId !== null) {
-      cancelAnimationFrame(this.batchRafId);
-      this.batchRafId = null;
+    if (this.frames.batchRafId !== null) {
+      cancelAnimationFrame(this.frames.batchRafId);
+      this.frames.batchRafId = null;
     }
   }
 
   attachStream(sessionId: string): void {
-    if (this.unsubscribeStream) {
-      this.unsubscribeStream();
-      this.unsubscribeStream = null;
+    if (this.follower.unsubscribeStream) {
+      this.follower.unsubscribeStream();
+      this.follower.unsubscribeStream = null;
     }
     this.host.patch({ connection: PaneDrawnConnection.CONNECTING });
-    // `this.lastSeq` is the resume cursor the controller's own reconnect carries. A
+    // `this.follower.lastSeq` is the resume cursor the controller's own reconnect carries. A
     // reconnect through `handleStreamError` builds a fresh EventSource, which cannot set an initial
-    // Last-Event-ID; `streamRecord` passes `this.lastSeq` as the `since_seq` query parameter, which
-    // the server honours the same way as a Last-Event-ID header, so the reconnect resumes past the
-    // last seq it drew rather than replaying the record and leaning on `seenSeqs`.
-    this.unsubscribeStream = this.host.client.streamRecord(sessionId, this.lastSeq, {
-      onOpen: () => {
-        this.host.patch({ connection: PaneDrawnConnection.CONNECTED });
-        this.host.emit(Signal.STREAM_ATTACHED, { session_id: sessionId });
+    // Last-Event-ID; `streamRecord` passes `this.follower.lastSeq` as the `since_seq` query
+    // parameter, which the server honours the same way as a Last-Event-ID header, so the reconnect
+    // resumes past the last seq it drew rather than replaying the record and leaning on `seenSeqs`.
+    this.follower.unsubscribeStream = this.host.client.streamRecord(
+      sessionId,
+      this.follower.lastSeq,
+      {
+        onOpen: () => {
+          this.host.patch({ connection: PaneDrawnConnection.CONNECTED });
+          this.host.emit(Signal.STREAM_ATTACHED, { session_id: sessionId });
+        },
+        onEnvelope: (env) => this.handleEnvelope(sessionId, env),
+        onClose: () => this.handleStreamClose(sessionId),
+        onError: () => this.handleStreamError(sessionId),
       },
-      onEnvelope: (env) => this.handleEnvelope(sessionId, env),
-      onClose: () => this.handleStreamClose(sessionId),
-      onError: () => this.handleStreamError(sessionId),
-    });
+    );
   }
 
   private handleStreamClose(sessionId: string): void {
@@ -150,9 +121,9 @@ export class StreamFold {
     if (this.host.snapshot().sessionId !== sessionId) return;
     this.host.patch({ connection: PaneDrawnConnection.RECONNECTING });
     this.host.emit(Signal.STREAM_RECONNECTING, { session_id: sessionId });
-    if (this.reconnectTimer) return;
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null;
+    if (this.follower.reconnectTimer) return;
+    this.follower.reconnectTimer = setTimeout(() => {
+      this.follower.reconnectTimer = null;
       if (this.host.snapshot().sessionId === sessionId) this.attachStream(sessionId);
     }, 1000);
   }
@@ -160,7 +131,7 @@ export class StreamFold {
   handleEnvelope(sessionId: string, env: RecordEnvelope): void {
     // Queue the envelope and schedule a batch drain on the next animation frame.
     // Duplicate-seq detection stays synchronous so a reconnect's replay never queues.
-    if (typeof env.seq === "number" && this.seenSeqs.has(env.seq)) {
+    if (typeof env.seq === "number" && this.host.recordView.seenSeqs.has(env.seq)) {
       // A replayed envelope is its own one-row batch skip: it is rejected before the queue,
       // so it is not part of any frame's fold.
       if (this.host.paneId() !== null)
@@ -171,11 +142,11 @@ export class StreamFold {
         });
       return;
     }
-    this.envelopeQueue.push({ sessionId, env });
+    this.frames.envelopeQueue.push({ sessionId, env });
     if (typeof requestAnimationFrame === "function") {
-      if (this.batchRafId === null) {
-        this.batchRafId = requestAnimationFrame(() => {
-          this.batchRafId = null;
+      if (this.frames.batchRafId === null) {
+        this.frames.batchRafId = requestAnimationFrame(() => {
+          this.frames.batchRafId = null;
           void this.drainBatch();
         });
       }
@@ -191,12 +162,12 @@ export class StreamFold {
 
   /** Reset the per-batch signal accumulators at the start of a frame's fold. */
   private beginBatch(): void {
-    this.batchAppendCount = 0;
-    this.batchFirstSeq = -1;
-    this.batchLastSeq = -1;
-    this.batchSkipCount = 0;
-    this.batchSkipReasons = {};
-    this.batchSkipLastSeq = -1;
+    this.frames.batchAppendCount = 0;
+    this.frames.batchFirstSeq = -1;
+    this.frames.batchLastSeq = -1;
+    this.frames.batchSkipCount = 0;
+    this.frames.batchSkipReasons = {};
+    this.frames.batchSkipLastSeq = -1;
   }
 
   /** Emit the frame's batch summaries — one STREAM_BATCH_FOLDED for the envelopes folded,
@@ -205,18 +176,18 @@ export class StreamFold {
    *  TRANSCRIPT_ROWS_SKIPPED's last_seq advances T4's answered high-water for the skipped rows
    *  (electron/main/invariants). */
   private emitBatchSummaries(): void {
-    if (this.batchAppendCount > 0) {
+    if (this.frames.batchAppendCount > 0) {
       this.host.emit(Signal.STREAM_BATCH_FOLDED, {
-        count: this.batchAppendCount,
-        first_seq: this.batchFirstSeq,
-        last_seq: this.batchLastSeq,
+        count: this.frames.batchAppendCount,
+        first_seq: this.frames.batchFirstSeq,
+        last_seq: this.frames.batchLastSeq,
       });
     }
-    if (this.batchSkipCount > 0 && this.host.paneId() !== null) {
+    if (this.frames.batchSkipCount > 0 && this.host.paneId() !== null) {
       this.host.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, {
-        count: this.batchSkipCount,
-        reasons: this.batchSkipReasons,
-        last_seq: this.batchSkipLastSeq,
+        count: this.frames.batchSkipCount,
+        reasons: this.frames.batchSkipReasons,
+        last_seq: this.frames.batchSkipLastSeq,
       });
     }
   }
@@ -226,23 +197,23 @@ export class StreamFold {
    *  `splice`, which copies at most as many elements as the takes since the last compaction:
    *  constant per take, amortized. */
   private takeEnvelope(): { sessionId: string; env: RecordEnvelope } {
-    const item = this.envelopeQueue[this.queueHead]!;
-    this.envelopeQueue[this.queueHead] = undefined;
-    this.queueHead += 1;
-    if (this.queueHead === this.envelopeQueue.length) this.clearQueue();
+    const item = this.frames.envelopeQueue[this.frames.queueHead]!;
+    this.frames.envelopeQueue[this.frames.queueHead] = undefined;
+    this.frames.queueHead += 1;
+    if (this.frames.queueHead === this.frames.envelopeQueue.length) this.clearQueue();
     else if (
-      this.queueHead >= QUEUE_COMPACT_MIN &&
-      this.queueHead * 2 >= this.envelopeQueue.length
+      this.frames.queueHead >= QUEUE_COMPACT_MIN &&
+      this.frames.queueHead * 2 >= this.frames.envelopeQueue.length
     ) {
-      this.envelopeQueue.splice(0, this.queueHead);
-      this.queueHead = 0;
+      this.frames.envelopeQueue.splice(0, this.frames.queueHead);
+      this.frames.queueHead = 0;
     }
     return item;
   }
 
   private clearQueue(): void {
-    this.envelopeQueue.length = 0;
-    this.queueHead = 0;
+    this.frames.envelopeQueue.length = 0;
+    this.frames.queueHead = 0;
   }
 
   /** Drain the envelope queue in one pass, then fire listeners once.
@@ -252,16 +223,16 @@ export class StreamFold {
    */
   drainBatch(): void | Promise<void> {
     this.draining = true;
-    this.batchChunks = new Map();
+    this.frames.batchChunks = new Map();
     this.beginBatch();
     const start = performance.now();
-    while (this.queueHead < this.envelopeQueue.length) {
+    while (this.frames.queueHead < this.frames.envelopeQueue.length) {
       if (performance.now() - start > BATCH_FRAME_BUDGET_MS) {
         this.draining = false;
         this.flushBatch();
         this.host.notifyListeners();
-        this.batchRafId = requestAnimationFrame(() => {
-          this.batchRafId = null;
+        this.frames.batchRafId = requestAnimationFrame(() => {
+          this.frames.batchRafId = null;
           void this.drainBatch();
         });
         return;
@@ -279,30 +250,32 @@ export class StreamFold {
    *  envelopes took 4 whole-record copies a frame). The snapshot object is new, so a reader of the
    *  object redraws; a reader that memoizes on a collection compares its version. */
   private flushBatch(): void {
-    if (this.batchChunks) {
-      for (const [key, chunks] of this.batchChunks) {
+    if (this.frames.batchChunks) {
+      for (const [key, chunks] of this.frames.batchChunks) {
         const entry = this.host.snapshot().progressByCallId[key];
         if (entry) {
           const trimmed = trimStreamText(chunks.join(""));
           entry.text = trimmed.text;
           entry.droppedLines += trimmed.droppedLines;
-          this.dirtyProgress = true;
+          this.frames.dirtyProgress = true;
         }
       }
-      this.batchChunks = null;
+      this.frames.batchChunks = null;
     }
     const s = this.host.snapshot();
     this.host.replaceSnapshot({
       ...s,
-      envelopesVersion: this.dirtyEnvelopes ? s.envelopesVersion + 1 : s.envelopesVersion,
-      transcriptVersion: this.dirtyTranscript ? s.transcriptVersion + 1 : s.transcriptVersion,
-      progressVersion: this.dirtyProgress ? s.progressVersion + 1 : s.progressVersion,
-      resultsVersion: this.dirtyResults ? s.resultsVersion + 1 : s.resultsVersion,
+      envelopesVersion: this.frames.dirtyEnvelopes ? s.envelopesVersion + 1 : s.envelopesVersion,
+      transcriptVersion: this.frames.dirtyTranscript
+        ? s.transcriptVersion + 1
+        : s.transcriptVersion,
+      progressVersion: this.frames.dirtyProgress ? s.progressVersion + 1 : s.progressVersion,
+      resultsVersion: this.frames.dirtyResults ? s.resultsVersion + 1 : s.resultsVersion,
     });
-    this.dirtyEnvelopes = false;
-    this.dirtyTranscript = false;
-    this.dirtyProgress = false;
-    this.dirtyResults = false;
+    this.frames.dirtyEnvelopes = false;
+    this.frames.dirtyTranscript = false;
+    this.frames.dirtyProgress = false;
+    this.frames.dirtyResults = false;
     // One STREAM_BATCH_FOLDED / TRANSCRIPT_ROWS_SKIPPED per frame, after the snapshot is
     // fresh. A mid-drain yield flushes a partial batch; the next frame's drainBatch calls
     // beginBatch.
@@ -311,13 +284,14 @@ export class StreamFold {
 
   /** Process one envelope into the snapshot. */
   private processEnvelope(sessionId: string, env: RecordEnvelope): void {
-    if (typeof env.seq === "number") this.seenSeqs.add(env.seq);
-    if (typeof env.seq === "number" && env.seq > this.lastSeq) this.lastSeq = env.seq;
+    if (typeof env.seq === "number") this.host.recordView.seenSeqs.add(env.seq);
+    if (typeof env.seq === "number" && env.seq > this.follower.lastSeq)
+      this.follower.lastSeq = env.seq;
     // Accumulate into the frame's batch; emitBatchSummaries fires one STREAM_BATCH_FOLDED at flush.
-    this.batchAppendCount += 1;
+    this.frames.batchAppendCount += 1;
     if (typeof env.seq === "number") {
-      if (this.batchFirstSeq < 0) this.batchFirstSeq = env.seq;
-      this.batchLastSeq = env.seq;
+      if (this.frames.batchFirstSeq < 0) this.frames.batchFirstSeq = env.seq;
+      this.frames.batchLastSeq = env.seq;
     }
     const pending = this.host.pendingAck();
     if (
@@ -342,28 +316,28 @@ export class StreamFold {
       env.kind === EnvelopeKind.SessionEnded;
     if (this.draining) {
       this.host.snapshot().rawEnvelopes.push(env);
-      this.dirtyEnvelopes = true;
+      this.frames.dirtyEnvelopes = true;
       this.host.snapshot().envelopeCount++;
       if (isWrite) this.host.snapshot().writeCount++;
       if (env.kind === EnvelopeKind.UserMessage) {
         this.host.snapshot().lastUserMessage = env;
         this.host.snapshot().turnToolCount = 0;
         this.host.snapshot().turnLiveToolName = "";
-        this.activityOutstanding.clear();
+        this.host.recordView.activityOutstanding.clear();
       }
       if (isTurnEnd) this.host.snapshot().lastTurnEnd = env;
       if (isCall) {
         this.host.snapshot().turnToolCount++;
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
         const toolName = typeof env.payload?.tool === "string" ? env.payload.tool : "tool";
-        if (callId) this.activityOutstanding.set(callId, toolName);
+        if (callId) this.host.recordView.activityOutstanding.set(callId, toolName);
         this.host.snapshot().turnLiveToolName = toolName;
       }
       if (isResult) {
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        if (callId) this.activityOutstanding.delete(callId);
-        const last = this.activityOutstanding.size
-          ? Array.from(this.activityOutstanding.values()).pop()!
+        if (callId) this.host.recordView.activityOutstanding.delete(callId);
+        const last = this.host.recordView.activityOutstanding.size
+          ? Array.from(this.host.recordView.activityOutstanding.values()).pop()!
           : "";
         this.host.snapshot().turnLiveToolName = last;
       }
@@ -373,21 +347,21 @@ export class StreamFold {
         activityPatch.lastUserMessage = env;
         activityPatch.turnToolCount = 0;
         activityPatch.turnLiveToolName = "";
-        this.activityOutstanding.clear();
+        this.host.recordView.activityOutstanding.clear();
       }
       if (isTurnEnd) activityPatch.lastTurnEnd = env;
       if (isCall) {
         activityPatch.turnToolCount = this.host.snapshot().turnToolCount + 1;
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
         const toolName = typeof env.payload?.tool === "string" ? env.payload.tool : "tool";
-        if (callId) this.activityOutstanding.set(callId, toolName);
+        if (callId) this.host.recordView.activityOutstanding.set(callId, toolName);
         activityPatch.turnLiveToolName = toolName;
       }
       if (isResult) {
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        if (callId) this.activityOutstanding.delete(callId);
-        activityPatch.turnLiveToolName = this.activityOutstanding.size
-          ? Array.from(this.activityOutstanding.values()).pop()!
+        if (callId) this.host.recordView.activityOutstanding.delete(callId);
+        activityPatch.turnLiveToolName = this.host.recordView.activityOutstanding.size
+          ? Array.from(this.host.recordView.activityOutstanding.values()).pop()!
           : "";
       }
       this.host.patch({
@@ -397,7 +371,7 @@ export class StreamFold {
         ...activityPatch,
       });
     }
-    rowsFor(this.host.rowHost(), this.host.rowState, sessionId, env);
+    rowsFor(this.host.rowHost(), this.host.recordView, sessionId, env);
     this.noteSkipped(env);
   }
 
@@ -406,7 +380,7 @@ export class StreamFold {
    *  call's card by Transcript.tsx. Reads `rowSeqs`, not the transcript. */
   private noteSkipped(env: RecordEnvelope): void {
     if (typeof env.seq !== "number" || this.host.paneId() === null) return;
-    if (this.rowSeqs.has(env.seq)) return;
+    if (this.host.recordView.rowSeqs.has(env.seq)) return;
     const reason =
       env.kind === EnvelopeKind.ToolProgress
         ? TranscriptRowSkippedReason.FOLDED
@@ -416,9 +390,9 @@ export class StreamFold {
     // Accumulate into the frame's batch; emitBatchSummaries fires one TRANSCRIPT_ROWS_SKIPPED
     // at flush. last_seq is the highest skipped seq in the batch, which T4 reads to advance the
     // pane's answered high-water (electron/main/invariants).
-    this.batchSkipCount += 1;
-    this.batchSkipReasons[reason] = (this.batchSkipReasons[reason] ?? 0) + 1;
-    if (env.seq > this.batchSkipLastSeq) this.batchSkipLastSeq = env.seq;
+    this.frames.batchSkipCount += 1;
+    this.frames.batchSkipReasons[reason] = (this.frames.batchSkipReasons[reason] ?? 0) + 1;
+    if (env.seq > this.frames.batchSkipLastSeq) this.frames.batchSkipLastSeq = env.seq;
   }
 
   /** A tool call's streamed chunk, written under its card. Outside a batch drain a fresh
@@ -430,15 +404,15 @@ export class StreamFold {
       eof: false,
       droppedLines: 0,
     };
-    if (this.draining && this.batchChunks) {
-      if (!this.batchChunks.has(key)) this.batchChunks.set(key, [prior.text]);
-      this.batchChunks.get(key)!.push(chunk);
+    if (this.draining && this.frames.batchChunks) {
+      if (!this.frames.batchChunks.has(key)) this.frames.batchChunks.set(key, [prior.text]);
+      this.frames.batchChunks.get(key)!.push(chunk);
       this.host.snapshot().progressByCallId[key] = {
         text: prior.text,
         eof: prior.eof || eof,
         droppedLines: prior.droppedLines,
       };
-      this.dirtyProgress = true;
+      this.frames.dirtyProgress = true;
     } else {
       const trimmed = trimStreamText(prior.text + chunk);
       const nextEntry = {
@@ -459,7 +433,7 @@ export class StreamFold {
       if (!entry.eof) {
         if (this.draining) {
           entry.eof = true;
-          this.dirtyProgress = true;
+          this.frames.dirtyProgress = true;
         } else {
           this.host.patch({
             progressByCallId: {
@@ -473,16 +447,16 @@ export class StreamFold {
   }
 
   appendTranscript(row: TranscriptRow): void {
-    if (typeof row.seq === "number") this.rowSeqs.add(row.seq);
+    if (typeof row.seq === "number") this.host.recordView.rowSeqs.add(row.seq);
     const isResult =
       row.kind === EnvelopeKind.ToolResult || row.kind === EnvelopeKind.HarnessToolResult;
     const rKey = isResult ? (row.callKey ?? row.callId) : undefined;
     if (this.draining) {
       this.host.snapshot().transcript.push(row);
-      this.dirtyTranscript = true;
+      this.frames.dirtyTranscript = true;
       if (rKey) {
         this.host.snapshot().resultByCallId[rKey] = row;
-        this.dirtyResults = true;
+        this.frames.dirtyResults = true;
       }
     } else {
       const resultPatch = rKey

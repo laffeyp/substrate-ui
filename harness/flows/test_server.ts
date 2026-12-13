@@ -9,10 +9,10 @@ import { spawn, ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
-import { scratchDir } from "../../library/scratch_folders";
-import { shakeoutOutDir } from "./report";
+import { scratchDir } from "../library/scratch_folders";
+import { shakeoutOutDir } from "../library/run_folder";
 
-const REPO_ROOT = join(__dirname, "..", "..", "..");
+const REPO_ROOT = join(__dirname, "..", "..");
 const SUBSTRATE_ROOT = join(REPO_ROOT, "..", "substrate");
 const SERVER_PATH = join(REPO_ROOT, "server.py");
 
