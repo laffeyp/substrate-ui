@@ -75,7 +75,7 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 
 Python stdlib + `msgspec` + the Substrate kernel as a library. React 18 and CodeMirror 6, bundled from `node_modules`. Vite builds the window.
 
-The kernel is imported through `substrate.api`, `substrate.topologies`, and the session topology's public modules. `tests/test_server.py`'s import-boundary test holds the line.
+Substrate is imported by its public names only: `substrate`, `substrate.agents` and `substrate.language`. The `public-names-only` contract in `.importlinter` holds the Python packages to that, and `tests/test_substrate_import_boundary.py` the files at the root.
 
 ## Tests
 

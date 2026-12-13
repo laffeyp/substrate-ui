@@ -9,7 +9,7 @@
     {
       "path": "command_line/chat.py",
       "function": "slash_route",
-      "complexity": 36
+      "complexity": 34
     },
     {
       "path": "command_line/chat_stream.py",
