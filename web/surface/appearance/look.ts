@@ -26,7 +26,7 @@ export interface LookValues {
    *  (sprint 516; `editor/MarkdownView.tsx`). */
   raised: string;
   /** The model's reply in the transcript (`--transcript-reply`, read by
-   * `reveal/transcript/Row.tsx`). */
+   * `views/transcript/TranscriptRow.tsx`). */
   replyColor: string;
   /** The person's message in the transcript (`--transcript-message`). */
   messageColor: string;

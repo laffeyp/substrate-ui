@@ -18,7 +18,7 @@ import {
   shellWords,
   isDiff,
   grepLines,
-} from "../tool_format";
+} from "../tool_text_format";
 
 test("a call's file, from a harness call and a kernel call", () => {
   assert.deepEqual(splitArg("file_path=/x/a.py"), { key: "file_path", value: "/x/a.py" });

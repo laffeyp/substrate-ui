@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// 256-colour and truecolor SGR in the login card's terminal (web/reveal/transcript/ansi.ts; sprint
+// 256-colour and truecolor SGR in the login card's terminal (web/views/ansi_terminal.ts; sprint
 // 342, plan row F7, F357).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { AnsiTerminal, color256 } from "../transcript/ansi";
+import { AnsiTerminal, color256 } from "../ansi_terminal";
 
 const ESC = "\u001b";
 const sgrOf = (text: string) => {

@@ -11,7 +11,6 @@ import {
   setRevealRateThinking,
   settings,
 } from "../viewer_settings";
-import { revealRateFor } from "../../reveal/transcript/reveal_text";
 
 const stored = new Map<string, string>();
 (globalThis as unknown as { window: unknown }).window = {
@@ -51,16 +50,4 @@ void test("a rate set past the control's range is held at the range's ends", () 
   assert.strictEqual(settings.getSnapshot().revealRate, REVEAL_RATE_MAX);
   setRevealRateThinking(-5);
   assert.strictEqual(settings.getSnapshot().revealRateThinking, 0);
-});
-
-void test("a thinking-role key takes the reasoning rate and a model-role key takes the reply rate", () => {
-  const state = { revealRate: 30, revealRateThinking: 3 };
-  assert.strictEqual(revealRateFor("thinking:s_1:12", state), 3);
-  assert.strictEqual(revealRateFor("model:s_1:13", state), 30);
-  assert.strictEqual(revealRateFor("model:-:4", state), 30);
-});
-
-void test("a session id that begins with thinking does not change the role read from the key", () => {
-  const state = { revealRate: 30, revealRateThinking: 3 };
-  assert.strictEqual(revealRateFor("model:thinking-session:1", state), 30);
 });

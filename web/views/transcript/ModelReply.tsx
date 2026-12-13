@@ -8,8 +8,8 @@
 // text changes.
 
 import * as React from "react";
-import { mdBlocks, renderBlock } from "../../views/markdown";
-import type { RenderedBlock, RenderedInline } from "../../views/markdown";
+import { mdBlocks, renderBlock } from "../markdown";
+import type { RenderedBlock, RenderedInline } from "../markdown";
 import { ReplyCode } from "./ToolText";
 
 interface Props {

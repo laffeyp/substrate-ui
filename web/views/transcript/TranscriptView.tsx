@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 072 — Transcript subscribes to a pane's RunController
+// Sprint 072 — TranscriptView subscribes to a pane's RunController
 // and renders each transcript row as a <Row>, keyed by callId+seq.
 // ToolResult envelopes fold into their matching ToolCall, as the dc-runtime page folded them.
 //
@@ -12,16 +12,16 @@
 
 import * as React from "react";
 import { usePaneView } from "../../surface/use_pane_view";
-import { Row } from "./Row";
-import { useScrollAnchor } from "./useScrollAnchor";
-import { RowIndex, keyForRow, type VisibleRange } from "./row_index";
-import { liveTailOf, meteredRows, useTailReveal } from "./reveal_text";
+import { Row } from "./TranscriptRow";
+import { useScrollAnchor } from "./use_scroll_anchor";
+import { RowIndex, keyForRow, type VisibleRange } from "./transcript_row_index";
+import { liveTailOf, meteredRows, useTailReveal } from "./text_reveal";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import type { PaneView, TranscriptRow } from "../../controller";
 import { Signal, TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
-import { STICK_PX } from "../../views/scroll_follow";
+import { STICK_PX } from "../scroll_follow";
 
-export interface TranscriptProps {
+interface TranscriptViewProps {
   paneId: number;
   view: "terminal" | "reveal";
 }
@@ -130,7 +130,7 @@ function drawnKeys(rows: readonly TranscriptRow[], first: number): DrawnKeys {
 
 // --- Component ---
 
-export function Transcript(props: TranscriptProps): React.ReactElement | null {
+export function TranscriptView(props: TranscriptViewProps): React.ReactElement | null {
   const snapshot = usePaneView(props.paneId);
   const { registerRow, attachTo, scrollerRef } = useScrollAnchor(
     `${props.view}:${props.paneId}`,

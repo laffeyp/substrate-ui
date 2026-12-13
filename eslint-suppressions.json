@@ -3720,44 +3720,6 @@
       "count": 2
     }
   },
-  "web/reveal/__tests__/ansi_color.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/attachments.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/reveal/__tests__/reveal_cursor.spec.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/reveal_tail.spec.ts": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "web/reveal/__tests__/scroll_follow_input.spec.ts": {
-    "id-length": {
-      "count": 31
-    }
-  },
-  "web/reveal/__tests__/tool_format.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 12
-    }
-  },
-  "web/reveal/__tests__/transcript_row_index.spec.ts": {
-    "id-length": {
-      "count": 39
-    }
-  },
   "web/reveal/__tests__/turn_state.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
@@ -3767,109 +3729,6 @@
     },
     "id-length": {
       "count": 12
-    }
-  },
-  "web/reveal/tool_format.ts": {
-    "complexity": {
-      "count": 6
-    },
-    "id-length": {
-      "count": 21
-    }
-  },
-  "web/reveal/transcript/AuthPromptCard.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 14
-    }
-  },
-  "web/reveal/transcript/ModelReply.tsx": {
-    "id-length": {
-      "count": 6
-    }
-  },
-  "web/reveal/transcript/Row.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 2
-    }
-  },
-  "web/reveal/transcript/ToolCard.tsx": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 7
-    }
-  },
-  "web/reveal/transcript/ToolText.tsx": {
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 21
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "web/reveal/transcript/Transcript.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
-  "web/reveal/transcript/ansi.ts": {
-    "complexity": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 20
-    }
-  },
-  "web/reveal/transcript/attachments.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
-  "web/reveal/transcript/row_index.ts": {
-    "id-length": {
-      "count": 11
-    }
-  },
-  "web/reveal/transcript/useScrollAnchor.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
     }
   },
   "web/surface/FindBar.tsx": {
@@ -4051,6 +3910,14 @@
       "count": 2
     }
   },
+  "web/views/__tests__/ansi_terminal.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "web/views/__tests__/event_time.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -4180,6 +4047,14 @@
     },
     "id-length": {
       "count": 28
+    }
+  },
+  "web/views/ansi_terminal.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "web/views/event_time.ts": {
@@ -4342,6 +4217,131 @@
     },
     "id-length": {
       "count": 19
+    }
+  },
+  "web/views/transcript/ModelReply.tsx": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/views/transcript/SignInTerminal.tsx": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "web/views/transcript/ToolCard.tsx": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/views/transcript/ToolCardBody.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/views/transcript/ToolText.tsx": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 21
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "web/views/transcript/TranscriptRow.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "web/views/transcript/TranscriptView.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/views/transcript/__tests__/sent_attachments.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/views/transcript/__tests__/text_reveal.spec.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/transcript/__tests__/tool_text_format.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 12
+    }
+  },
+  "web/views/transcript/__tests__/transcript_row_index.spec.ts": {
+    "id-length": {
+      "count": 39
+    }
+  },
+  "web/views/transcript/__tests__/use_scroll_anchor.spec.ts": {
+    "id-length": {
+      "count": 31
+    }
+  },
+  "web/views/transcript/sent_attachments.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/transcript/tool_text_format.ts": {
+    "complexity": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 21
+    }
+  },
+  "web/views/transcript/transcript_row_index.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/views/transcript/use_scroll_anchor.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
     }
   },
   "web/views/workspace_calls.ts": {

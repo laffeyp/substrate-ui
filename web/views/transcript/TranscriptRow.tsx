@@ -18,10 +18,10 @@ import { isToolCallRow } from "../../controller";
 import { ModelReply } from "./ModelReply";
 import { ThinkingCard } from "./ThinkingCard";
 import { ToolCard } from "./ToolCard";
-import { AuthPromptCard } from "./AuthPromptCard";
+import { SignInTerminal } from "./SignInTerminal";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
-import { byReference, chipTitle } from "./attachments";
+import { byReference, chipTitle } from "./sent_attachments";
 
 export interface RowProps {
   row: TranscriptRow;
@@ -162,7 +162,7 @@ const RowInner: React.FC<RowProps> = ({
           sessionId={sessionId ?? null}
         />
       ) : isAuthPrompt ? (
-        <AuthPromptCard cli={text} paneId={paneId} />
+        <SignInTerminal cli={text} paneId={paneId} />
       ) : row.helpRows ? (
         // UI sprint 162: /help as the menu draws commands: usage, then its description in grey.
         <span style={{ display: "inline-block", verticalAlign: "top" }}>

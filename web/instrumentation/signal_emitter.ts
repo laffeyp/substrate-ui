@@ -71,7 +71,7 @@ let reportingLoss = false;
 // a React commit that mounts a frame's worth of rows, the controller's per-frame envelope fold
 // (sprint 524), an event handler — to main in one IPC (native.signalBatch). A microtask, not a
 // requestAnimationFrame callback: the transcript's scroll anchor
-// (web/reveal/transcript/useScrollAnchor.ts) tells its own programmatic scrolls from the user's by
+// (web/views/transcript/use_scroll_anchor.ts) tells its own programmatic scrolls from the user's by
 // counting animation frames (its own-write window lasts two frames), and a competing rAF perturbs
 // that timing and drops the follow-the-bottom state on a long session (the W1 gate). A microtask
 // runs at the end of the task, before the next frame's rendering and scroll steps, so it coalesces

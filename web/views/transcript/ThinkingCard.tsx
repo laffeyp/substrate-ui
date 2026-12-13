@@ -10,7 +10,19 @@
 import * as React from "react";
 import { settings } from "../../surface/viewer_settings";
 import { ReplyBlocks } from "./ModelReply";
-import { liveOverride, rowOpen, type RowOverride } from "./thinking_open";
+
+interface RowOverride {
+  gen: number;
+  open: boolean;
+}
+
+export function rowOpen(override: boolean | undefined, globalOpen: boolean): boolean {
+  return override ?? globalOpen;
+}
+
+export function liveOverride(entry: RowOverride | undefined, gen: number): boolean | undefined {
+  return entry !== undefined && entry.gen === gen ? entry.open : undefined;
+}
 
 interface Props {
   text: string;
@@ -18,8 +30,8 @@ interface Props {
 }
 
 // Open state per seq, outliving a remount, as ToolCard's `openByCallId` does: the panes view and
-// meta's transcript column each draw their own <Transcript>, so a per-instance useState would lose
-// the flag on a view switch.
+// meta's transcript column each draw their own <TranscriptView>, so a per-instance useState would
+// lose the flag on a view switch.
 const openBySeq: Map<number, RowOverride> = new Map();
 
 const subscribeSettings = (listener: () => void): (() => void) => settings.subscribe(listener);

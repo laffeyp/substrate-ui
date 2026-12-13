@@ -25,8 +25,8 @@ import {
   TonePosition,
 } from "../vocabulary/controls.gen";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
-import { Transcript } from "../reveal/transcript";
-import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
+import { TranscriptView } from "../views/transcript/TranscriptView";
+import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
 import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
 import { liveActivity } from "../views/session_bar_line";
@@ -2373,7 +2373,7 @@ export class App extends React.Component<AppProps, AppState> {
                   <ErrorBoundary area="transcript" onError={this.onBoundaryError}>
                     <div key={fp.id} data-vm-transcript-mount="reveal" data-pane-id={String(fp.id)}>
                       <div data-vm-atom-root="reveal" data-pane-id={String(fp.id)}>
-                        <Transcript paneId={fp.id} view="reveal" />
+                        <TranscriptView paneId={fp.id} view="reveal" />
                       </div>
                     </div>
                   </ErrorBoundary>

@@ -182,7 +182,7 @@ function countTags(boot: string, tag: Signal): { tagged: number; broken: number 
 
 /** The pane's state and its transcript scroller as the page holds them: how many envelopes and rows
  *  it has, where the scroller sits, how many rows are mounted and how tall the spacer under them is
- *  (web/reveal/transcript/Transcript.tsx windows the rows). */
+ *  (web/views/transcript/TranscriptView.tsx windows the rows). */
 const PAGE_STATE = `(function () {
   var c = window.__vm && window.__vm.get(1);
   var s = c ? c.snapshot() : null;

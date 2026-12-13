@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { liveOverride, rowOpen } from "../transcript/thinking_open";
+import { liveOverride, rowOpen } from "../ThinkingCard";
 
 void test("a row's override wins over the global flag; no override follows the flag", () => {
   for (const globalOpen of [false, true]) {
