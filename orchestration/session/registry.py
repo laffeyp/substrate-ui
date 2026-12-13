@@ -1,65 +1,18 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Session registry — the daemon-side name index + manifest catalog.
+"""The session registry: the daemon's facade over the catalog, the name index and the end callbacks.
 
-Piece C Named standing sessions are the
-daily-driver's identity: `substrate chat --name reviewer` opens a persistent
-record under `~/.substrate/sessions/<session_id>/`, and every later resume
-finds it by the same name. The registry:
-
-  - **In-memory** name → session_id + per-session `threading.Lock` map + the
-    manifest for every session on disk. (The earlier draft carried an
-    `asyncio.Lock` map alongside the threading one; piece-C review finding 3
-    collapsed the two — every caller of `turn_sync`, delegate wire and daemon
-    POST /turn handler alike, dispatches on a thread, so one primitive covers
-    the invariant.)
-  - **Persistent** name index at `~/.substrate/sessions/by-name.json`. Atomic
-    writes under `fcntl.flock` on the file itself so a second creator with a
-    colliding name gets a 409 shape, never a corrupted index.
-  - **Per-session manifest** at `~/.substrate/sessions/<session_id>/manifest.json`,
-    rewritten on every state change. The record is the source of truth; the
-    manifest is a hint the boot scan reads to rebuild the in-memory catalog.
-  - **Boot scan** walks `~/.substrate/sessions/*/`, checks each record's status
-    via `recover_open_segment` (hot segment → `interrupted`) and read_record
-    (RunFinalised present → `ended`; otherwise → `parked`), and rewrites the
-    manifest status field to match reality.
-
-Canonical home registry (WORKING_AGREEMENT.md) lists:
-  - Session manifest: `~/.substrate/sessions/<session_id>/manifest.json`
-  - Name → session_id index: `~/.substrate/sessions/by-name.json`
-  - Session registry (in-memory): this module.
-
-Everything material rides the record. The manifest is recoverable from the
-record's `substrate.RunStarted` payload alone (`runtime.py:_manifest:452-532`);
-this module keeps it as a hint so a daemon boot does not need to open every
-record's writer just to enumerate what exists.
-
-Structure: `SessionRegistry` is a facade that owns the shared
-in-memory state and composes three services, each a job:
-
-  - `_SessionNameIndex` — the name → session_id index and the manifest catalog
-    as a set of sessions: boot_scan, create, set_name, by_name, get, list_all,
-    list_children, descendants, has_session_dir, delete (plus the by-name
-    read/write helpers and `_FlockedIndex`).
-  - `_SessionManifestStore` — one session's manifest as mutable state: set_tools,
-    set_per_turn, set_driver_params, set_bundle, set_controls, set_driver,
-    update_status, append_event, and the `_update_manifest` read-modify-write.
-  - `_SessionTurnDispatcher` — running a turn against a standing session:
-    turn_sync, try_enqueue_turn, dequeue_turn, turn_queue_cap, next_turn_index,
-    advance_turn_index, interrupt, and the worker-thread drivers.
-
-The services hold a back-reference to the facade and read and write the shared
-state on it (`_manifests`, `_turn_threading_locks`,
-`_running_handles`, `_queue_depths`, …), so the state stays reachable on the
-`SessionRegistry` instance — the daemon and the tests address it there. The
-facade's public surface and this module's exported names are unchanged.
+`SessionRegistry` keeps its public methods and calls the owners: `SessionCatalog` holds the
+manifests, `NameIndex` the names and `by-name.json`, `EndCallbacks` what stops when a session ends.
+What stays here is the manifest edits, the turns, the inputs, and the interrupt and lock half of
+`delete`; the services hold a back-reference to the facade and read the turn state on it
+(`_turn_threading_locks`, `_running_handles`, `_queue_depths`, `_next_turn_index`).
 """
 
 from __future__ import annotations
 
 import concurrent.futures
 import asyncio
-import json
 import re
 import threading
 import time
@@ -77,17 +30,13 @@ from substrate import (
     read_last_envelope,
 )
 from substrate.models import DriverParamKey
+from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import (
     SessionManifest,
     SessionStatus,
-    WorkspaceShape,
     check_controls,
-    manifest_from_dict,
-    manifest_to_dict,
-    replace,
 )
-from orchestration.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
 from orchestration.registry.name_index import NameIndex
 from orchestration.registry.record_status import (
     next_turn_index_from_record,
@@ -153,190 +102,25 @@ SessionTopologyFactory = Callable[
 ]
 
 
-class _SessionNameIndex:
-    def __init__(self, reg: "SessionRegistry") -> None:
-        self._reg = reg
-
-    def boot_scan(self) -> list[str]:
-        reg = self._reg
-        skipped: list[str] = []
-        with reg._manifest_write_lock:
-            reg._name_index.merge_from_disk()
-        for session_dir in sorted(reg._base.iterdir()):
-            if not session_dir.is_dir():
-                continue
-            if session_dir.name == "wt":
-                continue
-            manifest_path = session_dir / MANIFEST_FILENAME
-            if not manifest_path.exists():
-                continue
-            seen = reg._manifests.get(session_dir.name)
-            try:
-                raw = json.loads(manifest_path.read_text(encoding="utf-8"))
-                manifest = manifest_from_dict(raw)
-            except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
-                skipped.append(session_dir.name)
-                continue
-            if manifest.status == SessionStatus.ENDED:
-                true_status = SessionStatus.ENDED
-            else:
-                true_status = scan_record_status(Path(manifest.record_root))
-            with reg._manifest_write_lock:
-                if reg._manifests.get(manifest.session_id) is not seen:
-                    continue
-                if true_status != manifest.status:
-                    manifest = replace(manifest, status=true_status)
-                    atomic_write_json(manifest_path, manifest_to_dict(manifest))
-                reg._manifests[manifest.session_id] = manifest
-        with reg._manifest_write_lock:
-            reg._name_index.prune(lambda session_id: session_id in reg._manifests)
-        return skipped
-
-    def create(
-        self,
-        *,
-        session_id: str,
-        name: str | None,
-        driver: str,
-        workspace: str,
-        workspace_shape: str,
-        bundle: str | None,
-        seed: str,
-        role: str = "default",
-        tools: tuple[str, ...] | None = None,
-        composite_of: str | None = None,
-        created_at: float | None = None,
-        driver_params: dict[str, Any] | None = None,
-        length: str | None = None,
-        tone: str | None = None,
-        branch: str | None = None,
-        handoff: str | None = None,
-        continued_session: str | None = None,
-        make_repository: bool = True,
-    ) -> SessionManifest:
-        reg = self._reg
-        check_controls(length, tone, handoff)
-        from orchestration.workspace.git_rules import ensure_repository, make_worktree
-
-        if make_repository:
-            ensure_repository(Path(workspace))
-        elif branch is not None:
-            raise ValueError("a branch needs a repository; make_repository=False names none")
-        if branch is not None:
-            workspace = str(make_worktree(Path(workspace), branch, reg._base / "wt" / session_id))
-            workspace_shape = WorkspaceShape.WORKTREE
-        manifest = SessionManifest(
-            session_id=session_id,
-            name=name,
-            created_at=created_at if created_at is not None else time.time(),
-            driver=driver,
-            workspace=workspace,
-            workspace_shape=workspace_shape,
-            record_root=str(reg._base / session_id / "record"),
-            status=SessionStatus.RUNNING,
-            bundle=bundle,
-            seed=seed,
-            role=role,
-            tools=tools,
-            composite_of=composite_of,
-            driver_params=driver_params,
-            length=length,
-            tone=tone,
-            handoff=handoff,
-            continued_session=continued_session,
-        )
-        session_dir = reg._base / session_id
-        if name is not None:
-            with reg._name_index.claim(name, session_id):
-                session_dir.mkdir(parents=True, exist_ok=True)
-                atomic_write_json(session_dir / MANIFEST_FILENAME, manifest_to_dict(manifest))
-                reg._manifests[session_id] = manifest
-        else:
-            session_dir.mkdir(parents=True, exist_ok=True)
-            atomic_write_json(session_dir / MANIFEST_FILENAME, manifest_to_dict(manifest))
-            reg._manifests[session_id] = manifest
-        return manifest
-
-    def set_name(self, session_id: str, name: str) -> SessionManifest:
-        reg = self._reg
-        if session_id not in reg._manifests:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        with reg._manifest_write_lock:
-            manifest = reg._manifests.get(session_id)
-            if manifest is None:
-                raise KeyError(f"unknown session_id {session_id!r}")
-            reg._name_index.rename(session_id, manifest.name, name)
-            updated = replace(manifest, name=name)
-            atomic_write_json(reg._base / session_id / MANIFEST_FILENAME, manifest_to_dict(updated))
-            reg._manifests[session_id] = updated
-        return updated
-
-    def by_name(self, name: str) -> str | None:
-        return self._reg._name_index.by_name(name)
-
-    def get(self, session_id: str) -> SessionManifest | None:
-        return self._reg._manifests.get(session_id)
-
-    def list_all(self) -> list[SessionManifest]:
-        reg = self._reg
-        with reg._manifest_write_lock:
-            return list(reg._manifests.values())
-
-    def has_session_dir(self, session_id: str) -> bool:
-        return (self._reg._base / session_id).exists()
-
-    def delete(self, session_id: str) -> SessionManifest:
-        reg = self._reg
-        manifest = reg._manifests.get(session_id)
-        if manifest is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        if manifest.status == SessionStatus.RUNNING:
-            reg.interrupt(session_id, tier="hard")
-        threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
-        if not threading_lock.acquire(timeout=30.0):
-            raise TimeoutError(
-                f"delete({session_id!r}): per-session lock not acquired within "
-                f"30s (an in-flight turn is still running)"
-            )
-        try:
-            with reg._manifest_write_lock:
-                manifest = reg._manifests.get(session_id)
-                if manifest is None:
-                    raise KeyError(f"unknown session_id {session_id!r}")
-                if manifest.name is not None:
-                    reg._name_index.release(manifest.name, session_id)
-                manifest_path = reg._base / session_id / MANIFEST_FILENAME
-                try:
-                    manifest_path.unlink()
-                except FileNotFoundError:
-                    pass
-                reg._manifests.pop(session_id, None)
-                reg._turn_threading_locks.pop(session_id, None)
-        finally:
-            threading_lock.release()
-        reg._end_callbacks.run(session_id, "its session was deleted")
-        return manifest
-
-
 class _SessionManifestStore:
     def __init__(self, reg: "SessionRegistry") -> None:
         self._reg = reg
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._update_manifest(session_id, tools=tools)
+        return reg._catalog.update(session_id, tools=tools)
 
     def set_per_turn(self, session_id: str, per_turn: str) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._update_manifest(session_id, per_turn=per_turn)
+        return reg._catalog.update(session_id, per_turn=per_turn)
 
     def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         if params is not None:
             allowed: dict[DriverParamKey, type | tuple[type, ...]] = {
@@ -411,17 +195,17 @@ class _SessionManifestStore:
                     v_num = cast(float, value)
                     if v_num <= 0:
                         raise ValueError(f"driver_params.timeout must be > 0; got {v_num}")
-        return reg._update_manifest(session_id, driver_params=params)
+        return reg._catalog.update(session_id, driver_params=params)
 
     def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         if bundle is not None:
             from .bundles import load_bundle
 
             load_bundle(bundle)
-        return reg._update_manifest(session_id, bundle=bundle)
+        return reg._catalog.update(session_id, bundle=bundle)
 
     def set_controls(
         self,
@@ -432,22 +216,22 @@ class _SessionManifestStore:
         handoff: str | None = None,
     ) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         check_controls(length, tone, handoff)
-        return reg._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
+        return reg._catalog.update(session_id, length=length, tone=tone, handoff=handoff)
 
     def set_language(self, session_id: str, language: bool) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._update_manifest(session_id, language=language)
+        return reg._catalog.update(session_id, language=language)
 
     def set_driver(self, session_id: str, driver: str) -> SessionManifest:
         reg = self._reg
-        if session_id not in reg._manifests:
+        if reg._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._update_manifest(session_id, driver=driver)
+        return reg._catalog.update(session_id, driver=driver)
 
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
@@ -455,7 +239,7 @@ class _SessionManifestStore:
         import concurrent.futures
 
         reg = self._reg
-        manifest = reg._manifests.get(session_id)
+        manifest = reg._catalog.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         record_root = Path(manifest.record_root)
@@ -506,18 +290,7 @@ class _SessionManifestStore:
                 threading_lock.release()
 
     def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
-        return self._reg._update_manifest(session_id, status=status)
-
-    def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
-        reg = self._reg
-        with reg._manifest_write_lock:
-            manifest = reg._manifests.get(session_id)
-            if manifest is None:
-                raise KeyError(f"unknown session_id {session_id!r}")
-            updated = replace(manifest, **fields)
-            atomic_write_json(reg._base / session_id / MANIFEST_FILENAME, manifest_to_dict(updated))
-            reg._manifests[session_id] = updated
-            return updated
+        return self._reg._catalog.update(session_id, status=status)
 
 
 class _SessionTurnDispatcher:
@@ -540,7 +313,7 @@ class _SessionTurnDispatcher:
                 "construction. Daemon (substrate-ui/server.py) supplies one at boot; "
                 "tests must pass one to SessionRegistry(...) explicitly."
             )
-        manifest = reg._manifests.get(session_id)
+        manifest = reg._catalog.get(session_id)
         if manifest is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         threading_lock = reg._turn_threading_locks.setdefault(session_id, threading.Lock())
@@ -551,7 +324,7 @@ class _SessionTurnDispatcher:
                 f"session {session_id!r}: another turn held its lock past {lock_timeout_seconds}s"
             )
         try:
-            live_manifest = reg._manifests.get(session_id)
+            live_manifest = reg._catalog.get(session_id)
             if live_manifest is None:
                 raise SessionEndedMidTurn(
                     f"session {session_id!r} vanished before the turn started"
@@ -657,7 +430,7 @@ class _SessionTurnDispatcher:
         cached = reg._next_turn_index.get(session_id)
         if cached is not None:
             return cached
-        manifest = reg._manifests.get(session_id)
+        manifest = reg._catalog.get(session_id)
         value = next_turn_index_from_record(Path(manifest.record_root)) if manifest else 0
         reg._next_turn_index[session_id] = value
         return value
@@ -724,18 +497,16 @@ class SessionRegistry:
     ) -> None:
         self._base = Path(base) if base is not None else sessions_base()
         self._name_index = NameIndex(self._base)
-        self._manifests: dict[str, SessionManifest] = {}
         self._turn_queue_cap = int(turn_queue_cap)
         self._queue_depths: dict[str, int] = {}
         self._queue_depth_lock = threading.Lock()
         self._running_handles: dict[str, TurnHandle] = {}
         self._next_turn_index: dict[str, int] = {}
         self._turn_threading_locks: dict[str, threading.Lock] = {}
-        self._manifest_write_lock = threading.Lock()
         self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
         self.channels = McpChannels()
         self._end_callbacks = EndCallbacks()
-        self._names = _SessionNameIndex(self)
+        self._catalog = SessionCatalog(self._base, self._name_index)
         self._store = _SessionManifestStore(self)
         self._turns = _SessionTurnDispatcher(self)
         self._base.mkdir(parents=True, exist_ok=True)
@@ -755,7 +526,7 @@ class SessionRegistry:
                 )
 
     def boot_scan(self) -> list[str]:
-        return self._names.boot_scan()
+        return self._catalog.boot_scan()
 
     def create(
         self,
@@ -779,7 +550,7 @@ class SessionRegistry:
         continued_session: str | None = None,
         make_repository: bool = True,
     ) -> SessionManifest:
-        return self._names.create(
+        return self._catalog.create(
             session_id=session_id,
             name=name,
             driver=driver,
@@ -801,16 +572,16 @@ class SessionRegistry:
         )
 
     def set_name(self, session_id: str, name: str) -> SessionManifest:
-        return self._names.set_name(session_id, name)
+        return self._catalog.set_name(session_id, name)
 
     def by_name(self, name: str) -> str | None:
-        return self._names.by_name(name)
+        return self._name_index.by_name(name)
 
     def get(self, session_id: str) -> SessionManifest | None:
-        return self._names.get(session_id)
+        return self._catalog.get(session_id)
 
     def list_all(self) -> list[SessionManifest]:
-        return self._names.list_all()
+        return self._catalog.list_all()
 
     def list_children(self, parent_id: str) -> list[SessionManifest]:
         return parent_links.list_children(self.list_all(), parent_id)
@@ -819,10 +590,27 @@ class SessionRegistry:
         return parent_links.descendants(self.list_all(), parent_id)
 
     def has_session_dir(self, session_id: str) -> bool:
-        return self._names.has_session_dir(session_id)
+        return self._catalog.has_session_dir(session_id)
 
     def delete(self, session_id: str) -> SessionManifest:
-        return self._names.delete(session_id)
+        manifest = self._catalog.get(session_id)
+        if manifest is None:
+            raise KeyError(f"unknown session_id {session_id!r}")
+        if manifest.status == SessionStatus.RUNNING:
+            self.interrupt(session_id, tier="hard")
+        threading_lock = self._turn_threading_locks.setdefault(session_id, threading.Lock())
+        if not threading_lock.acquire(timeout=30.0):
+            raise TimeoutError(
+                f"delete({session_id!r}): per-session lock not acquired within "
+                f"30s (an in-flight turn is still running)"
+            )
+        try:
+            manifest = self._catalog.remove(session_id)
+            self._turn_threading_locks.pop(session_id, None)
+        finally:
+            threading_lock.release()
+        self._end_callbacks.run(session_id, "its session was deleted")
+        return manifest
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
         return self._store.set_tools(session_id, tools)
@@ -859,9 +647,6 @@ class SessionRegistry:
 
     def update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
         return self._store.update_status(session_id, status)
-
-    def _update_manifest(self, session_id: str, **fields: Any) -> SessionManifest:
-        return self._store._update_manifest(session_id, **fields)
 
     def turn_sync(
         self,
