@@ -101,7 +101,7 @@ def shutdown_all_sessions(
     if app.sessions is None:
         return result
     try:
-        result["background_stopped"] = app.tasks.stop_all("the app quit")
+        result["background_stopped"] = app.background_work.stop_all_tasks("the app quit")
     except Exception as exc:  # noqa: BLE001 — shutdown must not raise
         traceback.print_exception(exc)
     for manifest in list(app.sessions.catalog.list_all()):

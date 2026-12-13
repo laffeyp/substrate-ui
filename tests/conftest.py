@@ -148,7 +148,12 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         status, body = call("POST", f"{base}/api/session/{sid}/turn", {"text": "go"}, timeout=120)
         assert status == 200, body
         wait_for(
-            lambda: not any(app.runs.running(sid, r["run_id"]) for r in app.runs.listing(sid)),
+            lambda: (
+                not any(
+                    app.background_work.runs.running(sid, r["run_id"])
+                    for r in app.background_work.runs.listing(sid)
+                )
+            ),
             "the build ended",
         )
         record_root = Path(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
@@ -173,7 +178,7 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         try:
             yield Busy(app, base, sid, record_root, record_frames(record_root), started)
         finally:
-            app.tasks.stop_owner(sid, "test teardown")
+            app.background_work.tasks.stop_owner(sid, "test teardown")
 
 
 @pytest.fixture(autouse=True, scope="session")

@@ -173,8 +173,8 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
     run_id, _branch = run_starters.start_build(
         caller,
         build.Card(task="look at a.py"),
-        runs=app.runs,
-        tasks=app.tasks,
+        runs=app.background_work.runs,
+        tasks=app.background_work.tasks,
         responders=app.responders,
         ollama_probe=app.ollama_probe,
         context_cache=app.driver_context_cache,
@@ -195,11 +195,14 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         assert (status, body) == (200, {"runs": [{**row, "running": True, "outcome": None}]})
         status, stopped = call("POST", f"{base}/api/session/s_caller_654/runs/{run_id}/stop", {})
         assert status == 200
-        wait_for(lambda: not app.runs.running("s_caller_654", run_id), "the stop ended the build")
+        wait_for(
+            lambda: not app.background_work.runs.running("s_caller_654", run_id),
+            "the stop ended the build",
+        )
         status, body = call("GET", f"{base}/api/session/s_caller_654/runs")
         assert (status, body) == (200, {"runs": [{**row, "running": False, "outcome": "stopped"}]})
         assert list(stopped) == ["runs"] and stopped["runs"][0]["run_id"] == run_id
-    app.runs.drain_ended("s_caller_654")
+    app.background_work.runs.drain_ended("s_caller_654")
 
 
 def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
