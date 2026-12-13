@@ -87,6 +87,10 @@ const MARKS: Record<string, number> = {};
 const mark = (k: string) => {
   if (!(k in MARKS)) MARKS[k] = Date.now() - T0;
 };
+function commandOf(pid: number): string {
+  return spawnSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+}
+
 function backendPids(): number[] {
   return backendPidsFor(STATE);
 }
@@ -363,6 +367,7 @@ async function run(): Promise<void> {
     exitCode = 1;
   } finally {
     const backendsBeforeQuit = backendPids();
+    const backendCommands = backendsBeforeQuit.map(commandOf);
     const tq = Date.now();
     await app.close().catch(() => undefined);
     for (let i = 0; i < 600 && backendPids().length > 0; i++)
@@ -375,11 +380,11 @@ async function run(): Promise<void> {
     );
     const allErr = stderrChunks.join("") + "\n" + consoleChunks.join("\n");
     if (TARGET === "packaged" && exitCode === 0) {
-      const spawnLine = allErr.split("\n").find((l) => l.includes("spawning server:"));
-      if (!spawnLine || !spawnLine.includes(BUNDLED_PY) || /\buv\b/.test(spawnLine)) {
+      const bundled = backendCommands.filter((line) => line.startsWith(BUNDLED_PY + " "));
+      if (bundled.length === 0 || backendCommands.some((line) => /\buv\b/.test(line))) {
         process.stderr.write(
           "packaged_app_smoke: backend not spawned on the bundled python3: " +
-            (spawnLine ?? "(no 'spawning server' line)") +
+            (backendCommands.join(" | ") || "(no backend process)") +
             "\n",
         );
         exitCode = 5;
