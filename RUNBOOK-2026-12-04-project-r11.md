@@ -148,8 +148,8 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 8 | `npm run pack:runtime` | 0 | `scripts/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty kernel `src/` or `pyproject.toml` writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
 | 9 | `npm run pack:dev` | 0 | Runs steps 4 and 8 first, then electron-builder with `-c.mac.identity=null -c.mac.notarize=false`. The log prints `skipped macOS code signing  reason=identity explicitly is set to null`. Writes `dist-electron/mac-arm64/Substrate.app` and `Substrate-<v>-arm64.dmg`. |
 | 10 | `SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SHAKEOUT_APP=$APP npx tsx harness/shakeout/packaged_app_smoke.ts` | 0 | `$APP = $PWD/dist-electron/mac-arm64/Substrate.app`. |
-| 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts` | 0 | Electron flows against the bundle. |
-| 12 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=A SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts` | 0 | Controller flows against the bundle. |
+| 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts` | 0 | Electron flows against the bundle. |
+| 12 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=A SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts` | 0 | Controller flows against the bundle. |
 | 13 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/lifecycle_gates.ts` | 0 | F5 deep link, F6 Dock activate, F7 bad `SUBSTRATE_HOME`, F8 backend killed. |
 | 14 | `SCROLL_APP=$APP npx tsx harness/shakeout/transcript_follow.ts` | 0 | |
 | 15 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/tasks_gate.ts` | 0 | |
@@ -275,7 +275,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 - `npx tsx harness/vm_smoke.ts` — controller against the harness's own server.
 - `npm run gates:electron` — Axis C shakeout, then the lifecycle gates, then the rest of the chained Electron gates against source, among them `csp_holds` and `electron_security` (the four window settings on every window).
 - `npm test` — `test:py`, `test:unit`, `vm_smoke`, `shakeout` (one run), `gates:electron`, in that order.
-- `SHAKEOUT_APP=$APP ... run.ts` and `*_APP=$APP ... .ts` — individual gates against a built bundle at `$APP`.
+- `SHAKEOUT_APP=$APP ... run_flows.ts` and `*_APP=$APP ... .ts` — individual gates against a built bundle at `$APP`.
 
 ---
 

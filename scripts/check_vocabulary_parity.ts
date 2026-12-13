@@ -63,6 +63,7 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "web", "app"),
   join(REPO_ROOT, "web", "surface"),
   join(REPO_ROOT, "web", "editor"),
+  join(REPO_ROOT, "web", "views"),
   // Sprint 355: Electron main and the server.
   join(REPO_ROOT, "electron"),
   join(REPO_ROOT, "server.py"),

@@ -11,7 +11,8 @@ import * as React from "react";
 import { Transcript } from "../reveal/transcript";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
 import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
-import { ActivityLine, TaskRows } from "../app/ActivityLine";
+import { SessionBarLine } from "../views/SessionBarLine";
+import { BackgroundTaskRows } from "../views/BackgroundTaskRows";
 import { FindBar } from "../surface/FindBar";
 import { InputBar } from "../surface/input/InputBar";
 import { paneInput, setText } from "../surface/input/input_draft";
@@ -35,7 +36,7 @@ import {
   encodeAnchor3,
 } from "./instrumentation/pixel_anchor";
 import { Inspector } from "./Inspector";
-import { MetaView } from "../app/MetaView";
+import { MetaView } from "../views/MetaView";
 import { ADD_HINT } from "../surface/control_notes";
 import { editor as shownEditor, editorFor, showEditorFor } from "./editor_pane_state";
 import { focusGroup, groupLayout } from "./editor_groups";
@@ -716,10 +717,10 @@ export function EditorArea({
         </div>
       </div>
       <div style={{ flex: "none" }}>
-        <ActivityLine paneId={paneId} view="meta" />
+        <SessionBarLine paneId={paneId} view="meta" />
       </div>
       <div style={{ flex: "none" }}>
-        <TaskRows paneId={paneId} view="meta" />
+        <BackgroundTaskRows paneId={paneId} view="meta" />
       </div>
       <div style={{ flex: "none", padding: "4px 16px 10px" }}>
         <InputBar paneId={paneId} />

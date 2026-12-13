@@ -163,3 +163,51 @@ export function daemonAt(origin: string): Daemon {
 export function daemonOf(win: Page): Daemon {
   return daemonAt(new URL(win.url()).origin);
 }
+
+/** Read up to `maxFrames` SSE frames from `url`, parsing each frame's `id:` and `data:` seq. */
+export async function readSse(
+  url: string,
+  headers: Record<string, string>,
+  maxFrames: number,
+  timeoutMs: number,
+): Promise<{ id: number | null; seq: number }[]> {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  const frames: { id: number | null; seq: number }[] = [];
+  try {
+    const resp = await fetch(url, { headers, signal: ac.signal });
+    if (!resp.ok || !resp.body) throw new Error(`SSE ${url}: HTTP ${resp.status}`);
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (frames.length < maxFrames) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buf.indexOf("\n\n")) >= 0 && frames.length < maxFrames) {
+        const rawFrame = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let id: string | null = null;
+        let data: string | null = null;
+        for (const line of rawFrame.split("\n")) {
+          if (line.startsWith("id:")) id = line.slice(3).trim();
+          else if (line.startsWith("data:")) data = line.slice(5).trim();
+        }
+        if (data && data !== "end") {
+          const env = JSON.parse(data) as { seq?: number };
+          frames.push({
+            id: id != null && id !== "" ? Number(id) : null,
+            seq: typeof env.seq === "number" ? env.seq : -1,
+          });
+        }
+      }
+    }
+    await reader.cancel().catch(() => undefined);
+  } catch (e) {
+    if ((e as Error).name !== "AbortError") throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+  return frames;
+}

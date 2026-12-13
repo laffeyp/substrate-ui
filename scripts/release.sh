@@ -113,7 +113,7 @@ GATE_MARK="$(mktemp)"
 PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
 (cd "$REPO" && SHAKEOUT_APP="$APP" SHAKEOUT_PORT="$PORT" SHAKEOUT_AXIS=ABC SHAKEOUT_DRIVER=default SHAKEOUT_RUNS="${SHAKEOUT_RUNS:-1}" \
   SHAKEOUT_OUT_DIR="$LOG_DIR/release-$STAMP-shakeout" \
-  npx tsx harness/shakeout/run.ts) > "$LOG_DIR/release-$STAMP-shakeout.log" 2>&1 \
+  npx tsx harness/run_flows.ts) > "$LOG_DIR/release-$STAMP-shakeout.log" 2>&1 \
   || { tail -30 "$LOG_DIR/release-$STAMP-shakeout.log" >&2; exit 1; }
 (cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/lifecycle_gates.ts) | tee "$LOG_DIR/release-$STAMP-lifecycle.log"
 (cd "$REPO" && SCROLL_APP="$APP" npx tsx harness/shakeout/transcript_follow.ts) | tee "$LOG_DIR/release-$STAMP-scroll.log"

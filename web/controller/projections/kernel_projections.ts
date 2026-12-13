@@ -4,6 +4,7 @@
 
 import { Signal } from "../../vocabulary/signals.gen";
 import type { SnapshotHost } from "../host";
+import type { PaneView } from "../pane_view";
 import { topologyGraphFrom } from "./projection_types";
 import type { LanguageView } from "./projection_types";
 
@@ -13,6 +14,17 @@ export class KernelProjections {
   private languageRequest = 0;
 
   constructor(private readonly host: SnapshotHost) {}
+
+  reset(): Pick<PaneView, "language" | "languageOff" | "languageClearedSeq" | "languageOpenTick"> {
+    return { language: null, languageOff: false, languageClearedSeq: -1, languageOpenTick: 0 };
+  }
+
+  empty(): Pick<
+    PaneView,
+    "language" | "languageOff" | "languageClearedSeq" | "languageOpenTick" | "topologyGraph"
+  > {
+    return { ...this.reset(), topologyGraph: null };
+  }
 
   /** Drop the fetch that waits, for a pane that is dropped. */
   dispose(): void {

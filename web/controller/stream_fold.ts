@@ -11,6 +11,7 @@ import { PaneDrawnConnection, Signal, TranscriptRowSkippedReason } from "../voca
 import { KIND_DISPOSITION_BY_VALUE } from "./record_view/row_table";
 import type { FoldHost } from "./host";
 import { Follower } from "./record_view/record_follower";
+import type { ConnectionState } from "./record_view/record_follower";
 import { FrameBatch } from "./record_view/frame_batch";
 import { rowsFor } from "./record_view/row_table";
 
@@ -41,12 +42,13 @@ export class StreamFold {
 
   constructor(private readonly host: FoldHost) {}
 
+  empty(): { connection: ConnectionState } {
+    return this.follower.empty();
+  }
+
   reset(): void {
-    this.follower.lastSeq = -1;
-    this.host.recordView.seenSeqs.clear();
-    this.host.recordView.rowSeqs.clear();
-    this.cancelPendingBatch();
-    this.host.recordView.activityOutstanding.clear();
+    this.follower.reset();
+    this.frames.reset();
   }
 
   bindStream(unsubscribe: Unsubscribe): void {
@@ -72,15 +74,7 @@ export class StreamFold {
   disconnect(): void {
     this.cancelReconnect();
     this.closeStream();
-    this.cancelPendingBatch();
-  }
-
-  private cancelPendingBatch(): void {
-    this.clearQueue();
-    if (this.frames.batchRafId !== null) {
-      cancelAnimationFrame(this.frames.batchRafId);
-      this.frames.batchRafId = null;
-    }
+    this.frames.reset();
   }
 
   attachStream(sessionId: string): void {
@@ -154,7 +148,7 @@ export class StreamFold {
       // No requestAnimationFrame (node tests): each envelope is its own batch.
       this.beginBatch();
       this.processEnvelope(sessionId, env);
-      this.clearQueue();
+      this.frames.clearQueue();
       this.emitBatchSummaries();
       this.host.notifyListeners();
     }
@@ -200,7 +194,7 @@ export class StreamFold {
     const item = this.frames.envelopeQueue[this.frames.queueHead]!;
     this.frames.envelopeQueue[this.frames.queueHead] = undefined;
     this.frames.queueHead += 1;
-    if (this.frames.queueHead === this.frames.envelopeQueue.length) this.clearQueue();
+    if (this.frames.queueHead === this.frames.envelopeQueue.length) this.frames.clearQueue();
     else if (
       this.frames.queueHead >= QUEUE_COMPACT_MIN &&
       this.frames.queueHead * 2 >= this.frames.envelopeQueue.length
@@ -209,11 +203,6 @@ export class StreamFold {
       this.frames.queueHead = 0;
     }
     return item;
-  }
-
-  private clearQueue(): void {
-    this.frames.envelopeQueue.length = 0;
-    this.frames.queueHead = 0;
   }
 
   /** Drain the envelope queue in one pass, then fire listeners once.

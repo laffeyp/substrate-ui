@@ -5,6 +5,7 @@
 
 import { Signal, WorkspaceAddedOutcome } from "../../vocabulary/signals.gen";
 import type { SnapshotHost } from "../host";
+import type { PaneView } from "../pane_view";
 import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom } from "./catalog_wire";
 import type {
   AssayReport,
@@ -25,6 +26,29 @@ export class Catalog {
   cliLoginSupported: string[] = [];
 
   constructor(private readonly host: SnapshotHost) {}
+
+  empty(): Pick<
+    PaneView,
+    | "driverRoster"
+    | "driverDefault"
+    | "driverGroups"
+    | "cliVersions"
+    | "reasoningLevels"
+    | "liveSessions"
+    | "recentWorkspaces"
+    | "bundleRoster"
+  > {
+    return {
+      driverRoster: [],
+      driverDefault: null,
+      driverGroups: [],
+      cliVersions: null,
+      reasoningLevels: {},
+      liveSessions: [],
+      recentWorkspaces: [],
+      bundleRoster: [],
+    };
+  }
 
   async loadDriverRoster(): Promise<void> {
     const result = await this.host.client.fetchJson<ModelsRoster>("/api/models");

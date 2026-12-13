@@ -7,7 +7,6 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
-import type { PaneView } from "../app/ActivityLine";
 import { chrome } from "../app/state/chrome";
 import { closeFind, find, setFindQuery } from "./find";
 import { shell } from "../app/state/shell";
@@ -26,7 +25,7 @@ export function findCount(
   );
 }
 
-export function FindBar({ view }: { view: PaneView }): React.ReactElement | null {
+export function FindBar({ view }: { view: "panes" | "meta" }): React.ReactElement | null {
   const st = useSyncExternalStore(find.subscribe, find.getSnapshot, find.getSnapshot);
   const ch = useSyncExternalStore(chrome.subscribe, chrome.getSnapshot, chrome.getSnapshot);
   const snaps = useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot);

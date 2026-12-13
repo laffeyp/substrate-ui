@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Peter Laffey
 // A Markdown file shown rendered (sprint 503; roadmap 2026-11-14-editor-features r4 E5; the
 // Architect, 2026-11-14: "We don't yet have the Markdown viewer … right click on the top of the tab
-// … Put it in a menu there"). The blocks are the transcript's parser's (`web/reveal/markdown.ts`,
+// … Put it in a menu there"). The blocks are the transcript's parser's (`web/views/markdown.ts`,
 // with links read), drawn in the transcript's styles. A heading carries its anchor
 // (`data-md-heading`); a link (`data-md-link`, its kind) follows on a click, as VS Code's preview
 // follows one. The text is the buffer's when the view drew, unsaved edits included.
 
 import * as React from "react";
-import { mdBlocks, renderInline, type InlineSegment, type ParsedBlock } from "../reveal/markdown";
+import { mdBlocks, renderInline, type InlineSegment, type ParsedBlock } from "../views/markdown";
 import { EditorLinkFollowedView } from "../vocabulary/signals.gen";
 import { headingSlug, linkKind } from "./markdown_links";
 import { LOOK } from "../surface/appearance/look";

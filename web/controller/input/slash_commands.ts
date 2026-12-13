@@ -69,7 +69,7 @@ export class SlashCommands {
       return true;
     }
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 4,
+      seq: this.host.localSeq(),
       kind: "SlashUnknown",
       role: "warning",
       text: `unknown slash: /${cmd}. /help for the list.`,
@@ -122,7 +122,7 @@ export class SlashCommands {
           if (rest) this.host.pickDriver(rest);
           else
             this.host.appendTranscript({
-              seq: -Math.round(Date.now()) - 2,
+              seq: this.host.localSeq(),
               kind: "SlashHelp",
               role: "system",
               text: this.host.snapshot().driver
@@ -141,7 +141,7 @@ export class SlashCommands {
             return;
           }
           this.host.appendTranscript({
-            seq: -Math.round(Date.now()) - 9,
+            seq: this.host.localSeq(),
             kind: "SlashHelp",
             role: "system",
             text: `current name: ${this.host.snapshot().sessionName ?? "(unnamed)"}. use /name <new> to rename.`,
@@ -243,7 +243,7 @@ export class SlashCommands {
             ? `${rows.length} session${rows.length === 1 ? "" : "s"}: ${rows.map((r) => `${r.name} (${r.status})`).join(", ")}`
             : "no sessions on the server";
           this.host.appendTranscript({
-            seq: -Math.round(Date.now()) - 10,
+            seq: this.host.localSeq(),
             kind: "SlashListed",
             role: "system",
             text,
@@ -354,7 +354,7 @@ export class SlashCommands {
         about: "list these commands",
         run: () => {
           this.host.appendTranscript({
-            seq: -Math.round(Date.now()) - 3,
+            seq: this.host.localSeq(),
             kind: "SlashHelp",
             role: "system",
             text: "slash commands",

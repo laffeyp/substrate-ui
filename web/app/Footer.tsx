@@ -11,7 +11,7 @@ import { footerText } from "./derive/footer";
 import { chrome } from "./state/chrome";
 import { shell } from "./state/shell";
 import { editor } from "../editor/editor_pane_state";
-import { meta } from "./state/meta";
+import { meta } from "../views/meta_state";
 
 export function Footer(): React.ReactElement {
   const ch = useSyncExternalStore(chrome.subscribe, chrome.getSnapshot, chrome.getSnapshot);

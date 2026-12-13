@@ -16,8 +16,7 @@
 
 import { RunController } from "../../web/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
-import { BASE_URL } from "./test_server";
-import type { Flow, EmittedRecord, Defect } from "./flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 60_000;
@@ -25,12 +24,12 @@ const PARK_TIMEOUT_MS = 60_000;
 export const flow: Flow = {
   name: "cli_discovery",
   declared: [],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
     const emitted: EmittedRecord[] = [];
     const defects: Defect[] = [];
 
     // Read the CLI list the server just probed.
-    const daemon = daemonAt(BASE_URL);
+    const daemon = daemonAt(ctx.server.baseUrl);
     const roster = await daemon.json<{ cli?: string[] }>("/api/models");
     const cli = Array.isArray(roster.cli) ? roster.cli : [];
 
@@ -53,7 +52,7 @@ export const flow: Flow = {
       } catch {
         /* status probe unreachable — try the turn anyway */
       }
-      const client = new NodeSubstrateClient(BASE_URL);
+      const client = new NodeSubstrateClient(ctx.server.baseUrl);
       const controller = new RunController(client);
       controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
       try {

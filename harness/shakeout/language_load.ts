@@ -66,7 +66,7 @@
 // Today (sprint 703's run): LANGUAGE_LOAD_SWITCH=off and =on both exit 0. With the switch on the
 // gate prints the /language requests the large pane held and nothing waits behind them, because a
 // held request has its own agent in the window host (sprint 675). The lens header follows the
-// switch (sprint 703: `LanguageLens.tsx` reads `languageEnabled` through `useLanguageEnabled`, so a
+// switch (sprint 703: `LanguageView.tsx` reads `languageEnabled` through `useLanguageEnabled`, so a
 // flip redraws the header with no envelope); before sprint 703 the header stayed "language on"
 // after the switch flipped and that step was the one it missed (exit 2). It is not in
 // gates:electron now; at stage 7 it joins, with the window sending no `/language` after frames.
@@ -76,7 +76,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import { GraphMode } from "../../web/app/state/meta";
+import { GraphMode } from "../../web/views/meta_state";
 import {
   daemonLanguage,
   heldMs,
@@ -473,7 +473,7 @@ async function toggleOffFromLens(win: Page, origin: string, session: string): Pr
       );
     },
   );
-  // The header follows the switch (sprint 703: `LanguageLens.tsx` reads `languageEnabled` through
+  // The header follows the switch (sprint 703: `LanguageView.tsx` reads `languageEnabled` through
   // `useLanguageEnabled`, a `useSyncExternalStore` over the controller's `subscribe`), so a flip
   // redraws it with no envelope, topology or language change. Before sprint 703 the lens
   // re-rendered only when the stream store changed (App.tsx `publish`), so what redrew the header

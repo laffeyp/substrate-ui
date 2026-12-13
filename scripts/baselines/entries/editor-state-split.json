@@ -37,12 +37,12 @@
     "substrate-ui/web/editor/tabs.ts": 3
   },
   "file_size": {
-    "substrate-ui/web/app/App.tsx": 2533,
+    "substrate-ui/web/app/App.tsx": 2534,
     "substrate-ui/web/app/editor/EditorView.tsx": null,
     "substrate-ui/web/app/editor/FileTree.tsx": null,
     "substrate-ui/web/app/editor/Inspector.tsx": null,
     "substrate-ui/web/app/editor/Search.tsx": null,
-    "substrate-ui/web/editor/EditorArea.tsx": 845,
+    "substrate-ui/web/editor/EditorArea.tsx": 846,
     "substrate-ui/web/editor/FileTree.tsx": 580,
     "substrate-ui/web/editor/WorkspaceSearch.tsx": 777
   }

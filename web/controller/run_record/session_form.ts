@@ -5,9 +5,14 @@
 
 import { Signal } from "../../vocabulary/signals.gen";
 import type { PicksHost } from "../host";
+import type { PaneView } from "../pane_view";
 
 export class SessionForm {
   constructor(private readonly host: PicksHost) {}
+
+  empty(): Pick<PaneView, "driverVersion"> {
+    return { driverVersion: {} };
+  }
 
   /** Record which model version to run for a CLI. The
    *  choice is scoped by CLI name because two CLIs may share a version
@@ -61,7 +66,7 @@ export class SessionForm {
     // (POST /api/cli/<cli>/pty/start, GET stream, POST stdin, POST close).
     // Negative seq keeps the row above any envelope-derived rows.
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 7,
+      seq: this.host.localSeq(),
       kind: "AuthPrompt",
       role: "system",
       text: cli,

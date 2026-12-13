@@ -6,6 +6,7 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { SendTurnOptions, TurnsHost } from "../host";
+import type { PaneView } from "../pane_view";
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before
  *  the model starts. `saved` counts the files written; `refused` holds each file the server would
@@ -44,10 +45,15 @@ export class Input {
   /** Forget the echoes and their warnings, and the turn awaiting its ack unless it belongs to
    * `nextSessionId`:
    *  a pane that attaches its own session again still has that turn's ack to write. */
-  reset(nextSessionId: string | null): void {
+  reset(nextSessionId: string | null): Pick<PaneView, "turnIndex" | "turnFailure"> {
     this.waitingEchoes.length = 0;
     this.saveWarnings.clear();
     if (this.ackPending && this.ackPending.sessionId !== nextSessionId) this.ackPending = null;
+    return this.empty();
+  }
+
+  empty(): Pick<PaneView, "turnIndex" | "turnFailure"> {
+    return { turnIndex: 0, turnFailure: null };
   }
 
   async sendTurn(text: string, opts: SendTurnOptions = {}): Promise<void> {
@@ -70,18 +76,7 @@ export class Input {
       this.host.attachStream(sessionId);
     }
     // Local echo first so the shell never looks hung during a slow round-trip.
-    // The echo's seq is its identity, so it is unique among the transcript's rows, with the two
-    // seqs below it free for its refusal and save warnings (two messages sent in one millisecond
-    // must not share one).
-    let echoSeq = -Math.round(Date.now());
-    while (
-      this.host
-        .snapshot()
-        .transcript.some(
-          (row) => row.seq === echoSeq || row.seq === echoSeq - 1 || row.seq === echoSeq - 2,
-        )
-    )
-      echoSeq -= 3;
+    const echoSeq = this.host.localSeq();
     this.host.appendTranscript({
       seq: echoSeq,
       kind: EnvelopeKind.UserMessage,
@@ -103,7 +98,7 @@ export class Input {
         }))
       : NOTHING_SAVED;
     if (before.refused.length) {
-      const warningSeq = echoSeq - 2;
+      const warningSeq = this.host.localSeq();
       this.saveWarnings.set(echoSeq, warningSeq);
       this.host.appendTranscript({
         seq: warningSeq,
@@ -141,7 +136,7 @@ export class Input {
       if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);
       if (this.host.snapshot().turnIndex === turnIndex + 1) this.host.patch({ turnIndex });
       this.host.appendTranscript({
-        seq: echoSeq - 1,
+        seq: this.host.localSeq(),
         kind: "TurnError",
         role: "warning",
         text: `turn refused: ${result.detail}`,
@@ -187,7 +182,7 @@ export class Input {
     });
     if (!result.ok) {
       this.host.appendTranscript({
-        seq: -Math.round(Date.now()) - 5,
+        seq: this.host.localSeq(),
         kind: "InterruptFailed",
         role: "warning",
         text: `interrupt failed: ${result.detail}`,
@@ -220,7 +215,7 @@ export class Input {
           : "^C — no turn in flight";
     }
     this.host.appendTranscript({
-      seq: -Math.round(Date.now()) - 6,
+      seq: this.host.localSeq(),
       kind: "Interrupted",
       role: "system",
       text,

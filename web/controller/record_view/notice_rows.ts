@@ -188,7 +188,8 @@ export function projectRunFinalised(
     );
     if (!hasResult) {
       host.appendTranscript({
-        seq: env.seq - 0.5,
+        seq: host.localSeq(),
+        before: env.seq,
         kind: "OrphanedToolCall",
         role: "warning",
         text: `! tool call ${lastTool.toolName ?? "?"} never returned — the run ended`,

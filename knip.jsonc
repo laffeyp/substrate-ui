@@ -28,6 +28,17 @@
     "web/controller/__tests__/*.spec.ts",
     "electron/main/__tests__/*.spec.ts",
     "harness/*.ts",
+    "harness/flows/attach_existing.ts",
+    "harness/flows/bundle_picked.ts",
+    "harness/flows/chat_one_turn.ts",
+    "harness/flows/cold_boot.ts",
+    "harness/flows/command_line_discovery.ts",
+    "harness/flows/command_line_version_picker.ts",
+    "harness/flows/electron_deeplink.ts",
+    "harness/flows/electron_menu.ts",
+    "harness/flows/electron_smoke.ts",
+    "harness/flows/refused_open.ts",
+    "harness/flows/refused_turn.ts",
     "harness/measurements/*.ts",
     "harness/shakeout/*.ts"
   ],
@@ -48,10 +59,10 @@
     "harness/shakeout/reply_code_claude.ts",
     "harness/shakeout/tool_output_claude.ts",
     "harness/shakeout/topologies_live.ts",
-    // Diagnosis probes, not gates (harness/shakeout/probes/).
-    "harness/shakeout/probes/choose_folder_live.ts",
-    "harness/shakeout/probes/edit_menu_probe.ts",
-    "harness/shakeout/probes/vim_mode_probe.ts",
+    // Diagnosis probes, not gates (harness/probes/).
+    "harness/probes/choose_folder_live.ts",
+    "harness/probes/edit_menu.ts",
+    "harness/probes/editor_vim_mode.ts",
     // Measurements of the running app, run by hand (window, startup, memory, quit key, type metrics, line spacing, two installs).
     "harness/measurements/measure_window.ts",
     "harness/measurements/quit_key_latency.ts",
