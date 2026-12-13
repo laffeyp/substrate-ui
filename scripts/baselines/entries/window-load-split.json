@@ -1,6 +1,6 @@
 {
   "file_size": {
-    "substrate-ui/harness/shakeout/lib/window_load.ts": 1241
+    "substrate-ui/harness/shakeout/lib/window_load.ts": 1175
   },
   "names": {
     "substrate-ui/harness/library/daemon_relay.ts": 2,
