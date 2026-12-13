@@ -9,7 +9,7 @@
 //
 // Steps, in the Electron app with its own SUBSTRATE_HOME, on the deterministic driver:
 //   1. open a session and send one turn;
-//   2. reveal the graph (ctrl+`) and pick the structure lens;
+//   2. reveal the graph (ctrl+`) and pick the structure View;
 //   3. the PRODUCERS list names session_prompt and first_message and none of the old names;
 //   4. every TRIGGERS row except the session_started instrument's has the form <x>-on-<y>.
 
