@@ -26,11 +26,14 @@ export async function leaveEditor(win: Page): Promise<void> {
   await settled(win);
 }
 
+export async function clickPane(win: Page, pane: number): Promise<void> {
+  const box = await win.locator(`[data-pane="${pane}"]`).first().boundingBox();
+  if (!box) throw new Error(`pane ${pane} has no box`);
+  await win.mouse.click(box.x + Math.min(40, box.width / 2), box.y + Math.min(80, box.height / 2));
+}
+
 export async function focusPane(win: Page, pane: number): Promise<void> {
-  await win
-    .locator(`[data-pane="${pane}"]`)
-    .first()
-    .click({ position: { x: 40, y: 80 } });
+  await clickPane(win, pane);
   await waitForExpression(
     win,
     `window.__vm.activePaneId === ${pane} || document.querySelector('[data-pane="${pane}"][data-focused="1"]') !== null`,

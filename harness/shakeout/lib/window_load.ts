@@ -27,6 +27,9 @@ import { scratchDir } from "../../library/scratch_folders";
 import type { Launch } from "../../library/launch";
 import { watchDaemon } from "../../library/daemon_relay";
 import { isTurnPost, Network, type Tracked } from "../../library/request_tracker";
+import { clickPane } from "../../library/pane_driving";
+
+export { clickPane as focusPane } from "../../library/pane_driving";
 
 export {
   heldRequests,
@@ -159,12 +162,6 @@ export async function splitLargest(win: Page, count: number): Promise<void> {
     () => paneCount(win),
     (shown) => shown === count,
   );
-}
-
-export async function focusPane(win: Page, pane: number): Promise<void> {
-  const box = await win.locator(`[data-pane="${pane}"]`).first().boundingBox();
-  if (!box) throw new Error(`pane ${pane} has no box`);
-  await win.mouse.click(box.x + Math.min(40, box.width / 2), box.y + Math.min(80, box.height / 2));
 }
 
 const editorShown = (win: Page) =>
@@ -360,7 +357,7 @@ async function exerciseSearch(win: Page): Promise<void> {
 /** Opens the editor in `ws.pane` and does there what a person does; leaves the editor again. */
 export async function exercise(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
-  if (!(await steps.step(at(ws, "focus the pane"), READ_BOUND, () => focusPane(win, ws.pane))))
+  if (!(await steps.step(at(ws, "focus the pane"), READ_BOUND, () => clickPane(win, ws.pane))))
     return;
   if (
     !(await steps.step(at(ws, "open the editor"), READ_BOUND, () =>
@@ -760,7 +757,7 @@ export async function exerciseFamilies(ctx: Ctx, ws: Workspace): Promise<void> {
 export async function saveBeforeSend(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   const no = ctx.no ?? 1;
-  if (!(await steps.step(at(ws, "focus the pane"), READ_BOUND, () => focusPane(win, ws.pane))))
+  if (!(await steps.step(at(ws, "focus the pane"), READ_BOUND, () => clickPane(win, ws.pane))))
     return;
   if (
     !(await steps.step(at(ws, "open the editor"), READ_BOUND, () =>
