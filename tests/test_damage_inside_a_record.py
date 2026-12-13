@@ -242,3 +242,14 @@ def test_the_language_child_reports_damage_as_damage(
     status, body = call("GET", damaged.url("language"), timeout=60)
     assert (status, body["error"]) == (410, RECORD_TORN), body
     assert f"damaged at seq {damaged.line}." in body["detail"]
+
+
+def test_an_event_attachment_on_a_damaged_record_is_refused_in_words_not_faulted(
+    two_records: tuple[str, Damaged],
+) -> None:
+    _, damaged = two_records
+    body = {"text": "look", "attachments": [{"kind": "event", "label": "e", "ref": "seq:1"}]}
+    status, answer = call("POST", damaged.url("turn"), body)
+    assert status == 400, answer
+    assert f"damaged at seq {damaged.line}." in answer["error"]
+    assert damaged.hot.read_bytes() == damaged.before
