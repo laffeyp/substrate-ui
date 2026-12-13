@@ -5,8 +5,9 @@
 import type { BackgroundTaskRow, RunRow } from "./run_record_types";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
 import { Signal } from "../../vocabulary/signals.gen";
-import type { SessionWorkHost } from "../host";
-import type { PaneView } from "../pane_view";
+import type { TranscriptPort } from "../record_view/record_types";
+import type { PaneView, ViewStore } from "../pane_view";
+import type { SubstrateClient } from "../../transport/substrate_client";
 
 /** One poll's read: the one in flight, the session it asks for, and the one that follows it. */
 interface PollRead {
@@ -30,7 +31,12 @@ export class RunListing {
   private childrenTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
 
-  constructor(private readonly host: SessionWorkHost) {}
+  constructor(
+    private readonly store: ViewStore,
+    private readonly client: SubstrateClient,
+    private readonly port: TranscriptPort,
+    private readonly delegateCalls: ReadonlyMap<string, number>,
+  ) {}
 
   empty(): Pick<PaneView, "backgroundTasks" | "runs"> {
     return { backgroundTasks: [], runs: [] };
@@ -67,7 +73,7 @@ export class RunListing {
     since: number | undefined,
     read: (sessionId: string, since: number | undefined) => Promise<void>,
   ): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return Promise.resolve();
     if (poll.current && poll.sessionId === sessionId) {
       if (since !== undefined) poll.since = Math.min(poll.since ?? since, since);
@@ -102,12 +108,12 @@ export class RunListing {
   }
 
   private async readTasks(sessionId: string): Promise<void> {
-    const result = await this.host.client.fetchJson<{ tasks: BackgroundTaskRow[] }>(
+    const result = await this.client.fetchJson<{ tasks: BackgroundTaskRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/tasks`,
     );
-    if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
+    if (this.disposed || !result.ok || this.store.snapshot().sessionId !== sessionId) return;
     const tasks = result.data?.tasks ?? [];
-    this.host.patch({ backgroundTasks: tasks });
+    this.store.patch({ backgroundTasks: tasks });
     if (this.tasksTimer) {
       clearTimeout(this.tasksTimer);
       this.tasksTimer = null;
@@ -128,12 +134,12 @@ export class RunListing {
   }
 
   private async readRuns(sessionId: string): Promise<void> {
-    const result = await this.host.client.fetchJson<{ runs: RunRow[] }>(
+    const result = await this.client.fetchJson<{ runs: RunRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/runs`,
     );
-    if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
+    if (this.disposed || !result.ok || this.store.snapshot().sessionId !== sessionId) return;
     const runs = result.data?.runs ?? [];
-    this.host.patch({ runs });
+    this.store.patch({ runs });
     if (this.runsTimer) {
       clearTimeout(this.runsTimer);
       this.runsTimer = null;
@@ -156,21 +162,24 @@ export class RunListing {
   }
 
   private async readChildren(sessionId: string, since: number | undefined): Promise<void> {
-    const result = await this.host.client.fetchJson<{
+    const result = await this.client.fetchJson<{
       children: { session_id: string; driver: string; created_at: number }[];
     }>(`/api/session/${encodeURIComponent(sessionId)}/children`);
-    if (this.disposed || !result.ok || this.host.snapshot().sessionId !== sessionId) return;
-    const from = Math.min(since ?? Infinity, ...this.host.delegateCalls().values());
+    if (this.disposed || !result.ok || this.store.snapshot().sessionId !== sessionId) return;
+    const from = Math.min(since ?? Infinity, ...this.delegateCalls.values());
     for (const c of result.data?.children ?? []) {
       if (this.childrenSeen.has(c.session_id) || c.created_at < from) continue;
       this.childrenSeen.add(c.session_id);
-      this.host.emit(Signal.DELEGATE_CHILD_STARTED, { session_id: c.session_id, driver: c.driver });
+      this.store.emit(Signal.DELEGATE_CHILD_STARTED, {
+        session_id: c.session_id,
+        driver: c.driver,
+      });
     }
     if (this.childrenTimer) {
       clearTimeout(this.childrenTimer);
       this.childrenTimer = null;
     }
-    if (this.host.delegateCalls().size) {
+    if (this.delegateCalls.size) {
       this.childrenTimer = setTimeout(() => {
         this.childrenTimer = null;
         void this.refreshChildren();
@@ -180,27 +189,27 @@ export class RunListing {
 
   /** Stop a run this session started. Its session ends `caller_stop`. */
   async stopRun(runId: string): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
-    const result = await this.host.client.fetchJson<{ runs: RunRow[] }>(
+    const result = await this.client.fetchJson<{ runs: RunRow[] }>(
       `/api/session/${encodeURIComponent(sessionId)}/runs/${encodeURIComponent(runId)}/stop`,
       { method: "POST", body: {} },
     );
     if (!result.ok) {
-      this.host.controlRow(`run ${runId}: ${String(result.detail)}`, false);
+      this.port.appendNote(`run ${runId}: ${String(result.detail)}`, false);
       return;
     }
-    this.host.patch({ runs: result.data?.runs ?? this.host.snapshot().runs });
-    this.host.emit(Signal.RUN_STOP_REQUESTED, { run_id: runId });
+    this.store.patch({ runs: result.data?.runs ?? this.store.snapshot().runs });
+    this.store.emit(Signal.RUN_STOP_REQUESTED, { run_id: runId });
     void this.refreshRuns();
   }
 
   /** Stop one background task from the app; the model hears about it. */
   async stopTask(taskId: string): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
-    this.host.emit(Signal.TASK_STOP_REQUESTED, { session_id: sessionId, task_id: taskId });
-    await this.host.client.fetchJson<unknown>(
+    this.store.emit(Signal.TASK_STOP_REQUESTED, { session_id: sessionId, task_id: taskId });
+    await this.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/tasks/${encodeURIComponent(taskId)}/stop`,
       { method: "POST" },
     );

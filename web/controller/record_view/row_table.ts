@@ -6,8 +6,7 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { EnvelopeKindValue } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "./record_types";
-import type { RowHost } from "../host";
-import type { RecordView } from "./record_view";
+import type { RowParts } from "./record_view";
 import {
   projectSessionStarted,
   projectUserMessage,
@@ -94,7 +93,7 @@ const KIND_DISPOSITION: Record<EnvelopeKindValue, "rendered" | "ignored"> = {
 };
 export const KIND_DISPOSITION_BY_VALUE: Record<string, string> = KIND_DISPOSITION;
 
-type RowFold = (host: RowHost, state: RecordView, sessionId: string, env: RecordEnvelope) => void;
+type RowFold = (parts: RowParts, sessionId: string, env: RecordEnvelope) => void;
 
 const ROW_FOLDS = new Map<string, RowFold>([
   [EnvelopeKind.SessionStarted, projectSessionStarted],
@@ -125,15 +124,10 @@ const ROW_FOLDS = new Map<string, RowFold>([
 ]);
 
 /** The envelope's effect on the snapshot: a transcript row, a state change, or nothing. */
-export function rowsFor(
-  host: RowHost,
-  state: RecordView,
-  sessionId: string,
-  env: RecordEnvelope,
-): void {
+export function rowsFor(parts: RowParts, sessionId: string, env: RecordEnvelope): void {
   const fold = ROW_FOLDS.get(env.kind);
   if (fold) {
-    fold(host, state, sessionId, env);
+    fold(parts, sessionId, env);
     return;
   }
   if (!(env.kind in KIND_DISPOSITION_BY_VALUE)) {

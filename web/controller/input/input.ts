@@ -5,8 +5,29 @@
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
-import type { SendTurnOptions, TurnsHost } from "../host";
-import type { PaneView } from "../pane_view";
+import type { PaneView, ViewStore } from "../pane_view";
+import type { SubstrateClient } from "../../transport/substrate_client";
+import type { TranscriptPort } from "../record_view/record_types";
+
+export interface TurnAttachment {
+  kind: string;
+  label: string;
+  ref: string;
+  span?: number[];
+  text?: string;
+}
+
+export interface SendTurnOptions {
+  skill?: string;
+  driverCommand?: boolean;
+  attachments?: TurnAttachment[];
+  onRefused?: () => void;
+}
+
+export interface SendPreconditions {
+  ensureOpen(): Promise<void>;
+  resumeIfEnded(): void;
+}
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before
  *  the model starts. `saved` counts the files written; `refused` holds each file the server would
@@ -40,7 +61,12 @@ export class Input {
    *  wait for it: T6 allows 10 s. */
   ackPending: { sessionId: string; turnIndex: number } | null = null;
 
-  constructor(private readonly host: TurnsHost) {}
+  constructor(
+    private readonly store: ViewStore,
+    private readonly client: SubstrateClient,
+    private readonly port: TranscriptPort,
+    private readonly session: SendPreconditions,
+  ) {}
 
   /** Forget the echoes and their warnings, and the turn awaiting its ack unless it belongs to
    * `nextSessionId`:
@@ -59,25 +85,19 @@ export class Input {
   async sendTurn(text: string, opts: SendTurnOptions = {}): Promise<void> {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const viewOnly = this.host.snapshot().viewOnly;
+    const viewOnly = this.store.snapshot().viewOnly;
     if (viewOnly) {
-      this.host.controlRow(viewOnly, true);
-      this.host.emit(Signal.TURN_REFUSED_VIEW_ONLY, {});
+      this.port.appendNote(viewOnly, true);
+      this.store.emit(Signal.TURN_REFUSED_VIEW_ONLY, {});
       return;
     }
-    if (!this.host.snapshot().sessionId) await this.host.openSession();
-    const sessionId = this.host.snapshot().sessionId;
+    await this.session.ensureOpen();
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
-    // Resuming an ended session: reopen the stream after the last seq we
-    // hold (past the old RunFinalised, so the server keeps it open) before
-    // the turn posts, so the resumed turn streams in live.
-    if (this.host.snapshot().endedReason != null) {
-      this.host.patch({ endedReason: null });
-      this.host.attachStream(sessionId);
-    }
+    this.session.resumeIfEnded();
     // Local echo first so the shell never looks hung during a slow round-trip.
-    const echoSeq = this.host.localSeq();
-    this.host.appendTranscript({
+    const echoSeq = this.port.localSeq();
+    this.port.append({
       seq: echoSeq,
       kind: EnvelopeKind.UserMessage,
       role: "user",
@@ -85,29 +105,29 @@ export class Input {
       ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
     });
     this.waitingEchoes.push(echoSeq);
-    const turnIndex = this.host.snapshot().turnIndex;
-    this.host.patch({ turnIndex: turnIndex + 1, parkReason: null, turnFailure: null });
+    const turnIndex = this.store.snapshot().turnIndex;
+    this.store.patch({ turnIndex: turnIndex + 1, parkReason: null, turnFailure: null });
     const attachments = opts.attachments ?? [];
     // The session's unsaved buffers are saved before the turn is posted, so the model
     // reads what the person sees. A save refused as stale leaves its file unwritten, is named under
     // the message, and the message still goes.
     const before = beforeTurn
-      ? await beforeTurn(sessionId, this.host.paneId()).catch((e: unknown): BeforeTurnResult => ({
+      ? await beforeTurn(sessionId, this.store.paneId).catch((e: unknown): BeforeTurnResult => ({
           saved: 0,
           refused: [{ path: "", why: `the save before sending failed: ${String(e)}` }],
         }))
       : NOTHING_SAVED;
     if (before.refused.length) {
-      const warningSeq = this.host.localSeq();
+      const warningSeq = this.port.localSeq();
       this.saveWarnings.set(echoSeq, warningSeq);
-      this.host.appendTranscript({
+      this.port.append({
         seq: warningSeq,
         kind: "SaveRefused",
         role: "warning",
         text: `not saved before sending: ${before.refused.map((r) => r.why).join("; ")}`,
       });
     }
-    this.host.emit(Signal.TURN_SUBMITTED, {
+    this.store.emit(Signal.TURN_SUBMITTED, {
       session_id: sessionId,
       turn_index: turnIndex,
       text_length: trimmed.length,
@@ -115,7 +135,7 @@ export class Input {
       saved: before.saved,
     });
     this.ackPending = { sessionId, turnIndex };
-    const result = await this.host.client.fetchJson<unknown>(
+    const result = await this.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/turn`,
       {
         method: "POST",
@@ -134,23 +154,23 @@ export class Input {
       // record's next).
       const waiting = this.waitingEchoes.indexOf(echoSeq);
       if (waiting >= 0) this.waitingEchoes.splice(waiting, 1);
-      if (this.host.snapshot().turnIndex === turnIndex + 1) this.host.patch({ turnIndex });
-      this.host.appendTranscript({
-        seq: this.host.localSeq(),
+      if (this.store.snapshot().turnIndex === turnIndex + 1) this.store.patch({ turnIndex });
+      this.port.append({
+        seq: this.port.localSeq(),
         kind: "TurnError",
         role: "warning",
         text: `turn refused: ${result.detail}`,
       });
-      this.host.patch({ turnFailure: { detail: String(result.detail), atT: Date.now() / 1000 } });
+      this.store.patch({ turnFailure: { detail: String(result.detail), atT: Date.now() / 1000 } });
       if (this.ackPending?.turnIndex === turnIndex) this.ackPending = null;
-      this.host.emit(Signal.TURN_REFUSED, {
+      this.store.emit(Signal.TURN_REFUSED, {
         failure_class: result.failureClass,
         detail: result.detail,
       });
       opts.onRefused?.();
     } else if (this.ackPending?.turnIndex === turnIndex) {
       this.ackPending = null;
-      this.host.emit(Signal.TURN_ACK, { session_id: sessionId });
+      this.store.emit(Signal.TURN_ACK, { session_id: sessionId });
     }
   }
 
@@ -161,14 +181,14 @@ export class Input {
     tier: TurnInterruptedTier = TurnInterruptedTier.HARD,
     recordRoot?: string,
   ): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
     // Descent scope: when `recordRoot` is set, the client
     // is descended into a delegate; the server routes the interrupt to
     // the CHILD runtime's producers, not the session's.
     const params = new URLSearchParams({ tier });
     if (recordRoot) params.set("record_root", recordRoot);
-    const result = await this.host.client.fetchJson<{
+    const result = await this.client.fetchJson<{
       interrupted?: boolean;
       landed?: boolean;
       signal?: boolean;
@@ -181,8 +201,8 @@ export class Input {
       body: {},
     });
     if (!result.ok) {
-      this.host.appendTranscript({
-        seq: this.host.localSeq(),
+      this.port.append({
+        seq: this.port.localSeq(),
         kind: "InterruptFailed",
         role: "warning",
         text: `interrupt failed: ${result.detail}`,
@@ -214,13 +234,13 @@ export class Input {
           ? "^C — no turn in flight on the child (already parked or ended)"
           : "^C — no turn in flight";
     }
-    this.host.appendTranscript({
-      seq: this.host.localSeq(),
+    this.port.append({
+      seq: this.port.localSeq(),
       kind: "Interrupted",
       role: "system",
       text,
     });
-    this.host.emit(Signal.TURN_INTERRUPTED, {
+    this.store.emit(Signal.TURN_INTERRUPTED, {
       was_interrupted: wasInterrupted,
       landed,
       tier,

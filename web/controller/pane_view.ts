@@ -6,6 +6,7 @@ import type { ConnectionState } from "./record_view/record_follower";
 import type { BackgroundTaskRow, RunRow } from "./run_record/run_record_types";
 import type { BundleRow, SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
 import type { LanguageView, TopologyGraph } from "./projections/projection_types";
+import type { Signal, SignalPayloads } from "../vocabulary/signals.gen";
 
 /** The full read-model. Every View pulls its fields from here. */
 export interface PaneView extends RecordViewFields {
@@ -89,4 +90,11 @@ export interface PaneView extends RecordViewFields {
   connection: ConnectionState;
   lastError: string | null;
   topologyGraph: TopologyGraph | null;
+}
+
+export interface ViewStore {
+  snapshot(): PaneView;
+  patch(delta: Partial<PaneView>): void;
+  emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
+  readonly paneId: number | null;
 }

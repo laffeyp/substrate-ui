@@ -108,3 +108,13 @@ export function isToolCallRow(row: { kind: string }): boolean {
 export function isToolResultRow(row: { kind: string }): boolean {
   return row.kind === EnvelopeKind.ToolResult || row.kind === EnvelopeKind.HarnessToolResult;
 }
+
+export interface TranscriptPort {
+  append(row: TranscriptRow): void;
+  replace(seq: number, row: TranscriptRow): void;
+  remove(seq: number): void;
+  appendNote(text: string, refused: boolean): void;
+  localSeq(): number;
+  progress(key: string, chunk: string, eof: boolean): void;
+  sealProgress(callKey: string): void;
+}

@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import type { RecordViewFields } from "./record_types";
+import type { RecordViewFields, TranscriptPort } from "./record_types";
+import type { ViewStore } from "../pane_view";
+import type { Input } from "../input/input";
+import type { KernelProjections } from "../projections/kernel_projections";
+import type { RunListing } from "../run_record/run_listing";
+
+export interface RowParts {
+  store: ViewStore;
+  port: TranscriptPort;
+  view: RecordView;
+  input: Input;
+  listing: RunListing;
+  projections: KernelProjections;
+}
 
 export class RecordView {
   private nextLocalSeq = -1;
