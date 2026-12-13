@@ -9,13 +9,9 @@
 //   following — the user is at the bottom (within STICK_PX): new content scrolls into view;
 //   reading   — the user has scrolled up: the row at the top of the view stays exactly where
 //               it is while content grows or shrinks around it;
-//   pinned    — the user clicked a card's header (a <summary>): that header stays exactly where
-//               it is while the card opens or closes, in either mode (Sprint 075's caret pin).
-//               While pinned, the transcript keeps at least the height it had at the click
-//               (bottom padding), so closing a card near the end cannot make the browser clamp
-//               scrollTop and drag the header: caret_pin failed 1 run in 3-4 since before sprint
-//               102 for exactly that (914 → 696 px of content in a 246 px view, scrollTop clamped
-//               from 457 to 450). The padding goes when the user scrolls.
+//   pinned    — the user clicked a card's header (a <summary>): that header stays where it is
+//               while the card opens or closes, as far as the content allows. A close goes back to
+//               the bottom if the view was following, or if it leaves the view there.
 //
 // Scrolling back to the bottom resumes following. The mode and position are saved per pane per
 // view (`key`), so switching between the panes view and meta, which draw separate transcripts,
@@ -78,8 +74,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
   const scrollerRef = useRef<HTMLElement | null>(null);
   const followingRef = useRef<boolean>(savedByKey.get(key)?.following ?? true);
   const cleanupRef = useRef<(() => void) | null>(null);
-  const pinRef = useRef<{ el: HTMLElement; offset: number; height: number } | null>(null);
-  const mountRef = useRef<HTMLElement | null>(null);
+  const pinRef = useRef<{ el: HTMLElement; offset: number; closing: boolean } | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const seenTopRef = useRef<number | null>(null);
   const inputRef = useRef<{ at: number; held: boolean; scrolledHeld: boolean }>({
@@ -177,10 +172,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
       const seen = seenTopRef.current;
       if (input.held && seen !== null && scroller.scrollTop !== seen)
         wheeledUpRef.current = scroller.scrollTop < seen;
-      if (pinRef.current) {
-        pinRef.current = null;
-        if (mountRef.current) mountRef.current.style.paddingBottom = "";
-      }
+      pinRef.current = null;
       const following =
         scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX &&
         !wheeledUpRef.current;
@@ -200,15 +192,15 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     if (seen !== null && scroller.scrollTop !== seen && inputArmed()) readUserScroll(scroller);
     const pin = pinRef.current;
     if (pin && pin.el.isConnected) {
-      const mount = mountRef.current;
-      if (mount) {
-        const pad = parseFloat(mount.style.paddingBottom || "0") || 0;
-        const need = Math.max(0, pin.height - (scroller.scrollHeight - pad));
-        if (need !== pad) mount.style.paddingBottom = need ? `${need}px` : "";
-      }
       const delta =
         pin.el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - pin.offset;
       if (delta !== 0) write(scroller, scroller.scrollTop + delta);
+      const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      if (pin.closing && gap <= STICK_PX) {
+        pinRef.current = null;
+        followingRef.current = true;
+        wheeledUpRef.current = false;
+      }
       return;
     }
     if (followingRef.current) {
@@ -262,7 +254,6 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
         cleanupRef.current = null;
       }
       scrollerRef.current = null;
-      mountRef.current = mount;
       if (!mount) return;
       const scroller = findScroller(mount);
       if (!scroller) return;
@@ -313,11 +304,15 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
       const onClick = (event: Event): void => {
         const summary = (event.target as HTMLElement | null)?.closest?.("summary");
         if (!summary || !mount.contains(summary)) return;
-        pinRef.current = {
-          el: summary as HTMLElement,
-          offset: summary.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
-          height: scroller.scrollHeight,
-        };
+        const closing = summary.closest("details")?.open === true;
+        pinRef.current =
+          closing && followingRef.current
+            ? null
+            : {
+                el: summary as HTMLElement,
+                offset: summary.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+                closing,
+              };
       };
       mount.addEventListener("click", onClick, true);
       let lastHeight = scroller.clientHeight;

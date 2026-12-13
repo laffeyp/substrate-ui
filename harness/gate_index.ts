@@ -29,6 +29,12 @@ export const gateIndex: GateEntry[] = [
     sets: ["electron", "lifecycle"],
   },
   {
+    name: "collapse_follows_bottom",
+    path: "harness/shakeout/collapse_follows_bottom.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "transcript_follow",
     path: "harness/shakeout/transcript_follow.ts",
     kind: "gate",
