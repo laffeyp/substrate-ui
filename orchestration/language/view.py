@@ -11,8 +11,9 @@ from typing import Any
 
 from substrate import read_record
 from substrate.language.catalog import CATALOG
-from substrate.language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
+from substrate.language.drift import DEFAULT_DRIFT, warmup_span
 from orchestration.language.lines import language_lines
+from orchestration.language.settings import WATCHED
 from orchestration.records.session_record import is_closing_stop_reason
 from orchestration.vocabulary.kinds import LanguageStream
 from orchestration.vocabulary.events import LanguageDrift, SessionChanged, UserMessage

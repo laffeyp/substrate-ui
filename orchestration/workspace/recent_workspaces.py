@@ -5,80 +5,55 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+import re
+import tempfile
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
 
 import msgspec
-from substrate_boundary import api
+from substrate import substrate_home
 
-from daemon.sessions.catalog import list_sessions_snapshot
 from orchestration import state_folders
 
-if TYPE_CHECKING:
-    from daemon.app_state import App
-
-
 _RECENT_WORKSPACES_MAX = 64
+_PER_SESSION_SANDBOX_RE = re.compile(r"\.substrate/sessions/")
 
 
 def canonical_workspace(path: str) -> str:
-    from pathlib import Path as _Path
-
     if not isinstance(path, str) or not path:
         return path
     try:
-        expanded = _Path(path).expanduser()
+        expanded = Path(path).expanduser()
         return str(expanded).rstrip("/") or "/"
     except (OSError, RuntimeError):
         return path
 
 
-_PER_SESSION_SANDBOX_RE = None
-
-
 def is_per_session_sandbox(path: str) -> bool:
-    import re as _re
-
-    global _PER_SESSION_SANDBOX_RE
-    if _PER_SESSION_SANDBOX_RE is None:
-        _PER_SESSION_SANDBOX_RE = _re.compile(r"\.substrate/sessions/")
     return isinstance(path, str) and bool(_PER_SESSION_SANDBOX_RE.search(path))
 
 
-def _is_test_fixture_workspace(path: str) -> bool:
-    import re as _re
-
-    if not isinstance(path, str):
-        return False
-    return bool(
-        _re.search(r"(^/var/folders/|^/tmp/|substrate-walkthrough-|substrate-harness-)", path)
-    )
-
-
 def _classify_workspace_shape(path: str) -> str:
-    from pathlib import Path as _Path
-
-    p = _Path(path)
+    p = Path(path)
     try:
         if (p / ".git").exists():
             return "worktree"
     except OSError:
         pass
-    home_sandbox = api.substrate_home() / "sandbox"
+    home_sandbox = substrate_home() / "sandbox"
     if path == str(home_sandbox) or path == "~/.substrate/sandbox":
         return "sandbox"
     return "path"
 
 
 def _is_temp_workspace(path: str) -> bool:
-    import tempfile
-    from pathlib import Path as _Path
-
     try:
-        p = _Path(path).expanduser().resolve()
+        p = Path(path).expanduser().resolve()
     except (OSError, RuntimeError):
         return False
     try:
-        if p.is_relative_to(api.substrate_home().expanduser().resolve()):
+        if p.is_relative_to(substrate_home().expanduser().resolve()):
             return False
     except (OSError, RuntimeError):
         pass
@@ -87,7 +62,7 @@ def _is_temp_workspace(path: str) -> bool:
     roots = {"/tmp", "/private/tmp", "/var/folders", "/private/var/folders", tempfile.gettempdir()}  # noqa: S108 — classifying temp paths, not writing to one
     for root in roots:
         try:
-            if p.is_relative_to(_Path(root).resolve()):
+            if p.is_relative_to(Path(root).resolve()):
                 return True
         except (OSError, RuntimeError):
             continue
@@ -102,7 +77,7 @@ def remember_workspace(path: str) -> None:
         return
     if is_per_session_sandbox(canonical) or _is_temp_workspace(canonical):
         return
-    file = api.substrate_home() / "recent-workspaces.json"
+    file = substrate_home() / "recent-workspaces.json"
     try:
         file.parent.mkdir(parents=True, exist_ok=True)
     except OSError:
@@ -138,9 +113,7 @@ def remember_workspace(path: str) -> None:
         return
 
 
-def recent_workspaces(app: App) -> list[dict[str, str]]:
-    from pathlib import Path as _Path
-
+def recent_workspaces(session_rows: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
     seen: dict[str, dict[str, str]] = {}
     order: list[str] = []
 
@@ -154,12 +127,12 @@ def recent_workspaces(app: App) -> list[dict[str, str]]:
             return
         if not os.path.isabs(cp) or _is_temp_workspace(cp):
             return
-        if must_exist and not _Path(cp).is_dir():
+        if must_exist and not Path(cp).is_dir():
             return
         seen[cp] = {"path": cp, "shape": shape}
         order.append(cp)
 
-    home_file = api.substrate_home() / "recent-workspaces.json"
+    home_file = substrate_home() / "recent-workspaces.json"
     if home_file.exists():
         try:
             data = msgspec.json.decode(home_file.read_bytes())
@@ -173,29 +146,24 @@ def recent_workspaces(app: App) -> list[dict[str, str]]:
         except Exception:  # noqa: BLE001, S110 — file malformed / unreadable, keep going
             pass
     per_session_seen = False
-    try:
-        sessions = list_sessions_snapshot(app)
-    except Exception:  # noqa: BLE001
-        sessions = {"live": [], "parked": [], "interrupted": [], "ended": []}
-    for bucket in ("live", "parked", "interrupted", "ended"):
-        for entry in sessions.get(bucket, []):
-            if not isinstance(entry, dict):
-                continue
-            workspace = entry.get("workspace")
-            if not isinstance(workspace, str) or not workspace:
-                continue
-            canonical = canonical_workspace(workspace)
-            if is_per_session_sandbox(canonical):
-                per_session_seen = True
-                continue
-            shape = (
-                entry.get("workspace_shape")
-                if isinstance(entry.get("workspace_shape"), str)
-                else _classify_workspace_shape(canonical)
-            )
-            _add(canonical, shape or "path")
+    for entry in session_rows:
+        if not isinstance(entry, dict):
+            continue
+        workspace = entry.get("workspace")
+        if not isinstance(workspace, str) or not workspace:
+            continue
+        canonical = canonical_workspace(workspace)
+        if is_per_session_sandbox(canonical):
+            per_session_seen = True
+            continue
+        shape = (
+            entry.get("workspace_shape")
+            if isinstance(entry.get("workspace_shape"), str)
+            else _classify_workspace_shape(canonical)
+        )
+        _add(canonical, shape or "path")
     if per_session_seen:
         _add(str(state_folders.sessions_base()), "per-session-sandboxes", must_exist=False)
-    sandbox = str(api.substrate_home() / "sandbox")
+    sandbox = str(substrate_home() / "sandbox")
     _add(sandbox, "sandbox", must_exist=False)
     return [seen[canonical] for canonical in order]

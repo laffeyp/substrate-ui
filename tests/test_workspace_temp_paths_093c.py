@@ -14,8 +14,7 @@ from pathlib import Path
 
 from substrate_boundary import api  # noqa: E402
 
-import server  # noqa: E402
-from daemon.sessions import workspaces  # noqa: E402
+from orchestration.workspace import recent_workspaces as workspaces  # noqa: E402
 
 
 def test_temp_paths_are_classified_by_shape() -> None:
@@ -38,7 +37,7 @@ def test_remember_workspace_refuses_temp_paths(tmp_path: Path) -> None:
     assert before == after
 
 
-def test_recent_workspaces_hides_stored_temp_rows(app: server.App, tmp_path: Path) -> None:
+def test_recent_workspaces_hides_stored_temp_rows(tmp_path: Path) -> None:
     real = Path(__file__).resolve().parent.parent
     file = api.substrate_home() / "recent-workspaces.json"
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -51,19 +50,19 @@ def test_recent_workspaces_hides_stored_temp_rows(app: server.App, tmp_path: Pat
         )
     )
     try:
-        paths = [row["path"] for row in workspaces.recent_workspaces(app)]
+        paths = [row["path"] for row in workspaces.recent_workspaces([])]
     finally:
         file.unlink()
     assert str(tmp_path) not in paths
     assert str(real) in paths
 
 
-def test_relative_paths_are_refused_and_hidden(app: server.App, tmp_path: Path) -> None:
+def test_relative_paths_are_refused_and_hidden(tmp_path: Path) -> None:
     file = api.substrate_home() / "recent-workspaces.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps([{"path": ".", "shape": "path"}]))
     try:
-        assert "." not in [row["path"] for row in workspaces.recent_workspaces(app)]
+        assert "." not in [row["path"] for row in workspaces.recent_workspaces([])]
         workspaces.remember_workspace("relative/dir")
         assert "relative/dir" not in file.read_text()
     finally:

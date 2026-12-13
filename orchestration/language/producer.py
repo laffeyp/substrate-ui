@@ -12,8 +12,9 @@ import msgspec
 
 from substrate import read_range
 from substrate.language import PREPROCESSING, profile
-from substrate.language.drift import DEFAULT_DRIFT, WATCHED, detect
+from substrate.language.drift import DEFAULT_DRIFT, detect
 from orchestration.language.lines import relation_values
+from orchestration.language.settings import WATCHED
 from orchestration.records.session_record import turn_pairings
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguagePairing, LanguageStream
 from orchestration.vocabulary.events import LanguageDrift, LanguageProfile, ModelReply, UserMessage

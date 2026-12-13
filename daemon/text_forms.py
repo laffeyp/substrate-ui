@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from orchestration.inputs.attachments import ATTACH_BINARY_SNIFF
 from signals_gen import FileReadEncoding, FileWrittenEncoding
 
 
@@ -66,22 +67,3 @@ FILE_ENCODINGS = {
     ("Latin-1", False): "latin-1",
     ("Latin-1", True): "latin-1",
 }
-
-
-ATTACH_BINARY_SNIFF = 8 * 1024
-
-
-def decode_any(data: bytes) -> tuple[str, str] | None:
-    if data.startswith(b"\xef\xbb\xbf"):
-        return data[3:].decode("utf-8", errors="replace"), "UTF-8"
-    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
-        try:
-            return data.decode("utf-16"), "UTF-16"
-        except UnicodeDecodeError:
-            pass
-    if b"\x00" in data[:ATTACH_BINARY_SNIFF]:
-        return None
-    try:
-        return data.decode("utf-8"), "UTF-8"
-    except UnicodeDecodeError:
-        return data.decode("latin-1"), "Latin-1"

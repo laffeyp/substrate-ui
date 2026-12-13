@@ -1,7 +1,7 @@
 ---
 id: 218
 card: the rest of O-32, and O-29's recent workspaces
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -114,3 +114,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. Attachments, with the decoding of any text, are orchestration/inputs/attachments.py; the sessions by status and by workspace are orchestration/registry/status_buckets.py; the recent folders are orchestration/workspace/recent_workspaces.py. Each takes the rows or manifests it reads as an argument and names no registry. A fixture-path test with no caller is deleted, and the guard round a call that no longer exists went with it. Thirteen kinds of attachment turn, the session list, the by-workspace list and the recent folders through a served daemon gave the same bytes before and after. controls_load passes. Rubber Duck Pass: TURN_ACCEPTED precedes the first event of the record, and UserMessage precedes PromptComposed; no pair missing, no order broken. Vocabulary gap, recorded: TURN_ACCEPTED counts the attachments sent by reference and does not say which or why. Checks pass on the merged tree; golden master passes with its records unchanged.
