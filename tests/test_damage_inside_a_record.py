@@ -8,6 +8,7 @@ record is damaged and that nothing was written."""
 from __future__ import annotations
 
 import functools
+import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,7 @@ import pytest
 import server
 from _serving import call, serving
 from fixtures.workspace_builder import build_repo_workspace
+from orchestration import state_folders
 from orchestration.opening.from_manifest import topology_from_manifest
 from orchestration.registry.manifest import SessionStatus
 from session_errors import RECORD_TORN
@@ -139,3 +141,91 @@ def test_a_delete_still_works(damaged: Damaged) -> None:
     status, _ = call("DELETE", f"{damaged.base}/api/session/{damaged.session_id}")
     assert status == 204
     assert damaged.app.sessions.catalog.get(damaged.session_id) is None  # type: ignore[union-attr]
+
+
+FIXTURE_RECORD = Path(__file__).parent / "orchestration/fixtures/records/session/ci_mode.record"
+
+
+def _flip_middle_line(hot: Path) -> int:
+    lines = hot.read_bytes().split(b"\n")
+    line = (len(lines) - 1) // 2
+    damaged_line = bytearray(lines[line])
+    damaged_line[len(damaged_line) // 2] ^= 1
+    lines[line] = bytes(damaged_line)
+    hot.write_bytes(b"\n".join(lines))
+    return line
+
+
+@pytest.fixture
+def two_records(app: server.App, tmp_path: Path) -> Iterator[tuple[str, Damaged]]:
+    runs = state_folders.runs_dir()
+    runs.mkdir(parents=True, exist_ok=True)
+    for name in ("healthy", "broken"):
+        shutil.rmtree(runs / f"{name}.record", ignore_errors=True)
+        shutil.copytree(FIXTURE_RECORD, runs / f"{name}.record")
+    _flip_middle_line(next((runs / "broken.record").glob("events-*.open.jsonl")))
+    workspace = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
+    app.install_registry(tmp_path / "sessions")
+    with serving(app) as base:
+        status, made = call(
+            "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(workspace)}
+        )
+        assert status == 200, made
+        session_id = str(made["session_id"])
+        assert call("POST", f"{base}/api/session/{session_id}/turn", {"text": "one"})[0] == 200
+        hot = next(Path(made["record"]).glob("events-*.open.jsonl"))
+        line = _flip_middle_line(hot)
+        yield (
+            base,
+            Damaged(
+                app, base, tmp_path / "sessions", workspace, session_id, hot, line, hot.read_bytes()
+            ),
+        )
+
+
+def test_one_damaged_record_leaves_the_record_list_whole(
+    two_records: tuple[str, Damaged],
+) -> None:
+    base, _ = two_records
+    status, rows = call("GET", base + "/api/records")
+    assert status == 200, rows
+    by_name = {row["name"]: row for row in rows}
+    assert {"healthy", "broken"} <= set(by_name)
+    assert by_name["healthy"]["total_events"] > 0
+    assert by_name["broken"]["status"] == "incomplete"
+    assert "damaged at seq" in by_name["broken"]["damage"]
+
+
+def test_a_view_of_a_damaged_record_is_refused_as_damage_and_the_file_keeps_its_bytes(
+    two_records: tuple[str, Damaged],
+) -> None:
+    base, damaged = two_records
+    broken = state_folders.runs_dir() / "broken.record"
+    before = next(broken.glob("events-*.open.jsonl")).read_bytes()
+    for route in ("", "/run_graph", "/summary"):
+        status, body = call("GET", f"{base}/api/records/broken{route}")
+        assert (status, body["error"]) == (410, RECORD_TORN), (route, body)
+    assert call("GET", f"{base}/api/records/healthy/run_graph")[0] == 200
+    assert next(broken.glob("events-*.open.jsonl")).read_bytes() == before
+    _refused_as_damage(call("GET", damaged.url("language")), damaged)
+
+
+def test_a_turn_carrying_a_context_slice_is_refused_as_damage_not_faulted(
+    two_records: tuple[str, Damaged],
+) -> None:
+    _, damaged = two_records
+    body = {"text": "again", "context": {"parent_seq_range": [0, 5], "kinds": []}}
+    _refused_as_damage(call("POST", damaged.url("turn"), body), damaged)
+
+
+def test_the_boot_scan_keeps_every_session_when_one_record_is_damaged(
+    two_records: tuple[str, Damaged],
+) -> None:
+    _, damaged = two_records
+    fresh = make_registry(
+        base=damaged.sessions_folder,
+        session_topology_factory=functools.partial(topology_from_manifest, damaged.app.opening),
+    )
+    fresh.catalog.boot_scan()
+    manifests = {m.session_id: m for m in fresh.catalog.list_all()}
+    assert str(manifests[damaged.session_id].status) == SessionStatus.INTERRUPTED
