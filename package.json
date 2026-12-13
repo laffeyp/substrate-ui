@@ -39,6 +39,7 @@
     "gates:lifecycle": "npx tsx harness/shakeout/lifecycle_gates.ts",
     "gates:scroll": "npx tsx harness/run_gates.ts --set scroll",
     "gates:tasks": "npx tsx harness/shakeout/tasks_gate.ts",
+    "test:harness-library": "npx tsx --test harness/library/*.spec.ts",
     "test:py": "uv run --project ../substrate python -m pytest tests/ -q -p no:cacheprovider",
     "gates:electron": "npx tsx harness/run_gates.ts --set electron",
     "test": "npm run test:py && npm run test:unit && npx tsx harness/vm_smoke.ts && SHAKEOUT_RUNS=1 npm run shakeout && npm run gates:electron",
