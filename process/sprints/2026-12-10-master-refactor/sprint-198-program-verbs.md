@@ -1,7 +1,7 @@
 ---
 id: 198
 card: building-blocks B19
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -102,3 +102,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Merged substrate `f58f63b4`, `a96e2876` and substrate-ui `8e118c92`, `1a0aa197`, `a15ce839`, `3e87564f`. The seven verbs run as `python -m command_line <verb>`; `substrate` alone prints its help. `RUN_FINALISED` is public. Signal review: a served daemon wrote `SESSION_CREATED` then `TURN_ACCEPTED` for one `chat` turn, each with its declared fields; no missing pair or wrong order. Recorded: the daemon fires no tag when a session is ended by request, and `chat` prints no reply when piped input ends at once (the code moved unchanged; the old command was not run to confirm). `handoff_live` was not run; it needs a live model. Checks pass on the merged tree.
