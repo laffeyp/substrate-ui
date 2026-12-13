@@ -9,10 +9,9 @@ import pytest
 from msgspec import Struct
 
 from orchestration.tools.listings import LIST_RECORDS_SCHEMA, make_list_records
-from substrate import Initial, Producer, Runtime, Topology, quiescence
+from substrate import Initial, Producer, Runtime, Topology, quiescence, read_record
 from substrate.agents.testing.tool_arguments import run_decoded
 from substrate.agents.tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record
-from substrate_boundary import api
 
 
 def _seed(root: Path, n: int) -> None:
@@ -73,7 +72,7 @@ async def test_run_name_is_recorded_and_list_records_filters_on_it(tmp_path: Pat
     for sid, name in (("s_a", "game_of_life"), ("s_b", None)):
         root = sessions / sid / "record"
         await Runtime(root).run(_topo, name=name)
-    assert api.read_first_envelope(sessions / "s_a" / "record")["payload"]["name"] == "game_of_life"
-    assert "name" not in api.read_first_envelope(sessions / "s_b" / "record")["payload"]
+    assert next(iter(read_record(sessions / "s_a" / "record")))["payload"]["name"] == "game_of_life"
+    assert "name" not in next(iter(read_record(sessions / "s_b" / "record")))["payload"]
     out = run_decoded(make_list_records(sessions), [{"topology": "game_of_life"}])
     assert [r["session_id"] for r in out["records"]] == ["s_a"]

@@ -4,15 +4,17 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from msgspec import Struct
 
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
-from substrate import terminal_output
+from substrate import Initial, Producer, Runtime, Topology, quiescence, terminal_output
 from substrate.agents.testing.tool_arguments import run_decoded
-from substrate_boundary import api
 
 
 class _StubClient:
@@ -35,29 +37,25 @@ class _StubClient:
         return self.status_response
 
 
-def _fake_record(tmp_path: Path, terminal_kind: str = "Verdict") -> Path:
+class Verdict(Struct, frozen=True):
+    answer: str
+
+
+async def _verdict(_input: object) -> AsyncIterator[Verdict]:
+    yield Verdict(answer="the-answer")
+
+
+_verdict_producer = Producer(_verdict, (Verdict,))
+_verdict_topology = Topology(
+    producers=(_verdict_producer,),
+    initial=(Initial(_verdict_producer, input=None),),
+    termination=quiescence(),
+)
+
+
+def _fake_record(tmp_path: Path) -> Path:
     record = tmp_path / "fake-record"
-    record.mkdir()
-    segment = record / "events-000001.jsonl"
-    with segment.open("wb") as fp:
-        fp.write(
-            api.frame(
-                {
-                    "seq": 0,
-                    "kind": "substrate.RunStarted",
-                    "payload": {"config": {}},
-                }
-            )
-        )
-        fp.write(
-            api.frame(
-                {
-                    "seq": 1,
-                    "kind": terminal_kind,
-                    "payload": {"answer": "the-answer"},
-                }
-            )
-        )
+    asyncio.run(Runtime(record).run(_verdict_topology))
     return record
 
 

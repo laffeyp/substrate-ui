@@ -163,9 +163,7 @@ from substrate.kernel.kinds import (  # noqa: E402
     RunStatus as _RunStatus,
 )
 from substrate.kernel.errors import describe_error as _describe_error  # noqa: E402
-from substrate.kernel.log.framing import frame as _frame  # noqa: E402
 from substrate.kernel.log.record_reader import (  # noqa: E402
-    read_first_envelope as _read_first_envelope,
     read_last_envelope as _read_last_envelope,
 )
 from substrate.session.bundles import (  # noqa: E402
@@ -187,8 +185,6 @@ api = _types.SimpleNamespace(
     SequenceOutOfRange=_SequenceOutOfRange,
     describe_error=_describe_error,
     attach=_attach,
-    frame=_frame,
-    read_first_envelope=_read_first_envelope,
     read_last_envelope=_read_last_envelope,
     read_record=read_record,
     RecordNotAtRestError=_RecordNotAtRestError,

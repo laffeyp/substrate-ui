@@ -16,7 +16,6 @@
     "substrate/tests/topologies/tool_loop/test_substrate_tools_run_topology_226.py": null,
     "substrate-ui/orchestration/tools/listings.py": 12,
     "substrate-ui/orchestration/tools/run_topology.py": 6,
-    "substrate-ui/tests/orchestration/conftest.py": 1,
     "substrate-ui/tests/orchestration/session/test_sandboxed_tool_execution_real_model.py": 2,
     "substrate-ui/tests/orchestration/session/test_sandboxed_tool_network_real_model.py": 1,
     "substrate-ui/tests/orchestration/session/test_sandboxed_tool_read_real_model.py": 4,
