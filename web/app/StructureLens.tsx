@@ -8,7 +8,7 @@
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { STRUCTURE_DEFS, structureView } from "./derive/structure";
+import { STRUCTURE_DEFS, structureView } from "../views/structure_view";
 import { stream } from "./state/stream";
 import "./structure.css";
 

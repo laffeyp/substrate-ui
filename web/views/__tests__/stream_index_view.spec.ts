@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 724: the stream index (web/app/derive/stream_index.ts) answers as the whole-record
+// Sprint 724: the stream index (web/views/stream_index_view.ts) answers as the whole-record
 // functions it replaced did. Every case grows one envelope array in place by random batches, as the
 // controller does, and after each batch compares the index with `streamRows`, `streamSpans`,
 // `eventTimes`, `laneCells`, `connector`, `lensRows`, `sideLanes` and `sideAxis` run over a copy of
@@ -11,20 +11,10 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import {
-  connector,
-  findText,
-  laneCells,
-  lensRows,
-  PLUMBING,
-  sideAxis,
-  sideLanes,
-  streamRows,
-  streamSpans,
-  type RawEnvelope,
-} from "../derive/stream";
-import { StreamIndex, streamIndexFor } from "../derive/stream_index";
-import { eventTimes } from "../../reveal/timeline";
+import { connector, laneCells, lensRows, sideAxis, sideLanes, streamSpans } from "../stream_lanes";
+import { findText, PLUMBING, streamRows, type RawEnvelope } from "../stream_rows";
+import { StreamIndex, streamIndexFor } from "../stream_index_view";
+import { eventTimes } from "../event_time";
 
 function rng(seed: number): () => number {
   let state = seed >>> 0;

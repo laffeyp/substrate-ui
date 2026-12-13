@@ -3,8 +3,8 @@
 // Meta's i/o lens (sprint 303; plan PLAN-2026-11-04-shell-to-react-r5.md, D5): the application
 // documents on the record, in seq order. Moved from reveal_component.ts's renderVals (`ioDocs`).
 
-import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import type { RawEnvelope } from "./stream";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
+import type { RawEnvelope } from "./stream_rows";
 
 export interface IoDoc {
   seq: number;

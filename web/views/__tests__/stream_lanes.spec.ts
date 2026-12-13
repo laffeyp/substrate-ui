@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Meta's stream and its graph (web/app/derive/stream.ts, sprint 288).
+// Meta's stream and its graph (web/views/stream_lanes.ts, sprint 288).
 //
 // Run: `npm run test:unit`
 
@@ -8,22 +8,18 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import {
-  bareKind,
   connector,
   inspectorView,
-  KIND_COLOR,
   laneCells,
   laneOf,
   lensRows,
-  PLUMBING,
   segBox,
   sideAxis,
   sideLanes,
-  streamRows,
   streamSpans,
-  type RawEnvelope,
-} from "../derive/stream";
-import { eventTimes } from "../../reveal/timeline";
+} from "../stream_lanes";
+import { bareKind, KIND_COLOR, PLUMBING, streamRows, type RawEnvelope } from "../stream_rows";
+import { eventTimes } from "../event_time";
 
 const ENVS: RawEnvelope[] = [
   { seq: 1, kind: EnvelopeKind.SessionStarted, payload: { driver_model: "deterministic" } },

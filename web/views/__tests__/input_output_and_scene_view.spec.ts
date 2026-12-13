@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Meta's i/o and scene lenses (web/app/derive/io.ts, scene.ts; sprints 303, 304).
+// Meta's i/o and scene lenses (web/views/input_output_view.ts, scene_view.ts; sprints 303, 304).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import { ioDocs } from "../derive/io";
-import { DARK, LIT, SCENE_MAX_CELLS, sceneOf } from "../derive/scene";
+import { ioDocs } from "../input_output_view";
+import { DARK, LIT, SCENE_MAX_CELLS, sceneOf } from "../scene_view";
 
 test("i/o: the input and output documents in seq order, a tool's output as text", () => {
   const docs = ioDocs([

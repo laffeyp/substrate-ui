@@ -2986,11 +2986,6 @@
       "count": 5
     }
   },
-  "web/app/__tests__/io_scene.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
   "web/app/__tests__/keymap.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
@@ -3080,30 +3075,6 @@
   "web/app/__tests__/status_line.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
-    }
-  },
-  "web/app/__tests__/stream.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
-    },
-    "id-length": {
-      "count": 14
-    }
-  },
-  "web/app/__tests__/stream_index.spec.ts": {
-    "id-length": {
-      "count": 13
-    }
-  },
-  "web/app/__tests__/structure.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 5
     }
   },
   "web/app/__tests__/tree_find.spec.ts": {
@@ -3222,14 +3193,6 @@
       "count": 9
     }
   },
-  "web/app/derive/io.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/derive/language_keys.ts": {
     "id-length": {
       "count": 2
@@ -3276,17 +3239,6 @@
       "count": 1
     }
   },
-  "web/app/derive/scene.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/derive/search.ts": {
     "id-length": {
       "count": 9
@@ -3295,36 +3247,6 @@
   "web/app/derive/status_line.ts": {
     "id-length": {
       "count": 4
-    }
-  },
-  "web/app/derive/stream.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 6
-    },
-    "id-length": {
-      "count": 18
-    }
-  },
-  "web/app/derive/stream_index.ts": {
-    "id-length": {
-      "count": 6
-    }
-  },
-  "web/app/derive/structure.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 19
     }
   },
   "web/app/derive/tree_find.ts": {
@@ -4038,14 +3960,6 @@
       "count": 4
     }
   },
-  "web/reveal/__tests__/timeline.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 4
-    }
-  },
   "web/reveal/__tests__/tool_format.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 12
@@ -4115,11 +4029,6 @@
   "web/reveal/settings_tail.ts": {
     "id-length": {
       "count": 1
-    }
-  },
-  "web/reveal/timeline.ts": {
-    "id-length": {
-      "count": 5
     }
   },
   "web/reveal/tool_format.ts": {
@@ -4342,6 +4251,105 @@
   "web/transport/window_link.ts": {
     "id-length": {
       "count": 10
+    }
+  },
+  "web/views/__tests__/event_time.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/__tests__/input_output_and_scene_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/views/__tests__/stream_index_view.spec.ts": {
+    "id-length": {
+      "count": 13
+    }
+  },
+  "web/views/__tests__/stream_lanes.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "web/views/__tests__/structure_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/event_time.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/input_output_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/views/scene_view.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/stream_index_view.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/views/stream_lanes.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "web/views/stream_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/structure_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 19
     }
   },
   "web/workspace/file_changes.ts": {

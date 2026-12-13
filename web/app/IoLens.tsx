@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { ioDocs } from "./derive/io";
+import { ioDocs } from "../views/input_output_view";
 import { stream } from "./state/stream";
 
 export function IoLens(): React.ReactElement {

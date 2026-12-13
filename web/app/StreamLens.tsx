@@ -19,9 +19,10 @@
 
 import * as React from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { inspectorView, LANES, type LensRow, type StreamRow } from "./derive/stream";
-import { streamIndexFor, type StreamIndex } from "./derive/stream_index";
-import { type EventTime } from "../reveal/timeline";
+import { inspectorView, LANES, type LensRow } from "../views/stream_lanes";
+import { type StreamRow } from "../views/stream_rows";
+import { streamIndexFor, type StreamIndex } from "../views/stream_index_view";
+import { type EventTime } from "../views/event_time";
 import { find } from "../surface/find";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";

@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { sceneOf } from "./derive/scene";
+import { sceneOf } from "../views/scene_view";
 import { stream } from "./state/stream";
 
 const note: React.CSSProperties = { color: "#62676f", fontSize: 11.5 };

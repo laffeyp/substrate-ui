@@ -8,7 +8,7 @@
 // turnToolCount, turnLiveToolName) instead of scanning rawEnvelopes.
 
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
-import { formatClock, formatDuration } from "./timeline";
+import { formatClock, formatDuration } from "../views/event_time";
 
 export interface Activity {
   kind: "live" | "recap" | "failed";

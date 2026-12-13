@@ -14,7 +14,7 @@ import { TaskStatus } from "../vocabulary/statuses.gen";
 import type { PaneView as ControllerPaneView } from "../controller/pane_view";
 import { liveActivity } from "../reveal/activity";
 import { settingsTail, TAIL_SEPARATOR, type TailSeg } from "../reveal/settings_tail";
-import { formatClock } from "../reveal/timeline";
+import { formatClock } from "../views/event_time";
 import { shell } from "./state/shell";
 
 export type PaneView = "panes" | "meta";

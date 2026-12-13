@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Each event's time into its turn, from the record's own clock (web/reveal/timeline.ts).
+// Each event's time into its turn, from the record's own clock (web/views/event_time.ts).
 //
 // 2026-10-10: the graph's time column showed "t+0.0s" or "t+2s" for every event of a real
 // session, read from a table copied from the design prototype's sample record.
@@ -9,7 +9,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { describeEventTime, eventTimes, formatClock, formatElapsed } from "../timeline";
+import { describeEventTime, eventTimes, formatClock, formatElapsed } from "../event_time";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 const T0 = 1_791_688_700;

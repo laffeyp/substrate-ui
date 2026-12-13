@@ -13,8 +13,8 @@
 
 import * as React from "react";
 import { memo, useSyncExternalStore } from "react";
-import type { SideLane, SideSeg } from "./derive/stream";
-import { streamIndexFor } from "./derive/stream_index";
+import type { SideLane, SideSeg } from "../views/stream_lanes";
+import { streamIndexFor } from "../views/stream_index_view";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";

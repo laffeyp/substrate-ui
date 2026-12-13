@@ -8,39 +8,41 @@
 //
 // `StreamIndex` reads the focused pane's envelope array, which grows in place
 // (web/controller/run_controller.ts), only from where it stopped, and starts over when the
-// controller replaces the array. It holds, as the whole-record functions in stream.ts built them on
-// each call:
-//   - the rows, and each row's time (`TimeFold`, web/reveal/timeline.ts);
+// controller replaces the array. It holds, as the whole-record functions in stream_lanes.ts built
+// them on each call:
+//   - the rows, and each row's time (`TimeFold`, web/views/event_time.ts);
 //   - the spans of the three lifelines: the closed ones in start order with a prefix maximum of
 //     their ends, so the first span that holds a seq is found by a binary search, and the few still
 //     open, read at the record's last seq as `streamSpans` reads them;
 //   - the side graph's lanes, rebuilt only when a call, a result or a turn end arrived;
 //   - the seq to row map, the rows the `app` level shows, and find's match count for one query.
-// No DOM, no state beyond the record. web/app/__tests__/stream_index.spec.ts checks every answer
-// against the whole-record functions.
+// No DOM, no state beyond the record. web/views/__tests__/stream_index_view.spec.ts checks every
+// answer against the whole-record functions.
 
-import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import { TimeFold, type EventTime } from "../../reveal/timeline";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
+import { TimeFold, type EventTime } from "./event_time";
 import {
   connector,
-  findText,
-  isReturnProducer,
-  isTurnEnd,
   lensRow,
   LANES,
   laneOf,
-  PLUMBING,
-  str,
-  streamRow,
   type Connector,
   type Lane,
   type LensInput,
   type LensRow,
-  type RawEnvelope,
   type SideLane,
   type Span,
+} from "./stream_lanes";
+import {
+  findText,
+  isReturnProducer,
+  isTurnEnd,
+  PLUMBING,
+  str,
+  streamRow,
+  type RawEnvelope,
   type StreamRow,
-} from "./stream";
+} from "./stream_rows";
 
 const MODEL_COLORS = { color: "#3d5166", bright: "#82a5c8" } as const;
 const TOOL_COLORS = { color: "#4d6b6e", bright: "#7fb3b8" } as const;

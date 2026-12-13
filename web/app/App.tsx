@@ -86,7 +86,7 @@ import {
 import { language, setLanguageLane } from "./state/language";
 import { languageKey, selectedTurn } from "./derive/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
-import { streamIndexFor } from "./derive/stream_index";
+import { streamIndexFor } from "../views/stream_index_view";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
