@@ -12,7 +12,7 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { HISTORY_VIEW, SEND_VIEW, relPath, resultOf, turnOf } from "./inspector";
-import { harnessFiles } from "./follow";
+import { harnessFiles } from "../../workspace/file_changes";
 
 export interface ActivityFile {
   path: string;

@@ -24,11 +24,8 @@
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
+import { EDIT_TOOLS, harnessFiles, insideWorkspace, type Args } from "../../workspace/file_changes";
 import { relPath } from "./inspector";
-
-/** The kernel tools that change a file (substrate topologies/tool_loop/tools.py `_edit_file`,
- * `_write_file`). */
-export const EDIT_TOOLS = new Set(["edit_file", "write_file"]);
 
 export interface FollowFile {
   path: string;
@@ -41,36 +38,6 @@ export interface FollowItem {
   files: FollowFile[];
   resultSeq: number | null;
   ok: boolean | null;
-}
-
-export const insideWorkspace = (p: string | null): p is string =>
-  !!p && !p.startsWith("/") && !p.startsWith("..");
-
-type Args = Record<string, unknown>;
-const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
-
-/** The files a harness call changes, or null when it is not a file edit. */
-export function harnessFiles(
-  tool: string,
-  args: Args,
-): { path: string | null; search: string | null }[] | null {
-  const name = tool.replace(/^.*(?:__|-|\.)(?=(edit_file|write_file)$)/, "");
-  if (name === "edit_file") return [{ path: str(args.path), search: str(args.search) }];
-  if (name === "write_file") return [{ path: str(args.path), search: null }];
-  if (tool === "Edit") return [{ path: str(args.file_path), search: str(args.old_string) }];
-  if (tool === "MultiEdit") {
-    const first = Array.isArray(args.edits) ? (args.edits[0] as Args | undefined) : undefined;
-    return [{ path: str(args.file_path), search: first ? str(first.old_string) : null }];
-  }
-  if (tool === "Write") return [{ path: str(args.file_path), search: null }];
-  if (tool === "NotebookEdit") return [{ path: str(args.notebook_path), search: null }];
-  if (tool === "edit") return [{ path: str(args.path), search: null }];
-  if (tool === "file_change")
-    return (Array.isArray(args.changes) ? args.changes : []).map((c) => ({
-      path: str((c as Args)?.path),
-      search: null,
-    }));
-  return null;
 }
 
 /** A call's result: the first result of its kind after it with its call_id (ids repeat per turn).

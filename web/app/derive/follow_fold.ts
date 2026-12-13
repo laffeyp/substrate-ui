@@ -11,17 +11,10 @@
 
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
-import {
-  EDIT_TOOLS,
-  harnessFiles,
-  insideWorkspace,
-  type FollowFile,
-  type FollowItem,
-} from "./follow";
+import { EDIT_TOOLS, harnessFiles, insideWorkspace, type Args } from "../../workspace/file_changes";
+import { type FollowFile, type FollowItem } from "./follow";
 import { relPath } from "./inspector";
 import { recordIndexFor, resultKey, textOf, type RecordIndex } from "./record_index";
-
-type Args = Record<string, unknown>;
 
 /** What an edit call changes: its tool, the workspace files it names and the kind of result it
  *  waits for; null for a call that is not a file edit or names no workspace file. */

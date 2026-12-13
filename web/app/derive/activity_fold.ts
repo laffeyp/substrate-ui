@@ -16,7 +16,7 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import type { ActivityFile } from "./activity_files";
-import { harnessFiles, insideWorkspace } from "./follow";
+import { harnessFiles, insideWorkspace } from "../../workspace/file_changes";
 import { FILE_TOOLS, HISTORY_VIEW, SEND_VIEW, relPath } from "./inspector";
 import { recordIndexFor, resultKey, textOf, type RecordIndex } from "./record_index";
 
