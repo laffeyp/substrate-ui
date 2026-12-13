@@ -7,7 +7,7 @@ import re
 import sys
 
 FOLDER = pathlib.Path(__file__).parent
-ACTIVE_STAGE = 5  # the stage whose cards are being run; raised in the commit that starts the next one
+ACTIVE_STAGE = 6  # the stage whose cards are being run; raised in the commit that starts the next one
 OPEN_CARDS_BEFORE = 6  # no stage from this one on starts while a card in OPEN-*.txt is unbuilt
 cards = {}
 for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + sorted(
@@ -21,7 +21,7 @@ for card_id in [c for c, r in cards.items() if r["kind"].strip() in ("merged", "
         row["needs"] = ",".join(target if n.strip() == card_id else n for n in row["needs"].split(","))
     del cards[card_id]
 
-INVENTORY = (FOLDER.parent / "coverage" / "inventory.txt").read_text().split()
+INVENTORY = (FOLDER.parent / "coverage" / "inventory-current.txt").read_text().split()
 PLANS = "\n".join(p.read_text() for p in (FOLDER.parent / "layers").glob("*.md"))
 PATH = re.compile(r"[\w.-]+(?:/[\w.*{}-]+)+")
 

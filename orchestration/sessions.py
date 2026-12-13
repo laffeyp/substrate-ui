@@ -34,6 +34,7 @@ class Sessions:
         turn_queue_cap: int = 4,
         auto_boot: bool = True,
         on_session_created: Callable[[SessionManifest], None],
+        refuse_while_stopping: Callable[[], None] | None = None,
     ) -> None:
         self.base = Path(base) if base is not None else sessions_base()
         self.names = NameIndex(self.base)
@@ -50,6 +51,7 @@ class Sessions:
             turn_queue=self.turn_queue,
             session_topology_factory=session_topology_factory,
             on_pending_interrupt=schedule_cancel,
+            refuse_while_stopping=refuse_while_stopping,
         )
         self.appender = EventAppender(self.catalog, self.turn_queue, self.running_turns)
         self.interrupter = Interrupter(self.running_turns)

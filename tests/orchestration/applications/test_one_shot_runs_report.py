@@ -24,6 +24,7 @@ from orchestration.applications.one_shot_runs import (
 from orchestration.drivers.cli_versions import CliVersions
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
+from orchestration.vocabulary.refusals import Stopping
 
 _INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
 
@@ -293,4 +294,49 @@ def test_an_awaited_run_that_ends_well_after_its_caller_left_closes_as_finished(
     gate.set()
     _wait_for(lambda: finished)
     assert [(f[0], f[2]) for f in finished] == [(started[0][0], "finalised")]
+    assert faulted == []
+
+
+def test_a_run_the_stop_refuses_writes_no_start_tag(tmp_path: Path, finishing: None) -> None:
+    started: list[tuple[str, str, bool]] = []
+
+    def refuse() -> None:
+        raise Stopping
+
+    runs = OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: None,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: None,
+        on_started=lambda run_id, name, awaited: started.append((run_id, name, awaited)),
+        on_finished=lambda run_id, name, status, elapsed_ms: None,
+        refuse_while_stopping=refuse,
+    )
+    with pytest.raises(Stopping):
+        runs.start("best_of_n_verified", _INPUTS, False)
+    assert started == []
+
+
+class _CancelledRuntime:
+    def __init__(self, record_root: Path, **settings: Any) -> None:
+        pass
+
+    async def run(self, factory: Any, name: str | None = None) -> Any:
+        raise asyncio.CancelledError
+
+
+@pytest.mark.parametrize("awaited", [True, False])
+def test_a_run_whose_task_is_cancelled_closes_as_incomplete_and_not_as_a_fault(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, finishing: None, awaited: bool
+) -> None:
+    monkeypatch.setattr(one_shot_runs, "Runtime", _CancelledRuntime)
+    runs, started, finished, faulted = _closings(tmp_path)
+    if awaited:
+        with pytest.raises(Stopping):
+            runs.start("best_of_n_verified", _INPUTS, True)
+    else:
+        runs.start("best_of_n_verified", _INPUTS, False)
+        _wait_for(lambda: finished)
+    assert [(f[0], f[2]) for f in finished] == [(started[0][0], "incomplete")]
     assert faulted == []

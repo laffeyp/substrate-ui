@@ -37,7 +37,7 @@ from substrate.cli.interpreter import own_interpreter_env
 @dataclass
 class App:
     sessions: Sessions | None = None
-    background_work: BackgroundWork = field(default_factory=BackgroundWork)
+    background_work: BackgroundWork = field(init=False)
     applications: ApplicationCatalog = field(default_factory=ApplicationCatalog)
     one_shot_runs: OneShotRuns = field(init=False)
     language_views: LanguageViews = field(
@@ -56,6 +56,7 @@ class App:
     opening: SessionOpening = field(init=False)
 
     def __post_init__(self) -> None:
+        self.background_work = BackgroundWork(self._refuse_while_stopping)
         self.responders = Responders(self.cli_versions, self.ollama_probe, sessions_base)
         self.one_shot_runs = OneShotRuns(
             applications=self.applications.specs,
@@ -65,9 +66,10 @@ class App:
             on_fault=report_run_faulted,
             on_started=report_run_started,
             on_finished=report_run_finished,
+            refuse_while_stopping=self._refuse_while_stopping,
         )
         self.program_stop = ProgramStop(
-            self.language_views, self.background_work, lambda: self.sessions
+            self.language_views, self.background_work, self.one_shot_runs, lambda: self.sessions
         )
         self.opening = SessionOpening(
             responders=self.responders,
@@ -80,6 +82,9 @@ class App:
             sessions=lambda: cast(Sessions, self.sessions),
         )
 
+    def _refuse_while_stopping(self) -> None:
+        self.program_stop.refuse_while_stopping()
+
     def install_registry(
         self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
     ) -> Sessions:
@@ -89,6 +94,7 @@ class App:
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
             on_session_created=report_session_created,
+            refuse_while_stopping=self._refuse_while_stopping,
         )
         self.background_work.register_end_cleanups(self.sessions.end_callbacks)
         return self.sessions

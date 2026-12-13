@@ -90,7 +90,6 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     from substrate_boundary import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, _record_root: Path) -> Any:
-        h.app.program_stop.refuse_turn_while_stopping()
         next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,

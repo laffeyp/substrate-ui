@@ -430,8 +430,8 @@ ops become one `follow` op. `route_family.ts:115` loses its rule. `RECORD_OPENED
 one place.
 
 This card needs the daemon's one follow route and Electron main's `follow` op (section 5). Spec
-first: `stream_resume.ts` extended to a run's pane, which drops the host's socket mid-record and
-asserts the pane resumes past its last seq with no duplicate. Gates: `stream_resume.ts`,
+first: `stream_resume_controller.ts` (test harness 2e E4 split `stream_resume.ts` in two; the controller's half is this card's) extended to a run's pane, which drops the host's socket mid-record and
+asserts the pane resumes past its last seq with no duplicate. Gates: `stream_resume_controller.ts`, `stream_resume_daemon.ts`,
 `record_open_signals.ts`, `run_panes.ts`, `delegate_pane.ts`, `resume_ended_session.ts`,
 `resume_after_two_ends.ts`, `gate:close-cancel`, `gate:budget`. Check 6.
 

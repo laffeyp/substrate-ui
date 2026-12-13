@@ -202,4 +202,4 @@ def test_clear_during_an_awaited_run_keeps_the_record_being_written(
         base + f"/api/topology/best_of_n_verified/status?run_id={answers[0][1]['run_id']}",
     )
     assert done_status == 404
-    assert answers[0][1]["run_id"] not in app.one_shot_runs.live_run_ids()
+    assert not app.one_shot_runs.is_live(answers[0][1]["run_id"])
