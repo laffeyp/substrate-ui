@@ -87,7 +87,7 @@ from substrate.agents.tool_loop.events import (
 )
 from orchestration.session.topology import session_topology as _session_topology
 from orchestration.session.config import SessionConfig
-from orchestration.session.environment import session_baseline
+from orchestration.prompts.baseline import session_baseline
 from orchestration.bundles.guidance_level import (
     GuidanceLevel,
     LEVEL_BUNDLES,
@@ -95,7 +95,7 @@ from orchestration.bundles.guidance_level import (
     guidance_level,
 )
 from orchestration.drivers.model_class import class_variant, classify
-from orchestration.session.roles import resolve_role_prompt
+from orchestration.prompts.roles import resolve_role_prompt
 from orchestration.session.skills import make_skill_tool
 from orchestration.session.transcript import DriverContextCache, resolve_driver_context
 from orchestration.vocabulary.controls import (

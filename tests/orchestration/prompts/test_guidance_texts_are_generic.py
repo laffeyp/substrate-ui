@@ -21,7 +21,7 @@ TEXTS = sorted(
     [
         *(ORCHESTRATION / "bundles" / "shipped").glob("*/*.md"),
         *(SESSION / "skills").glob("*/SKILL.md"),
-        *(SESSION / "prompts").glob("*.md"),
+        *(ORCHESTRATION / "prompts" / "role_prompts").glob("*.md"),
     ]
 )
 _NAMED = re.compile(r"\b(Claude|Anthropic|OpenAI|Codex|Cursor|Gemini)\b")
@@ -51,7 +51,10 @@ GUIDANCE = sorted(
         *(ORCHESTRATION / "bundles" / "shipped").glob("*/*.md"),
         *(SESSION / "skills").glob("*/SKILL.md"),
     ]
-    + [SESSION / "prompts" / "default.md", SESSION / "prompts" / "default-small.md"]
+    + [
+        ORCHESTRATION / "prompts" / "role_prompts" / "default.md",
+        ORCHESTRATION / "prompts" / "role_prompts" / "default-small.md",
+    ]
 )
 _TOOL = re.compile(
     r"\b(read_file|write_file|edit_file|web_fetch|list_dir|delegate|bash_output)\b|skill\("

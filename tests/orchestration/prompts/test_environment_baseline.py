@@ -18,7 +18,7 @@ from substrate import Runtime, read_record
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from substrate.agents.testing.responders import channel_respond_to
-from orchestration.session.environment import (
+from orchestration.prompts.baseline import (
     GIT_DIFF_BYTES,
     model_id,
     render_baseline,
