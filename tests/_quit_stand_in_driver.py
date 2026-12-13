@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """A stand-in for the `claude` command in the quit tests: it records its process id and role, makes
-the tool calls its prompt names through the daemon's tool server, and a prompt that names a held run
-and holds no tool call keeps it asleep."""
+the tool calls its prompt names through the daemon's tool server, a prompt that names a held run
+and holds no tool call keeps it asleep, and `SLOW n` in a prompt sleeps n seconds first."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from pathlib import Path
 
 TOOL_CALL = re.compile(r"CALL (c\d+) (\w+) (\{[^\n]*\})")
 RUN_MARK = "HELDRUN"
+SLOW_MARK = re.compile(r"SLOW (\d+)")
 
 
 def tool_server_url(arguments: list[str]) -> str | None:
@@ -72,6 +73,9 @@ def main() -> None:
     role = role_of(prompt)
     record_start(state_directory, role)
     made = make_tool_calls(prompt, tool_server_url(arguments), state_directory)
+    slow = SLOW_MARK.search(prompt)
+    if slow:
+        time.sleep(float(slow.group(1)))
     if role == "run_driver":
         time.sleep(float(os.environ["STANDIN_RUN_SLEEP"]))
     print(json.dumps({"type": "result", "result": f"stand-in made {made} calls", "usage": {}}))
