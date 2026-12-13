@@ -33,6 +33,9 @@ EXCLUDED_DIRS = {
     ".venv",
     "node_modules",
     "process/planning",
+    "command_line",
+    "orchestration",
+    "tests/orchestration",
 }
 
 
