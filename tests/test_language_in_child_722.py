@@ -119,7 +119,7 @@ def test_a_failure_in_the_child_answers_what_the_same_failure_in_process_answere
     monkeypatch.setattr(trace.TRACE, "emit", emit)
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert (status, body) == (500, {"error": answer})
-    assert faults == [{"area": "language", "error_type": error_type, "where": "session_language"}]
+    assert faults == [{"area": "language", "error_type": error_type, "where": "_answer"}]
     assert call("GET", base + f"/api/session/{sid}/language") == (500, {"error": answer})
     assert len(failing.pids()) == 2
 

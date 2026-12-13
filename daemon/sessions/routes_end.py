@@ -8,7 +8,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from session_errors import FRESH_SESSION_NEVER_OPENED, RECORD_TORN, SESSION_ENDED_MID_TURN
+from signals_gen import (
+    InterruptAnsweredScope,
+    InterruptAnsweredTier,
+    SessionEndedOutcome,
+    Signal,
+)
 from daemon.exchange import Exchange
+from daemon.trace import TRACE
 from orchestration.inputs.cancel_wait import cancel_and_wait
 from orchestration.session_ending import EndKind
 
@@ -35,6 +42,14 @@ def session_end(h: Exchange, session_id: str) -> None:
     except Exception as exc:  # noqa: BLE001
         h.fault(exc)
         return
+    TRACE.emit(
+        Signal.SESSION_ENDED,
+        {
+            "session_id": session_id,
+            "outcome": SessionEndedOutcome(result.kind.value),
+            "seq": result.final_seq,
+        },
+    )
     if result.kind == EndKind.ENDED_MID_TURN:
         h.json({"status": result.status, "error": SESSION_ENDED_MID_TURN}, 410)
     elif result.kind == EndKind.TORN:
@@ -81,6 +96,18 @@ def session_interrupt(h: Exchange, session_id: str) -> None:
         record_root,
         max_wait_ms / 1000.0,
         in_descent=record_root_arg is not None,
+    )
+    TRACE.emit(
+        Signal.INTERRUPT_ANSWERED,
+        {
+            "session_id": session_id,
+            "interrupted": outcome.reference is not None,
+            "landed": outcome.reference is not None and outcome.landed,
+            "tier": InterruptAnsweredTier(tier_raw),
+            "scope": InterruptAnsweredScope.DESCENT
+            if record_root_arg
+            else InterruptAnsweredScope.SESSION,
+        },
     )
     if outcome.reference is None:
         h.json({"interrupted": False, "landed": False, "session_id": session_id})

@@ -31,7 +31,7 @@ def build(
 ) -> tuple[SessionCatalog, TurnQueue, TurnDispatcher]:
     base = tmp_path / "sessions"
     base.mkdir()
-    catalog = SessionCatalog(base, NameIndex(base))
+    catalog = SessionCatalog(base, NameIndex(base), lambda manifest: None)
     queue = TurnQueue(4, lambda session_id: None)
     dispatcher = TurnDispatcher(
         catalog=catalog,

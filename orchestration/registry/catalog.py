@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +28,11 @@ from orchestration.workspace.git_rules import ensure_repository, make_worktree
 
 
 class SessionCatalog:
-    def __init__(self, base: Path, names: NameIndex) -> None:
+    def __init__(
+        self, base: Path, names: NameIndex, on_created: Callable[[SessionManifest], None]
+    ) -> None:
         self._base = base
+        self._on_created = on_created
         self._names = names
         self._manifests: dict[str, SessionManifest] = {}
         self._manifest_write_lock = threading.Lock()
@@ -127,6 +131,7 @@ class SessionCatalog:
             session_dir.mkdir(parents=True, exist_ok=True)
             atomic_write_json(session_dir / MANIFEST_FILENAME, manifest_to_dict(manifest))
             self._manifests[session_id] = manifest
+        self._on_created(manifest)
         return manifest
 
     def set_name(self, session_id: str, name: str) -> SessionManifest:

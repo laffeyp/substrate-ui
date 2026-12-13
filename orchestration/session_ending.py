@@ -119,13 +119,16 @@ class SessionEnding:
             EndKind.ENDED, updated.status, seq_at_start, tail_seq(root_after), str(root_after)
         )
 
-    def delete_with_descendants(self, session_id: str) -> None:
+    def delete_with_descendants(self, session_id: str) -> tuple[str, ...]:
+        removed: list[str] = []
         for descendant in parent_links.descendants(self._catalog.list_all(), session_id):
             try:
                 self._removal.delete(descendant.session_id)
             except KeyError:
-                pass
+                continue
+            removed.append(descendant.session_id)
         self._removal.delete(session_id)
+        return (*removed, session_id)
 
     def _end_descendant(self, session_id: str) -> None:
         try:

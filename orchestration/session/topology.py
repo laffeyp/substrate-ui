@@ -29,7 +29,7 @@ from substrate import (
     pause_await_input,
 )
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.tool_loop.events import ToolCall, ToolResult
+from substrate.agents.tool_loop.events import ToolCall, ToolProgress, ToolResult
 from substrate.agents.token_count import count_tokens
 from orchestration.language.producer import language_producer_factory
 from orchestration.prompts.interrupt_fragment import interrupt_fragment_producer_factory
@@ -106,6 +106,7 @@ SESSION_EXTERNAL: tuple[type[Any], ...] = (
     ProducerCancelled,
     SessionEndRequested,
     InterruptRequested,
+    ToolProgress,
 )
 
 

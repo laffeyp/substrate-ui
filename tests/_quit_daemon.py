@@ -88,7 +88,13 @@ class QuitDaemon:
         self.clean_up()
 
     def start(self) -> None:
-        for folder in (self.root / "home", self.state_home, self.stand_in_state, self.root / "bin"):
+        for folder in (
+            self.root / "home",
+            self.state_home,
+            self.stand_in_state,
+            self.root / "bin",
+            self.root / "trace",
+        ):
             folder.mkdir(parents=True, exist_ok=True)
         stand_in = self.root / "bin" / "claude"
         stand_in.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{STAND_IN_DRIVER}" "$@"\n')

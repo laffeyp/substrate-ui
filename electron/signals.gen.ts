@@ -4,7 +4,7 @@
 // web/vocabulary/signals/versions/current.json. Do not edit.
 // Regenerate: python3 scripts/gen_signals.py. tests/test_signals_generated.py fails when stale.
 
-export const VOCAB_VERSION = "0.86";
+export const VOCAB_VERSION = "0.87";
 
 /** Each temporal rule's window in ms, by its id in temporal_invariants. */
 export const TEMPORAL_WITHIN_MS = { T1: 5000, T2: 15000, T3: 45000, T4: 1000, T5: 10000, T6: 10000 } as const;
@@ -169,6 +169,13 @@ export enum Signal {
   FILES_FOUND = "FILES_FOUND",
   FILES_SEARCHED = "FILES_SEARCHED",
   FILES_REPLACE_PREPARED = "FILES_REPLACE_PREPARED",
+  SESSION_ENDED = "SESSION_ENDED",
+  SESSION_DELETED = "SESSION_DELETED",
+  SESSION_EDITED = "SESSION_EDITED",
+  INTERRUPT_ANSWERED = "INTERRUPT_ANSWERED",
+  APPLICATION_RUN_STARTED = "APPLICATION_RUN_STARTED",
+  APPLICATION_RUN_FINISHED = "APPLICATION_RUN_FINISHED",
+  MODEL_PROBE_FAILED = "MODEL_PROBE_FAILED",
   EDITOR_MARKDOWN_SHOWN = "EDITOR_MARKDOWN_SHOWN",
   EDITOR_LINK_FOLLOWED = "EDITOR_LINK_FOLLOWED",
   EDITOR_GROUP_OPENED = "EDITOR_GROUP_OPENED",
@@ -836,6 +843,30 @@ export enum FilesReplacePreparedScope {
   ONE = "one",
 }
 
+export enum SessionEndedOutcome {
+  ENDED = "ended",
+  ENDED_MID_TURN = "ended_mid_turn",
+  FRESH = "fresh",
+  TORN = "torn",
+}
+
+export enum InterruptAnsweredTier {
+  SOFT = "soft",
+  HARD = "hard",
+}
+
+export enum InterruptAnsweredScope {
+  SESSION = "session",
+  DESCENT = "descent",
+}
+
+export enum ApplicationRunFinishedStatus {
+  INCOMPLETE = "incomplete",
+  PAUSED = "paused",
+  FINALISED = "finalised",
+  FAILED = "failed",
+}
+
 export enum EditorMarkdownShownForm {
   RENDERED = "rendered",
   SOURCE = "source",
@@ -1126,6 +1157,13 @@ export interface SignalPayloads {
   [Signal.FILES_FOUND]: { session_id: string; fuzzy: boolean; name_length: number; files: number; folders: number; truncated: boolean; unreadable: number };
   [Signal.FILES_SEARCHED]: { session_id: string; regex: boolean; word: boolean; files: number; lines: number; matches: number; truncated: boolean; buffers: number; unreadable: number; names: number };
   [Signal.FILES_REPLACE_PREPARED]: { session_id: string; scope: FilesReplacePreparedScope; files: number; replaced: number };
+  [Signal.SESSION_ENDED]: { session_id: string; outcome: SessionEndedOutcome; seq: number };
+  [Signal.SESSION_DELETED]: { session_id: string; descendant: boolean };
+  [Signal.SESSION_EDITED]: { session_id: string; fields: unknown[] };
+  [Signal.INTERRUPT_ANSWERED]: { session_id: string; interrupted: boolean; landed: boolean; tier: InterruptAnsweredTier; scope: InterruptAnsweredScope };
+  [Signal.APPLICATION_RUN_STARTED]: { run_id: string; application: string; awaited: boolean };
+  [Signal.APPLICATION_RUN_FINISHED]: { run_id: string; application: string; status: ApplicationRunFinishedStatus; elapsed_ms: number };
+  [Signal.MODEL_PROBE_FAILED]: { driver: string; error_type: string };
   [Signal.EDITOR_MARKDOWN_SHOWN]: { form: EditorMarkdownShownForm };
   [Signal.EDITOR_LINK_FOLLOWED]: { kind: EditorLinkFollowedKind; view: EditorLinkFollowedView; found: boolean };
   [Signal.EDITOR_GROUP_OPENED]: { groups: number; dir: EditorGroupOpenedDir; how: EditorGroupOpenedHow };

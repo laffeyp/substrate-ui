@@ -17,7 +17,7 @@ from orchestration.registry.name_index import NameCollision, NameIndex
 def build(base: Path) -> tuple[SessionCatalog, NameIndex]:
     base.mkdir(parents=True, exist_ok=True)
     names = NameIndex(base)
-    return SessionCatalog(base, names), names
+    return SessionCatalog(base, names, lambda manifest: None), names
 
 
 def create(catalog: SessionCatalog, session_id: str, name: str | None, tmp_path: Path) -> None:
@@ -98,3 +98,17 @@ def test_boot_scan_restores_sessions_and_skips_an_unreadable_manifest(tmp_path: 
     assert second.boot_scan() == ["s_broken"]
     assert [m.session_id for m in second.list_all()] == ["s_one"]
     assert names.by_name("alpha") == "s_one"
+
+
+def test_a_created_session_is_handed_over_once_and_a_refused_one_is_not(tmp_path: Path) -> None:
+    base = tmp_path / "sessions"
+    base.mkdir()
+    handed: list[str] = []
+    catalog = SessionCatalog(
+        base, NameIndex(base), lambda manifest: handed.append(manifest.session_id)
+    )
+    create(catalog, "s_one", "alpha", tmp_path)
+    with pytest.raises(NameCollision):
+        create(catalog, "s_two", "alpha", tmp_path)
+    create(catalog, "s_three", None, tmp_path)
+    assert handed == ["s_one", "s_three"]

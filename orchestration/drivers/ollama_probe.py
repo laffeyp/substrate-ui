@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -43,8 +44,10 @@ def thinking_to_levels(thinking: Any) -> dict[str, Any]:
 
 
 class OllamaProbe:
-    def __init__(self) -> None:
+    def __init__(self, on_unreachable: Callable[[str, BaseException], None] | None = None) -> None:
         self._answers: dict[str, OllamaAnswer] = {}
+        self._on_unreachable = on_unreachable
+        self._unreachable = False
 
     def fetch(self, name: str) -> dict[str, Any]:
         request = urllib.request.Request(  # noqa: S310 - localhost
@@ -65,8 +68,12 @@ class OllamaProbe:
                 thinks="thinking" in (info.get("capabilities") or []),
                 reasoning=thinking_to_levels(info.get("thinking")),
             )
-        except Exception:  # noqa: BLE001 — Ollama unreachable: answer the default, cache nothing
+        except Exception as exc:  # noqa: BLE001 — Ollama unreachable: answer the default, cache nothing
+            if not self._unreachable and self._on_unreachable is not None:
+                self._on_unreachable(name, exc)
+            self._unreachable = True
             return None
+        self._unreachable = False
         self._answers[name] = answer
         return answer
 
