@@ -7,8 +7,8 @@ import { createStore } from "../../surface/store";
 import type { Store } from "../../surface/store";
 import { SINGLE, type Cell, type Grid } from "../../surface/tiling";
 import { closeGroup, splitGroup as splitLayout } from "../derive/editor_groups";
-import type { Anchor, Anchor2, Anchor3 } from "../derive/anchor";
-import type { VimMode } from "../derive/status_line";
+import type { Anchor, Anchor2, Anchor3 } from "../../editor/instrumentation/pixel_anchor";
+import type { VimMode } from "../../editor/status_line_text";
 
 export interface EditorState {
   /** Rows the files tree draws: the entries of the top folder and of every open folder. */

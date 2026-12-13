@@ -11,7 +11,7 @@ The editor's highlighting gates open these files (the Architect, 2026-11-11: "th
 | `Strings.java` | Java | google/guava, tag v33.0.0, `guava/src/com/google/common/base/Strings.java` | Apache-2.0 |
 | `memchr.rs` | Rust | crates.io memchr 2.8.3, `src/memchr.rs` | MIT or Unlicense |
 | `aws4.js` | JavaScript | npm aws4, `aws4.js` | MIT |
-| `bytes.ts` | TypeScript | this repository, `web/app/derive/bytes.ts` | the project's |
+| `bytes.ts` | TypeScript | this repository, `web/editor/bytes_rows.ts` | the project's |
 | `package.json` | JSON | this repository, `package.json` | the project's |
 | `pyproject.toml` | TOML | `../substrate/pyproject.toml` | the project's |
 | `ci.yml` | YAML | npm fast-uri, `.github/workflows/ci.yml` | BSD-3-Clause |

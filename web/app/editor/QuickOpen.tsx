@@ -2,18 +2,18 @@
 // Copyright (C) 2026 Peter Laffey
 // Quick open (sprint 441; roadmap r10 E9; frame 24i). ⌘P in the editor, or Go ▸ Quick Open, opens a
 // box at the top of the centre (EDITOR_QUICK_OPENED): `› query` and `⌘P`; the workspace's files
-// (GET …/files/list, the search's own walk, FILES_LISTED_ALL) matched by derive/quick_open.ts, the
-// letters lit, the tree's dot on a file changed against main (GET …/diff), the folder dim; RECENT,
-// the files opened in the editor, newest first, the shown one left out. ↑↓ choose; ↵ opens and
-// gives the code the focus; ⌘↵ opens the tab and keeps the shown one (the editor does not split,
-// D49 (c)); Escape, or a click away, closes the box (EDITOR_FILE_OPENED how=quick_open for a file
-// it opens).
+// (GET …/files/list, the search's own walk, FILES_LISTED_ALL) matched by
+// editor/quick_open_match.ts, the letters lit, the tree's dot on a file changed against main (GET
+// …/diff), the folder dim; RECENT, the files opened in the editor, newest first, the shown one left
+// out. ↑↓ choose; ↵ opens and gives the code the focus; ⌘↵ opens the tab and keeps the shown one
+// (the editor does not split, D49 (c)); Escape, or a click away, closes the box (EDITOR_FILE_OPENED
+// how=quick_open for a file it opens).
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { quickMatches, type QuickMatch } from "../derive/quick_open";
+import { quickMatches, type QuickMatch } from "../../editor/quick_open_match";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorFileOpenedHow, Signal } from "../../vocabulary/signals.gen";
 import { find } from "./active_group";

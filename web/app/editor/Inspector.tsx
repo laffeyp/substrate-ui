@@ -31,7 +31,7 @@ import type { RecordEnvelope } from "../../controller/record_view/record_types";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
 import { find, setHistoryStep } from "./active_group";
-import type { FindChange } from "./cm/find";
+import type { FindChange } from "../../editor/codemirror/find";
 import { openSeq } from "./layout";
 
 // Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).

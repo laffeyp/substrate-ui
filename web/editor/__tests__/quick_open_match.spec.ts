@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { quickMatches } from "../derive/quick_open";
+import { quickMatches } from "../quick_open_match";
 
 const FILES = [
   "src/lib/cart.ts",

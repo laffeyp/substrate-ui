@@ -41,17 +41,17 @@ module.exports = {
     },
     {
       name: "editor-module-imports-component",
-      comment: "A .ts module under web/app/editor/ holds actions and state that components call; it never imports a .tsx component, which would close a cycle with the component that imports it.",
+      comment: "A .ts module under web/app/editor/ or web/editor/ holds actions and state that components call; it never imports a .tsx component, which would close a cycle with the component that imports it.",
       severity: "error",
-      from: { path: "^web/app/editor/.*\\.ts$" },
+      from: { path: "^web/(app/)?editor/.*\\.ts$" },
       to: { path: "\\.tsx$" },
     },
     {
       name: "editor-cm-module-imports-outside",
-      comment: "A module under web/app/editor/cm/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/app/derive/, web/surface/appearance/look.ts and packages, never the editor's state or components.",
+      comment: "A module under web/editor/codemirror/ holds CodeMirror extensions the centre builds its buffers with; it imports only its own folder, web/editor/status_line_text.ts (the vim mode's type), web/surface/appearance/look.ts, web/surface/viewer_settings.ts (the binding's type) and packages, never the editor's state or components.",
       severity: "error",
-      from: { path: "^web/app/editor/cm/" },
-      to: { path: "^web/", pathNot: "^web/app/(editor/cm|derive)/|^web/surface/appearance/look\\.ts$" },
+      from: { path: "^web/editor/codemirror/" },
+      to: { path: "^web/", pathNot: "^web/editor/(codemirror/|status_line_text\\.ts$)|^web/surface/(appearance/look|viewer_settings)\\.ts$" },
     },
     {
       name: "harness-imports-listed-product-only",

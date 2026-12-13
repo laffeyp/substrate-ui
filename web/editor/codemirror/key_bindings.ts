@@ -18,7 +18,7 @@ import { EditorView, ViewPlugin, drawSelection, keymap } from "@codemirror/view"
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Vim, getCM, vim } from "@replit/codemirror-vim";
 import type { Binding } from "../../surface/viewer_settings";
-import type { VimMode } from "../derive/status_line";
+import type { VimMode } from "../status_line_text";
 
 export interface BindingHooks {
   /** Leave the editor for the pane (nano ⌃X). */

@@ -7,13 +7,14 @@
 // last 64 pieces. A file whose rows outgrow the browser's tallest scroll area is scaled to it: the
 // scroll position stands for a row, not a pixel. The form (hex, binary, octal, text) is picked in
 // the status line and kept per file in the editor store; each opening and each pick is one
-// EDITOR_BYTES_VIEWED. The rows are `derive/bytes.ts`'s. Sprint 468 (the Architect, 2026-11-11:
-// every file editable by hand): a file up to the read limit is the centre's buffer, every byte one
-// character (sprint 465). The view reads its rows from that buffer, and in hex, binary and octal a
-// caret sits on a digit: a digit typed over it replaces that byte in the buffer and the caret moves
-// on, so ⌘S, undo and the unsaved dot are the code's, and every form shows the same unsaved bytes.
-// A changed byte is drawn in the accent. A file over the limit is read from the server as before,
-// read-only (a save that size waits on the Architect's answer, BLACKBOARD 2026-11-11 surfaced).
+// EDITOR_BYTES_VIEWED. The rows are `editor/bytes_rows.ts`'s. Sprint 468 (the Architect,
+// 2026-11-11: every file editable by hand): a file up to the read limit is the centre's buffer,
+// every byte one character (sprint 465). The view reads its rows from that buffer, and in hex,
+// binary and octal a caret sits on a digit: a digit typed over it replaces that byte in the buffer
+// and the caret moves on, so ⌘S, undo and the unsaved dot are the code's, and every form shows the
+// same unsaved bytes. A changed byte is drawn in the accent. A file over the limit is read from the
+// server as before, read-only (a save that size waits on the Architect's answer, BLACKBOARD
+// 2026-11-11 surfaced).
 
 import * as React from "react";
 import { editor as shownEditor, editorFor } from "../state/editor";
@@ -29,7 +30,7 @@ import {
   rowCount,
   typeDigit,
   type BytesForm,
-} from "../derive/bytes";
+} from "../../editor/bytes_rows";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorBytesViewedForm, EditorBytesViewedHow, Signal } from "../../vocabulary/signals.gen";
 import { daemonFetch } from "../../transport/daemon_requests";

@@ -15,7 +15,7 @@ import {
   type Look,
   type Scheme,
   type Syntax,
-} from "../../../surface/appearance/look";
+} from "../../surface/appearance/look";
 
 export const ACCENT = "#82a5c8";
 export const ADDED = "#7fb3b8";

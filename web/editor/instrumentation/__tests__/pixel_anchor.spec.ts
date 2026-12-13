@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor view's pixel anchor (web/app/derive/anchor.ts, sprint 411).
+// The editor view's pixel anchor (web/editor/instrumentation/pixel_anchor.ts, sprint 411).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { ANCHOR_CELLS, decodeAnchor, encodeAnchor, type Anchor } from "../derive/anchor";
+import { ANCHOR_CELLS, decodeAnchor, encodeAnchor, type Anchor } from "../pixel_anchor";
 
 const a: Anchor = {
   seq: 812345,
@@ -42,7 +42,7 @@ test("a field too large for its cells is refused at encode", () => {
 });
 
 // Sprint 422: the second row.
-import { ANCHOR2_CELLS, decodeAnchor2, encodeAnchor2 } from "../derive/anchor";
+import { ANCHOR2_CELLS, decodeAnchor2, encodeAnchor2 } from "../pixel_anchor";
 test("the second row survives encode and decode, and any one flipped cell decodes to an error", () => {
   const a2 = {
     seq: 812345,
@@ -63,7 +63,7 @@ test("the second row survives encode and decode, and any one flipped cell decode
 });
 
 // Sprint 424: the third row.
-import { ANCHOR3_CELLS, decodeAnchor3, encodeAnchor3 } from "../derive/anchor";
+import { ANCHOR3_CELLS, decodeAnchor3, encodeAnchor3 } from "../pixel_anchor";
 test("the third row survives encode and decode, and any one flipped cell decodes to an error", () => {
   const a3 = {
     seq: 812345,

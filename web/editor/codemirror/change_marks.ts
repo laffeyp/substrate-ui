@@ -18,7 +18,7 @@ import {
   gutter,
   type DecorationSet,
 } from "@codemirror/view";
-import { ADDED } from "./look";
+import { ADDED } from "./code_look";
 
 export interface Hunk {
   old_start: number;

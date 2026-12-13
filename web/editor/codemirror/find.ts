@@ -12,7 +12,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { SearchQuery, getSearchQuery, setSearchQuery } from "@codemirror/search";
-import { preserveCase } from "../../derive/preserve_case";
+import { preserveCase } from "./preserve_case";
 
 /** FIND / REPLACE: the query is @codemirror/search's, in each buffer's state; its panel is not used
  *  (the inspector draws the fields). Every match is marked, the one the selection is on more
@@ -109,7 +109,7 @@ export function queryOf(spec: FindSpec): SearchQuery {
   });
 }
 /** A match's replacement as CodeMirror writes it (`\n`, `\t`, `\\` read; with .*, `$&`, `$1`,
- *  `$$`), then in the match's case (VS Code's preserve-case rule, derive/preserve_case.ts). */
+ *  `$$`), then in the match's case (VS Code's preserve-case rule, preserve_case.ts). */
 export function caseReplacement(
   spec: FindSpec,
   matched: string,

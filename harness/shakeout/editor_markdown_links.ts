@@ -28,7 +28,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { headingLine } from "../../web/app/derive/md_links";
+import { headingLine } from "../../web/editor/markdown_links";
 import { decodePng } from "../pixel/png";
 import { accentPixelCount } from "../pixel/screenshot_colours";
 import { bindPaneAsUser } from "../library/binding";

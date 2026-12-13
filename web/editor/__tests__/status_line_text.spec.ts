@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor's status line (web/app/derive/status_line.ts, sprint 424).
+// The editor's status line (web/editor/status_line_text.ts, sprint 424).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { baseText, modeLabel, vsBase } from "../derive/status_line";
-import { lineHunks } from "../derive/inspector";
+import { baseText, modeLabel, vsBase } from "../status_line_text";
+import { lineHunks } from "../../app/derive/inspector";
 
 test("the base is the file with its -U0 hunks undone: a change, an insertion, a removal", () => {
   const base = "a\nb\nc\nd\ne\n";

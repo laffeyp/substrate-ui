@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// A file's bytes as rows (web/app/derive/bytes.ts, sprint 463). The expected rows are what this
+// A file's bytes as rows (web/editor/bytes_rows.ts, sprint 463). The expected rows are what this
 // machine's `hexdump -C`, `xxd -b` and `od -b` print for the same eighteen bytes, written by hand
 // here.
 //
@@ -16,7 +16,7 @@ import {
   rowCount,
   ROW_BYTES,
   typeDigit,
-} from "../derive/bytes";
+} from "../bytes_rows";
 
 const BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,

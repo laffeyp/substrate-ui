@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nameParts, searchRows } from "../derive/search";
+import { nameParts, searchRows } from "../search_rows";
 
 test("one row per match, at the server's ranges, the indent dropped", () => {
   const result = {

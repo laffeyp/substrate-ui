@@ -24,7 +24,12 @@ import * as React from "react";
 import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { nameParts, searchRows, type SearchName, type SearchResult } from "../derive/search";
+import {
+  nameParts,
+  searchRows,
+  type SearchName,
+  type SearchResult,
+} from "../../editor/search_rows";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,
