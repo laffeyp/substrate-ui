@@ -6,18 +6,12 @@ are set before the server's, so a merge by wall time alone would put the window'
 
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location(
-    "read_trace", Path(__file__).resolve().parent.parent / "scripts" / "read_trace.py"
-)
-assert SPEC and SPEC.loader
-read_trace = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(read_trace)
+import read_trace
 
 
 def _rec(

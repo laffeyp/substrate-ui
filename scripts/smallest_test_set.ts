@@ -14,10 +14,11 @@ const PRODUCT_ROOTS = [
   "orchestration/",
   "command_line/",
   "harness/",
+  "scripts/",
 ];
 const PRODUCT_FILES = ["server.py"];
 const TS_ROOTS = ["web", "electron", "harness"];
-const PY_SEARCH_ROOTS = ["", "tests"];
+const PY_SEARCH_ROOTS = ["", "tests", "scripts"];
 
 function argumentOf(flag: string): string | undefined {
   const at = process.argv.indexOf(flag);

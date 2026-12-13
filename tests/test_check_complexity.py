@@ -6,21 +6,14 @@ or (for its own two branches) `subprocess.run` is replaced by a fake that return
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import check_complexity as cc
 import pytest
-
-SPEC = importlib.util.spec_from_file_location(
-    "check_complexity",
-    Path(__file__).resolve().parent.parent / "scripts" / "check_complexity.py",
-)
-assert SPEC and SPEC.loader
-cc = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(cc)
+from baselines import entries
 
 
 def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901") -> dict:
@@ -37,6 +30,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(cc, "ROOT", tmp_path)
     monkeypatch.setattr(cc, "BASELINE", tmp_path / "scripts" / "complexity_baseline.json")
+    monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
     return tmp_path
 
 
