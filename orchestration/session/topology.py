@@ -144,7 +144,7 @@ def refuse_all_completed(policy: TerminationPolicy) -> None:
 
 def seed_warning_of(config: SessionConfig, facts: SessionFacts) -> SessionWarning | None:
     seed_tokens = count_tokens(config.seed) + count_tokens(facts.resolved_per_turn)
-    if seed_tokens <= int(config.driver_context_tokens * 0.6):
+    if seed_tokens <= int(config.driver_context_tokens * config.driver_headroom_frac):
         return None
     return SessionWarning(
         session_id=config.session_id,

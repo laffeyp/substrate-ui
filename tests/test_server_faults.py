@@ -46,7 +46,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
     app.applications = load_manifests()
 
     class Planted:
-        def __init__(self, _root: Any) -> None:
+        def __init__(self, _root: Any, **_keywords: Any) -> None:
             pass
 
         async def run(self, *_a: Any, **_k: Any) -> Any:

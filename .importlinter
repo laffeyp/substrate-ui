@@ -97,7 +97,7 @@ layers =
     bundles | records | workspace
     drivers
     runs
-    vocabulary | (names) | (state_folders)
+    vocabulary | (names) | (state_folders) | (predicate_budget)
 
 [importlinter:contract:nothing-imports-command-line]
 name = nothing but tests imports command_line

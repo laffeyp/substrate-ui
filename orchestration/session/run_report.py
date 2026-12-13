@@ -41,27 +41,37 @@ def first_message(spec: RunSpec) -> UserMessage:
     )
 
 
-def _git(cwd: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(cwd), *args], capture_output=True, text=True
-    ).stdout.strip()
+def _git(cwd: Path, failures: list[str], *args: str) -> str:
+    done = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
+    if done.returncode != 0:
+        failure = done.stderr.strip() or f"git {args[0]} exited {done.returncode}"
+        if failure not in failures:
+            failures.append(failure)
+        return ""
+    return done.stdout.strip()
 
 
 def write_report(
     reason: str, events: list[dict[str, Any]], *, worktree: Path, base: str
 ) -> ReportWritten:
     replies = turn_replies(events)
-    branch = _git(worktree, "rev-parse", "--abbrev-ref", "HEAD") or None
-    committed = _git(worktree, "diff", "--name-only", f"{base}..HEAD").splitlines()
+    failures: list[str] = []
+    branch = _git(worktree, failures, "rev-parse", "--abbrev-ref", "HEAD") or None
+    committed = _git(worktree, failures, "diff", "--name-only", f"{base}..HEAD").splitlines()
     uncommitted = [
-        line[3:] for line in _git(worktree, "status", "--porcelain").splitlines() if line
+        line[3:] for line in _git(worktree, failures, "status", "--porcelain").splitlines() if line
     ]
+    commit_hashes = _git(worktree, failures, "log", "--format=%h", f"{base}..HEAD").splitlines()
+    reply = replies[-1][1] if replies else ""
+    if failures:
+        note = f"[git could not read the worktree {worktree}: {'; '.join(failures)}]"
+        reply = f"{reply}\n{note}" if reply else note
     return ReportWritten(
         outcome=_OUTCOMES.get(ReturnReason(reason), RunOutcome.FAILED),
-        reply=replies[-1][1] if replies else "",
+        reply=reply,
         files=list(dict.fromkeys([*committed, *uncommitted])),
         branch=None if branch == "HEAD" else branch,
-        commits=_git(worktree, "log", "--format=%h", f"{base}..HEAD").splitlines(),
+        commits=commit_hashes,
     )
 
 
