@@ -63,6 +63,7 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "electron"),
   join(REPO_ROOT, "server.py"),
   join(REPO_ROOT, "daemon"),
+  join(REPO_ROOT, "orchestration"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);
 const UNEMITTED_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "unemitted.json");
@@ -78,7 +79,7 @@ const BANNED_FIELDS = new Set([
   "key_value",
 ]);
 const SELF = "scripts/check_vocabulary_parity.ts";
-const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "tools", "__tests__"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "__tests__"]);
 
 const EMIT_FUNCTIONS = ["emit", "emitSignal", "sddEmit", "traceEmit", "mainRecord"];
 const EMIT_CALL = `\\b(?:${EMIT_FUNCTIONS.join("|")})\\s*\\(\\s*`;

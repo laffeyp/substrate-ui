@@ -57,6 +57,7 @@ module.exports = {
     "signals_gen.py",
     "substrate_boundary.py",
     "daemon/**",
+    "orchestration/**",
     "web/dist/**",
   ],
 
@@ -70,6 +71,7 @@ module.exports = {
     "signals_gen.py",
     "substrate_boundary.py",
     "daemon/**",
+    "orchestration/**",
     "package.json",
     "electron/identity.json",
     "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",

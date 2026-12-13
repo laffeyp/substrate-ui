@@ -5,6 +5,7 @@
     "harness",
     "server.py",
     "daemon",
+    "orchestration",
     "session_errors.py",
     "signals_gen.py",
     "substrate_boundary.py",
