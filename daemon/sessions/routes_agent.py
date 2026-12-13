@@ -14,7 +14,7 @@ from orchestration.turns.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
 from orchestration.vocabulary.refusals import Stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
-from daemon.trace import TRACE
+from daemon.trace import TRACE, report_session_created
 from orchestration import state_folders
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.records.catalog import SAFE_RECORD_NAME
@@ -84,14 +84,11 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
                 bundle=None,
                 seed="",
             )
-            TRACE.emit(
-                Signal.SESSION_CREATED,
-                {
-                    "session_id": session_id,
-                    "driver": str(driver),
-                    "workspace_shape": SessionCreatedWorkspaceShape.FLAT,
-                    "continued_from": SessionCreatedContinuedFrom.NONE,
-                },
+            report_session_created(
+                session_id,
+                str(driver),
+                SessionCreatedWorkspaceShape.FLAT,
+                SessionCreatedContinuedFrom.NONE,
             )
         except NameCollision as exc:
             session_id = exc.existing_session_id

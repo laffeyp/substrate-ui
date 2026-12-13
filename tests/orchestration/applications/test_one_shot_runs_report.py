@@ -8,9 +8,11 @@ from __future__ import annotations
 import asyncio
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from substrate import RunStatus
 
 from orchestration.applications import one_shot_runs
 from orchestration.applications.catalog import load_manifests
@@ -46,6 +48,8 @@ def _runs(tmp_path: Path, faults: list[tuple[str, BaseException]]) -> OneShotRun
         catalog=lambda: None,
         tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: faults.append((run_id, exc)),
+        on_started=lambda run_id, name, awaited: None,
+        on_finished=lambda run_id, name, status, elapsed_ms: None,
     )
 
 
@@ -135,3 +139,54 @@ def test_a_started_composite_and_a_run_report_say_their_answers() -> None:
         ("output", {"rounds": 1}),
     ]
     assert "output" not in RunReport("r_2", "running", Path("/rec"), 0.0, None).answer("x")
+
+
+class _FinishingRuntime:
+    def __init__(self, record_root: Path, **settings: Any) -> None:
+        pass
+
+    async def run(self, factory: Any, name: str | None = None) -> Any:
+        return SimpleNamespace(status=RunStatus.FINALISED)
+
+
+def _reporting_runs(
+    tmp_path: Path, started: list[tuple[str, str, bool]], finished: list[tuple[str, str, str, int]]
+) -> OneShotRuns:
+    return OneShotRuns(
+        applications=lambda: load_manifests(),
+        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
+        catalog=lambda: None,
+        tail_seq=lambda root: -1,
+        on_fault=lambda run_id, exc, where: None,
+        on_started=lambda run_id, name, awaited: started.append((run_id, name, awaited)),
+        on_finished=lambda run_id, name, status, elapsed_ms: finished.append(
+            (run_id, name, status, elapsed_ms)
+        ),
+    )
+
+
+@pytest.fixture
+def finishing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(one_shot_runs, "Runtime", _FinishingRuntime)
+    monkeypatch.setitem(
+        one_shot_runs.APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: None
+    )
+
+
+@pytest.mark.parametrize("awaited", [True, False])
+def test_a_run_reports_its_start_and_its_finish_once_each(
+    tmp_path: Path, finishing: None, awaited: bool
+) -> None:
+    started: list[tuple[str, str, bool]] = []
+    finished: list[tuple[str, str, str, int]] = []
+    runs = _reporting_runs(tmp_path, started, finished)
+    begun = runs.start("best_of_n_verified", _INPUTS, awaited)
+    for _ in range(100):
+        if finished:
+            break
+        threading.Event().wait(0.05)
+    assert started == [(begun.run_id, "best_of_n_verified", awaited)]
+    assert [(run_id, name, status) for run_id, name, status, _ms in finished] == [
+        (begun.run_id, "best_of_n_verified", "finalised")
+    ]
+    assert finished[0][3] >= 0

@@ -104,7 +104,15 @@ def test_attachments_reach_the_record_with_their_text(
     event = json.loads(got[3]["text"])
     assert event["kind"] == "UserMessage" and event["payload"]["text"] == first["text"]
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
-    assert accepted == [{"session_id": sid, "turn_index": 1, "attachments": 5, "by_reference": 2}]
+    assert accepted == [
+        {
+            "session_id": sid,
+            "turn_index": 1,
+            "attachments": 5,
+            "by_reference": 2,
+            "references": ["folder:no_listing", "image:missing"],
+        }
+    ]
     assert "cart.py" not in json.dumps(recs) and "three" not in json.dumps(recs)
 
 

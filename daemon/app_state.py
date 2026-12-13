@@ -11,7 +11,12 @@ from pathlib import Path
 from typing import Any, cast
 
 from orchestration.records.record_tail import tail_seq
-from daemon.trace import report_run_faulted
+from daemon.trace import (
+    report_model_probe_failed,
+    report_run_faulted,
+    report_run_finished,
+    report_run_started,
+)
 from orchestration.applications.one_shot_runs import OneShotRuns
 from orchestration.background_work import BackgroundWork
 from orchestration.drivers.cli_versions import CliVersions
@@ -38,7 +43,9 @@ class App:
         default_factory=lambda: LanguageViews(LanguageChildren(own_interpreter_env))
     )
     cli_versions: CliVersions = field(default_factory=CliVersions)
-    ollama_probe: OllamaProbe = field(default_factory=OllamaProbe)
+    ollama_probe: OllamaProbe = field(
+        default_factory=lambda: OllamaProbe(on_unreachable=report_model_probe_failed)
+    )
     responders: Responders = field(init=False)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -56,6 +63,8 @@ class App:
             catalog=lambda: None if self.sessions is None else self.sessions.catalog,
             tail_seq=tail_seq,
             on_fault=report_run_faulted,
+            on_started=report_run_started,
+            on_finished=report_run_finished,
         )
         self.program_stop = ProgramStop(
             self.language_views, self.background_work, lambda: self.sessions

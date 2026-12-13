@@ -125,7 +125,22 @@ def test_every_file_goes_as_content_or_its_reference(
         == "(not inlined: 68.4 KB, 700 lines, over the 64 KB a file goes inline; mid.txt, lines 1–700; read them with your file tools)"
     )
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
-    assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 11, "by_reference": 6}]
+    assert accepted == [
+        {
+            "session_id": sid,
+            "turn_index": 0,
+            "attachments": 11,
+            "by_reference": 6,
+            "references": [
+                "file:image",
+                "file:over_file_limit",
+                "file:over_file_limit",
+                "file:missing",
+                "image:image",
+                "lines:over_file_limit",
+            ],
+        }
+    ]
     assert "API_REFUSED" not in [r["name"] for r in recs]
     assert "cart.ts" not in json.dumps(recs) and "three" not in json.dumps(recs)
 
@@ -192,7 +207,15 @@ def test_a_folder_goes_as_the_listing_the_page_sent(
     assert src == "(src/, 1 file)\nsrc/cart.ts"
     assert wrong == "(not found when the message was sent: src/cart.ts/)"
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
-    assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 3, "by_reference": 1}]
+    assert accepted == [
+        {
+            "session_id": sid,
+            "turn_index": 0,
+            "attachments": 3,
+            "by_reference": 1,
+            "references": ["folder:missing"],
+        }
+    ]
 
 
 def test_the_daemon_lists_nothing_itself(app: server.App, tmp_path: Path, ws: Path) -> None:
@@ -245,7 +268,15 @@ def test_a_folder_sent_without_a_listing_goes_by_reference(
         "(not found when the message was sent: nope/)",
     ]
     accepted = [r["payload"] for r in recs if r["name"] == "TURN_ACCEPTED"]
-    assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 3, "by_reference": 3}]
+    assert accepted == [
+        {
+            "session_id": sid,
+            "turn_index": 0,
+            "attachments": 3,
+            "by_reference": 3,
+            "references": ["folder:no_listing", "folder:no_listing", "folder:missing"],
+        }
+    ]
 
 
 def test_a_listing_past_the_room_left_goes_by_reference(

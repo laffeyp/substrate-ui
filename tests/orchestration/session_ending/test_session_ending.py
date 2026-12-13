@@ -171,7 +171,7 @@ def test_an_unknown_session_is_a_key_error(tmp_path: Path) -> None:
 
 def test_delete_removes_descendants_deepest_first_and_then_the_session(tmp_path: Path) -> None:
     ending, _, _, removal = _ending(_tree(tmp_path))
-    ending.delete_with_descendants(ROOT)
+    assert ending.delete_with_descendants(ROOT) == (GRAND, CHILD, ROOT)
     assert removal.deleted == [GRAND, CHILD, ROOT]
 
 
@@ -179,7 +179,7 @@ def test_delete_goes_on_past_a_descendant_that_is_gone_and_raises_for_an_unknown
     tmp_path: Path,
 ) -> None:
     ending, _, _, removal = _ending(_tree(tmp_path), removal=Removal(missing={CHILD, "s_nope"}))
-    ending.delete_with_descendants(ROOT)
+    assert ending.delete_with_descendants(ROOT) == (GRAND, ROOT)
     assert removal.deleted == [GRAND, ROOT]
     with pytest.raises(KeyError):
         ending.delete_with_descendants("s_nope")

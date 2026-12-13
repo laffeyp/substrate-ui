@@ -100,12 +100,16 @@ class OneShotRuns:
         catalog: Callable[[], Any],
         tail_seq: Callable[[Path], int],
         on_fault: Callable[[str, BaseException, str], None],
+        on_started: Callable[[str, str, bool], None],
+        on_finished: Callable[[str, str, str, int], None],
     ) -> None:
         self._applications = applications
         self._responders = responders
         self._catalog = catalog
         self._tail_seq = tail_seq
         self._on_fault = on_fault
+        self._on_started = on_started
+        self._on_finished = on_finished
         self._runs: dict[str, dict[str, Any]] = {}
 
     def is_composite(self, name: str) -> bool:
@@ -133,6 +137,7 @@ class OneShotRuns:
         record_root = state_folders.runs_dir() / f"{run_id}.record"
         record_root.mkdir(parents=True, exist_ok=True)
         self._forget_finished()
+        self._on_started(run_id, name, await_completion)
         if await_completion:
             return self._run_to_end(
                 run_id, name, record_root, topology_factory, folder, timeout_seconds
@@ -215,6 +220,7 @@ class OneShotRuns:
     ) -> StartedRun:
         box: dict[str, Any] = {}
         decision = threading.Lock()
+        started_at = time.time()
 
         def work() -> None:
             failure: Exception | None = None
@@ -229,6 +235,8 @@ class OneShotRuns:
             finally:
                 self._runs.pop(run_id, None)
                 shutil.rmtree(folder, ignore_errors=True)
+            if failure is None:
+                self._report_finished(run_id, name, result.status, started_at)
             with decision:
                 if failure is None:
                     box["result"] = result
@@ -240,7 +248,7 @@ class OneShotRuns:
 
         handle: dict[str, Any] = {
             "record_root": record_root,
-            "started_at": time.time(),
+            "started_at": started_at,
             "application": name,
             "awaited": True,
         }
@@ -277,6 +285,7 @@ class OneShotRuns:
                     )
                 )
                 handle["result_status"] = result.status
+                self._report_finished(run_id, name, result.status, handle["started_at"])
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()
                 self._on_fault(run_id, exc, _run_background.__name__)
@@ -296,6 +305,9 @@ class OneShotRuns:
         self.register(run_id, handle)
         thread.start()
         return StartedRun(run_id, record_root, "running", name, None)
+
+    def _report_finished(self, run_id: str, name: str, status: str, started_at: float) -> None:
+        self._on_finished(run_id, name, status, int((time.time() - started_at) * 1000))
 
     def _read_tail(self, record_root: Path) -> tuple[str, bool, Any]:
         if not record_root.exists():

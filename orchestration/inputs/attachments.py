@@ -33,6 +33,14 @@ ATTACH_NOT_INLINED = "(not inlined: "
 ATTACH_NOT_FOUND = "(not found when the message was sent: "
 ATTACH_BINARY_SNIFF = 8 * 1024
 
+REFERENCE_BINARY = "binary"
+REFERENCE_IMAGE = "image"
+REFERENCE_MISSING = "missing"
+REFERENCE_UNREADABLE = "unreadable"
+REFERENCE_OVER_FILE_LIMIT = "over_file_limit"
+REFERENCE_OVER_MESSAGE_LIMIT = "over_message_limit"
+REFERENCE_NO_LISTING = "no_listing"
+
 
 def decode_any(data: bytes) -> tuple[str, str] | None:
     if data.startswith(b"\xef\xbb\xbf"):
@@ -97,25 +105,25 @@ def _slice_span(text: str, span: tuple[float, ...]) -> str:
 
 def _folder_text(
     reference: str, target: Path, workspace: Path, room: int, given: str | None
-) -> tuple[str, int, bool]:
+) -> tuple[str, int, str | None]:
     if not target.is_dir():
-        return f"{ATTACH_NOT_FOUND}{reference}/)", 0, True
+        return f"{ATTACH_NOT_FOUND}{reference}/)", 0, REFERENCE_MISSING
     base = workspace.resolve(strict=True)
     shown = f"{target.relative_to(base) if target != base else '.'}/"
     if given is None:
         return (
             f"{ATTACH_NOT_INLINED}no listing was sent; {shown}; list it with your file tools)",
             0,
-            True,
+            REFERENCE_NO_LISTING,
         )
     size = len(given.encode("utf-8"))
     if size > room:
         return (
             f"{ATTACH_NOT_INLINED}a folder listing, past the 256 KB a message inlines; {shown}; list it with your file tools)",
             0,
-            True,
+            REFERENCE_OVER_MESSAGE_LIMIT,
         )
-    return given, size, False
+    return given, size, None
 
 
 def _attachment_text(
@@ -125,7 +133,7 @@ def _attachment_text(
     workspace: Path,
     room: int,
     given: str | None = None,
-) -> tuple[str, int, bool]:
+) -> tuple[str, int, str | None]:
     target = workspace_target(workspace, ref or ".")
     lines_note = f", {_span_note(span)}" if kind == "lines" else ""
     if kind == "lines" and given is not None:
@@ -135,30 +143,34 @@ def _attachment_text(
             return (
                 f"{ATTACH_NOT_INLINED}{what}, over the 64 KB a selection goes inline; {ref}{lines_note}; read them with your file tools)",
                 0,
-                True,
+                REFERENCE_OVER_FILE_LIMIT,
             )
         if used > room:
             return (
                 f"{ATTACH_NOT_INLINED}{what}, past the 256 KB a message inlines; {ref}{lines_note}; read them with your file tools)",
                 0,
-                True,
+                REFERENCE_OVER_MESSAGE_LIMIT,
             )
-        return f"({ref}{lines_note})\n{given}", used, False
+        return f"({ref}{lines_note})\n{given}", used, None
     if kind == "folder":
         return _folder_text(ref, target, workspace, room, given)
     if not target.is_file():
-        return f"{ATTACH_NOT_FOUND}{ref}{lines_note})", 0, True
+        return f"{ATTACH_NOT_FOUND}{ref}{lines_note})", 0, REFERENCE_MISSING
     size = target.stat().st_size
     with target.open("rb") as fh:
         sniff = fh.read(ATTACH_BINARY_SNIFF)
     fmt = _image_format(sniff) if kind in ("file", "image") else None
     if kind == "image" or fmt:
         what = f"an image, {fmt}, " if fmt else "an image, "
-        return f"{ATTACH_NOT_INLINED}{what}{_human_size(size)}; {ref}; {ATTACH_FOLLOW})", 0, True
+        return (
+            f"{ATTACH_NOT_INLINED}{what}{_human_size(size)}; {ref}; {ATTACH_FOLLOW})",
+            0,
+            REFERENCE_IMAGE,
+        )
     utf16 = sniff.startswith((b"\xff\xfe", b"\xfe\xff"))
     binary = f"{ATTACH_NOT_INLINED}{_human_size(size)}, binary; {ref}; {ATTACH_FOLLOW})"
     if not utf16 and not sniff.startswith(b"\xef\xbb\xbf") and b"\x00" in sniff:
-        return binary, 0, True
+        return binary, 0, REFERENCE_BINARY
     follow = "read them with your file tools" if kind == "lines" else ATTACH_FOLLOW
     if size > ATTACH_READ_MAX:
         count = ""
@@ -169,11 +181,11 @@ def _attachment_text(
         return (
             f"{ATTACH_NOT_INLINED}{_human_size(size)}{count}, over the 64 KB a file goes inline; {ref}{lines_note}; {follow})",
             0,
-            True,
+            REFERENCE_OVER_FILE_LIMIT,
         )
     decoded = decode_any(target.read_bytes())
     if decoded is None:
-        return binary, 0, True
+        return binary, 0, REFERENCE_BINARY
     text, encoding = decoded
     if kind == "lines":
         text = _slice_span(text, span)
@@ -183,28 +195,46 @@ def _attachment_text(
         return (
             f"{ATTACH_NOT_INLINED}{what}, over the 64 KB a file goes inline; {ref}{lines_note}; {follow})",
             0,
-            True,
+            REFERENCE_OVER_FILE_LIMIT,
         )
     if used > room:
         return (
             f"{ATTACH_NOT_INLINED}{what}, past the 256 KB a message inlines; {ref}{lines_note}; {follow})",
             0,
-            True,
+            REFERENCE_OVER_MESSAGE_LIMIT,
         )
     enc = "" if encoding == "UTF-8" else f", {encoding}"
-    return f"({ref}{lines_note}{enc})\n{text}", used, False
+    return f"({ref}{lines_note}{enc})\n{text}", used, None
+
+
+def _text_or_unreadable(
+    kind: str,
+    reference: str,
+    span: tuple[float, ...],
+    workspace: Path,
+    room: int,
+    given: str | None,
+) -> tuple[str, int, str | None]:
+    try:
+        return _attachment_text(kind, reference, span, workspace, room, given)
+    except OSError as exc:
+        return (
+            f"{ATTACH_NOT_INLINED}it could not be read, {exc.strerror or type(exc).__name__}; {reference}; {ATTACH_FOLLOW})",
+            0,
+            REFERENCE_UNREADABLE,
+        )
 
 
 def resolve_attachments(
     raw: object, workspace: Path, record_root: Path
-) -> tuple[tuple[Any, ...], int]:
+) -> tuple[tuple[Any, ...], tuple[str, ...]]:
     if raw is None:
-        return (), 0
+        return (), ()
     if not isinstance(raw, list):
         raise ValueError("attachments must be a list or absent")
     out: list[Any] = []
     room = ATTACH_MESSAGE_INLINE_MAX
-    by_reference = 0
+    references: list[str] = []
     for i, item in enumerate(raw):
         if not isinstance(item, dict):
             raise ValueError(f"attachments[{i}] must be an object")
@@ -245,16 +275,10 @@ def resolve_attachments(
             )
         text = ""
         if kind in ("file", "lines", "folder", "image"):
-            try:
-                text, used, referred = _attachment_text(kind, ref, span, workspace, room, given)
-            except OSError as exc:
-                text, used, referred = (
-                    f"{ATTACH_NOT_INLINED}it could not be read, {exc.strerror or type(exc).__name__}; {ref}; {ATTACH_FOLLOW})",
-                    0,
-                    True,
-                )
+            text, used, reason = _text_or_unreadable(kind, ref, span, workspace, room, given)
             room -= used
-            by_reference += int(referred)
+            if reason is not None:
+                references.append(f"{kind}:{reason}")
         elif kind == "event":
             m = re.fullmatch(r"seq:(\d+)", ref)
             if m is None:
@@ -267,4 +291,4 @@ def resolve_attachments(
                 {"kind": entry.get("kind"), "payload": entry.get("payload")}, ensure_ascii=False
             )
         out.append(Attachment(kind=kind, label=label, ref=ref, span=span, text=text))
-    return tuple(out), by_reference
+    return tuple(out), tuple(references)

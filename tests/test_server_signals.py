@@ -107,7 +107,13 @@ def test_create_turn_refusal_and_fault(
         }
     ]
     assert [p for n, p in recs if n == "TURN_ACCEPTED"] == [
-        {"session_id": sid, "turn_index": 0, "attachments": 0, "by_reference": 0}
+        {
+            "session_id": sid,
+            "turn_index": 0,
+            "attachments": 0,
+            "by_reference": 0,
+            "references": [],
+        }
     ]
     refused = [p for n, p in recs if n == "API_REFUSED"]
     assert [(p["area"], p["status"]) for p in refused] == [

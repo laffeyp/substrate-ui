@@ -1671,7 +1671,7 @@
       "source": "sprint 696; sprint 692's report (BLACKBOARD 2026-12-05, agent-resolved entry on card 692's open items)",
       "rationale": "A window-level request (the editor's, the sign-in card's, the bars') belongs to no pane, so the tags that required pane_id could not name it and it timed out or was cancelled with no trace. window_id names the window. A path the closed route set has no name for was filed under session; other names it. superseded had no writer and nothing in the app supersedes a request; aborted is what a window-level caller's AbortSignal does. Both tags' emit_site said electron/window_host/requests.ts (planned stage 3); the page writes them.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 696; grounds: project — card 696, web/vm/window_link.ts and web/vm/electron_client.ts, the 2026-12-05 no-limit direction (every request that times out or is cancelled leaves a tag); SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 696; grounds: project \u2014 card 696, web/vm/window_link.ts and web/vm/electron_client.ts, the 2026-12-05 no-limit direction (every request that times out or is cancelled leaves a tag); SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice \u2014 n/a"
     },
     {
       "id": "P-0.79-WINDOW-CLOSED-WRITER",
@@ -1681,7 +1681,7 @@
       "source": "sprint 697; BLACKBOARD 2026-12-05 (card 696's entry: window_closed has no writer)",
       "rationale": "0.78 left window_closed reserved because no page can write that its requests were cancelled when its window closes. The host holds the requests and is stopped by main, so the host reports what it cancelled and main writes the tag. A reload closes the old page's ports as a closed window's do and the window lives, so main writes only for a window that closes.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 697; grounds: project — card 697, 0.78-rationale.md, the 2026-12-05 no-limit direction (every request that ends leaves a tag); SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — Electron MessagePortMain 'close' event (electron.d.ts)"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 697; grounds: project \u2014 card 697, 0.78-rationale.md, the 2026-12-05 no-limit direction (every request that ends leaves a tag); SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice \u2014 Electron MessagePortMain 'close' event (electron.d.ts)"
     },
     {
       "id": "P-0.80-HOST-LINK",
@@ -1691,7 +1691,7 @@
       "source": "sprint 712; sequence r8 stage 5 (a port between each window host and the service host that main creates per window)",
       "rationale": "Main now makes a third kind of channel: one per window, with one end posted to the window's host and the other to the service host, and no page end. host named the host end of a link that has a page end (window_host, service_host); neither value names a channel between two hosts, and reusing service_host would make a page's service port and a window host's file link the same record. host_link says which channel opened or closed; window_id names the window.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project — card 712, electron/main.ts openHostLink, the 0.77 rationale's port tags; SDD — hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice — Electron MessageChannelMain (electron.d.ts, as mapped in WORKING_AGREEMENT.md)"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project \u2014 card 712, electron/main.ts openHostLink, the 0.77 rationale's port tags; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice \u2014 Electron MessageChannelMain (electron.d.ts, as mapped in WORKING_AGREEMENT.md)"
     },
     {
       "id": "P-0.80-FILES-WATCH-SITE",
@@ -1701,7 +1701,7 @@
       "source": "sprint 712; sequence r8 stage 5 (the watch moves to the service host's file service)",
       "rationale": "The watch is answered by the service host for a window host's stream, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, files, truncated; session_id, change_events). The daemon's route still emits them for a client that reaches it, until stage 9 removes the route.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project — card 712 'an emit_site change is a typed proposal and a vocabulary patch bump', design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project \u2014 card 712 'an emit_site change is a typed proposal and a vocabulary patch bump', design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.81-FILE-READ-SITE",
@@ -1711,7 +1711,7 @@
       "source": "sprint 713; sequence r8 stage 5 (the read group moves to the service host's file service)",
       "rationale": "The window host's reads of /file, /lines and /bytes are answered by the service host, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (session_id, bytes, encoding; session_id, from, count; session_id, offset, length). The daemon's routes still write them for a read the service host does not answer, until stage 9 removes the routes.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 713; grounds: project — card 713 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.80-FILES-WATCH-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 713; grounds: project \u2014 card 713 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.80-FILES-WATCH-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.82-LISTING-SITE",
@@ -1721,7 +1721,7 @@
       "source": "sprint 714; sequence r8 stage 5 (list and find move to the service host's file service)",
       "rationale": "The window host's reads of /files, /files/list and /files/find are answered by the service host, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (session_id, entries; session_id, files, truncated, unreadable; session_id, fuzzy, name_length, files, folders, truncated, unreadable). The daemon's routes still write them for a request the service host does not answer, until stage 9 removes the routes.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 714; grounds: project — card 714 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.81-FILE-READ-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 714; grounds: project \u2014 card 714 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.81-FILE-READ-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.83-DIFF-SITE",
@@ -1731,7 +1731,7 @@
       "source": "sprint 715; sequence r8 stage 5 (the diff moves to the service host's file service)",
       "rationale": "The window host's reads of /diff (the workspace's changes, and with ?path= one file's hunks) are answered by the service host, which runs git as the daemon does and cannot write the trace (main does, until stage 8). The service host reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, base, files, and hunks for a one-file read or repositories for a plain workspace's whole read). The daemon's route still writes it for a request the service host does not answer, until stage 9 removes the route.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 715; grounds: project — card 715 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.82-LISTING-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 715; grounds: project \u2014 card 715 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.82-LISTING-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.84-SEARCH-SITE",
@@ -1741,7 +1741,7 @@
       "source": "sprint 716; sequence r8 stage 5 (search and replace move to the service host's file service)",
       "rationale": "The window host's search (GET and POST /search, the POST carrying the editor's unsaved buffers) and replace (POST /search/replace) are answered by the service host, which walks the workspace, reads each file and matches as the daemon does (Python's re read as V8 reads it only where shown equal, otherwise the daemon's), and cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (FILES_SEARCHED: session_id, regex, word, files, lines, matches, truncated, buffers, unreadable, names; FILES_REPLACE_PREPARED: session_id, scope, files, replaced). The daemon's routes still write them for a request the service host does not answer, until stage 9 removes them.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 716; grounds: project — card 716 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.83-DIFF-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 716; grounds: project \u2014 card 716 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.83-DIFF-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.85-WRITE-SITE",
@@ -1751,7 +1751,7 @@
       "source": "sprint 717; sequence r8 stage 5 (the write moves to the service host's file service)",
       "rationale": "The window host's save (PUT /api/session/<id>/file) is answered by the service host, which writes the file whole or not at all (a temporary file beside it, then a rename) and asks the daemon, which owns the record, to put the edit on it (POST /api/session/<id>/file/written, the daemon's own function for a save). The service host cannot write the trace (main does, until stage 8): it reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, bytes, created, written, seq, encoding). The daemon's own route still writes it for a save the service host does not answer (a stale base_sha256, a file that is not in the encoding named, a path outside the workspace, a body the host does not read as Python does), until stage 9 removes the route. The new daemon route writes no tag.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-05, sprint 717; grounds: project — card 717 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.84-SEARCH-SITE, design paper r6 'The trace off main'; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-05, sprint 717; grounds: project \u2014 card 717 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.84-SEARCH-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     },
     {
       "id": "P-0.86-DAEMON-SITES",
@@ -1761,7 +1761,139 @@
       "source": "modular refactor sprint 37; plan r4 section 3.1 (server.py split into daemon/)",
       "rationale": "Chain A moved the daemon's emitting code out of server.py into daemon/. The vocabulary's emit_site notes still named server.py for 19 tags, and three field notes named server.py as the only place a refusal or fault is located; fault_where counts frames in server.py and every file under daemon/, and API_REFUSED.cause names a function in daemon/. The notes now name each tag's file and function. SERVER_STARTED and STORE_SCANNED stay at server.py main. No record changes: every record written under 0.85 validates under 0.86.",
       "ratified": true,
-      "ratified_by": "agent-resolved 2026-12-09, sprint 37; grounds: project — the 2026-12-08 deferred entry; SDD — hard rule 2 and grammar/PRINCIPLES.md; practice — n/a"
+      "ratified_by": "agent-resolved 2026-12-09, sprint 37; grounds: project \u2014 the 2026-12-08 deferred entry; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-SESSION-ENDED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_ENDED (session_id, outcome, seq): the server answered a request to end a session",
+      "source": "sprints 198, 201 and 205 closes: the daemon fires no tag when a session is ended by request",
+      "rationale": "Reader: the Rubber Duck Pass over a window's SESSION_END_REQUESTED, which had no server answer, and the gates that assert an end. The route holds the outcome in EndResult already. Pair: SESSION_END_REQUESTED when a window asked; none for the CLI, which has no window.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-SESSION-DELETED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_DELETED (session_id, descendant): the server deleted a session, one tag per session removed",
+      "source": "sprint 217 close: a delete leaves no tag",
+      "rationale": "Reader: the same pass; a delete removes a session and its descendants from the catalog, and no other record says which went. delete_with_descendants returns the ids it removed. No pair: nothing follows a delete.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-SESSION-EDITED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_EDITED (session_id, fields): the server applied a PATCH to a session's manifest",
+      "source": "sprint 217 close: a settings change leaves no tag",
+      "rationale": "Reader: someone asking why the model or driver changed at turn N; a PATCH swaps driver, tools, bundle or controls and the kernel record holds none of it. fields carries names, not values, since name and per_turn are a person's text. Pair: CONTROLS_PICKED or SESSION_RENAMED from a window; none for a PATCH from the CLI or an agent.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-INTERRUPT-ANSWERED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "INTERRUPT_ANSWERED (session_id, interrupted, landed, tier, scope): the server answered an interrupt request",
+      "source": "sprint 217 close: an interrupt leaves no tag; the interrupt gates",
+      "rationale": "Reader: the interrupt gates and anyone chasing an interrupt that did not land; the CLI chat and a delegate interrupt with no window, so TURN_INTERRUPTED never exists for them. Pair: TURN_INTERRUPTED from a window reads the same answer.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-APPLICATION-RUN-STARTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APPLICATION_RUN_STARTED (run_id, application, awaited): the server started a one-shot application run",
+      "source": "sprints 197 and 206 closes: no tag says a one-shot run started or finished",
+      "rationale": "Reader: the pass over any application run; RUN_FAULTED said a failure and nothing said a start. OneShotRuns takes a callback beside on_fault and hands the fact to the daemon, which emits. Pair: APPLICATION_RUN_FINISHED, RUN_FAULTED (background) or SERVER_FAULTED (awaited), once each.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-APPLICATION-RUN-FINISHED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APPLICATION_RUN_FINISHED (run_id, application, status, elapsed_ms): a one-shot application run ended with the kernel's status",
+      "source": "sprints 197 and 206 closes",
+      "rationale": "Reader: the same pass, and anyone asking how long a run took; the status poll was the only other way and it keeps a run an hour. Pair: APPLICATION_RUN_STARTED.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-MODEL-PROBE-FAILED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "MODEL_PROBE_FAILED (driver, error_type): the probe of a local model got no answer from Ollama",
+      "source": "sprint 203 close: no server tag says a model probe failed",
+      "rationale": "Reader: a person whose local model gets the default guidance level because Ollama did not answer within 3 s; GET /api/models answered 200 with defaults and nothing said why. Fires on the change to not answering, since the probe caches no failure on purpose and a tag per attempt would write one per model per roster request. No pair: recovery is the next probe that works.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-TRIGGER-QUARANTINED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRIGGER_QUARANTINED (session_id, trigger_id, reason, seq): the kernel quarantined a Trigger during a turn",
+      "source": "sprint 225 close: a quarantined Trigger is named by the record alone",
+      "rationale": "Reader: the person whose session stays alive and does nothing; the page renders the record's PredicateQuarantined (web/controller/record_view/notice_rows.ts), the server's trace said nothing. The turn route reads the record range the turn wrote and emits one tag per quarantine. A quarantine in a turn of POST /api/agent, or in a held run, is not reported; the held-run files are sprint 223's. No pair: the end of a Trigger that worked.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-TURN-ACCEPTED-REFERENCES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TURN_ACCEPTED.references (optional list of kind:reason, one per attachment sent as its reference line; reason one of binary, image, missing, unreadable, over_file_limit, over_message_limit, no_listing)",
+      "source": "sprint 218 close: TURN_ACCEPTED counts the attachments sent by reference and does not say which or why",
+      "rationale": "Reader: the pass that finds by_reference=2 and cannot say which attachments or why; the reason is in the model-read text of the record only as prose. The count and its explanation stay in one record, so no new tag. Optional: records written under 0.86 validate under 0.87. The owner, resolve_attachments, returns the references and their count is by_reference.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-COMPOSITE-SESSION-CREATED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "emit_site of SESSION_CREATED names daemon/runs/routes_topology.py topology_run for the two sessions a composite application opens; no field, enum value or rule changes",
+      "source": "sprint 209 close: the pair-coding route makes two sessions and fires no SESSION_CREATED",
+      "rationale": "SESSION_CREATED is a session's first record in a trace; a pair run's builder and reviewer appeared in no trace. The route reads each session's manifest and emits the tag the open route emits, with continued_from none.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-FAULT-NOTES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "field notes of SERVER_FAULTED.where and SERVER_UNCAUGHT.where read 'the deepest function in server.py, under daemon/ or under orchestration/ the exception passed through'; RUN_FAULTED.where reads the function of the run's worker that caught the failure; RUN_FAULTED's emit_site names daemon/trace.py report_run_faulted and OneShotRuns; FILE_WRITTEN's note names sessions.appender.append_event; no field, enum value or rule changes",
+      "source": "daemon DM8 brought forward: fault_where counted frames of daemon/ and server.py alone; sprint 217 removed SessionRegistry",
+      "rationale": "fault_where now reads frames under orchestration/ (tests/test_server_faults.py, failing test first), so a fault in code moved out of the daemon is named by its own function and not the route's. RUN_FAULTED.where was never computed by fault_where: the caller hands it a fixed function name, so its note, which claimed the traceback's depth, is corrected to what it holds. The three notes that named a gone class or a moved file are corrected.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-FILE-WRITTEN-POST",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "a server tag for a save reported through POST /api/session/<id>/file/written",
+      "source": "sprint 217 close: a save through POST .../file/written leaves no tag in the server's trace",
+      "rationale": "Reader considered: the pass over a save.",
+      "ratified": false,
+      "refused": true,
+      "reason_refused": "The service host writes the file and reports FILE_WRITTEN to main, which writes it as its own record with the same payload (FILE_WRITTEN's emit_site, sprint 717). The POST route only appends FileWritten to the kernel record. A second FILE_WRITTEN from the daemon would count one save twice, and the server's trace is not where saves are read. The route's refusals are API_REFUSED.",
+      "refused_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-RECORD-KINDS-DECLARED",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "every kind the session topology registers or injects is in SESSION_KINDS and in SESSION_EXTERNAL or a Producer's declaration; a test compares them with session_topology's registration",
+      "source": "sprint 219 close: the tool Producer writes ToolProgress and declares ToolResult alone, and SESSION_KINDS holds neither ToolProgress nor ModelReplyFragment",
+      "rationale": "On the record, not the trace: no tag changes. ModelReplyFragment is declared by the model Producer; ToolProgress is injected through Runtime.inject_event, which refuses only reserved names and non-canonical payloads and so admits any kind by design, the topology's external= being where such a kind is declared. The fault is the declaration: SESSION_KINDS was a hand-written set that nothing derived from the registration, and test_kind_names compared it with a hand-written copy of itself, so it could not fail. SESSION_KINDS gains the two kinds, SESSION_EXTERNAL gains ToolProgress, and a test now reads the registration. The kernel's inject_event is not changed here (substrate).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

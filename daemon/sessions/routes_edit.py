@@ -6,9 +6,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from signals_gen import Signal
 from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, guidance_level
 from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
+from daemon.trace import TRACE
 from orchestration.drivers.cli_versions import cache_layout_refusal
 
 
@@ -17,10 +19,15 @@ def session_delete(h: Exchange, session_id: str) -> None:
         h.error(503, "session registry not initialized (boot ordering)")
         return
     try:
-        h.app.sessions.ending.delete_with_descendants(session_id)
+        removed = h.app.sessions.ending.delete_with_descendants(session_id)
     except KeyError:
         h.error(404, f"unknown session_id {session_id!r}")
         return
+    for removed_id in removed:
+        TRACE.emit(
+            Signal.SESSION_DELETED,
+            {"session_id": removed_id, "descendant": removed_id != session_id},
+        )
     h.send_response(204)
     h.send_header("Content-Length", "0")
     h.end_headers()
@@ -186,6 +193,10 @@ def session_patch(h: Exchange, session_id: str) -> None:
         except ValueError as exc:
             h.error(400, f"driver_params: {exc}")
             return
+    TRACE.emit(
+        Signal.SESSION_EDITED,
+        {"session_id": session_id, "fields": sorted(keys & _PATCHABLE)},
+    )
     h.json(
         {
             "session_id": updated.session_id,

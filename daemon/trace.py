@@ -11,9 +11,11 @@ import sys
 import threading
 import time
 import traceback
+from pathlib import Path
 from typing import Any
 
-from signals_gen import ApiRefusedArea, Signal
+from orchestration.records.quarantines import quarantines_in
+from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
     (r"/api/session/[^/]+/(turn|interrupt)", ApiRefusedArea.TURN),
@@ -153,6 +155,56 @@ def report_run_faulted(run_id: str, exc: BaseException, where: str) -> None:
         Signal.RUN_FAULTED,
         {"run_id": run_id, "error_type": type(exc).__name__, "where": where},
     )
+
+
+def report_session_created(
+    session_id: str, driver: str, workspace_shape: str, continued_from: SessionCreatedContinuedFrom
+) -> None:
+    TRACE.emit(
+        Signal.SESSION_CREATED,
+        {
+            "session_id": session_id,
+            "driver": driver,
+            "workspace_shape": workspace_shape,
+            "continued_from": continued_from,
+        },
+    )
+
+
+def report_run_started(run_id: str, application: str, awaited: bool) -> None:
+    TRACE.emit(
+        Signal.APPLICATION_RUN_STARTED,
+        {"run_id": run_id, "application": application, "awaited": awaited},
+    )
+
+
+def report_run_finished(run_id: str, application: str, status: str, elapsed_ms: int) -> None:
+    TRACE.emit(
+        Signal.APPLICATION_RUN_FINISHED,
+        {
+            "run_id": run_id,
+            "application": application,
+            "status": str(status),
+            "elapsed_ms": elapsed_ms,
+        },
+    )
+
+
+def report_model_probe_failed(driver: str, exc: BaseException) -> None:
+    TRACE.emit(Signal.MODEL_PROBE_FAILED, {"driver": driver, "error_type": type(exc).__name__})
+
+
+def report_quarantines(session_id: str, record_root: Path, first_seq: int, last_seq: int) -> None:
+    for quarantine in quarantines_in(record_root, first_seq, last_seq):
+        TRACE.emit(
+            Signal.TRIGGER_QUARANTINED,
+            {
+                "session_id": session_id,
+                "trigger_id": quarantine.trigger_id,
+                "reason": quarantine.reason,
+                "seq": quarantine.seq,
+            },
+        )
 
 
 def install_fault_hooks() -> None:

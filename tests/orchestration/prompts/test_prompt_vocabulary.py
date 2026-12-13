@@ -22,6 +22,7 @@ from orchestration.vocabulary.events import (
     LanguageDrift,
     LanguageProfile,
     ModelReply,
+    ModelReplyFragment,
     ModelThinking,
     Park,
     ReportWritten,
@@ -113,6 +114,7 @@ def test_kind_name_constants_match_struct_qualnames() -> None:
         "HarnessToolResult": HarnessToolResult,
         "FileWritten": FileWritten,
         "ModelThinking": ModelThinking,
+        "ModelReplyFragment": ModelReplyFragment,
         "LanguageProfile": LanguageProfile,
         "LanguageDrift": LanguageDrift,
         "TopologyRunStarted": TopologyRunStarted,
@@ -139,7 +141,7 @@ def test_session_kinds_is_exactly_the_session_structs() -> None:
 
     from orchestration.vocabulary import events
 
-    payload_parts = {"Attachment", "RunSession", "ModelReplyFragment"}
+    payload_parts = {"Attachment", "RunSession"}
     structs = {
         name
         for name, obj in vars(events).items()
