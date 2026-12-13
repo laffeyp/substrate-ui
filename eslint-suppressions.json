@@ -341,6 +341,36 @@
       "count": 1
     }
   },
+  "harness/probes/choose_folder_live.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 19
+    }
+  },
+  "harness/probes/edit_menu.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/probes/editor_vim_mode.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "harness/request_deadlines.ts": {
     "id-length": {
       "count": 5
@@ -1898,36 +1928,6 @@
   "harness/shakeout/pool_occupancy.ts": {
     "id-length": {
       "count": 2
-    }
-  },
-  "harness/shakeout/probes/choose_folder_live.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 19
-    }
-  },
-  "harness/shakeout/probes/edit_menu_probe.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 5
-    }
-  },
-  "harness/shakeout/probes/vim_mode_probe.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
     }
   },
   "harness/shakeout/record_open_signals.ts": {

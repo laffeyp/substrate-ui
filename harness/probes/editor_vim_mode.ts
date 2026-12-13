@@ -6,9 +6,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser } from "../../library/binding";
-import { launchArgs } from "../../library/launch";
-import { settled, waitForApp } from "../../library/window_reading";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
   const repo = join(__dirname, "..", ".scratch", "vim-probe-" + process.pid);
