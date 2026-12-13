@@ -1,7 +1,7 @@
 ---
 id: 181
 card: electron-main M8, M9, M11, M12
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M8 `eed550b4`, M9 `b86fdaba`, M11 `01e04cac`, M12 `d0421d95`: `application.ts` goes from 1,354 lines to 372. On the merged tree eight window gates, 402 unit specs and the golden master pass. `quit_key_latency` sent no key, because its window was not in front, so the quit key was not timed.

@@ -5,10 +5,6 @@ controller 11
 controller 12
 controller 13
 controller 14
-electron-main M8
-electron-main M9
-electron-main M11
-electron-main M12
 electron-main M14
 electron-main D5
 window-editor M2
