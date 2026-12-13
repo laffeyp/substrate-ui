@@ -10,11 +10,9 @@ import traceback
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from substrate_boundary import (
-    FreshSessionRequiresUserMessage,
-    SessionStatus,
-    api,
-)
+from substrate_boundary import api
+from orchestration.registry.manifest import SessionStatus
+from orchestration.turns.dispatcher import FreshSessionRequiresUserMessage
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -87,7 +85,7 @@ def shutdown_all_sessions(
     per_session_timeout: float = 10.0,
     deadline_s: float = SHUTDOWN_SWEEP_DEADLINE_S,
 ) -> dict[str, int]:
-    from substrate_boundary import SessionBusy
+    from orchestration.turns.dispatcher import SessionBusy
 
     result = {
         "ended": 0,
@@ -99,7 +97,7 @@ def shutdown_all_sessions(
         "background_stopped": 0,
     }
     started = time.monotonic()
-    app.language_children.stop_all()
+    app.language_views.stop()
     if app.sessions is None:
         return result
     try:

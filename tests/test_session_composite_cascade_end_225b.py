@@ -17,7 +17,7 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 from substrate_boundary import api  # noqa: E402
 from orchestration.sessions import Sessions
-from substrate_boundary import SessionStatus  # noqa: E402
+from orchestration.registry.manifest import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions import build  # noqa: E402

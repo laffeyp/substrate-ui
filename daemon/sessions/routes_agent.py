@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorkspaceShape
-from substrate_boundary import NameCollision, SessionEndedMidTurn
+from orchestration.registry.name_index import NameCollision
+from orchestration.turns.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal

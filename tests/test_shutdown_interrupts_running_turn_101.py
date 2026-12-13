@@ -20,7 +20,7 @@ from typing import Any
 
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import DeterministicResponder  # noqa: E402
-from substrate_boundary import SessionManifest, SessionStatus  # noqa: E402
+from orchestration.registry.manifest import SessionManifest, SessionStatus  # noqa: E402
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402

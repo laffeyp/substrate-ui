@@ -26,14 +26,15 @@ from urllib.parse import urlparse
 import msgspec
 import pytest
 
-import language_child
 import server
-from daemon.sessions import language, lifecycle
+from daemon.sessions import lifecycle
+from orchestration.language import child_process, views_cache
 from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
 from signals_gen import Signal
-from substrate_boundary import language_view
+from orchestration.language.view import language_view
+from substrate.cli.interpreter import own_interpreter_env
 
 IDLE_SAMPLES = 40
 SAMPLE_EVERY_S = 0.01
@@ -41,12 +42,12 @@ ALLOWED_SLOWDOWN_S = 0.05
 SORTS = 2
 
 
-SHIPPED_MAX_BYTES = language_child.LANGUAGE_IN_PROCESS_MAX_BYTES
+SHIPPED_MAX_BYTES = child_process.LANGUAGE_IN_PROCESS_MAX_BYTES
 
 
 @pytest.fixture(autouse=True)
 def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
 
 
 @pytest.fixture
@@ -72,9 +73,10 @@ def _get_in_thread(url: str) -> tuple[threading.Thread, list[tuple[int, Any]]]:
 
 
 def test_the_answer_is_the_bytes_the_daemons_own_interpreter_gave(
-    app: server.App, base: str
+    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sid = _session(base, turns=6)
+    monkeypatch.chdir(tmp_path)
     manifest = app.sessions.catalog.get(sid) if app.sessions else None
     assert manifest is not None
     status, raw = call_raw("GET", base + f"/api/session/{sid}/language")
@@ -105,7 +107,8 @@ def test_a_failure_in_the_child_answers_what_the_same_failure_in_process_answere
     error_type: str,
 ) -> None:
     sid = _session(base)
-    monkeypatch.setattr(language_child, "child_command", stand_in(tmp_path, raises=raises).command)
+    failing = stand_in(tmp_path, raises=raises)
+    monkeypatch.setattr(child_process, "child_command", failing.command)
     faults: list[dict[str, Any]] = []
     real_emit = trace.TRACE.emit
 
@@ -118,14 +121,15 @@ def test_a_failure_in_the_child_answers_what_the_same_failure_in_process_answere
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert (status, body) == (500, {"error": answer})
     assert faults == [{"area": "language", "error_type": error_type, "where": "session_language"}]
-    assert sid not in app.language_cache
+    assert call("GET", base + f"/api/session/{sid}/language") == (500, {"error": answer})
+    assert len(failing.pids()) == 2
 
 
 def test_a_child_that_ends_without_an_answer_is_a_500_that_says_so(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sid = _session(base)
-    monkeypatch.setattr(language_child, "child_command", stand_in(tmp_path, exit_code=3).command)
+    monkeypatch.setattr(child_process, "child_command", stand_in(tmp_path, exit_code=3).command)
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert status == 500
     assert body["error"].startswith("ChildDied: the language child ended with code 3")
@@ -148,8 +152,8 @@ def test_a_record_at_or_under_the_threshold_is_computed_in_process_and_launches_
     root = _record_root(app, sid)
     assert _total_bytes(root) <= SHIPPED_MAX_BYTES
     launches = stand_in(tmp_path)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", SHIPPED_MAX_BYTES)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", SHIPPED_MAX_BYTES)
     status, raw = call_raw("GET", base + f"/api/session/{sid}/language")
     assert status == 200 and raw == msgspec.json.encode(language_view(root))
     assert launches.pids() == []
@@ -161,12 +165,14 @@ def test_the_threshold_is_counted_in_all_the_records_bytes_and_a_record_at_it_st
     sid = _session(base)
     total = _total_bytes(_record_root(app, sid))
     launches = stand_in(tmp_path)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", total)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", total)
     assert call("GET", base + f"/api/session/{sid}/language")[0] == 200
     assert launches.pids() == []
-    app.language_cache.clear()
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", total - 1)
+    app.language_views = views_cache.LanguageViews(
+        child_process.LanguageChildren(own_interpreter_env)
+    )
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", total - 1)
     assert call("GET", base + f"/api/session/{sid}/language")[0] == 200
     assert len(launches.pids()) == 1
 
@@ -180,10 +186,10 @@ def test_a_record_over_the_threshold_launches_the_child_and_answers_the_same_byt
     call("POST", base + f"/api/session/{sid}/turn", {"text": text}, timeout=120)
     root = _record_root(app, sid)
     assert _total_bytes(root) > SHIPPED_MAX_BYTES
-    assert language._record_bytes(root) < SHIPPED_MAX_BYTES
+    assert views_cache.record_bytes(root) < SHIPPED_MAX_BYTES
     launches = stand_in(tmp_path)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", SHIPPED_MAX_BYTES)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", SHIPPED_MAX_BYTES)
     status, raw = call_raw("GET", base + f"/api/session/{sid}/language", timeout=120)
     assert status == 200 and raw == msgspec.json.encode(language_view(root))
     assert len(launches.pids()) == 1
@@ -194,7 +200,7 @@ def test_the_view_is_computed_by_another_process_that_is_gone_after(
 ) -> None:
     sid = _session(base)
     launches = stand_in(tmp_path)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     assert call("GET", base + f"/api/session/{sid}/language")[0] == 200
     (pid,) = launches.pids()
     assert pid != os.getpid()
@@ -223,18 +229,18 @@ def test_other_requests_are_not_slowed_while_a_view_is_computed(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sid = _session(base)
-    monkeypatch.setattr(language_child, "child_command", stand_in(tmp_path, sorts=SORTS).command)
+    monkeypatch.setattr(child_process, "child_command", stand_in(tmp_path, sorts=SORTS).command)
     idle, during, sampled = _slowdown(base, sid)
     assert sampled >= 10, "the computation ended before the check could sample it"
     assert during <= idle + ALLOWED_SLOWDOWN_S, f"idle {idle:.3f} s, during {during:.3f} s"
 
 
 class _InThisInterpreter:
-    def compute(self, record_root: Path, abandoned: Any) -> dict[str, Any]:
+    def view(self, record_root: Path, abandoned: Any, wait_seconds: float) -> dict[str, Any]:
         busy_work(SORTS)
         return language_view(record_root)  # type: ignore[no-any-return]
 
-    def stop_all(self) -> int:
+    def stop(self) -> int:
         return 0
 
 
@@ -242,7 +248,7 @@ def test_a_computation_in_the_daemons_interpreter_fails_the_latency_check(
     app: server.App, base: str
 ) -> None:
     sid = _session(base)
-    app.language_children = _InThisInterpreter()  # type: ignore[assignment]
+    app.language_views = _InThisInterpreter()  # type: ignore[assignment]
     idle, during, _sampled = _slowdown(base, sid)
     assert during > idle + ALLOWED_SLOWDOWN_S, f"idle {idle:.3f} s, during {during:.3f} s"
 
@@ -252,7 +258,7 @@ def test_stopping_the_daemon_kills_the_child_at_once(
 ) -> None:
     sid = _session(base)
     launches = stand_in(tmp_path, delay=60)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     thread, answer = _get_in_thread(base + f"/api/session/{sid}/language")
     assert wait_until(lambda: bool(launches.pids()), 10)
     (pid,) = launches.pids()
@@ -287,14 +293,14 @@ def test_a_request_that_hangs_up_with_no_other_waiting_ends_the_child(
 ) -> None:
     sid = _session(base)
     slow = stand_in(tmp_path, delay=60)
-    monkeypatch.setattr(language_child, "child_command", slow.command)
+    monkeypatch.setattr(child_process, "child_command", slow.command)
     sock = _hold_open(base, f"/api/session/{sid}/language")
     assert wait_until(lambda: bool(slow.pids()), 10)
     (pid,) = slow.pids()
     _hang_up(sock, reset)
     assert wait_until(lambda: not alive(pid), 5)
     fast = stand_in(tmp_path)
-    monkeypatch.setattr(language_child, "child_command", fast.command)
+    monkeypatch.setattr(child_process, "child_command", fast.command)
     assert call("GET", base + f"/api/session/{sid}/language")[0] == 200
     assert len(fast.pids()) == 1 and fast.pids() != [pid]
 
@@ -305,7 +311,7 @@ def test_the_child_goes_on_while_another_request_waits_on_it(
 ) -> None:
     sid = _session(base)
     launches = stand_in(tmp_path, delay=3)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     owner = _hold_open(base, f"/api/session/{sid}/language")
     assert wait_until(lambda: bool(launches.pids()), 10)
     (pid,) = launches.pids()
@@ -324,7 +330,7 @@ def test_a_waiter_that_hangs_up_leaves_the_computation_to_the_request_that_start
 ) -> None:
     sid = _session(base)
     launches = stand_in(tmp_path, delay=3)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     owner, answer = _get_in_thread(base + f"/api/session/{sid}/language")
     assert wait_until(lambda: bool(launches.pids()), 10)
     waiter = _hold_open(base, f"/api/session/{sid}/language")

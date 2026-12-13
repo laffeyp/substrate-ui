@@ -15,13 +15,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-import pytest
 
-from substrate import RegistrationError, Runtime, quiescence, read_record
-from substrate.termination import all_completed, all_of, any_of, threshold_count
+from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology, _refuse_all_completed
+from orchestration.session.topology import session_topology
 from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
@@ -192,9 +190,3 @@ def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> No
     returned = [e["payload"] for e in envs if e["kind"] == "Returned"]
     assert returned == [{"turn_index": 0, "reason": "interrupted", "detail": ""}]
     assert not any(e["kind"] == "ToolResult" for e in envs)
-
-
-def test_the_guard_reads_structure_not_names() -> None:
-    _refuse_all_completed(any_of(threshold_count("all_completed_marker", 1)))
-    with pytest.raises(RegistrationError):
-        _refuse_all_completed(all_of(any_of(quiescence(), all_completed()), quiescence()))

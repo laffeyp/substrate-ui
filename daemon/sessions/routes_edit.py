@@ -6,14 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate_boundary import (
-    Control,
-    GuidanceLevel,
-    NameCollision,
-    api,
-    guidance_bundle,
-    guidance_level,
-)
+from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, guidance_level
+from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
 from orchestration.drivers.cli_versions import cache_layout_refusal
 from orchestration.runs import parent_links

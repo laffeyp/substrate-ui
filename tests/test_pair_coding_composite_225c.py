@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionStatus  # noqa: E402
+from orchestration.registry.manifest import SessionStatus  # noqa: E402
 from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402

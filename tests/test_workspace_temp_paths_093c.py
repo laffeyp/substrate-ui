@@ -10,23 +10,49 @@ from __future__ import annotations
 
 import json
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
+
+import pytest
 
 from substrate_boundary import api  # noqa: E402
 
 from orchestration.workspace import recent_workspaces as workspaces  # noqa: E402
 
 
-def test_temp_paths_are_classified_by_shape() -> None:
-    assert workspaces._is_temp_workspace("/private/var/folders/zy/x/T/pytest-of-u/pytest-442/t0")
-    assert workspaces._is_temp_workspace("/tmp/scratch")
-    assert workspaces._is_temp_workspace(tempfile.gettempdir() + "/anything")
-    assert workspaces._is_temp_workspace("/Users/someone/work/pytest-of-someone/pytest-1/x")
-    assert not workspaces._is_temp_workspace("/Users/someone/Documents/project")
+@pytest.fixture(autouse=True)
+def _no_remembered_rows() -> Iterator[None]:
+    file = api.substrate_home() / "recent-workspaces.json"
+    file.unlink(missing_ok=True)
+    yield
+    file.unlink(missing_ok=True)
+
+
+def _remembered() -> list[str]:
+    file = api.substrate_home() / "recent-workspaces.json"
+    if not file.exists():
+        return []
+    return [row["path"] for row in json.loads(file.read_text())]
+
+
+def test_temp_paths_are_refused_by_shape() -> None:
+    temp_paths = [
+        "/private/var/folders/zy/x/T/pytest-of-u/pytest-442/t0",
+        "/tmp/scratch",
+        tempfile.gettempdir() + "/anything",
+        "/Users/someone/work/pytest-of-someone/pytest-1/x",
+    ]
+    for path in temp_paths:
+        workspaces.remember_workspace(path)
+        assert _remembered() == []
+    workspaces.remember_workspace("/Users/someone/Documents/project")
+    assert _remembered() == ["/Users/someone/Documents/project"]
 
 
 def test_state_root_paths_are_exempt() -> None:
-    assert not workspaces._is_temp_workspace(str(api.substrate_home() / "sandbox"))
+    sandbox = str(api.substrate_home() / "sandbox")
+    workspaces.remember_workspace(sandbox)
+    assert _remembered() == [sandbox]
 
 
 def test_remember_workspace_refuses_temp_paths(tmp_path: Path) -> None:

@@ -11,12 +11,12 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from session_errors import FRESH_SESSION_NEVER_OPENED, RECORD_TORN, SESSION_ENDED_MID_TURN
-from substrate_boundary import (
+from substrate_boundary import api
+from orchestration.registry.manifest import SessionStatus
+from orchestration.turns.dispatcher import (
     FreshSessionRequiresUserMessage,
     SessionEndedMidTurn,
-    SessionStatus,
     TornRecordOnResume,
-    api,
 )
 from daemon.exchange import Exchange
 from daemon.record_io import RECORD_IO_ERRORS, tail_seq

@@ -16,7 +16,7 @@ The dispatch shape sprint 217a introduced:
     both primitives; manifest transitions to `"interrupted"`.
 
 Before 217a, `Runtime.resume` fired on both the empty and the populated
-case. On an empty root, `_resume_bootstrap` saw `max_seq == -1`, injected
+case. On an empty root, the resume start saw `max_seq == -1`, injected
 the resume event as the first envelope, and the record opened at seq 0
 with `UserMessage` — no `substrate.RunStarted` at all. Finding 16 in the
 piece-B review named this.
@@ -35,11 +35,8 @@ from pathlib import Path
 import pytest
 from substrate_boundary import api  # noqa: E402
 from orchestration.sessions import Sessions
-from substrate_boundary import (  # noqa: E402
-    FreshSessionRequiresUserMessage,
-    TornRecordOnResume,
-    record_state,
-)
+from orchestration.registry.record_status import record_state  # noqa: E402
+from orchestration.turns.dispatcher import FreshSessionRequiresUserMessage, TornRecordOnResume  # noqa: E402
 from substrate_boundary import SessionEndRequested, UserMessage  # noqa: E402
 
 import server  # noqa: E402

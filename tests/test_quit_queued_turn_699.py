@@ -19,11 +19,8 @@ from typing import Any
 import pytest
 import server
 from daemon.sessions import lifecycle
-from substrate_boundary import (
-    DeterministicResponder,
-    SessionManifest,
-    SessionStatus,
-)
+from substrate_boundary import DeterministicResponder
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.sessions import Sessions
 from substrate_boundary import UserMessage, session_topology
 from support.registry_build import make_registry

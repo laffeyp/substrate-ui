@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 from substrate_boundary import api
-from substrate_boundary import ModelRequest, SessionManifest, SessionStatus
+from substrate_boundary import ModelRequest
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 
 import server
 from daemon.sessions import build

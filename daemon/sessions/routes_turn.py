@@ -10,12 +10,8 @@ from typing import Any, cast
 
 from signals_gen import Signal
 from session_errors import RECORD_TORN, SESSION_DELETED, SESSION_ENDED_MID_TURN
-from substrate_boundary import (
-    SessionEndedMidTurn,
-    SessionManifest,
-    SessionStatus,
-    TornRecordOnResume,
-)
+from orchestration.registry.manifest import SessionManifest, SessionStatus
+from orchestration.turns.dispatcher import SessionEndedMidTurn, TornRecordOnResume
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.inputs.attachments import resolve_attachments
 from orchestration.sessions import Sessions

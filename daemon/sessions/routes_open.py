@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from signals_gen import Signal, SessionCreatedContinuedFrom
-from substrate_boundary import Control, NameCollision, guidance_bundle, guidance_level
+from substrate_boundary import Control, guidance_bundle, guidance_level
+from orchestration.registry.name_index import NameCollision
 from daemon.exchange import Exchange
 from daemon.trace import TRACE
 from orchestration import state_folders

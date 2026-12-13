@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-import language_child
 import server
 from _language_stand_in import stand_in
+from orchestration.language import child_process
 from _serving import call, serving
 
 THREADS = 10
@@ -27,7 +27,7 @@ COMPUTE_SECONDS = 0.5
 
 @pytest.fixture(autouse=True)
 def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(language_child, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
+    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
 
 
 @pytest.fixture
@@ -65,7 +65,7 @@ def test_ten_concurrent_requests_compute_the_view_once(
 ) -> None:
     sid = _session_with_a_turn(base)
     launches = stand_in(tmp_path, delay=COMPUTE_SECONDS)
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     answers = _get_concurrently(base + f"/api/session/{sid}/language")
     assert len(launches.pids()) == 1
     assert [status for status, _ in answers] == [200] * THREADS
@@ -83,14 +83,16 @@ def test_an_exception_reaches_every_waiter_and_leaves_no_cache_entry(
     launches = stand_in(
         tmp_path, delay=COMPUTE_SECONDS, raises='RuntimeError("planted language failure")'
     )
-    real = language_child.child_command
-    monkeypatch.setattr(language_child, "child_command", launches.command)
+    monkeypatch.setattr(child_process, "child_command", launches.command)
     answers = _get_concurrently(base + f"/api/session/{sid}/language")
     assert len(launches.pids()) == 1
     assert [status for status, _ in answers] == [500] * THREADS
     assert all("planted language failure" in str(body) for _, body in answers)
-    assert sid not in app.language_cache
-    monkeypatch.setattr(language_child, "child_command", real)
+    (tmp_path / "later").mkdir()
+    later = stand_in(tmp_path / "later")
+    monkeypatch.setattr(child_process, "child_command", later.command)
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert status == 200 and body["last_seq"] > 0
-    assert app.language_cache[sid][1] == body
+    assert len(later.pids()) == 1
+    assert call("GET", base + f"/api/session/{sid}/language") == (200, body)
+    assert len(later.pids()) == 1

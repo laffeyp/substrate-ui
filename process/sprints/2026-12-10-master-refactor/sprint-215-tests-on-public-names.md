@@ -1,7 +1,7 @@
 ---
 id: 215
 card: substrate tests 1-X6, 2-R6, 2-D11
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -105,3 +105,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. No test patches Runtime._resume_bootstrap: hold_resumed_run_start in substrate.agents.testing.runtime_faults holds a resumed run before it reads its record, and with the hold broken its own test and two here fail. The seam is beside cancel_on_creation, the registered home of runtime fault doubles, and not in substrate.testing as the card said. Findings of check_private_imports fell from 85 in 57 files to 73 in 48. inspect_record is tested on a record of forty events the test writes, and its two skips are assertions. Kept, each a private name of the module under test: _refuse_all_completed and _image_payloads of the session topology, _whole_characters, _decoded_hunks and _Glob of the daemon. Left: tests that reach private names of the command-line and Ollama responders, which the agent library would have to publish, and of daemon modules that later cards move. Rubber Duck Pass: in the record of an interrupt that arrives while the loop is busy, pairs and order hold; the pending interrupt and the hold leave no frame but a two-second gap, a vocabulary gap already recorded with sprint 211. Checks pass on the merged tree.

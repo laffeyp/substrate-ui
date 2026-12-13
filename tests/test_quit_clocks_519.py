@@ -22,7 +22,7 @@ from daemon.sessions import lifecycle
 from substrate_boundary import DeterministicResponder
 from orchestration.sessions import Sessions
 from substrate_boundary import UserMessage, session_topology
-from substrate_boundary import SessionManifest, SessionStatus
+from orchestration.registry.manifest import SessionManifest, SessionStatus
 from support.registry_build import make_registry
 
 MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main" / "daemon_process.ts"

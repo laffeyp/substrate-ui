@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.model_call import ModelRequest, ModelResponse, joined_prompt
 from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
@@ -31,12 +32,13 @@ class _RecordingResponder(DeterministicResponder):
         super().__init__(seed=0)
         self.prompts: list[str] = []
 
-    def _canned(self, prompt: str) -> str:
-        self.prompts.append(prompt)
-        return super()._canned(prompt)
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        self.prompts.append(joined_prompt(request.system, request.prompt))
+        return await super().respond(request)
 
     async def arespond(self, prompt: str) -> str:
-        return self._canned(prompt)
+        self.prompts.append(prompt)
+        return await super().arespond(prompt)
 
 
 def _create(reg: Sessions, tmp_path: Path, seed: str = "") -> str:
