@@ -1,25 +1,9 @@
-"""The import contract: only substrate_boundary.py may import the substrate package.
-
-Card 543 (stage 0 of the import-boundary refactor). substrate-ui reaches past
-substrate.api into topology, kernel and adapter internals; substrate_boundary.py
-re-exports every name it uses under today's spelling, so a later substrate rename
-changes that one file and no other. This test holds the line: any other
-substrate-ui module that imports `substrate` fails here, naming the file.
-
-Why a pytest and not an import-linter contract: substrate-ui has no import-linter
-config and is a tree of loose top-level modules with no __init__.py, while
-import-linter (grimp) builds its graph from importable PACKAGES — it raises
-NotATopLevelModule on a single-file module like server.py, so it cannot cover the
-repo-root files that matter most. This AST scan reads every in-scope .py directly,
-so it covers server.py and the other root modules that import-linter cannot reach.
-
-command_line/, orchestration/, scripts/ and tests/orchestration/ import substrate directly;
-import-linter (the `public-names-only` contract in .importlinter) holds them to its public names.
-
-Known exceptions outside this scan (Python held in strings / shell, which an AST
-scan does not read): harness/shakeout/handoff_live.ts, harness/shakeout/
-topologies_live.ts, scripts/fetch-python-runtime.sh.
-"""
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The modules at the root reach substrate through `substrate_boundary.py` alone, until
+orchestration O-16 deletes it. import-linter cannot see a module that is in no package (grimp raises
+NotATopLevelModule), so this scan covers those; the `public-names-only` contract in `.importlinter`
+holds every package to substrate's public names."""
 
 from __future__ import annotations
 
@@ -27,28 +11,6 @@ import ast
 from pathlib import Path
 
 BOUNDARY = "substrate_boundary.py"
-
-EXCLUDED_DIRS = {
-    "_deprecated",
-    "build",
-    "dist-electron",
-    "dist-electron-next",
-    ".venv",
-    "node_modules",
-    "process/planning",
-    "command_line",
-    "orchestration",
-    "scripts",
-    "tests/orchestration",
-}
-
-
-def _in_scope(path: Path, ui_root: Path) -> bool:
-    rel = path.relative_to(ui_root).as_posix()
-    for ex in EXCLUDED_DIRS:
-        if rel == ex or rel.startswith(ex + "/"):
-            return False
-    return True
 
 
 def _imports_substrate(tree: ast.AST) -> bool:
@@ -66,8 +28,8 @@ def _imports_substrate(tree: ast.AST) -> bool:
 
 def test_only_substrate_boundary_imports_substrate() -> None:
     ui_root = Path(__file__).resolve().parent.parent
-    sources = sorted(p for p in ui_root.rglob("*.py") if _in_scope(p, ui_root))
-    assert sources, "no substrate-ui .py files found to scan — the contract would be vacuous"
+    sources = sorted(ui_root.glob("*.py"))
+    assert sources, "no module at the root: the scan would check nothing"
 
     offenders = [
         p.relative_to(ui_root).as_posix()

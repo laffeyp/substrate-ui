@@ -20,6 +20,12 @@ const PRODUCT_ROOTS = [
 ];
 const TS_ROOTS = ["web", "electron", "harness"];
 const PY_SEARCH_ROOTS = ["", "tests", "tests/orchestration", "scripts"];
+const PY_TREE_SCANS = [
+  "tests/orchestration/session/test_trigger_names.py",
+  "tests/orchestration/test_modules_import_alone.py",
+  "tests/test_shell_scripts_name_real_modules.py",
+  "tests/test_substrate_import_boundary.py",
+];
 
 function argumentOf(flag: string): string | undefined {
   const at = process.argv.indexOf(flag);
@@ -211,6 +217,9 @@ function selectPyTests(changed: string[]): string[] {
   }
   testsOfChangedData(changed).forEach((path) => tests.add(path));
   testsOfChangedFixtures(changed).forEach((path) => tests.add(path));
+  if (changed.some((path) => path.endsWith(".py") || path.endsWith(".sh"))) {
+    PY_TREE_SCANS.filter((path) => existsSync(path)).forEach((path) => tests.add(path));
+  }
   return [...tests].sort();
 }
 
