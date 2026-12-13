@@ -1,7 +1,7 @@
 ---
 id: 58
 card: test harness 2b H2b-3
-status: pending
+status: superseded
 pass_kind: functional
 ---
 
@@ -31,3 +31,7 @@ The six gates pass; `npm run build`, `npm run lint`, `npm run cycles` and the fo
 ## signal report
 
 In your final message: each commit's hash, each command's exit code and count.
+
+## closed as superseded
+
+2026-12-13. Sprint 60 is this card under its final number, closed 2026-12-11 (merge `816e4a22`); the number 58 went to the card that shrinks the baselines.
