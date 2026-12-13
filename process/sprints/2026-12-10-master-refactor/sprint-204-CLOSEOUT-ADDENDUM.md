@@ -27,7 +27,7 @@ The records list (`GET /api/records`, 1 entry: the run), the six views of that r
 1. Missing pair, none: `APPLICATION_RUN_STARTED` has its `APPLICATION_RUN_FINISHED`; every `SESSION_CREATED` has its `TURN_ACCEPTED`.
 2. Vocabulary gap, none new: a read of the records list, a view or the sessions list writes no tag, as the vocabulary says; a refusal is the one thing that writes one.
 3. Payload: `TURN_ACCEPTED` at turn 1 carries `attachments=2`, `by_reference=0`, as sent. No `FILES_LISTED_ALL` precedes it, because the folder's listing came in the request.
-4. Order: the window's pane 2, opened for the review run (`PANE_OPENED cause=run`, `CHILD_RECORD_ATTACH_REQUESTED`), asked the server for the run's record by name and got 404 `API_REFUSED records record_get:99` at t=1.039, 7 ms after the pane opened. The pane still attached (`RECORD_OPENED outcome=attached`) and drew the review, so the 404 is absorbed. Not compared with an old build.
+4. Order: the window's pane 2, opened for the review run (`PANE_OPENED cause=run`, `CHILD_RECORD_ATTACH_REQUESTED`), asked the server for the run's record by name and got 404 `API_REFUSED records record_get:99` at t=1.039, 11 ms after the pane opened. The pane still attached (`RECORD_OPENED outcome=attached`) and drew the review, so the 404 is absorbed. Not compared with an old build.
 5. Timing: nothing surprising. The language view over the big session started one child process (`orchestration.language.child_process`, parent the daemon) and returned 200 with `lines`, `lanes`, `shifts`, `changes`, `warmup`, `last_seq`.
 6. Tone: no player-facing string in a payload.
 
