@@ -2,6 +2,21 @@
   "limit": 10,
   "functions": [
     {
+      "path": "command_line/chat.py",
+      "function": "_repl",
+      "complexity": 17
+    },
+    {
+      "path": "command_line/chat.py",
+      "function": "slash_route",
+      "complexity": 36
+    },
+    {
+      "path": "command_line/chat_stream.py",
+      "function": "sse_stream",
+      "complexity": 11
+    },
+    {
       "path": "daemon/drivers/cli_versions.py",
       "function": "_parse_cursor_agent_list_models",
       "complexity": 12

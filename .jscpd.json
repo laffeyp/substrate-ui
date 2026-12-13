@@ -6,6 +6,7 @@
     "server.py",
     "daemon",
     "orchestration",
+    "command_line",
     "session_errors.py",
     "signals_gen.py",
     "substrate_boundary.py",

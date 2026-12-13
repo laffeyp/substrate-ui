@@ -1,6 +1,54 @@
 {
   "findings": [
     {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_create",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_edit",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_ls",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_show",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/daemon_client.py",
+      "kind": "unused attribute",
+      "symbol": "sock",
+      "note": "set for http.client, which reads self.sock when it sends"
+    },
+    {
+      "file": "command_line/session.py",
+      "kind": "unused function",
+      "symbol": "session_ls",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/session.py",
+      "kind": "unused function",
+      "symbol": "session_rm",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/session.py",
+      "kind": "unused function",
+      "symbol": "session_set_name",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
       "file": "daemon/sessions/workspaces.py",
       "kind": "unused function",
       "symbol": "_is_test_fixture_workspace",
