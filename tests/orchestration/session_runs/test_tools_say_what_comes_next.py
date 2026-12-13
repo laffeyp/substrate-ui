@@ -11,6 +11,7 @@ import pytest
 from substrate.agents.testing.tool_arguments import run_decoded
 from orchestration.session_runs.build import make_build_tool
 from orchestration.session_runs.run_table import RunTable
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_tool import make_run_tool
 from orchestration.session_runs.review import make_review_tool
 from orchestration.vocabulary.events import ReportWritten, TopologyRunEnded
@@ -56,7 +57,7 @@ def test_an_ended_build_names_its_branch_moves_and_a_review_its_findings() -> No
 
 
 def test_the_run_tool_teaches_its_actions_and_lists_ids_on_a_miss() -> None:
-    tool = make_run_tool("s_caller", RunTable())
+    tool = make_run_tool(ParentLink("s_caller"), RunTable())
     assert "`events` reads its record" in tool.describe and "`replay` checks" in tool.describe
     with pytest.raises(ValueError, match="no run 'r_x'; this session has no runs"):
         run_decoded(tool, [{"run_id": "r_x", "action": "stop"}])

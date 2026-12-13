@@ -31,6 +31,7 @@ from orchestration.session.run_report import RunSpec
 from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW, RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_detached_worktree
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 from orchestration.session_runs.run_tool import started_next
 
@@ -97,7 +98,7 @@ def first_message(style: str, target: str, changed: list[str], diff: str, focus:
 def start_review(
     table: RunTable,
     *,
-    owner: str,
+    parent: ParentLink,
     run_id: str,
     repo: Path,
     target: str,
@@ -141,7 +142,7 @@ def start_review(
         factory = session_topology(config=cfg)
         root = records / rid
         session = RunSession(session_id=f"s_{rid}", role=RunRole.REVIEWER, record_root=str(root))
-        table.start(owner, rid, TOOL_NAME_REVIEW, [session], factory, root, ctx)
+        table.start(parent, rid, TOOL_NAME_REVIEW, [session], factory, root, ctx)
         run_ids.append(rid)
     return run_ids
 

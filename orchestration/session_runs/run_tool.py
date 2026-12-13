@@ -11,6 +11,7 @@ from msgspec import Struct
 
 from substrate.agents.tools.tool import Tool, ToolContext
 from orchestration.vocabulary.kinds import TOOL_NAME_RUN
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 
 RUN_ACTIONS = ("stop", "events", "replay")
@@ -49,7 +50,7 @@ def started_next(run_ids: list[str], who: str) -> str:
     )
 
 
-def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
+def make_run_tool(parent: ParentLink, runs: RunTable | None = None) -> Tool:
     table = runs if runs is not None else RunTable()
 
     def _run(args: RunArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
@@ -59,7 +60,7 @@ def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
         try:
             if action == "events":
                 limit = int(args.limit)
-                rows = table.events(owner, run_id, int(args.from_seq), limit)
+                rows = table.events(parent, run_id, int(args.from_seq), limit)
                 out: dict[str, Any] = {"events": rows}
                 if len(rows) == limit:
                     out["next"] = (
@@ -68,10 +69,10 @@ def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
                     )
                 return out
             if action == "replay":
-                return table.replay(owner, run_id)
-            table.stop(owner, run_id)
+                return table.replay(parent, run_id)
+            table.stop(parent, run_id)
         except KeyError as exc:
-            ids = [r["run_id"] for r in table.listing(owner)]
+            ids = [r["run_id"] for r in table.listing(parent)]
             held = f"this session's runs: {', '.join(ids)}" if ids else "this session has no runs"
             raise ValueError(f"run: no run {run_id!r}; {held}") from exc
         return {"run_id": run_id, "action": action, "ok": True}

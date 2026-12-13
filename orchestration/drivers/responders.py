@@ -17,6 +17,7 @@ from substrate.agents.ollama.responder import OllamaResponder
 
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.drivers.cli_versions import CliVersions, effort_argv
+from orchestration.drivers.context_window import DriverContextCache
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.vocabulary.kinds import SUBSTRATE_MCP_SERVER
 
@@ -47,6 +48,7 @@ class Responders:
         self._sessions_folder = sessions_folder
         self._cache: dict[tuple[str, tuple[tuple[str, Any], ...], str | None, str | None], Any] = {}
         self.mcp_base: str | None = None
+        self.context_cache = DriverContextCache()
 
     def set_mcp_address(self, base: str | None) -> None:
         self.mcp_base = base

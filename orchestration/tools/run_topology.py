@@ -46,7 +46,7 @@ class StartedCompositeView(Protocol):
     def answer(self) -> dict[str, Any]: ...
 
 
-class ApplicationRuns(Protocol):
+class ApplicationStarter(Protocol):
     def is_composite(self, name: str) -> bool: ...
 
     def start(
@@ -99,7 +99,7 @@ class RunTopologyPollArgs(Struct, frozen=True):
 
 
 def _run_topology_impl(
-    runs: ApplicationRuns, args: RunTopologyArgs, ctx: ToolContext | None = None
+    runs: ApplicationStarter, args: RunTopologyArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY))
     inputs = require_argument(args.inputs, "inputs", TOOL_NAME_RUN_TOPOLOGY)
@@ -132,7 +132,7 @@ def _run_topology_impl(
 
 
 def _run_topology_poll_impl(
-    runs: ApplicationRuns, args: RunTopologyPollArgs, ctx: ToolContext | None = None
+    runs: ApplicationStarter, args: RunTopologyPollArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY_POLL))
     run_id = str(require_argument(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
@@ -143,7 +143,7 @@ def _run_topology_poll_impl(
     return report.answer(name)
 
 
-def make_run_topology(runs: ApplicationRuns) -> Tool:
+def make_run_topology(runs: ApplicationStarter) -> Tool:
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY,
         describe=(
@@ -159,7 +159,7 @@ def make_run_topology(runs: ApplicationRuns) -> Tool:
     )
 
 
-def make_run_topology_poll(runs: ApplicationRuns) -> Tool:
+def make_run_topology_poll(runs: ApplicationStarter) -> Tool:
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY_POLL,
         describe=(

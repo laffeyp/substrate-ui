@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from orchestration.runs.run_record import ParentLink, RunRecord
 from orchestration.background_work import BackgroundWork
 from orchestration.registry.end_callbacks import EndCallbacks
 from substrate.agents.testing.tool_arguments import positional
@@ -62,7 +63,9 @@ def test_the_end_callbacks_stop_the_sessions_tasks_and_runs(
     callbacks = EndCallbacks()
     work.register_end_cleanups(callbacks)
     stopped_runs: list[str] = []
-    monkeypatch.setattr(work.runs, "stop_owner", lambda owner: stopped_runs.append(owner) or 0)
+    monkeypatch.setattr(
+        work.runs, "stop_runs_of", lambda parent: stopped_runs.append(parent.session_id) or 0
+    )
     task_id = _start_task(work, "s_00000000000000f6", tmp_path)
     other_id = _start_task(work, "s_00000000000000f7", tmp_path)
     try:
@@ -79,7 +82,7 @@ def test_children_come_oldest_first_with_their_name_driver_and_time() -> None:
     def manifest(session_id: str, parent: str | None, created_at: float) -> Any:
         return SimpleNamespace(
             session_id=session_id,
-            composite_of=parent,
+            run_record=RunRecord(Path(session_id), None if parent is None else ParentLink(parent)),
             created_at=created_at,
             name=f"n-{session_id}",
             driver="deterministic",

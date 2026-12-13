@@ -183,7 +183,9 @@ def _dispatch(
     for name in METHOD_NAMES:
         monkeypatch.setattr(Handler, name, recorder(name))
     monkeypatch.setattr(handler_module, "spec_to_wire", lambda spec: f"wire:{spec}")
-    monkeypatch.setattr(Handler, "app", SimpleNamespace(applications={"x": "spec-x"}))
+    monkeypatch.setattr(
+        Handler, "app", SimpleNamespace(applications=SimpleNamespace(specs=lambda: {"x": "spec-x"}))
+    )
     monkeypatch.setattr(Handler, "_refuse_foreign_host", lambda self: False)
     h = Handler.__new__(Handler)
     h.path = target

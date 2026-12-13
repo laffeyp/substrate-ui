@@ -17,10 +17,10 @@ from daemon.trace import (
     report_run_finished,
     report_run_started,
 )
+from orchestration.applications.catalog import ApplicationCatalog
 from orchestration.applications.one_shot_runs import OneShotRuns
 from orchestration.background_work import BackgroundWork
 from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.context_window import DriverContextCache
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
 from orchestration.language.child_process import LanguageChildren
@@ -37,7 +37,7 @@ from substrate.cli.interpreter import own_interpreter_env
 class App:
     sessions: Sessions | None = None
     background_work: BackgroundWork = field(default_factory=BackgroundWork)
-    applications: dict[str, Any] = field(default_factory=dict)
+    applications: ApplicationCatalog = field(default_factory=ApplicationCatalog)
     one_shot_runs: OneShotRuns = field(init=False)
     language_views: LanguageViews = field(
         default_factory=lambda: LanguageViews(LanguageChildren(own_interpreter_env))
@@ -51,14 +51,13 @@ class App:
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
     records: RecordCatalog = field(default_factory=RecordCatalog)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
-    driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
     program_stop: ProgramStop = field(init=False)
     opening: SessionOpening = field(init=False)
 
     def __post_init__(self) -> None:
         self.responders = Responders(self.cli_versions, self.ollama_probe, sessions_base)
         self.one_shot_runs = OneShotRuns(
-            applications=lambda: self.applications,
+            applications=self.applications.specs,
             responders=self.responders,
             catalog=lambda: None if self.sessions is None else self.sessions.catalog,
             tail_seq=tail_seq,
@@ -74,9 +73,9 @@ class App:
             ollama_probe=self.ollama_probe,
             tasks=self.background_work.tasks,
             runs=self.background_work.runs,
-            applications=lambda: self.applications,
+            applications=self.applications.specs,
             one_shot_runs=self.one_shot_runs,
-            context_cache=self.driver_context_cache,
+            context_cache=self.responders.context_cache,
             sessions=lambda: cast(Sessions, self.sessions),
         )
 

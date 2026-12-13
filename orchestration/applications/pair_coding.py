@@ -12,6 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from orchestration.runs.run_record import ParentLink
+
 if TYPE_CHECKING:
     from orchestration.registry.catalog import SessionCatalog
     from orchestration.registry.manifest import SessionManifest
@@ -83,7 +85,7 @@ def pair_coding_application(
         seed=reviewer_seed,
         role="reviewer",
         tools=_REVIEWER_TOOLS,
-        composite_of=builder_id,
+        parent=ParentLink(builder_id),
     )
     return builder_manifest, reviewer_manifest
 

@@ -16,7 +16,6 @@ from typing import Any
 import pytest
 from _serving import call, serving
 from orchestration import state_folders
-from orchestration.applications.catalog import load_manifests
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.registry.manifest import SessionStatus
 
@@ -51,7 +50,7 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> An
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
     sessions.mkdir(parents=True)
     app.install_registry(base=sessions)
-    app.applications = load_manifests()
+    app.applications.load()
     with serving(app) as url:
         yield url
 

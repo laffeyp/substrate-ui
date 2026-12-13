@@ -1,29 +1,31 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The tree of sessions by parent link: a session's children, its ancestors, all its descendants and
-the size of its tree."""
+"""The tree of run records by parent link: children, ancestors, descendants and tree size."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 
+from orchestration.runs.run_record import ParentLink, RunRecord
 
-class HasParentLink(Protocol):
+
+class HasRunRecord(Protocol):
     @property
     def session_id(self) -> str: ...
 
     @property
-    def composite_of(self) -> str | None: ...
+    def run_record(self) -> RunRecord: ...
 
 
-def list_children[Manifest: HasParentLink](
+def list_children[Manifest: HasRunRecord](
     manifests: Iterable[Manifest], parent_id: str
 ) -> list[Manifest]:
-    return [m for m in manifests if m.composite_of == parent_id]
+    link = ParentLink(parent_id)
+    return [m for m in manifests if m.run_record.parent == link]
 
 
-def descendants[Manifest: HasParentLink](
+def descendants[Manifest: HasRunRecord](
     manifests: Sequence[Manifest], parent_id: str
 ) -> list[Manifest]:
     out: list[Manifest] = []
@@ -41,16 +43,19 @@ def descendants[Manifest: HasParentLink](
     return out
 
 
-def ancestors[Manifest: HasParentLink](manifests: Sequence[Manifest], session_id: str) -> list[str]:
+def ancestors[Manifest: HasRunRecord](manifests: Sequence[Manifest], session_id: str) -> list[str]:
     by_id = {m.session_id: m for m in manifests}
     out: list[str] = []
     m = by_id.get(session_id)
-    while m is not None and m.composite_of and m.composite_of not in out:
-        out.append(m.composite_of)
-        m = by_id.get(m.composite_of)
+    while m is not None:
+        link = m.run_record.parent
+        if link is None or not link.session_id or link.session_id in out:
+            break
+        out.append(link.session_id)
+        m = by_id.get(link.session_id)
     return out
 
 
-def tree_size[Manifest: HasParentLink](manifests: Sequence[Manifest], session_id: str) -> int:
+def tree_size[Manifest: HasRunRecord](manifests: Sequence[Manifest], session_id: str) -> int:
     top = ([session_id, *ancestors(manifests, session_id)])[-1]
     return len(descendants(manifests, top))

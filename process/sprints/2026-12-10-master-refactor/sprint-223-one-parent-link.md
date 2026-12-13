@@ -1,7 +1,7 @@
 ---
 id: 223
 card: O-9
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -14,12 +14,12 @@ Cards O-9 of `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10
 
 Three forms say the same thing today: a session's `composite_of`, the owner key of a held run in the run table, and `child_root` in a delegate's result. A reader that wants to know who started a run has to know which of the three to ask.
 
-`ParentLink` is a frozen value in `orchestration/runs/run_record.py`. Read the master plan's noun table for what it holds, and section 1.2 of the orchestration plan. The child holds it: a session's manifest as `parent`, a held run in the run table, and a pair's reviewer. `runs/parent_links.py` reads it, and it alone knows how an old manifest's `composite_of` becomes one.
+`ParentLink` is a frozen value in `orchestration/runs/run_record.py`. Read the master plan's noun table for what it holds, and section 1.2 of the orchestration plan. The child holds it: a session's manifest as `parent`, a held run in the run table, and a pair's reviewer. `runs/parent_links.py` reads it.
 
-`RunRecord` comes in the same card: the record root, the starter, whether a person may write to it, and the parent link (master plan, section 4). A session's manifest and a held run each hold a record root and a parent of their own today. Each gives its `RunRecord`, and `runs/parent_links.py` and the two cascades read that, not the manifest or the held run. The one-shot application is the third kind the master plan names: give it one if its owner already knows the four facts, and say in the report if it does not. O-34's listing then reads the same type.
+`RunRecord` comes in the same card with the two facts something reads today: the record root and the parent link. A session's manifest gives its `RunRecord`, and `runs/parent_links.py` reads that, not the manifest. The other two facts of the master plan's noun, the starter and whether a person may write, come with O-34's listing, their first reader, and so does a held run's `RunRecord`: a field nothing reads is dead code, and the starter follows from the link.
 
 What is on disk and on the wire:
-- A manifest written before this card has `composite_of`. It loads, and its parent is right. A manifest written after it has `parent`. An older build that reads a new manifest sees a child with no parent, so ending the parent leaves the child running. That is the cost of going back; say so in the report, with what the old reader does (read it, do not run it on a real folder).
+- The manifest's file keeps its key `composite_of`, the parent's session id. `main`'s program reads a manifest by the keys it knows and writes it back whole at each change of status (`session/registry.py`, `_update_manifest`), so a new key would be erased by one turn in an older app and the link lost for good. `registry/manifest.py` builds the `ParentLink` from that key and writes the key from the link, and nothing else in the program reads it. In memory the field is `parent`.
 - A record's `SessionStarted` has `parent_session_id` and `parent_seq_at_call`, and the results of `delegate` and of `run_topology` have `child_root`, which `web/views/transcript/ToolCard.tsx` reads, and both tools' descriptions name it to the model. Records are not rewritten, and the vocabulary does not change: these fields are written as they are today, from the link.
 - The routes answer the fields the page reads today (`web/app/App.tsx` reads them). The wire moves in stage 6 (O-34, DM27), not here.
 
@@ -29,7 +29,7 @@ A move changes no behaviour: the code goes whole, its importers follow in the sa
 
 ## prerequisites
 
-- Sprints 214, 217 and 222.
+- Sprints 214, 217, 221 and 224, landed. Sprint 222 is being built beside this one and shares `daemon/app_state.py` with it: the link, the manifest, the delegate and the run table come first; the two cascades and the listings follow, once 222 has landed and `modular-refactor` is merged here. This card lands after it.
 
 ## context_files
 
@@ -59,7 +59,7 @@ The files under `context_files`.
 
 ### Files created
 
-- `orchestration/runs/run_record.py` (`ParentLink` and `RunRecord`), `tests/orchestration/runs/test_run_record.py`, and a committed manifest of the old shape under `tests/orchestration/fixtures/`.
+- `orchestration/runs/run_record.py` (`ParentLink` and `RunRecord`), `tests/orchestration/runs/test_run_record.py`, and a committed manifest, as today's program writes one for a child session, under `tests/orchestration/fixtures/`.
 
 ### Files modified
 
@@ -67,8 +67,8 @@ The files under `context_files`.
 
 ### Content assertions
 
-- `git grep -nP 'composite_of|child_root|owner: str' -- orchestration` prints only `runs/parent_links.py`, the legacy read in `registry/manifest.py`, and the recorded or served fields the report names. `owner` in the agent library's `TaskTable` is not this program's.
-- The old manifest loads with its parent, its children and its place in the tree; saved again, it has `parent` and no `composite_of`.
+- `git grep -nP 'composite_of|child_root|owner: str' -- orchestration` prints only the read and the write of that key in `registry/manifest.py`, and the recorded or served fields the report names. `owner` in the agent library's `TaskTable` is not this program's.
+- The committed manifest loads with its parent, its children and its place in the tree; saved again, it is the same file byte for byte.
 - The count of test functions is not lower.
 
 ### Command exit codes
@@ -85,11 +85,11 @@ Through a served daemon with a temporary state folder and the deterministic driv
 
 ## done criteria
 
-One value says who started a run, and one module reads the old form.
+One value says who started a run, and one module knows the key it is stored under.
 
 ## notes
 
-The real state folder holds manifests of the old shape. No check runs against it: the committed old manifest stands for them.
+The form on disk does not change, so an older app and this one read each other's folders. No check runs against the real state folder: the committed manifest stands for it.
 
 ## self-review checklist
 
@@ -111,3 +111,15 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. One value says who started a run. ParentLink, in orchestration/runs/run_record.py, is what a child session's manifest holds as `parent`, what a pair's reviewer gets, and the key of the run table, where a session's composite_of, the table's owner string and the delegate's result each said it their own way. RunRecord holds a record root and that link; parent_links.py reads it.
+
+The file on disk keeps its key composite_of, and registry/manifest.py alone reads and writes it, since an older app writes a manifest back with the keys it knows and would erase a new one. Four committed manifests, written by the old code, load with their parents and are written back byte for byte. Records and routes keep their fields too.
+
+Changed from the card after review: the starter and whether a person may write have no reader yet, so they come with O-34, and so does a held run's RunRecord. A one-shot application knows its record root and not who started it; O-34 gives it a parent at its start.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: the card's search prints the manifest's two lines, the recorded or served child_root of delegate and run_topology, and two README lines; lint-imports 6 kept, ruff, mypy and the checkers pass; no baseline grew; 750 picked tests pass on the branch, 1 expected failure (O-18). Observation contract, through a served daemon before and after: a delegate child, a grandchild, a fan-out, a pair, a build, a review, the children and runs routes, the cascades on end and delete, the depth and size limits, and a state folder the old code wrote, opened by the new: all equal but for ids and times. delegate_pane exits 0.
+
+Rubber Duck Pass. A root's SessionStarted names no parent; a delegate child's names the root, and a pair's reviewer the builder, each from its link. delegate answers child_root or child_roots, and a build and a review write TopologyRunStarted and TopologyRunEnded, with the bytes they had. The depth and size refusals read as before. No observation in the six categories. The recording evens out ids, times and token counts, so it cannot show a change in those; the committed manifests pin the link's key byte for byte. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (dbdeac8d) and passed.

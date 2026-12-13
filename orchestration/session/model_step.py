@@ -22,6 +22,7 @@ from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite
 from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt
+from orchestration.runs.run_record import ParentLink
 from orchestration.prompts.notices import background_notice, run_notice
 from orchestration.session.driver_stream import (
     DriverAnswer,
@@ -163,7 +164,9 @@ async def drain_notices(
         )
         yield ended
         notices.append(background_notice(ended))
-    for run_ended in config.runs.drain_ended(config.session_id) if config.runs is not None else ():
+    for run_ended in (
+        config.runs.drain_ended(ParentLink(config.session_id)) if config.runs is not None else ()
+    ):
         yield run_ended
         notices.append(run_notice(run_ended))
 

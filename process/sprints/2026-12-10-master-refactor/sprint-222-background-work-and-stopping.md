@@ -1,7 +1,7 @@
 ---
 id: 222
 card: O-29 (background work) and O-30
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -80,7 +80,7 @@ Through a served daemon with a temporary state folder and the deterministic driv
 - a background task and a held run listed, stopped, stopped again, and left running when their session ends and when it is deleted.
 - an end at rest, during a turn, of a fresh session, of a session with a child and a grandchild, of a torn record; a delete of each.
 - an interrupt, hard and soft, of a model step, of a tool, before the loop is up, with a wait of zero, and by a child's record root.
-- `SIGTERM` while a held run is in a step of a stand-in command-line driver, for a parent at rest and for a parent whose turn holds its lock past the sweep's wait: say whether the driver's process is gone when the daemon has exited. The sweep stops background tasks and names no held run. If a process is left, that is a defect: report it with its evidence and do not fix it in this card.
+- `SIGTERM` while a held run is in a step of a stand-in command-line driver, for a parent at rest and for a parent whose turn holds its lock past the sweep's wait: say whether the driver's process is gone when the daemon has exited. The sweep stops background tasks and names no held run. The same for an application run in flight (`OneShotRuns`, awaited and in the background), which the sweep does not name either. If a process is left, report it with its evidence and do not fix it here: sprint 229 does.
 - `SIGTERM` with one session at rest, one fresh, one ended, one in a turn and one with a queued turn; a second `SIGTERM`; the death of the parent process.
 - Status codes, bodies, record kinds in order, trace tags and the printed shutdown line are equal but for ids and times. The time a cancel takes to answer is not longer.
 
@@ -114,3 +114,15 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. Four owners take what a session leaves running, how it ends and how the program stops. orchestration/background_work.py holds the bash tasks and the held runs, their listing and their stop. session_ending.py ends or deletes a session with everything under it, deepest first. stopping.py's ProgramStop holds the one claim to stop, the refusal of a turn and the sweep with its seven counts; the hard exit stays the daemon's. inputs/cancel_wait.py sends an interrupt and reads the record on from a cursor taken before it, where the route read the whole record again every 50 ms. The table of applications is applications/catalog.py's and the context cache is drivers/responders.py's. App holds no task, run or stopping flag. The refusal is Stopping in vocabulary/refusals.py, which does that part of O-31 early, and the read of a record's tail is orchestration/records/record_tail.py.
+
+As the card did not foresee: (run_listing) keeps its parentheses in the layers contract, since that module comes with O-34. load_daemon_config stays in daemon/sessions/lifecycle.py; sprint 228 gives its move a card.
+
+Signal contract: no new tag; npm run signals passes at 0.86. Artifact contract: lint-imports 6 kept, ruff, mypy and the checkers pass; the complexity and dead-code baselines shrink; 931 picked tests pass on the merged tree, 5 skipped, 1 expected failure (O-18). Observation contract, through a served daemon before and after: tasks and runs listed and stopped, ends at rest, in a turn, of a fresh session, of a tree and of a torn record, deletes, interrupts hard and soft, SIGTERM with five sessions in five states, the death of the parent process. No step differs. One wait is shorter: a soft interrupt of a tool answers at once, where it waited out its limit though it counted as landed. delegate_pane, escape_interrupts_queued and resume_after_two_ends each exit 0.
+
+Found and not fixed here, the same before and after: after the daemon has exited, the stand-in driver of a held run whose parent was busy is still running, and so are those of an awaited and of a background application run. A held run whose parent is at rest leaves nothing. Sprint 229 fixes it.
+
+Rubber Duck Pass over SIGTERM with five sessions: SERVER_STARTED, TRACE_OPENED, STORE_SCANNED, SESSION_CREATED and TURN_ACCEPTED for each turn, API_REFUSED for the queued turn with 503, SERVER_STOPPED last with ended 3, skipped 2, failed 0. Observation, vocabulary gap: no server tag says a session ended; in sprint 227. Observation, missing pair: a run in flight at quit has no end on the trace; in sprint 229. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (ab282156) and passed.

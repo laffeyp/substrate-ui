@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call_raw, serving  # noqa: E402
+from orchestration.runs.run_record import ParentLink
 from orchestration.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
@@ -51,7 +52,7 @@ def _create_pair(registry: Sessions, base_path: Path) -> tuple[str, str]:
         workspace_shape="flat",
         bundle=None,
         seed="",
-        composite_of=builder_id,
+        parent=ParentLink(builder_id),
     )
     return builder_id, reviewer_id
 

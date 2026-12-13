@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
+from orchestration.runs.run_record import ParentLink
 from orchestration.applications.catalog import load_manifests
 from orchestration import state_folders
 from orchestration.applications.builders import APP_BUILDERS
@@ -399,7 +400,7 @@ def test_a_composite_application_answers_the_ids_of_its_two_sessions(tmp_path: P
     reviewer = catalog.get(answer["reviewer_session_id"])
     assert answer["application"] == "pair_coding"
     assert builder is not None and reviewer is not None
-    assert reviewer.composite_of == builder.session_id
+    assert reviewer.parent == ParentLink(builder.session_id)
     assert answer["builder_record"] == builder.record_root
     assert answer["reviewer_record"] == reviewer.record_root
     assert set(answer) == {

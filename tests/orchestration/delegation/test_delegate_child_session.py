@@ -15,6 +15,7 @@ import pytest
 from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
+from orchestration.runs.run_record import ParentLink
 from orchestration.session.topology import session_topology
 from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
@@ -50,7 +51,7 @@ def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
             tools=suite,
             session_id=m.session_id,
             workspace_path=m.workspace,
-            script=CHILD_SCRIPT if m.composite_of else None,
+            script=CHILD_SCRIPT if m.parent else None,
             first_turn_user_message=first_turn_user_message,
         )
     )
@@ -86,7 +87,7 @@ def test_a_child_is_a_session_on_the_callers_model(tmp_path: Path) -> None:
         [{"task": "list the folder"}],
     )
     child = reg.catalog.get(result["session_id"])
-    assert child is not None and child.composite_of == "s_parent"
+    assert child is not None and child.parent == ParentLink("s_parent")
     assert child.driver == "parent-model" and child.workspace == parent.workspace
     assert (child.bundle, child.length, child.tone) == ("standard", "terse", "blunt")
     assert child.tools == ("list_dir", "read_file")
@@ -181,7 +182,7 @@ def test_depth_counts_the_callers_ancestors(tmp_path: Path) -> None:
             workspace_shape="flat",
             bundle=None,
             seed="",
-            composite_of=parent,
+            parent=ParentLink(parent),
         )
         parent = f"s_d{i}"
     with pytest.raises(ValueError, match="max delegation depth"):
@@ -289,7 +290,7 @@ def test_descendants_are_listed_deepest_first(tmp_path: Path) -> None:
             workspace_shape="flat",
             bundle=None,
             seed="",
-            composite_of=parent,
+            parent=ParentLink(parent),
         )
         parent = f"s_n{i}"
     assert [m.session_id for m in parent_links.descendants(reg.catalog.list_all(), "s_parent")] == [
