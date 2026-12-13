@@ -28,7 +28,7 @@ layers =
     (drivers)
     (workspace)
     (exchange)
-    (trace) | (paths) | (record_io) | (text_forms) | (waits)
+    (trace) | (paths) | (text_forms) | (waits)
 
 [importlinter:contract:daemon-not-server]
 name = nothing imports server at run time

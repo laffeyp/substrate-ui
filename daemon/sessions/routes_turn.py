@@ -16,7 +16,7 @@ from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.inputs.attachments import resolve_attachments
 from orchestration.sessions import Sessions
 from daemon.exchange import Exchange
-from daemon.record_io import tail_seq
+from orchestration.records.record_tail import tail_seq
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.trace import TRACE
 

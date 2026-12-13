@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
-from daemon.record_io import tail_seq
+from orchestration.records.record_tail import tail_seq
 from daemon.trace import report_run_faulted
 from orchestration.applications.one_shot_runs import OneShotRuns
 from orchestration.background_work import BackgroundWork

@@ -19,7 +19,7 @@ from orchestration.turns.dispatcher import (
     TornRecordOnResume,
 )
 from daemon.exchange import Exchange
-from daemon.record_io import RECORD_IO_ERRORS, tail_seq
+from orchestration.records.record_tail import RECORD_IO_ERRORS, tail_seq
 from daemon.sessions.lifecycle import interrupt_then_end
 from orchestration.runs import parent_links
 
