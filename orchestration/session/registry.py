@@ -76,7 +76,6 @@ from msgspec import Struct
 from substrate import (
     CRCMismatchError,
     Decision,
-    RUN_FINALISED,
     RecordGapError,
     RecordNotAtRestError,
     RunStatus,
@@ -90,6 +89,7 @@ from substrate import (
     resolve_blob_payload,
 )
 from substrate.models import DriverParamKey
+from orchestration.runs.run_sequence import last_run_finalised
 from .mcp_channel import McpChannels
 
 if TYPE_CHECKING:
@@ -606,7 +606,7 @@ class _SessionManifestStore:
             if threading_lock.acquire(blocking=False):
                 try:
                     last = read_last_envelope(record_root)
-                    if last is not None and last.get("kind") == RUN_FINALISED:
+                    if last_run_finalised(last):
                         raise RecordNotAtRestError(
                             f"the session's record at {record_root} ended with RunFinalised; "
                             f"an edit does not start a new run"
@@ -699,8 +699,6 @@ class _SessionTurnDispatcher:
                 raise SessionEndedMidTurn(
                     f"session {session_id!r} vanished before the turn started"
                 )
-            if live_manifest.status == SessionStatus.ENDED:
-                live_manifest = reg.update_status(session_id, SessionStatus.PARKED)
             record_root = Path(live_manifest.record_root)
             if resume_event_builder is not None:
                 effective_resume_event = resume_event_builder(live_manifest, record_root)
@@ -1323,10 +1321,9 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
     if not envelopes:
         return SessionStatus.INTERRUPTED
     last = envelopes[-1]
-    kind = last.get("kind", "")
-    if kind == RUN_FINALISED:
+    if last_run_finalised(last):
         return SessionStatus.ENDED
-    if kind == TERMINATION_MATCHED:
+    if last.get("kind", "") == TERMINATION_MATCHED:
         payload = last.get("payload") or {}
         if (
             isinstance(payload, dict)

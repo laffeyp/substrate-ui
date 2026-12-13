@@ -1,0 +1,6 @@
+{
+  "reason": "Orchestration O-3 removes the flip of an ended session to parked from turn_sync, so its complexity falls by one and the registry's size by two lines.",
+  "complexity": {
+    "orchestration/session/registry.py::_SessionTurnDispatcher.turn_sync": 19
+  }
+}
