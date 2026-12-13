@@ -10,12 +10,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from substrate.agents.tool_loop.events import ToolCall
-from .structs import SessionChanged, SessionStarted, UserMessage
-from .vocabulary import (
-    HANDOFF_DEFAULT,
-    HANDOFF_TOOLS,
-    Control,
-)
+from orchestration.vocabulary.events import SessionChanged, SessionStarted, UserMessage
+from orchestration.vocabulary.controls import HANDOFF_DEFAULT, HANDOFF_TOOLS, Control
 
 
 def handoff_calls(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:

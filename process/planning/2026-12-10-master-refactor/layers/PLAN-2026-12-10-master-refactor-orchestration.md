@@ -419,7 +419,11 @@ Gate: prompt-composition golden tests, context-window tests.
 **O-14. The rest of the moves.** One card per target folder: `bundles/`, `records/`, `language/`,
 `delegation/`, `session_runs/`, `workspace/`, and `skills.py`, `names.py`, `mcp_channel.py`,
 `prompts/roles.py`, `prompts/baseline.py`. Before O-13's prompts, which import the bundles, the
-context slice, the roles and the baseline this card moves. Gate: the tests of each folder moved.
+context slice, the roles and the baseline this card moves. Built as sprints 207 (records, language,
+workspace), 208 (bundles, prompts, skills, names, the MCP channel) and one for `delegation/` and
+`session_runs/`. That last one first gives `SessionConfig.runs` a type in `session/config.py` with the
+one method the topology calls, `drain_ended`: `session/` sits below `session_runs/` and names
+`RunTable` today. Gate: the tests of each folder moved.
 
 **O-15. Defect: the pair-coding comment says the cascade runs both ways.** `applications.py`
 107–109 says "ending or removing one cascades to the other"; the cascade walks

@@ -30,7 +30,7 @@ from substrate import (
     quiescence,
     read_record,
 )
-from orchestration.session import InterruptRequested, PromptFragment
+from orchestration.vocabulary.events import InterruptRequested, PromptFragment
 from orchestration.session.interrupt_fragment_producer import (
     interrupt_fragment_producer_factory,
 )

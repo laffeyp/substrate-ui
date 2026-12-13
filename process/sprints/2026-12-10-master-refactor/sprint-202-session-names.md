@@ -1,7 +1,7 @@
 ---
 id: 202
 card: orchestration O-2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -104,3 +104,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. structs.py and vocabulary.py are four modules of orchestration/vocabulary/ that import in one direction, and session/__init__.py is empty. A syntax-tree comparison found every name once and every definition unchanged but turn_replies, whose inner import moved to the top of its file. 14 imports that sat inside functions because of the old cycle moved up. Rubber Duck Pass over one served turn, before and after: SESSION_CREATED then TURN_ACCEPTED, and the same 41 events from RunStarted through SessionStarted, UserMessage, PromptComposed, ModelReply, Returned and SessionEnded to RunFinalised; no pair missing, no order broken, no vocabulary gap. Checks pass on the merged tree.

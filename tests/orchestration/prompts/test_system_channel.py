@@ -17,9 +17,9 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.agents.model_call import ModelRequest
-from substrate.agents.testing.responders import channel_respond_to
-from substrate.agents.testing.responders import plain_respond_to
-from orchestration.session import UserMessage, session_topology
+from substrate.agents.testing.responders import channel_respond_to, plain_respond_to
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.transcript import head_block
 from support.session_build import session_config
 
@@ -122,7 +122,7 @@ def test_no_system_text_leaves_the_prompt_alone() -> None:
 
 
 def test_cache_layout_moves_the_session_stable_texts_to_system() -> None:
-    from orchestration.session.vocabulary import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
+    from orchestration.vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
 
     fragments = [
         (1, {"source": "bundle_style", "text": STYLE, "precedence": 3}),

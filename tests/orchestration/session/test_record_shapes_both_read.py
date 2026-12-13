@@ -13,7 +13,8 @@ from __future__ import annotations
 from typing import Any
 
 from orchestration.session import transcript as t
-from orchestration.session.vocabulary import TURN_END_KINDS, turn_replies
+from orchestration.vocabulary.events import TURN_END_KINDS
+from orchestration.session.record import turn_replies
 
 
 def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:

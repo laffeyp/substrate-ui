@@ -14,11 +14,8 @@ from pathlib import Path
 
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import (
-    SessionStarted,
-    UserMessage,
-    session_topology,
-)
+from orchestration.vocabulary.events import SessionStarted, UserMessage
+from orchestration.session.topology import session_topology
 from support.session_build import session_config
 
 

@@ -29,11 +29,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from substrate import describe_error
-from substrate import read_record
-from substrate import Runtime
+from substrate import describe_error, read_record, Runtime
 from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.config import SessionConfig
 
 QUESTIONS = [

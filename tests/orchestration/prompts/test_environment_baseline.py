@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.testing.responders import channel_respond_to
 from orchestration.session.environment import (
     GIT_DIFF_BYTES,

@@ -23,11 +23,8 @@ from substrate.language import PREPROCESSING, profile
 from substrate.language.drift import DEFAULT_DRIFT, WATCHED, detect
 from .language_lines import relation_values
 from .record import turn_pairings
-from .vocabulary import (
-    DELEGATE_SLASH_SOURCE,
-    LanguagePairing,
-    LanguageStream,
-)
+from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguagePairing, LanguageStream
+from orchestration.vocabulary.events import LanguageDrift, LanguageProfile, ModelReply, UserMessage
 
 _TURN_INDEX = "turn_index"
 _FROM_SEQ = "from_seq"
@@ -39,7 +36,6 @@ def language_input(turn_index: int, from_seq: int, to_seq: int) -> dict[str, int
 
 
 def language_producer_factory(own_record: Callable[[], Path]) -> Callable[[], Any]:
-    from . import LanguageDrift, LanguageProfile, ModelReply, UserMessage
 
     def _series(earlier: list[LanguageProfile], stream: LanguageStream) -> list[LanguageProfile]:
         if stream is not LanguageStream.MODEL:

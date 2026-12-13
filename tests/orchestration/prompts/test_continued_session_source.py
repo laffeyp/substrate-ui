@@ -13,12 +13,12 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from orchestration.session import ModelReply, PromptFragment, UserMessage
+from orchestration.vocabulary.events import ModelReply, PromptFragment, UserMessage
 from orchestration.session.session_prompt_producer import (
     session_prompt_producer_factory,
     session_prompt_sources,
 )
-from orchestration.session.vocabulary import SESSION_OPEN_SOURCES, PromptSource
+from orchestration.vocabulary.prompt_sources import SESSION_OPEN_SOURCES, PromptSource
 
 TURNS: list[dict[str, Any]] = [
     {"kind": "UserMessage", "payload": {"text": "Remember the word: heron.", "turn_index": 0}},

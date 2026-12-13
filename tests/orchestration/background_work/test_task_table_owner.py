@@ -16,7 +16,8 @@ from typing import Any
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import SessionEndRequested, UserMessage, session_topology
+from orchestration.vocabulary.events import SessionEndRequested, UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from substrate.agents.tools import background_tasks
 from substrate.agents.tools.background_tasks import TaskTable

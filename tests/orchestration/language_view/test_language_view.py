@@ -12,8 +12,9 @@ from typing import Any
 from substrate import Runtime, read_record
 from orchestration.session.language_view import language_view
 from substrate.language.drift import DEFAULT_DRIFT
-from orchestration.session import LanguageDrift, UserMessage, session_topology
-from orchestration.session import vocabulary as v
+from orchestration.vocabulary.events import LanguageDrift, UserMessage
+from orchestration.session.topology import session_topology
+from orchestration.vocabulary.controls import Control
 from substrate.agents.testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -83,7 +84,7 @@ def test_shifts_and_changes_carry_their_turns(tmp_path: Path) -> None:
     assert [s["seq"] for s in view["shifts"]] == [e["seq"] for e in drifts]
     words = next(s for s in view["shifts"] if s["measure"] == "words" and s["stream"] == "model")
     assert words["turn"] == 22 and words["direction"] == "up"
-    length = [c for c in view["changes"] if c["field"] == v.Control.LENGTH]
+    length = [c for c in view["changes"] if c["field"] == Control.LENGTH]
     assert [(c["turn"], c["old"], c["new"]) for c in length] == [(22, "normal", "full")]
 
 

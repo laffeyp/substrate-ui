@@ -12,7 +12,8 @@ import pytest
 
 from substrate import RecordNotAtRestError, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import FileWritten, SessionEndRequested, UserMessage, session_topology
+from orchestration.vocabulary.events import FileWritten, SessionEndRequested, UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.registry import (
     SessionManifest,
     SessionRegistry,

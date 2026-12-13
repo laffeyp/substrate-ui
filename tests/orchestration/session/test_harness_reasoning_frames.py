@@ -14,7 +14,8 @@ from substrate.agents.command_line.stream_parsers import (
     parser_for,
 )
 from substrate import Runtime, read_record
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from substrate.agents.testing.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from support.session_build import session_config
 

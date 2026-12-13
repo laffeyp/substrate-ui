@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import session_topology
+from orchestration.session.topology import session_topology
 from orchestration.session.registry import (
     NameCollision,
     SessionManifest,

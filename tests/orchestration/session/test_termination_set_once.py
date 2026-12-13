@@ -11,7 +11,8 @@ from __future__ import annotations
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate import TerminationPolicy
-from orchestration.session import SessionEnded, session_topology
+from orchestration.vocabulary.events import SessionEnded
+from orchestration.session.topology import session_topology
 from support.ci_session import calculator_ci_session
 from orchestration.session.config import SessionConfig
 from substrate.agents.testing.calculator import CALCULATOR

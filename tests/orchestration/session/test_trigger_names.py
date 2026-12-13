@@ -15,9 +15,10 @@ from pathlib import Path
 
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate import Topology
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from support.ci_session import calculator_ci_session
-from orchestration.session.vocabulary import (
+from orchestration.vocabulary.kinds import (
     RUN_SESSION_TRIGGER_IDS,
     LEGACY_SESSION_END_REASONS,
     SESSION_TRIGGER_IDS,
@@ -94,8 +95,6 @@ def test_no_raw_kind_literal_in_the_session_package() -> None:
     pattern = re.compile(rf'"({kinds})"')
     hits: list[str] = []
     for path in sorted(_PACKAGE.glob("*.py")):
-        if path.name == "vocabulary.py":
-            continue
         in_doc = False
         for n, line in enumerate(path.read_text().splitlines(), 1):
             stripped = line.strip()

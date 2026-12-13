@@ -31,11 +31,9 @@ import pytest
 from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import (
-    UserMessage,
-    session_topology,
-)
-from orchestration.session.vocabulary import turn_replies
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
+from orchestration.session.record import turn_replies
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from orchestration.session.delegate import make_delegate
 from support.session_build import session_config
@@ -190,7 +188,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     )
     reviewer_record = base / "s_reviewer" / "record"
     await _open_reviewer(reviewer_record)
-    from orchestration.session import UserMessage as SessionUserMessage
+    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
 
     await Runtime(reviewer_record, persistent=True).resume(
         _reviewer_topology(reviewer_record),

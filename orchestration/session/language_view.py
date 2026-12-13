@@ -20,11 +20,8 @@ from substrate import read_record
 from substrate.language.catalog import CATALOG
 from substrate.language.drift import DEFAULT_DRIFT, WATCHED, warmup_span
 from .language_lines import language_lines
-from .vocabulary import (
-    LanguageStream,
-    StopReason,
-)
-from .structs import LanguageDrift, SessionChanged, UserMessage
+from orchestration.vocabulary.kinds import LanguageStream, StopReason
+from orchestration.vocabulary.events import LanguageDrift, SessionChanged, UserMessage
 
 _FINAL_STOPS = (StopReason.END_TURN, StopReason.WRAP_UP)
 

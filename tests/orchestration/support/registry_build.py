@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from support.session_build import session_config
 

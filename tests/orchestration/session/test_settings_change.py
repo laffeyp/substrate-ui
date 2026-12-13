@@ -23,9 +23,9 @@ from typing import Any
 
 from substrate import Runtime, all_divergences, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import UserMessage, session_topology
-from substrate.testing import normalize
-from substrate.testing import pin_frames
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
+from substrate.testing import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

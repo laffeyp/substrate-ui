@@ -20,10 +20,10 @@ from support.text import varied_text
 import orchestration.session.topology as session_pkg
 from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import PromptFragment, UserMessage, session_topology
-from orchestration.session.topology import _continued_turns
+from orchestration.vocabulary.events import PromptFragment, UserMessage
+from orchestration.session.topology import session_topology, _continued_turns
 from orchestration.session.transcript import _group_by_turn, _render_turns
-from orchestration.session.vocabulary import PromptSource
+from orchestration.vocabulary.prompt_sources import PromptSource
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from support.session_build import session_config
 

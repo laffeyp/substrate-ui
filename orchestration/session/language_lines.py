@@ -17,17 +17,19 @@ from pathlib import Path
 from typing import Any
 
 from substrate import RUN_STARTED, read_record
-from substrate.language import parse, profile, words
-from substrate.language import relation as rel
+from substrate.language import parse, profile, words, relation as rel
 from substrate.language.measures import MIN_WORDS_ENTROPY, MIN_WORDS_LSM
 from .record import turn_pairings
-from .vocabulary import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
-from .vocabulary import (
-    DELEGATE_SLASH_SOURCE,
-    LanguageStream as Stream,
-    SESSION_CHANGE_FIELDS,
+from orchestration.vocabulary.kinds import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
+from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE, LanguageStream as Stream
+from orchestration.vocabulary.controls import SESSION_CHANGE_FIELDS
+from orchestration.vocabulary.events import (
+    ModelReply,
+    PromptComposed,
+    SessionChanged,
+    SessionStarted,
+    UserMessage,
 )
-from .structs import ModelReply, PromptComposed, SessionChanged, SessionStarted, UserMessage
 
 WINDOW_WORDS = MIN_WORDS_ENTROPY
 

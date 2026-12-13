@@ -15,7 +15,7 @@ import pytest
 from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination import threshold_count
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session import session_topology
+from orchestration.session.topology import session_topology
 from orchestration.session.registry import SessionManifest, SessionRegistry
 from orchestration.session.delegate import make_delegate
 from substrate.agents.tools.background_tasks import TaskTable

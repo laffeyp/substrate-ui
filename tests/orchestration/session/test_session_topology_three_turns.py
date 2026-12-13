@@ -43,7 +43,8 @@ from substrate import Runtime, Topology, read_record
 from substrate.replay import assert_replayable
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.testing import assert_event, assert_no_event, assert_sequence
-from orchestration.session import UserMessage, session_topology
+from orchestration.vocabulary.events import UserMessage
+from orchestration.session.topology import session_topology
 from support.ci_session import calculator_ci_session
 from substrate.agents.testing.calculator import CALCULATOR
 from support.session_build import session_config

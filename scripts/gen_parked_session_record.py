@@ -32,19 +32,15 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate import read_record
-from substrate import Runtime
-from substrate import PerEvent
+from substrate import read_record, Runtime, PerEvent, Ctx, Trigger, Initial, Topology, Producer
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate import Ctx, Trigger
-from substrate import Initial, Topology
-from substrate import Producer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from orchestration.session import Park, Returned, UserMessage, session_topology  # noqa: E402
+from orchestration.vocabulary.events import Park, Returned, UserMessage  # noqa: E402
+from orchestration.session.topology import session_topology  # noqa: E402
 from orchestration.session.config import SessionConfig  # noqa: E402
-from orchestration.session.vocabulary import SessionProducerKind, SessionTriggerId  # noqa: E402
+from orchestration.vocabulary.kinds import SessionProducerKind, SessionTriggerId  # noqa: E402
 from substrate.agents.testing.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = (

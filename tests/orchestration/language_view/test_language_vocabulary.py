@@ -8,8 +8,16 @@ import msgspec
 
 from substrate.language import drift, profile
 from substrate.language.profile import LIBRARY_VERSION
-from orchestration.session import LanguageDrift, LanguageProfile
-from orchestration.session import vocabulary as v
+from orchestration.vocabulary.events import LanguageDrift, LanguageProfile
+from orchestration.vocabulary.kinds import (
+    LanguagePairing,
+    LanguageStream,
+    SESSION_PRODUCER_KINDS,
+    SESSION_TRIGGER_IDS,
+    SessionProducerKind,
+    SessionTriggerId,
+)
+from orchestration.vocabulary import kinds
 
 
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
@@ -18,35 +26,35 @@ def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
         "LanguageDrift",
     )
     assert (
-        v.SessionProducerKind.LANGUAGE == "language"
-        and v.SessionProducerKind.LANGUAGE in v.SESSION_PRODUCER_KINDS
+        SessionProducerKind.LANGUAGE == "language"
+        and SessionProducerKind.LANGUAGE in SESSION_PRODUCER_KINDS
     )
-    assert v.SessionTriggerId.LANGUAGE_ON_REPLY == "language-on-reply"
-    assert v.SessionTriggerId.RETURN_ON_LANGUAGE == "return-on-language"
+    assert SessionTriggerId.LANGUAGE_ON_REPLY == "language-on-reply"
+    assert SessionTriggerId.RETURN_ON_LANGUAGE == "return-on-language"
     assert {
-        v.SessionTriggerId.LANGUAGE_ON_REPLY,
-        v.SessionTriggerId.RETURN_ON_LANGUAGE,
-    } <= v.SESSION_TRIGGER_IDS
-    assert [s.value for s in v.LanguageStream] == [
+        SessionTriggerId.LANGUAGE_ON_REPLY,
+        SessionTriggerId.RETURN_ON_LANGUAGE,
+    } <= SESSION_TRIGGER_IDS
+    assert [s.value for s in LanguageStream] == [
         "user",
         "delegate",
         "model",
         "relation",
         "composed",
     ]
-    assert [p.value for p in v.LanguagePairing] == ["final", "turn"]
+    assert [p.value for p in LanguagePairing] == ["final", "turn"]
     for name in (
         "SessionProducerKind",
         "LanguageStream",
         "LanguagePairing",
     ):
-        assert name in v.__all__
+        assert name in kinds.__all__
 
 
 def test_the_events_round_trip() -> None:
     measures = profile("The port is 8080. It is set in the config.").measures
     lp = LanguageProfile(
-        stream=v.LanguageStream.MODEL,
+        stream=LanguageStream.MODEL,
         turn_index=0,
         source_seq=12,
         step=0,
@@ -57,9 +65,9 @@ def test_the_events_round_trip() -> None:
         measures=measures,
     )
     back = msgspec.json.decode(msgspec.json.encode(lp), type=LanguageProfile)
-    assert back.measures["words"] == measures["words"] and back.stream is v.LanguageStream.MODEL
+    assert back.measures["words"] == measures["words"] and back.stream is LanguageStream.MODEL
     ld = LanguageDrift(
-        stream=v.LanguageStream.USER,
+        stream=LanguageStream.USER,
         measure="words",
         direction=drift.Direction.UP,
         statistic=11.5,

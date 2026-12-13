@@ -12,12 +12,9 @@ from typing import Any
 
 import msgspec
 
-from orchestration.session import HarnessToolCall, HarnessToolResult
+from orchestration.vocabulary.events import HarnessToolCall, HarnessToolResult, SESSION_KINDS
 from orchestration.session.transcript import TURN_EVENT_KINDS, compose_model_prompt
-from orchestration.session.vocabulary import (
-    SESSION_KINDS,
-    ToolMode,
-)
+from orchestration.vocabulary.kinds import ToolMode
 
 
 def test_the_kinds_are_session_kinds_and_turn_events() -> None:

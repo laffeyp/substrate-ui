@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import msgspec
 
-from orchestration.session import PromptComposed, PromptFragment
-from orchestration.session.structs import (
+from orchestration.vocabulary.events import (
+    PromptComposed,
+    PromptFragment,
     BackgroundTaskEnded,
     FileWritten,
     HarnessToolCall,
@@ -34,15 +35,15 @@ from orchestration.session.structs import (
     TopologyRunStarted,
     TranscriptCompacted,
     UserMessage,
-)
-from orchestration.session.vocabulary import (
-    PROMPT_SOURCES,
     SESSION_KINDS,
+    is_session_kind,
+)
+from orchestration.vocabulary.prompt_sources import (
+    PROMPT_SOURCES,
     SESSION_OPEN_SOURCES,
     TURN_SCOPED_SOURCES,
     PromptSource,
     is_prompt_source,
-    is_session_kind,
 )
 
 
@@ -136,19 +137,16 @@ def test_session_kinds_frozenset_includes_the_two_v02_names() -> None:
 def test_session_kinds_is_exactly_the_session_structs() -> None:
     import msgspec
 
-    import orchestration.session as session
-    from orchestration.session import vocabulary
+    from orchestration.vocabulary import events
 
+    payload_parts = {"Attachment", "RunSession", "ModelReplyFragment"}
     structs = {
         name
-        for name, obj in vars(session).items()
+        for name, obj in vars(events).items()
         if isinstance(obj, type)
         and issubclass(obj, msgspec.Struct)
-        and obj.__module__.startswith(session.__name__)
-        and obj.__module__ != vocabulary.__name__
-        and not obj.__module__.endswith(".delegate")
-        and not obj.__module__.endswith(".application_registry")
-        and not obj.__module__.endswith(".bundles")
+        and obj.__module__ == events.__name__
+        and name not in payload_parts
     }
     assert structs == set(SESSION_KINDS)
     assert is_session_kind("BackgroundTaskEnded")

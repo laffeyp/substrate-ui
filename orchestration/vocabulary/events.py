@@ -1,23 +1,30 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Event Structs — the session vocabulary (`substrate/process/signals/session-vocabulary.md`,
-v0.1 of 2026-08-25 through the § O addendum). Every Struct is frozen; every kind name is
-application-scoped (no reserved `substrate.` prefix) and listed in `vocabulary.SESSION_KINDS`.
-
-This module holds the 23 session event Structs so a leaf module can import them without loading
-`session/__init__.py`, which imports those leaves at its foot. `session/__init__.py` re-exports
-every name, so `orchestration.session.SessionStarted` is the same class object as
-`orchestration.session.structs.SessionStarted`.
-"""
+"""The session's event kinds: each event Struct, the payload parts, and the kind sets."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final
 
 from msgspec import Struct
 
+from substrate.agents.tool_loop.events import FinalAnswer
 from substrate.language.drift import Direction
-from .vocabulary import Attachment, LanguagePairing, LanguageStream, RunOutcome, RunSession
+from orchestration.vocabulary.kinds import LanguagePairing, LanguageStream, RunOutcome, RunRole
+
+
+class Attachment(Struct, frozen=True, omit_defaults=True):
+    kind: str
+    label: str
+    ref: str
+    span: tuple[float, ...] = ()
+    text: str = ""
+
+
+class RunSession(Struct, frozen=True):
+    session_id: str
+    role: RunRole
+    record_root: str
 
 
 class SessionStarted(Struct, frozen=True):
@@ -221,6 +228,51 @@ class TranscriptCompacted(Struct, frozen=True):
     token_scale: float = 1.0
 
 
+MODEL_REPLY: str = ModelReply.__name__
+
+
+SESSION_KINDS: frozenset[str] = frozenset(
+    {
+        c.__name__
+        for c in (
+            SessionStarted,
+            UserMessage,
+            ModelReply,
+            Park,
+            Returned,
+            SessionEnded,
+            SessionEndRequested,
+            TranscriptCompacted,
+            SessionWarning,
+            PromptFragment,
+            PromptComposed,
+            BackgroundTaskEnded,
+            InterruptRequested,
+            SessionChanged,
+            HarnessToolCall,
+            HarnessToolResult,
+            FileWritten,
+            ModelThinking,
+            LanguageProfile,
+            LanguageDrift,
+            TopologyRunStarted,
+            TopologyRunEnded,
+            ReportWritten,
+        )
+    }
+)
+
+
+TURN_END_KINDS: Final[frozenset[str]] = frozenset({Returned.__name__, Park.__name__})
+
+
+LEGACY_SESSION_KINDS: Final[frozenset[str]] = frozenset({Park.__name__, FinalAnswer.__name__})
+
+
+def is_session_kind(kind: str) -> bool:
+    return kind in SESSION_KINDS
+
+
 __all__ = [
     "SessionStarted",
     "UserMessage",
@@ -246,7 +298,9 @@ __all__ = [
     "TopologyRunStarted",
     "TopologyRunEnded",
     "TranscriptCompacted",
+    "RunSession",
+    "LEGACY_SESSION_KINDS",
+    "SESSION_KINDS",
+    "TURN_END_KINDS",
+    "is_session_kind",
 ]
-
-
-MODEL_REPLY: str = ModelReply.__name__

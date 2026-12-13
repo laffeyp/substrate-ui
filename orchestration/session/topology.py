@@ -63,30 +63,25 @@ from substrate.agents.tool_loop.tool_runner import tool_runner
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite, ollama_tools, parse_tool_call
 from .notices import background_notice, run_notice
-from .vocabulary import (
+from orchestration.vocabulary.kinds import (
     SessionProducerKind,
     SessionTriggerId,
     CONTINUED_SLASH_SOURCE,
-    Attachment,
-    Control,
-    PromptSource,
     COMPACTION_REASON_WINDOW_EXCEEDED,
     COMPACTION_ROLLING_WINDOW,
     COMPACTION_TOOL_OUTPUT_CLEARED,
     END_ON_EXIT_SENTINEL,
-    CACHE_LAYOUT_SOURCES,
     SKILL_SLASH_PREFIX,
     DRIVER_SLASH_SOURCE,
-    SYSTEM_SOURCES,
     PROMPT_STRATEGY_MODEL_INPUT,
-    SESSION_CHANGE_FIELDS,
     ReturnReason,
     StopReason,
     SessionEndReason,
     ToolMode,
     SessionWarningKind,
 )
-from .structs import (
+from orchestration.vocabulary.events import (
+    Attachment,
     SessionStarted,
     UserMessage,
     ModelReply,
@@ -111,6 +106,12 @@ from .structs import (
     TopologyRunStarted,
     TopologyRunEnded,
     TranscriptCompacted,
+)
+from orchestration.vocabulary.controls import Control, SESSION_CHANGE_FIELDS
+from orchestration.vocabulary.prompt_sources import (
+    PromptSource,
+    CACHE_LAYOUT_SOURCES,
+    SYSTEM_SOURCES,
 )
 
 
