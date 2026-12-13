@@ -1,7 +1,7 @@
 ---
 id: 173
 card: window-editor M1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M1: fifteen modules and `hover.css` are in `web/surface/`, one registry row each. `input_draft` takes the end-session opener from App, so nothing in `surface/` imports a dialog. `SlashCatalogEntry` is exported from the controller index. `MAX_PANES` stays in `tiling.ts` until W4; `InputBar.tsx` reads `web/app/state/shell.ts` until W2. Screenshots 28 of 28 the same, five input-bar gates and 384 unit specs pass. Checks pass on the merged tree; golden master passes with its records unchanged.
