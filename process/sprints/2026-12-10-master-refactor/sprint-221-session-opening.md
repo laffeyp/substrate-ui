@@ -14,13 +14,15 @@ Cards O-11 and O-33 of `process/planning/2026-12-10-master-refactor/layers/PLAN-
 
 `daemon/sessions/build.py` turns a manifest into a session: its tools, its driver, its context window, its prompt sources, and the build and review runs it may start. That is orchestration's work.
 
-- `orchestration/opening/tool_set.py`: the full suite narrowed to the allow-list, the bash companions, and the program's own tools (O-33), given the application catalog and the sessions as arguments. `list_records`' description says `payload.topology` where the code reads `payload.name`: the description is corrected. It is text a model reads, so it is the one such change here, in its own commit, and the report quotes both.
+- `orchestration/opening/tool_set.py`: the full suite narrowed to the allow-list, the bash companions, and the program's own tools (O-33), given the application catalog and the sessions as arguments. `list_records`' wrong sentence (`payload.topology`) was a docstring, never text a model read, and went with the comments in substrate `f7e80c66`: nothing is left to correct.
 - `orchestration/opening/from_manifest.py`: which manifest field feeds which setting. It builds `SessionConfig` itself; today it goes through the keyword wrapper `session_topology(**settings)` in `substrate_boundary.py`, which loses its last caller in the product. If tests still call the wrapper, it stays until O-16; say how many.
 - `orchestration/opening/run_starters.py`: starting a build or a review for a session: the driver for each worktree, the folders, the ids.
 
 `run_topology` and `run_topology_poll` take a client today: `daemon/sessions/build.py` hands them `command_line.daemon_client`, so the daemon reaches its own one-shot runs through a socket, and through TCP port 8765 when the socket is not there. `opening/` may import neither the seam nor `command_line`. After sprint 220 `OneShotRuns` has `start` and `status`: the two tools take that owner, and the `DaemonClient` protocol goes. This changes the route and not the answer, so it is a commit of its own, with a test that starts a run and polls it with no listener up. Ruling 19's words "or call the daemon" are amended in the same commit. The tool offers the model `timeout_seconds`, and the client applies it to the request. The owner's awaited start takes no limit today, so without one the setting would do nothing and a hung application would hold the turn. The awaited start keeps that limit: when it passes, the tool answers as it answers today and the run goes on. A test holds an application past a short limit and reads the answer, first through today's client.
 
-The same tool offers `bundle`, `baseline` and `context`. The client sends them and the route reads only `inputs` and `await_completion` (`daemon/runs/routes_topology.py`), so a model that sets one is told nothing and gets nothing. They leave the tool's schema, usage line and arguments, in a commit of their own. Grounds: nothing in the program reads them; kit technique 47, a thing that is not supported is not offered. Revisit if an application takes one.
+The same tool offers `bundle`, `baseline` and `context`. The client sends them and the route reads only `inputs` and `await_completion` (`daemon/runs/routes_topology.py`), so a model that sets one is told nothing and gets nothing. They leave the tool's schema, usage line and arguments, in a commit of their own. Grounds: nothing in the program reads them; kit technique 47, a thing that is not supported is not offered. Revisit if an application takes one. The usage line also says `timeout_seconds?=600`, and no such default exists: the number goes.
+
+Two more, found in review. A composite application (`pair_coding`) started through the tool opens its two sessions and then raises `KeyError: 'run_id'`, so the model never learns their ids: a failing test, then the tool answers what the route answers. And a refusal's words are written once, in the exception the owner raises, which the route and the tool both read.
 
 `App` is not passed. The modules take what they use: the catalog, the turns, the interrupt, the responders, the probe, the versions, the two tables, the application catalog, the context cache. One frozen value that carries them is fine if it is built once, in one place, and has no method.
 
@@ -53,7 +55,7 @@ The files under `context_files`.
 ### Invariants
 
 - The vocabulary is not modified; `npm run signals` passes.
-- The tools a session is told about, in order and in text, are today's but for the corrected description and the three settings of `run_topology` that nothing reads.
+- The tools a session is told about, in order and in text, are today's but for `run_topology`'s three settings that nothing reads and its false default.
 
 ## artifact contract
 
@@ -67,9 +69,9 @@ The files under `context_files`.
 
 ### Content assertions
 
-- `git grep -nP 'session_topology|sessions\.build|sessions import build' -- daemon` prints nothing.
+- `git grep -nP 'session_topology\(|import session_topology|sessions\.build|sessions import build' -- daemon` prints nothing. The keyword `session_topology_factory` is `Sessions`' own and stays.
 - `git grep -nP '\bApp\b|from daemon' -- orchestration` prints nothing but text.
-- The JSON of every tool's name, description and schema for a session with no allow-list, with one that names `bash`, and with one that names no program tool: equal before and after but for the corrected sentence and the three settings that go.
+- The JSON of every tool's name, description and schema for a session with no allow-list, with one that names `bash`, and with one that names no program tool: equal before and after but for those changes to `run_topology`.
 - The count of test functions is the same before and after.
 
 ### Command exit codes
@@ -82,7 +84,7 @@ The files under `context_files`.
 Through a served daemon with a temporary state folder, the deterministic driver and stand-in command-line drivers, before and after:
 - a session with default settings, one with every setting set, one with a workspace under `~`, one with the default role on a small model, one continued from a Claude Code transcript, one with an allow-list, one on a driver that takes tools over MCP; a build, a review in two styles and a delegate from a model step.
 - `run_topology` from a model step: awaited, awaited past its `timeout_seconds`, and started then polled; the answers are equal but for ids and times.
-- `SessionStarted`, the prompt fragments, the composed prompt and the tool list of each first turn are equal but for ids, times and the corrected sentence.
+- `SessionStarted`, the prompt fragments, the composed prompt and the tool list of each first turn are equal but for ids, times, `budget_us` and those changes to `run_topology`.
 
 ## done criteria
 
