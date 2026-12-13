@@ -3,8 +3,8 @@
 // What the boot script hands the window (sprint 211; plan PLAN-2026-11-04-shell-to-react-r5.md,
 // A7).
 //
-// web/reveal.ts writes here each pane controller's latest snapshot into the store. App subscribes
-// to it.
+// web/window/boot.ts writes here each pane controller's latest snapshot into the store. App
+// subscribes to it.
 //
 // The store lives on the window, made by whichever copy of this module loads first. The page loaded
 // two copies while dc-runtime ran (sprint 212); Vite now bundles one.

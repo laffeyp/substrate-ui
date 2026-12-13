@@ -3,7 +3,7 @@
 // ⌘C copies; Ctrl+C in an empty prompt interrupts the focused pane's turn (sprint 325; plan
 // PLAN-2026-11-04-shell-to-react-r5.md, E3, F336).
 //
-// Before: reveal.ts took Ctrl+C and ⌘C alike, so on macOS ⌘C with no selection in the prompt sent
+// Before: boot.ts took Ctrl+C and ⌘C alike, so on macOS ⌘C with no selection in the prompt sent
 // an interrupt; and it held pane 1's controller, so Ctrl+C in any pane interrupted pane 1's
 // session.
 //

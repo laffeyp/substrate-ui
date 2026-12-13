@@ -3,8 +3,8 @@
 // What each unbound pane's picker shows (sprint 283; plan PLAN-2026-11-04-shell-to-react-r5.md, C5,
 // C6). App owns the picker's state (the armed folder, the lit rows, the open groups) and its
 // actions; after each render it writes each unbound pane's view here, rows and handlers included,
-// built with web/app/derive/picker.ts and driver_label.ts.
-// web/app/PanePicker.tsx draws it.
+// built with web/window/run_initials/workspace_rows.ts and model_rows.ts.
+// web/window/RunInitialsForm.tsx draws it.
 
 import { createStore } from "../../surface/store";
 

@@ -1,0 +1,37 @@
+{
+  "reason": "Window-editor M7 moves the window's area modules and components of web/app, web/reveal and web/reveal.ts into web/window, so each baselined count follows the file that holds its names.",
+  "names": {
+    "substrate-ui/web/app/Dialogs.tsx": null,
+    "substrate-ui/web/app/FirstRun.tsx": null,
+    "substrate-ui/web/app/Footer.tsx": null,
+    "substrate-ui/web/app/PanePicker.tsx": null,
+    "substrate-ui/web/app/RecordsPage.tsx": null,
+    "substrate-ui/web/app/StudioPage.tsx": null,
+    "substrate-ui/web/app/__tests__/keymap.spec.ts": null,
+    "substrate-ui/web/app/derive/footer.ts": null,
+    "substrate-ui/web/app/derive/picker.ts": null,
+    "substrate-ui/web/app/derive/records.ts": null,
+    "substrate-ui/web/app/keymap.ts": null,
+    "substrate-ui/web/app/state/records.ts": null,
+    "substrate-ui/web/reveal.ts": null,
+    "substrate-ui/web/reveal/__tests__/turn_state.spec.ts": null,
+    "substrate-ui/web/controller/__tests__/turn_state.spec.ts": 1,
+    "substrate-ui/web/window/Dialogs.tsx": 3,
+    "substrate-ui/web/window/FirstRun.tsx": 1,
+    "substrate-ui/web/window/Footer.tsx": 2,
+    "substrate-ui/web/window/RunInitialsForm.tsx": 2,
+    "substrate-ui/web/window/__tests__/window_keys.spec.ts": 1,
+    "substrate-ui/web/window/boot.ts": 1,
+    "substrate-ui/web/window/pages/RecordsPage.tsx": 1,
+    "substrate-ui/web/window/pages/StudioPage.tsx": 4,
+    "substrate-ui/web/window/pages/records_page.ts": 6,
+    "substrate-ui/web/window/run_initials/workspace_rows.ts": 1,
+    "substrate-ui/web/window/window_keys.ts": 2
+  },
+  "file_size": {
+    "substrate-ui/web/app/Dialogs.tsx": null,
+    "substrate-ui/web/app/StudioPage.tsx": null,
+    "substrate-ui/web/window/Dialogs.tsx": 686,
+    "substrate-ui/web/window/pages/StudioPage.tsx": 719
+  }
+}

@@ -12,21 +12,22 @@
 // turns). The windows open one at a time, File > New Window (menu-new-window) per window, each
 // after the earlier ones hold their streams. Each window is timed from main's WINDOW_OPENED to its
 // own WINDOW_BOOTED and to its four boot loaders settled (/api/models, /api/session,
-// /api/workspaces, /api/bundles: web/reveal.ts), both within 5 s: the page, its module script and
-// its stylesheet come from the daemon's origin and queue in the pool the earlier windows' streams
-// fill (inventory rows M02, P01), which no gate that watches /api/ alone can see. In each window
-// the streams of library/streaming_sessions.ts (a bash that prints a line every 0.2 s for five
-// minutes) start from the pane's input bar (the `window` turn mode card 657 round 2 added), so each
-// running turn's held POST /turn sits in the pool beside its stream: twelve streams plus twelve
-// held requests, not twelve streams alone. Then in every window AT ONCE what a person does in the
-// editor (the same run card 657's gate makes in one window): list the tree, open a file, type and
-// save it, open and scroll a 100,000-line file, read a lines page and a bytes page, let the file
-// watch fire, search. Then one more session in a new pane of the last window that came up takes a
-// turn (a pane whose turn is streaming cannot take another). Then the last window is reloaded
-// through webContents.reload(), the call main makes on the crash and unresponsive-window recoveries
-// (electron/main.ts:791, :826), timed to its WINDOW_BOOTED and loaders again (5 s), and its pane 1
-// attaches again (10 s, card 657's attach bound). Then window 2 closes, and the streams open before
-// and after are counted. Then the app quits as ⌘Q does (app.quit(), the call 657 times).
+// /api/workspaces, /api/bundles: web/window/boot.ts), both within 5 s: the page, its module script
+// and its stylesheet come from the daemon's origin and queue in the pool the earlier windows'
+// streams fill (inventory rows M02, P01), which no gate that watches /api/ alone can see. In each
+// window the streams of library/streaming_sessions.ts (a bash that prints a line every 0.2 s for
+// five minutes) start from the pane's input bar (the `window` turn mode card 657 round 2 added), so
+// each running turn's held POST /turn sits in the pool beside its stream: twelve streams plus
+// twelve held requests, not twelve streams alone. Then in every window AT ONCE what a person does
+// in the editor (the same run card 657's gate makes in one window): list the tree, open a file,
+// type and save it, open and scroll a 100,000-line file, read a lines page and a bytes page, let
+// the file watch fire, search. Then one more session in a new pane of the last window that came up
+// takes a turn (a pane whose turn is streaming cannot take another). Then the last window is
+// reloaded through webContents.reload(), the call main makes on the crash and unresponsive-window
+// recoveries (electron/main.ts:791, :826), timed to its WINDOW_BOOTED and loaders again (5 s), and
+// its pane 1 attaches again (10 s, card 657's attach bound). Then window 2 closes, and the streams
+// open before and after are counted. Then the app quits as ⌘Q does (app.quit(), the call 657
+// times).
 //
 // Bounds, each with the request named on failure: a window's first paint and boot loaders settle in
 // 5 s from WINDOW_OPENED; every editor read and search settles in 5 s; each save lands on disk in 5

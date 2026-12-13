@@ -23,16 +23,16 @@
 //   D19  a substrate://session/ link into pane 2, sent as the OS sends it (app.emit("open-url")):
 //        GET /api/session/<id>.
 //   C08  the Records page's workspace row expanded: GET /api/sessions/by-workspace.
-//   C04, C05  the Assay page: the page draws a constant and sends nothing (web/app/AssayPage.tsx);
-//             nothing in web/ calls
+//   C04, C05  the Assay page: the page draws a constant and sends nothing
+//             (web/window/pages/AssayPage.tsx); nothing in web/ calls
 //        loadAssays or loadAssayReport, so the gate opens the page and checks that no /api/assay
 //        request leaves it, then calls the two controller methods through window.__vm, the only
 //        caller there is.
 //   C21, C22, C23  the Studio page's validate and build buttons: POST /api/validate, then POST
 //                  /api/validate and POST /api/build.
-//        The page is inert (its body takes no pointer: web/app/StudioPage.tsx), so the gate
-//        dispatches each button's own click in the page, as the card says a gutter's interception
-//        is handled elsewhere (cards 670, 671).
+//        The page is inert (its body takes no pointer: web/window/pages/StudioPage.tsx), so the
+//        gate dispatches each button's own click in the page, as the card says a gutter's
+//        interception is handled elsewhere (cards 670, 671).
 //   C29  Escape in pane 3 while its turn runs: POST .../interrupt.
 //   C19  /exit in pane 3: POST .../end.
 // The last two free connections (a cancelled turn's held POST, an ended session's stream), so they
