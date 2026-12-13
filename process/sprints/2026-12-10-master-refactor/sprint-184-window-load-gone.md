@@ -1,7 +1,7 @@
 ---
 id: 184
 card: test harness 2c T2c.3, T2c.5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. T2c.5 (`d1c4f172` red, `17c7c319` fix): `plantHang` is deleted and its eleven gates call `watchDaemon`, so they always run behind the relay. T2c.3 (`9b4978ef`): 64 importers call the library and `harness/shakeout/lib/` is gone. On the merged tree: 402 unit specs, the library specs, `connection_budget`, `four_windows_load`, `close_and_cancel`, `editor_search`, `write_rate` and the golden master pass, and `LOAD_PLANT_HANG=1` still fails `connection_budget`.
