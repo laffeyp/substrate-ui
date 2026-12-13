@@ -151,8 +151,8 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         wait_for(
             lambda: (
                 not any(
-                    app.runs.running(ParentLink(sid), r["run_id"])
-                    for r in app.runs.listing(ParentLink(sid))
+                    app.background_work.runs.running(ParentLink(sid), r["run_id"])
+                    for r in app.background_work.runs.listing(ParentLink(sid))
                 )
             ),
             "the build ended",
@@ -179,7 +179,7 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         try:
             yield Busy(app, base, sid, record_root, record_frames(record_root), started)
         finally:
-            app.tasks.stop_owner(sid, "test teardown")
+            app.background_work.tasks.stop_owner(sid, "test teardown")
 
 
 @pytest.fixture(autouse=True, scope="session")

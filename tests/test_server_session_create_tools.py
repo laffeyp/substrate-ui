@@ -62,7 +62,7 @@ def test_tool_filter_binds_only_the_named_tools(app: server.App, base: tuple[str
     )
     assert status == 200, body
     manifest = app.sessions.catalog.get(body["session_id"])
-    session_tools = narrowed_suite(manifest, app.tasks)
+    session_tools = narrowed_suite(manifest, app.background_work.tasks)
     assert set(session_tools) == {"read_file", "grep"}
     assert "write_file" not in session_tools
     assert "bash" not in session_tools

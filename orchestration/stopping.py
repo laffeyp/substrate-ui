@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The program's stop: the one claim to begin it, the refusal of a turn once it has begun, and the
+sweep that ends every session, language child and background task before the process exits."""
+
+from __future__ import annotations
+
+import threading
+import time
+import traceback
+from collections.abc import Callable
+from typing import Protocol
+
+from orchestration.background_work import BackgroundWork
+from orchestration.language.views_cache import LanguageViews
+from orchestration.registry.catalog import SessionCatalog
+from orchestration.registry.manifest import SessionStatus
+from orchestration.session_ending import SessionEnding
+from orchestration.turns.dispatcher import FreshSessionRequiresUserMessage, SessionBusy
+from orchestration.vocabulary.refusals import Stopping
+
+SHUTDOWN_SWEEP_DEADLINE_S = 30.0
+PER_SESSION_TIMEOUT_S = 10.0
+END_SOURCE = "daemon_shutdown"
+
+
+class SessionOwners(Protocol):
+    @property
+    def catalog(self) -> SessionCatalog: ...
+
+    @property
+    def ending(self) -> SessionEnding: ...
+
+
+class ProgramStop:
+    def __init__(
+        self,
+        language_views: LanguageViews,
+        background_work: BackgroundWork,
+        sessions: Callable[[], SessionOwners | None],
+    ) -> None:
+        self._language_views = language_views
+        self._background_work = background_work
+        self._sessions = sessions
+        self._claim = threading.Lock()
+        self._begun = threading.Event()
+
+    def begin_stopping(self) -> bool:
+        with self._claim:
+            if self._begun.is_set():
+                return False
+            self._begun.set()
+            return True
+
+    def is_stopping(self) -> bool:
+        return self._begun.is_set()
+
+    def refuse_turn_while_stopping(self) -> None:
+        if self._begun.is_set():
+            raise Stopping
+
+    def end_all_runs(
+        self,
+        per_session_timeout: float = PER_SESSION_TIMEOUT_S,
+        deadline_s: float = SHUTDOWN_SWEEP_DEADLINE_S,
+    ) -> dict[str, int]:
+        result = {
+            "ended": 0,
+            "skipped_fresh": 0,
+            "skipped_ended": 0,
+            "failed": 0,
+            "busy": 0,
+            "deferred": 0,
+            "background_stopped": 0,
+        }
+        started = time.monotonic()
+        self._language_views.stop()
+        sessions = self._sessions()
+        if sessions is None:
+            return result
+        try:
+            result["background_stopped"] = self._background_work.stop_all_tasks("the app quit")
+        except Exception as exc:  # noqa: BLE001
+            traceback.print_exception(exc)
+        for manifest in list(sessions.catalog.list_all()):
+            if manifest.status in (SessionStatus.ENDED, SessionStatus.INTERRUPTED):
+                result["skipped_ended"] += 1
+                continue
+            remaining = deadline_s - (time.monotonic() - started)
+            if remaining <= 0:
+                result["deferred"] += 1
+                print(f"[shutdown] deferred {manifest.session_id}: the sweep's deadline passed")
+                continue
+            wait = min(per_session_timeout, remaining)
+            try:
+                sessions.ending.interrupt_then_end(
+                    manifest.session_id, END_SOURCE, wait, lock_timeout_seconds=wait
+                )
+                result["ended"] += 1
+            except SessionBusy:
+                result["busy"] += 1
+                print(
+                    f"[shutdown] busy {manifest.session_id}: a turn held its lock past {wait:.0f}s"
+                )
+            except Exception as exc:  # noqa: BLE001
+                if isinstance(exc, FreshSessionRequiresUserMessage):
+                    try:
+                        sessions.catalog.update(manifest.session_id, status=SessionStatus.ENDED)
+                        result["skipped_fresh"] += 1
+                    except Exception:  # noqa: BLE001
+                        result["failed"] += 1
+                    continue
+                traceback.print_exception(exc)
+                result["failed"] += 1
+        return result

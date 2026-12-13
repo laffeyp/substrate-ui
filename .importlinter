@@ -28,7 +28,7 @@ layers =
     (drivers)
     (workspace)
     (exchange)
-    (trace) | (paths) | (record_io) | (text_forms) | (waits)
+    (trace) | (paths) | (text_forms) | (waits)
 
 [importlinter:contract:daemon-not-server]
 name = nothing imports server at run time
@@ -84,9 +84,9 @@ exhaustive = true
 containers =
     orchestration
 layers =
-    applications | sessions | (stopping)
-    (session_ending) | (run_listing)
-    (background_work)
+    applications | sessions | stopping
+    session_ending | (run_listing)
+    background_work
     session_removal
     opening
     delegation | session_runs | tools

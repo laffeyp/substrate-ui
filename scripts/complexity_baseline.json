@@ -37,16 +37,6 @@
       "complexity": 36
     },
     {
-      "path": "daemon/sessions/routes_end.py",
-      "function": "session_end",
-      "complexity": 12
-    },
-    {
-      "path": "daemon/sessions/routes_end.py",
-      "function": "session_interrupt",
-      "complexity": 12
-    },
-    {
       "path": "daemon/sessions/routes_events.py",
       "function": "record_events_by_path",
       "complexity": 12

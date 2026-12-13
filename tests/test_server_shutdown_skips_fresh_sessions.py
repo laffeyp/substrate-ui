@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217a invariant — `shutdown_all_sessions` buckets fresh sessions
+"""Sprint 217a invariant — `end_all_runs` buckets fresh sessions
 under `skipped_fresh` and transitions their manifest to `"ended"` without
 opening the record.
 
@@ -18,7 +18,7 @@ never covered:
 
 Regressions this catches:
   - `FreshSessionRequiresUserMessage` renamed → bucket flips to `failed`
-    (server.py's isinstance check in `shutdown_all_sessions` would still work, but the sweep test
+    (server.py's isinstance check in `end_all_runs` would still work, but the sweep test
     now names the outcome explicitly).
   - The catch branch drops the `update_status(..., "ended")` call →
     a fresh session survives shutdown as `"provisioned"` and re-enters
@@ -38,7 +38,6 @@ from orchestration.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
 from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
-from daemon.sessions import lifecycle  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 
@@ -81,7 +80,7 @@ def test_shutdown_buckets_fresh_session_as_skipped_fresh(
         "fresh session must have no record dir before the sweep"
     )
 
-    outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 0,
         "skipped_fresh": 1,
@@ -97,7 +96,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
     app: server.App, registry: Sessions, tmp_path: Path
 ) -> None:
     sid = _create_fresh(registry, tmp_path, "fresh-then-ended")
-    lifecycle.shutdown_all_sessions(app, per_session_timeout=10.0)
+    app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert registry.catalog.get(sid).status == "ended"
 
     fresh = make_registry(
@@ -134,7 +133,7 @@ def test_shutdown_mixes_fresh_parked_and_ended_buckets(
         ended = _create_fresh(registry, tmp_path, "ended")
         registry.catalog.update(ended, status="ended")
 
-        outcome = lifecycle.shutdown_all_sessions(app, per_session_timeout=15.0)
+        outcome = app.program_stop.end_all_runs(per_session_timeout=15.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 1,

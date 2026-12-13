@@ -186,9 +186,8 @@ def _finished(base: str, name: str) -> dict:
 
 
 def _topology_run(app: server.App, base: str, await_completion: bool = True) -> dict:
-    from orchestration.applications.catalog import load_manifests
 
-    app.applications = load_manifests()
+    app.applications.load()
     return post_json(
         base,
         "/api/topology/best_of_n_verified/run",

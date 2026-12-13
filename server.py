@@ -73,12 +73,10 @@ def main() -> None:
         turn_queue_cap=int(cfg["turn_queue_cap"]),
         auto_boot=False,
     )
-    from orchestration.applications.catalog import load_manifests
-
-    app.applications = load_manifests(on_error="skip")
+    app.applications.load(on_error="skip")
     summary = (
         f"substrate-ui read-API server on http://{HOST}:{PORT}  "
-        f"(applications: {', '.join(sorted(app.applications))}; sessions: scanning in background)"
+        f"(applications: {', '.join(sorted(app.applications.specs()))}; sessions: scanning in background)"
     )
 
     def _run_boot_scan() -> None:
