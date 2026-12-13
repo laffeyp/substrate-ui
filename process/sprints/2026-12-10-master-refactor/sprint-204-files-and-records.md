@@ -1,7 +1,7 @@
 ---
 id: 204
 card: orchestration O-28, O-32 (files and records)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -104,3 +104,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. The moved functions were compared with the old text: no difference but imports, spelled-out names and the catalog object that now owns the summary cache. 109 daemon exchanges were the same before and after. 699 test functions before, 703 after; no assertion was dropped. Checks pass on the merged tree; golden master passes with its records unchanged.
