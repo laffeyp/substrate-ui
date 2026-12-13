@@ -206,5 +206,5 @@
 - window-editor W7, then window-editor W9 (stage 9): both write `web/app/App.tsx`
 - window-editor E2, then window-editor E3 (stage 9): both write `web/editor/document.ts`
 - window-editor E3, then window-editor D7 (stage 9): both write `web/editor/document.ts`
-- window-editor D3, then window-editor D4 (stage 9): both write `web/window/binding.ts`
+- window-editor D3, then window-editor D4 (stage 9): both write `web/window/__tests__/binding.spec.ts`
 - window-editor W12, then window-editor W14 (stage 9): both write `web/editor/*.ts`

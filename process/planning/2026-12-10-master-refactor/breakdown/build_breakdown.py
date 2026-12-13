@@ -1,7 +1,8 @@
 """Merge the breakdown parts into the ordered breakdown; report needs that name no card or land later; group cards into waves.
 
 A CHANGES row replaces the card of the same id. A merged card names the card it joined. ACTIVE_STAGE is the stage whose
-cards are being run, raised in the commit that starts the next one. No stage from OPEN_CARDS_BEFORE on starts while a card
+cards are being run, raised in the commit that starts the next one. From STRICT_PATHS_FROM a path a card writes is in
+coverage/inventory-current.txt or is marked "(new)" by a card, and only that. No stage from OPEN_CARDS_BEFORE on starts while a card
 in OPEN-*.txt is unbuilt. Cards of one wave that write a common file run one after the other, in list order (plan section
 10). Each stage's integrator (test harness 1 T27.n) needs every other card of its stage, so it is the stage's last wave.
 """
@@ -15,6 +16,7 @@ import sys
 FOLDER = pathlib.Path(__file__).parent
 ACTIVE_STAGE = 6
 OPEN_CARDS_BEFORE = 6
+STRICT_PATHS_FROM = 6
 cards = {}
 for part in sorted(FOLDER.glob("BREAKDOWN-2026-12-10-master-refactor-*.tsv")) + sorted(
     FOLDER.glob("CHANGES-2026-12-10-master-refactor-*.tsv")
@@ -48,6 +50,57 @@ def known(path):
     return any(bare in item for item in INVENTORY) or bare in PLANS or tail in PLANS or named or folder or planning
 
 
+def split_outside(text, separators):
+    pieces, depth, current = [], 0, ""
+    for character in text:
+        depth += (character in "{(") - (character in "})")
+        if character in separators and depth == 0:
+            pieces.append(current)
+            current = ""
+        else:
+            current += character
+    pieces.append(current)
+    return [piece.strip() for piece in pieces if piece.strip()]
+
+
+def expand_braces(text):
+    if "{" not in text:
+        return [text]
+    start, depth = text.index("{"), 0
+    for position in range(start, len(text)):
+        depth += (text[position] == "{") - (text[position] == "}")
+        if depth == 0:
+            break
+    else:
+        return [text]
+    options = split_outside(text[start + 1 : position], ",")
+    tails = expand_braces(text[position + 1 :])
+    return [text[:start] + head + tail for option in options for head in expand_braces(option) for tail in tails]
+
+
+NEW_MARK = re.compile(r"\s*\(new\)$")
+ANNOTATION = re.compile(r"\s*\([^()]*\)$")
+
+
+def written_paths(writes):
+    """Yield (pattern, marked_new) for every path entry of a writes field."""
+    for piece in split_outside(writes, ",;"):
+        for entry in re.split(r"\s+->\s+", piece):
+            marked = bool(NEW_MARK.search(entry))
+            text = ANNOTATION.sub("", entry).strip()
+            if re.fullmatch(r"[\w.@+*?{},/-]+", text) and ("/" in text or re.search(r"\.\w+$", text)):
+                for pattern in expand_braces(text):
+                    yield re.sub(r"^(substrate-ui/|substrate/src/)", "", pattern), marked
+
+
+def stem_of(pattern):
+    return re.split(r"[*?]", pattern)[0]
+
+
+def is_open_ended(pattern):
+    return stem_of(pattern) != pattern or pattern.endswith("/")
+
+
 def stage_of(row):
     return int(re.match(r"\d+", row["stage"]).group())
 
@@ -68,9 +121,36 @@ for card_id, row in cards.items():
         entry = entry.strip()
         if entry and entry not in ("-", "?") and not re.fullmatch(r"\.?[\w.*{}/-]*[\w*}/]", entry.split(" ")[0]):
             problems.append(f"{card_id}: writes {entry!r}, which is not a path")
-    for path in PATH.findall(re.sub(r"\{[^}]*\}", "*", row["writes"])):
-        if not known(path):
-            problems.append(f"{card_id}: writes {path}, which no inventory entry or layer plan names")
+    if stage_of(row) < STRICT_PATHS_FROM:
+        for path in PATH.findall(re.sub(r"\{[^}]*\}", "*", row["writes"])):
+            if not known(path):
+                problems.append(f"{card_id}: writes {path}, which no inventory entry or layer plan names")
+
+INVENTORY_PATHS = {re.sub(r"^(substrate-ui/|substrate/src/)", "", item) for item in INVENTORY}
+MARKED_NEW = {
+    pattern
+    for row in cards.values()
+    for pattern, marked in written_paths(row["writes"])
+    if marked
+}
+
+
+def exists_or_new(pattern):
+    stem = stem_of(pattern)
+    if pattern in INVENTORY_PATHS or pattern in MARKED_NEW:
+        return True
+    if is_open_ended(pattern) and any(item.startswith(stem) for item in INVENTORY_PATHS):
+        return True
+    return any(is_open_ended(new) and stem.startswith(stem_of(new)) for new in MARKED_NEW)
+
+
+for card_id, row in cards.items():
+    if stage_of(row) >= STRICT_PATHS_FROM:
+        for pattern, marked in written_paths(row["writes"]):
+            if not marked and not exists_or_new(pattern):
+                problems.append(f"{card_id}: writes {pattern}, which is not in the tree and no card marks it (new)")
+            if marked and pattern in INVENTORY_PATHS:
+                problems.append(f"{card_id}: writes {pattern} marked (new), which is already in the tree")
 
 written = {}
 for card_id, row in cards.items():
