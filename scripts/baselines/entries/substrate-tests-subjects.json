@@ -1,5 +1,7 @@
 {
   "names": {
+    "substrate/tests/cli/test_cli.py": null,
+    "substrate/tests/command_line/test_command_line.py": 19,
     "substrate/tests/kernel/test_join_rest_of_fanin_450.py": null,
     "substrate/tests/kernel/test_joins_449.py": null,
     "substrate/tests/kernel/test_typed_topology_365.py": null,
