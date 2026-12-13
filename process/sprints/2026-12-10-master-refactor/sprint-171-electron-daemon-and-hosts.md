@@ -1,7 +1,7 @@
 ---
 id: 171
 card: electron-main M4, M5, M6, M7
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M4 to M7 (`e07c19b5`, `360763b2`, `4dbf696d`, `e45f5947`) and the registry with three import rules (`b1a67f81`). `application.ts` goes from 1,871 to 1,354 lines; the faults, the daemon process, its readiness, the two host tables, the restart limit and the held requests each have one file and one writer. The restart half of each host exit stays in `application.ts` until M9. On the merged tree `main_signals`, `window_host_isolation`, `health_nav_characterization`, `electron_security`, `fault_signals` and `lifecycle_gates` pass; the three plants failed as they must on the branch. Checks pass on the merged tree; golden master passes with its records unchanged.
