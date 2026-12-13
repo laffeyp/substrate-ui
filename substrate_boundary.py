@@ -159,9 +159,8 @@ from substrate.kernel.errors import describe_error as _describe_error  # noqa: E
 from substrate.kernel.log.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
 )
-from orchestration.session.bundles import (  # noqa: E402
+from orchestration.bundles.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
-    list_bundles as _list_bundles,
 )
 
 api = _types.SimpleNamespace(
@@ -190,7 +189,6 @@ api = _types.SimpleNamespace(
     topology_graph=_topology_graph,
     trace_ancestry=_trace_ancestry,
     BundleNotFoundError=_BundleNotFoundError,
-    list_bundles=_list_bundles,
 )
 
 __all__ = [

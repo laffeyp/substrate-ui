@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 238 — tests for `orchestration.session.bundles.list_bundles`."""
+"""Sprint 238 — tests for `orchestration.bundles.bundles.list_bundles`."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from orchestration.session.bundles import Bundle, list_bundles
+from orchestration.bundles.bundles import Bundle, list_bundles
 
 
 def test_list_bundles_enumerates_shipped_defaults(tmp_path: Path) -> None:

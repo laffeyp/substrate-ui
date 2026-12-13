@@ -18,7 +18,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.bundles import Bundle
+from orchestration.bundles.bundles import Bundle
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.session import session_prompt_producer as sp

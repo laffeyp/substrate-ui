@@ -23,7 +23,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
-from .bundles import Bundle, resolve_extends
+from orchestration.bundles.bundles import Bundle, resolve_extends
 from substrate import describe_error
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import describe_suite

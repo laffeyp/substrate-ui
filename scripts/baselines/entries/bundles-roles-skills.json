@@ -1,0 +1,8 @@
+{
+  "complexity": {
+    "orchestration/session/bundles.py::list_bundles": null,
+    "orchestration/session/bundles.py::load_bundle": null,
+    "orchestration/bundles/bundles.py::list_bundles": 12,
+    "orchestration/bundles/bundles.py::load_bundle": 12
+  }
+}

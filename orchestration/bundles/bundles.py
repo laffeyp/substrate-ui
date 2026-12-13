@@ -52,7 +52,7 @@ _PROSE_SLOTS: tuple[str, ...] = ("methodology", "style", "per_turn")
 
 LEGACY_BUNDLE_NAMES: dict[str, str] = {"session": "harness", "standard-small": "standard-low"}
 
-_SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "bundles"
+_SHIPPED_SESSION_BUNDLES = Path(str(files("orchestration.bundles").joinpath("shipped")))
 
 
 def _shipped_application_bundles() -> Path:
@@ -256,6 +256,22 @@ def resolve_extends(name: str, *, bundles_root: Path | None = None) -> list[Bund
     return _c3_linearise(name, root, seen={}, path=[])
 
 
+def bundles_index() -> list[dict[str, object]]:
+    out: list[dict[str, object]] = []
+    for b in list_bundles():
+        prose_slots = [b.methodology, b.style, b.per_turn]
+        slot_count = sum(1 for slot in prose_slots if slot)
+        out.append(
+            {
+                "name": b.name,
+                "description": b.description,
+                "tools_enabled": list(b.tools_enabled),
+                "slot_count": slot_count,
+            }
+        )
+    return out
+
+
 __all__ = [
     "LEGACY_BUNDLE_NAMES",
     "Bundle",
@@ -264,6 +280,7 @@ __all__ = [
     "BundleError",
     "BundleNotFoundError",
     "BundleShapeError",
+    "bundles_index",
     "list_bundles",
     "load_bundle",
     "resolve_extends",

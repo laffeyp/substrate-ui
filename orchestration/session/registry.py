@@ -480,7 +480,7 @@ class _SessionManifestStore:
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
         if bundle is not None:
-            from .bundles import load_bundle
+            from orchestration.bundles.bundles import load_bundle
 
             load_bundle(bundle)
         return reg._update_manifest(session_id, bundle=bundle)

@@ -81,7 +81,7 @@ def test_template_body_renders_with_declared_slots_only(name: str) -> None:
 def test_wizard_writes_valid_bundle_for_each_template(
     template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from orchestration.session.bundles import load_bundle
+    from orchestration.bundles.bundles import load_bundle
 
     monkeypatch.setattr("command_line.bundle._bundles_root_cli", lambda: tmp_path)
     bundle_name = f"{template_name}-wizard-test"
