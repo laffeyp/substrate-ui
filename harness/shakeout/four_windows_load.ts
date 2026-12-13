@@ -88,7 +88,7 @@ import {
   extraSession,
   fileServiceRecords,
   paneState,
-  plantHang,
+  watchDaemon,
   quit,
   reportTracker,
   sessionApi,
@@ -556,7 +556,7 @@ async function main(): Promise<void> {
   );
   mkdirSync(shots, { recursive: true });
   const launch = launchArgs();
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {

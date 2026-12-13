@@ -71,7 +71,7 @@ import {
   Steps,
   createSession,
   heldRequests,
-  plantHang,
+  watchDaemon,
   quit,
   sessionApi,
   sleep,
@@ -389,7 +389,7 @@ async function finish(
 async function run(): Promise<number> {
   const launch = launchArgs();
   const steps = new Steps();
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 0;
   let rig: Rig | null = null;

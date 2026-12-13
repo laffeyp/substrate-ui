@@ -21,7 +21,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { Network, heldRequests, plantHang } from "./lib/window_load";
+import { Network, heldRequests, watchDaemon } from "./lib/window_load";
 import { scratchRepository } from "../library/scratch_repository";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
@@ -56,7 +56,7 @@ async function main(): Promise<number> {
     },
   });
   const launch = launchArgs();
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const net = new Network();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {

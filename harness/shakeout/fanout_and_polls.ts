@@ -83,7 +83,7 @@ import {
   isTurnPost,
   paneState,
   pendingLine,
-  plantHang,
+  watchDaemon,
   reportTracker,
   sendFromPane,
   sessionApi,
@@ -679,7 +679,7 @@ async function main(): Promise<void> {
   // plantsBreaks: cleanup must not exit on the T4 breaks of the panes behind the editor;
   // judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   let pending: string[] = [];

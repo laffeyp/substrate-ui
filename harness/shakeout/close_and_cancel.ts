@@ -74,10 +74,10 @@
 // Sprint 697: the gate reads the daemon's side. Cards 692 and 695 made the page's evidence (the
 // tracker's entry, the trace tag) the host's own account of what it cancelled; none of it shows
 // that the host's socket to the daemon was cut, which is the claim. A relay in front of daemon.sock
-// (lib/window_load.ts `watchDaemon`, in place before the window's first request, as card 695's
-// `plantHang` is) forwards every byte and records, per request, when it came, when the daemon first
-// answered it, whether the answer was complete, and when the host closed its end of the connection
-// (the relay closes its end to the daemon at that moment, so the daemon sees it close). For each of
+// (library/daemon_relay.ts `watchDaemon`, in place before the window's first request) forwards
+// every byte and records, per request, when it came, when the daemon first answered it, whether
+// the answer was complete, and when the host closed its end of the connection (the relay closes
+// its end to the daemon at that moment, so the daemon sees it close). For each of
 // the three ways a request's holder goes away:
 //   pane close  (part 1): every request of the pane's session the daemon held open when the pane
 //               closed has its connection cut within

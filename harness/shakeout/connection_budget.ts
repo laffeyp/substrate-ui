@@ -63,7 +63,7 @@ import {
   Network,
   isTurnPost,
   pendingLine,
-  plantHang,
+  watchDaemon,
   reportTracker,
   Steps,
   addFamilyFiles,
@@ -300,7 +300,7 @@ async function main(): Promise<void> {
     );
   const shots = runFolder("sprint-657", `${PANES}-panes-${TURNS}`);
   const launch = launchArgs();
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 2;
   try {

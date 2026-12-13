@@ -7,7 +7,7 @@ import * as net from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
 import { POOL_STATS_DIR_ENV } from "../../electron/window_host/requests";
-import { plantHang } from "../shakeout/lib/window_load";
+import { watchDaemon } from "./daemon_relay";
 import type { Launch } from "./launch";
 import { scratchDir } from "./scratch_folders";
 
@@ -30,7 +30,7 @@ async function holdOneRequest(
   process.env.LOAD_PLANT_HANG = "1";
   if (statsDir === null) delete process.env[POOL_STATS_DIR_ENV];
   else process.env[POOL_STATS_DIR_ENV] = statsDir;
-  const plant = plantHang({ state } as Launch);
+  const plant = watchDaemon({ state } as Launch);
   assert.ok(plant, "LOAD_PLANT_HANG=1 returned no relay");
   await until(() => existsSync(`${sock}.real`));
   const client = net.connect(sock);

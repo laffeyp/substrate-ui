@@ -41,7 +41,6 @@ import {
   focusPane,
   heldRequests,
   paneState,
-  plantHang,
   sessionApi,
   splitPane,
   startAttach,
@@ -63,9 +62,9 @@ const BOUND = 5_000;
 const stopPlant = (plant: HangPlant | null): void => {
   plant?.stop();
 };
-/** The planted hang's relay when one is asked for, else a plain recording relay. */
-const planted = (launch: Parameters<typeof plantHang>[0]): HangPlant | DaemonWatch =>
-  plantHang(launch) ?? watchDaemon(launch, "daemon_events_probe");
+/** The daemon relay, holding LOAD_PLANT_HANG's route when it is set. */
+const planted = (launch: Parameters<typeof watchDaemon>[0]): HangPlant | DaemonWatch =>
+  watchDaemon(launch, "daemon_events_probe");
 /** The relay's record of the daemon's side, when the plant is a relay. */
 const relayOf = (plant: HangPlant | DaemonWatch): DaemonWatch | null =>
   "seen" in plant ? plant : null;

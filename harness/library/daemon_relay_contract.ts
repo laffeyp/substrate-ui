@@ -15,7 +15,7 @@ import type { DaemonAnswer, RelayCall, StubReply } from "./http_framing";
  *
  *  LOAD_PLANT_HANG=1 holds `GET /api/session` (the session list: `loadLiveSessions`, the `/list`
  *  command and the Records page; no gate waits on it); LOAD_PLANT_HANG="METHOD /path" holds that
- *  route (an exact request line, no query). Unset: no relay, and `plantHang` returns null. */
+ *  route (an exact request line, no query). Unset: the relay holds no route. */
 export interface HangPlant {
   /** The held requests' ages, and the route. */
   describe(): string;
@@ -85,11 +85,10 @@ export interface StubHandle {
 }
 
 /** A relay in front of the daemon's Unix socket that forwards every byte and records each request's
- *  life on the daemon's side; with LOAD_PLANT_HANG set it also holds that route, as `plantHang`
- *  does (the two take the daemon's socket the same way, so a gate uses one). Since sprint 704 it
- *  also stubs requests and waits for them (`stub`, `waitFor`): the five gates that used the page's
- *  network for this (`win.route`, `waitForRequest`, `page.on("request")`) cannot, because every
- *  request the window makes is the window host's. */
+ *  life on the daemon's side; with LOAD_PLANT_HANG set it also holds that route. Since sprint 704
+ *  it also stubs requests and waits for them (`stub`, `waitFor`): the five gates that used the
+ *  page's network for this (`win.route`, `waitForRequest`, `page.on("request")`) cannot, because
+ *  every request the window makes is the window host's. */
 export interface DaemonWatch extends HangPlant {
   readonly requests: RelayRequest[];
   /** The requests with no complete answer and no cut. */

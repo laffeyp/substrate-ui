@@ -94,7 +94,7 @@ import {
   focusPane,
   heldRequests,
   paneState,
-  plantHang,
+  watchDaemon,
   setEditor,
   sleep,
   until,
@@ -432,7 +432,7 @@ async function measure(rec: LongRecord, shots: string): Promise<number> {
   // fails on any other.
   const launch = launchArgs({ plantsBreaks: true });
   cpSync(join(rec.dir, "sessions"), join(launch.state, "sessions"), { recursive: true });
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const pool = new PoolWatch();
   let code = 2;

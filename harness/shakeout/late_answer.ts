@@ -39,7 +39,7 @@ import {
   focusPane,
   heldRequests,
   paneState,
-  plantHang,
+  watchDaemon,
   sessionApi,
   sleep,
   smallWorkspace,
@@ -240,7 +240,7 @@ function breaksOf(state: string): string[] {
 async function main(): Promise<void> {
   const launch = launchArgs({ plantsBreaks: true });
   let code = 2;
-  const plant = plantHang(launch);
+  const plant = watchDaemon(launch);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
     code = await probe(app, launch, plant);

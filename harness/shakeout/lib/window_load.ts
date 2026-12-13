@@ -14,19 +14,15 @@
 // workspace.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
-import * as net from "node:net";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ElectronApplication } from "playwright";
 import { type Signal } from "../../../web/vocabulary/signals.gen";
-import { POOL_STATS_DIR_ENV } from "../../../electron/window_host/requests";
 import { daemonAt } from "../../library/daemon_client";
 import { backendPids } from "../../library/process_lookup";
 import type { Launch } from "../../library/launch";
-import { watchDaemon } from "../../library/daemon_relay";
 import { type Session } from "../../library/streaming_sessions";
 import { sleep, Steps } from "../../library/step_verdicts";
-import type { HangPlant } from "../../library/daemon_relay_contract";
 
 export {
   editorWorkspace,
@@ -138,81 +134,6 @@ export async function quit(
     why: `the quit took ${ms} ms`,
     streams: "",
   });
-}
-
-// ── a request planted to hang in the host (sprint 695) ───────────────────────────────────────────
-
-export function plantHang(launch: Launch): HangPlant | null {
-  const spec = process.env.LOAD_PLANT_HANG;
-  // Sprint 675: with SUBSTRATE_POOL_STATS_DIR set the hosts write their pool measurements there and
-  // every gate that calls this gets the daemon relay, which counts the sockets and the requests
-  // open at the daemon and writes them there on `stop`.
-  if (!spec) return process.env[POOL_STATS_DIR_ENV] ? watchDaemon(launch) : null;
-  const route = spec === "1" ? "GET /api/session" : spec;
-  const requestLine = `${route} HTTP/1.`;
-  const sock = join(launch.state, "daemon.sock");
-  const real = `${sock}.real`;
-  const held: { at: number; closedAt: number | null }[] = [];
-  const sockets = new Set<net.Socket>();
-  let relay: net.Server | null = null;
-  let failed = "";
-  const serve = (client: net.Socket) => {
-    const up = net.connect(real);
-    sockets.add(client);
-    sockets.add(up);
-    let holding: { at: number; closedAt: number | null } | null = null;
-    client.on("data", (chunk) => {
-      if (holding) return;
-      if (chunk.toString("latin1", 0, requestLine.length) === requestLine) {
-        holding = { at: Date.now(), closedAt: null };
-        held.push(holding);
-        return;
-      }
-      up.write(chunk);
-    });
-    up.on("data", (chunk) => {
-      client.write(chunk);
-    });
-    const end = () => {
-      if (holding && holding.closedAt === null) holding.closedAt = Date.now();
-      client.destroy();
-      up.destroy();
-      sockets.delete(client);
-      sockets.delete(up);
-    };
-    client.on("close", end);
-    up.on("close", end);
-    client.on("error", () => undefined);
-    up.on("error", () => undefined);
-  };
-  const timer = setInterval(() => {
-    if (relay || failed || !existsSync(sock)) return;
-    try {
-      renameSync(sock, real);
-      relay = net.createServer(serve);
-      relay.on("error", (err) => {
-        failed = `the relay could not listen at ${sock}: ${err.message}`;
-      });
-      relay.listen(sock);
-    } catch (err) {
-      failed = `the relay could not take ${sock}: ${(err as Error).message}`;
-    }
-  }, 2);
-  return {
-    describe: () =>
-      failed ||
-      `planted hang: ${route} held by a relay at ${sock}; ${held.length} request(s) held${held.length ? ` (${held.map((entry) => (entry.closedAt === null ? `open ${Date.now() - entry.at} ms` : `ended after ${entry.closedAt - entry.at} ms`)).join(", ")})` : ""}`,
-    stop: () => {
-      clearInterval(timer);
-      relay?.close();
-      for (const socket of sockets) socket.destroy();
-      try {
-        rmSync(real, { force: true });
-      } catch {
-        /* best-effort */
-      }
-    },
-  };
 }
 
 // ── the daemon's side of every connection (sprint 697), and what a gate does there (sprint 704) ──

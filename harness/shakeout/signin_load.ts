@@ -83,7 +83,7 @@ import {
   createSession,
   isTurnPost,
   pendingLine,
-  plantHang,
+  watchDaemon,
   reportTracker,
   sessionApi,
   smallWorkspace,
@@ -609,7 +609,7 @@ async function main(): Promise<void> {
   }
   const shots = runFolder("sprint-671", `${PANES}-panes-${TURNS}`);
   const launch = standInLaunch();
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);
   plant?.stop();
   launch.cleanup({ keep: code !== 0 });

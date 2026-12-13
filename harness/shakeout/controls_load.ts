@@ -81,7 +81,7 @@ import {
   createSession,
   isTurnPost,
   pendingLine,
-  plantHang,
+  watchDaemon,
   reportTracker,
   sessionApi,
   smallWorkspace,
@@ -306,7 +306,7 @@ async function main(): Promise<void> {
   const shots = runFolder("sprint-672", `${PANES}-panes-${TURNS}`);
   // plantsBreaks: cleanup must not exit on a T4; judgeBreaks reads every break.
   const launch = launchArgs({ plantsBreaks: true });
-  plant = plantHang(launch);
+  plant = watchDaemon(launch);
   const code = judgeBreaks(launch.state, await drive(launch, shots), BREAKS);
   plant?.stop();
   rmSync(join(__dirname, ".scratch", `controls-ws-${process.pid}`), {
