@@ -47,7 +47,7 @@ import {
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
 import { settings } from "../../surface/viewer_settings";
-import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./sizes";
+import { clampSize, loadSizes, saveSizes, type EditorSizes } from "../../editor/column_sizes";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {
   EditorColumnFoldedCause,

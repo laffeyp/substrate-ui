@@ -15,7 +15,7 @@ import {
   EditorLinkFollowedView,
   Signal,
 } from "../../vocabulary/signals.gen";
-import { headingLine, linkKind, resolveLink } from "../derive/md_links";
+import { headingLine, linkKind, resolveLink } from "../../editor/markdown_links";
 import { editorFor } from "../state/editor";
 import { openFile } from "./tabs";
 import { daemonFetch } from "../../transport/daemon_requests";

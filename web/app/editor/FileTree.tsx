@@ -30,7 +30,7 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { openFile } from "./tabs";
-import { filterRows, matchesBelow, nameHits } from "../derive/tree_find";
+import { filterRows, matchesBelow, nameHits } from "../../editor/tree_find";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,

@@ -11,8 +11,8 @@ import { editor as shownEditor, editorFor } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { settings } from "../../surface/viewer_settings";
-import { modeLabel } from "../derive/status_line";
-import { BYTES_FORMS } from "../derive/bytes";
+import { modeLabel } from "../../editor/status_line_text";
+import { BYTES_FORMS } from "../../editor/bytes_rows";
 import { formOf, pickBytesForm } from "./BytesView";
 
 /** The nano keys this build has; ⌃W comes with FIND. */

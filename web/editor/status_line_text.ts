@@ -7,7 +7,7 @@
 // - `+N −M vs <base>`: the buffer as typed against the base. The base's text is the file as read
 //   with its hunks (git diff -U0 against the base, sprint 418) undone, so no second read is needed.
 
-import { lineDelta, type Hunk } from "./inspector";
+import { lineDelta, type Hunk } from "../app/derive/inspector";
 
 export type VimMode = "normal" | "insert" | "visual" | "visual line" | "visual block" | "replace";
 

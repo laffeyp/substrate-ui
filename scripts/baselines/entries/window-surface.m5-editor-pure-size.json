@@ -1,0 +1,6 @@
+{
+  "reason": "Window-editor M5: Prettier wraps the one search_rows import in Search.tsx to six lines. Entries apply in file-name order and the last wins, and window-surface.json sets this file's count, so this entry's name sorts after it.",
+  "file_size": {
+    "substrate-ui/web/app/editor/Search.tsx": 782
+  }
+}

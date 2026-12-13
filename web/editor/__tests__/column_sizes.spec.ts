@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor view's column sizes (web/app/editor/sizes.ts, sprint 414).
+// The editor view's column sizes (web/editor/column_sizes.ts, sprint 414).
 //
 // Run: `npm run test:unit`
 
@@ -15,7 +15,7 @@ import {
   MIN_BOTTOM,
   MIN_SIDE,
   saveSizes,
-} from "../editor/sizes";
+} from "../column_sizes";
 
 const mem = () => {
   const m = new Map<string, string>();

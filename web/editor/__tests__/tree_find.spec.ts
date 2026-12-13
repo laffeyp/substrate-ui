@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filterRows, matchesBelow, nameHits } from "../derive/tree_find";
+import { filterRows, matchesBelow, nameHits } from "../tree_find";
 
 test("continuous and fuzzy matching, case ignored", () => {
   assert.deepEqual(nameHits("Cart.ts", "cart", false), [0, 1, 2, 3]);
