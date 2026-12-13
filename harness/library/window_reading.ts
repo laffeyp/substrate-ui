@@ -119,6 +119,7 @@ export interface EditorSnapshot {
   caretLine: number;
   leftTab: string;
   unsaved: string[];
+  mode: string | null;
 }
 
 export function editorSnapshot(win: Page): Promise<EditorSnapshot> {
@@ -127,7 +128,7 @@ export function editorSnapshot(win: Page): Promise<EditorSnapshot> {
       "(function () {",
       "var s = globalThis.__substrateEditor.getSnapshot();",
       "return { active: s.active, tabs: s.tabs, caretLine: s.caretLine,",
-      "leftTab: s.leftTab, unsaved: s.unsaved.slice() }; })()",
+      "leftTab: s.leftTab, unsaved: s.unsaved.slice(), mode: s.mode }; })()",
     ].join(" "),
   );
 }

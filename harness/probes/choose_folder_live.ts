@@ -1,33 +1,28 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Diagnosis probe (not a gate): "choose folder…" then a live model, on a COPY of ~/.substrate and
-// the machine's live roster. Records every change of the model half's armed flag and the
-// placeholder, with the clicks, so a kick back to the workspace column shows what preceded it.
+// Diagnosis probe (not a gate): "choose folder…" then a live model, on a COPY of the state folder
+// PROBE_STATE_SOURCE=<folder> names (required, no default) and the machine's live roster. Records
+// every change of the model half's armed flag and the placeholder, with the clicks, so a kick back
+// to the workspace column shows what preceded it.
 // PROBE_MODEL=<model> (default kimi-k2.7-code:cloud). SHAKEOUT_APP=<Substrate.app> for a bundle.
-import { cpSync, mkdirSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import { launchArgs } from "../../library/launch";
-import { waitForApp } from "../../library/window_reading";
+import { launchArgs } from "../library/launch";
+import { stubOpenDialog } from "../library/main_process_driving";
+import { copyPersonState, sourceStateFolder } from "../library/person_state";
+import { waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
+  const source = sourceStateFolder(process.env);
   const folder = join(__dirname, "..", ".scratch", "probe-folder-" + process.pid);
   mkdirSync(folder, { recursive: true });
   const target = process.env.PROBE_MODEL || "kimi-k2.7-code:cloud";
   const launch = launchArgs({ roster: "live" });
-  cpSync(join(homedir(), ".substrate"), launch.state, {
-    recursive: true,
-    filter: (s) => !s.endsWith("daemon.sock"),
-  });
+  copyPersonState(source, launch.state);
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
-    await app.evaluate(({ dialog }, picked) => {
-      (dialog as unknown as { showOpenDialog: unknown }).showOpenDialog = async () => ({
-        canceled: false,
-        filePaths: [picked],
-      });
-    }, folder);
+    await stubOpenDialog(app, folder);
     const win = await app.firstWindow({ timeout: 30_000 });
     win.on("console", (m) => console.log("[console]", m.type(), m.text().slice(0, 300)));
     win.on("pageerror", (e) => console.log("[pageerror]", e.message));
