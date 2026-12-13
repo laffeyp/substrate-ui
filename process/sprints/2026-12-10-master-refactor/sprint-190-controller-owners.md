@@ -1,7 +1,7 @@
 ---
 id: 190
 card: controller 9, 11, 12, 13
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Cards 9 (`8dc3ff1a` red, `5aae8e95`) and 11 (`8f8f8298` characterization, `508efa95`). `RecordView.localSeq()` is the one source of local row numbers, and a row drawn before an envelope names it in `before`. Each owner of per-record state resets and empties itself, `RunController.resetRun` joins them, and `EMPTY_SNAPSHOT` is gone. The version counters rise on every reset (`reset_run.spec`). `Attach` stays in `attach.ts` until cards 15 and 21. Cards 12 and 13 were not started and go to another sprint. Checks pass on the merged tree; golden master passes with its records unchanged.
