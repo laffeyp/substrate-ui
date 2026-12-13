@@ -4,7 +4,7 @@
     "orchestration/session/registry.py::unused variable::exc_type": null
   },
   "file_size": {
-    "substrate-ui/orchestration/session/registry.py": 1135
+    "substrate-ui/orchestration/session/registry.py": 1117
   },
   "private_imports": {
     "substrate-ui/substrate_boundary.py": null,

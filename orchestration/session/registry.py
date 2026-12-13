@@ -94,6 +94,7 @@ from orchestration.registry.record_status import (
     record_state,
     scan_record_status,
 )
+from orchestration.runs import parent_links
 from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.state_folders import sessions_base
 from .mcp_channel import McpChannels
@@ -280,25 +281,6 @@ class _SessionNameIndex:
         reg = self._reg
         with reg._manifest_write_lock:
             return list(reg._manifests.values())
-
-    def list_children(self, parent_id: str) -> list[SessionManifest]:
-        return [m for m in self._reg.list_all() if m.composite_of == parent_id]
-
-    def descendants(self, parent_id: str) -> list[SessionManifest]:
-        reg = self._reg
-        out: list[SessionManifest] = []
-        seen = {parent_id}
-
-        def walk(pid: str) -> None:
-            for child in reg.list_children(pid):
-                if child.session_id in seen:
-                    continue
-                seen.add(child.session_id)
-                walk(child.session_id)
-                out.append(child)
-
-        walk(parent_id)
-        return out
 
     def has_session_dir(self, session_id: str) -> bool:
         return (self._reg._base / session_id).exists()
@@ -831,10 +813,10 @@ class SessionRegistry:
         return self._names.list_all()
 
     def list_children(self, parent_id: str) -> list[SessionManifest]:
-        return self._names.list_children(parent_id)
+        return parent_links.list_children(self.list_all(), parent_id)
 
     def descendants(self, parent_id: str) -> list[SessionManifest]:
-        return self._names.descendants(parent_id)
+        return parent_links.descendants(self.list_all(), parent_id)
 
     def has_session_dir(self, session_id: str) -> bool:
         return self._names.has_session_dir(session_id)
