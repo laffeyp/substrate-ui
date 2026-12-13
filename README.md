@@ -91,7 +91,7 @@ Gates against a built bundle set `SHAKEOUT_APP=$APP` and `*_APP=$APP`.
 
 ## Boundary
 
-The backend binds `127.0.0.1`. A session's tools include `bash`, `edit_file`, `write_file` at the chosen workspace. Moving off loopback with `SUBSTRATE_UI_HOST` without authentication in front gives anyone on the network a shell at that workspace.
+The program imports substrate by its public names only: `substrate`, `substrate.agents` and `substrate.language`. The `public-names-only` contract in `.importlinter` holds `daemon/`, `orchestration/`, `command_line/`, `scripts/`, `tests/` and `harness/` to that, and `tests/test_substrate_import_boundary.py` holds the files at the root.
 
 ## Licensing and use
 
