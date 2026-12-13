@@ -5,6 +5,8 @@ fraction."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.token_count import count_tokens
 from orchestration.session.topology import seed_warning_of
@@ -23,7 +25,7 @@ def _window_for(share: float) -> int:
     return int(SEED_TOKENS / share)
 
 
-def _warning(headroom_fraction: float, share: float) -> SessionWarning | None:
+def _warning(workspace: Path, headroom_fraction: float, share: float) -> SessionWarning | None:
     config = session_config(
         driver=DeterministicResponder("x"),
         driver_context_tokens=_window_for(share),
@@ -31,25 +33,25 @@ def _warning(headroom_fraction: float, share: float) -> SessionWarning | None:
         seed=SEED,
         tools={},
         session_id="sess-seed",
-        workspace_path="/tmp/x",
+        workspace_path=str(workspace),
     )
     return seed_warning_of(config, session_facts(config))
 
 
-def test_a_seed_at_seventy_percent_of_the_window_is_quiet_under_a_headroom_of_eighty_percent() -> (
-    None
-):
-    assert _warning(0.8, 0.7) is None
+def test_a_seed_at_seventy_percent_of_the_window_is_quiet_under_a_headroom_of_eighty_percent(
+    tmp_path: Path,
+) -> None:
+    assert _warning(tmp_path, 0.8, 0.7) is None
 
 
-def test_a_seed_at_fifty_five_percent_of_the_window_warns_under_a_headroom_of_fifty_percent() -> (
-    None
-):
-    warning = _warning(0.5, 0.55)
+def test_a_seed_at_fifty_five_percent_of_the_window_warns_under_a_headroom_of_fifty_percent(
+    tmp_path: Path,
+) -> None:
+    warning = _warning(tmp_path, 0.5, 0.55)
     assert warning is not None
     assert warning.kind == SessionWarningKind.SEED_ALONE_EXCEEDS
     assert warning.seed_tokens == SEED_TOKENS
 
 
-def test_the_default_headroom_still_warns_above_sixty_percent() -> None:
-    assert _warning(0.6, 0.7) is not None
+def test_the_default_headroom_still_warns_above_sixty_percent(tmp_path: Path) -> None:
+    assert _warning(tmp_path, 0.6, 0.7) is not None
