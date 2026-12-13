@@ -172,19 +172,18 @@ function hostPid(launch: Launch, kind: KillKind, windowId: number): number {
 // ── the planted copy of main.js
 // ───────────────────────────────────────────────────────────────────
 
-/** The line in the compiled main where a window host that ended on its own is replaced, and the
- * `resolve()` after it. */
-const RESTART_SITE = /restartWindowHost\(win, panes, hadWindowLink\);(\s*)resolve\(\);/g;
+/** The line in the compiled main where a window host that ended on its own is replaced. */
+const RESTART_SITE = /restartWindowHost\(win, panes, hadWindowLink\);/g;
 /** What the plant adds after that restart: kill every other window host and the service host, once.
  *  Each ends on its own (main did not stop it), so main restarts each as it does a host that
  *  crashed. */
 const KILL_ALL = `restartWindowHost(win, panes, hadWindowLink);
             if (restart && !globalThis.__plantedRestartAll) {
                 globalThis.__plantedRestartAll = true;
-                for (const [otherWindow, otherHost] of windowHosts) if (otherWindow !== windowId) otherHost.proc.kill();
-                if (serviceHost) serviceHost.proc.kill();
-            }
-            resolve();`;
+                for (const otherWindow of (0, window_hosts_1.windowHostIds)()) if (otherWindow !== windowId) (0, window_hosts_1.windowHostOf)(otherWindow).proc.kill();
+                const service = (0, service_host_1.currentServiceHost)();
+                if (service) service.proc.kill();
+            }`;
 
 function plantedHost(): string {
   return plantedApp({
