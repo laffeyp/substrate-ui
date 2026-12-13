@@ -12,9 +12,9 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.agents.ollama.responder import OllamaResponder
-from substrate.session import UserMessage, session_topology
+from orchestration.session import UserMessage, session_topology
 from support.sandbox import sandboxed_fs_tools
-from substrate.session.config import SessionConfig
+from support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -35,7 +35,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, session_topology(
-        config=SessionConfig(
+        config=session_config(
             seed="",
             driver=OllamaResponder(
                 _DRIVER,

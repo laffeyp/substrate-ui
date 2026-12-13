@@ -27,7 +27,7 @@ from substrate import (
     read_record,
     threshold_count,
 )
-from substrate.session.registry import (
+from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
     NameCollision,
     SessionEndedMidTurn,
@@ -36,11 +36,11 @@ from substrate.session.registry import (
     SessionStatus,
     TornRecordOnResume,
 )
-from substrate.session.runs import build, hold as run_hold, review
+from orchestration.session.runs import build, hold as run_hold, review
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
-from substrate.session import workspace
-from substrate.session.language_view import language_view
+from orchestration.session import workspace
+from orchestration.session.language_view import language_view
 from substrate.cli.interpreter import own_interpreter_env, release_python_home
 from substrate.assay_format import (
     ReportFile,
@@ -58,17 +58,17 @@ from substrate.kernel.trigger import Ctx
 from substrate.kernel.lifecycle import ProducerCancelled
 from substrate.testing import assert_event, assert_no_event
 from substrate import topologies as bundled
-from substrate import session as session_pkg
+from orchestration import session as session_pkg
 
 from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
 from substrate.topologies.applications.fanout_review import fanout_review_topology
-from substrate.session.pair_coding_composite import pair_coding_application
-from substrate.session.application_registry import load_manifests, spec_to_wire
+from orchestration.session.pair_coding_composite import pair_coding_application
+from orchestration.session.application_registry import load_manifests, spec_to_wire
 from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.agents.patterns.code_review import DEFAULT_ROLES
-from substrate.session.run import RunSpec
-from substrate.session import registry as session_registry
-from substrate.session import (
+from orchestration.session.run import RunSpec
+from orchestration.session import registry as session_registry
+from orchestration.session import (
     FileWritten,
     FinalAnswer,
     ModelReply,
@@ -82,9 +82,9 @@ from substrate.session import (
     UserMessage,
     session_topology as _session_topology,
 )
-from substrate.session.config import SessionConfig
-from substrate.session.environment import session_baseline
-from substrate.session.model_class import (
+from orchestration.session.config import SessionConfig
+from orchestration.session.environment import session_baseline
+from orchestration.session.model_class import (
     GuidanceLevel,
     LEVEL_BUNDLES,
     class_variant,
@@ -92,10 +92,10 @@ from substrate.session.model_class import (
     guidance_bundle,
     guidance_level,
 )
-from substrate.session.roles import resolve_role_prompt
-from substrate.session.skills import make_skill_tool
-from substrate.session.transcript import DriverContextCache, resolve_driver_context
-from substrate.session.vocabulary import (
+from orchestration.session.roles import resolve_role_prompt
+from orchestration.session.skills import make_skill_tool
+from orchestration.session.transcript import DriverContextCache, resolve_driver_context
+from orchestration.session.vocabulary import (
     Attachment,
     Control,
     HANDOFF_DEFAULT,
@@ -109,7 +109,7 @@ from substrate.session.vocabulary import (
     TURN_END_KINDS,
     TonePosition,
 )
-from substrate.session.registry import (
+from orchestration.session.registry import (
     PENDING_INTERRUPT,
     SessionBusy,
     _record_state,
@@ -119,7 +119,7 @@ from substrate.agents.tool_loop.events import INJECTED_EVENT_KINDS
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
-from substrate.session.delegate import (
+from orchestration.session.delegate import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
     prefix_context_slice,
@@ -166,7 +166,7 @@ from substrate.kernel.errors import describe_error as _describe_error  # noqa: E
 from substrate.kernel.log.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
 )
-from substrate.session.bundles import (  # noqa: E402
+from orchestration.session.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
     list_bundles as _list_bundles,
 )

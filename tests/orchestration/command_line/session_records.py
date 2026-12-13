@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
-from substrate.session import UserMessage, session_topology
-from substrate.session.config import SessionConfig
+from orchestration.session import UserMessage, session_topology
+from support.session_build import session_config
 
 
 def run_turn(
@@ -27,7 +27,7 @@ def run_turn(
         text=text, turn_index=turn_index, assembled_prompt="", slash_source=slash_source
     )
     topology = session_topology(
-        config=SessionConfig(
+        config=session_config(
             driver=driver,
             driver_name=driver.name,
             driver_context_tokens=100_000,

@@ -11,14 +11,14 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate.session.vocabulary import turn_replies
+from orchestration.session.vocabulary import turn_replies
 from substrate import Runtime, read_record
 from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.ollama.responder import OllamaResponder
-from substrate.session import UserMessage, session_topology
-from substrate.session.delegate import make_delegate
-from substrate.session.config import SessionConfig
+from orchestration.session import UserMessage, session_topology
+from orchestration.session.delegate import make_delegate
+from support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -39,7 +39,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, session_topology(
-        config=SessionConfig(
+        config=session_config(
             seed="",
             driver=OllamaResponder(
                 _DRIVER,
@@ -80,11 +80,11 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    from substrate.session.registry import SessionManifest, SessionRegistry
+    from orchestration.session.registry import SessionManifest, SessionRegistry
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            config=SessionConfig(
+            config=session_config(
                 seed="",
                 driver=DeterministicResponder(seed=0),
                 driver_name=m.driver,
