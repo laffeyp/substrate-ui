@@ -132,7 +132,7 @@ HARNESS_CHECKS = [
         "raw_fetch_in_flows_and_library",
         re.compile(r"\bfetch\("),
         None,
-        ("harness/library/daemon_client.ts", "harness/shakeout/lib/client.ts"),
+        ("harness/library/daemon_client.ts", "harness/flows/node_substrate_client.ts"),
         (
             "harness/flows/",
             "harness/library/",

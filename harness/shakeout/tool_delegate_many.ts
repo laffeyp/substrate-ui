@@ -9,10 +9,10 @@
 // daily driver.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL } from "./lib/server";
-import { pickRealDriver } from "./lib/driver";
-import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
+import { BASE_URL } from "../flows/test_server";
+import { pickRealDriver } from "../flows/driver_choice";
+import type { Flow, EmittedRecord, Defect } from "../flows/flow";
 
 const TURN_TIMEOUT_MS = 600_000;
 

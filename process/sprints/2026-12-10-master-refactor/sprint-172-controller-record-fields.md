@@ -1,7 +1,7 @@
 ---
 id: 172
 card: controller 4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Card 4: `RecordView`, `Follower` and `FrameBatch` hold the per-record fields, one owner each; the functions stayed where they were (`e54284ab`, registry `a6a24a20`). Unit specs 384 passed; `gate:drawing-free`, `turn_ack_after_attach`, `delegate_pane` and `resume_ended_session` passed on the branch. Checks pass on the merged tree; golden master passes with its records unchanged.

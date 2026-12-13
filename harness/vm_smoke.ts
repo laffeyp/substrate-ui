@@ -4,7 +4,7 @@
 //
 // Verifies the Presentation Model does what its public API says without any
 // shell in the loop. Runs in Node (fetch + a tiny SSE reader over http).
-// Starts its own server (lib/server.ts: ephemeral port, scratch SUBSTRATE_HOME);
+// Starts its own server (flows/test_server.ts: ephemeral port, scratch SUBSTRATE_HOME);
 // SUBSTRATE_UI_BASE points it at a running one instead.
 //
 // Pass path: driver roster non-empty, session opens on deterministic, the
@@ -12,8 +12,8 @@
 // act, and endSession leaves the session ended on the server.
 
 import { RunController } from "../web/controller/run_controller";
-import { NodeSubstrateClient } from "./shakeout/lib/client";
-import { BASE_URL, ServerHandle } from "./shakeout/lib/server";
+import { NodeSubstrateClient } from "./flows/node_substrate_client";
+import { BASE_URL, ServerHandle } from "./flows/test_server";
 
 async function main() {
   const own = process.env.SUBSTRATE_UI_BASE ? null : new ServerHandle();

@@ -22,8 +22,8 @@ import {
   type SignalPayloads,
 } from "../vocabulary/signals.gen";
 import { EMPTY_SNAPSHOT } from "./empty_snapshot";
-import { RowState } from "./host";
 import type { RowHost, SendTurnOptions, SnapshotHost, TurnAttachment } from "./host";
+import { RecordView } from "./record_view/record_view";
 import { StreamFold } from "./stream_fold";
 import { Catalog } from "./catalog/catalog";
 import { RunListing } from "./run_record/run_listing";
@@ -63,7 +63,7 @@ export class RunController {
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
   /** What the row folds keep between envelopes. */
-  private rowState = new RowState();
+  private readonly recordView = new RecordView();
   /** What a row fold may do to this controller. */
   private readonly rowHost: RowHost;
   /** The record stream and its fold. */
@@ -94,7 +94,7 @@ export class RunController {
     this.catalog = new Catalog(base);
     this.work = new RunListing({
       ...base,
-      delegateCalls: () => this.rowState.delegateCalls,
+      delegateCalls: () => this.recordView.delegateCalls,
       controlRow: (text, refused) => this.settings.controlRow(text, refused),
     });
     this.language = new KernelProjections(base);
@@ -147,7 +147,7 @@ export class RunController {
       refreshLanguage: () => this.refreshLanguage(),
       resetInput: (nextSessionId) => this.turns.reset(nextSessionId),
       resetChildren: () => this.work.resetChildren(),
-      rowState: this.rowState,
+      recordView: this.recordView,
     });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
@@ -160,7 +160,7 @@ export class RunController {
       client: this.client,
       paneId: () => this.paneId,
       rowHost: () => this.rowHost,
-      rowState: this.rowState,
+      recordView: this.recordView,
       pendingAck: () => this.turns.ackPending,
       clearPendingAck: () => {
         this.turns.ackPending = null;
@@ -179,11 +179,11 @@ export class RunController {
       refreshLanguage: () => this.refreshLanguage(),
       loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
       ended: (sessionId) => {
-        this.attach.endedEmittedFor = sessionId;
+        this.recordView.endedEmittedFor = sessionId;
       },
       waitingEchoes: this.turns.waitingEchoes,
       saveWarnings: this.turns.saveWarnings,
-      rowSeqs: this.fold.rowSeqs,
+      rowSeqs: this.recordView.rowSeqs,
     };
   }
 

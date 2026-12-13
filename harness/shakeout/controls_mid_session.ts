@@ -61,7 +61,7 @@ function deliveries(state: string, sid: string): Delivery[] {
       "--project",
       join(__dirname, "..", "..", "..", "substrate"),
       "python",
-      join(__dirname, "lib", "prompt_after_change.py"),
+      join(__dirname, "prompt_after_change.py"),
       join(state, "sessions", sid, "record"),
     ],
     { encoding: "utf8" },

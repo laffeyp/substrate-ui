@@ -1,7 +1,7 @@
 ---
 id: 177
 card: substrate tests 1-R2, 1-R3, 1-R5, 1-R8
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The test files this card writes, moves or splits, by path, before and after: the
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. 1-R2, 1-R3, 1-R5 and 1-R8, the stage-2 halves (`2ef24c27`, `151d0550`, `ce54a13a`, `d6a6140d`, registry `029af37a`). Collected tests 2,687 to 2,630: the record tests run over four records of their own and the parked session, in place of sixteen example records, and `test_four_characters_a_token_is_gone` is deleted as planned; no other test function is gone. 750 passed in the touched folders. Waiting with their homes, as the rows say: the example halves and the golden-master split for building blocks E1 and 1-M5, the orchestration halves and their path anchors for 1-M6, all stage 5. Checks pass on the merged tree.

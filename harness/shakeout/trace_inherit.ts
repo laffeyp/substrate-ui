@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { scratchDir } from "../library/scratch_folders";
 
 async function main(): Promise<void> {
@@ -25,12 +25,12 @@ async function main(): Promise<void> {
   process.env.SUBSTRATE_BOOT_ID = "running-app-boot";
   process.env.SUBSTRATE_PARENT_PID = String(process.pid);
   // Imported after the environment is set, as a session's process would have it from the start.
-  const srv = await import("./lib/server");
+  const srv = await import("../flows/test_server");
   const server = new srv.ServerHandle();
   let status = 1;
   try {
     await server.start();
-    // BASE_URL is a live binding, set by start() (lib/server.ts).
+    // BASE_URL is a live binding, set by start() (flows/test_server.ts).
     const controller = new RunController(new NodeSubstrateClient(srv.BASE_URL));
     await controller.loadDriverRoster();
     await controller.openSession({ driver: "deterministic" });

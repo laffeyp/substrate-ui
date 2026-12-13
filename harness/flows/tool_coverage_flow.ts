@@ -8,10 +8,10 @@
 // Substrate is self-describing: the model sees every tool's schema at
 // boot, so a one-line prompt is enough to induce the call.
 
-import { RunController } from "../../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./client";
-import { BASE_URL } from "./server";
-import { pickRealDriver } from "./driver";
+import { RunController } from "../../web/controller/run_controller";
+import { NodeSubstrateClient } from "./node_substrate_client";
+import { BASE_URL } from "./test_server";
+import { pickRealDriver } from "./driver_choice";
 import type { Flow, EmittedRecord, Defect } from "./flow";
 
 interface ToolFlowConfig {
