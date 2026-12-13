@@ -1,8 +1,9 @@
 {
-  "reason": "Sprint 218 moves the attachments, the session list and the recent workspaces from daemon/sessions/ to orchestration/; each complexity entry follows its function, recent_workspaces falls from 20 to 18 with the snapshot guard gone, and _is_test_fixture_workspace, which nothing calls, is deleted.",
+  "reason": "Sprint 218 moves the attachments, the session list and the recent workspaces from daemon/sessions/ to orchestration/; each complexity entry follows its function, the three abbreviated names in routes_catalog.py's by-workspace body leave with it,  recent_workspaces falls from 20 to 18 with the snapshot guard gone, and _is_test_fixture_workspace, which nothing calls, is deleted.",
   "names": {
     "substrate-ui/daemon/sessions/attachments.py": null,
-    "substrate-ui/orchestration/inputs/attachments.py": 2
+    "substrate-ui/orchestration/inputs/attachments.py": 2,
+    "substrate-ui/daemon/sessions/routes_catalog.py": 7
   },
   "complexity": {
     "daemon/sessions/attachments.py::_attachment_text": null,
