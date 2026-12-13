@@ -18,8 +18,10 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { revealByWheel } from "../library/transcript_reveal";
 import { settled, waitForApp } from "../library/window_reading";
-import { decodePng } from "../pixel/png";
+import { decodePng, type Image } from "../pixel/png";
+import { linePitch, textLightness } from "../pixel/screenshot_colours";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const git = (cwd: string, ...args: string[]) =>
@@ -42,55 +44,55 @@ const returned = (win: Page) =>
   );
 
 /** The message row's text box (right of its glyph) inside the container `scope`, in CSS pixels: the
- *  row scrolled to the top of its scroller (the editor's terminal is short), and the box cut to
- *  what the scroller shows. */
-const messageBox = (win: Page, scope: string, mark = "›") =>
-  win.evaluate(
-    ([sel, m]) => {
-      const root = document.querySelector(sel);
-      if (!root) return null;
-      const glyph = Array.from(root.querySelectorAll("span")).find((s) => s.textContent === m);
-      if (!glyph) return null;
-      const row = glyph.parentElement as HTMLElement;
-      row.scrollIntoView({ block: "start" });
+ *  row brought into its scroller's view by the wheel, as a person reads it (the transcript puts a
+ *  script's scroll back at the bottom while it follows; library/transcript_reveal.ts), and the box
+ *  cut to what the scroller shows. */
+const messageBox = async (win: Page, scope: string, mark = "›") => {
+  const marked = await win.evaluate(
+    ([selector, glyphText]) => {
+      const root = document.querySelector(selector);
+      const glyph = root
+        ? Array.from(root.querySelectorAll("span")).find((span) => span.textContent === glyphText)
+        : undefined;
+      if (!glyph) return false;
+      glyph.parentElement?.setAttribute("data-spacing-row", "1");
+      return true;
+    },
+    [scope, mark] as const,
+  );
+  if (!marked) return null;
+  try {
+    await revealByWheel(win, win.locator("[data-spacing-row]"));
+    return await win.evaluate((glyphText) => {
+      const row = document.querySelector("[data-spacing-row]") as HTMLElement;
+      const glyph = Array.from(row.children).find(
+        (child) => child.textContent === glyphText,
+      ) as HTMLElement;
       let scroller: HTMLElement | null = row.parentElement;
       while (scroller && getComputedStyle(scroller).overflowY !== "auto")
         scroller = scroller.parentElement;
       const view = scroller
         ? scroller.getBoundingClientRect()
         : { top: 0, bottom: window.innerHeight };
-      const r = row.getBoundingClientRect();
-      const g = glyph.getBoundingClientRect();
-      const top = Math.max(r.top, view.top),
-        bottom = Math.min(r.bottom, view.bottom);
-      return { x: g.right + 2, y: top, w: r.right - g.right - 2, h: bottom - top };
-    },
-    [scope, mark] as const,
-  );
-
-const lstar = (r: number, g: number, b: number) => {
-  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const y = 0.2126 * lin(r / 255) + 0.7152 * lin(g / 255) + 0.0722 * lin(b / 255);
-  return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (24389 / 27) * y;
+      const rowRect = row.getBoundingClientRect();
+      const glyphRect = glyph.getBoundingClientRect();
+      const top = Math.max(rowRect.top, view.top),
+        bottom = Math.min(rowRect.bottom, view.bottom);
+      return {
+        x: glyphRect.right + 2,
+        y: top,
+        width: rowRect.right - glyphRect.right - 2,
+        height: bottom - top,
+      };
+    }, mark);
+  } finally {
+    await win.evaluate(() =>
+      document
+        .querySelectorAll("[data-spacing-row]")
+        .forEach((marked) => marked.removeAttribute("data-spacing-row")),
+    );
+  }
 };
-/** The lightness (CIE L*) of a box's text: the mean of its brightest 1% of pixels, the glyphs'
- * inked cores (a short row is mostly ground). */
-async function textLightness(
-  win: Page,
-  box: { x: number; y: number; w: number; h: number },
-): Promise<number> {
-  const img = decodePng(await win.screenshot());
-  const scale = img.width / (await win.evaluate(() => window.innerWidth));
-  const ls: number[] = [];
-  for (let y = Math.ceil(box.y * scale); y < Math.floor((box.y + box.h) * scale); y++)
-    for (let x = Math.ceil(box.x * scale); x < Math.floor((box.x + box.w) * scale); x++) {
-      const i = (y * img.width + x) * 4;
-      ls.push(lstar(img.data[i], img.data[i + 1], img.data[i + 2]));
-    }
-  ls.sort((a, b) => b - a);
-  const core = ls.slice(0, Math.max(1, Math.floor(ls.length * 0.01)));
-  return core.reduce((a, b) => a + b, 0) / core.length;
-}
 
 /** The code's box in the editor: the content, cut to what its scroller shows. */
 const codeBox = (win: Page) =>
@@ -105,42 +107,14 @@ const codeBox = (win: Page) =>
     return {
       x: r.x + 4,
       y: Math.max(r.y, v.y),
-      w: Math.min(r.width, 400),
-      h: Math.min(r.bottom, v.bottom) - Math.max(r.y, v.y),
+      width: Math.min(r.width, 400),
+      height: Math.min(r.bottom, v.bottom) - Math.max(r.y, v.y),
     };
   });
 
-/** The pitch, in CSS pixels, between the starts of consecutive text lines in `box`, read from the
- * pixels. */
-async function pitchOf(
-  win: Page,
-  box: { x: number; y: number; w: number; h: number },
-  shot: string,
-): Promise<{ pitch: number[]; lines: number }> {
-  const img = decodePng(await win.screenshot({ path: shot }));
-  const scale = img.width / (await win.evaluate(() => window.innerWidth));
-  const x0 = Math.ceil(box.x * scale),
-    x1 = Math.floor((box.x + box.w) * scale),
-    y0 = Math.floor(box.y * scale),
-    y1 = Math.ceil((box.y + box.h) * scale);
-  const at = (x: number, y: number) => {
-    const i = (y * img.width + x) * 4;
-    return img.data[i] + img.data[i + 1] + img.data[i + 2];
-  };
-  const ground = at(x1 - 2, y0 + 1);
-  const ink: boolean[] = [];
-  for (let y = y0; y < y1; y++) {
-    let n = 0;
-    for (let x = x0; x < x1; x++) if (Math.abs(at(x, y) - ground) > 90) n++;
-    ink.push(n > 2);
-  }
-  const starts: number[] = [];
-  for (let k = 0; k < ink.length; k++) if (ink[k] && (k === 0 || !ink[k - 1])) starts.push(k);
-  // A text line can hold two bands (a letter's dot, an accent): starts closer than 8 CSS px belong
-  // to one line.
-  const lines = starts.filter((s, i) => i === 0 || s - starts[i - 1] > 8 * scale);
-  const pitch = lines.slice(1).map((s, i) => Math.round(((s - lines[i]) / scale) * 10) / 10);
-  return { pitch, lines: lines.length };
+async function capture(win: Page, path?: string): Promise<{ image: Image; scale: number }> {
+  const image = decodePng(await win.screenshot(path ? { path } : undefined));
+  return { image, scale: image.width / (await win.evaluate(() => window.innerWidth)) };
 }
 
 async function main(): Promise<void> {
@@ -233,11 +207,8 @@ async function main(): Promise<void> {
         for (let k = 0; k < 10; k++) await settled(win);
         box = (await messageBox(win, scope))!;
         const want = WANTS[look][name];
-        const { pitch, lines } = await pitchOf(
-          win,
-          box,
-          join(shots, `${look}-${name.replace(" ", "-")}.png`),
-        );
+        const shot = await capture(win, join(shots, `${look}-${name.replace(" ", "-")}.png`));
+        const { pitch, lines } = linePitch(shot.image, shot.scale, box);
         report.push(`${look} ${name} ${lines} lines, pitch ${pitch.join(", ")} px`);
         if (lines < 2)
           throw new Error(
@@ -249,8 +220,11 @@ async function main(): Promise<void> {
         if (name === "pane") {
           const reply = await messageBox(win, scope, "◆");
           if (!reply) throw new Error(`${look} pane: no reply row`);
-          const m = await textLightness(win, (await messageBox(win, scope))!),
-            r = await textLightness(win, reply);
+          const messageNow = (await messageBox(win, scope))!;
+          const messageShot = await capture(win);
+          const m = textLightness(messageShot.image, messageShot.scale, messageNow);
+          const replyShot = await capture(win);
+          const r = textLightness(replyShot.image, replyShot.scale, reply);
           report.push(`${look} pane message L* ${m.toFixed(1)}, reply L* ${r.toFixed(1)}`);
           // The reply brighter than the message was reverted (the Architect, 2026-11-11: "too
           // bright"): both looks draw the message brighter than the reply, as before sprint 479.
@@ -263,14 +237,15 @@ async function main(): Promise<void> {
       // Sprint 479 (E18): the code's lines, in the editor (open from the terminal step).
       await win.locator('[data-tree-row="notes.md"]').first().click();
       let cb = await codeBox(win);
-      for (let k = 0; k < 100 && !(cb && cb.h > 100); k++) {
+      for (let k = 0; k < 100 && !(cb && cb.height > 100); k++) {
         await settled(win);
         cb = await codeBox(win);
       }
       for (let k = 0; k < 10; k++) await settled(win);
       cb = await codeBox(win);
       if (!cb) throw new Error(`${look} code: no code box`);
-      const code = await pitchOf(win, cb, join(shots, `${look}-code.png`));
+      const codeShot = await capture(win, join(shots, `${look}-code.png`));
+      const code = linePitch(codeShot.image, codeShot.scale, cb);
       report.push(
         `${look} code ${code.lines} lines, pitch ${[...new Set(code.pitch)].join("/")} px`,
       );

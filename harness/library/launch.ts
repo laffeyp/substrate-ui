@@ -27,7 +27,9 @@ export interface Launch {
  * The model roster is isolated the same way: by default Ollama points at a closed port and no CLI
  * is discovered, so the bar offers its one fallback row, `deterministic`, on every machine and
  * every launch. A gate that needs this machine's real models passes `{ roster: "live" }`.
- * SHAKEOUT_APP=<Substrate.app> runs the packaged bundle. */
+ * SHAKEOUT_APP=<Substrate.app> runs the packaged bundle. `home` names the state root in place of a
+ * fresh one (a gate that plants a file there); the caller owns it and cleanup leaves it. `env`
+ * adds to the launch's environment (a gate that plants a PYTHONPATH). */
 /** `csp`: the page's Content-Security-Policy (web/reveal.html: `connect-src 'none'` since
  *  sprint 693) is enforced by default (sprint 706), so every gate runs the window under the policy
  *  the app ships: a request the page makes that the policy refuses fails the gate. A gate's own
@@ -41,16 +43,24 @@ export interface Launch {
  *  main.jsonl holds an INVARIANT_BROKEN: the app broke a rule of its own vocabulary while the gate
  *  drove it (plan 2026-11-05-sdd-signals item 7, sprint 380). */
 export function launchArgs(
-  opts: { roster?: "offline" | "live"; csp?: "bypass" | "enforce"; plantsBreaks?: boolean } = {},
+  opts: {
+    roster?: "offline" | "live";
+    csp?: "bypass" | "enforce";
+    plantsBreaks?: boolean;
+    home?: string;
+    env?: Record<string, string>;
+  } = {},
 ): Launch {
   const dir = scratchDir("electron-shakeout-");
-  const state = scratchDir("electron-shakeout-state-");
+  const state = opts.home ?? scratchDir("electron-shakeout-state-");
   // Sprint 449: the app's windows take no focus and let the OS's mouse through (electron/main.ts
   // GATE_ISOLATED), so a person working on the machine cannot reach a gate's window.
-  const env = { ...process.env, SUBSTRATE_HOME: state, SUBSTRATE_GATE_ISOLATE: "1" } as Record<
-    string,
-    string
-  >;
+  const env = {
+    ...process.env,
+    SUBSTRATE_HOME: state,
+    SUBSTRATE_GATE_ISOLATE: "1",
+    ...opts.env,
+  } as Record<string, string>;
   if ((opts.roster ?? "offline") === "offline") {
     env.OLLAMA_BASE_URL = "http://127.0.0.1:9";
     env.SUBSTRATE_CLI_ADAPTERS = "";
@@ -79,9 +89,9 @@ export function launchArgs(
         );
       if (keep) {
         keepScratch(dir);
-        keepScratch(state);
+        if (!opts.home) keepScratch(state);
       }
-      for (const d of keep ? [] : [dir, state]) {
+      for (const d of keep ? [] : opts.home ? [dir] : [dir, state]) {
         try {
           rmSync(d, { recursive: true, force: true });
         } catch {

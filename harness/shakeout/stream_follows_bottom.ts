@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The meta view's stream and graph lens follows the bottom until scrolled up (UI sprint 158), the
+// The meta view's stream and graph View follows the bottom until scrolled up (UI sprint 158), the
 // transcript's rule (sprint 102).
 //
 // Steps: bind pane 1 (deterministic); ⌘M; send turns until the stream overflows; at the bottom a
@@ -20,7 +20,7 @@ const POS = `(() => { const s = ${SCROLLER}; return { top: s.scrollTop, gap: s.s
 type Pos = { top: number; gap: number; h: number; view: number };
 
 async function send(win: Page, text: string): Promise<void> {
-  // Sprint 724: the lens draws the rows in view, so the rows in the DOM do not count the record,
+  // Sprint 724: the View draws the rows in view, so the rows in the DOM do not count the record,
   // and a view scrolled up does not draw the rows a turn adds at the bottom. The height of what the
   // scroller holds does: every row adds one row's height to it (the scroll height does not, while
   // the rows are shorter than the view), and a turn adds more than five.

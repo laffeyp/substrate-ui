@@ -223,7 +223,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 1
     }
   },
   "harness/library/window_reading.ts": {
@@ -1598,7 +1598,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 37
+      "count": 33
     }
   },
   "harness/shakeout/long_session_open.ts": {
@@ -2541,7 +2541,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 45
+      "count": 18
     }
   },
   "harness/shakeout/turn_ack_after_attach.ts": {

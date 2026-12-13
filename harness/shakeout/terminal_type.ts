@@ -21,12 +21,10 @@
 //   reset   — every variable clears and every computed value returns to the default it had;
 //   dense   — the preset sets tight leading and negative tracking at once.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
 import { launchArgs } from "../library/launch";
+import { scratchDir } from "../library/scratch_folders";
 import {
   renderEveryTranscriptRow,
   settled,
@@ -107,7 +105,7 @@ async function slide(win: Page, key: string, value: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const ws = mkdtempSync(join(tmpdir(), "term-type-"));
+  const ws = scratchDir("term-type-");
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const errs: string[] = [];

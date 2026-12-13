@@ -1221,7 +1221,7 @@ export const gateIndex: GateEntry[] = [
     name: "long_session_open",
     path: "harness/shakeout/long_session_open.ts",
     kind: "gate",
-    sets: [],
+    sets: ["electron"],
   },
   {
     name: "message_refused_order",

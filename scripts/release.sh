@@ -115,9 +115,9 @@ PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));prin
   SHAKEOUT_OUT_DIR="$LOG_DIR/release-$STAMP-shakeout" \
   npx tsx harness/shakeout/run.ts) > "$LOG_DIR/release-$STAMP-shakeout.log" 2>&1 \
   || { tail -30 "$LOG_DIR/release-$STAMP-shakeout.log" >&2; exit 1; }
-(cd "$REPO" && LIFECYCLE_APP="$APP" npx tsx harness/shakeout/lifecycle_gates.ts) | tee "$LOG_DIR/release-$STAMP-lifecycle.log"
+(cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/lifecycle_gates.ts) | tee "$LOG_DIR/release-$STAMP-lifecycle.log"
 (cd "$REPO" && SCROLL_APP="$APP" npx tsx harness/shakeout/transcript_follow.ts) | tee "$LOG_DIR/release-$STAMP-scroll.log"
-(cd "$REPO" && TASKS_APP="$APP" npx tsx harness/shakeout/tasks_gate.ts) | tee "$LOG_DIR/release-$STAMP-tasks.log"
+(cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/tasks_gate.ts) | tee "$LOG_DIR/release-$STAMP-tasks.log"
 (cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/resume_ended_session.ts) | tee "$LOG_DIR/release-$STAMP-resume.log"
 codesign --verify --deep --strict "$APP"  # the gates must not have written into the bundle
 GATE_LEAKS="$(find "$HOME/Library/Logs/Substrate Dev" "$HOME/Library/Application Support/Substrate Dev" \
