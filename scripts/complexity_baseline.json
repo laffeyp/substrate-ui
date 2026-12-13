@@ -27,11 +27,6 @@
       "complexity": 11
     },
     {
-      "path": "daemon/runs/routes_topology.py",
-      "function": "topology_run",
-      "complexity": 16
-    },
-    {
       "path": "daemon/sessions/routes_agent.py",
       "function": "agent_turn",
       "complexity": 11

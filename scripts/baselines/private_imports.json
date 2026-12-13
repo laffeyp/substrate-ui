@@ -1,7 +1,7 @@
 {
   "substrate-ui/command_line/daemon.py": 1,
   "substrate-ui/daemon/process.py": 2,
-  "substrate-ui/language_child.py": 1,
+  "substrate-ui/orchestration/language/child_process.py": 1,
   "substrate-ui/tests/orchestration/session/test_respond_streaming_frames.py": 1,
   "substrate-ui/tests/orchestration/session/test_session_topology_refuses_all_completed.py": 1,
   "substrate-ui/tests/test_file_lines_469.py": 1,
