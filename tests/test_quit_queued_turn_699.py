@@ -6,8 +6,8 @@
 quit's sweep interrupted that turn, which released the session's lock, and the queued POST /turn
 took the lock before the sweep's end turn did (TURN_ACCEPTED 3 ms after the quit began). The sweep
 then waited 10 s for a lock a new five-minute turn held, ended that session as `busy`, and the
-process did not exit until the 40 s hard deadline. The builder `turn_sync` runs under the lock now
-refuses once the stop has begun.
+process did not exit until the 40 s hard deadline. `turn_sync` now refuses under the lock once the
+stop has begun, before it builds the turn's event.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from substrate_boundary import UserMessage, read_record, session_topology
 from support.registry_build import make_registry
 
 
-def _registry(tmp_path: Path) -> Sessions:
+def _registry(tmp_path: Path, app: server.App) -> Sessions:
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
             driver=DeterministicResponder(seed=0),
@@ -45,14 +45,18 @@ def _registry(tmp_path: Path) -> Sessions:
             first_turn_user_message=first,
         )
 
-    return make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
+    return make_registry(
+        base=tmp_path / "sessions",
+        session_topology_factory=factory,
+        refuse_while_stopping=app.program_stop.refuse_while_stopping,
+    )
 
 
 @pytest.mark.timeout(30)
 def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     app: server.App, tmp_path: Path
 ) -> None:
-    reg = _registry(tmp_path)
+    reg = _registry(tmp_path, app)
     app.sessions = reg
     sid = "s_00000000000000c7"
     reg.catalog.create(
@@ -75,7 +79,6 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
 
     def queued_post() -> None:
         def build(_manifest: Any, _root: Path) -> Any:
-            app.program_stop.refuse_turn_while_stopping()
             built.append(1)
             return UserMessage(
                 text="and then this", turn_index=1, assembled_prompt="", slash_source="daemon"
@@ -101,7 +104,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
 
 
 def test_a_turn_before_the_shutdown_is_not_refused(app: server.App) -> None:
-    app.program_stop.refuse_turn_while_stopping()
+    app.program_stop.refuse_while_stopping()
 
 
 @pytest.mark.timeout(30)

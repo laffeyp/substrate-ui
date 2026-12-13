@@ -82,7 +82,8 @@ def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
 
 
 class RunTable:
-    def __init__(self) -> None:
+    def __init__(self, refuse_while_stopping: Callable[[], None] | None = None) -> None:
+        self._refuse_while_stopping = refuse_while_stopping
         self._runs: dict[ParentLink, dict[str, HeldRun]] = {}
         self._lock = threading.Lock()
 
@@ -96,6 +97,8 @@ class RunTable:
         record_root: Path,
         ctx: ToolContext | None = None,
     ) -> HeldRun:
+        if self._refuse_while_stopping is not None:
+            self._refuse_while_stopping()
         held = HeldRun(
             parent=parent,
             run_id=run_id,

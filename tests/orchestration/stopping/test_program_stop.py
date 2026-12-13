@@ -110,10 +110,10 @@ def test_only_the_first_caller_begins_the_stop() -> None:
 
 def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
     stop = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
-    stop.refuse_turn_while_stopping()
+    stop.refuse_while_stopping()
     stop.begin_stopping()
     with pytest.raises(Stopping, match="the daemon is shutting down"):
-        stop.refuse_turn_while_stopping()
+        stop.refuse_while_stopping()
 
 
 def test_two_stops_do_not_share_a_claim() -> None:

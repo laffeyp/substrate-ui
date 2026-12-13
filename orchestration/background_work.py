@@ -5,7 +5,7 @@ when the session ends."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from orchestration.registry.end_callbacks import EndCallbacks
@@ -20,9 +20,9 @@ STOPPED_FROM_THE_APP = "stopped from the app"
 
 
 class BackgroundWork:
-    def __init__(self) -> None:
+    def __init__(self, refuse_while_stopping: Callable[[], None] | None = None) -> None:
         self.tasks = TaskTable(substrate_home() / "bash")
-        self.runs = RunTable()
+        self.runs = RunTable(refuse_while_stopping)
 
     def register_end_cleanups(self, end_callbacks: EndCallbacks) -> None:
 

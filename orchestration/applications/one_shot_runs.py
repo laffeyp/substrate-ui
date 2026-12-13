@@ -102,12 +102,14 @@ class OneShotRuns:
         catalog: Callable[[], Any],
         tail_seq: Callable[[Path], int],
         on_fault: Callable[[str, BaseException, str], None],
+        refuse_while_stopping: Callable[[], None] | None = None,
     ) -> None:
         self._applications = applications
         self._responders = responders
         self._catalog = catalog
         self._tail_seq = tail_seq
         self._on_fault = on_fault
+        self._refuse_while_stopping = refuse_while_stopping
         self._runs: dict[str, dict[str, Any]] = {}
 
     def is_composite(self, name: str) -> bool:
@@ -120,6 +122,7 @@ class OneShotRuns:
         await_completion: bool,
         timeout_seconds: float | None = None,
     ) -> StartedRun:
+        self._refuse_if_stopping()
         spec = self._spec(name)
         resolved = self._resolved(spec, inputs)
         builder = APP_BUILDERS.get(name)
@@ -142,6 +145,7 @@ class OneShotRuns:
         return self._run_in_background(run_id, name, record_root, topology_factory, folder)
 
     def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedComposite:
+        self._refuse_if_stopping()
         spec = self._spec(name)
         resolved = self._resolved(spec, inputs)
         builder = COMPOSITE_APP_BUILDERS.get(name)
@@ -211,6 +215,10 @@ class OneShotRuns:
             for handle in list(self._runs.values())
             if "done" in handle and not handle["done"].is_set()
         ]
+
+    def _refuse_if_stopping(self) -> None:
+        if self._refuse_while_stopping is not None:
+            self._refuse_while_stopping()
 
     def _spec(self, name: str) -> Any:
         spec = self._applications().get(name)

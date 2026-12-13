@@ -64,7 +64,7 @@ class ProgramStop:
     def is_stopping(self) -> bool:
         return self._begun.is_set()
 
-    def refuse_turn_while_stopping(self) -> None:
+    def refuse_while_stopping(self) -> None:
         if self._begun.is_set():
             raise Stopping
 
