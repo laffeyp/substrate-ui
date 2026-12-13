@@ -78,6 +78,7 @@ from substrate import (
     read_last_envelope,
 )
 from substrate.models import DriverParamKey
+from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import (
     SessionManifest,
     SessionStatus,
@@ -357,7 +358,7 @@ class _SessionNameIndex:
                 reg._turn_threading_locks.pop(session_id, None)
         finally:
             threading_lock.release()
-        _stop_background_tasks(self._reg, session_id, "its session was deleted")
+        reg._end_callbacks.run(session_id, "its session was deleted")
         return manifest
 
     def _read_by_name_index(self) -> dict[str, str]:
@@ -687,7 +688,7 @@ class _SessionTurnDispatcher:
             ):
                 reg.advance_turn_index(session_id)
             if new_status == SessionStatus.ENDED:
-                _stop_background_tasks(self._reg, session_id, "its session ended")
+                reg._end_callbacks.run(session_id, "its session ended")
             return updated, record_root
         finally:
             threading_lock.release()
@@ -795,7 +796,7 @@ class SessionRegistry:
         self._manifest_write_lock = threading.Lock()
         self._session_topology_factory: SessionTopologyFactory | None = session_topology_factory
         self.channels = McpChannels()
-        self._on_session_end: list[Callable[[str, str], None]] = []
+        self._end_callbacks = EndCallbacks()
         self._names = _SessionNameIndex(self)
         self._store = _SessionManifestStore(self)
         self._turns = _SessionTurnDispatcher(self)
@@ -979,12 +980,7 @@ class SessionRegistry:
         return self._turns.interrupt(session_id, tier=tier, record_root=record_root)
 
     def register_on_session_end(self, callback: Callable[[str, str], None]) -> None:
-        self._on_session_end.append(callback)
-
-
-def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:
-    for callback in reg._on_session_end:
-        callback(session_id, because)
+        self._end_callbacks.register(callback)
 
 
 def _cancel_step(

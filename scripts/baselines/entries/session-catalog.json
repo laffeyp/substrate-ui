@@ -1,6 +1,6 @@
 {
   "file_size": {
-    "substrate-ui/orchestration/session/registry.py": 1225
+    "substrate-ui/orchestration/session/registry.py": 1221
   },
   "private_imports": {
     "substrate-ui/substrate_boundary.py": null,
