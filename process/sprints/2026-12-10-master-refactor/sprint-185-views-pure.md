@@ -1,7 +1,7 @@
 ---
 id: 185
 card: window-editor M2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. M2: the pure Views are in `web/views/`, the edit-call shapes in `web/workspace/file_changes.ts`; `timeline.ts` (from M3) and `language_keys.ts` came with them. Flat-cost runs over 37,606 envelopes match before and after once the run order is swapped. Screenshots 28 of 28 the same. On the merged tree: 402 unit specs, line coverage 41.25%, the golden master, `language_lens_bars`, `editor_meta_pane` and `editor_folds` pass.
