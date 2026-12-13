@@ -112,7 +112,7 @@ def test_the_caller_stops_a_run_and_ending_the_caller_stops_its_runs(tmp_path: P
         CALLER, "r_3", "build", _session("r_3", root3), _factory(tmp_path, SLOW, "s_3"), root3
     )
     time.sleep(1.0)
-    assert table.stop_all(CALLER) == 1
+    assert table.stop_runs_of(CALLER) == 1
     _wait(table, CALLER, "r_3", timeout=30)
 
 

@@ -178,7 +178,7 @@ class RunTable:
             "mismatches": [m.seq for m in result.mismatches],
         }
 
-    def stop_all(self, parent: ParentLink) -> int:
+    def stop_runs_of(self, parent: ParentLink) -> int:
         with self._lock:
             runs = list(self._runs.get(parent, {}).values())
         stopped = 0

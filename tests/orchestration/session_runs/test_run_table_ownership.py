@@ -63,7 +63,7 @@ def _registry(
         )
 
     reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
-    reg.end_callbacks.register(lambda sid, _because: runs.stop_all(ParentLink(sid)))
+    reg.end_callbacks.register(lambda sid, _because: runs.stop_runs_of(ParentLink(sid)))
     _TABLES.append(runs)
     return reg, runs
 
@@ -74,7 +74,7 @@ def _cleanup() -> Any:
     while _TABLES:
         runs = _TABLES.pop()
         for parent in list(runs._runs):
-            runs.stop_all(parent)
+            runs.stop_runs_of(parent)
 
 
 def _open(reg: Sessions, tmp_path: Path, sid: str) -> None:

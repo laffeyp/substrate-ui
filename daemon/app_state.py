@@ -89,7 +89,7 @@ class App:
             self.tasks.stop_owner(session_id, because)
 
         def stop_runs(session_id: str, _because: str) -> None:
-            self.runs.stop_all(ParentLink(session_id))
+            self.runs.stop_runs_of(ParentLink(session_id))
 
         sessions.end_callbacks.register(stop_tasks)
         sessions.end_callbacks.register(stop_runs)
