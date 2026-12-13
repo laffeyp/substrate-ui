@@ -109,7 +109,7 @@ For each card: commit hashes, the files moved, each command's exit code and last
 
 ## close
 
-Closed 2026-12-13. Seven modules and 35 data files left the session package: `names.py`, `bundles/`, `prompts/roles.py` and `baseline.py`, `skills.py`, `mcp_channel.py`, with the shipped bundles, templates, role prompts and skills beside them. A syntax-tree comparison found no function changed but the three that find the data, and every data file keeps its hash. `daemon/runs/records.py` is gone. The test of the shipped texts names each of its three folders and fails when one is empty.
+Closed 2026-12-13. Seven modules and 31 data files left the session package: `names.py`, `bundles/`, `prompts/roles.py` and `baseline.py`, `skills.py`, `mcp_channel.py`, with the shipped bundles, templates, role prompts and skills beside them. A syntax-tree comparison found no function changed but the three that find the data, and every data file keeps its hash. `daemon/runs/records.py` is gone. The test of the shipped texts names each of its three folders and fails when one is empty.
 
 Found at the merge: three session modules took event names through `session/topology.py`, which imports them, so none of the three could be imported first, and two test files failed when run alone. The fault came with sprint 201 and hid behind import order. They take the names from `orchestration/vocabulary/` now, and `tests/orchestration/test_modules_import_alone.py` imports every module by itself (e059739a). On the merged tree 532 tests pass.
 
