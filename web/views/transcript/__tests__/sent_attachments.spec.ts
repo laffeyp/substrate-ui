@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Which sent attachments are marked as sent by reference (web/views/transcript/sent_attachments.ts,
-// sprint 452). The texts are the server's forms (daemon/sessions/attachments.py
+// sprint 452). The texts are the server's forms (orchestration/inputs/attachments.py
 // `_attachment_text`), written here by hand.
 
 import { test } from "node:test";

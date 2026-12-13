@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A turn's attachments: each kind resolved to the text the model reads, or a reference line."""
+"""An Input's attachments as the text a model reads or a reference line, and decoding any text."""
 
 from __future__ import annotations
 
@@ -9,10 +9,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from substrate_boundary import api
-
-from daemon.text_forms import ATTACH_BINARY_SNIFF, decode_any
+from orchestration.vocabulary.events import Attachment
 from orchestration.workspace.folder import workspace_target
+from substrate import read_record
 
 ATTACHMENT_KINDS = (
     "file",
@@ -32,6 +31,23 @@ ATTACH_READ_MAX = 2 * 1024 * 1024
 ATTACH_FOLLOW = "read it with your file tools"
 ATTACH_NOT_INLINED = "(not inlined: "
 ATTACH_NOT_FOUND = "(not found when the message was sent: "
+ATTACH_BINARY_SNIFF = 8 * 1024
+
+
+def decode_any(data: bytes) -> tuple[str, str] | None:
+    if data.startswith(b"\xef\xbb\xbf"):
+        return data[3:].decode("utf-8", errors="replace"), "UTF-8"
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return data.decode("utf-16"), "UTF-16"
+        except UnicodeDecodeError:
+            pass
+    if b"\x00" in data[:ATTACH_BINARY_SNIFF]:
+        return None
+    try:
+        return data.decode("utf-8"), "UTF-8"
+    except UnicodeDecodeError:
+        return data.decode("latin-1"), "Latin-1"
 
 
 def _image_format(head: bytes) -> str | None:
@@ -182,8 +198,6 @@ def _attachment_text(
 def resolve_attachments(
     raw: object, workspace: Path, record_root: Path
 ) -> tuple[tuple[Any, ...], int]:
-    from substrate_boundary import Attachment
-
     if raw is None:
         return (), 0
     if not isinstance(raw, list):
@@ -246,7 +260,7 @@ def resolve_attachments(
             if m is None:
                 raise ValueError(f"attachments[{i}].ref must be seq:<n> for an event")
             seq = int(m.group(1))
-            entry = next((e for e in api.read_record(record_root) if e.get("seq") == seq), None)
+            entry = next((e for e in read_record(record_root) if e.get("seq") == seq), None)
             if entry is None:
                 raise ValueError(f"the record has no event at seq {seq}")
             text = json.dumps(

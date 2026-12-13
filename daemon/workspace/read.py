@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from daemon.text_forms import FILE_ENCODINGS, decode_any, line_endings
+from daemon.text_forms import FILE_ENCODINGS, line_endings
+from orchestration.inputs.attachments import decode_any
 from orchestration.workspace.folder import workspace_target
 
 

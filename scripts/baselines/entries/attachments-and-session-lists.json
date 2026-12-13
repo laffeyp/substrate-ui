@@ -1,0 +1,13 @@
+{
+  "reason": "Sprint 218 moves the attachments module from daemon/sessions/ to orchestration/inputs/; its two abbreviated names and its two complexity entries follow it.",
+  "names": {
+    "substrate-ui/daemon/sessions/attachments.py": null,
+    "substrate-ui/orchestration/inputs/attachments.py": 2
+  },
+  "complexity": {
+    "daemon/sessions/attachments.py::_attachment_text": null,
+    "daemon/sessions/attachments.py::resolve_attachments": null,
+    "orchestration/inputs/attachments.py::_attachment_text": 14,
+    "orchestration/inputs/attachments.py::resolve_attachments": 16
+  }
+}
