@@ -140,8 +140,7 @@ from .run import first_message as _run_first_message
 from .run import compose_run
 
 if TYPE_CHECKING:
-    from .config import SessionConfig
-    from .runs.hold import RunTable
+    from .config import RunEndings, SessionConfig
     from substrate.agents.tools.background_tasks import TaskTable
     from orchestration.mcp_channel import McpChannels
 
@@ -330,7 +329,7 @@ def _model_factory(
     mcp: bool = False,
     channels: McpChannels | None = None,
     tasks: TaskTable | None = None,
-    runs: RunTable | None = None,
+    runs: RunEndings | None = None,
     imported_turns: list[list[dict[str, Any]]] | None = None,
 ) -> Callable[[], Any]:
     native = isinstance(driver, ToolCallingResponder)

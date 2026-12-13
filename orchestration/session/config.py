@@ -19,7 +19,7 @@ preregistration is a later card, not this one.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from msgspec import Struct
 
@@ -28,12 +28,15 @@ if TYPE_CHECKING:
 
     from substrate.agents.model_call import Responder
     from substrate import TerminationPolicy
-    from .runs.hold import RunTable
     from .run import RunSpec
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
-    from orchestration.vocabulary.events import UserMessage
+    from orchestration.vocabulary.events import TopologyRunEnded, UserMessage
     from orchestration.mcp_channel import McpChannels
+
+
+class RunEndings(Protocol):
+    def drain_ended(self, owner: str) -> list[TopologyRunEnded]: ...
 
 
 class SessionConfig(Struct, frozen=True):
@@ -71,5 +74,5 @@ class SessionConfig(Struct, frozen=True):
     continued_session: dict[str, Any] | None = None
     channels: McpChannels | None = None
     tasks: TaskTable | None = None
-    runs: RunTable | None = None
+    runs: RunEndings | None = None
     termination: TerminationPolicy | None = None

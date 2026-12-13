@@ -36,7 +36,7 @@ from orchestration.session.topology import session_topology
 from orchestration.records.session_record import turn_replies
 from orchestration.session.registry import SessionRegistry
 from orchestration.registry.manifest import SessionManifest
-from orchestration.session.delegate import make_delegate
+from orchestration.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import run_decoded
 

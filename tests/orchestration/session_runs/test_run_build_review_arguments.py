@@ -19,11 +19,11 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-from orchestration.session.runs import build as new_build
-from orchestration.session.runs import review as new_review
-from orchestration.session.runs.build import BuildArgs, Card
-from orchestration.session.runs.hold import RunArgs, make_run_tool
-from orchestration.session.runs.review import ReviewArgs
+from orchestration.session_runs import build as new_build
+from orchestration.session_runs import review as new_review
+from orchestration.session_runs.build import BuildArgs, Card
+from orchestration.session_runs.run_tool import RunArgs, make_run_tool
+from orchestration.session_runs.review import ReviewArgs
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
 from substrate.agents.testing.tool_arguments import mask_root

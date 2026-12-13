@@ -84,7 +84,13 @@ def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
     if dest.exists():
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    result = _git(repo, "worktree", "add", "-B", branch, str(dest), "HEAD")
+    exists = _git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}").returncode == 0
+    add = (
+        ("worktree", "add", str(dest), branch)
+        if exists
+        else ("worktree", "add", "-b", branch, str(dest), "HEAD")
+    )
+    result = _git(repo, *add)
     if result.returncode != 0:
         raise RuntimeError(f"git worktree add {dest} failed: {result.stderr.strip()}")
     return dest

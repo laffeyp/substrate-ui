@@ -30,14 +30,15 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD
-from ..topology import session_topology
-from ..config import SessionConfig
+from orchestration.session.topology import session_topology
+from orchestration.session.config import SessionConfig
 from orchestration.drivers.model_class import class_variant
-from ..run import RunSpec
+from orchestration.session.run import RunSpec
 from orchestration.vocabulary.kinds import RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_worktree
-from .hold import RunTable
+from orchestration.session_runs.run_table import RunTable
+from orchestration.session_runs.run_tool import started_next
 
 BUILD_ROLE = "default"
 BUILD_TOOL_NAME = TOOL_NAME_BUILD
@@ -179,21 +180,6 @@ _BUILD_SCHEMA: dict[str, Any] = {
 }
 
 
-def started_next(run_ids: list[str], who: str) -> str:
-    if len(run_ids) == 1:
-        rid = run_ids[0]
-        return (
-            f"the {who}'s report comes to you once, when it finishes; carry on meanwhile. "
-            f"run(run_id={rid!r}, action='events') shows its progress; "
-            f"run(run_id={rid!r}, action='stop') stops it."
-        )
-    return (
-        f"each {who}'s report comes to you once, when it finishes; carry on meanwhile. "
-        f"run(run_id=<one of {', '.join(run_ids)}>, action='events') shows its progress; "
-        "action='stop' stops it."
-    )
-
-
 class BuildArgs(Struct, frozen=True):
     task: Any = None
     files: Any = None
@@ -245,6 +231,5 @@ __all__ = [
     "card_from_form",
     "first_message",
     "make_build_tool",
-    "started_next",
     "start_build",
 ]

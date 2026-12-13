@@ -26,14 +26,14 @@ from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate import substrate_home
 from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW
-from ..topology import session_topology
-from ..config import SessionConfig
-from ..run import RunSpec
+from orchestration.session.topology import session_topology
+from orchestration.session.config import SessionConfig
+from orchestration.session.run import RunSpec
 from orchestration.vocabulary.kinds import RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_detached_worktree
-from .build import started_next
-from .hold import RunTable
+from orchestration.session_runs.run_table import RunTable
+from orchestration.session_runs.run_tool import started_next
 
 REVIEW_STYLES: tuple[str, ...] = ("defects", "design", "security")
 DEFAULT_STYLE = "defects"
@@ -44,7 +44,7 @@ _DIFF_CAP_CHARS = 60_000
 def style_text(style: str) -> str:
     if style not in REVIEW_STYLES:
         raise ValueError(f"review: style must be one of {list(REVIEW_STYLES)}; got {style!r}")
-    return (files("orchestration.session.runs") / "review_styles" / f"{style}.md").read_text(
+    return (files("orchestration.session_runs") / "review_styles" / f"{style}.md").read_text(
         encoding="utf-8"
     )
 

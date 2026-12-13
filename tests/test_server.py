@@ -28,7 +28,7 @@ CODE_REVIEW_RECORD = (
     Path(__file__).resolve().parent
     / "orchestration"
     / "fixtures"
-    / "records"
+    / "pattern_records"
     / "code_review"
     / "ci_mode.record"
 )

@@ -41,7 +41,7 @@ from orchestration.turns.dispatcher import (
     TornRecordOnResume,
 )
 from orchestration.registry.manifest import SessionManifest, SessionStatus
-from orchestration.session.runs import build, hold as run_hold, review
+from orchestration.session_runs import build, review, run_table, run_tool
 from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
 from orchestration.session import registry as session_registry
@@ -111,7 +111,7 @@ from orchestration.vocabulary.controls import (
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
-from orchestration.session.delegate import (
+from orchestration.delegation.delegate_tool import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
     prefix_context_slice,
@@ -296,7 +296,8 @@ __all__ = [
     "resolve_driver_context",
     "resolve_role_prompt",
     "review",
-    "run_hold",
+    "run_table",
+    "run_tool",
     "session_baseline",
     "session_registry",
     "session_topology",

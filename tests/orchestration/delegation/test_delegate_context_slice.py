@@ -19,14 +19,14 @@ from typing import Any
 import pytest
 
 from orchestration.records.context_slice import extract_context_slice
-from orchestration.session.delegate import (
-    _CONTEXT_SLICE_CAP_BYTES,
+from orchestration.delegation.delegate_tool import (
+    CONTEXT_SLICE_CAP_BYTES,
     prefix_context_slice,
 )
 
 
 def _slice(root: Path, seq_range: tuple[int, int], kinds: tuple[str, ...]) -> Any:
-    return extract_context_slice(root, seq_range, kinds, cap_bytes=_CONTEXT_SLICE_CAP_BYTES)
+    return extract_context_slice(root, seq_range, kinds, cap_bytes=CONTEXT_SLICE_CAP_BYTES)
 
 
 def _envelope(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -87,7 +87,7 @@ def test_slice_drops_at_event_boundary_when_over_cap(monkeypatch: pytest.MonkeyP
 
 
 def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.MonkeyPatch) -> None:
-    huge = "y" * (_CONTEXT_SLICE_CAP_BYTES + 1000)
+    huge = "y" * (CONTEXT_SLICE_CAP_BYTES + 1000)
     envs = [
         _envelope(0, "ModelReply", {"text": huge}),
         _envelope(1, "ModelReply", {"text": "small"}),
@@ -109,7 +109,7 @@ def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.Monk
 
 
 def test_slice_single_oversize_alone_reports_zero_elided(monkeypatch: pytest.MonkeyPatch) -> None:
-    huge = "z" * (_CONTEXT_SLICE_CAP_BYTES + 500)
+    huge = "z" * (CONTEXT_SLICE_CAP_BYTES + 500)
     envs = [_envelope(0, "ModelReply", {"text": huge})]
     monkeypatch.setattr(
         "orchestration.records.context_slice.read_record",

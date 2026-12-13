@@ -127,6 +127,11 @@
       "complexity": 12
     },
     {
+      "path": "orchestration/delegation/delegate_tool.py",
+      "function": "make_delegate",
+      "complexity": 31
+    },
+    {
       "path": "orchestration/drivers/cli_versions.py",
       "function": "parse_cursor_agent_list_models",
       "complexity": 12
@@ -165,11 +170,6 @@
       "path": "orchestration/records/session_record.py",
       "function": "SessionRecord.turns",
       "complexity": 12
-    },
-    {
-      "path": "orchestration/session/delegate.py",
-      "function": "make_delegate",
-      "complexity": 31
     },
     {
       "path": "orchestration/session/registry.py",

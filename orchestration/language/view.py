@@ -14,10 +14,9 @@ from substrate.language.catalog import CATALOG
 from substrate.language.drift import DEFAULT_DRIFT, warmup_span
 from orchestration.language.lines import language_lines
 from orchestration.language.settings import WATCHED
-from orchestration.vocabulary.kinds import LanguageStream, StopReason
+from orchestration.records.session_record import is_closing_stop_reason
+from orchestration.vocabulary.kinds import LanguageStream
 from orchestration.vocabulary.events import LanguageDrift, SessionChanged, UserMessage
-
-_FINAL_STOPS = (StopReason.END_TURN, StopReason.WRAP_UP)
 
 
 def _series_lines(lines: list[dict[str, Any]], stream: LanguageStream) -> list[dict[str, Any]]:
@@ -30,7 +29,7 @@ def _series_lines(lines: list[dict[str, Any]], stream: LanguageStream) -> list[d
     out = []
     for turn in sorted(by_turn):
         replies = by_turn[turn]
-        finals = [x for x in replies if x.get("stop_reason") in _FINAL_STOPS]
+        finals = [x for x in replies if is_closing_stop_reason(x.get("stop_reason"))]
         out.append((finals or replies)[-1])
     return out
 
