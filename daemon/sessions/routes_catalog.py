@@ -4,19 +4,29 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
 from substrate_boundary import Control
 from daemon.exchange import Exchange
 from daemon.sessions.catalog import list_sessions_snapshot
-from daemon.sessions.workspaces import (
+from orchestration import state_folders
+from orchestration.workspace.recent_workspaces import (
     canonical_workspace,
     is_per_session_sandbox,
     recent_workspaces,
     remember_workspace,
 )
-from orchestration import state_folders
+
+if TYPE_CHECKING:
+    from daemon.app_state import App
+
+
+def session_rows(app: App) -> list[dict[str, Any]]:
+    snapshot = list_sessions_snapshot(app)
+    return [
+        row for bucket in ("live", "parked", "interrupted", "ended") for row in snapshot[bucket]
+    ]
 
 
 def session_list(h: Exchange) -> None:
@@ -81,11 +91,11 @@ def workspace_add(h: Exchange) -> None:
         h.error(400, "workspace add: {path: string} required")
         return
     remember_workspace(ws_path)
-    h.json({"ok": True, "workspaces": recent_workspaces(h.app)})
+    h.json({"ok": True, "workspaces": recent_workspaces(session_rows(h.app))})
 
 
 def workspaces_list(h: Exchange) -> None:
-    h.json(recent_workspaces(h.app))
+    h.json(recent_workspaces(session_rows(h.app)))
 
 
 def sessions_by_workspace(h: Exchange) -> None:
