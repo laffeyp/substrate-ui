@@ -1,7 +1,7 @@
 ---
 id: 195
 card: orchestration O-1
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -28,3 +28,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Merged `8db4cb6b` and `eb05000d`: `orchestration/` with its 17 empty folders and two import contracts (nothing from the daemon, the server or substrate internals; each part imports only the parts below it). Planted violations of each made `lint-imports` fail. The packaged app, mypy and the code checks now cover the folder. Registry rows arrive with the modules. Checks pass on the merged tree.
