@@ -42,7 +42,7 @@
       "complexity": 16
     },
     {
-      "path": "daemon/sessions/continuation.py",
+      "path": "orchestration/opening/claude_code_transcript.py",
       "function": "claude_code_continuation",
       "complexity": 21
     },

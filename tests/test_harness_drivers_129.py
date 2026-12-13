@@ -18,7 +18,7 @@ from _serving import call, serving
 from substrate_boundary import CommandLineResponder
 
 import server
-from daemon import paths
+from orchestration import state_folders
 from daemon.drivers import cli_adapters
 from daemon.drivers import resolver
 
@@ -68,7 +68,7 @@ def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
 ) -> None:
     app.mcp_base = "http://127.0.0.1:9999"
     sessions = tmp_path / "sessions"
-    monkeypatch.setattr(paths, "sessions_base", lambda: sessions)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
     sandbox = sessions / "s_1" / "workspace"
     sandbox.mkdir(parents=True)
     picked = tmp_path / "my-repo"

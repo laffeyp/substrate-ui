@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 import msgspec
 from substrate_boundary import api
 
-from daemon.paths import sessions_dir_root
 from daemon.sessions.catalog import list_sessions_snapshot
+from orchestration import state_folders
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -195,7 +195,7 @@ def recent_workspaces(app: App) -> list[dict[str, str]]:
             )
             _add(canonical, shape or "path")
     if per_session_seen:
-        _add(sessions_dir_root(), "per-session-sandboxes", must_exist=False)
+        _add(str(state_folders.sessions_base()), "per-session-sandboxes", must_exist=False)
     sandbox = str(api.substrate_home() / "sandbox")
     _add(sandbox, "sandbox", must_exist=False)
     return [seen[canonical] for canonical in order]

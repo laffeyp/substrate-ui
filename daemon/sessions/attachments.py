@@ -12,7 +12,7 @@ from typing import Any
 from substrate_boundary import api
 
 from daemon.text_forms import ATTACH_BINARY_SNIFF, decode_any
-from daemon.workspace.target import workspace_target
+from orchestration.workspace.folder import workspace_target
 
 ATTACHMENT_KINDS = (
     "file",

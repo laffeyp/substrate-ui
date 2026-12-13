@@ -11,14 +11,14 @@ from typing import Any
 
 from signals_gen import Signal, SessionCreatedContinuedFrom
 from substrate_boundary import Control, NameCollision, guidance_bundle, guidance_level
-from daemon import paths
 from daemon.drivers import resolver
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.exchange import Exchange
-from daemon.sessions.continuation import claude_code_continuation
 from daemon.sessions.workspaces import remember_workspace
 from daemon.trace import TRACE
-from daemon.workspace.target import resolve_workspace_arg
+from orchestration import state_folders
+from orchestration.opening.claude_code_transcript import claude_code_continuation
+from orchestration.workspace.folder import resolve_workspace_argument
 
 
 def session_create(h: Exchange) -> None:
@@ -45,16 +45,16 @@ def session_create(h: Exchange) -> None:
     _forced_session_id: str | None = None
     if isolate:
         workspace_shape = "isolate"
-        workspace = str(paths.sessions_base() / _minted_sid / "workspace")
+        workspace = str(state_folders.sessions_base() / _minted_sid / "workspace")
         _forced_session_id = _minted_sid
     elif _workspace_arg:
         try:
-            workspace = resolve_workspace_arg(str(_workspace_arg))
+            workspace = resolve_workspace_argument(str(_workspace_arg))
         except ValueError as exc:
             h.error(400, str(exc))
             return
     else:
-        workspace = str(paths.sessions_base() / _minted_sid / "workspace")
+        workspace = str(state_folders.sessions_base() / _minted_sid / "workspace")
         _forced_session_id = _minted_sid
     try:
         Path(workspace).mkdir(parents=True, exist_ok=True)
@@ -131,7 +131,7 @@ def session_create(h: Exchange) -> None:
     session_id = _forced_session_id or f"s_{uuid.uuid4().hex[:24]}"
     continued_path: str | None = None
     if continued is not None:
-        target = paths.sessions_base() / session_id / "continued_session.json"
+        target = state_folders.sessions_base() / session_id / "continued_session.json"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(continued, ensure_ascii=False), encoding="utf-8")
         continued_path = str(target)

@@ -19,9 +19,9 @@ from substrate_boundary import (
     ollama_base_url,
 )
 
-from daemon import paths
 from daemon.drivers import cli_versions
 from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
+from orchestration import state_folders
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -41,7 +41,7 @@ def _owned_workspace(workspace: str | None) -> bool:
     if not workspace:
         return False
     try:
-        return Path(workspace).resolve().is_relative_to(paths.sessions_base().resolve())
+        return Path(workspace).resolve().is_relative_to(state_folders.sessions_base().resolve())
     except OSError:
         return False
 

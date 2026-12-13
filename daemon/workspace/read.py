@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from daemon.text_forms import FILE_ENCODINGS, decode_any, line_endings
-from daemon.workspace.target import workspace_target
+from orchestration.workspace.folder import workspace_target
 
 
 def file_sha256(path: Path) -> str:

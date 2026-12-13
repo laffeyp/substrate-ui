@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 from substrate_boundary import api  # noqa: E402
 
 import server  # noqa: E402
@@ -106,7 +106,7 @@ def test_session_name_must_be_one_path_component(base: tuple[str, Path], name: s
 def test_traversal_name_makes_no_folder_outside_the_base(base: tuple[str, Path]) -> None:
     url, _ = base
     leaf = f"escape-{uuid.uuid4().hex[:8]}"
-    escaped = (paths.sessions_base() / f"../../{leaf}").resolve()
+    escaped = (state_folders.sessions_base() / f"../../{leaf}").resolve()
     status, body = call("POST", url + f"/api/agent?session=../../{leaf}&task=hi")
     assert status == 400, body
     assert not escaped.exists()
@@ -123,4 +123,4 @@ def test_refused_workspace_gets_the_create_routes_answer(base: tuple[str, Path])
     )
     assert status == 400, body
     assert body == created
-    assert not (paths.sessions_base() / "wsrefused").exists()
+    assert not (state_folders.sessions_base() / "wsrefused").exists()

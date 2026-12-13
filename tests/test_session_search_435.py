@@ -17,7 +17,7 @@ import pytest
 
 from daemon.workspace.search import workspace_replace, workspace_search
 from daemon.workspace.listing import SearchQueryError, _Glob, workspace_files
-from daemon.workspace.target import WorkspaceEscapeError
+from orchestration.workspace.folder import WorkspaceEscapeError
 
 
 @pytest.fixture

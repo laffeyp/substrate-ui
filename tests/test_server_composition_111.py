@@ -13,21 +13,19 @@ Each test is one lens-audit finding:
 
 from __future__ import annotations
 
-import asyncio
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import Initial, Producer, Topology, api, threshold_count
+from substrate_boundary import api
 from substrate_boundary import daemon_client
 
 import server  # noqa: E402
-from daemon import paths  # noqa: E402
+from orchestration import state_folders  # noqa: E402
 from daemon.drivers import cli_adapters  # noqa: E402
 from daemon.drivers import resolver  # noqa: E402
-from daemon.runs import records  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -35,7 +33,7 @@ REPO = Path(__file__).resolve().parent.parent
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     app.install_registry(tmp_path / "sessions")
-    monkeypatch.setattr(paths, "sessions_base", lambda: tmp_path / "sessions")
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: tmp_path / "sessions")
     with serving(app) as url:
         yield url
 
@@ -129,56 +127,6 @@ def test_demo_records_need_an_explicit_directory() -> None:
     )
     assert proc.returncode != 0
     assert "usage: gen_demo_records.py <runs-dir>" in proc.stderr
-
-
-def test_the_records_index_rereads_only_a_changed_record(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from msgspec import Struct
-
-    class Tick(Struct, frozen=True):
-        n: int
-
-    async def _tick(_inp: object):  # type: ignore[no-untyped-def]
-        yield Tick(n=1)
-
-    tick = Producer(_tick, (Tick,), deterministic=True)
-    topo = Topology(
-        producers=(tick,),
-        initial=(Initial(tick, {}),),
-        termination=threshold_count("Tick", 1),
-    )
-
-    runs = tmp_path / "runs"
-    for name in ("one", "two"):
-        asyncio.run(api.Runtime(runs / f"{name}.record").run(topo))
-    monkeypatch.setattr(paths, "runs_dir", lambda: runs)
-    monkeypatch.setattr(server.bundled, "names", lambda: [])
-    setattr(app, "record_summary_cache", {})
-
-    reads: list[str] = []
-    real_read = api.read_record
-
-    def counting(path, *a, **k):  # type: ignore[no-untyped-def]
-        reads.append(Path(path).stem)
-        return real_read(path, *a, **k)
-
-    monkeypatch.setattr(server.api, "read_record", counting)
-    first = records.records_index(app)
-    assert sorted(reads) == ["one", "two"]
-    reads.clear()
-    assert records.records_index(app) == first
-    assert reads == [], "an unchanged record was re-read"
-
-    seg = sorted((runs / "two.record").glob("events-*.jsonl"))[-1]
-    with seg.open("ab") as f:
-        f.write(b"")
-    import os
-
-    st = seg.stat()
-    os.utime(seg, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
-    records.records_index(app)
-    assert reads == ["two"]
 
 
 def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -> None:

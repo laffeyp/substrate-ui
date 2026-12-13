@@ -13,11 +13,13 @@ from typing import Any
 from daemon.sessions.build import build_session_topology_from_manifest
 from daemon.sessions.language import LanguageFlights
 from language_child import LanguageChildren
+from orchestration.records.catalog import RecordCatalog
 from substrate_boundary import (
     DriverContextCache,
     SessionRegistry,
     TaskTable,
     api,
+    bundled,
     run_hold,
 )
 
@@ -42,10 +44,9 @@ class App:
     version_cache_at: dict[str, float] = field(default_factory=dict)
     cli_pty_lock: threading.Lock = field(default_factory=threading.Lock)
     cli_pty_sessions: dict[str, dict[str, Any]] = field(default_factory=dict)
-    record_summary_cache: dict[Path, tuple[tuple[tuple[str, int, int], ...], dict[str, object]]] = (
-        field(default_factory=dict)
+    records: RecordCatalog = field(
+        default_factory=lambda: RecordCatalog(bundled.names, bundled.record_path)
     )
-    record_summary_lock: threading.Lock = field(default_factory=threading.Lock)
     assay_cache: dict[str, tuple[float, dict[str, object]]] = field(default_factory=dict)
     driver_context_cache: DriverContextCache = field(default_factory=DriverContextCache)
     mcp_base: str | None = None

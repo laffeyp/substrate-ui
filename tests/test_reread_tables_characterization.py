@@ -15,7 +15,7 @@ from _reread import Busy, trace_mark, frames_of_kind, traced_refusals, wait_for
 from _serving import call, serving
 
 import server
-from daemon import paths
+from orchestration import state_folders
 from daemon.drivers import cli_versions
 from daemon.sessions import build as sessions_build
 from signals_gen import ApiRefusedArea
@@ -154,7 +154,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
 ) -> None:
     sessions = tmp_path / "sessions"
     sessions.mkdir()
-    monkeypatch.setattr(paths, "sessions_base", lambda: sessions)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
     monkeypatch.setattr(cli_versions, "cli_command", lambda app, name, version=None: list(_SLEEPS))
     app.install_registry(base=sessions)
     repo = tmp_path / "repo"

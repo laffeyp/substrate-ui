@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
 
+import msgspec
 import pytest
 from _serving import serving  # noqa: E402
 from msgspec import Struct
@@ -36,9 +37,8 @@ from substrate_boundary import (  # noqa: E402
 )
 
 import server  # noqa: E402  the module under test
-from daemon import paths
-from daemon.record_io import to_builtins
-from daemon.runs import records
+from orchestration import state_folders
+from orchestration.records import views
 
 BIG = "x" * 100_000
 
@@ -90,7 +90,7 @@ PROJECTIONS = {
 
 @pytest.fixture
 def record_roots() -> Iterator[dict[str, Path]]:
-    runs = paths.runs_dir()
+    runs = state_folders.runs_dir()
     out: dict[str, Path] = {}
     for name, topo, persistent in (
         ("proj649_finished", _BLOB_FINISHED, False),
@@ -122,7 +122,7 @@ def _wire(obj: object) -> object:
 
 def _old_answer(root: Path, name: str, route: str) -> object:
     events = list(api.read_record(root, resolve_blobs=True))
-    out = records.PROJECTIONS[route](events)
+    out = views.PROJECTIONS[route](events)
     if route == "run_graph" and isinstance(out, dict):
         out["live"] = False
     return _wire(out)
@@ -216,8 +216,10 @@ def test_whole_run_and_explain_equal_resolved_read_and_open_blobs(
             assert opens.take() >= 1
             expected = _wire(
                 {
-                    "explanation": to_builtins(api.explain_producer(events, producer)),
-                    "ancestry": [to_builtins(e) for e in api.trace_ancestry(events, producer)],
+                    "explanation": msgspec.to_builtins(api.explain_producer(events, producer)),
+                    "ancestry": [
+                        msgspec.to_builtins(e) for e in api.trace_ancestry(events, producer)
+                    ],
                 }
             )
             assert served == expected
