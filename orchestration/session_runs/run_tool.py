@@ -10,10 +10,9 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import TOOL_NAME_RUN
+from orchestration.vocabulary.kinds import TOOL_NAME_RUN
 from orchestration.session_runs.run_table import RunTable
 
-RUN_TOOL_NAME = TOOL_NAME_RUN
 RUN_ACTIONS = ("stop", "events", "replay")
 _RUN_TOOL_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -78,7 +77,7 @@ def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
         return {"run_id": run_id, "action": action, "ok": True}
 
     return Tool(
-        name=RUN_TOOL_NAME,
+        name=TOOL_NAME_RUN,
         describe=(
             "run(run_id, action=stop|events|replay, from_seq?, limit?): control a run this "
             "session started (build, review, topology_run). `stop` ends it now; it ends "
@@ -95,7 +94,6 @@ def make_run_tool(owner: str, runs: RunTable | None = None) -> Tool:
 
 __all__ = [
     "RUN_ACTIONS",
-    "RUN_TOOL_NAME",
     "RunArgs",
     "make_run_tool",
     "started_next",

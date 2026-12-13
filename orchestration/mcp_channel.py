@@ -25,18 +25,27 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import ollama_tools
+from orchestration.vocabulary.kinds import SUBSTRATE_MCP_SERVER
 
 MCP_PROTOCOL_VERSION: Final[str] = "2025-06-18"
-MCP_SERVER_NAME: Final[str] = SUBSTRATE_MCP_SERVER
 
 _METHOD_NOT_FOUND: Final[int] = -32601
 _INVALID_PARAMS: Final[int] = -32602
 _NO_RUNNING_STEP: Final[int] = -32000
 
 _CALL_WAIT_SECONDS: Final[float] = 3600.0
+
+
+def calls_substrate_mcp(tool: str) -> bool:
+    return tool.startswith(
+        (
+            f"mcp__{SUBSTRATE_MCP_SERVER}__",
+            f"{SUBSTRATE_MCP_SERVER}.",
+            f"{SUBSTRATE_MCP_SERVER}-",
+        )
+    )
 
 
 @dataclass
@@ -118,7 +127,7 @@ class McpChannels:
                 {
                     "protocolVersion": MCP_PROTOCOL_VERSION,
                     "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": MCP_SERVER_NAME, "version": "1"},
+                    "serverInfo": {"name": SUBSTRATE_MCP_SERVER, "version": "1"},
                 },
             )
         if isinstance(method, str) and method.startswith("notifications/"):
@@ -154,8 +163,8 @@ class McpChannels:
 
 __all__ = [
     "MCP_PROTOCOL_VERSION",
-    "MCP_SERVER_NAME",
     "McpCall",
     "McpChannel",
     "McpChannels",
+    "calls_substrate_mcp",
 ]

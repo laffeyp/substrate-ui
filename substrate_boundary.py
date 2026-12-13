@@ -10,9 +10,7 @@ from typing import Final
 
 from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.models import DriverParamKey
 from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 from substrate.agents.ollama.connection import ollama_base_url
 from substrate.agents.ollama.responder import OllamaResponder
 from substrate.kernel.envelope import Subscription
@@ -103,7 +101,6 @@ from orchestration.delegation.delegate_tool import (
 )
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
@@ -191,7 +188,6 @@ __all__ = [
     "Control",
     "DEFAULT_ROLES",
     "DeterministicResponder",
-    "DriverParamKey",
     "FILE_WRITTEN",
     "FileWritten",
     "FinalAnswer",
@@ -216,8 +212,6 @@ __all__ = [
     "RunSpec",
     "Runtime",
     "SESSION_ENDED_MID_DELEGATE",
-    "SUBSTRATE_LAUNCH_VARS",
-    "SUBSTRATE_MCP_SERVER",
     "SessionEndRequested",
     "SessionStatus",
     "SessionWarning",

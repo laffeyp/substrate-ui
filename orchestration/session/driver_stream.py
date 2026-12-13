@@ -33,8 +33,7 @@ from substrate.agents.model_capabilities import (
 from substrate.agents.tool_loop.events import ToolCall, ToolCallOrigin
 from substrate.agents.tools.tool import Tool
 from substrate.agents.tools.tool_arguments import named_to_positional, ollama_tools, parse_tool_call
-from substrate.models.harness_streams import calls_substrate_mcp
-from orchestration.mcp_channel import McpCall
+from orchestration.mcp_channel import McpCall, calls_substrate_mcp
 from orchestration.vocabulary.events import (
     HarnessToolCall,
     HarnessToolResult,

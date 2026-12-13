@@ -13,7 +13,6 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.record_tools import make_inspect_record
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
 
 from orchestration import state_folders
 from orchestration.delegation.delegate_tool import make_delegate
@@ -23,6 +22,12 @@ from orchestration.registry.manifest import SessionManifest
 from orchestration.registry.name_index import NameIndex
 from orchestration.session_runs import build, review, run_tool
 from orchestration.session_runs.run_table import RunTable
+from orchestration.vocabulary.kinds import (
+    SUBSTRATE_LAUNCH_VARS,
+    TOOL_NAME_BUILD,
+    TOOL_NAME_REVIEW,
+    TOOL_NAME_RUN,
+)
 from orchestration.skills import make_skill_tool
 from orchestration.tools.listings import (
     make_list_applications,
@@ -99,9 +104,9 @@ def session_tool_set(
             parent_session_id=manifest.session_id,
             parent_record_root=Path(manifest.record_root),
         ),
-        build.BUILD_TOOL_NAME: build.make_build_tool(start_build, workspace),
-        review.REVIEW_TOOL_NAME: review.make_review_tool(start_review),
-        run_tool.RUN_TOOL_NAME: run_tool.make_run_tool(manifest.session_id, runs),
+        TOOL_NAME_BUILD: build.make_build_tool(start_build, workspace),
+        TOOL_NAME_REVIEW: review.make_review_tool(start_review),
+        TOOL_NAME_RUN: run_tool.make_run_tool(manifest.session_id, runs),
     }
     tools["skill"] = make_skill_tool(workspace, model_class)
     return narrow(tools, manifest.tools)

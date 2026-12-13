@@ -20,7 +20,7 @@ from orchestration.session.topology import session_topology
 from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionManifest
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session's closed name sets: reasons, modes, streams, outcomes, kinds and ids."""
+"""The session's closed name sets: reasons, modes, streams, outcomes, kinds and ids, the program's
+tool names, the MCP server's name and the launch variables a session's shell does not inherit."""
 
 from __future__ import annotations
 
@@ -142,6 +143,32 @@ RUN_SESSION_TRIGGER_IDS: Final[frozenset[SessionTriggerId]] = frozenset(
 SESSION_TRIGGER_IDS: Final[frozenset[SessionTriggerId]] = frozenset(SessionTriggerId)
 
 
+TOOL_NAME_DELEGATE: Final[str] = "delegate"
+
+
+TOOL_NAME_RUN: Final[str] = "run"
+
+
+TOOL_NAME_REVIEW: Final[str] = "review"
+
+
+TOOL_NAME_BUILD: Final[str] = "build"
+
+
+SUBSTRATE_MCP_SERVER: Final[str] = "substrate"
+
+
+SUBSTRATE_LAUNCH_VARS: Final[frozenset[str]] = frozenset(
+    {
+        "SUBSTRATE_PYTHONHOME",
+        "SUBSTRATE_HOME",
+        "SUBSTRATE_TRACE_DIR",
+        "SUBSTRATE_BOOT_ID",
+        "SUBSTRATE_PARENT_PID",
+    }
+)
+
+
 SKILL_SLASH_PREFIX: Final[str] = "skill:"
 
 
@@ -166,6 +193,12 @@ __all__ = [
     "RunRole",
     "RunOutcome",
     "RUN_SLASH_SOURCE",
+    "SUBSTRATE_LAUNCH_VARS",
+    "SUBSTRATE_MCP_SERVER",
+    "TOOL_NAME_BUILD",
+    "TOOL_NAME_DELEGATE",
+    "TOOL_NAME_REVIEW",
+    "TOOL_NAME_RUN",
     "END_ON_EXIT_SENTINEL",
     "LEGACY_PARK_REASONS",
     "LEGACY_SESSION_END_REASONS",

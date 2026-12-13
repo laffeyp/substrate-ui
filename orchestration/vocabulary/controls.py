@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import Final
 
 from substrate.language.drift import Direction
-from substrate.tools import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
+from orchestration.vocabulary.kinds import TOOL_NAME_BUILD, TOOL_NAME_DELEGATE, TOOL_NAME_REVIEW
 
 
 class Control(StrEnum):

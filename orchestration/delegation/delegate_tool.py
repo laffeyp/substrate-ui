@@ -31,7 +31,7 @@ from msgspec import Struct
 
 from substrate import read_record
 from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.tools import TOOL_NAME_DELEGATE
+from orchestration.vocabulary.kinds import TOOL_NAME_DELEGATE
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
 from orchestration.delegation.child_session import (
     classify_failure,

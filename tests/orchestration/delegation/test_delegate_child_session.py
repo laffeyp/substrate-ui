@@ -23,7 +23,7 @@ from orchestration.runs import parent_links
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 from substrate.agents.testing.tool_arguments import cancel_ctx, run_decoded
 from support.registry_build import delegate_owners, make_registry

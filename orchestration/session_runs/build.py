@@ -29,19 +29,17 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate import substrate_home
-from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD
 from orchestration.session.topology import session_topology
 from orchestration.session.config import SessionConfig
 from orchestration.drivers.model_class import class_variant
 from orchestration.session.run_report import RunSpec
-from orchestration.vocabulary.kinds import RunRole
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD, RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_worktree
 from orchestration.session_runs.run_table import RunTable
 from orchestration.session_runs.run_tool import started_next
 
 BUILD_ROLE = "default"
-BUILD_TOOL_NAME = TOOL_NAME_BUILD
 
 
 @dataclass(frozen=True)
@@ -121,7 +119,7 @@ def start_build(
     factory = session_topology(config=cfg)
     root = records / run_id
     session = RunSession(session_id=session_id, role=RunRole.WORKER, record_root=str(root))
-    table.start(owner, run_id, BUILD_TOOL_NAME, [session], factory, root, ctx)
+    table.start(owner, run_id, TOOL_NAME_BUILD, [session], factory, root, ctx)
     return run_id, branch
 
 
@@ -206,7 +204,7 @@ def make_build_tool(
         return {"run_id": run_id, "branch": branch, "next": started_next([run_id], "builder")}
 
     return Tool(
-        name=BUILD_TOOL_NAME,
+        name=TOOL_NAME_BUILD,
         describe=(
             "build(task, files?, read_first?, notes?, card?, card_file?): hand one task to a "
             "builder that works in its own copy of the repository, on a new branch. Give the task "
@@ -224,7 +222,6 @@ def make_build_tool(
 
 __all__ = [
     "BUILD_ROLE",
-    "BUILD_TOOL_NAME",
     "BuildArgs",
     "Card",
     "build_branch",
