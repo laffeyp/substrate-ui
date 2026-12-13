@@ -132,7 +132,9 @@ TRACE = _Trace()
 
 
 _DAEMON_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
-_SERVER_FILE = os.path.join(os.path.dirname(os.path.dirname(_DAEMON_DIR)), "server.py")
+_PROGRAM_ROOT = os.path.dirname(os.path.dirname(_DAEMON_DIR))
+_SERVER_FILE = os.path.join(_PROGRAM_ROOT, "server.py")
+_ORCHESTRATION_DIR = os.path.join(_PROGRAM_ROOT, "orchestration") + os.sep
 
 
 def fault_where(exc: BaseException) -> str:
@@ -140,7 +142,7 @@ def fault_where(exc: BaseException) -> str:
     tb = exc.__traceback__
     while tb is not None:
         filename = tb.tb_frame.f_code.co_filename
-        if filename == _SERVER_FILE or filename.startswith(_DAEMON_DIR):
+        if filename == _SERVER_FILE or filename.startswith((_DAEMON_DIR, _ORCHESTRATION_DIR)):
             where = tb.tb_frame.f_code.co_name
         tb = tb.tb_next
     return where
