@@ -1,7 +1,7 @@
 ---
 id: 214
 card: orchestration O-14 (delegation, held runs)
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -113,3 +113,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. delegate is orchestration/delegation/: the tool, and the child session it starts. Held runs are orchestration/session_runs/: the run table, the run tool, build and review, with the four review styles byte for byte. The ancestors of a session and the size of its tree are functions over manifests in runs/parent_links.py. SessionConfig names a protocol with the one method the topology calls, so session/ imports nothing above it. 34 of 44 moved definitions are the same syntax tree; the other 10 differ by a rename, by the manifests as argument, or by the package that holds the styles. Nine scenarios of delegate, build, review and the run tool through a served daemon gave the same answers and records before and after. delegate_pane passes. tool_delegate_many was not run: it needs a real model, and runs at the end of the stage. Rubber Duck Pass: delegate writes UserMessage, ToolCall, ToolResult, Returned; a held run writes TopologyRunStarted between the call and its result, and TopologyRunEnded at the next turn. A delegate child has no kind of its own for start or end in the parent, only the call and its result. TranscriptCompacted is written at the second turn though nothing was compacted, before and after this card; recorded, not fixed here. Checks pass on the merged tree.
