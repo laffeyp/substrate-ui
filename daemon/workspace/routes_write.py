@@ -8,6 +8,7 @@ import contextlib
 import hashlib
 import os
 import tempfile
+from pathlib import Path
 from typing import Any
 
 from signals_gen import FileWrittenWritten, Signal
@@ -19,7 +20,23 @@ from daemon.trace import TRACE
 from daemon.workspace.read import WorkspaceConflictError, file_sha256
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.listing import WRITE_TEMP_PREFIX
+from orchestration.turns.dispatcher import TornRecordOnResume
 from orchestration.workspace.folder import WorkspaceEscapeError, workspace_target
+
+
+def _current_text(
+    target: Path, rel: str, body: dict[str, Any], encoding: str
+) -> tuple[str | None, bytes]:
+    if not target.exists():
+        return None, b""
+    base = body.get("base_sha256")
+    if base is not None and base != file_sha256(target):
+        raise WorkspaceConflictError(f"{rel!r} changed since it was read")
+    old_data = target.read_bytes()
+    try:
+        return decode_as(old_data, encoding), old_data
+    except UnicodeDecodeError:
+        raise WorkspaceConflictError(f"{rel!r} is not {encoding} text") from None
 
 
 def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
@@ -45,17 +62,7 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
             raise FileNotFoundError(f"no folder for {rel!r} in the workspace")
         if target.is_dir():
             raise WorkspaceEscapeError(f"{rel!r} is a folder")
-        old_text: str | None = None
-        old_data = b""
-        if target.exists():
-            base = body.get("base_sha256")
-            if base is not None and base != file_sha256(target):
-                raise WorkspaceConflictError(f"{rel!r} changed since it was read")
-            old_data = target.read_bytes()
-            try:
-                old_text = decode_as(old_data, encoding)
-            except UnicodeDecodeError:
-                raise WorkspaceConflictError(f"{rel!r} is not {encoding} text") from None
+        old_text, old_data = _current_text(target, rel, body, encoding)
         try:
             new_bytes = encode_as(text, encoding, old_data)
         except UnicodeEncodeError as exc:
@@ -75,6 +82,9 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
             raise
     except BodyTooLarge as exc:
         h.error(413, str(exc))
+        return
+    except TornRecordOnResume as exc:
+        h.record_torn(str(exc))
         return
     except WorkspaceEscapeError as exc:
         h.error(400, str(exc))
@@ -152,5 +162,8 @@ def session_file_written(h: Exchange, session_id: str) -> None:
         written = _append_file_written(h, session_id, path, old_text, new_text, view)
     except TimeoutError as exc:
         h.error(503, f"the record was busy, so the file is unchanged: {exc}")
+        return
+    except TornRecordOnResume as exc:
+        h.record_torn(str(exc))
         return
     h.json({"written": written["written"], "seq": written["seq"]})

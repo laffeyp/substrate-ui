@@ -14,6 +14,8 @@ import type { StreamFold } from "./stream_fold";
 import type { RunListing } from "./run_record/run_listing";
 import type { OpenSessionAck } from "./run_record/run_record_types";
 
+const RECORD_TORN = "record_torn";
+
 export interface RunResets {
   resetRun(nextSessionId: string | null, own: Partial<PaneView>): void;
   redrawRecord(sessionId: string): void;
@@ -265,6 +267,10 @@ export class Attach {
       { method: "POST", body: { source: reason } },
     );
     if (!result.ok) {
+      if (result.failureClass === RECORD_TORN) {
+        this.input.noteEndRefused(result.detail);
+        return;
+      }
       this.store.patch({ lastError: `session_end: ${result.detail}` });
       this.forceClose(reason);
       return;

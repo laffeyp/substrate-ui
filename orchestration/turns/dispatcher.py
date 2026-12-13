@@ -14,6 +14,7 @@ from substrate import CRCMismatchError, RecordGapError, RunStatus, Runtime
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import SessionManifest, SessionStatus
+from orchestration.records.damage import damage_words
 from orchestration.registry.record_status import record_state, scan_record_status
 from orchestration.turns import threads
 from orchestration.turns.handles import RunningTurns, TurnHandle, record_root_key
@@ -40,13 +41,19 @@ class FreshSessionRequiresUserMessage(Exception):
 class TornRecordOnResume(Exception):
     def __init__(self, session_id: str, record_root: Path, cause: BaseException) -> None:
         super().__init__(
-            f"session {session_id!r}: record at {record_root} is torn ({type(cause).__name__}: "
-            f"{cause}); refusing to dispatch Runtime.run (would double-head) or Runtime.resume "
-            f"(would inherit the torn tail). Fix: quarantine the record and open a new session."
+            f"{damage_words(cause)} Nothing was written to it. "
+            f"A new session can be opened; this one can be deleted."
         )
         self.session_id = session_id
         self.record_root = record_root
         self.cause = cause
+
+
+def refuse_torn_record(
+    catalog: SessionCatalog, session_id: str, record_root: Path, cause: BaseException
+) -> TornRecordOnResume:
+    catalog.update(session_id, status=SessionStatus.INTERRUPTED)
+    return TornRecordOnResume(session_id, record_root, cause)
 
 
 SessionTopologyFactory = Callable[
@@ -84,6 +91,23 @@ class TurnDispatcher:
     def _update_status(self, session_id: str, status: SessionStatus) -> SessionManifest:
         return self._catalog.update(session_id, status=status)
 
+    def _event_of(
+        self,
+        session_id: str,
+        live_manifest: SessionManifest,
+        record_root: Path,
+        resume_event: Any,
+        builder: Callable[[SessionManifest, Path], Any] | None,
+    ) -> Any:
+        if builder is None:
+            if resume_event is None:
+                raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
+            return resume_event
+        try:
+            return builder(live_manifest, record_root)
+        except (RecordGapError, CRCMismatchError) as exc:
+            raise refuse_torn_record(self._catalog, session_id, record_root, exc) from exc
+
     def turn_sync(
         self,
         session_id: str,
@@ -117,19 +141,15 @@ class TurnDispatcher:
                 )
             self._refuse_unless_ending(resume_event)
             record_root = Path(live_manifest.record_root)
-            if resume_event_builder is not None:
-                effective_resume_event = resume_event_builder(live_manifest, record_root)
-            else:
-                if resume_event is None:
-                    raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
-                effective_resume_event = resume_event
+            effective_resume_event = self._event_of(
+                session_id, live_manifest, record_root, resume_event, resume_event_builder
+            )
 
             status_of_record, torn_cause = record_state(record_root)
             if status_of_record == "torn":
                 if torn_cause is None:
                     raise RuntimeError("record_state reported a torn record without its cause")
-                self._update_status(session_id, SessionStatus.INTERRUPTED)
-                raise TornRecordOnResume(session_id, record_root, torn_cause)
+                raise refuse_torn_record(self._catalog, session_id, record_root, torn_cause)
             is_fresh_record = status_of_record == "empty"
             if is_fresh_record:
                 if not isinstance(effective_resume_event, UserMessage):
@@ -167,8 +187,7 @@ class TurnDispatcher:
                         on_pending_interrupt=self._on_pending_interrupt,
                     )
             except (RecordGapError, CRCMismatchError) as exc:
-                self._update_status(session_id, SessionStatus.INTERRUPTED)
-                raise TornRecordOnResume(session_id, record_root, exc) from exc
+                raise refuse_torn_record(self._catalog, session_id, record_root, exc) from exc
             except BaseException:
                 self._turn_queue.discard_turn_index(session_id)
                 try:

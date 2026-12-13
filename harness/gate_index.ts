@@ -799,6 +799,12 @@ export const gateIndex: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "damaged_record",
+    path: "harness/shakeout/damaged_record.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "editor_save",
     path: "harness/shakeout/editor_save.ts",
     kind: "gate",
