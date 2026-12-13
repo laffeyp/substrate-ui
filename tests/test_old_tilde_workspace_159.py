@@ -18,7 +18,7 @@ from substrate_boundary import ModelRequest
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 
 import server
-from daemon.sessions import build
+from orchestration.opening.from_manifest import topology_from_manifest
 from support.registry_build import make_registry
 
 _PWD = [
@@ -58,7 +58,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
         seed="",
         driver_params={"driver_version": "opus-4-5"},
     )
-    build.build_session_topology_from_manifest(app, manifest)
+    topology_from_manifest(app.opening, manifest)
     assert built, "the turn builder resolved no driver"
     reply = asyncio.run(built[0].respond(ModelRequest(prompt="where are you?")))
     assert reply.text == str(sandbox.resolve())

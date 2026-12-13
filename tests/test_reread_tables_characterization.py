@@ -16,9 +16,10 @@ from _serving import call, serving
 
 import server
 from orchestration import state_folders
-from daemon.sessions import build as sessions_build
+from orchestration.opening import run_starters
 from signals_gen import ApiRefusedArea
-from substrate_boundary import build, workspace
+from orchestration.session_runs import build
+from orchestration.workspace import git_rules as workspace
 
 _SLEEPS = [
     sys.executable,
@@ -169,7 +170,15 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         bundle=None,
         seed="",
     )
-    run_id, _branch = sessions_build._start_build(app, caller, build.Card(task="look at a.py"))
+    run_id, _branch = run_starters.start_build(
+        caller,
+        build.Card(task="look at a.py"),
+        runs=app.runs,
+        tasks=app.tasks,
+        responders=app.responders,
+        ollama_probe=app.ollama_probe,
+        context_cache=app.driver_context_cache,
+    )
     row = {
         "run_id": run_id,
         "topology": "build",

@@ -15,7 +15,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 
@@ -50,12 +50,12 @@ def _post(url: str, origin: str) -> tuple[int, dict]:
 
 
 def test_list_and_stop_a_sessions_task(base: str, app: server.App, tmp_path: Path) -> None:
-    tools = build._tools_for_manifest(
+    tools = narrowed_suite(
         SimpleNamespace(session_id="s_00000000000105aa", workspace=str(tmp_path), tools=None),
         app.tasks,
     )
     r = tools["bash"].run(tools["bash"].args_type("sleep 60", run_in_background=True))
-    other = build._tools_for_manifest(
+    other = narrowed_suite(
         SimpleNamespace(session_id="s_00000000000105bb", workspace=str(tmp_path), tools=None),
         app.tasks,
     )

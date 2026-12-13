@@ -15,7 +15,7 @@ from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
 from orchestration import state_folders  # noqa: E402
-from daemon.sessions import build as sessions_build  # noqa: E402
+from orchestration.opening import run_starters  # noqa: E402
 
 _SLEEPS = [
     sys.executable,
@@ -27,7 +27,8 @@ _SLEEPS = [
 def test_the_caller_lists_and_stops_a_running_build(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate_boundary import build, workspace
+    from orchestration.session_runs import build
+    from orchestration.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
     sb.mkdir()
@@ -47,7 +48,15 @@ def test_the_caller_lists_and_stops_a_running_build(
         bundle=None,
         seed="",
     )
-    run_id, _branch = sessions_build._start_build(app, caller, build.Card(task="look at a.py"))
+    run_id, _branch = run_starters.start_build(
+        caller,
+        build.Card(task="look at a.py"),
+        runs=app.runs,
+        tasks=app.tasks,
+        responders=app.responders,
+        ollama_probe=app.ollama_probe,
+        context_cache=app.driver_context_cache,
+    )
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_caller_182/runs")
         assert status == 200 and body["runs"][0]["run_id"] == run_id and body["runs"][0]["running"]

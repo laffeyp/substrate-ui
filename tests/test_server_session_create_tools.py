@@ -11,7 +11,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import build  # noqa: E402
+from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
 
 
 @pytest.fixture
@@ -62,7 +62,7 @@ def test_tool_filter_binds_only_the_named_tools(app: server.App, base: tuple[str
     )
     assert status == 200, body
     manifest = app.sessions.catalog.get(body["session_id"])
-    session_tools = build._tools_for_manifest(manifest, app.tasks)
+    session_tools = narrowed_suite(manifest, app.tasks)
     assert set(session_tools) == {"read_file", "grep"}
     assert "write_file" not in session_tools
     assert "bash" not in session_tools
