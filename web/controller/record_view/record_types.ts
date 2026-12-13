@@ -27,6 +27,7 @@ export interface RecordEnvelope {
 /** One row a View renders for the transcript. Derived from an envelope. */
 export interface TranscriptRow {
   seq: number;
+  before?: number;
   kind: string;
   role:
     "user" | "model" | "system" | "tool" | "park" | "ended" | "warning" | "compacted" | "thinking";
@@ -56,6 +57,46 @@ export interface TranscriptRow {
   /** Sprint 452: a user message's chips: the echo's from the bar, then the record's attachments
    *  (with `text`, what the model read: content or the reference line). */
   attachments?: { kind: string; label: string; ref: string; text?: string }[];
+}
+
+export interface RecordViewFields {
+  transcript: TranscriptRow[];
+  parkReason: string | null;
+  endedReason: string | null;
+  /** The raw envelope stream for the currently bound session, in seq
+   * order. The transcript is a compact projection of this; the stream
+   * lens renders it directly. */
+  rawEnvelopes: RecordEnvelope[];
+  /** Phase 8 item 8: streaming tool output keyed by call_id. Each
+   * ToolProgress envelope for a call appends its `chunk` (or on eof,
+   * marks the entry closed). The tool card renders `progressByCallId[cid]`
+   * beneath the running row and seals when the paired ToolResult lands.
+   * Empty for calls that never streamed (calculator, read_file, etc.). */
+  progressByCallId: Record<string, { text: string; eof: boolean; droppedLines: number }>;
+  /** Sprint 530: the count of envelopes the session has received. */
+  envelopeCount: number;
+  /** Sprint 530: the count of ToolResult and FileWritten envelopes received. */
+  writeCount: number;
+  /** Sprint 530: each tool call's result row, keyed by callKey (or callId). */
+  resultByCallId: Record<string, TranscriptRow>;
+  /** Sprint 723: `rawEnvelopes`, `transcript`, `progressByCallId` and `resultByCallId` grow in
+   *  place while the controller folds a batch: the same array or map for as long as the session is
+   *  bound, never copied per frame. These four numbers change whenever the collection they name
+   *  changes (an append, a replaced row, a new session), so a reader that memoizes on a collection
+   *  compares its version, not its reference. */
+  envelopesVersion: number;
+  transcriptVersion: number;
+  progressVersion: number;
+  resultsVersion: number;
+  /** Sprint 530: the last UserMessage envelope on the record, for the activity strip. */
+  lastUserMessage: RecordEnvelope | null;
+  /** Sprint 530: the last Returned / Park / SessionEnded envelope, for the activity strip. */
+  lastTurnEnd: RecordEnvelope | null;
+  /** Sprint 530: tool calls started since the last UserMessage. */
+  turnToolCount: number;
+  /** Sprint 530: the name of the most recently opened tool call in the current turn (empty when
+   * none is open). */
+  turnLiveToolName: string;
 }
 
 /** A tool card's call row: Substrate's `ToolCall` or a harness driver's `HarnessToolCall`. */

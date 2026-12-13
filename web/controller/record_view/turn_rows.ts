@@ -235,7 +235,8 @@ export function projectPark(
   if (detail) {
     const shaped = summariseModelError(detail);
     host.appendTranscript({
-      seq: env.seq - 0.5,
+      seq: host.localSeq(),
+      before: env.seq,
       kind: "ModelError",
       role: "warning",
       text: `! model_error: ${shaped}`,

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
+import type { RecordViewFields } from "./record_view/record_types";
 import type { ConnectionState } from "./record_view/record_follower";
 import type { BackgroundTaskRow, RunRow } from "./run_record/run_record_types";
 import type { BundleRow, SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
 import type { LanguageView, TopologyGraph } from "./projections/projection_types";
 
 /** The full read-model. Every View pulls its fields from here. */
-export interface PaneView {
+export interface PaneView extends RecordViewFields {
   sessionId: string | null;
   sessionName: string | null;
   driver: string | null;
@@ -26,8 +26,6 @@ export interface PaneView {
   workspacePath: string | null;
   workspaceShape: string | null;
   turnIndex: number;
-  transcript: TranscriptRow[];
-  parkReason: string | null;
   /** UI sprint 101 — a turn known to be over without a Park: the last turn request came back
    *  with an error (timeout, 500, refusal), or at attach the server said the session was not
    *  running while the record's last turn never parked. Any turn whose UserMessage was written
@@ -52,7 +50,6 @@ export interface PaneView {
   languageEnabled: boolean;
   languageClearedSeq: number;
   languageOpenTick: number;
-  endedReason: string | null;
   driverRoster: string[];
   driverDefault: string | null;
   /** Sprint 084 — grouped roster for the sectioned picker. Populated by
@@ -92,38 +89,4 @@ export interface PaneView {
   connection: ConnectionState;
   lastError: string | null;
   topologyGraph: TopologyGraph | null;
-  /** The raw envelope stream for the currently bound session, in seq
-   * order. The transcript is a compact projection of this; the stream
-   * lens renders it directly. */
-  rawEnvelopes: RecordEnvelope[];
-  /** Phase 8 item 8: streaming tool output keyed by call_id. Each
-   * ToolProgress envelope for a call appends its `chunk` (or on eof,
-   * marks the entry closed). The tool card renders `progressByCallId[cid]`
-   * beneath the running row and seals when the paired ToolResult lands.
-   * Empty for calls that never streamed (calculator, read_file, etc.). */
-  progressByCallId: Record<string, { text: string; eof: boolean; droppedLines: number }>;
-  /** Sprint 530: the count of envelopes the session has received. */
-  envelopeCount: number;
-  /** Sprint 530: the count of ToolResult and FileWritten envelopes received. */
-  writeCount: number;
-  /** Sprint 530: each tool call's result row, keyed by callKey (or callId). */
-  resultByCallId: Record<string, TranscriptRow>;
-  /** Sprint 723: `rawEnvelopes`, `transcript`, `progressByCallId` and `resultByCallId` grow in
-   *  place while the controller folds a batch: the same array or map for as long as the session is
-   *  bound, never copied per frame. These four numbers change whenever the collection they name
-   *  changes (an append, a replaced row, a new session), so a reader that memoizes on a collection
-   *  compares its version, not its reference. */
-  envelopesVersion: number;
-  transcriptVersion: number;
-  progressVersion: number;
-  resultsVersion: number;
-  /** Sprint 530: the last UserMessage envelope on the record, for the activity strip. */
-  lastUserMessage: RecordEnvelope | null;
-  /** Sprint 530: the last Returned / Park / SessionEnded envelope, for the activity strip. */
-  lastTurnEnd: RecordEnvelope | null;
-  /** Sprint 530: tool calls started since the last UserMessage. */
-  turnToolCount: number;
-  /** Sprint 530: the name of the most recently opened tool call in the current turn (empty when
-   * none is open). */
-  turnLiveToolName: string;
 }

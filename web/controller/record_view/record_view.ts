@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
+import type { RecordViewFields } from "./record_types";
+
 export class RecordView {
+  private nextLocalSeq = -1;
   /** The seqs in `rawEnvelopes`, so a replayed envelope is found without a scan; cleared wherever
    *  `rawEnvelopes` is. */
   readonly seenSeqs = new Set<number>();
@@ -24,4 +27,61 @@ export class RecordView {
   // The last compaction cut shown, so a repeated cut adds no row (session vocabulary § S.4).
   lastCompactionCut: string | null = null;
   endedEmittedFor: string | null = null;
+
+  localSeq(): number {
+    return this.nextLocalSeq--;
+  }
+
+  emptyDrawn(): Pick<
+    RecordViewFields,
+    | "transcript"
+    | "rawEnvelopes"
+    | "progressByCallId"
+    | "resultByCallId"
+    | "envelopeCount"
+    | "writeCount"
+    | "lastUserMessage"
+    | "lastTurnEnd"
+    | "turnToolCount"
+    | "turnLiveToolName"
+  > {
+    return {
+      transcript: [],
+      rawEnvelopes: [],
+      progressByCallId: {},
+      resultByCallId: {},
+      envelopeCount: 0,
+      writeCount: 0,
+      lastUserMessage: null,
+      lastTurnEnd: null,
+      turnToolCount: 0,
+      turnLiveToolName: "",
+    };
+  }
+
+  empty(): RecordViewFields {
+    return {
+      ...this.emptyDrawn(),
+      envelopesVersion: 0,
+      transcriptVersion: 0,
+      progressVersion: 0,
+      resultsVersion: 0,
+      parkReason: null,
+      endedReason: null,
+    };
+  }
+
+  reset(): RecordViewFields {
+    this.seenSeqs.clear();
+    this.rowSeqs.clear();
+    this.activityOutstanding.clear();
+    this.openCallKey.clear();
+    this.harnessToolNames.clear();
+    this.thinkingRowSeq.clear();
+    this.replyRowSeq.clear();
+    this.delegateCalls.clear();
+    this.lastCompactionCut = null;
+    this.endedEmittedFor = null;
+    return this.empty();
+  }
 }
