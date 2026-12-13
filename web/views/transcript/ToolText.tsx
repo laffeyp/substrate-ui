@@ -13,7 +13,7 @@ import * as React from "react";
 import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { highlightCode, tagHighlighter, tags as t } from "@lezer/highlight";
-import { AnsiTerminal, type Sgr } from "./ansi";
+import { AnsiTerminal, type Sgr } from "../ansi_terminal";
 import {
   grepLines,
   type GrepRow,
@@ -21,7 +21,7 @@ import {
   needsTerminal,
   splitNumbered,
   type TextFormat,
-} from "../tool_format";
+} from "./tool_text_format";
 
 /** Text past this many characters is drawn plain: a parse of it would hold the window. */
 const HIGHLIGHT_MAX = 200_000;

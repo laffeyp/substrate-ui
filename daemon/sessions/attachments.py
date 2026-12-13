@@ -42,7 +42,7 @@ ATTACH_FOLDER_LIST_MAX = 200
 ATTACH_READ_MAX = 2 * 1024 * 1024
 ATTACH_FOLLOW = "read it with your file tools"
 # The reference line's opening words: the page marks a chip whose text opens with one of them as
-# sent by reference. web/reveal/transcript/attachments.ts holds the same two;
+# sent by reference. web/views/transcript/sent_attachments.ts holds the same two;
 # tests/test_attachment_marks_452.py keeps them equal.
 ATTACH_NOT_INLINED = "(not inlined: "
 ATTACH_NOT_FOUND = "(not found when the message was sent: "

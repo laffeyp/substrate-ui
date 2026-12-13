@@ -52,18 +52,18 @@ Object.defineProperty(globalThis, "performance", {
 type Mods = {
   React: typeof import("react");
   client: typeof import("react-dom/client");
-  anchor: typeof import("../transcript/useScrollAnchor");
-  sdd: typeof import("../../instrumentation/signal_emitter");
-  gen: typeof import("../../vocabulary/signals.gen");
+  anchor: typeof import("../use_scroll_anchor");
+  sdd: typeof import("../../../instrumentation/signal_emitter");
+  gen: typeof import("../../../vocabulary/signals.gen");
 };
 let m: Mods;
 before(async () => {
   m = {
     React: await import("react"),
     client: await import("react-dom/client"),
-    anchor: await import("../transcript/useScrollAnchor"),
-    sdd: await import("../../instrumentation/signal_emitter"),
-    gen: await import("../../vocabulary/signals.gen"),
+    anchor: await import("../use_scroll_anchor"),
+    sdd: await import("../../../instrumentation/signal_emitter"),
+    gen: await import("../../../vocabulary/signals.gen"),
   };
 });
 
@@ -75,7 +75,7 @@ interface Scrolled {
   at_bottom: boolean;
   following: boolean;
   pinned: boolean;
-  cause: import("../../vocabulary/signals.gen").TranscriptScrolledCause;
+  cause: import("../../../vocabulary/signals.gen").TranscriptScrolledCause;
 }
 interface Rig {
   scroller: HTMLElement;

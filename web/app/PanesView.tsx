@@ -11,7 +11,7 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
-import { Transcript } from "../reveal/transcript";
+import { TranscriptView } from "../views/transcript/TranscriptView";
 import { settings } from "../surface/viewer_settings";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
 import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
@@ -56,7 +56,7 @@ export function PaneSession({
       >
         <div data-vm-transcript-mount="terminal" data-pane-id={String(paneId)}>
           <div data-vm-atom-root="terminal" data-pane-id={String(paneId)}>
-            <Transcript paneId={paneId} view="terminal" />
+            <TranscriptView paneId={paneId} view="terminal" />
           </div>
         </div>
       </div>

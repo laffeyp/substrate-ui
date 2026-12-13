@@ -8,7 +8,7 @@
 // the sides swap, and focus folds everything but the prompt.
 
 import * as React from "react";
-import { Transcript } from "../../reveal/transcript";
+import { TranscriptView } from "../../views/transcript/TranscriptView";
 import { LOOK, transcriptVars } from "../../surface/appearance/look";
 import { transcriptTypeStyle } from "../../surface/appearance/terminal_typography";
 import { SessionBarLine } from "../../views/SessionBarLine";
@@ -717,7 +717,7 @@ export function EditorView({
         <div data-vm-transcript-mount="editor" data-pane-id={String(paneId)}>
           {/* The reveal's scroll anchor: meta and the editor are never shown together. */}
           <div data-vm-atom-root="editor" data-pane-id={String(paneId)}>
-            <Transcript paneId={paneId} view="reveal" />
+            <TranscriptView paneId={paneId} view="reveal" />
           </div>
         </div>
       </div>

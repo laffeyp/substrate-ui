@@ -58,7 +58,7 @@ def agent_models(app: App) -> dict[str, object]:
         and isinstance(cmd, list)
         and shutil.which(cmd[0])
     )
-    # The CLI entries with a login_command the AuthPromptCard can host.
+    # The CLI entries with a login_command the SignInTerminal can host.
     cli_login_supported = sorted(
         name for name in cli if KNOWN_CLI_ADAPTERS[name].get("login_command")
     )

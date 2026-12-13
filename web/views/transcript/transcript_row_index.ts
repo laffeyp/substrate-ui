@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 723: what the windowed transcript (Transcript.tsx, sprint 529) keeps between renders, so a
-// frame that appends a few rows costs the same at 190,000 rows as at 190. Before, each render
+// Sprint 723: what the windowed transcript (TranscriptView.tsx, sprint 529) keeps between renders,
+// so a frame that appends a few rows costs the same at 190,000 rows as at 190. Before, each render
 // filtered the whole transcript, rebuilt a seq-to-key map of every row and summed row heights from
 // the top three times (`computeVisibleRange`): 186 ms of a 174 ms frame's profile at 193,605
 // envelopes (runs/packaged/stage-7-fold-cost/profile_before_193605.log).

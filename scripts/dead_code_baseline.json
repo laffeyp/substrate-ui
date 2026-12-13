@@ -55,12 +55,6 @@
       "note": "no caller"
     },
     {
-      "file": "web/reveal/transcript/index.ts",
-      "kind": "types",
-      "symbol": "TranscriptProps",
-      "note": "barrel re-export; nothing imports it from the barrel"
-    },
-    {
       "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ConnectionState",

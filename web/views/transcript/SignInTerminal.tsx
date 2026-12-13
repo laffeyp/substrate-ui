@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 085c — AuthPromptCard as a mini terminal.
+// Sprint 085c — SignInTerminal as a mini terminal.
 //
 // Renders a CLI's login command live: SSE stream from the server's pty
 // (Sprint 085a) drives an AnsiTerminal virtual grid; the grid renders as
@@ -17,7 +17,7 @@
 // is swept.
 
 import * as React from "react";
-import { AnsiTerminal, keyToBytes, type Sgr } from "./ansi";
+import { AnsiTerminal, keyToBytes, type Sgr } from "../ansi_terminal";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { CliLoginFinishedOutcome, Signal } from "../../vocabulary/signals.gen";
 import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
@@ -104,7 +104,7 @@ function renderRun(text: string, sgr: Sgr, key: string): React.ReactNode {
   );
 }
 
-const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
+const SignInTerminalInner: React.FC<Props> = ({ cli, paneId }) => {
   const [state, setState] = React.useState<State>({
     sid: null,
     exited: false,
@@ -362,4 +362,4 @@ const AuthPromptCardInner: React.FC<Props> = ({ cli, paneId }) => {
   );
 };
 
-export const AuthPromptCard = React.memo(AuthPromptCardInner);
+export const SignInTerminal = React.memo(SignInTerminalInner);

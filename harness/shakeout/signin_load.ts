@@ -7,7 +7,7 @@
 //     maybeOpenAuthPrompt, C20); a not-signed-in answer appends an AuthPrompt row, which the pane
 //     draws once the picks bind it (no session is open yet: the card holds no session stream, and
 //     openSession carries the row over when a message opens one);
-//   - AuthPromptCard POSTs .../pty/start (D20), opens GET .../pty/stream/<sid> (E03, open until the
+//   - SignInTerminal POSTs .../pty/start (D20), opens GET .../pty/stream/<sid> (E03, open until the
 //     CLI exits), POSTs .../pty/stdin/<sid> for each keystroke (D23, not serialized: a fast typist
 //     has several in flight), GETs status again when the stream's `exit` event arrives (D21), and
 //     POSTs .../pty/close/<sid> on cancel and on unmount (D24, D22).

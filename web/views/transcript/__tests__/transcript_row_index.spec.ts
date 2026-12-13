@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Sprint 723: the windowed transcript's row index answers as the whole-transcript scan it replaced
-// did. The scan below is sprint 529's `computeVisibleRange` as it stood (Transcript.tsx before this
-// sprint); every case runs both and compares.
+// did. The scan below is sprint 529's `computeVisibleRange` as it stood (TranscriptView.tsx before
+// this sprint); every case runs both and compares.
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import type { TranscriptRow } from "../../controller";
-import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import type { TranscriptRow } from "../../../controller";
+import { EnvelopeKind } from "../../../vocabulary/envelope_kinds.gen";
 import {
   HeightTree,
   RowIndex,
   estimateHeight,
   keyForRow,
   type VisibleRange,
-} from "../transcript/row_index";
+} from "../transcript_row_index";
 
 const OVERSCAN = 8;
 

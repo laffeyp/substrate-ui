@@ -22,6 +22,7 @@
     "web/app/__tests__/*.spec.ts",
     "web/surface/__tests__/*.spec.ts",
     "web/views/__tests__/*.spec.ts",
+    "web/views/transcript/__tests__/*.spec.ts",
     "web/editor/__tests__/*.spec.ts",
     "web/editor/codemirror/__tests__/*.spec.ts",
     "web/editor/instrumentation/__tests__/*.spec.ts",
@@ -96,7 +97,7 @@
     // Declared beside typescript-eslint 8.70.1, which depends on it; eslint.config.mjs imports only
     // @typescript-eslint/parser and the typescript-eslint package. No file uses it by name.
     "@typescript-eslint/eslint-plugin",
-    // Imported directly by web/app/editor/Centre.tsx and web/reveal/transcript/ToolText.tsx but not declared
+    // Imported directly by web/app/editor/Centre.tsx and web/views/transcript/ToolText.tsx but not declared
     // in package.json; it arrives through @codemirror/language. A finding to fix by declaring it.
     "@lezer/highlight"
   ],

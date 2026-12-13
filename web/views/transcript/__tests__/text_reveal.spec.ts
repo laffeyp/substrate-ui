@@ -6,15 +6,138 @@ import assert from "node:assert";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import {
+  advanceReveal,
   advanceTail,
+  displayedCursor,
+  jumpToLive,
   liveTailOf,
   meteredRows,
+  paneFlow,
+  pauseReveal,
   policyCursor,
+  revealRateFor,
   tailVisible,
   type TailRow,
-} from "../transcript/reveal_text";
-import { Row } from "../transcript/Row";
-import type { TranscriptRow } from "../../controller";
+} from "../text_reveal";
+import { Row } from "../TranscriptRow";
+import type { RevealPolicy } from "../../../surface/viewer_settings";
+import type { TranscriptRow } from "../../../controller";
+
+const TEXT = "alpha beta gamma delta";
+
+void test("characters advance by rate times elapsed seconds", () => {
+  assert.deepStrictEqual(advanceReveal(TEXT, 0, 500, 10, "char"), { cursor: 5, spentMs: 500 });
+  assert.deepStrictEqual(advanceReveal(TEXT, 5, 1000, 4, "char"), { cursor: 9, spentMs: 1000 });
+});
+
+void test("words advance one whole word per step, leading space included", () => {
+  assert.strictEqual(advanceReveal(TEXT, 0, 1000, 1, "word").cursor, 5);
+  assert.strictEqual(advanceReveal(TEXT, 5, 2000, 1, "word").cursor, 16);
+  assert.strictEqual(TEXT.slice(0, 16), "alpha beta gamma");
+});
+
+void test("a span shorter than one step leaves the cursor and spends nothing", () => {
+  assert.deepStrictEqual(advanceReveal(TEXT, 3, 99, 10, "char"), { cursor: 3, spentMs: 0 });
+  assert.deepStrictEqual(advanceReveal(TEXT, 5, 400, 2, "word"), { cursor: 5, spentMs: 0 });
+});
+
+void test("the cursor stops at the arrived length in both units", () => {
+  assert.strictEqual(advanceReveal(TEXT, 20, 60_000, 50, "char").cursor, TEXT.length);
+  assert.strictEqual(advanceReveal(TEXT, 17, 60_000, 50, "word").cursor, TEXT.length);
+  assert.strictEqual(advanceReveal(TEXT, TEXT.length, 5000, 50, "char").cursor, TEXT.length);
+});
+
+void test("a cursor past a shortened text clamps to the new length", () => {
+  assert.strictEqual(advanceReveal("abc", 40, 1000, 5, "word").cursor, 3);
+});
+
+void test("a zero, negative or infinite rate is the instant rate and jumps to the end", () => {
+  for (const rate of [0, -3, Number.POSITIVE_INFINITY, Number.NaN]) {
+    assert.deepStrictEqual(advanceReveal(TEXT, 0, 0, rate, "word"), {
+      cursor: TEXT.length,
+      spentMs: 0,
+    });
+  }
+});
+
+void test("spent time is the whole steps taken, so the remainder carries to the next frame", () => {
+  const first = advanceReveal(TEXT, 0, 70, 40, "char");
+  assert.deepStrictEqual(first, { cursor: 2, spentMs: 50 });
+  const carried = advanceReveal(TEXT, first.cursor, 70 - first.spentMs + 30, 40, "char");
+  assert.strictEqual(carried.cursor, 4);
+});
+
+void test("a step never lands between the halves of a surrogate pair", () => {
+  const text = "a\u{1F600}b";
+  assert.strictEqual(advanceReveal(text, 0, 200, 10, "char").cursor, 3);
+});
+
+void test("a cursor fed back over frames reaches the end and never passes it", () => {
+  let cursor = 0;
+  let pending = 0;
+  const seen: number[] = [];
+  for (let frame = 0; frame < 200; frame += 1) {
+    pending += 16;
+    const step = advanceReveal(TEXT, cursor, pending, 60, "char");
+    pending -= step.spentMs;
+    assert.ok(step.cursor >= cursor && step.cursor <= TEXT.length);
+    cursor = step.cursor;
+    seen.push(cursor);
+  }
+  assert.strictEqual(cursor, TEXT.length);
+  assert.ok(
+    seen.some((c) => c > 0 && c < TEXT.length),
+    "the cursor was seen part way",
+  );
+});
+
+const POLICIES: RevealPolicy[] = ["strict", "offset", "realtime"];
+
+void test("paused freezes the displayed cursor under every policy, real-time included", () => {
+  for (const policy of POLICIES) {
+    assert.strictEqual(displayedCursor(40, 100, true, policy, 20), 40);
+  }
+  assert.strictEqual(policyCursor(40, 100, "realtime", 20), 100);
+  assert.notStrictEqual(displayedCursor(40, 100, true, "realtime", 20), 100);
+});
+
+void test("not paused, the displayed cursor is the policy's clamp; never above the total", () => {
+  for (const policy of POLICIES) {
+    assert.strictEqual(
+      displayedCursor(40, 100, false, policy, 20),
+      policyCursor(40, 100, policy, 20),
+    );
+    assert.ok(displayedCursor(250, 100, false, policy, 20) <= 100);
+    assert.ok(displayedCursor(250, 100, true, policy, 20) <= 100);
+  }
+  assert.strictEqual(displayedCursor(-5, 100, true, "strict", 20), 0);
+});
+
+void test("pause toggles, resume keeps the frozen cursor, jump-to-live clears the pause", () => {
+  const pane = "flow-a";
+  assert.strictEqual(paneFlow(pane).paused, false);
+  pauseReveal(pane);
+  assert.strictEqual(paneFlow(pane).paused, true);
+  assert.strictEqual(displayedCursor(40, 100, paneFlow(pane).paused, "strict", 20), 40);
+  pauseReveal(pane);
+  assert.strictEqual(paneFlow(pane).paused, false);
+  assert.strictEqual(displayedCursor(40, 100, paneFlow(pane).paused, "strict", 20), 40);
+  pauseReveal(pane);
+  const before = paneFlow(pane).jumps;
+  jumpToLive(pane);
+  assert.strictEqual(paneFlow(pane).paused, false);
+  assert.strictEqual(paneFlow(pane).jumps, before + 1);
+});
+
+void test("a second pane's flow is independent", () => {
+  pauseReveal("flow-b");
+  assert.strictEqual(paneFlow("flow-b").paused, true);
+  assert.strictEqual(paneFlow("flow-c").paused, false);
+  jumpToLive("flow-c");
+  assert.strictEqual(paneFlow("flow-b").paused, true);
+  assert.strictEqual(paneFlow("flow-b").jumps, 0);
+  assert.strictEqual(paneFlow("flow-c").jumps, 1);
+});
 
 const REASONING = "weigh the two options";
 const REPLY = "use the second option";
@@ -235,4 +358,16 @@ void test("a metered cursor already at the total stays there under every policy"
   for (const policy of ["realtime", "offset", "strict"] as const) {
     assert.strictEqual(policyCursor(42, 42, policy, 10), 42);
   }
+});
+
+void test("a thinking-role key takes the reasoning rate and a model-role key takes the reply rate", () => {
+  const state = { revealRate: 30, revealRateThinking: 3 };
+  assert.strictEqual(revealRateFor("thinking:s_1:12", state), 3);
+  assert.strictEqual(revealRateFor("model:s_1:13", state), 30);
+  assert.strictEqual(revealRateFor("model:-:4", state), 30);
+});
+
+void test("a session id that begins with thinking does not change the role read from the key", () => {
+  const state = { revealRate: 30, revealRateThinking: 3 };
+  assert.strictEqual(revealRateFor("model:thinking-session:1", state), 30);
 });
