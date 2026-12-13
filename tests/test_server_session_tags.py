@@ -100,6 +100,7 @@ def test_a_patch_names_its_fields_and_a_refused_patch_writes_no_edit(base: str) 
     assert status == 200, body
     assert call("PATCH", f"{base}/api/session/{session_id}", {"workspace": "elsewhere"})[0] == 400
     assert [name for name, _ in _since(mark)] == ["SESSION_EDITED", "API_REFUSED"]
+    assert _since(mark)[1][1]["cause"].split(":")[0] == "session_patch"
     assert _since(mark)[0][1] == {"session_id": session_id, "fields": ["language", "per_turn"]}
     assert "be brief" not in TRACE.read_text()
 
