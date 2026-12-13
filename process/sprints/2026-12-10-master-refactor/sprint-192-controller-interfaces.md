@@ -1,7 +1,7 @@
 ---
 id: 192
 card: controller 12, 13
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Cards 12 and 13. Twenty-five gates, the unit specs, the build and the golden master pass. The rule `record-view-imports-nothing-above` waits for card 2a, which changes the types it would forbid.
