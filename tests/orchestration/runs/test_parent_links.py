@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Children and descendants read from the manifests they are given: deepest first, cycles cut."""
+"""Children, ancestors, descendants and tree size read from the manifests they are given: deepest
+first, cycles cut."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from orchestration.runs.parent_links import descendants, list_children
+from orchestration.runs.parent_links import ancestors, descendants, list_children, tree_size
 
 
 @dataclass(frozen=True)
@@ -46,3 +47,20 @@ def test_an_unknown_parent_has_no_descendants() -> None:
 def test_a_cycle_is_walked_once_and_never_returns_the_start() -> None:
     cycle = [Node("x", "y"), Node("y", "x")]
     assert ids(descendants(cycle, "x")) == ["y"]
+
+
+def test_ancestors_run_from_the_parent_to_the_topmost() -> None:
+    assert ancestors(TREE, "d") == ["c", "a", "root"]
+    assert ancestors(TREE, "root") == []
+    assert ancestors(TREE, "missing") == []
+
+
+def test_ancestors_stop_at_a_cycle() -> None:
+    cycle = [Node("x", "y"), Node("y", "x")]
+    assert ancestors(cycle, "x") == ["y", "x"]
+
+
+def test_the_tree_size_counts_every_descendant_of_the_topmost_ancestor() -> None:
+    assert tree_size(TREE, "d") == 4
+    assert tree_size(TREE, "root") == 4
+    assert tree_size(TREE, "elsewhere") == 0

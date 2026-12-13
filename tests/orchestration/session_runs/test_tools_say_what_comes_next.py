@@ -15,7 +15,7 @@ from orchestration.session.runs.review import make_review_tool
 from orchestration.vocabulary.events import ReportWritten, TopologyRunEnded
 from orchestration.prompts.notices import run_notice
 from orchestration.vocabulary.kinds import RunOutcome
-from orchestration.session.delegate import make_delegate
+from orchestration.delegation.delegate_tool import make_delegate
 
 
 def _ended(topology: str, branch: str | None) -> TopologyRunEnded:

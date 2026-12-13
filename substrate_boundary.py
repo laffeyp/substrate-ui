@@ -110,7 +110,7 @@ from orchestration.vocabulary.controls import (
 from substrate.agents.tool_loop.model_step import model_step
 from substrate.agents.tool_loop.topology import tool_loop_topology
 from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
-from orchestration.session.delegate import (
+from orchestration.delegation.delegate_tool import (
     SESSION_ENDED_MID_DELEGATE,
     make_delegate,
     prefix_context_slice,
