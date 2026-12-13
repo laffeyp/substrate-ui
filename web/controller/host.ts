@@ -45,7 +45,6 @@ export interface SendTurnOptions {
 }
 
 export interface TurnsHost extends SnapshotHost {
-  /** A seq for a row that has no record entry of its own. */
   localSeq(): number;
   /** Put a control's outcome in the transcript as a row; `refused` marks a refusal. */
   controlRow(text: string, refused: boolean): void;
@@ -58,8 +57,9 @@ export interface TurnsHost extends SnapshotHost {
 }
 
 export interface AttachHost extends SnapshotHost {
-  /** Start the record stream's cursor, seen seqs and queue over. */
-  resetFold(): void;
+  resetRun(nextSessionId: string | null, own: Partial<PaneView>): void;
+  redrawRecord(sessionId: string): void;
+  clearDrawn(): void;
   /** Close the record stream; true when one was open. */
   closeStream(): boolean;
   /** Cancel the pending reconnect of the record stream. */
@@ -76,17 +76,9 @@ export interface AttachHost extends SnapshotHost {
   loadTopologyGraph(sessionId: string): Promise<void>;
   /** Fetch the kernel's language view, collapsing calls within 200 ms. */
   refreshLanguage(): void;
-  /** Forget the sent messages still waiting, for a pane that moves to `nextSessionId` (null for a
-   * record). */
-  resetInput(nextSessionId: string | null): void;
-  /** Forget the delegate children the pane has announced, and stop reading for more. */
-  resetChildren(): void;
-  /** What the row folds keep between envelopes. */
-  readonly recordView: RecordView;
 }
 
 export interface PicksHost extends SnapshotHost {
-  /** A seq for a row that has no record entry of its own. */
   localSeq(): number;
   /** The CLIs whose login flow fits the AuthPromptCard, as the daemon's roster named them. */
   cliLoginSupported(): string[];
@@ -95,14 +87,12 @@ export interface PicksHost extends SnapshotHost {
 }
 
 export interface SettingsHost extends SnapshotHost {
-  /** A seq for a row that has no record entry of its own. */
   localSeq(): number;
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
   appendTranscript(row: TranscriptRow): void;
 }
 
 export interface SlashHost extends SnapshotHost {
-  /** A seq for a row that has no record entry of its own. */
   localSeq(): number;
   /** Add one transcript row, in place during a drain and as a fresh array otherwise. */
   appendTranscript(row: TranscriptRow): void;
@@ -139,7 +129,6 @@ export interface SlashHost extends SnapshotHost {
 }
 
 export interface RowHost {
-  /** A seq for a row that has no record entry of its own. */
   localSeq(): number;
   /** The controller's current snapshot (a patch replaces it, so read it afresh). */
   snapshot(): PaneView;

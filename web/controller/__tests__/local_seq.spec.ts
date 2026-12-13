@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// A row the controller makes without a record entry takes its seq from one minter that counts down
-// from -1: two rows made in one millisecond never share a seq, and a row placed before an envelope
-// names it in `before`, not in a fractional seq.
-//
-// Run: `npm run test:unit`
 
 import { test, mock, afterEach } from "node:test";
 import assert from "node:assert";

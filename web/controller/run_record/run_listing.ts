@@ -6,6 +6,7 @@ import type { BackgroundTaskRow, RunRow } from "./run_record_types";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import type { SessionWorkHost } from "../host";
+import type { PaneView } from "../pane_view";
 
 /** One poll's read: the one in flight, the session it asks for, and the one that follows it. */
 interface PollRead {
@@ -31,19 +32,24 @@ export class RunListing {
 
   constructor(private readonly host: SessionWorkHost) {}
 
+  empty(): Pick<PaneView, "backgroundTasks" | "runs"> {
+    return { backgroundTasks: [], runs: [] };
+  }
+
   /** Forget the session's delegate children, for a pane that moves to another session. */
-  resetChildren(): void {
+  reset(): Pick<PaneView, "backgroundTasks" | "runs"> {
     this.childrenSeen.clear();
     if (this.childrenTimer) {
       clearTimeout(this.childrenTimer);
       this.childrenTimer = null;
     }
+    return this.empty();
   }
 
   /** Stop every poll, for a pane that is dropped. A read in flight arms none when it returns. */
   dispose(): void {
     this.disposed = true;
-    this.resetChildren();
+    this.reset();
     if (this.tasksTimer) {
       clearTimeout(this.tasksTimer);
       this.tasksTimer = null;

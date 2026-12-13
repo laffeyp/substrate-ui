@@ -10,6 +10,7 @@ import {
   Signal,
 } from "../vocabulary/signals.gen";
 import type { AttachHost } from "./host";
+import type { PaneView } from "./pane_view";
 import type { OpenSessionAck } from "./run_record/run_record_types";
 
 /** Session-create body per POST /api/session (piece B). */
@@ -33,6 +34,23 @@ export class Attach {
   private disposed = false;
 
   constructor(private readonly host: AttachHost) {}
+
+  reset(): Pick<PaneView, "viewOnly"> {
+    return { viewOnly: null };
+  }
+
+  empty(): Pick<
+    PaneView,
+    "sessionId" | "workspacePath" | "workspaceShape" | "viewOnly" | "lastError"
+  > {
+    return {
+      ...this.reset(),
+      sessionId: null,
+      workspacePath: null,
+      workspaceShape: null,
+      lastError: null,
+    };
+  }
 
   /** Stop waiting on an end, for a pane that is dropped. */
   dispose(): void {
@@ -105,38 +123,17 @@ export class Attach {
     }
     const ack = result.data;
     this.request += 1;
-    this.resetRecord(ack.session_id);
     // AuthPrompt rows persist across session boundaries as a receipt that the user
     // authenticated a CLI. Every other row type is session-bound and clears with the session.
     const carryOver = this.host.snapshot().transcript.filter((row) => row.kind === "AuthPrompt");
-    this.host.patch({
+    this.host.resetRun(ack.session_id, {
       sessionId: ack.session_id,
       sessionName: ack.name ?? null,
       driver,
       bundleSlug: ack.bundle ?? null,
       workspacePath: ack.workspace ?? null,
       workspaceShape: ack.workspace_shape ?? null,
-      turnIndex: 0,
       transcript: carryOver,
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-      parkReason: null,
-      turnFailure: null,
-      backgroundTasks: [],
-      runs: [],
-      viewOnly: null,
-      language: null,
-      languageOff: false,
-      languageEnabled: true,
-      languageClearedSeq: -1,
-      languageOpenTick: 0,
       // The thinking switch as the open left it. A pre-session pick rode the POST and
       // the server echoes it back in the ack's driver_params; a non-bool reads as "auto".
       think: typeof ack.driver_params?.think === "boolean" ? ack.driver_params.think : null,
@@ -144,7 +141,6 @@ export class Attach {
         typeof ack.driver_params?.reasoning_effort === "string"
           ? ack.driver_params.reasoning_effort
           : null,
-      endedReason: null,
     });
     this.host.attachStream(ack.session_id);
     // No graph fetch here: a fresh session has no record until its first turn, so a request now
@@ -177,34 +173,9 @@ export class Attach {
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
     this.request += 1;
     this.host.closeStream();
-    this.resetRecord(null);
-    this.host.patch({
+    this.host.resetRun(null, {
       sessionId: null,
       sessionName: recordRoot,
-      turnIndex: 0,
-      transcript: [],
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-      parkReason: null,
-      turnFailure: null,
-      backgroundTasks: [],
-      runs: [],
-      viewOnly: null,
-      language: null,
-      languageOff: false,
-      languageEnabled: true,
-      languageClearedSeq: -1,
-      languageOpenTick: 0,
-      think: null,
-      reasoningEffort: null,
-      endedReason: null,
       connection: PaneDrawnConnection.CONNECTING,
     });
     this.host.emit(Signal.CHILD_RECORD_ATTACH_REQUESTED, { record_root: recordRoot });
@@ -257,7 +228,7 @@ export class Attach {
     const leaving = held !== null && held !== sessionId;
     if (leaving) {
       this.host.closeStream();
-      this.clearDrawn();
+      this.host.clearDrawn();
     }
     // Look up the manifest so the snapshot's name/driver/workspace
     // fields carry through the same way openSession does.
@@ -282,15 +253,13 @@ export class Attach {
       // The pane still holds the session it was leaving: draw its record again from the start
       // and follow it.
       if (leaving && this.host.snapshot().sessionId === held) {
-        this.resetRecord(held);
-        this.clearDrawn();
+        this.host.redrawRecord(held);
         this.host.attachStream(held);
       }
       return;
     }
     const manifest = result.data;
-    this.resetRecord(manifest.session_id);
-    this.host.patch({
+    this.host.resetRun(manifest.session_id, {
       sessionId: manifest.session_id,
       sessionName: manifest.name ?? null,
       driver: manifest.driver ?? this.host.snapshot().driver,
@@ -311,17 +280,6 @@ export class Attach {
       workspaceShape: manifest.workspace_shape ?? null,
       // The record's next turn, not 0, so a turn sent before the replay lands is keyed right.
       turnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
-      transcript: [],
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-      parkReason: null,
       // The server's status at attach. A session that is not running has no
       // turn in flight, so a last turn on the record without a Park ended some other way.
       // An `interrupted` session is one the app stopped mid-turn (killed, crashed); the
@@ -336,14 +294,6 @@ export class Attach {
               atT: Date.now() / 1000,
             }
           : null,
-      language: null,
-      languageOff: false,
-      languageClearedSeq: -1,
-      languageOpenTick: 0,
-      endedReason: null,
-      backgroundTasks: [],
-      runs: [],
-      viewOnly: null,
     });
     this.host.attachStream(manifest.session_id);
     void this.host.refreshRuns();
@@ -405,34 +355,5 @@ export class Attach {
   private forceClose(reason: string): void {
     this.closeStreamOnEnd(reason);
     this.host.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
-  }
-
-  private clearDrawn(): void {
-    this.host.patch({
-      transcript: [],
-      rawEnvelopes: [],
-      progressByCallId: {},
-      envelopeCount: 0,
-      writeCount: 0,
-      resultByCallId: {},
-      lastUserMessage: null,
-      lastTurnEnd: null,
-      turnToolCount: 0,
-      turnLiveToolName: "",
-    });
-  }
-
-  private resetRecord(nextSessionId: string | null): void {
-    this.host.resetFold();
-    this.host.resetInput(nextSessionId);
-    this.host.resetChildren();
-    const view = this.host.recordView;
-    view.openCallKey.clear();
-    view.harnessToolNames.clear();
-    view.thinkingRowSeq.clear();
-    view.replyRowSeq.clear();
-    view.delegateCalls.clear();
-    view.lastCompactionCut = null;
-    view.endedEmittedFor = null;
   }
 }

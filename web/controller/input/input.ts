@@ -6,6 +6,7 @@
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { SendTurnOptions, TurnsHost } from "../host";
+import type { PaneView } from "../pane_view";
 
 /** What the step before a turn did. Every unsaved buffer is saved when a message is sent, before
  *  the model starts. `saved` counts the files written; `refused` holds each file the server would
@@ -44,10 +45,15 @@ export class Input {
   /** Forget the echoes and their warnings, and the turn awaiting its ack unless it belongs to
    * `nextSessionId`:
    *  a pane that attaches its own session again still has that turn's ack to write. */
-  reset(nextSessionId: string | null): void {
+  reset(nextSessionId: string | null): Pick<PaneView, "turnIndex" | "turnFailure"> {
     this.waitingEchoes.length = 0;
     this.saveWarnings.clear();
     if (this.ackPending && this.ackPending.sessionId !== nextSessionId) this.ackPending = null;
+    return this.empty();
+  }
+
+  empty(): Pick<PaneView, "turnIndex" | "turnFailure"> {
+    return { turnIndex: 0, turnFailure: null };
   }
 
   async sendTurn(text: string, opts: SendTurnOptions = {}): Promise<void> {

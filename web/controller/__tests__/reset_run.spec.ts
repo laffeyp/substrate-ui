@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What a pane puts back when it opens a session, attaches a record by path, attaches another
-// session, or is refused and returns to the one it held. One reset serves all four; each field it
-// clears, and each it leaves, is named here.
-//
-// Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";

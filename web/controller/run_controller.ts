@@ -21,7 +21,6 @@ import {
   TurnInterruptedTier,
   type SignalPayloads,
 } from "../vocabulary/signals.gen";
-import { EMPTY_SNAPSHOT } from "./empty_snapshot";
 import type { RowHost, SendTurnOptions, SnapshotHost, TurnAttachment } from "./host";
 import { RecordView } from "./record_view/record_view";
 import { StreamFold } from "./stream_fold";
@@ -29,10 +28,10 @@ import { Catalog } from "./catalog/catalog";
 import { RunListing } from "./run_record/run_listing";
 import { KernelProjections } from "./projections/kernel_projections";
 import { Input } from "./input/input";
-import { Attach } from "./attach";
 import { SessionForm } from "./run_record/session_form";
 import { ManifestEdit } from "./input/manifest_edit";
 import { SlashCommands } from "./input/slash_commands";
+import { Attach } from "./attach";
 import { SessionLifecycle } from "./run_record/session_lifecycle";
 import type { SlashCatalogEntry } from "./input/slash_commands";
 import type { OpenSessionRequest } from "./attach";
@@ -53,13 +52,7 @@ type EventListener = (ev: ControllerEvent) => void;
 export class RunController {
   /** Each controller owns its collections. They grow in place (see `flushBatch`), so two
    *  controllers must never share the empty snapshot's arrays and maps. */
-  private snap: PaneView = {
-    ...EMPTY_SNAPSHOT,
-    transcript: [],
-    rawEnvelopes: [],
-    progressByCallId: {},
-    resultByCallId: {},
-  };
+  private snap: PaneView;
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
   /** What the row folds keep between envelopes. */
@@ -72,10 +65,10 @@ export class RunController {
   private readonly work: RunListing;
   private readonly language: KernelProjections;
   private readonly turns: Input;
-  private readonly attach: Attach;
   private readonly picks: SessionForm;
   private readonly settings: ManifestEdit;
   private readonly slash: SlashCommands;
+  private readonly attach: Attach;
   private readonly studio: SessionLifecycle;
 
   /** The pane this controller serves, set by PaneRegistry.spawn; stamped on every record it emits
@@ -107,7 +100,6 @@ export class RunController {
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
-    this.studio = new SessionLifecycle(base);
     this.slash = new SlashCommands({
       ...base,
       localSeq,
@@ -139,9 +131,12 @@ export class RunController {
       cliLoginSupported: () => this.catalog.cliLoginSupported,
       appendTranscript: (row) => this.fold.appendTranscript(row),
     });
+    this.studio = new SessionLifecycle(base);
     this.attach = new Attach({
       ...base,
-      resetFold: () => this.fold.reset(),
+      resetRun: (nextSessionId, own) => this.resetRun(nextSessionId, own),
+      redrawRecord: (sessionId) => this.redrawRecord(sessionId),
+      clearDrawn: () => this.patch(this.recordView.emptyDrawn()),
       closeStream: () => this.fold.closeStream(),
       cancelReconnect: () => this.fold.cancelReconnect(),
       attachStream: (sessionId) => this.fold.attachStream(sessionId),
@@ -150,9 +145,6 @@ export class RunController {
       refreshRuns: () => this.refreshRuns(),
       loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
       refreshLanguage: () => this.refreshLanguage(),
-      resetInput: (nextSessionId) => this.turns.reset(nextSessionId),
-      resetChildren: () => this.work.resetChildren(),
-      recordView: this.recordView,
     });
     this.fold = new StreamFold({
       snapshot: () => this.snap,
@@ -190,6 +182,17 @@ export class RunController {
       waitingEchoes: this.turns.waitingEchoes,
       saveWarnings: this.turns.saveWarnings,
       rowSeqs: this.recordView.rowSeqs,
+    };
+    this.snap = {
+      ...this.attach.empty(),
+      ...this.recordView.empty(),
+      ...this.fold.empty(),
+      ...this.turns.empty(),
+      ...this.work.empty(),
+      ...this.language.empty(),
+      ...this.settings.empty(),
+      ...this.picks.empty(),
+      ...this.catalog.empty(),
     };
   }
 
@@ -374,6 +377,27 @@ export class RunController {
    */
   drainBatch(): void | Promise<void> {
     return this.fold.drainBatch();
+  }
+
+  private resetRun(nextSessionId: string | null, own: Partial<PaneView>): void {
+    this.patch({ ...this.resetParts(nextSessionId), ...own });
+  }
+
+  private redrawRecord(sessionId: string): void {
+    this.resetParts(sessionId);
+    this.patch(this.recordView.emptyDrawn());
+  }
+
+  private resetParts(nextSessionId: string | null): Partial<PaneView> {
+    this.fold.reset();
+    return {
+      ...this.recordView.reset(),
+      ...this.turns.reset(nextSessionId),
+      ...this.work.reset(),
+      ...this.language.reset(),
+      ...this.settings.reset(),
+      ...this.attach.reset(),
+    };
   }
 
   private patch(delta: Partial<PaneView>): void {

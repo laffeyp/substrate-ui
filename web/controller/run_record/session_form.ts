@@ -5,9 +5,14 @@
 
 import { Signal } from "../../vocabulary/signals.gen";
 import type { PicksHost } from "../host";
+import type { PaneView } from "../pane_view";
 
 export class SessionForm {
   constructor(private readonly host: PicksHost) {}
+
+  empty(): Pick<PaneView, "driverVersion"> {
+    return { driverVersion: {} };
+  }
 
   /** Record which model version to run for a CLI. The
    *  choice is scoped by CLI name because two CLIs may share a version

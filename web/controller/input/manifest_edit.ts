@@ -11,6 +11,35 @@ import type { SettingsHost } from "../host";
 export class ManifestEdit {
   constructor(private readonly host: SettingsHost) {}
 
+  reset(): Pick<PaneView, "think" | "reasoningEffort" | "languageEnabled"> {
+    return { think: null, reasoningEffort: null, languageEnabled: true };
+  }
+
+  empty(): Pick<
+    PaneView,
+    | "sessionName"
+    | "driver"
+    | "bundleSlug"
+    | "length"
+    | "tone"
+    | "handoff"
+    | "think"
+    | "reasoningEffort"
+    | "languageEnabled"
+  > {
+    return {
+      ...this.reset(),
+      sessionName: null,
+      driver: null,
+      // No bundle picked means "auto": the daemon gives the session its model's default guidance
+      // level.
+      bundleSlug: null,
+      length: null,
+      tone: null,
+      handoff: null,
+    };
+  }
+
   /** A line in this pane's transcript from the shell (a run pane that could not open). */
   noteLine(text: string): void {
     this.controlRow(text, true);

@@ -30,4 +30,17 @@ export class FrameBatch {
   batchSkipCount = 0;
   batchSkipReasons: Record<string, number> = {};
   batchSkipLastSeq = -1;
+
+  clearQueue(): void {
+    this.envelopeQueue.length = 0;
+    this.queueHead = 0;
+  }
+
+  reset(): void {
+    this.clearQueue();
+    if (this.batchRafId !== null) {
+      cancelAnimationFrame(this.batchRafId);
+      this.batchRafId = null;
+    }
+  }
 }
