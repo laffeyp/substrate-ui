@@ -50,7 +50,7 @@ export interface ScrollAnchor {
 }
 
 // Distance from the bottom, in px, that still counts as "at the bottom" (shared with the stream).
-import { STICK_PX } from "../scroll_stick";
+import { STICK_PX } from "../../views/scroll_follow";
 import { Signal, TranscriptScrolledCause } from "../../vocabulary/signals.gen";
 export { STICK_PX };
 

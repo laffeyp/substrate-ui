@@ -11,7 +11,7 @@ import {
   EditorInspectorSwappedShowing,
   Signal,
 } from "../../vocabulary/signals.gen";
-import { stopFollowing } from "../../reveal/follow_bottom";
+import { stopFollowing } from "../../views/scroll_follow";
 import { selectSeqFromEditor, setMode } from "../state/meta";
 import { editorFor } from "../state/editor";
 

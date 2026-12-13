@@ -12,7 +12,7 @@
 import * as React from "react";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { GraphDirection, GraphMode, RevealLevel } from "./state/meta";
-import { followBottom } from "../reveal/follow_bottom";
+import { followBottom } from "../views/scroll_follow";
 import { dragSplit, meta, setDir, setLevel, setMode, type MetaMode } from "./state/meta";
 import { setFindScope } from "../surface/find";
 import { IoLens } from "./IoLens";

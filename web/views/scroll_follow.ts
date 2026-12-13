@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Peter Laffey
 // The meta view's stream follows the bottom until the user scrolls up (UI sprint 158): the
 // transcript's rule (useScrollAnchor, sprint 102) for meta's stream scroller
-// (web/app/MetaView.tsx), whose rows do not register with useScrollAnchor. At the bottom (within
+// (web/views/MetaView.tsx), whose rows do not register with useScrollAnchor. At the bottom (within
 // STICK_PX), new rows scroll into view; scrolled up, the view stays where it is; back at the
 // bottom, it follows again. Rows are only appended below, so holding scrollTop holds the row being
 // read.
 
-import { STICK_PX } from "./scroll_stick";
+// Distance from the bottom, in px, that still counts as "at the bottom": the transcript
+// (useScrollAnchor, sprint 102) and the meta view's stream (followBottom, sprint 158) share it.
+export const STICK_PX = 24;
 
 const attached = new WeakSet<HTMLElement>();
 const stops = new WeakMap<HTMLElement, () => void>();

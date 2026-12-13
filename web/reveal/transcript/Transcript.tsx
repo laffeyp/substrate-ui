@@ -19,7 +19,7 @@ import { liveTailOf, meteredRows, useTailReveal } from "./reveal_text";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import type { PaneView, TranscriptRow } from "../../controller";
 import { Signal, TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
-import { STICK_PX } from "../scroll_stick";
+import { STICK_PX } from "../../views/scroll_follow";
 
 export interface TranscriptProps {
   paneId: number;

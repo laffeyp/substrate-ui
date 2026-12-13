@@ -29,9 +29,9 @@ globals.ResizeObserver = class {
   disconnect(): void {}
 };
 
-let mod: typeof import("../follow_bottom");
+let mod: typeof import("../scroll_follow");
 before(async () => {
-  mod = await import("../follow_bottom");
+  mod = await import("../scroll_follow");
 });
 
 const CLIENT_HEIGHT = 200;

@@ -18,7 +18,7 @@ import type { SideLane, SideSeg } from "../views/stream_lanes";
 import { streamIndexFor } from "../views/stream_index_view";
 import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
-import { stopFollowingStream } from "../reveal/follow_bottom";
+import { stopFollowingStream } from "../views/scroll_follow";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
 import "../surface/hover.css";
 

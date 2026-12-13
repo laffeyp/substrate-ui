@@ -3821,11 +3821,6 @@
       "count": 2
     }
   },
-  "web/reveal/__tests__/follow_bottom_jump.spec.ts": {
-    "id-length": {
-      "count": 5
-    }
-  },
   "web/reveal/__tests__/reveal_cursor.spec.ts": {
     "id-length": {
       "count": 1
@@ -4184,6 +4179,11 @@
   "web/views/__tests__/record_folds.spec.ts": {
     "id-length": {
       "count": 14
+    }
+  },
+  "web/views/__tests__/scroll_follow.spec.ts": {
+    "id-length": {
+      "count": 5
     }
   },
   "web/views/__tests__/stream_index_view.spec.ts": {
