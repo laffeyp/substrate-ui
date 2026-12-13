@@ -61,22 +61,16 @@ import concurrent.futures
 import asyncio
 import fcntl
 import json
-import os
 import re
-import tempfile
 import threading
 import time
 from collections.abc import Callable
-from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
-
-from msgspec import Struct
 
 from substrate import (
     CRCMismatchError,
     Decision,
-    RUN_FINALISED,
     RecordGapError,
     RecordNotAtRestError,
     RunStatus,
@@ -90,86 +84,28 @@ from substrate import (
     resolve_blob_payload,
 )
 from substrate.models import DriverParamKey
+from orchestration.registry.manifest import (
+    SessionManifest,
+    SessionStatus,
+    WorkspaceShape,
+    check_controls,
+    manifest_from_dict,
+    manifest_to_dict,
+    replace,
+)
+from orchestration.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
+from orchestration.runs.run_sequence import last_run_finalised
+from orchestration.state_folders import sessions_base
 from .mcp_channel import McpChannels
 from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from orchestration.vocabulary.events import UserMessage
-from orchestration.vocabulary.controls import HandoffPosition, LengthPosition, TonePosition, Control
 
 if TYPE_CHECKING:
     from substrate import Topology
 
 
-class SessionStatus(StrEnum):
-    RUNNING = "running"
-    PARKED = "parked"
-    INTERRUPTED = "interrupted"
-    ENDED = "ended"
-
-
-class WorkspaceShape(StrEnum):
-    FLAT = "flat"
-    WORKTREE = "worktree"
-    ISOLATE = "isolate"
-
-
-def _sessions_base_default() -> Path:
-    from substrate import substrate_home
-
-    return substrate_home() / "sessions"
-
-
 _BY_NAME_FILENAME = "by-name.json"
 _BY_NAME_LOCK_FILENAME = ".by-name.lock"
-_MANIFEST_FILENAME = "manifest.json"
-
-
-class SessionManifest(Struct, frozen=True):
-    session_id: str
-    name: str | None
-    created_at: float
-    driver: str
-    workspace: str
-    workspace_shape: str
-    record_root: str
-    status: SessionStatus
-    bundle: str | None
-    seed: str
-    tools: tuple[str, ...] | None = None
-    role: str = "default"
-    per_turn: str = ""
-    composite_of: str | None = None
-    driver_params: dict[str, Any] | None = None
-    length: str | None = None
-    tone: str | None = None
-    handoff: str | None = None
-    continued_session: str | None = None
-    language: bool = True
-
-
-def _check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
-
-    if handoff is not None:
-        try:
-            HandoffPosition(handoff)
-        except ValueError as exc:
-            raise ValueError(
-                f"handoff must be one of {[p.value for p in HandoffPosition]}; got {handoff!r}"
-            ) from exc
-
-    if length is not None:
-        try:
-            LengthPosition(length)
-        except ValueError as exc:
-            raise ValueError(
-                f"length must be one of {[p.value for p in LengthPosition]}; got {length!r}"
-            ) from exc
-    if tone is not None:
-        try:
-            TonePosition(tone)
-        except ValueError as exc:
-            raise ValueError(
-                f"tone must be one of {[p.value for p in TonePosition]}; got {tone!r}"
-            ) from exc
 
 
 class NameCollision(Exception):
@@ -227,21 +163,6 @@ SessionTopologyFactory = Callable[
 ]
 
 
-def _atomic_write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_str = tempfile.mkstemp(prefix=".tmp.", dir=str(path.parent))
-    tmp = Path(tmp_str)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fp:
-            json.dump(data, fp, indent=2, sort_keys=True)
-            fp.flush()
-            os.fsync(fp.fileno())
-        tmp.replace(path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
-
-
 class _SessionNameIndex:
     def __init__(self, reg: "SessionRegistry") -> None:
         self._reg = reg
@@ -256,13 +177,13 @@ class _SessionNameIndex:
                 continue
             if session_dir.name == "wt":
                 continue
-            manifest_path = session_dir / _MANIFEST_FILENAME
+            manifest_path = session_dir / MANIFEST_FILENAME
             if not manifest_path.exists():
                 continue
             seen = reg._manifests.get(session_dir.name)
             try:
                 raw = json.loads(manifest_path.read_text(encoding="utf-8"))
-                manifest = _manifest_from_dict(raw)
+                manifest = manifest_from_dict(raw)
             except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
                 skipped.append(session_dir.name)
                 continue
@@ -274,8 +195,8 @@ class _SessionNameIndex:
                 if reg._manifests.get(manifest.session_id) is not seen:
                     continue
                 if true_status != manifest.status:
-                    manifest = _replace(manifest, status=true_status)
-                    _atomic_write_json(manifest_path, _manifest_to_dict(manifest))
+                    manifest = replace(manifest, status=true_status)
+                    atomic_write_json(manifest_path, manifest_to_dict(manifest))
                 reg._manifests[manifest.session_id] = manifest
         with reg._manifest_write_lock, _flocked(reg._base / _BY_NAME_FILENAME) as index:
             for name in [n for n, sid in index.items() if sid not in reg._manifests]:
@@ -306,7 +227,7 @@ class _SessionNameIndex:
         make_repository: bool = True,
     ) -> SessionManifest:
         reg = self._reg
-        _check_controls(length, tone, handoff)
+        check_controls(length, tone, handoff)
         from .workspace import ensure_repository, make_worktree
 
         if make_repository:
@@ -344,11 +265,11 @@ class _SessionNameIndex:
                 index[name] = session_id
                 reg._by_name = dict(index)
                 session_dir.mkdir(parents=True, exist_ok=True)
-                _atomic_write_json(session_dir / _MANIFEST_FILENAME, _manifest_to_dict(manifest))
+                atomic_write_json(session_dir / MANIFEST_FILENAME, manifest_to_dict(manifest))
                 reg._manifests[session_id] = manifest
         else:
             session_dir.mkdir(parents=True, exist_ok=True)
-            _atomic_write_json(session_dir / _MANIFEST_FILENAME, _manifest_to_dict(manifest))
+            atomic_write_json(session_dir / MANIFEST_FILENAME, manifest_to_dict(manifest))
             reg._manifests[session_id] = manifest
         return manifest
 
@@ -367,10 +288,8 @@ class _SessionNameIndex:
                     del index[manifest.name]
                 index[name] = session_id
                 reg._by_name = dict(index)
-            updated = _replace(manifest, name=name)
-            _atomic_write_json(
-                reg._base / session_id / _MANIFEST_FILENAME, _manifest_to_dict(updated)
-            )
+            updated = replace(manifest, name=name)
+            atomic_write_json(reg._base / session_id / MANIFEST_FILENAME, manifest_to_dict(updated))
             reg._manifests[session_id] = updated
         return updated
 
@@ -430,7 +349,7 @@ class _SessionNameIndex:
                         if index.get(manifest.name) == session_id:
                             del index[manifest.name]
                         reg._by_name = dict(index)
-                manifest_path = reg._base / session_id / _MANIFEST_FILENAME
+                manifest_path = reg._base / session_id / MANIFEST_FILENAME
                 try:
                     manifest_path.unlink()
                 except FileNotFoundError:
@@ -458,7 +377,7 @@ class _SessionNameIndex:
         return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
     def _write_by_name_index(self) -> None:
-        _atomic_write_json(self._reg._base / _BY_NAME_FILENAME, dict(self._reg._by_name))
+        atomic_write_json(self._reg._base / _BY_NAME_FILENAME, dict(self._reg._by_name))
 
 
 class _SessionManifestStore:
@@ -577,7 +496,7 @@ class _SessionManifestStore:
         reg = self._reg
         if session_id not in reg._manifests:
             raise KeyError(f"unknown session_id {session_id!r}")
-        _check_controls(length, tone, handoff)
+        check_controls(length, tone, handoff)
         return reg._update_manifest(session_id, length=length, tone=tone, handoff=handoff)
 
     def set_language(self, session_id: str, language: bool) -> SessionManifest:
@@ -608,7 +527,7 @@ class _SessionManifestStore:
             if threading_lock.acquire(blocking=False):
                 try:
                     last = read_last_envelope(record_root)
-                    if last is not None and last.get("kind") == RUN_FINALISED:
+                    if last_run_finalised(last):
                         raise RecordNotAtRestError(
                             f"the session's record at {record_root} ended with RunFinalised; "
                             f"an edit does not start a new run"
@@ -657,10 +576,8 @@ class _SessionManifestStore:
             manifest = reg._manifests.get(session_id)
             if manifest is None:
                 raise KeyError(f"unknown session_id {session_id!r}")
-            updated = _replace(manifest, **fields)
-            _atomic_write_json(
-                reg._base / session_id / _MANIFEST_FILENAME, _manifest_to_dict(updated)
-            )
+            updated = replace(manifest, **fields)
+            atomic_write_json(reg._base / session_id / MANIFEST_FILENAME, manifest_to_dict(updated))
             reg._manifests[session_id] = updated
             return updated
 
@@ -701,8 +618,6 @@ class _SessionTurnDispatcher:
                 raise SessionEndedMidTurn(
                     f"session {session_id!r} vanished before the turn started"
                 )
-            if live_manifest.status == SessionStatus.ENDED:
-                live_manifest = reg.update_status(session_id, SessionStatus.PARKED)
             record_root = Path(live_manifest.record_root)
             if resume_event_builder is not None:
                 effective_resume_event = resume_event_builder(live_manifest, record_root)
@@ -869,7 +784,7 @@ class SessionRegistry:
         turn_queue_cap: int = 4,
         auto_boot: bool = True,
     ) -> None:
-        self._base = Path(base) if base is not None else _sessions_base_default()
+        self._base = Path(base) if base is not None else sessions_base()
         self._by_name: dict[str, str] = {}
         self._manifests: dict[str, SessionManifest] = {}
         self._turn_queue_cap = int(turn_queue_cap)
@@ -1300,7 +1215,7 @@ class _FlockedIndex:
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
         try:
             if exc is None:
-                _atomic_write_json(self._index_path, dict(self._index))
+                atomic_write_json(self._index_path, dict(self._index))
         finally:
             fcntl.flock(self._lock_fp.fileno(), fcntl.LOCK_UN)
             self._lock_fp.close()
@@ -1323,10 +1238,9 @@ def _scan_record_status(record_root: Path) -> SessionStatus:
     if not envelopes:
         return SessionStatus.INTERRUPTED
     last = envelopes[-1]
-    kind = last.get("kind", "")
-    if kind == RUN_FINALISED:
+    if last_run_finalised(last):
         return SessionStatus.ENDED
-    if kind == TERMINATION_MATCHED:
+    if last.get("kind", "") == TERMINATION_MATCHED:
         payload = last.get("payload") or {}
         if (
             isinstance(payload, dict)
@@ -1355,90 +1269,8 @@ def _next_turn_index_from_record(record_root: Path) -> int:
     return live
 
 
-def _manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
-
-    return {
-        "session_id": m.session_id,
-        "name": m.name,
-        "created_at": m.created_at,
-        "driver": m.driver,
-        "workspace": m.workspace,
-        "workspace_shape": m.workspace_shape,
-        "record_root": m.record_root,
-        "status": m.status,
-        "bundle": m.bundle,
-        "seed": m.seed,
-        "tools": list(m.tools) if m.tools is not None else None,
-        "role": m.role,
-        "per_turn": m.per_turn,
-        "composite_of": m.composite_of,
-        "driver_params": dict(m.driver_params) if m.driver_params is not None else None,
-        Control.LENGTH: m.length,
-        Control.TONE: m.tone,
-        Control.HANDOFF: m.handoff,
-        "language": m.language,
-        **({"continued_session": m.continued_session} if m.continued_session is not None else {}),
-    }
-
-
-_VALID_STATUS: frozenset[str] = frozenset(
-    (SessionStatus.RUNNING, SessionStatus.PARKED, SessionStatus.INTERRUPTED, SessionStatus.ENDED)
-)
-
-
-def _manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-
-    status_raw = str(d["status"])
-    if status_raw not in _VALID_STATUS:
-        raise ValueError(
-            f"manifest status={status_raw!r} not in {sorted(_VALID_STATUS)}; manifest is corrupt"
-        )
-    tools_raw = d.get("tools")
-    tools: tuple[str, ...] | None
-    if tools_raw is None:
-        tools = None
-    elif isinstance(tools_raw, (list, tuple)):
-        tools = tuple(str(t) for t in tools_raw)
-    else:
-        raise ValueError(f"manifest tools={tools_raw!r} must be a list of strings or absent")
-    return SessionManifest(
-        session_id=str(d["session_id"]),
-        name=d.get("name") if d.get("name") is not None else None,
-        created_at=float(d["created_at"]),
-        driver=str(d["driver"]),
-        workspace=str(d["workspace"]),
-        workspace_shape=str(d["workspace_shape"]),
-        record_root=str(d["record_root"]),
-        status=status_raw,  # type: ignore[arg-type]
-        bundle=d.get("bundle") if d.get("bundle") is not None else None,
-        seed=str(d["seed"]),
-        tools=tools,
-        role=str(d.get("role") or "default"),
-        per_turn=str(d.get("per_turn") or ""),
-        composite_of=d.get("composite_of") if d.get("composite_of") is not None else None,
-        driver_params=(dict(d["driver_params"]) if d.get("driver_params") is not None else None),
-        length=str(d[Control.LENGTH]) if d.get(Control.LENGTH) is not None else None,
-        tone=str(d[Control.TONE]) if d.get(Control.TONE) is not None else None,
-        handoff=str(d[Control.HANDOFF]) if d.get(Control.HANDOFF) is not None else None,
-        language=bool(d.get("language", True)),
-        continued_session=(
-            str(d["continued_session"]) if d.get("continued_session") is not None else None
-        ),
-    )
-
-
-def _replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
-    data = _manifest_to_dict(m)
-    data.update(kwargs)
-    return _manifest_from_dict(data)
-
-
 def scan_record_status(record_root: Path) -> SessionStatus:
     return _scan_record_status(record_root)
-
-
-def manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-    return _manifest_from_dict(d)
 
 
 __all__ = [
@@ -1446,11 +1278,8 @@ __all__ = [
     "NameCollision",
     "SessionBusy",
     "SessionEndedMidTurn",
-    "SessionManifest",
     "SessionRegistry",
-    "SessionStatus",
     "SessionTopologyFactory",
     "TornRecordOnResume",
-    "manifest_from_dict",
     "scan_record_status",
 ]

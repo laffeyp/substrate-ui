@@ -20,7 +20,8 @@ from substrate.agents.command_line.responder import CommandLineResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from substrate.agents.token_count import CLAUDE_FACTOR, count_tokens
-from orchestration.session.registry import SessionManifest, SessionRegistry
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionManifest
 from substrate.agents.testing.claude_token_texts import CODE, PROSE, SEED
 from support.session_build import session_config
 

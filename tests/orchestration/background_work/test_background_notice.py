@@ -17,7 +17,8 @@ from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
-from orchestration.session.registry import SessionManifest, SessionRegistry
+from orchestration.session.registry import SessionRegistry
+from orchestration.registry.manifest import SessionManifest
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.tools import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.tools.shell_tool import Bash, BashStop, bash, bash_stop

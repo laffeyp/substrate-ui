@@ -166,7 +166,7 @@ def _finished(base: str, name: str) -> dict:
 
 
 def _topology_run(app: server.App, base: str, await_completion: bool = True) -> dict:
-    from substrate_boundary import load_manifests
+    from orchestration.applications.catalog import load_manifests
 
     app.applications = load_manifests()
     return post_json(
@@ -195,10 +195,8 @@ def test_run_graph_reports_server_authoritative_liveness(
     release = threading.Event()
     writer = threading.Thread(target=release.wait, daemon=True)
     writer.start()
-    monkeypatch.setitem(
-        app.topology_runs,
-        name,
-        {"thread": writer, "started_at": 0.0, "record_root": done["record_root"]},
+    app.one_shot_runs.register(
+        name, {"thread": writer, "started_at": 0.0, "record_root": done["record_root"]}
     )
     assert get(base, f"/api/records/{name}/run_graph")["live"] is True
     release.set()
@@ -209,7 +207,7 @@ def test_run_graph_reports_server_authoritative_liveness(
     assert torn["status"] == "incomplete" and torn["live"] is False
 
 
-def test_topology_runs_are_records_with_their_real_status(app: server.App, base: str) -> None:
+def test_one_shot_runs_are_records_with_their_real_status(app: server.App, base: str) -> None:
     done = _topology_run(app, base)
     name = Path(done["record_root"]).stem
     assert done["record_root"].endswith(".record")

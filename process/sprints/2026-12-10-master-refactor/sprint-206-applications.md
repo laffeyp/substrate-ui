@@ -1,7 +1,7 @@
 ---
 id: 206
 card: orchestration O-12, O-15, building blocks S1 (the three application scripts)
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -111,3 +111,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. All five applications are in orchestration/applications/ and substrate holds none. A syntax-tree comparison found the three topologies, the catalog and the pair-coding composite unchanged but for one spelled-out name and the folder the manifests are read from; the 21 manifest and bundle files have the same hashes. OneShotRuns alone holds the live-run map. 33 answers of a served daemon were compared before and after: only the record list and list_topologies differ, by the three names the plan takes out. Rubber Duck Pass: an application run writes RunStarted to RunFinalised with the same kinds in order on both trees; observation, vocabulary gap, as before this card: no tag says a one-shot run started or finished. The card left one point of the plan to daemon DM12: a run started with await_completion is not registered, so its status answers 404, as today. O-15: no text says the cascade runs both ways. Three scripts of building blocks S1 moved with their topologies. Checks pass on the merged tree.

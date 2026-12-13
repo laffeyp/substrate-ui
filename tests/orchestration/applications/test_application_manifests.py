@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.session.application_registry import (
+from orchestration.applications.catalog import (
     ApplicationSpec,
     ManifestError,
     load_manifests,

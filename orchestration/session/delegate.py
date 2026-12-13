@@ -34,7 +34,8 @@ from substrate import describe_error, read_record
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate.tools import TOOL_NAME_DELEGATE
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
-from .registry import SessionEndedMidTurn, SessionManifest, SessionRegistry
+from .registry import SessionEndedMidTurn, SessionRegistry
+from orchestration.registry.manifest import SessionManifest
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
 from orchestration.records.session_record import turn_replies
 from orchestration.vocabulary.events import UserMessage

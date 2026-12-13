@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from orchestration.session import registry as sr
+from orchestration.registry.manifest import SessionStatus
 from orchestration.session.registry import SessionRegistry
 
 
@@ -40,7 +41,7 @@ def test_a_rename_during_the_scan_is_kept(tmp_path: Path, monkeypatch: pytest.Mo
 
     real_scan = sr._scan_record_status
 
-    def scan_with_a_rename(record_root: Path) -> sr.SessionStatus:
+    def scan_with_a_rename(record_root: Path) -> SessionStatus:
         if not state["renamed"]:
             state["renamed"] = True
             reg.set_name("s_00000000aaaa", "after")
@@ -66,7 +67,7 @@ def test_a_session_created_during_the_scan_keeps_its_name(
 
     real_scan = sr._scan_record_status
 
-    def scan_with_a_create(record_root: Path) -> sr.SessionStatus:
+    def scan_with_a_create(record_root: Path) -> SessionStatus:
         if not state["created"]:
             state["created"] = True
             _create(reg, "s_00000000bbbb", "mid-scan", tmp_path)

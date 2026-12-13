@@ -29,12 +29,8 @@ import pytest
 
 from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
-from orchestration.session.registry import (
-    SessionManifest,
-    SessionRegistry,
-    _manifest_to_dict,
-    _scan_record_status,
-)
+from orchestration.session.registry import SessionRegistry, _scan_record_status
+from orchestration.registry.manifest import SessionManifest, manifest_to_dict
 
 
 def scratch_ws(name: str) -> str:
@@ -45,7 +41,7 @@ def _write_manifest(base: Path, m: SessionManifest) -> None:
     session_dir = base / m.session_id
     session_dir.mkdir(parents=True, exist_ok=True)
     (session_dir / "manifest.json").write_text(
-        json.dumps(_manifest_to_dict(m), indent=2, sort_keys=True), encoding="utf-8"
+        json.dumps(manifest_to_dict(m), indent=2, sort_keys=True), encoding="utf-8"
     )
 
 
