@@ -91,13 +91,12 @@ def build_session_topology_from_manifest(
         app.responders.write_mcp_config(manifest.driver, manifest.session_id, manifest.workspace)
     sessions = cast(Sessions, app.sessions)
     session_tools = _tools_for_manifest(manifest, app.tasks)
-    from substrate_boundary import daemon_client as _substrate_daemon
     from substrate_boundary import make_inspect_record
 
     session_tools = {
         **session_tools,
-        "run_topology": make_run_topology(_substrate_daemon),
-        "run_topology_poll": make_run_topology_poll(_substrate_daemon),
+        "run_topology": make_run_topology(app.one_shot_runs),
+        "run_topology_poll": make_run_topology_poll(app.one_shot_runs),
         "inspect_record": make_inspect_record(),
         "list_records": make_list_records(state_folders.sessions_base()),
         "list_topologies": make_list_topologies(sorted(app.applications)),

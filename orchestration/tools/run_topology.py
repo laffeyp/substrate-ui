@@ -1,36 +1,66 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The run_topology and run_topology_poll tools: start an application through the daemon's client
-and read its status."""
+"""The run_topology and run_topology_poll tools: start an application through the one-shot runs
+owner and read its status."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from functools import partial
+from pathlib import Path
 from typing import Any, Final, Protocol
 
 from msgspec import UNSET, Struct
 from substrate import RunStatus, terminal_output
 from substrate.agents.tools.tool import Tool, ToolContext, require_argument
+from orchestration.vocabulary.refusals import (
+    BuilderFailed,
+    MissingInput,
+    NoBuilder,
+    SessionApplication,
+    UnknownApplication,
+    UnknownRun,
+)
 
 TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
 TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
 
 
-class DaemonClient(Protocol):
-    def run_topology(
-        self,
-        application_name: str,
-        inputs: dict[str, Any],
-        *,
-        bundle: str | None = ...,
-        baseline: dict[str, Any] | None = ...,
-        context: dict[str, Any] | None = ...,
-        await_completion: bool = ...,
-        timeout_seconds: float = ...,
-    ) -> dict[str, Any]: ...
+class StartedRunView(Protocol):
+    @property
+    def run_id(self) -> str: ...
 
-    def topology_status(self, application_name: str, run_id: str) -> dict[str, Any]: ...
+    @property
+    def record_root(self) -> Path: ...
+
+    @property
+    def status(self) -> str: ...
+
+
+class RunReportView(Protocol):
+    @property
+    def status(self) -> str: ...
+
+    @property
+    def record_root(self) -> Path: ...
+
+    @property
+    def elapsed_seconds(self) -> float: ...
+
+    @property
+    def output(self) -> Any: ...
+
+
+class ApplicationRuns(Protocol):
+    def is_composite(self, name: str) -> bool: ...
+
+    def start(
+        self, name: str, inputs: dict[str, Any], await_completion: bool
+    ) -> StartedRunView: ...
+
+    def start_composite(self, name: str, inputs: dict[str, Any]) -> object: ...
+
+    def status(self, run_id: str) -> RunReportView: ...
 
 
 _RUN_TOPOLOGY_SCHEMA: dict[str, Any] = {
@@ -75,8 +105,47 @@ class RunTopologyPollArgs(Struct, frozen=True):
     run_id: Any = UNSET
 
 
+def _no_builder_text(name: str, composite: bool) -> str:
+    if composite:
+        return f"composite application {name!r} has no builder in COMPOSITE_APP_BUILDERS"
+    return (
+        f"application {name!r} has no dispatch builder in "
+        "APP_BUILDERS; the manifest parses but no runner is wired"
+    )
+
+
+def _answer_of(
+    runs: ApplicationRuns, name: str, inputs: dict[str, Any], await_completion: bool
+) -> dict[str, Any]:
+    try:
+        composite = runs.is_composite(name)
+    except UnknownApplication:
+        raise ValueError(f"unknown application {name!r}") from None
+    except SessionApplication:
+        raise ValueError(
+            f"application {name!r} has runs='session'; open it via "
+            "POST /api/session (session-shape apps do not dispatch through /run)"
+        ) from None
+    try:
+        if composite:
+            runs.start_composite(name, inputs)
+            return {}
+        started = runs.start(name, inputs, await_completion)
+    except MissingInput as exc:
+        raise ValueError(str(exc)) from None
+    except NoBuilder:
+        raise ValueError(_no_builder_text(name, composite)) from None
+    except BuilderFailed as exc:
+        raise ValueError(str(exc)) from None
+    return {
+        "run_id": started.run_id,
+        "record_root": str(started.record_root),
+        "status": started.status,
+    }
+
+
 def _run_topology_impl(
-    daemon_client: DaemonClient, args: RunTopologyArgs, ctx: ToolContext | None = None
+    runs: ApplicationRuns, args: RunTopologyArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY))
     inputs = require_argument(args.inputs, "inputs", TOOL_NAME_RUN_TOPOLOGY)
@@ -85,18 +154,10 @@ def _run_topology_impl(
             f"{TOOL_NAME_RUN_TOPOLOGY}: `inputs` must be an object; got {type(inputs).__name__}"
         )
     inputs = dict(inputs)
-    kwargs: dict[str, Any] = {}
-    if args.bundle is not None:
-        kwargs["bundle"] = str(args.bundle)
-    if args.baseline is not None:
-        kwargs["baseline"] = args.baseline
-    if args.context is not None:
-        kwargs["context"] = args.context
-    if args.await_completion is not UNSET:
-        kwargs["await_completion"] = bool(args.await_completion)
+    await_completion = bool(args.await_completion) if args.await_completion is not UNSET else True
     if args.timeout_seconds is not UNSET:
-        kwargs["timeout_seconds"] = float(args.timeout_seconds)
-    response = daemon_client.run_topology(name, inputs, **kwargs)
+        float(args.timeout_seconds)
+    response = _answer_of(runs, name, inputs, await_completion)
     if response.get("status") == RunStatus.FINALISED:
         record_root = response["record_root"]
         output = terminal_output(record_root)
@@ -114,15 +175,27 @@ def _run_topology_impl(
 
 
 def _run_topology_poll_impl(
-    daemon_client: DaemonClient, args: RunTopologyPollArgs, ctx: ToolContext | None = None
+    runs: ApplicationRuns, args: RunTopologyPollArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     name = str(require_argument(args.name, "name", TOOL_NAME_RUN_TOPOLOGY_POLL))
     run_id = str(require_argument(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
-    response = daemon_client.topology_status(name, run_id)
-    return response
+    try:
+        report = runs.status(run_id)
+    except UnknownRun:
+        raise ValueError(
+            f"unknown run_id {run_id!r} (started via await_completion=false?)"
+        ) from None
+    return {
+        "run_id": run_id,
+        "status": report.status,
+        "record_root": str(report.record_root),
+        "elapsed_seconds": report.elapsed_seconds,
+        "application": name,
+        **({"output": report.output} if report.output is not None else {}),
+    }
 
 
-def make_run_topology(daemon_client: DaemonClient) -> Tool:
+def make_run_topology(runs: ApplicationRuns) -> Tool:
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY,
         describe=(
@@ -132,13 +205,13 @@ def make_run_topology(daemon_client: DaemonClient) -> Tool:
             "record_root, status:'running'} when await_completion=false"
         ),
         deterministic=False,
-        run=partial(_run_topology_impl, daemon_client),
+        run=partial(_run_topology_impl, runs),
         schema=_RUN_TOPOLOGY_SCHEMA,
         args_type=RunTopologyArgs,
     )
 
 
-def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
+def make_run_topology_poll(runs: ApplicationRuns) -> Tool:
     return Tool(
         name=TOOL_NAME_RUN_TOPOLOGY_POLL,
         describe=(
@@ -146,7 +219,7 @@ def make_run_topology_poll(daemon_client: DaemonClient) -> Tool:
             "{status, record_root, output?, elapsed_seconds}"
         ),
         deterministic=False,
-        run=partial(_run_topology_poll_impl, daemon_client),
+        run=partial(_run_topology_poll_impl, runs),
         schema=_RUN_TOPOLOGY_POLL_SCHEMA,
         args_type=RunTopologyPollArgs,
     )
