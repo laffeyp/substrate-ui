@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from orchestration.turns.handles import RunningTurns
+from orchestration.vocabulary.events import InterruptRequested
 
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
 
@@ -94,8 +95,6 @@ def _cancel_step(
                     ref = runtime.cancel_producer(live_tool, cause="external", caller=caller)
                     fut.set_result(ref)
                     return
-                from orchestration.vocabulary.events import InterruptRequested
-
                 runtime.inject_event(
                     InterruptRequested(
                         session_id=session_id,

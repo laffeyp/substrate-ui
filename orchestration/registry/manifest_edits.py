@@ -9,6 +9,7 @@ import re
 from typing import Any, cast
 
 from substrate.models import DriverParamKey
+from orchestration.bundles.bundles import load_bundle
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import SessionManifest, check_controls
 
@@ -109,8 +110,6 @@ class ManifestEdits:
         if self._catalog.get(session_id) is None:
             raise KeyError(f"unknown session_id {session_id!r}")
         if bundle is not None:
-            from orchestration.bundles.bundles import load_bundle
-
             load_bundle(bundle)
         return self._catalog.update(session_id, bundle=bundle)
 
