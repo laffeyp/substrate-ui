@@ -28,6 +28,7 @@ import type { Launch } from "../../library/launch";
 import { watchDaemon } from "../../library/daemon_relay";
 import { isTurnPost, Network, type Tracked } from "../../library/request_tracker";
 import { clickPane } from "../../library/pane_driving";
+import { drawnActiveTab, drawnCodeText, drawnTreeRows } from "../../library/editor_reading";
 
 export { clickPane as focusPane } from "../../library/pane_driving";
 
@@ -180,18 +181,6 @@ export async function setEditor(win: Page, on: boolean, bound: number): Promise<
   );
 }
 
-const treeRows = (win: Page) =>
-  win.evaluate<string[]>(
-    "Array.from(document.querySelectorAll('[data-tree-row]')).filter(function (e) { return e.offsetParent !== null; }).map(function (e) { return e.getAttribute('data-tree-row'); })",
-  );
-const codeText = (win: Page) =>
-  win.evaluate<string>(
-    "(function () { var h = Array.from(document.querySelectorAll('[data-editor-code]')).filter(function (e) { return e.offsetParent !== null; })[0] || document.querySelector('[data-editor-code]'); var r = h && h.shadowRoot; var c = r && r.querySelector('.cm-content'); return c ? c.textContent : ''; })()",
-  );
-const activeTab = (win: Page) =>
-  win.evaluate<string | null>(
-    "(function () { var t = document.querySelector('[data-editor-tab][data-active=\"1\"]'); return t ? t.getAttribute('data-editor-tab') : null; })()",
-  );
 const searchRows = (win: Page) =>
   win.evaluate<number>("document.querySelectorAll('[data-search-line]').length");
 
@@ -199,7 +188,7 @@ async function openTabNamed(win: Page, rel: string, shows: string): Promise<void
   await pollUntil(
     `the tree row ${rel}`,
     READ_BOUND,
-    () => treeRows(win),
+    () => drawnTreeRows(win),
     (rows) => rows.includes(rel),
   );
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
@@ -207,8 +196,12 @@ async function openTabNamed(win: Page, rel: string, shows: string): Promise<void
     `${rel} active with its text`,
     READ_BOUND,
     async () => {
-      const code = await codeText(win);
-      return { tab: await activeTab(win), shown: code.includes(shows), code: code.slice(0, 60) };
+      const code = await drawnCodeText(win);
+      return {
+        tab: await drawnActiveTab(win),
+        shown: code.includes(shows),
+        code: code.slice(0, 60),
+      };
     },
     (read) => read.tab === rel && read.shown,
   );
@@ -271,7 +264,7 @@ async function scrollToEnd(win: Page): Promise<void> {
   await pollUntil(
     "the last line",
     READ_BOUND,
-    () => codeText(win),
+    () => drawnCodeText(win),
     (text) => text.includes(BIG_TEXT_LAST),
   );
 }
@@ -335,7 +328,7 @@ async function exerciseWatch(ctx: Ctx, ws: Workspace): Promise<void> {
     await pollUntil(
       `the tree row ${name}`,
       WATCH_BOUND,
-      () => treeRows(win),
+      () => drawnTreeRows(win),
       (rows) => rows.includes(name),
     );
   });
@@ -369,7 +362,7 @@ export async function exercise(ctx: Ctx, ws: Workspace): Promise<void> {
     await pollUntil(
       "a tree row",
       READ_BOUND,
-      () => treeRows(win),
+      () => drawnTreeRows(win),
       (rows) => rows.length > 0,
     );
   });
@@ -482,7 +475,7 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     await pollUntil(
       "the code after the undo's re-read",
       READ_BOUND,
-      () => codeText(win),
+      () => drawnCodeText(win),
       (text) => text.includes("second line") && !text.includes("2nd line"),
     );
     await sleep(300);
@@ -510,7 +503,7 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     await pollUntil(
       "the buffer after the undo",
       READ_BOUND,
-      () => codeText(win),
+      () => drawnCodeText(win),
       (text) => text.includes("buffer-only third line"),
     );
     await ctx.save();
@@ -641,7 +634,7 @@ async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
     pollUntil(
       `${rel} active`,
       READ_BOUND,
-      () => activeTab(win),
+      () => drawnActiveTab(win),
       (tab) => tab === rel,
     );
   const showGuide = async () => {

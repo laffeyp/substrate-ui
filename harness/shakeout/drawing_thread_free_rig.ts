@@ -22,11 +22,8 @@ import {
   startAttach,
   until,
 } from "./lib/window_load";
+import { drawnTreeRows } from "../library/editor_reading";
 
-const treeRows = (win: Page) =>
-  win.evaluate<string[]>(
-    "Array.from(document.querySelectorAll('[data-tree-row]')).filter(function (e) { return e.offsetParent !== null; }).map(function (e) { return e.getAttribute('data-tree-row'); })",
-  );
 export const codeText = (win: Page) =>
   win.evaluate<string>(
     "(function () { var host = Array.from(document.querySelectorAll('[data-editor-code]')).filter(function (e) { return e.offsetParent !== null; })[0]; var r = host && host.shadowRoot; var c = r && r.querySelector('.cm-content'); return c ? c.textContent : ''; })()",
@@ -85,7 +82,7 @@ export async function setUp(app: ElectronApplication): Promise<Rig> {
   await until(
     "the tree row save_me.txt",
     READ_BOUND,
-    () => treeRows(win),
+    () => drawnTreeRows(win),
     (rows) => rows.includes("save_me.txt"),
   );
   await win.locator('[data-tree-row="save_me.txt"]').first().click();
