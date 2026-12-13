@@ -18,8 +18,9 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.agents.testing import runtime_faults
 from orchestration.vocabulary.events import UserMessage
 from orchestration.session.topology import session_topology
 from orchestration.session.registry import PENDING_INTERRUPT, SessionRegistry
@@ -83,13 +84,7 @@ def test_an_interrupt_while_the_loop_is_busy_is_pending_and_lands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reg, manifest = _session(tmp_path)
-    bootstrap = Runtime._resume_bootstrap
-
-    def slow_bootstrap(self: Runtime, reg_: Any, resume_event: Any) -> None:
-        time.sleep(2.0)
-        bootstrap(self, reg_, resume_event)
-
-    monkeypatch.setattr(Runtime, "_resume_bootstrap", slow_bootstrap)
+    runtime_faults.hold_resumed_run_start(monkeypatch, 2.0)
     answers: list[Any] = []
 
     def esc() -> None:
