@@ -8,14 +8,14 @@
 // opens a tab).
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { shell } from "../state/shell";
-import { ActivityView } from "../../views/activity_view";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
-import { EditorFileOpenedHow } from "../../vocabulary/signals.gen";
-import { openFile } from "../../editor/tabs";
+import { shell } from "../app/state/shell";
+import { ActivityView } from "../views/activity_view";
+import type { RecordEnvelope } from "../controller";
+import { EditorFileOpenedHow } from "../vocabulary/signals.gen";
+import { openFile } from "./tabs";
 
 const SELECT = "#2e3138";
 const FAINT = "#4a4e55";

@@ -107,7 +107,7 @@ import {
 } from "./derive/open_view";
 import { ActivityLine, TaskRows } from "./ActivityLine";
 import { AssayPage } from "./AssayPage";
-import { EditorView } from "./editor/EditorView";
+import { EditorArea } from "../editor/EditorArea";
 import {
   foldColumn,
   toggleDock,
@@ -115,8 +115,8 @@ import {
   toggleMetaPane,
   toggleSwap,
 } from "../editor/editor_layout";
-import { openSearch } from "./editor/Search";
-import { openQuick } from "./editor/QuickOpen";
+import { openSearch } from "../editor/WorkspaceSearch";
+import { openQuick } from "../editor/QuickOpen";
 import { addSelection } from "../editor/selection_chip";
 import { requestSave, routeUndo } from "../editor/focused_group";
 import { closeFile, closeFocusedGroup, splitGroup } from "../editor/tabs";
@@ -2405,7 +2405,7 @@ export class App extends React.Component<AppProps, AppState> {
         )}
         {showEditor && (
           <ErrorBoundary area="editor" onError={this.onBoundaryError}>
-            <EditorView
+            <EditorArea
               key={fp.id}
               paneId={fp.id}
               fontSize={transcriptSize}

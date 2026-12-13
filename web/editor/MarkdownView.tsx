@@ -8,17 +8,12 @@
 // follows one. The text is the buffer's when the view drew, unsaved edits included.
 
 import * as React from "react";
-import {
-  mdBlocks,
-  renderInline,
-  type InlineSegment,
-  type ParsedBlock,
-} from "../../reveal/markdown";
-import { EditorLinkFollowedView } from "../../vocabulary/signals.gen";
-import { headingSlug, linkKind } from "../../editor/markdown_links";
-import { LOOK } from "../../surface/appearance/look";
-import { settings } from "../../surface/viewer_settings";
-import { followLink } from "../../editor/link_follow";
+import { mdBlocks, renderInline, type InlineSegment, type ParsedBlock } from "../reveal/markdown";
+import { EditorLinkFollowedView } from "../vocabulary/signals.gen";
+import { headingSlug, linkKind } from "./markdown_links";
+import { LOOK } from "../surface/appearance/look";
+import { settings } from "../surface/viewer_settings";
+import { followLink } from "./link_follow";
 
 const MONO = "ui-monospace,'SF Mono',Menlo,monospace";
 const LINK = "#82a5c8";

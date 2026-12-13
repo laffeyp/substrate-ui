@@ -112,7 +112,8 @@ async function main(): Promise<void> {
 
     await focusPane(win, 1);
     await openEditor(win);
-    // The search tab runs its kept query again once it mounts (Search.tsx, after SETTLE_MS).
+    // The search tab runs its kept query again once it mounts (WorkspaceSearch.tsx, after
+    // SETTLE_MS).
     await win
       .waitForFunction(
         (n) => document.querySelectorAll("[data-search-file]").length === n,

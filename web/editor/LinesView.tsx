@@ -14,8 +14,8 @@
 // the reader wraps rather than scrolls sideways.
 
 import * as React from "react";
-import { editor } from "../../editor/editor_pane_state";
-import { daemonFetch } from "../../transport/daemon_requests";
+import { editor } from "./editor_pane_state";
+import { daemonFetch } from "../transport/daemon_requests";
 
 const ROW_HEIGHT = 20;
 const PAGE = 1000;

@@ -17,7 +17,7 @@
 // 2026-11-11 surfaced).
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import {
@@ -30,10 +30,10 @@ import {
   rowCount,
   typeDigit,
   type BytesForm,
-} from "../../editor/bytes_rows";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
-import { EditorBytesViewedForm, EditorBytesViewedHow, Signal } from "../../vocabulary/signals.gen";
-import { daemonFetch } from "../../transport/daemon_requests";
+} from "./bytes_rows";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { EditorBytesViewedForm, EditorBytesViewedHow, Signal } from "../vocabulary/signals.gen";
+import { daemonFetch } from "../transport/daemon_requests";
 
 const ROW_HEIGHT = 20;
 const CHUNK = 64 * 1024;

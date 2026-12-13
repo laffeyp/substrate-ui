@@ -26,27 +26,27 @@
 // Escape closes the find. Each result drawn is one EDITOR_TREE_FOUND.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { openFile } from "../../editor/tabs";
-import { filterRows, matchesBelow, nameHits } from "../../editor/tree_find";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { openFile } from "./tabs";
+import { filterRows, matchesBelow, nameHits } from "./tree_find";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,
   EditorChipAddedHow,
   EditorTreeFoundMode,
   Signal,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 import {
   addFrom,
   addItem,
   dragChip,
   fileChip,
   folderChip,
-} from "../../surface/input/attachment_chips";
-import { openMenu } from "../../surface/context_menu";
-import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
+} from "../surface/input/attachment_chips";
+import { openMenu } from "../surface/context_menu";
+import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
 
 interface Entry {
   name: string;

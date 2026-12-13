@@ -15,38 +15,33 @@
 import { MarkdownView } from "./MarkdownView";
 import * as React from "react";
 import { EditorView } from "@codemirror/view";
-import { LOOK, type Look, type Scheme } from "../../surface/appearance/look";
-import { followRanges, setFollowMarks } from "../../editor/codemirror/follow_marks";
-import { CONF, languageOf, lookTheme, matchesFor } from "../../editor/codemirror/code_look";
-import { groupEditor, groupLayout } from "../../editor/editor_groups";
+import { LOOK, type Look, type Scheme } from "../surface/appearance/look";
+import { followRanges, setFollowMarks } from "./codemirror/follow_marks";
+import { CONF, languageOf, lookTheme, matchesFor } from "./codemirror/code_look";
+import { groupEditor, groupLayout } from "./editor_groups";
 import {
   ContextMenuOpenedSource,
   EditorConflictResolvedChoice,
   EditorFileSavedCommand,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 import { isolateHistory } from "@codemirror/commands";
-import { shell } from "../state/shell";
-import { settings, type Binding } from "../../surface/viewer_settings";
-import { bindingExtension } from "../../editor/codemirror/key_bindings";
-import { vsBase } from "../../editor/status_line_text";
-import { addItem, carriesChip } from "../../surface/input/attachment_chips";
-import { openMenu } from "../../surface/context_menu";
+import { shell } from "../app/state/shell";
+import { settings, type Binding } from "../surface/viewer_settings";
+import { bindingExtension } from "./codemirror/key_bindings";
+import { vsBase } from "./status_line_text";
+import { addItem, carriesChip } from "../surface/input/attachment_chips";
+import { openMenu } from "../surface/context_menu";
 import { BytesView, formOf, type ByteBuffer } from "./BytesView";
 import { LinesView } from "./LinesView";
-import { selectionChip } from "../../editor/selection_chip";
-import {
-  bindActiveGroup,
-  HOOKS,
-  activeBuffer,
-  releaseActiveGroup,
-} from "../../editor/focused_group";
-import { moveTab, TAB_TYPE } from "../../editor/tabs";
+import { selectionChip } from "./selection_chip";
+import { bindActiveGroup, HOOKS, activeBuffer, releaseActiveGroup } from "./focused_group";
+import { moveTab, TAB_TYPE } from "./tabs";
 import { Tab } from "./Tab";
-import type { CentreContext } from "../../editor/centre/centre_context";
-import { centreExtensions } from "../../editor/centre/centre_extensions";
-import { useSave } from "./centre/use_save";
-import { useFind } from "../../editor/centre/use_find";
-import { useShownFile } from "../../editor/centre/use_shown_file";
+import type { CentreContext } from "./centre/centre_context";
+import { centreExtensions } from "./centre/centre_extensions";
+import { useSave } from "../app/editor/centre/use_save";
+import { useFind } from "./centre/use_find";
+import { useShownFile } from "./centre/use_shown_file";
 import {
   BASES,
   DISK,
@@ -55,7 +50,7 @@ import {
   onBufferEdit,
   setStoreSession,
   type BufferHandle,
-} from "./buffers";
+} from "../app/editor/buffers";
 
 const SUNK = "#1a1c20";
 const CHOICE: React.CSSProperties = {
@@ -69,7 +64,7 @@ const CHOICE: React.CSSProperties = {
   fontFamily: "inherit",
 };
 
-export function Centre({
+export function EditorCentre({
   paneId,
   sessionId,
   tabRow,

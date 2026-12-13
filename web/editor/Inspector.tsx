@@ -12,26 +12,26 @@
 // for EDITOR_DRAWN and the pixel anchor; each drawn hunk is an EDITOR_HUNK_DRAWN.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { shell } from "../state/shell";
-import { fileType, type ActivityRow } from "../../views/file_activity_view";
+import { shell } from "../app/state/shell";
+import { fileType, type ActivityRow } from "../views/file_activity_view";
 import {
   authorLabel,
   FileHistoryView,
   hunkAuthor,
   litRow,
   stepText,
-} from "../../views/file_history_view";
-import { linesText } from "../../views/line_diff";
-import { envelopeBySeq } from "../../views/record_index_view";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
-import { EditorHunkDrawnAuthor, Signal } from "../../vocabulary/signals.gen";
-import { find, setHistoryStep } from "../../editor/focused_group";
-import type { FindChange } from "../../editor/codemirror/find";
-import { openSeq } from "../../editor/editor_layout";
+} from "../views/file_history_view";
+import { linesText } from "../views/line_diff";
+import { envelopeBySeq } from "../views/record_index_view";
+import type { RecordEnvelope } from "../controller";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { EditorHunkDrawnAuthor, Signal } from "../vocabulary/signals.gen";
+import { find, setHistoryStep } from "./focused_group";
+import type { FindChange } from "./codemirror/find";
+import { openSeq } from "./editor_layout";
 
 // Frame 24a's values, from the sheet of record (Substrate Shell Directions v11).
 const CARD = "#212327";

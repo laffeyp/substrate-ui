@@ -18,7 +18,7 @@ export interface BeforeTurnResult {
 const NOTHING_SAVED: BeforeTurnResult = { saved: 0, refused: [] };
 /** The step every turn awaits after its echo and before it is posted (`sendTurn`, the one place a
  *  turn is posted). The editor registers its save of the session's unsaved buffers
- *  (`web/app/editor/Centre.tsx`), so this module imports nothing from the editor. */
+ *  (`web/editor/EditorCentre.tsx`), so this module imports nothing from the editor. */
 type BeforeTurn = (sessionId: string, paneId: number | null) => Promise<BeforeTurnResult>;
 let beforeTurn: BeforeTurn | null = null;
 export function setBeforeTurn(fn: BeforeTurn | null): void {

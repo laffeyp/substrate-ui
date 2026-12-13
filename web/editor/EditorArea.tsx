@@ -8,24 +8,24 @@
 // the sides swap, and focus folds everything but the prompt.
 
 import * as React from "react";
-import { Transcript } from "../../reveal/transcript";
-import { LOOK, transcriptVars } from "../../surface/appearance/look";
-import { transcriptTypeStyle } from "../../surface/appearance/terminal_typography";
-import { ActivityLine, TaskRows } from "../ActivityLine";
-import { FindBar } from "../../surface/FindBar";
-import { InputBar } from "../../surface/input/InputBar";
-import { paneInput, setText } from "../../surface/input/input_draft";
-import { setFindScope } from "../../surface/find";
+import { Transcript } from "../reveal/transcript";
+import { LOOK, transcriptVars } from "../surface/appearance/look";
+import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
+import { ActivityLine, TaskRows } from "../app/ActivityLine";
+import { FindBar } from "../surface/FindBar";
+import { InputBar } from "../surface/input/InputBar";
+import { paneInput, setText } from "../surface/input/input_draft";
+import { setFindScope } from "../surface/find";
 import { FileTree } from "./FileTree";
-import { SearchTab } from "./Search";
-import { ActivityTab, OpenTab } from "./LeftTabs";
+import { SearchTab } from "./WorkspaceSearch";
+import { ActivityTab, OpenTab } from "./OpenAndActivityTabs";
 import { QuickOpen } from "./QuickOpen";
-import { Centre } from "./Centre";
-import { Follow } from "./Follow";
-import { foldColumn, type Column } from "../../editor/editor_layout";
-import { moveTab, TAB_TYPE } from "../../editor/tabs";
+import { EditorCentre } from "./EditorCentre";
+import { EditFollow } from "./EditFollow";
+import { foldColumn, type Column } from "./editor_layout";
+import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
-import { trackList } from "../../surface/tiling";
+import { trackList } from "../surface/tiling";
 import {
   ANCHOR_CELL,
   ANCHOR_ONE,
@@ -33,24 +33,24 @@ import {
   encodeAnchor,
   encodeAnchor2,
   encodeAnchor3,
-} from "../../editor/instrumentation/pixel_anchor";
+} from "./instrumentation/pixel_anchor";
 import { Inspector } from "./Inspector";
-import { MetaView } from "../MetaView";
-import { ADD_HINT } from "../../surface/control_notes";
-import { editor as shownEditor, editorFor, showEditorFor } from "../../editor/editor_pane_state";
-import { focusGroup, groupLayout } from "../../editor/editor_groups";
+import { MetaView } from "../app/MetaView";
+import { ADD_HINT } from "../surface/control_notes";
+import { editor as shownEditor, editorFor, showEditorFor } from "./editor_pane_state";
+import { focusGroup, groupLayout } from "./editor_groups";
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
-import { settings } from "../../surface/viewer_settings";
-import { clampSize, loadSizes, saveSizes, type EditorSizes } from "../../editor/column_sizes";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { settings } from "../surface/viewer_settings";
+import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./column_sizes";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   EditorColumnFoldedCause,
   EditorColumnResizedColumn,
   EditorColumnResizedEnded,
   Signal,
-} from "../../vocabulary/signals.gen";
-import { shell } from "../state/shell";
+} from "../vocabulary/signals.gen";
+import { shell } from "../app/state/shell";
 
 const RAIL = 26;
 const GLYPH: React.CSSProperties = {
@@ -255,7 +255,7 @@ export function workspaceFoot(path: string | null, shape: string | null): string
   return [where, shape].filter(Boolean).join(" · ");
 }
 
-export function EditorView({
+export function EditorArea({
   paneId,
   fontSize,
   sessionId,
@@ -746,7 +746,7 @@ export function EditorView({
       }}
     >
       <AnchorStrip />
-      <Follow paneId={paneId} workspace={workspace} />
+      <EditFollow paneId={paneId} workspace={workspace} />
       {startCol}
       {!folded[startKey] && <Handle column={startKey} across={false} onGrab={grab} />}
       <div
@@ -832,7 +832,7 @@ function Groups({
             background: ground,
           }}
         >
-          <Centre
+          <EditorCentre
             paneId={paneId}
             sessionId={sessionId}
             tabRow={EDITOR_SIZES.tabRow}

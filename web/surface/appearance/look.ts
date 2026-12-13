@@ -16,11 +16,11 @@ export interface LookValues {
   paneLineHeight: number;
   /** The transcript's line height in meta (`App.tsx`). */
   metaLineHeight: number;
-  /** The transcript's line height in the editor's terminal (`editor/EditorView.tsx`). */
+  /** The transcript's line height in the editor's terminal (`editor/EditorArea.tsx`). */
   terminalLineHeight: number;
-  /** The code editor's line height in px (`editor/Centre.tsx`, `.cm-scroller`). */
+  /** The code editor's line height in px (`editor/EditorCentre.tsx`, `.cm-scroller`). */
   codeLineHeight: number;
-  /** The editor view's ground (sprint 516; `editor/Centre.tsx`, `editor/EditorView.tsx`). */
+  /** The editor view's ground (sprint 516; `editor/EditorCentre.tsx`, `editor/EditorArea.tsx`). */
   ground: string;
   /** A step above the editor's ground: the rendered Markdown's code blocks and table separators
    *  (sprint 516; `editor/MarkdownView.tsx`). */
@@ -30,7 +30,7 @@ export interface LookValues {
   replyColor: string;
   /** The person's message in the transcript (`--transcript-message`). */
   messageColor: string;
-  /** The code's syntax colours (`editor/Centre.tsx` builds its HighlightStyle from them). */
+  /** The code's syntax colours (`editor/EditorCentre.tsx` builds its HighlightStyle from them). */
   syntax: Syntax;
 }
 

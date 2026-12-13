@@ -21,36 +21,31 @@
 // 85"; BLACKBOARD 2026-11-11). Sprint 458: each of those rows drags the same chip to the bar.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import {
-  nameParts,
-  searchRows,
-  type SearchName,
-  type SearchResult,
-} from "../../editor/search_rows";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { nameParts, searchRows, type SearchName, type SearchResult } from "./search_rows";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,
   EditorColumnFoldedCause,
   EditorFileOpenedHow,
   EditorSearchReplacedScope,
   Signal,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 import {
   addItem,
   dragChip,
   fileChip,
   folderChip,
   lineChip,
-} from "../../surface/input/attachment_chips";
-import { openMenu } from "../../surface/context_menu";
-import { find } from "../../editor/focused_group";
-import { onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "./buffers";
-import { openFile } from "../../editor/tabs";
-import { foldColumn } from "../../editor/editor_layout";
-import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
+} from "../surface/input/attachment_chips";
+import { openMenu } from "../surface/context_menu";
+import { find } from "./focused_group";
+import { onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "../app/editor/buffers";
+import { openFile } from "./tabs";
+import { foldColumn } from "./editor_layout";
+import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
 
 const CARD = "#212327";
 const SELECT = "#2e3138";

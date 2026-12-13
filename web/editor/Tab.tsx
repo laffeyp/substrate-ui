@@ -3,13 +3,13 @@
 // One tab of the editor's tab row, and its menu.
 
 import * as React from "react";
-import { editorFor } from "../../editor/editor_pane_state";
-import { groupEditor } from "../../editor/editor_groups";
-import { ContextMenuOpenedSource, EditorGroupOpenedHow } from "../../vocabulary/signals.gen";
-import { ACCENT } from "../../editor/codemirror/code_look";
-import { openMenu, type MenuItem } from "../../surface/context_menu";
-import { addItem, dragChip, fileChip } from "../../surface/input/attachment_chips";
-import { closeFile, MARKDOWN, showMarkdown, splitGroup, TAB_TYPE } from "../../editor/tabs";
+import { editorFor } from "./editor_pane_state";
+import { groupEditor } from "./editor_groups";
+import { ContextMenuOpenedSource, EditorGroupOpenedHow } from "../vocabulary/signals.gen";
+import { ACCENT } from "./codemirror/code_look";
+import { openMenu, type MenuItem } from "../surface/context_menu";
+import { addItem, dragChip, fileChip } from "../surface/input/attachment_chips";
+import { closeFile, MARKDOWN, showMarkdown, splitGroup, TAB_TYPE } from "./tabs";
 
 /** A tab's menu: add to message, close, close the others, split right or down, and for a Markdown
  *  file its rendered form or its source. */

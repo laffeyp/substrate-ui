@@ -4,12 +4,12 @@
 // withdrawn at its result.
 
 import * as React from "react";
-import { FollowView } from "../../views/follow_view";
-import type { RecordEnvelope } from "../../controller/record_view/record_types";
-import { editorFor } from "../../editor/editor_pane_state";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
-import { Signal } from "../../vocabulary/signals.gen";
-import { shell } from "../state/shell";
+import { FollowView } from "../views/follow_view";
+import type { RecordEnvelope } from "../controller";
+import { editorFor } from "./editor_pane_state";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { Signal } from "../vocabulary/signals.gen";
+import { shell } from "../app/state/shell";
 
 const NO_ENVELOPES: RecordEnvelope[] = [];
 
@@ -33,7 +33,13 @@ function foldFor(held: HeldFold | null, workspace: string | null, since: number)
  *  (S10). The view never moves to another file (the person's focus wins): the centre marks and
  *  scrolls only the file it shows; the tree marks the others. Mounted with the editor view, so no
  *  editor record is written outside its run (S11); its marks go with it. */
-export function Follow({ paneId, workspace }: { paneId: number; workspace: string | null }): null {
+export function EditFollow({
+  paneId,
+  workspace,
+}: {
+  paneId: number;
+  workspace: string | null;
+}): null {
   const editor = editorFor(paneId);
   const paneSnap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot)
     .snapshots[paneId];
