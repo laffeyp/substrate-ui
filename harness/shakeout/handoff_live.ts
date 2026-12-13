@@ -8,8 +8,8 @@
 // The same task, in two sessions on the same model, one at `rare` and one at `eager`: a small code
 // change whose done-condition is a command, which the model can do itself or hand to build. Each
 // session's prompt must carry its position's text. Each record is read with
-// `substrate handoff`, which prints the topology calls per turn. The observation is the two
-// counts; the run fails only when a session does not answer.
+// `python -m command_line handoff`, which prints the topology calls per turn. The observation is
+// the two counts; the run fails only when a session does not answer.
 
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -62,11 +62,13 @@ async function main(): Promise<void> {
           "run",
           "--project",
           join(__dirname, "..", "..", "..", "substrate"),
-          "substrate",
+          "python",
+          "-m",
+          "command_line",
           "handoff",
           record,
         ],
-        { encoding: "utf8" },
+        { cwd: join(__dirname, "..", ".."), encoding: "utf8" },
       );
       rows[position] = out
         .trim()

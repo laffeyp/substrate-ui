@@ -1,0 +1,46 @@
+{
+  "reason": "Building blocks B19 moves the program's seven command-line verbs, their configuration and daemon client, and their tests from substrate's cli and tests/cli into substrate-ui's command_line and tests/orchestration, so each baselined count follows the file that holds its code.",
+  "names": {
+    "substrate/src/substrate/cli/chat.py": null,
+    "substrate/src/substrate/cli/session.py": null,
+    "substrate/tests/cli/test_all_wizard_templates_232b.py": null,
+    "substrate/tests/cli/test_cli_bundle_subverbs_222.py": null,
+    "substrate/tests/cli/test_cli_chat_218.py": null,
+    "substrate/tests/cli/test_cli_repl_219.py": null,
+    "substrate/tests/cli/test_cli_session_subverbs_222.py": null,
+    "substrate/tests/cli/test_cli_signals_220.py": null,
+    "substrate/tests/cli/test_cli_slash_221.py": null,
+    "substrate/tests/cli/test_mad_lib_wizard_232.py": null,
+    "substrate/tests/language/test_language_lines_308.py": 1,
+    "substrate/tests/session/test_handoff_control_334.py": null,
+    "substrate-ui/command_line/chat.py": 5,
+    "substrate-ui/command_line/chat_stream.py": 7,
+    "substrate-ui/command_line/session.py": 2,
+    "substrate-ui/tests/orchestration/command_line/test_bundle_wizard.py": 4,
+    "substrate-ui/tests/orchestration/command_line/test_chat.py": 1,
+    "substrate-ui/tests/orchestration/command_line/test_chat_loop.py": 9,
+    "substrate-ui/tests/orchestration/command_line/test_chat_signals.py": 5,
+    "substrate-ui/tests/orchestration/command_line/test_chat_slash_commands.py": 12,
+    "substrate-ui/tests/orchestration/command_line/test_session_verbs.py": 4
+  },
+  "private_imports": {
+    "substrate-ui/substrate_boundary.py": 2,
+    "substrate/src/substrate/cli/builder.py": null,
+    "substrate/src/substrate/cli/bundle.py": null,
+    "substrate/src/substrate/cli/chat.py": null,
+    "substrate/src/substrate/cli/daemon.py": null,
+    "substrate/src/substrate/cli/handoff.py": null,
+    "substrate/src/substrate/cli/language.py": null,
+    "substrate/src/substrate/cli/session.py": null,
+    "substrate/tests/cli/test_cli_chat_218.py": null,
+    "substrate/tests/cli/test_cli_repl_219.py": null,
+    "substrate/tests/cli/test_cli_session_subverbs_222.py": null,
+    "substrate/tests/cli/test_cli_signals_220.py": null,
+    "substrate/tests/cli/test_cli_slash_221.py": null,
+    "substrate/tests/session/test_handoff_control_334.py": null,
+    "substrate-ui/command_line/daemon.py": 1
+  },
+  "file_size": {
+    "substrate/src/substrate/cli/chat.py": null
+  }
+}

@@ -37,7 +37,7 @@ from substrate.session.registry import (
     TornRecordOnResume,
 )
 from substrate.session.runs import build, hold as run_hold, review
-from substrate.cli import _daemon as daemon_client
+from command_line import daemon_client
 from substrate.language import catalog as language_catalog, drift as language_drift
 from substrate.session import workspace
 from substrate.session.language_view import language_view
