@@ -1,24 +1,35 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """A session's responder: which Responder a driver selects, its MCP flags and its MCP config
-file."""
+file, and the names of the driver settings a person may change."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from substrate.agents.command_line.responder import CommandLineResponder
 from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.ollama.responder import OllamaResponder
-from substrate.models import DriverParamKey
-from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
 
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.drivers.cli_versions import CliVersions, effort_argv
 from orchestration.drivers.ollama_probe import OllamaProbe
+from orchestration.vocabulary.kinds import SUBSTRATE_MCP_SERVER
+
+
+class DriverParamKey(StrEnum):
+    THINK = "think"
+    MAX_TOKENS = "max_tokens"
+    CONTEXT_LENGTH = "num_ctx"
+    TIMEOUT = "timeout"
+    DRIVER_VERSION = "driver_version"
+    CACHE_LAYOUT = "cache_layout"
+    SCRIPT = "script"
+    REASONING_EFFORT = "reasoning_effort"
 
 
 def _params_cache_key(params: dict[str, Any] | None) -> tuple[tuple[str, Any], ...]:

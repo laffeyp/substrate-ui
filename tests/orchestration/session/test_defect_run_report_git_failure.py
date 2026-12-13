@@ -17,7 +17,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.home import substrate_home
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from orchestration.session.run_report import RunSpec, write_report
 from orchestration.session.topology import session_topology
 from orchestration.workspace.git_rules import ensure_repository

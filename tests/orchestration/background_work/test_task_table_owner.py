@@ -24,7 +24,7 @@ from substrate.agents.tools import background_tasks
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.testing.background_task_start import start_background_task
 from support.session_build import session_config
 from support.registry_build import make_registry

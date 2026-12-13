@@ -25,11 +25,10 @@ from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.suite import file_and_shell_suite
 from substrate.agents.tools.tool import Tool, ToolContext
 from substrate import substrate_home
-from substrate.tools import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW
 from orchestration.session.topology import session_topology
 from orchestration.session.config import SessionConfig
 from orchestration.session.run_report import RunSpec
-from orchestration.vocabulary.kinds import RunRole
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_REVIEW, RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_detached_worktree
 from orchestration.session_runs.run_table import RunTable
@@ -142,12 +141,11 @@ def start_review(
         factory = session_topology(config=cfg)
         root = records / rid
         session = RunSession(session_id=f"s_{rid}", role=RunRole.REVIEWER, record_root=str(root))
-        table.start(owner, rid, REVIEW_TOOL_NAME, [session], factory, root, ctx)
+        table.start(owner, rid, TOOL_NAME_REVIEW, [session], factory, root, ctx)
         run_ids.append(rid)
     return run_ids
 
 
-REVIEW_TOOL_NAME = TOOL_NAME_REVIEW
 _REVIEW_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -192,7 +190,7 @@ def make_review_tool(
         return {"runs": runs, "styles": styles, "next": started_next(runs, "reviewer")}
 
     return Tool(
-        name=REVIEW_TOOL_NAME,
+        name=TOOL_NAME_REVIEW,
         describe=(
             "review(target, styles?, focus?): have a separate reviewer read a branch, a range or "
             "files and write a review, one reviewer per style (defects, design, security). Name "
@@ -210,7 +208,6 @@ __all__ = [
     "DEFAULT_STYLE",
     "REVIEW_STYLES",
     "REVIEW_TOOLS",
-    "REVIEW_TOOL_NAME",
     "ReviewArgs",
     "first_message",
     "make_review_tool",

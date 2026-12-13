@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any, cast
 
-from substrate.models import DriverParamKey
 from orchestration.bundles.bundles import load_bundle
+from orchestration.drivers.responders import DriverParamKey
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import SessionManifest, check_controls
 
@@ -36,7 +36,7 @@ class ManifestEdits:
                 DriverParamKey.THINK: bool,
                 DriverParamKey.MAX_TOKENS: int,
                 DriverParamKey.TIMEOUT: (int, float),
-                DriverParamKey.NUM_CTX: int,
+                DriverParamKey.CONTEXT_LENGTH: int,
                 DriverParamKey.DRIVER_VERSION: str,
                 DriverParamKey.CACHE_LAYOUT: bool,
                 DriverParamKey.SCRIPT: list,
@@ -96,7 +96,7 @@ class ManifestEdits:
                     v_int = cast(int, value)
                     if v_int < 0:
                         raise ValueError(f"driver_params.max_tokens must be ≥ 0; got {v_int}")
-                if key_enum is DriverParamKey.NUM_CTX:
+                if key_enum is DriverParamKey.CONTEXT_LENGTH:
                     v_int = cast(int, value)
                     if v_int < 1:
                         raise ValueError(f"driver_params.num_ctx must be ≥ 1; got {v_int}")

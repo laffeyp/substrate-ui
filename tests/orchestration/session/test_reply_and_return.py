@@ -24,7 +24,7 @@ from substrate.agents.testing.calculator import CALCULATOR
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.home import substrate_home
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.tools import SUBSTRATE_LAUNCH_VARS
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.agents.testing.responders import plain_respond_to
 from support.session_build import session_config
 
