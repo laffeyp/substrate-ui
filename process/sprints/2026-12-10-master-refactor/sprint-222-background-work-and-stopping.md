@@ -80,7 +80,7 @@ Through a served daemon with a temporary state folder and the deterministic driv
 - a background task and a held run listed, stopped, stopped again, and left running when their session ends and when it is deleted.
 - an end at rest, during a turn, of a fresh session, of a session with a child and a grandchild, of a torn record; a delete of each.
 - an interrupt, hard and soft, of a model step, of a tool, before the loop is up, with a wait of zero, and by a child's record root.
-- `SIGTERM` while a held run is in a step of a stand-in command-line driver, for a parent at rest and for a parent whose turn holds its lock past the sweep's wait: say whether the driver's process is gone when the daemon has exited. The sweep stops background tasks and names no held run. If a process is left, that is a defect: report it with its evidence and do not fix it in this card.
+- `SIGTERM` while a held run is in a step of a stand-in command-line driver, for a parent at rest and for a parent whose turn holds its lock past the sweep's wait: say whether the driver's process is gone when the daemon has exited. The sweep stops background tasks and names no held run. The same for an application run in flight (`OneShotRuns`, awaited and in the background), which the sweep does not name either. If a process is left, report it with its evidence and do not fix it here: sprint 229 does.
 - `SIGTERM` with one session at rest, one fresh, one ended, one in a turn and one with a queued turn; a second `SIGTERM`; the death of the parent process.
 - Status codes, bodies, record kinds in order, trace tags and the printed shutdown line are equal but for ids and times. The time a cancel takes to answer is not longer.
 

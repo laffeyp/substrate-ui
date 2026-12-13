@@ -28,15 +28,19 @@ A failure is fixed in the card that owns the code, as a commit of its own with i
 
 Then the plan's stage 6 is read against the code. Rows that landed early are struck (DM9.1, DM9.2, DM9.3, DM9.6, DM9.7, DM12, the `score` half of B17, and what sprints 220 and 222 took of DM10, DM11 and DM17). DM21 comes before O-16, which needs it. O-16 becomes three cards: the tests by folder, the daemon and the scripts, the delete. Each open `?` of stage 6 is settled, and the breakdown is built again. A row is struck only when the code shows each field and function it names in its new home.
 
-`load_daemon_config` (`daemon/sessions/lifecycle.py`) has a row in the daemon plan's mapping and no card: it gets one. Two things the plan's goal needs and no card holds are written as cards. One brings both branches to `main`: the order of the two merges, what an old state folder meets, and how to go back. Sprint 223 changes the manifest on disk: an older app reads a new child session as one with no parent. The others make every name a full word, one card for each layer, orchestration first: `scripts/baselines/names.json` still allows 2,805.
+`load_daemon_config` (`daemon/sessions/lifecycle.py`) has a row in the daemon plan's mapping and no card: it gets one. Two things the plan's goal needs and no card holds are written as cards. One brings both branches to `main`: the order of the two merges, what an old state folder meets, and how to go back. The others make every name a full word, one card for each layer, orchestration first: `scripts/baselines/names.json` still allows 2,805.
 
 `coverage/inventory.txt`, which the breakdown's builder checks paths against, dates from 2026-12-10: write it again from `git ls-files`, here and at the start of each later stage, and correct each card it then refuses. Three cards are known: hosts and workspace H-9 (`daemon/workspace/target.py`, `harness/daemon_fetch_parity.ts`), controller 15 (`harness/shakeout/stream_resume.ts`, now two files) and test harness 2b H2b-12 (`harness/shakeout/lib/client.ts`).
+
+Two later stages are read too, where a review found their order or size wrong. Stage 7: the window host sends to the daemon what the service host refuses, and every `~` workspace (`electron/window_host/main.ts`), and daemon DM20 removes those routes before H-7, H-8 and H-14 end that use: DM20 comes to need all three, and the cards that run `file_service_parity.ts` after H-9 deletes it are put right. Stage 8: controller 18 and daemon DM26 fetch turns and the run graph so that two incremental Views can go, and ruling 12 keeps those Views: settle which is right, and cut the cards to what is left.
+
+The card that renames orchestration's short names also takes the history out of its file headers (about twenty name a sprint or what came before it, against principle 7) and corrects `command_line/chat.py`, which tells a person that `/run` and `/list applications` are not shipped, though the daemon serves both.
 
 Substrate tests 2-R2 is closed on evidence: on 2026-12-13 a search found no test in either repository that reads a record through `BUNDLED`, `bundled.record_path` or a private factory. In stage 10, test harness 1 T14, 2a T2A-4, 2c T2c.9 and 2d D7a each only run `check_names.py`, which the commit hook and GitHub run: they become one card.
 
 ## prerequisites
 
-- Sprints 217 to 227, each closed with a green run on GitHub.
+- Sprints 217 to 227 and 229, each closed with a green run on GitHub.
 
 ## context_files
 
