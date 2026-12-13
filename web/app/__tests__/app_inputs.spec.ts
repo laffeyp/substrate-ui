@@ -26,6 +26,8 @@ const base: PaneView = {
   workspacePath: null,
   workspaceShape: null,
   turnIndex: 0,
+  nextTurnIndex: 0,
+  recordTurnIndex: 0,
   transcript: [],
   parkReason: null,
   turnFailure: null,

@@ -6,6 +6,7 @@ import type { ConnectionState } from "./record_view/record_follower";
 import type { BackgroundTaskRow, RunRow } from "./run_record/run_record_types";
 import type { BundleRow, SessionRow, WorkspaceRow } from "./catalog/catalog_wire";
 import type { LanguageView, TopologyGraph } from "./projections/projection_types";
+import type { Signal, SignalPayloads } from "../vocabulary/signals.gen";
 
 /** The full read-model. Every View pulls its fields from here. */
 export interface PaneView extends RecordViewFields {
@@ -26,6 +27,7 @@ export interface PaneView extends RecordViewFields {
   workspacePath: string | null;
   workspaceShape: string | null;
   turnIndex: number;
+  nextTurnIndex: number;
   /** UI sprint 101 — a turn known to be over without a Park: the last turn request came back
    *  with an error (timeout, 500, refusal), or at attach the server said the session was not
    *  running while the record's last turn never parked. Any turn whose UserMessage was written
@@ -89,4 +91,11 @@ export interface PaneView extends RecordViewFields {
   connection: ConnectionState;
   lastError: string | null;
   topologyGraph: TopologyGraph | null;
+}
+
+export interface ViewStore {
+  snapshot(): PaneView;
+  patch(delta: Partial<PaneView>): void;
+  emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void;
+  readonly paneId: number | null;
 }

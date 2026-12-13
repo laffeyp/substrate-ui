@@ -85,6 +85,18 @@ module.exports = {
       to: { path: "^web/window/" },
     },
     {
+      name: "input-imports-no-session",
+      comment:
+        "A module under web/controller/input/ never imports the session side: run_record/, " +
+        "catalog/, binding/, projections/, run_controller.ts or index.ts; what it needs of them " +
+        "it declares as a port that the controller implements.",
+      severity: "error",
+      from: { path: "^web/controller/input/" },
+      to: {
+        path: "^web/controller/(run_record|catalog|binding|projections)/|^web/controller/(run_controller|index)\\.ts$",
+      },
+    },
+    {
       name: "controller-not-surface",
       comment:
         "A module under web/controller/ never imports web/window/, web/editor/, web/views/ or " +

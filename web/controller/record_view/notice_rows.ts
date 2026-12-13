@@ -6,25 +6,23 @@ import type { RecordEnvelope } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
-import type { RowHost } from "../host";
-import type { RecordView } from "./record_view";
+import type { RowParts } from "./record_view";
 
 export function projectBackgroundTaskEnded(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
   // A bash background task of this session ended; the model was told too.
-  void host.refreshTasks();
+  void parts.listing.refreshTasks();
   const id = String(payload.task_id ?? "");
   const how =
     payload.status === TaskStatus.EXITED
       ? `exited ${payload.exit ?? "?"}`
       : `stopped (${String(payload.stopped_because ?? "")})`;
   const cmd = String(payload.command ?? "").slice(0, 80);
-  host.appendTranscript({
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "system",
@@ -34,8 +32,7 @@ export function projectBackgroundTaskEnded(
 }
 
 export function projectTopologyRunStarted(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -46,52 +43,49 @@ export function projectTopologyRunStarted(
   const runId = String(payload.run_id ?? "");
   const topology = String(payload.topology ?? "");
   const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
-  host.appendTranscript({
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "system",
     text: `run ${runId} · ${topology} started · /run stop ${runId} stops it, /run focus ${runId} shows it`,
   });
-  host.emit(Signal.RUN_STARTED, { run_id: runId, topology, sessions, t: env.t ?? null });
-  void host.refreshRuns();
+  parts.store.emit(Signal.RUN_STARTED, { run_id: runId, topology, sessions, t: env.t ?? null });
+  void parts.listing.refreshRuns();
   return;
 }
 
 export function projectTopologyRunEnded(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
   const report = (payload.report ?? null) as Record<string, unknown> | null;
   const said = report ? String(report.reply || "").trim() : "";
-  host.appendTranscript({
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "system",
     text: `run ${String(payload.run_id ?? "")} · ${String(payload.topology ?? "")} ended ${String(payload.outcome ?? "")}${said ? ` · ${said.split("\n")[0].slice(0, 160)}` : ""}`,
   });
-  void host.refreshRuns();
+  void parts.listing.refreshRuns();
   return;
 }
 
 export function projectReportWritten(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
   const files = Array.isArray(payload.files) ? payload.files.length : 0;
   const head = `report · ${String(payload.outcome ?? "")}${payload.branch ? ` · branch ${String(payload.branch)}` : ""} · ${files} file${files === 1 ? "" : "s"}`;
-  host.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text: head });
+  parts.port.append({ seq: env.seq, kind: env.kind, role: "system", text: head });
   return;
 }
 
 export function projectSessionChanged(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -103,34 +97,32 @@ export function projectSessionChanged(
     field === "per_turn"
       ? "environment update: the reminder line beside each message changed"
       : `environment update: ${field} changed from ${String(payload.old ?? "") || "(none)"} to ${String(payload.new ?? "") || "(none)"}`;
-  host.appendTranscript({ seq: env.seq, kind: env.kind, role: "system", text });
+  parts.port.append({ seq: env.seq, kind: env.kind, role: "system", text });
   return;
 }
 
 export function projectSessionWarning(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
   // SessionWarning names its condition in `kind`; a failed prompt source adds
   // `source_name` and the error in `detail` (session vocabulary § J, § N).
-  const parts = [String(payload.kind ?? "warning")];
-  if (payload.source_name) parts.push(String(payload.source_name));
-  if (payload.detail) parts.push(String(payload.detail));
-  host.appendTranscript({
+  const fields = [String(payload.kind ?? "warning")];
+  if (payload.source_name) fields.push(String(payload.source_name));
+  if (payload.detail) fields.push(String(payload.detail));
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "warning",
-    text: `warning: ${parts.join(" · ")}`,
+    text: `warning: ${fields.join(" · ")}`,
   });
   return;
 }
 
 export function projectTranscriptCompacted(
-  host: RowHost,
-  state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -142,30 +134,29 @@ export function projectTranscriptCompacted(
   const cleared =
     typeof payload.cleared_through_seq === "number" ? payload.cleared_through_seq : null;
   const cut = JSON.stringify([cleared, range]);
-  if (cut === state.lastCompactionCut) return;
-  state.lastCompactionCut = cut;
-  const parts: string[] = [];
-  if (range) parts.push(`earlier turns dropped (seq ${range[0]}–${range[1]})`);
-  if (cleared !== null) parts.push(`older tool output cleared (results through seq ${cleared})`);
-  if (!parts.length) parts.push("compacted");
-  host.appendTranscript({
+  if (cut === parts.view.lastCompactionCut) return;
+  parts.view.lastCompactionCut = cut;
+  const fields: string[] = [];
+  if (range) fields.push(`earlier turns dropped (seq ${range[0]}–${range[1]})`);
+  if (cleared !== null) fields.push(`older tool output cleared (results through seq ${cleared})`);
+  if (!fields.length) fields.push("compacted");
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "system",
-    text: `— prompt history: ${parts.join("; ")}`,
+    text: `— prompt history: ${fields.join("; ")}`,
   });
   return;
 }
 
 export function projectInputBuildFailed(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
   const error = payload.error ? String(payload.error) : "trigger input could not be built";
-  host.appendTranscript({
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "warning",
@@ -175,20 +166,19 @@ export function projectInputBuildFailed(
 }
 
 export function projectRunFinalised(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
-  const transcript = host.snapshot().transcript;
+  const transcript = parts.store.snapshot().transcript;
   const lastTool = [...transcript].reverse().find((r) => r.kind === EnvelopeKind.ToolCall);
   if (lastTool && lastTool.callId) {
     const hasResult = transcript.some(
       (r) => r.kind === EnvelopeKind.ToolResult && r.callId === lastTool.callId,
     );
     if (!hasResult) {
-      host.appendTranscript({
-        seq: host.localSeq(),
+      parts.port.append({
+        seq: parts.port.localSeq(),
         before: env.seq,
         kind: "OrphanedToolCall",
         role: "warning",
@@ -200,8 +190,7 @@ export function projectRunFinalised(
 }
 
 export function projectPredicateQuarantined(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
@@ -210,7 +199,7 @@ export function projectPredicateQuarantined(
   // session cannot take that path again this run. Without this row the user would see nothing.
   const trig = String(payload.trigger_id ?? "?");
   const why = payload.error ? String(payload.error) : String(payload.reason ?? "quarantined");
-  host.appendTranscript({
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "warning",
@@ -220,15 +209,14 @@ export function projectPredicateQuarantined(
 }
 
 export function projectProducerEmittedInvalidEvent(
-  host: RowHost,
-  _state: RecordView,
+  parts: RowParts,
   _sessionId: string,
   env: RecordEnvelope,
 ): void {
   const payload = env.payload ?? {};
   const producer = payload.producer as { kind?: string } | undefined;
   const at = payload.at_path ? ` at ${String(payload.at_path)}` : "";
-  host.appendTranscript({
+  parts.port.append({
     seq: env.seq,
     kind: env.kind,
     role: "warning",

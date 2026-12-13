@@ -63,6 +63,7 @@ export interface RecordViewFields {
   transcript: TranscriptRow[];
   parkReason: string | null;
   endedReason: string | null;
+  recordTurnIndex: number;
   /** The raw envelope stream for the currently bound session, in seq
    * order. The transcript is a compact projection of this; the stream
    * lens renders it directly. */
@@ -107,4 +108,21 @@ export function isToolCallRow(row: { kind: string }): boolean {
 /** A tool card's result row, folded into its call's card. */
 export function isToolResultRow(row: { kind: string }): boolean {
   return row.kind === EnvelopeKind.ToolResult || row.kind === EnvelopeKind.HarnessToolResult;
+}
+
+export interface TranscriptPort {
+  append(row: TranscriptRow): void;
+  replace(seq: number, row: TranscriptRow): void;
+  remove(seq: number): void;
+  appendNote(text: string, refused: boolean): void;
+  localSeq(): number;
+  progress(key: string, chunk: string, eof: boolean): void;
+  sealProgress(callKey: string): void;
+}
+
+export interface InputConfirmations {
+  recorded(
+    sessionId: string,
+    envelope: RecordEnvelope,
+  ): { replaces: number | null; warning: number | null };
 }

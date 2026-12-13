@@ -9,9 +9,18 @@ import {
   RecordOpenedOutcome,
   Signal,
 } from "../vocabulary/signals.gen";
-import type { AttachHost } from "./host";
-import type { PaneView } from "./pane_view";
+import type { PaneView, ViewStore } from "./pane_view";
+import type { SubstrateClient } from "../transport/substrate_client";
+import type { KernelProjections } from "./projections/kernel_projections";
+import type { RecordView } from "./record_view/record_view";
+import type { StreamFold } from "./stream_fold";
+import type { RunListing } from "./run_record/run_listing";
 import type { OpenSessionAck } from "./run_record/run_record_types";
+
+export interface RunResets {
+  resetRun(nextSessionId: string | null, own: Partial<PaneView>): void;
+  redrawRecord(sessionId: string): void;
+}
 
 /** Session-create body per POST /api/session (piece B). */
 export interface OpenSessionRequest {
@@ -33,7 +42,15 @@ export class Attach {
   private request = 0;
   private disposed = false;
 
-  constructor(private readonly host: AttachHost) {}
+  constructor(
+    private readonly store: ViewStore,
+    private readonly client: SubstrateClient,
+    private readonly resets: RunResets,
+    private readonly fold: StreamFold,
+    private readonly recordView: RecordView,
+    private readonly listing: RunListing,
+    private readonly projections: KernelProjections,
+  ) {}
 
   reset(): Pick<PaneView, "viewOnly"> {
     return { viewOnly: null };
@@ -58,10 +75,10 @@ export class Attach {
   }
 
   async openSession(request: OpenSessionRequest = {}): Promise<void> {
-    if (this.host.snapshot().sessionId) return;
+    if (this.store.snapshot().sessionId) return;
     // A session runs the model the user picked, never the roster's default or a stand-in: with
     // no driver picked, nothing opens.
-    const driver = request.driver ?? this.host.snapshot().driver;
+    const driver = request.driver ?? this.store.snapshot().driver;
     if (!driver) return;
     const body: Record<string, unknown> = { driver };
     // Fold the per-CLI version pick into driver_params
@@ -69,53 +86,53 @@ export class Attach {
     // from the caller wins; otherwise snap.driverVersion[driver] fills it
     // in. The server's daemon_driver_resolver reads params.driver_version
     // and appends the corresponding flag to the CLI argv.
-    const chosenVersion = this.host.snapshot().driverVersion[driver];
+    const chosenVersion = this.store.snapshot().driverVersion[driver];
     const params: Record<string, unknown> = { ...(request.driverParams ?? {}) };
     if (chosenVersion && params.driver_version == null) {
       params.driver_version = chosenVersion;
     }
     // A thinking pick made before the session opened rides the open. An explicit
     // request.driverParams.think wins; the snapshot holds the tri-state pick.
-    if (this.host.snapshot().think !== null && params.think == null)
-      params.think = this.host.snapshot().think;
-    if (this.host.snapshot().reasoningEffort !== null && params.reasoning_effort == null)
-      params.reasoning_effort = this.host.snapshot().reasoningEffort;
+    if (this.store.snapshot().think !== null && params.think == null)
+      params.think = this.store.snapshot().think;
+    if (this.store.snapshot().reasoningEffort !== null && params.reasoning_effort == null)
+      params.reasoning_effort = this.store.snapshot().reasoningEffort;
     if (Object.keys(params).length > 0) body.driver_params = params;
     // The picker sets snap.workspacePath via pickWorkspace when the user picks a real
     // folder. Fall back to that if the caller passed no explicit request.workspace, so a
     // sendTurn() with no args opens the session in the picked folder instead of
     // substrate's default per-session sandbox.
-    const workspace = request.workspace ?? this.host.snapshot().workspacePath ?? undefined;
+    const workspace = request.workspace ?? this.store.snapshot().workspacePath ?? undefined;
     if (workspace) body.workspace = workspace;
     if (request.workspaceShape) body.workspace_shape = request.workspaceShape;
-    const bundle = request.bundle ?? this.host.snapshot().bundleSlug;
+    const bundle = request.bundle ?? this.store.snapshot().bundleSlug;
     if (bundle) body.bundle = bundle;
-    const length = request.length ?? this.host.snapshot().length;
+    const length = request.length ?? this.store.snapshot().length;
     if (length) body.length = length;
-    const tone = request.tone ?? this.host.snapshot().tone;
+    const tone = request.tone ?? this.store.snapshot().tone;
     if (tone) body.tone = tone;
-    if (this.host.snapshot().handoff) body.handoff = this.host.snapshot().handoff;
+    if (this.store.snapshot().handoff) body.handoff = this.store.snapshot().handoff;
     if (request.tools) body.tools = request.tools;
     // A name given in the top bar before the session opened goes with the open.
-    const name = request.name ?? this.host.snapshot().sessionName;
+    const name = request.name ?? this.store.snapshot().sessionName;
     if (name) body.name = name;
     if (request.isolate) body.isolate = request.isolate;
-    this.host.patch({ connection: PaneDrawnConnection.CONNECTING, lastError: null, driver });
-    this.host.emit(Signal.SESSION_OPEN_REQUESTED, {
+    this.store.patch({ connection: PaneDrawnConnection.CONNECTING, lastError: null, driver });
+    this.store.emit(Signal.SESSION_OPEN_REQUESTED, {
       driver,
       workspace: request.workspace ?? null,
       bundle: request.bundle ?? null,
     });
-    const result = await this.host.client.fetchJson<OpenSessionAck>("/api/session", {
+    const result = await this.client.fetchJson<OpenSessionAck>("/api/session", {
       method: "POST",
       body,
     });
     if (!result.ok) {
-      this.host.patch({
+      this.store.patch({
         connection: PaneDrawnConnection.CLOSED,
         lastError: `session_open: ${result.detail}`,
       });
-      this.host.emit(Signal.SESSION_OPEN_REFUSED, {
+      this.store.emit(Signal.SESSION_OPEN_REFUSED, {
         failure_class: result.failureClass,
         detail: result.detail,
       });
@@ -125,8 +142,8 @@ export class Attach {
     this.request += 1;
     // AuthPrompt rows persist across session boundaries as a receipt that the user
     // authenticated a CLI. Every other row type is session-bound and clears with the session.
-    const carryOver = this.host.snapshot().transcript.filter((row) => row.kind === "AuthPrompt");
-    this.host.resetRun(ack.session_id, {
+    const carryOver = this.store.snapshot().transcript.filter((row) => row.kind === "AuthPrompt");
+    this.resets.resetRun(ack.session_id, {
       sessionId: ack.session_id,
       sessionName: ack.name ?? null,
       driver,
@@ -142,10 +159,10 @@ export class Attach {
           ? ack.driver_params.reasoning_effort
           : null,
     });
-    this.host.attachStream(ack.session_id);
+    this.fold.attachStream(ack.session_id);
     // No graph fetch here: a fresh session has no record until its first turn, so a request now
     // would 404. The SessionStarted handler fetches it once it exists.
-    this.host.emit(Signal.SESSION_OPEN_ACKED, {
+    this.store.emit(Signal.SESSION_OPEN_ACKED, {
       session_id: ack.session_id,
       name: ack.name ?? null,
       driver,
@@ -157,7 +174,7 @@ export class Attach {
   async attachRun(recordRoot: string, topology: string, runId: string): Promise<void> {
     await this.attachRecordRoot(recordRoot, RecordOpenedHow.RUN);
     // The run's own SessionStarted names its worktree; until then the pane names no workspace.
-    this.host.patch({
+    this.store.patch({
       viewOnly: `view only: the ${topology} writes this session's messages`,
       sessionName: `${topology} ${runId}`,
       workspacePath: null,
@@ -172,36 +189,36 @@ export class Attach {
    *  (a missing record's 404 closes the EventSource). */
   async attachRecordRoot(recordRoot: string, how: RecordOpenedHow): Promise<void> {
     this.request += 1;
-    this.host.closeStream();
-    this.host.resetRun(null, {
+    this.fold.closeStream();
+    this.resets.resetRun(null, {
       sessionId: null,
       sessionName: recordRoot,
       connection: PaneDrawnConnection.CONNECTING,
     });
-    this.host.emit(Signal.CHILD_RECORD_ATTACH_REQUESTED, { record_root: recordRoot });
+    this.store.emit(Signal.CHILD_RECORD_ATTACH_REQUESTED, { record_root: recordRoot });
     let opened = false;
     const decide = (outcome: RecordOpenedOutcome) => {
       if (opened) return;
       opened = true;
-      const paneId = this.host.paneId();
-      if (paneId !== null) this.host.emit(Signal.RECORD_OPENED, { pane_id: paneId, how, outcome });
+      const paneId = this.store.paneId;
+      if (paneId !== null) this.store.emit(Signal.RECORD_OPENED, { pane_id: paneId, how, outcome });
     };
-    this.host.bindStream(
-      this.host.client.streamRecordByPath(recordRoot, -1, {
+    this.fold.bindStream(
+      this.client.streamRecordByPath(recordRoot, -1, {
         onOpen: () => {
-          this.host.patch({ connection: PaneDrawnConnection.CONNECTED });
-          this.host.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot });
+          this.store.patch({ connection: PaneDrawnConnection.CONNECTED });
+          this.store.emit(Signal.STREAM_ATTACHED, { record_root: recordRoot });
           decide(RecordOpenedOutcome.ATTACHED);
         },
-        onEnvelope: (env) => this.host.handleEnvelope(recordRoot, env),
+        onEnvelope: (env) => this.fold.handleEnvelope(recordRoot, env),
         onClose: () => {
-          this.host.patch({ connection: PaneDrawnConnection.CLOSED });
-          this.host.emit(Signal.STREAM_CLOSED, { record_root: recordRoot });
+          this.store.patch({ connection: PaneDrawnConnection.CLOSED });
+          this.store.emit(Signal.STREAM_CLOSED, { record_root: recordRoot });
           decide(RecordOpenedOutcome.REFUSED);
         },
         onError: () => {
-          this.host.patch({ connection: PaneDrawnConnection.RECONNECTING });
-          this.host.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot });
+          this.store.patch({ connection: PaneDrawnConnection.RECONNECTING });
+          this.store.emit(Signal.STREAM_RECONNECTING, { record_root: recordRoot });
           decide(RecordOpenedOutcome.REFUSED);
         },
       }),
@@ -219,20 +236,20 @@ export class Attach {
    * transcript is the record's full history, then follows live. */
   async attachExisting(sessionId: string): Promise<void> {
     if (!sessionId) return;
-    this.host.emit(Signal.SESSION_ATTACH_STARTED, { session_id: sessionId });
+    this.store.emit(Signal.SESSION_ATTACH_STARTED, { session_id: sessionId });
     const request = ++this.request;
     // A pane switching to another session stops drawing the one it held now, not when the manifest
     // arrives; otherwise the old session's rows stay under the new one's attach for the length of
     // this fetch.
-    const held = this.host.snapshot().sessionId;
+    const held = this.store.snapshot().sessionId;
     const leaving = held !== null && held !== sessionId;
     if (leaving) {
-      this.host.closeStream();
-      this.host.clearDrawn();
+      this.fold.closeStream();
+      this.store.patch(this.recordView.emptyDrawn());
     }
     // Look up the manifest so the snapshot's name/driver/workspace
     // fields carry through the same way openSession does.
-    const result = await this.host.client.fetchJson<{
+    const result = await this.client.fetchJson<{
       session_id: string;
       name?: string | null;
       driver?: string | null;
@@ -249,20 +266,20 @@ export class Attach {
     }>(`/api/session/${encodeURIComponent(sessionId)}`);
     if (request !== this.request) return;
     if (!result.ok) {
-      this.host.patch({ lastError: `attach: ${result.detail}` });
+      this.store.patch({ lastError: `attach: ${result.detail}` });
       // The pane still holds the session it was leaving: draw its record again from the start
       // and follow it.
-      if (leaving && this.host.snapshot().sessionId === held) {
-        this.host.redrawRecord(held);
-        this.host.attachStream(held);
+      if (leaving && this.store.snapshot().sessionId === held) {
+        this.resets.redrawRecord(held);
+        this.fold.attachStream(held);
       }
       return;
     }
     const manifest = result.data;
-    this.host.resetRun(manifest.session_id, {
+    this.resets.resetRun(manifest.session_id, {
       sessionId: manifest.session_id,
       sessionName: manifest.name ?? null,
-      driver: manifest.driver ?? this.host.snapshot().driver,
+      driver: manifest.driver ?? this.store.snapshot().driver,
       bundleSlug: manifest.bundle ?? null,
       length: manifest.length ?? null,
       tone: manifest.tone ?? null,
@@ -279,7 +296,7 @@ export class Attach {
       workspacePath: manifest.workspace ?? null,
       workspaceShape: manifest.workspace_shape ?? null,
       // The record's next turn, not 0, so a turn sent before the replay lands is keyed right.
-      turnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
+      recordTurnIndex: typeof manifest.next_turn_index === "number" ? manifest.next_turn_index : 0,
       // The server's status at attach. A session that is not running has no
       // turn in flight, so a last turn on the record without a Park ended some other way.
       // An `interrupted` session is one the app stopped mid-turn (killed, crashed); the
@@ -295,24 +312,24 @@ export class Attach {
             }
           : null,
     });
-    this.host.attachStream(manifest.session_id);
-    void this.host.refreshRuns();
-    this.host.loadTopologyGraph(manifest.session_id).catch(() => undefined);
-    this.host.refreshLanguage();
+    this.fold.attachStream(manifest.session_id);
+    void this.listing.refreshRuns();
+    this.projections.loadTopologyGraph(manifest.session_id).catch(() => undefined);
+    this.projections.refreshLanguage();
   }
 
   async endSession(reason: string = "user_exit"): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
-    this.host.emit(Signal.SESSION_END_REQUESTED, { session_id: sessionId, reason });
-    const result = await this.host.client.fetchJson<unknown>(
+    this.store.emit(Signal.SESSION_END_REQUESTED, { session_id: sessionId, reason });
+    const result = await this.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/end`,
       // The server reads `source` (server.py, the /end route) onto the record's
       // SessionEndRequested; a body key `reason` would record every end as "user_end".
       { method: "POST", body: { source: reason } },
     );
     if (!result.ok) {
-      this.host.patch({ lastError: `session_end: ${result.detail}` });
+      this.store.patch({ lastError: `session_end: ${result.detail}` });
       this.forceClose(reason);
       return;
     }
@@ -327,7 +344,7 @@ export class Attach {
     // acknowledged with an envelope in time.
     const deadline = Date.now() + 2000;
     while (Date.now() < deadline && !this.disposed) {
-      if (this.host.snapshot().endedReason != null) break;
+      if (this.store.snapshot().endedReason != null) break;
       await new Promise((r) => setTimeout(r, 25));
     }
     // An explicit end unbinds; a session reached by attach stays resumable.
@@ -341,19 +358,20 @@ export class Attach {
    * would make the next typed line open a brand-new session and wipe the replayed
    * transcript. */
   private closeStreamOnEnd(reason: string): void {
-    const sessionId = this.host.snapshot().sessionId;
-    const hadStream = this.host.closeStream();
-    this.host.cancelReconnect();
-    this.host.patch({ connection: PaneDrawnConnection.CLOSED, endedReason: reason });
+    const sessionId = this.store.snapshot().sessionId;
+    const hadStream = this.fold.closeStream();
+    this.fold.cancelReconnect();
+    this.recordView.markEnded(reason);
+    this.store.patch({ connection: PaneDrawnConnection.CLOSED });
     // Emit STREAM_CLOSED once, when this call is the one that closed it;
     // the client-side onClose callback races the patched snapshot.
-    if (hadStream && sessionId) this.host.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
+    if (hadStream && sessionId) this.store.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
   }
 
   /** Close the stream and unbind the session — an explicit endSession.
    * The next typed line opens a new session. */
   private forceClose(reason: string): void {
     this.closeStreamOnEnd(reason);
-    this.host.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
+    this.store.patch({ sessionId: null, sessionName: null, turnIndex: 0 });
   }
 }

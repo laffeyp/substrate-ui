@@ -12,7 +12,7 @@
 
 import type { AssayReport, AssayRow, SessionRow } from "./catalog/catalog_wire";
 import type { RecordEnvelope } from "./record_view/record_types";
-import type { PaneView } from "./pane_view";
+import type { PaneView, ViewStore } from "./pane_view";
 import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
 import { emit as sddEmit } from "../instrumentation/signal_emitter";
 import {
@@ -21,20 +21,20 @@ import {
   TurnInterruptedTier,
   type SignalPayloads,
 } from "../vocabulary/signals.gen";
-import type { RowHost, SendTurnOptions, SnapshotHost, TurnAttachment } from "./host";
 import { RecordView } from "./record_view/record_view";
 import { StreamFold } from "./stream_fold";
 import { Catalog } from "./catalog/catalog";
 import { RunListing } from "./run_record/run_listing";
 import { KernelProjections } from "./projections/kernel_projections";
 import { Input } from "./input/input";
+import type { SendPreconditions, SendTurnOptions, TurnAttachment } from "./input/input";
 import { SessionForm } from "./run_record/session_form";
 import { ManifestEdit } from "./input/manifest_edit";
 import { SlashCommands } from "./input/slash_commands";
 import { Attach } from "./attach";
+import type { OpenSessionRequest, RunResets } from "./attach";
 import { SessionLifecycle } from "./run_record/session_lifecycle";
 import type { SlashCatalogEntry } from "./input/slash_commands";
-import type { OpenSessionRequest } from "./attach";
 
 export type { OpenSessionRequest };
 
@@ -49,16 +49,14 @@ export interface ControllerEvent {
 
 type EventListener = (ev: ControllerEvent) => void;
 
-export class RunController {
+export class RunController implements ViewStore, SendPreconditions, RunResets {
   /** Each controller owns its collections. They grow in place (see `flushBatch`), so two
    *  controllers must never share the empty snapshot's arrays and maps. */
   private snap: PaneView;
   private readonly listeners = new Set<Listener>();
   private readonly eventListeners = new Set<EventListener>();
   /** What the row folds keep between envelopes. */
-  private readonly recordView = new RecordView();
-  /** What a row fold may do to this controller. */
-  private readonly rowHost: RowHost;
+  private readonly recordView = new RecordView(this);
   /** The record stream and its fold. */
   private readonly fold: StreamFold;
   private readonly catalog: Catalog;
@@ -77,112 +75,39 @@ export class RunController {
   paneId: number | null = null;
 
   constructor(private readonly client: SubstrateClient) {
-    const localSeq = (): number => this.recordView.localSeq();
-    const base: SnapshotHost = {
-      snapshot: () => this.snap,
-      patch: (delta) => this.patch(delta),
-      emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
-      client: this.client,
-      paneId: () => this.paneId,
-    };
-    this.catalog = new Catalog(base);
-    this.work = new RunListing({
-      ...base,
-      delegateCalls: () => this.recordView.delegateCalls,
-      controlRow: (text, refused) => this.settings.controlRow(text, refused),
-    });
-    this.language = new KernelProjections(base);
-    this.turns = new Input({
-      ...base,
-      localSeq,
-      controlRow: (text, refused) => this.settings.controlRow(text, refused),
-      openSession: () => this.openSession(),
-      attachStream: (sessionId) => this.fold.attachStream(sessionId),
-      appendTranscript: (row) => this.fold.appendTranscript(row),
-    });
-    this.slash = new SlashCommands({
-      ...base,
-      localSeq,
-      appendTranscript: (row) => this.fold.appendTranscript(row),
-      controlRow: (text, refused) => this.settings.controlRow(text, refused),
+    this.fold = new StreamFold(this, this.client, this.recordView);
+    this.catalog = new Catalog(this, this.client);
+    this.work = new RunListing(this, this.client, this.fold, this.recordView.delegateCalls);
+    this.language = new KernelProjections(this, this.client);
+    this.turns = new Input(this, this.client, this.fold, this);
+    this.settings = new ManifestEdit(this, this.client, this.fold);
+    this.picks = new SessionForm(this, this.client, this.fold, this.catalog);
+    this.studio = new SessionLifecycle(this, this.client);
+    this.attach = new Attach(
+      this,
+      this.client,
+      this,
+      this.fold,
+      this.recordView,
+      this.work,
+      this.language,
+    );
+    this.slash = new SlashCommands(this, this.fold, this.turns, this.settings, {
       endSession: (reason) => this.attach.endSession(reason),
       pickDriver: (name) => this.picks.pickDriver(name),
-      setDriver: (name) => this.settings.setDriver(name),
-      renameSession: (newName) => this.settings.renameSession(newName),
-      setControl: (field, value) => this.settings.setControl(field, value),
-      guidanceLevel: () => this.settings.guidanceLevel(),
-      setThink: (value) => this.settings.setThink(value),
-      setReasoningEffort: (level) => this.settings.setReasoningEffort(level),
-      sendTurn: (text, opts) => this.turns.sendTurn(text, opts),
       loadLiveSessions: () => this.catalog.loadLiveSessions(),
-      interruptTurn: () => this.turns.interruptTurn(),
       refreshLanguage: () => this.language.refreshLanguage(),
       refreshRuns: () => this.work.refreshRuns(),
       stopRun: (runId) => this.work.stopRun(runId),
     });
-    this.settings = new ManifestEdit({
-      ...base,
-      localSeq,
-      appendTranscript: (row) => this.fold.appendTranscript(row),
+    this.fold.bindRows({
+      store: this,
+      port: this.fold,
+      view: this.recordView,
+      confirmations: this.turns,
+      listing: this.work,
+      projections: this.language,
     });
-    this.picks = new SessionForm({
-      ...base,
-      localSeq,
-      cliLoginSupported: () => this.catalog.cliLoginSupported,
-      appendTranscript: (row) => this.fold.appendTranscript(row),
-    });
-    this.studio = new SessionLifecycle(base);
-    this.attach = new Attach({
-      ...base,
-      resetRun: (nextSessionId, own) => this.resetRun(nextSessionId, own),
-      redrawRecord: (sessionId) => this.redrawRecord(sessionId),
-      clearDrawn: () => this.patch(this.recordView.emptyDrawn()),
-      closeStream: () => this.fold.closeStream(),
-      cancelReconnect: () => this.fold.cancelReconnect(),
-      attachStream: (sessionId) => this.fold.attachStream(sessionId),
-      bindStream: (unsubscribe) => this.fold.bindStream(unsubscribe),
-      handleEnvelope: (sessionId, env) => this.handleEnvelope(sessionId, env),
-      refreshRuns: () => this.refreshRuns(),
-      loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
-      refreshLanguage: () => this.refreshLanguage(),
-    });
-    this.fold = new StreamFold({
-      snapshot: () => this.snap,
-      replaceSnapshot: (next) => {
-        this.snap = next;
-      },
-      patch: (delta) => this.patch(delta),
-      emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
-      notifyListeners: () => this.notifyListeners(),
-      client: this.client,
-      paneId: () => this.paneId,
-      rowHost: () => this.rowHost,
-      recordView: this.recordView,
-      pendingAck: () => this.turns.ackPending,
-      clearPendingAck: () => {
-        this.turns.ackPending = null;
-      },
-    });
-    this.rowHost = {
-      localSeq,
-      snapshot: () => this.snap,
-      patch: (delta) => this.patch(delta),
-      emit: <K extends Signal>(tag: K, payload: SignalPayloads[K]) => this.emit(tag, payload),
-      appendTranscript: (row) => this.fold.appendTranscript(row),
-      progress: (key, chunk, eof) => this.fold.writeProgress(key, chunk, eof),
-      sealProgress: (key) => this.fold.sealProgress(key),
-      refreshChildren: (since) => this.refreshChildren(since),
-      refreshTasks: () => this.refreshTasks(),
-      refreshRuns: () => this.refreshRuns(),
-      refreshLanguage: () => this.refreshLanguage(),
-      loadTopologyGraph: (sessionId) => this.loadTopologyGraph(sessionId),
-      ended: (sessionId) => {
-        this.recordView.endedEmittedFor = sessionId;
-      },
-      waitingEchoes: this.turns.waitingEchoes,
-      saveWarnings: this.turns.saveWarnings,
-      rowSeqs: this.recordView.rowSeqs,
-    };
     this.snap = {
       ...this.attach.empty(),
       ...this.recordView.empty(),
@@ -193,6 +118,7 @@ export class RunController {
       ...this.settings.empty(),
       ...this.picks.empty(),
       ...this.catalog.empty(),
+      turnIndex: 0,
     };
   }
 
@@ -219,7 +145,7 @@ export class RunController {
     };
   }
 
-  private emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void {
+  emit<K extends Signal>(tag: K, payload: SignalPayloads[K]): void {
     // The tag and payload are typed from the vocabulary (web/vocabulary/signals.gen.ts).
     sddEmit(tag, payload, { pane_id: this.paneId });
     const event: ControllerEvent = { tag, payload, at: Date.now() };
@@ -276,7 +202,7 @@ export class RunController {
     return this.work.stopRun(runId);
   }
   noteLine(text: string): void {
-    this.settings.noteLine(text);
+    this.fold.appendNote(text, true);
   }
   attachRun(recordRoot: string, topology: string, runId: string): Promise<void> {
     return this.attach.attachRun(recordRoot, topology, runId);
@@ -373,17 +299,33 @@ export class RunController {
     this.fold.handleEnvelope(sessionId, env);
   }
 
+  async ensureOpen(): Promise<void> {
+    if (!this.snap.sessionId) await this.attach.openSession();
+  }
+
+  resumeIfEnded(): void {
+    const sessionId = this.snap.sessionId;
+    // Resuming an ended session: reopen the stream after the last seq we
+    // hold (past the old RunFinalised, so the server keeps it open) before
+    // the turn posts, so the resumed turn streams in live.
+    if (sessionId && this.recordView.clearEnded()) this.fold.attachStream(sessionId);
+  }
+
+  turnSent(): void {
+    this.recordView.noteTurnSent();
+  }
+
   /** Drain the envelope queue in one pass, then fire listeners once (see `StreamFold.drainBatch`).
    */
   drainBatch(): void | Promise<void> {
     return this.fold.drainBatch();
   }
 
-  private resetRun(nextSessionId: string | null, own: Partial<PaneView>): void {
+  resetRun(nextSessionId: string | null, own: Partial<PaneView>): void {
     this.patch({ ...this.resetParts(nextSessionId), ...own });
   }
 
-  private redrawRecord(sessionId: string): void {
+  redrawRecord(sessionId: string): void {
     this.resetParts(sessionId);
     this.patch(this.recordView.emptyDrawn());
   }
@@ -400,13 +342,15 @@ export class RunController {
     };
   }
 
-  private patch(delta: Partial<PaneView>): void {
+  patch(delta: Partial<PaneView>): void {
     const next = { ...this.snap, ...delta };
     // A patch that replaces a collection raises its version, as a batch's append does at its flush.
     if (delta.rawEnvelopes !== undefined) next.envelopesVersion = this.snap.envelopesVersion + 1;
     if (delta.transcript !== undefined) next.transcriptVersion = this.snap.transcriptVersion + 1;
     if (delta.progressByCallId !== undefined) next.progressVersion = this.snap.progressVersion + 1;
     if (delta.resultByCallId !== undefined) next.resultsVersion = this.snap.resultsVersion + 1;
+    if (delta.nextTurnIndex !== undefined || delta.recordTurnIndex !== undefined)
+      next.turnIndex = Math.max(next.nextTurnIndex, next.recordTurnIndex);
     this.snap = next;
     if (!this.fold.draining) {
       for (const listener of this.listeners) listener(this.snap);

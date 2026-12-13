@@ -4,8 +4,8 @@
 // and bundles.
 
 import { Signal, WorkspaceAddedOutcome } from "../../vocabulary/signals.gen";
-import type { SnapshotHost } from "../host";
-import type { PaneView } from "../pane_view";
+import type { PaneView, ViewStore } from "../pane_view";
+import type { SubstrateClient } from "../../transport/substrate_client";
 import { assayReportFrom, assayRowFrom, isRecord, rosterFrom, rowFrom } from "./catalog_wire";
 import type {
   AssayReport,
@@ -25,7 +25,10 @@ export class Catalog {
    *  cli_login_supported). pickDriver opens the card only for names in this list. */
   cliLoginSupported: string[] = [];
 
-  constructor(private readonly host: SnapshotHost) {}
+  constructor(
+    private readonly store: ViewStore,
+    private readonly client: SubstrateClient,
+  ) {}
 
   empty(): Pick<
     PaneView,
@@ -51,28 +54,28 @@ export class Catalog {
   }
 
   async loadDriverRoster(): Promise<void> {
-    const result = await this.host.client.fetchJson<ModelsRoster>("/api/models");
+    const result = await this.client.fetchJson<ModelsRoster>("/api/models");
     if (!result.ok) {
-      this.host.patch({ lastError: `driver_roster: ${result.detail}` });
+      this.store.patch({ lastError: `driver_roster: ${result.detail}` });
       return;
     }
     const { roster, defaultDriver, driverGroups, cliLoginSupported, cliVersions, reasoningLevels } =
       rosterFrom(result.data);
     this.cliLoginSupported = cliLoginSupported;
-    this.host.patch({
+    this.store.patch({
       driverRoster: roster,
       driverDefault: defaultDriver,
       driverGroups,
       cliVersions,
       reasoningLevels,
     });
-    this.host.emit(Signal.DRIVER_ROSTER_LOADED, { count: roster.length, default: defaultDriver });
+    this.store.emit(Signal.DRIVER_ROSTER_LOADED, { count: roster.length, default: defaultDriver });
   }
 
   async loadLiveSessions(): Promise<void> {
-    const result = await this.host.client.fetchJson<SessionBuckets>("/api/session");
+    const result = await this.client.fetchJson<SessionBuckets>("/api/session");
     if (!result.ok) {
-      this.host.patch({ lastError: `sessions: ${result.detail}` });
+      this.store.patch({ lastError: `sessions: ${result.detail}` });
       return;
     }
     const rows: SessionRow[] = [];
@@ -80,39 +83,39 @@ export class Catalog {
     for (const s of result.data.parked ?? []) rows.push(rowFrom(s, "parked"));
     for (const s of result.data.interrupted ?? []) rows.push(rowFrom(s, "interrupted"));
     for (const s of result.data.ended ?? []) rows.push(rowFrom(s, "ended"));
-    this.host.patch({ liveSessions: rows });
-    this.host.emit(Signal.SESSIONS_LOADED, { count: rows.length });
+    this.store.patch({ liveSessions: rows });
+    this.store.emit(Signal.SESSIONS_LOADED, { count: rows.length });
   }
 
   /** The machine's assays, from /api/assays. Returned to the page that asked; the listing is the
    * machine's, not this pane's, so it is not kept in the snapshot. */
   async loadAssays(): Promise<AssayRow[]> {
-    const result = await this.host.client.fetchJson<unknown[]>("/api/assays");
+    const result = await this.client.fetchJson<unknown[]>("/api/assays");
     if (!result.ok) {
-      this.host.patch({ lastError: `assays: ${result.detail}` });
+      this.store.patch({ lastError: `assays: ${result.detail}` });
       return [];
     }
     const rows = (Array.isArray(result.data) ? result.data : []).filter(isRecord).map(assayRowFrom);
-    this.host.emit(Signal.ASSAYS_LOADED, { count: rows.length });
+    this.store.emit(Signal.ASSAYS_LOADED, { count: rows.length });
     return rows;
   }
 
   /** One assay's report, from /api/assay/<name>; null when the server has none by that name. */
   async loadAssayReport(name: string): Promise<AssayReport | null> {
-    const result = await this.host.client.fetchJson<Record<string, unknown>>(
+    const result = await this.client.fetchJson<Record<string, unknown>>(
       `/api/assay/${encodeURIComponent(name)}`,
     );
     if (!result.ok) {
-      this.host.patch({ lastError: `assay ${name}: ${result.detail}` });
+      this.store.patch({ lastError: `assay ${name}: ${result.detail}` });
       return null;
     }
     const report = assayReportFrom(result.data);
-    this.host.emit(Signal.ASSAY_REPORT_LOADED, { name: report.name, arms: report.arms.length });
+    this.store.emit(Signal.ASSAY_REPORT_LOADED, { name: report.name, arms: report.arms.length });
     return report;
   }
 
   async loadRecentWorkspaces(): Promise<void> {
-    const result = await this.host.client.fetchJson<RecentWorkspaceRow[]>("/api/workspaces");
+    const result = await this.client.fetchJson<RecentWorkspaceRow[]>("/api/workspaces");
     if (!result.ok) {
       // /api/workspaces is optional on the server side; a 404 leaves the
       // recentWorkspaces empty rather than surfacing an error.
@@ -123,8 +126,8 @@ export class Catalog {
           .filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
           .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
       : [];
-    this.host.patch({ recentWorkspaces: rows });
-    this.host.emit(Signal.WORKSPACES_LOADED, { count: rows.length });
+    this.store.patch({ recentWorkspaces: rows });
+    this.store.emit(Signal.WORKSPACES_LOADED, { count: rows.length });
   }
 
   /** POST /api/workspaces {path}. Server appends the path
@@ -132,7 +135,7 @@ export class Catalog {
    *  its shape. Response carries the fresh workspace list, which this
    *  patches into snapshot.recentWorkspaces on success. */
   async addWorkspace(path: string): Promise<void> {
-    const result = await this.host.client.fetchJson<{
+    const result = await this.client.fetchJson<{
       ok: boolean;
       workspaces?: RecentWorkspaceRow[];
     }>(
@@ -142,9 +145,9 @@ export class Catalog {
       { method: "POST", body: { path } },
     );
     const added = result.ok && !!result.data?.ok;
-    const paneId = this.host.paneId();
+    const paneId = this.store.paneId;
     if (paneId !== null)
-      this.host.emit(Signal.WORKSPACE_ADDED, {
+      this.store.emit(Signal.WORKSPACE_ADDED, {
         pane_id: paneId,
         outcome: added ? WorkspaceAddedOutcome.ADDED : WorkspaceAddedOutcome.REFUSED,
       });
@@ -154,7 +157,7 @@ export class Catalog {
           .filter((r): r is RecentWorkspaceRow => !!r && typeof r.path === "string")
           .map((r) => ({ path: r.path, shape: r.shape ?? "flat" }))
       : [];
-    this.host.patch({ recentWorkspaces: rows });
+    this.store.patch({ recentWorkspaces: rows });
   }
 
   /** GET /api/sessions/by-workspace?path=&offset=&limit=.
@@ -177,7 +180,7 @@ export class Catalog {
     offset: number,
     limit: number,
   ): Promise<{ rows: SessionRow[]; total: number; offset: number; limit: number }> {
-    const result = await this.host.client.fetchJson<{
+    const result = await this.client.fetchJson<{
       rows: RawSession[];
       total: number;
       offset: number;
@@ -194,9 +197,9 @@ export class Catalog {
   }
 
   async loadBundleRoster(): Promise<void> {
-    const result = await this.host.client.fetchJson<RawBundleRow[]>("/api/bundles");
+    const result = await this.client.fetchJson<RawBundleRow[]>("/api/bundles");
     if (!result.ok) {
-      this.host.patch({ lastError: `bundle_roster: ${result.detail}` });
+      this.store.patch({ lastError: `bundle_roster: ${result.detail}` });
       return;
     }
     const raw = Array.isArray(result.data) ? result.data : [];
@@ -207,7 +210,7 @@ export class Catalog {
         description: typeof r.description === "string" ? r.description : "",
         slotCount: typeof r.slot_count === "number" ? r.slot_count : 0,
       }));
-    this.host.patch({ bundleRoster: rows });
-    this.host.emit(Signal.BUNDLE_ROSTER_LOADED, { count: rows.length });
+    this.store.patch({ bundleRoster: rows });
+    this.store.emit(Signal.BUNDLE_ROSTER_LOADED, { count: rows.length });
   }
 }

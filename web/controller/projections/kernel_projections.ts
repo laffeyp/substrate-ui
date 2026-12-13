@@ -3,8 +3,8 @@
 // The kernel's views of a session's record: the language view's fetch and the topology graph.
 
 import { Signal } from "../../vocabulary/signals.gen";
-import type { SnapshotHost } from "../host";
-import type { PaneView } from "../pane_view";
+import type { PaneView, ViewStore } from "../pane_view";
+import type { SubstrateClient } from "../../transport/substrate_client";
 import { topologyGraphFrom } from "./projection_types";
 import type { LanguageView } from "./projection_types";
 
@@ -13,7 +13,10 @@ export class KernelProjections {
   /** Numbers each language fetch; only the latest one's view is applied. */
   private languageRequest = 0;
 
-  constructor(private readonly host: SnapshotHost) {}
+  constructor(
+    private readonly store: ViewStore,
+    private readonly client: SubstrateClient,
+  ) {}
 
   reset(): Pick<PaneView, "language" | "languageOff" | "languageClearedSeq" | "languageOpenTick"> {
     return { language: null, languageOff: false, languageClearedSeq: -1, languageOpenTick: 0 };
@@ -45,16 +48,16 @@ export class KernelProjections {
   }
 
   private async loadLanguage(): Promise<void> {
-    const sessionId = this.host.snapshot().sessionId;
+    const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
     const request = ++this.languageRequest;
-    const result = await this.host.client.fetchJson<LanguageView>(
+    const result = await this.client.fetchJson<LanguageView>(
       `/api/session/${encodeURIComponent(sessionId)}/language`,
     );
     // A slower, earlier fetch must not replace a later one's view.
     if (request !== this.languageRequest) return;
-    if (!result.ok || this.host.snapshot().sessionId !== sessionId || !result.data) return;
-    this.host.patch({ language: result.data });
+    if (!result.ok || this.store.snapshot().sessionId !== sessionId || !result.data) return;
+    this.store.patch({ language: result.data });
   }
 
   /** Fetch the record's topology graph off /api/records/<name>/topology_graph.
@@ -62,15 +65,15 @@ export class KernelProjections {
    * leaves `topologyGraph` at its previous value. */
   async loadTopologyGraph(recordName: string): Promise<void> {
     if (!recordName) return;
-    const result = await this.host.client.fetchJson<Record<string, unknown>>(
+    const result = await this.client.fetchJson<Record<string, unknown>>(
       `/api/records/${encodeURIComponent(recordName)}/topology_graph`,
     );
     if (!result.ok) {
       return;
     }
     const graph = topologyGraphFrom(result.data ?? {});
-    this.host.patch({ topologyGraph: graph });
-    this.host.emit(Signal.TOPOLOGY_LOADED, {
+    this.store.patch({ topologyGraph: graph });
+    this.store.emit(Signal.TOPOLOGY_LOADED, {
       producer_count: graph.producers.length,
       trigger_count: graph.triggers.length,
     });

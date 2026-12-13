@@ -9,8 +9,8 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { RunListing } from "../run_record/run_listing";
-import type { SessionWorkHost } from "../host";
-import type { PaneView } from "../pane_view";
+import type { PaneView, ViewStore } from "../pane_view";
+import type { TranscriptPort } from "../record_view/record_types";
 import type { FetchOpts, FetchResult, SubstrateClient } from "../../transport/substrate_client";
 import { Signal } from "../../vocabulary/signals.gen";
 
@@ -41,16 +41,14 @@ function listing() {
         });
       }),
   } as unknown as SubstrateClient;
-  const host = {
+  const store = {
     snapshot: () => paneView,
     patch: (delta: Partial<PaneView>) => Object.assign(paneView, delta),
     emit: (tag: unknown, payload: unknown) => emitted.push([tag, payload]),
-    client,
-    paneId: () => 1,
-    delegateCalls: () => new Map<string, number>(),
-    controlRow: () => undefined,
-  } as unknown as SessionWorkHost;
-  const work = new RunListing(host);
+    paneId: 1,
+  } as unknown as ViewStore;
+  const port = { appendNote: () => undefined } as unknown as TranscriptPort;
+  const work = new RunListing(store, client, port, new Map<string, number>());
   const paths = () => requests.map((request) => request.path);
   return { work, requests, emitted, paneView, paths };
 }

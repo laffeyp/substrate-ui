@@ -3,13 +3,13 @@
 // The controller's record stream and its fold: attach, queue, per-frame drain, flush and the
 // per-frame tags.
 
-import type { RecordEnvelope, TranscriptRow } from "./record_view/record_types";
-import type { PaneView } from "./pane_view";
-import type { Unsubscribe } from "../transport/substrate_client";
+import type { RecordEnvelope, TranscriptPort, TranscriptRow } from "./record_view/record_types";
+import type { PaneView, ViewStore } from "./pane_view";
+import type { SubstrateClient, Unsubscribe } from "../transport/substrate_client";
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import { PaneDrawnConnection, Signal, TranscriptRowSkippedReason } from "../vocabulary/signals.gen";
 import { KIND_DISPOSITION_BY_VALUE } from "./record_view/row_table";
-import type { FoldHost } from "./host";
+import type { RecordView, RowParts } from "./record_view/record_view";
 import { Follower } from "./record_view/record_follower";
 import type { ConnectionState } from "./record_view/record_follower";
 import { FrameBatch } from "./record_view/frame_batch";
@@ -34,13 +34,23 @@ function trimStreamText(text: string): { text: string; droppedLines: number } {
   return { text: kept.join("\n"), droppedLines: lines.length - (STREAM_LINE_LIMIT + 1) };
 }
 
-export class StreamFold {
+export class StreamFold implements TranscriptPort {
   private readonly follower = new Follower();
   private readonly frames = new FrameBatch();
   /** True while `drainBatch` is processing; `patch` suppresses listeners during a drain. */
   draining = false;
 
-  constructor(private readonly host: FoldHost) {}
+  private rows!: RowParts;
+
+  constructor(
+    private readonly store: ViewStore,
+    private readonly client: SubstrateClient,
+    private readonly view: RecordView,
+  ) {}
+
+  bindRows(rows: RowParts): void {
+    this.rows = rows;
+  }
 
   empty(): { connection: ConnectionState } {
     return this.follower.empty();
@@ -82,54 +92,50 @@ export class StreamFold {
       this.follower.unsubscribeStream();
       this.follower.unsubscribeStream = null;
     }
-    this.host.patch({ connection: PaneDrawnConnection.CONNECTING });
+    this.store.patch({ connection: PaneDrawnConnection.CONNECTING });
     // `this.follower.lastSeq` is the resume cursor the controller's own reconnect carries. A
     // reconnect through `handleStreamError` builds a fresh EventSource, which cannot set an initial
     // Last-Event-ID; `streamRecord` passes `this.follower.lastSeq` as the `since_seq` query
     // parameter, which the server honours the same way as a Last-Event-ID header, so the reconnect
     // resumes past the last seq it drew rather than replaying the record and leaning on `seenSeqs`.
-    this.follower.unsubscribeStream = this.host.client.streamRecord(
-      sessionId,
-      this.follower.lastSeq,
-      {
-        onOpen: () => {
-          this.host.patch({ connection: PaneDrawnConnection.CONNECTED });
-          this.host.emit(Signal.STREAM_ATTACHED, { session_id: sessionId });
-        },
-        onEnvelope: (env) => this.handleEnvelope(sessionId, env),
-        onClose: () => this.handleStreamClose(sessionId),
-        onError: () => this.handleStreamError(sessionId),
+    this.follower.unsubscribeStream = this.client.streamRecord(sessionId, this.follower.lastSeq, {
+      onOpen: () => {
+        this.store.patch({ connection: PaneDrawnConnection.CONNECTED });
+        this.store.emit(Signal.STREAM_ATTACHED, { session_id: sessionId });
       },
-    );
+      onEnvelope: (env) => this.handleEnvelope(sessionId, env),
+      onClose: () => this.handleStreamClose(sessionId),
+      onError: () => this.handleStreamError(sessionId),
+    });
   }
 
   private handleStreamClose(sessionId: string): void {
     // Graceful close on RunFinalised; the SessionEnded envelope already
     // updated state. Move connection to closed and stop.
-    if (this.host.snapshot().sessionId !== sessionId) return;
-    this.host.patch({ connection: PaneDrawnConnection.CLOSED });
-    this.host.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
+    if (this.store.snapshot().sessionId !== sessionId) return;
+    this.store.patch({ connection: PaneDrawnConnection.CLOSED });
+    this.store.emit(Signal.STREAM_CLOSED, { session_id: sessionId });
   }
 
   private handleStreamError(sessionId: string): void {
-    if (this.host.snapshot().sessionId !== sessionId) return;
-    this.host.patch({ connection: PaneDrawnConnection.RECONNECTING });
-    this.host.emit(Signal.STREAM_RECONNECTING, { session_id: sessionId });
+    if (this.store.snapshot().sessionId !== sessionId) return;
+    this.store.patch({ connection: PaneDrawnConnection.RECONNECTING });
+    this.store.emit(Signal.STREAM_RECONNECTING, { session_id: sessionId });
     if (this.follower.reconnectTimer) return;
     this.follower.reconnectTimer = setTimeout(() => {
       this.follower.reconnectTimer = null;
-      if (this.host.snapshot().sessionId === sessionId) this.attachStream(sessionId);
+      if (this.store.snapshot().sessionId === sessionId) this.attachStream(sessionId);
     }, 1000);
   }
 
   handleEnvelope(sessionId: string, env: RecordEnvelope): void {
     // Queue the envelope and schedule a batch drain on the next animation frame.
     // Duplicate-seq detection stays synchronous so a reconnect's replay never queues.
-    if (typeof env.seq === "number" && this.host.recordView.seenSeqs.has(env.seq)) {
+    if (typeof env.seq === "number" && this.view.seenSeqs.has(env.seq)) {
       // A replayed envelope is its own one-row batch skip: it is rejected before the queue,
       // so it is not part of any frame's fold.
-      if (this.host.paneId() !== null)
-        this.host.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, {
+      if (this.store.paneId !== null)
+        this.store.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, {
           count: 1,
           reasons: { [TranscriptRowSkippedReason.DUPLICATE_SEQ]: 1 },
           last_seq: env.seq,
@@ -150,7 +156,7 @@ export class StreamFold {
       this.processEnvelope(sessionId, env);
       this.frames.clearQueue();
       this.emitBatchSummaries();
-      this.host.notifyListeners();
+      this.store.patch({});
     }
   }
 
@@ -171,14 +177,14 @@ export class StreamFold {
    *  (electron/main/invariants). */
   private emitBatchSummaries(): void {
     if (this.frames.batchAppendCount > 0) {
-      this.host.emit(Signal.STREAM_BATCH_FOLDED, {
+      this.store.emit(Signal.STREAM_BATCH_FOLDED, {
         count: this.frames.batchAppendCount,
         first_seq: this.frames.batchFirstSeq,
         last_seq: this.frames.batchLastSeq,
       });
     }
-    if (this.frames.batchSkipCount > 0 && this.host.paneId() !== null) {
-      this.host.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, {
+    if (this.frames.batchSkipCount > 0 && this.store.paneId !== null) {
+      this.store.emit(Signal.TRANSCRIPT_ROWS_SKIPPED, {
         count: this.frames.batchSkipCount,
         reasons: this.frames.batchSkipReasons,
         last_seq: this.frames.batchSkipLastSeq,
@@ -217,9 +223,9 @@ export class StreamFold {
     const start = performance.now();
     while (this.frames.queueHead < this.frames.envelopeQueue.length) {
       if (performance.now() - start > BATCH_FRAME_BUDGET_MS) {
-        this.draining = false;
         this.flushBatch();
-        this.host.notifyListeners();
+        this.draining = false;
+        this.store.patch({});
         this.frames.batchRafId = requestAnimationFrame(() => {
           this.frames.batchRafId = null;
           void this.drainBatch();
@@ -229,9 +235,9 @@ export class StreamFold {
       const { sessionId, env } = this.takeEnvelope();
       this.processEnvelope(sessionId, env);
     }
-    this.draining = false;
     this.flushBatch();
-    this.host.notifyListeners();
+    this.draining = false;
+    this.store.patch({});
   }
 
   /** Join chunk buffers and raise the version of each collection the batch changed. The arrays and
@@ -241,7 +247,7 @@ export class StreamFold {
   private flushBatch(): void {
     if (this.frames.batchChunks) {
       for (const [key, chunks] of this.frames.batchChunks) {
-        const entry = this.host.snapshot().progressByCallId[key];
+        const entry = this.store.snapshot().progressByCallId[key];
         if (entry) {
           const trimmed = trimStreamText(chunks.join(""));
           entry.text = trimmed.text;
@@ -251,9 +257,8 @@ export class StreamFold {
       }
       this.frames.batchChunks = null;
     }
-    const s = this.host.snapshot();
-    this.host.replaceSnapshot({
-      ...s,
+    const s = this.store.snapshot();
+    this.store.patch({
       envelopesVersion: this.frames.dirtyEnvelopes ? s.envelopesVersion + 1 : s.envelopesVersion,
       transcriptVersion: this.frames.dirtyTranscript
         ? s.transcriptVersion + 1
@@ -273,7 +278,7 @@ export class StreamFold {
 
   /** Process one envelope into the snapshot. */
   private processEnvelope(sessionId: string, env: RecordEnvelope): void {
-    if (typeof env.seq === "number") this.host.recordView.seenSeqs.add(env.seq);
+    if (typeof env.seq === "number") this.view.seenSeqs.add(env.seq);
     if (typeof env.seq === "number" && env.seq > this.follower.lastSeq)
       this.follower.lastSeq = env.seq;
     // Accumulate into the frame's batch; emitBatchSummaries fires one STREAM_BATCH_FOLDED at flush.
@@ -282,19 +287,8 @@ export class StreamFold {
       if (this.frames.batchFirstSeq < 0) this.frames.batchFirstSeq = env.seq;
       this.frames.batchLastSeq = env.seq;
     }
-    const pending = this.host.pendingAck();
-    if (
-      pending &&
-      pending.sessionId === sessionId &&
-      env.kind === EnvelopeKind.UserMessage &&
-      env.payload?.turn_index === pending.turnIndex
-    ) {
-      this.host.clearPendingAck();
-      this.host.emit(Signal.TURN_ACK, { session_id: sessionId });
-    }
     const recorded = env.kind === EnvelopeKind.UserMessage ? env.payload?.turn_index : undefined;
-    if (typeof recorded === "number" && recorded + 1 > this.host.snapshot().turnIndex)
-      this.host.patch({ turnIndex: recorded + 1 });
+    if (typeof recorded === "number") this.view.noteRecordedTurn(recorded);
     const isWrite = env.kind === EnvelopeKind.ToolResult || env.kind === EnvelopeKind.FileWritten;
     const isCall = env.kind === EnvelopeKind.ToolCall || env.kind === EnvelopeKind.HarnessToolCall;
     const isResult =
@@ -304,31 +298,31 @@ export class StreamFold {
       env.kind === EnvelopeKind.Park ||
       env.kind === EnvelopeKind.SessionEnded;
     if (this.draining) {
-      this.host.snapshot().rawEnvelopes.push(env);
+      this.store.snapshot().rawEnvelopes.push(env);
       this.frames.dirtyEnvelopes = true;
-      this.host.snapshot().envelopeCount++;
-      if (isWrite) this.host.snapshot().writeCount++;
+      this.store.snapshot().envelopeCount++;
+      if (isWrite) this.store.snapshot().writeCount++;
       if (env.kind === EnvelopeKind.UserMessage) {
-        this.host.snapshot().lastUserMessage = env;
-        this.host.snapshot().turnToolCount = 0;
-        this.host.snapshot().turnLiveToolName = "";
-        this.host.recordView.activityOutstanding.clear();
+        this.store.snapshot().lastUserMessage = env;
+        this.store.snapshot().turnToolCount = 0;
+        this.store.snapshot().turnLiveToolName = "";
+        this.view.activityOutstanding.clear();
       }
-      if (isTurnEnd) this.host.snapshot().lastTurnEnd = env;
+      if (isTurnEnd) this.store.snapshot().lastTurnEnd = env;
       if (isCall) {
-        this.host.snapshot().turnToolCount++;
+        this.store.snapshot().turnToolCount++;
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
         const toolName = typeof env.payload?.tool === "string" ? env.payload.tool : "tool";
-        if (callId) this.host.recordView.activityOutstanding.set(callId, toolName);
-        this.host.snapshot().turnLiveToolName = toolName;
+        if (callId) this.view.activityOutstanding.set(callId, toolName);
+        this.store.snapshot().turnLiveToolName = toolName;
       }
       if (isResult) {
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        if (callId) this.host.recordView.activityOutstanding.delete(callId);
-        const last = this.host.recordView.activityOutstanding.size
-          ? Array.from(this.host.recordView.activityOutstanding.values()).pop()!
+        if (callId) this.view.activityOutstanding.delete(callId);
+        const last = this.view.activityOutstanding.size
+          ? Array.from(this.view.activityOutstanding.values()).pop()!
           : "";
-        this.host.snapshot().turnLiveToolName = last;
+        this.store.snapshot().turnLiveToolName = last;
       }
     } else {
       const activityPatch: Partial<PaneView> = {};
@@ -336,31 +330,31 @@ export class StreamFold {
         activityPatch.lastUserMessage = env;
         activityPatch.turnToolCount = 0;
         activityPatch.turnLiveToolName = "";
-        this.host.recordView.activityOutstanding.clear();
+        this.view.activityOutstanding.clear();
       }
       if (isTurnEnd) activityPatch.lastTurnEnd = env;
       if (isCall) {
-        activityPatch.turnToolCount = this.host.snapshot().turnToolCount + 1;
+        activityPatch.turnToolCount = this.store.snapshot().turnToolCount + 1;
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
         const toolName = typeof env.payload?.tool === "string" ? env.payload.tool : "tool";
-        if (callId) this.host.recordView.activityOutstanding.set(callId, toolName);
+        if (callId) this.view.activityOutstanding.set(callId, toolName);
         activityPatch.turnLiveToolName = toolName;
       }
       if (isResult) {
         const callId = typeof env.payload?.call_id === "string" ? env.payload.call_id : "";
-        if (callId) this.host.recordView.activityOutstanding.delete(callId);
-        activityPatch.turnLiveToolName = this.host.recordView.activityOutstanding.size
-          ? Array.from(this.host.recordView.activityOutstanding.values()).pop()!
+        if (callId) this.view.activityOutstanding.delete(callId);
+        activityPatch.turnLiveToolName = this.view.activityOutstanding.size
+          ? Array.from(this.view.activityOutstanding.values()).pop()!
           : "";
       }
-      this.host.patch({
-        rawEnvelopes: [...this.host.snapshot().rawEnvelopes, env],
-        envelopeCount: this.host.snapshot().envelopeCount + 1,
-        ...(isWrite ? { writeCount: this.host.snapshot().writeCount + 1 } : {}),
+      this.store.patch({
+        rawEnvelopes: [...this.store.snapshot().rawEnvelopes, env],
+        envelopeCount: this.store.snapshot().envelopeCount + 1,
+        ...(isWrite ? { writeCount: this.store.snapshot().writeCount + 1 } : {}),
         ...activityPatch,
       });
     }
-    rowsFor(this.host.rowHost(), this.host.recordView, sessionId, env);
+    rowsFor(this.rows, sessionId, env);
     this.noteSkipped(env);
   }
 
@@ -368,8 +362,8 @@ export class StreamFold {
    *  reason the controller's own table gives; a row it made is drawn by Row.tsx, or folded into its
    *  call's card by Transcript.tsx. Reads `rowSeqs`, not the transcript. */
   private noteSkipped(env: RecordEnvelope): void {
-    if (typeof env.seq !== "number" || this.host.paneId() === null) return;
-    if (this.host.recordView.rowSeqs.has(env.seq)) return;
+    if (typeof env.seq !== "number" || this.store.paneId === null) return;
+    if (this.view.rowSeqs.has(env.seq)) return;
     const reason =
       env.kind === EnvelopeKind.ToolProgress
         ? TranscriptRowSkippedReason.FOLDED
@@ -387,8 +381,8 @@ export class StreamFold {
   /** A tool call's streamed chunk, written under its card. Outside a batch drain a fresh
    *  progressByCallId map is built so a re-render follows; in a drain the chunk is buffered and the
    *  entry updated in place. */
-  writeProgress(key: string, chunk: string, eof: boolean): void {
-    const prior = this.host.snapshot().progressByCallId[key] ?? {
+  progress(key: string, chunk: string, eof: boolean): void {
+    const prior = this.store.snapshot().progressByCallId[key] ?? {
       text: "",
       eof: false,
       droppedLines: 0,
@@ -396,7 +390,7 @@ export class StreamFold {
     if (this.draining && this.frames.batchChunks) {
       if (!this.frames.batchChunks.has(key)) this.frames.batchChunks.set(key, [prior.text]);
       this.frames.batchChunks.get(key)!.push(chunk);
-      this.host.snapshot().progressByCallId[key] = {
+      this.store.snapshot().progressByCallId[key] = {
         text: prior.text,
         eof: prior.eof || eof,
         droppedLines: prior.droppedLines,
@@ -409,24 +403,24 @@ export class StreamFold {
         eof: prior.eof || eof,
         droppedLines: prior.droppedLines + trimmed.droppedLines,
       };
-      this.host.patch({
-        progressByCallId: { ...this.host.snapshot().progressByCallId, [key]: nextEntry },
+      this.store.patch({
+        progressByCallId: { ...this.store.snapshot().progressByCallId, [key]: nextEntry },
       });
     }
   }
 
   /** Seal the ToolProgress stream of the call whose ToolResult arrived. */
   sealProgress(callKey: string): void {
-    if (callKey && this.host.snapshot().progressByCallId[callKey]) {
-      const entry = this.host.snapshot().progressByCallId[callKey];
+    if (callKey && this.store.snapshot().progressByCallId[callKey]) {
+      const entry = this.store.snapshot().progressByCallId[callKey];
       if (!entry.eof) {
         if (this.draining) {
           entry.eof = true;
           this.frames.dirtyProgress = true;
         } else {
-          this.host.patch({
+          this.store.patch({
             progressByCallId: {
-              ...this.host.snapshot().progressByCallId,
+              ...this.store.snapshot().progressByCallId,
               [callKey]: { text: entry.text, eof: true, droppedLines: entry.droppedLines },
             },
           });
@@ -435,23 +429,48 @@ export class StreamFold {
     }
   }
 
-  appendTranscript(row: TranscriptRow): void {
-    if (typeof row.seq === "number") this.host.recordView.rowSeqs.add(row.seq);
+  localSeq(): number {
+    return this.view.localSeq();
+  }
+
+  appendNote(text: string, refused: boolean): void {
+    this.append({
+      seq: this.view.localSeq(),
+      kind: refused ? "ControlRefused" : "ControlSet",
+      role: refused ? "warning" : "system",
+      text,
+    });
+  }
+
+  replace(seq: number, row: TranscriptRow): void {
+    this.store.patch({
+      transcript: this.store.snapshot().transcript.map((held) => (held.seq === seq ? row : held)),
+    });
+  }
+
+  remove(seq: number): void {
+    this.store.patch({
+      transcript: this.store.snapshot().transcript.filter((held) => held.seq !== seq),
+    });
+  }
+
+  append(row: TranscriptRow): void {
+    if (typeof row.seq === "number") this.view.rowSeqs.add(row.seq);
     const isResult =
       row.kind === EnvelopeKind.ToolResult || row.kind === EnvelopeKind.HarnessToolResult;
     const rKey = isResult ? (row.callKey ?? row.callId) : undefined;
     if (this.draining) {
-      this.host.snapshot().transcript.push(row);
+      this.store.snapshot().transcript.push(row);
       this.frames.dirtyTranscript = true;
       if (rKey) {
-        this.host.snapshot().resultByCallId[rKey] = row;
+        this.store.snapshot().resultByCallId[rKey] = row;
         this.frames.dirtyResults = true;
       }
     } else {
       const resultPatch = rKey
-        ? { resultByCallId: { ...this.host.snapshot().resultByCallId, [rKey]: row } }
+        ? { resultByCallId: { ...this.store.snapshot().resultByCallId, [rKey]: row } }
         : {};
-      this.host.patch({ transcript: [...this.host.snapshot().transcript, row], ...resultPatch });
+      this.store.patch({ transcript: [...this.store.snapshot().transcript, row], ...resultPatch });
     }
   }
 }
