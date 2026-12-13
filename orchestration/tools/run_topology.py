@@ -201,7 +201,7 @@ def make_run_topology(runs: ApplicationRuns) -> Tool:
         name=TOOL_NAME_RUN_TOPOLOGY,
         describe=(
             f"{TOOL_NAME_RUN_TOPOLOGY}(name, inputs, await_completion?=true, "
-            "timeout_seconds?=600) -> "
+            "timeout_seconds?) -> "
             "{output, child_root, run_id} on completion OR {run_id, "
             "record_root, status:'running'} when await_completion=false"
         ),
