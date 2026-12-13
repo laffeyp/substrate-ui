@@ -21,6 +21,7 @@ from orchestration.vocabulary.refusals import Stopping
 
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 PER_SESSION_TIMEOUT_S = 10.0
+RUNS_STOP_WAIT_S = 4.0
 END_SOURCE = "daemon_shutdown"
 
 
@@ -32,15 +33,23 @@ class SessionOwners(Protocol):
     def ending(self) -> SessionEnding: ...
 
 
+class RunsToStop(Protocol):
+    def in_flight(self) -> bool: ...
+
+    def stop_every_run(self, limit_seconds: float) -> None: ...
+
+
 class ProgramStop:
     def __init__(
         self,
         language_views: LanguageViews,
         background_work: BackgroundWork,
+        one_shot_runs: RunsToStop,
         sessions: Callable[[], SessionOwners | None],
     ) -> None:
         self._language_views = language_views
         self._background_work = background_work
+        self._one_shot_runs = one_shot_runs
         self._sessions = sessions
         self._claim = threading.Lock()
         self._begun = threading.Event()
@@ -76,8 +85,31 @@ class ProgramStop:
         started = time.monotonic()
         self._language_views.stop()
         sessions = self._sessions()
-        if sessions is None:
-            return result
+        runs_in_flight = self._background_work.runs_in_flight() or self._one_shot_runs.in_flight()
+        sessions_deadline_s = deadline_s - (2 * RUNS_STOP_WAIT_S if runs_in_flight else 0.0)
+        if sessions is not None:
+            self._end_sessions(sessions, result, started, per_session_timeout, sessions_deadline_s)
+        self._stop_runs()
+        return result
+
+    def _stop_runs(self) -> None:
+        for stop_every_run in (
+            self._background_work.stop_every_run,
+            self._one_shot_runs.stop_every_run,
+        ):
+            try:
+                stop_every_run(RUNS_STOP_WAIT_S)
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exception(exc)
+
+    def _end_sessions(
+        self,
+        sessions: SessionOwners,
+        result: dict[str, int],
+        started: float,
+        per_session_timeout: float,
+        deadline_s: float,
+    ) -> None:
         try:
             result["background_stopped"] = self._background_work.stop_all_tasks("the app quit")
         except Exception as exc:  # noqa: BLE001
@@ -112,4 +144,3 @@ class ProgramStop:
                     continue
                 traceback.print_exception(exc)
                 result["failed"] += 1
-        return result

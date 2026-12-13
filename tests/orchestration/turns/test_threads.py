@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""run_on_worker runs a coroutine of a Runtime on its own loop in a worker thread."""
+"""run_on_worker runs a coroutine of a Runtime on its own loop in a worker thread; runs in flight
+are stopped together."""
 
 from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -112,3 +114,44 @@ def test_no_interrupt_is_handed_over_when_none_was_kept(tmp_path: Path) -> None:
 
     run(tmp_path, work, on_pending_interrupt=lambda *arguments: handed.append(arguments))
     assert handed == []
+
+
+def start_sleeping_run() -> threads.RunInFlight:
+    ready = threading.Event()
+    done = threading.Event()
+    box: dict[str, Any] = {}
+
+    def worker() -> None:
+        loop = asyncio.new_event_loop()
+        task = loop.create_task(asyncio.sleep(30))
+        box["loop"], box["task"] = loop, task
+        ready.set()
+        try:
+            loop.run_until_complete(task)
+        except asyncio.CancelledError:
+            pass
+        finally:
+            loop.close()
+            done.set()
+
+    threading.Thread(target=worker, daemon=True).start()
+    ready.wait(5)
+    return threads.RunInFlight(box["loop"], box["task"], None, done)
+
+
+def test_waiting_for_many_events_shares_one_deadline() -> None:
+    events = [threading.Event() for _ in range(5)]
+    started = time.monotonic()
+    assert not threads.wait_all_set(events, 0.3)
+    assert time.monotonic() - started < 0.6
+    for event in events:
+        event.set()
+    assert threads.wait_all_set(events, 0.3)
+
+
+def test_runs_in_flight_are_cancelled_together_against_one_grace() -> None:
+    runs = [start_sleeping_run() for _ in range(5)]
+    started = time.monotonic()
+    threads.stop_in_flight(runs, cause="external", caller="test", grace_seconds=0.3)
+    assert all(run.done.is_set() for run in runs)
+    assert time.monotonic() - started < 1.0

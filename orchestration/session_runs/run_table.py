@@ -31,6 +31,13 @@ from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import ToolContext
 from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
 from orchestration.runs.run_record import ParentLink
+from orchestration.turns.threads import (
+    QUIT_CALLER,
+    QUIT_CAUSE,
+    RunInFlight,
+    stop_in_flight,
+    wait_all_set,
+)
 from orchestration.vocabulary.events import (
     ReportWritten,
     SessionEnded,
@@ -52,6 +59,7 @@ class HeldRun:
     factory: Topology
     loop: asyncio.AbstractEventLoop | None = None
     runtime: Any = None
+    task: asyncio.Task[Any] | None = None
     done: threading.Event = field(default_factory=threading.Event)
     error: str = ""
     reported: bool = False
@@ -120,10 +128,11 @@ class RunTable:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             runtime = Runtime(held.record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
-            held.loop, held.runtime = loop, runtime
+            task = loop.create_task(body(runtime))
+            held.loop, held.runtime, held.task = loop, runtime, task
             ready.set()
             try:
-                loop.run_until_complete(body(runtime))
+                loop.run_until_complete(task)
             except BaseException as exc:  # noqa: BLE001 — carried to the caller as the run's failure
                 held.error = describe_error(exc)
             finally:
@@ -187,6 +196,35 @@ class RunTable:
                 self.stop(parent, held.run_id)
                 stopped += 1
         return stopped
+
+    def in_flight(self) -> bool:
+        return bool(self._unfinished())
+
+    def stop_every_run(self, limit_seconds: float) -> None:
+        flying = self._unfinished()
+        for held in flying:
+            self.stop(held.parent, held.run_id)
+        if wait_all_set([held.done for held in flying], limit_seconds / 2):
+            return
+        stop_in_flight(
+            [
+                RunInFlight(held.loop, held.task, held.runtime, held.done)
+                for held in flying
+                if not held.done.is_set()
+            ],
+            cause=QUIT_CAUSE,
+            caller=QUIT_CALLER,
+            grace_seconds=limit_seconds / 4,
+        )
+
+    def _unfinished(self) -> list[HeldRun]:
+        with self._lock:
+            return [
+                held
+                for runs in self._runs.values()
+                for held in runs.values()
+                if not held.done.is_set()
+            ]
 
     def listing(self, parent: ParentLink) -> list[dict[str, Any]]:
         with self._lock:

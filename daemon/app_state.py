@@ -57,7 +57,7 @@ class App:
             on_fault=report_run_faulted,
         )
         self.program_stop = ProgramStop(
-            self.language_views, self.background_work, lambda: self.sessions
+            self.language_views, self.background_work, self.one_shot_runs, lambda: self.sessions
         )
         self.opening = SessionOpening(
             responders=self.responders,

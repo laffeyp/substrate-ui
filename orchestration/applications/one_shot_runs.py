@@ -23,11 +23,13 @@ from orchestration import state_folders
 from orchestration.applications.builders import APP_BUILDERS, validate_topology_inputs
 from orchestration.applications.pair_coding import COMPOSITE_APP_BUILDERS
 from orchestration.drivers.responders import Responders
+from orchestration.turns.threads import QUIT_CALLER, QUIT_CAUSE, RunInFlight, stop_in_flight
 from orchestration.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
     NoBuilder,
     SessionApplication,
+    Stopping,
     UnknownApplication,
     UnknownRun,
 )
@@ -190,6 +192,26 @@ class OneShotRuns:
     def live_run_ids(self) -> set[str]:
         return {run_id for run_id in list(self._runs) if self.is_live(run_id)}
 
+    def in_flight(self) -> bool:
+        return bool(self._unfinished())
+
+    def stop_every_run(self, limit_seconds: float) -> None:
+        stop_in_flight(
+            self._unfinished(),
+            cause=QUIT_CAUSE,
+            caller=QUIT_CALLER,
+            grace_seconds=limit_seconds / 2,
+        )
+
+    def _unfinished(self) -> list[RunInFlight]:
+        return [
+            RunInFlight(
+                handle.get("loop"), handle.get("task"), handle.get("runtime"), handle["done"]
+            )
+            for handle in list(self._runs.values())
+            if "done" in handle and not handle["done"].is_set()
+        ]
+
     def _spec(self, name: str) -> Any:
         spec = self._applications().get(name)
         if spec is None:
@@ -215,15 +237,20 @@ class OneShotRuns:
     ) -> StartedRun:
         box: dict[str, Any] = {}
         decision = threading.Lock()
+        handle: dict[str, Any] = {
+            "record_root": record_root,
+            "started_at": time.time(),
+            "application": name,
+            "awaited": True,
+            "done": threading.Event(),
+        }
 
         def work() -> None:
             failure: Exception | None = None
             try:
-                result = asyncio.run(
-                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
-                        topology_factory, name=name
-                    )
-                )
+                result = self._execute(handle, record_root, topology_factory, name)
+            except asyncio.CancelledError:
+                failure = Stopping()
             except Exception as exc:  # noqa: BLE001
                 failure = exc
             finally:
@@ -235,15 +262,9 @@ class OneShotRuns:
                 else:
                     box["error"] = failure
                 abandoned = box.get("abandoned", False)
-            if failure is not None and abandoned:
+            if failure is not None and abandoned and not isinstance(failure, Stopping):
                 self._on_fault(run_id, failure, work.__name__)
 
-        handle: dict[str, Any] = {
-            "record_root": record_root,
-            "started_at": time.time(),
-            "application": name,
-            "awaited": True,
-        }
         if timeout_seconds is None:
             handle["thread"] = threading.current_thread()
             self.register(run_id, handle)
@@ -271,12 +292,10 @@ class OneShotRuns:
 
         def _run_background() -> None:
             try:
-                result = asyncio.run(
-                    Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US).run(
-                        topology_factory, name=name
-                    )
-                )
+                result = self._execute(handle, record_root, topology_factory, name)
                 handle["result_status"] = result.status
+            except asyncio.CancelledError:
+                handle["error"] = str(Stopping())
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()
                 self._on_fault(run_id, exc, _run_background.__name__)
@@ -291,11 +310,30 @@ class OneShotRuns:
                 "thread": thread,
                 "started_at": time.time(),
                 "application": name,
+                "done": threading.Event(),
             }
         )
         self.register(run_id, handle)
         thread.start()
         return StartedRun(run_id, record_root, "running", name, None)
+
+    def _execute(
+        self, handle: dict[str, Any], record_root: Path, topology_factory: Any, name: str
+    ) -> Any:
+        runtime = Runtime(record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
+        handle["runtime"] = runtime
+        try:
+            return asyncio.run(self._drive(handle, runtime, topology_factory, name))
+        finally:
+            handle["done"].set()
+
+    @staticmethod
+    async def _drive(
+        handle: dict[str, Any], runtime: Runtime, topology_factory: Any, name: str
+    ) -> Any:
+        handle["loop"] = asyncio.get_running_loop()
+        handle["task"] = asyncio.current_task()
+        return await runtime.run(topology_factory, name=name)
 
     def _read_tail(self, record_root: Path) -> tuple[str, bool, Any]:
         if not record_root.exists():

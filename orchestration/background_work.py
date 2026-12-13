@@ -46,6 +46,12 @@ class BackgroundWork:
     def stop_all_tasks(self, because: str) -> int:
         return self.tasks.stop_all(because)
 
+    def runs_in_flight(self) -> bool:
+        return self.runs.in_flight()
+
+    def stop_every_run(self, limit_seconds: float) -> None:
+        self.runs.stop_every_run(limit_seconds)
+
     def run_rows(self, session_id: str) -> list[dict[str, Any]]:
         return self.runs.listing(ParentLink(session_id))
 
