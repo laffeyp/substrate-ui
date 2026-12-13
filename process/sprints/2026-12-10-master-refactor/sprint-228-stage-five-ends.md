@@ -24,9 +24,7 @@ Run once, on one commit of each repository:
 
 Four things a review of 2026-12-13 found owing, each its own commit:
 - The proof that behaviour did not change is kept in a scratch folder. One observation script goes into `harness/` with its scenes: a served daemon on a temporary state folder, stand-in drivers, and for each scene the answers, the trace's tags and the record's kinds, less ids and times, with a `--compare` of two checkouts. It is made from the scripts of sprints 222, 227 and 229, and proved by planting one difference. Stage 6 runs it before and after each card that touches a route. No recording goes into git.
-- `KIT_DIARY.md` was last written on 2026-12-08. An entry for this refactor's stages 1 to 5 goes at its end, in the diary's own form. `BLACKBOARD.md` is not written.
-- The log under hard rule 6 in `WORKING_AGREEMENT.md` has no entry after sprint 198, and later cards say "logged under hard rule 6". One entry covers sprints 199 to 233 and says what the unit of these cards is: one owner and its callers.
-- `WORKING_AGREEMENT.md` and `README.md` are read against the code for statements that are no longer true, outside the registry: the section on the session vocabulary names `substrate.topologies.session.vocabulary`, and `README.md`'s row for `server.py` says it builds the session topology.
+- Done on 2026-12-13, before the card started: the entry for stages 1 to 5 in `KIT_DIARY.md`; the entry for sprints 199 to 233 in the log under hard rule 6; and the statements in `WORKING_AGREEMENT.md` and `README.md`, outside the registry, that were no longer true. The card reads them once more against its own results.
 
 The full run also writes the two coverage files that GitHub reads on a pull request: run `diff-cover` once over each against `main` (the commands are in section 11 of the master plan, condition 6) and write both numbers in the close. They decide nothing here.
 
