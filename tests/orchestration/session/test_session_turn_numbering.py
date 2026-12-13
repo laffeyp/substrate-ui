@@ -18,7 +18,7 @@ from substrate.testing import frame
 from substrate import read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
 from orchestration.vocabulary.events import SessionEndRequested, UserMessage
-from orchestration.session import registry as sr
+from orchestration.registry import record_status
 from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from support.registry_build import build_registry, run_turn
 
@@ -69,4 +69,4 @@ def test_the_record_scan_counts_live_messages(tmp_path: Path) -> None:
         )
     ]
     (root / "events-000001.jsonl").write_bytes(b"".join(frame(e) for e in envelopes))
-    assert sr._next_turn_index_from_record(root) == 2
+    assert record_status.next_turn_index_from_record(root) == 2

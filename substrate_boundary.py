@@ -32,16 +32,15 @@ from substrate import (
     View,
     topologies as bundled,
 )
+from orchestration.registry.name_index import NameCollision
+from orchestration.registry.record_status import record_state, scan_record_status
 from orchestration.session.registry import (
     FreshSessionRequiresUserMessage,
-    NameCollision,
     SessionEndedMidTurn,
     SessionRegistry,
     TornRecordOnResume,
     PENDING_INTERRUPT,
     SessionBusy,
-    _record_state,
-    _scan_record_status,
 )
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session.runs import build, hold as run_hold, review
@@ -262,8 +261,8 @@ __all__ = [
     "TopologyRunStarted",
     "TornRecordOnResume",
     "UserMessage",
-    "_record_state",
-    "_scan_record_status",
+    "record_state",
+    "scan_record_status",
     "all_completed",
     "any_of",
     "api",

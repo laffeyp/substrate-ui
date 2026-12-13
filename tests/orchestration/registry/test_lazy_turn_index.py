@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from orchestration.registry import record_status
 from orchestration.session import registry as sr
 
 
@@ -27,7 +28,7 @@ def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
     )
 
     calls: list[Path] = []
-    monkeypatch.setattr(sr, "_next_turn_index_from_record", lambda root: calls.append(root) or 3)
+    monkeypatch.setattr(sr, "next_turn_index_from_record", lambda root: calls.append(root) or 3)
 
     reborn = sr.SessionRegistry(base=tmp_path)
     reborn.boot_scan()
@@ -73,7 +74,7 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
     (root / "events-000001.jsonl").write_bytes(b"".join(frame(e) for e in envelopes))
 
     redeemed: list[object] = []
-    real = sr.resolve_blob_payload
+    real = record_status.resolve_blob_payload
 
     def counting(payload, record_root):
         out = real(payload, record_root)
@@ -81,7 +82,7 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
             redeemed.append(payload)
         return out
 
-    monkeypatch.setattr(sr, "resolve_blob_payload", counting)
+    monkeypatch.setattr(record_status, "resolve_blob_payload", counting)
     fetched: list[str] = []
     real_get = BlobStore.get
 
@@ -91,6 +92,6 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
 
     monkeypatch.setattr(BlobStore, "get", counting_get)
 
-    assert sr._next_turn_index_from_record(root) == 2
+    assert record_status.next_turn_index_from_record(root) == 2
     assert fetched == [user_ref.sha256], "only the UserMessage blob is read from the store"
     assert len(redeemed) == 1
