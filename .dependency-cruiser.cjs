@@ -142,6 +142,24 @@ module.exports = {
       to: { path: "^electron/(window_host|service_host)/" },
     },
     {
+      name: "menu-commands-is-a-leaf",
+      comment:
+        "electron/menu_commands.ts is the one list of menu words shared by main, the preload script and " +
+        "the page, so it imports nothing.",
+      severity: "error",
+      from: { path: "^electron/menu_commands\\.ts$" },
+      to: {},
+    },
+    {
+      name: "preload-imports-electron-only",
+      comment:
+        "The sandboxed preload script reaches Electron's allowlist at run time; it imports the " +
+        "menu words as a type and nothing else.",
+      severity: "error",
+      from: { path: "^electron/preload\\.ts$" },
+      to: { pathNot: "(^|/)node_modules/electron/|^electron/menu_commands\\.ts$" },
+    },
+    {
       name: "window-only-from-entry",
       comment:
         "Only web/reveal.html and modules under web/window/ import web/window/; no other module " +

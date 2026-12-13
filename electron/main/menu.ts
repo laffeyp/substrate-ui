@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/menu.ts
+// electron/main/menu.ts
 // Sprint 080 — native macOS menu bar.
 //
 // Every menu item that carries a command (File · View items with an
@@ -19,20 +19,21 @@
 // would compete with the renderer's handler for the same press.
 
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
+import type { MenuCommand } from "../menu_commands";
 
-let onSent: (command: string, win: BrowserWindow) => void = () => {};
-
-function send(win: BrowserWindow | null, command: string, payload?: unknown) {
-  if (win && !win.isDestroyed()) {
-    win.webContents.send("menu:" + command, payload ?? null);
-    onSent(command, win);
-  }
-}
+type Sent = (command: MenuCommand, win: BrowserWindow) => void;
 
 function buildTemplate(
   getWin: () => BrowserWindow | null,
   newWindow: () => void,
+  sent: Sent,
 ): MenuItemConstructorOptions[] {
+  const send = (win: BrowserWindow | null, command: MenuCommand): void => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send("menu:" + command, null);
+      sent(command, win);
+    }
+  };
   const isMac = process.platform === "darwin";
   const appName = "substrate";
   const appMenu: MenuItemConstructorOptions = {
@@ -193,13 +194,8 @@ function buildTemplate(
   ];
 }
 
-function installMenu(
-  getWin: () => BrowserWindow | null,
-  newWindow: () => void,
-  sent?: (command: string, win: BrowserWindow) => void,
-) {
-  if (sent) onSent = sent;
-  const template = buildTemplate(getWin, newWindow);
+function installMenu(getWin: () => BrowserWindow | null, newWindow: () => void, sent: Sent) {
+  const template = buildTemplate(getWin, newWindow, sent);
   const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
   return menu;

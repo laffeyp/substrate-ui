@@ -19,7 +19,7 @@
   },
   "electron/preload.ts": {
     "id-length": {
-      "count": 15
+      "count": 1
     }
   },
   "electron/service_host/daemon_forms.ts": {
@@ -2773,22 +2773,6 @@
       "count": 13
     }
   },
-  "web/app/__tests__/input_chips.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/slash.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
   "web/app/derive/app_inputs.ts": {
     "complexity": {
       "count": 3
@@ -3601,6 +3585,22 @@
       "count": 6
     }
   },
+  "web/surface/input/__tests__/input_chips.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/input/__tests__/slash.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
   "web/surface/input/attachment_chips.ts": {
     "complexity": {
       "count": 1
@@ -4245,9 +4245,6 @@
     }
   },
   "web/window/boot.ts": {
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
       "count": 2
     }

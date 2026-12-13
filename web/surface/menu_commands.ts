@@ -10,6 +10,8 @@
 // The channel lives on the window, made by whichever copy of this module loads first. The page
 // loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.
 
+import type { MenuCommand } from "../../electron/menu_commands";
+
 interface Channel {
   listeners: Set<(command: ShellCommand) => void>;
   held: ShellCommand[];
@@ -18,21 +20,7 @@ const KEY = "__substrateMenuCommands";
 const scope = globalThis as unknown as Record<string, Channel | undefined>;
 const channel: Channel = scope[KEY] ?? (scope[KEY] = { listeners: new Set(), held: [] });
 
-export type ShellCommand =
-  | "toggle-meta"
-  | "toggle-assays"
-  | "toggle-editor"
-  | "editor-dock"
-  | "editor-swap"
-  | "editor-focus"
-  | "quick-open"
-  | "settings"
-  | "close-pane"
-  | "open"
-  | "leave-editor"
-  | "save"
-  | "undo"
-  | "redo";
+export type ShellCommand = MenuCommand | "leave-editor";
 
 const { listeners, held } = channel;
 

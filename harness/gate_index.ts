@@ -1385,6 +1385,12 @@ export const gateIndex: GateEntry[] = [
     kind: "node",
     sets: [],
   },
+  {
+    name: "menu_commands_agree",
+    path: "harness/gates/electron_main/menu_commands_agree.ts",
+    kind: "node",
+    sets: [],
+  },
 ];
 
 export const knownFailing: { gate: string; expiry: string }[] = [];

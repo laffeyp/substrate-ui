@@ -7,9 +7,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import type { SlashCatalogEntry } from "../../controller";
-import { CHOICE_NOTES } from "../../surface/control_notes";
-import { slashHint, slashRows, tabComplete } from "../../surface/input/slash_menu";
+import type { SlashCatalogEntry } from "../../../controller";
+import { CHOICE_NOTES } from "../../control_notes";
+import { slashHint, slashRows, tabComplete } from "../slash_menu";
 
 const CATALOG: SlashCatalogEntry[] = [
   {
