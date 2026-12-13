@@ -5,15 +5,11 @@
 - test harness 1 T8, needs: test harness 1 T4,?
 - test harness 1 T9, needs: test harness 1 T8,test harness 1 T21,?
 - test harness 1 T14, needs: test harness 1 T8,?
-- test harness 2a T2A-3, needs: ?
 - test harness 2a T2A-4, needs: test harness 1 T8,?
 - test harness 2a T2A-8, needs: test harness 1 T9,?
-- test harness 2a T2A-10, needs: building blocks B17,?
-- test harness 2b H2b-8, needs: test harness 2b H2b-4,?
 - test harness 2c T2c.7, needs: ?
 - test harness 2c T2c.9, needs: test harness 1 T8,?
 - test harness 2f F8, needs: ?
-- test harness 2f F9, needs: ?
 - test harness 2f F10, needs: test harness 1 T9,?
 - test harness 2f F14, needs: test harness 1 T8,?
 - controller 18, needs: controller 3, ?
@@ -164,29 +160,10 @@
 - substrate tests 1-M6, then substrate tests 2-M2 (stage 5): both write `substrate/tests/session/*`
 - orchestration O-32, then window-editor W11 (stage 5): both write `daemon/sessions/attachments.py`
 - daemon DM7, then daemon DM8 (stage 6): both write `daemon/process/trace.py`
-- daemon DM9.1, then daemon DM9.2 (stage 6): both write `daemon/application.py`
-- daemon DM9.1, then daemon DM9.3 (stage 6): both write `daemon/application.py`
-- daemon DM9.1, then daemon DM9.4 (stage 6): both write `daemon/application.py`
-- daemon DM9.1, then daemon DM9.5 (stage 6): both write `daemon/application.py`
-- daemon DM9.1, then daemon DM9.6 (stage 6): both write `daemon/application.py`
-- daemon DM9.1, then daemon DM9.7 (stage 6): both write `daemon/application.py`
-- daemon DM9.2, then daemon DM9.3 (stage 6): both write `daemon/application.py`
-- daemon DM9.2, then daemon DM9.4 (stage 6): both write `daemon/application.py`
-- daemon DM9.2, then daemon DM9.5 (stage 6): both write `daemon/application.py`
-- daemon DM9.2, then daemon DM9.6 (stage 6): both write `daemon/application.py`
-- daemon DM9.2, then daemon DM9.7 (stage 6): both write `daemon/application.py`
-- daemon DM9.3, then daemon DM9.4 (stage 6): both write `daemon/application.py`
-- daemon DM9.3, then daemon DM9.5 (stage 6): both write `daemon/application.py`
-- daemon DM9.3, then daemon DM9.6 (stage 6): both write `daemon/application.py`
-- daemon DM9.3, then daemon DM9.7 (stage 6): both write `daemon/application.py`
 - daemon DM9.4, then daemon DM9.5 (stage 6): both write `daemon/application.py`
-- daemon DM9.4, then daemon DM9.6 (stage 6): both write `daemon/application.py`
-- daemon DM9.4, then daemon DM9.7 (stage 6): both write `daemon/application.py`
-- daemon DM9.5, then daemon DM9.6 (stage 6): both write `daemon/application.py`
-- daemon DM9.5, then daemon DM9.7 (stage 6): both write `daemon/application.py`
-- daemon DM9.6, then daemon DM9.7 (stage 6): both write `daemon/application.py`
-- daemon DM13, then daemon DM17 (stage 6): both write `daemon/http/routes/session_inputs.py`
-- daemon DM14, then daemon DM17 (stage 6): both write `daemon/http/routes/sessions.py`
+- daemon DM9.4, then building blocks B17 (stage 6): both write `daemon/application.py`
+- daemon DM9.5, then building blocks B17 (stage 6): both write `daemon/application.py`
+- orchestration O-34, then orchestration O-36 (stage 6): both write `orchestration/applications/one_shot_runs.py`
 - test harness 2a T2A-11, then test harness 2d D12 (stage 3): both write `harness/gate_index.ts`
 - building blocks B1, then building blocks B7 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
 - building blocks B1, then building blocks B9 (stage 3): both write `substrate/kernel/kinds.py`
@@ -199,7 +176,6 @@
 - building blocks B6, then building blocks B15 (stage 3): both write `substrate/kernel/protocols.py`
 - building blocks B7, then building blocks B14 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
 - orchestration O-18, then daemon DM25 (stage 7): both write `orchestration/inputs/append.py`
-- daemon DM20, then daemon DM22 (stage 7): both write `tests/daemon/*.py`
 - hosts workspace H-6, then hosts workspace H-7 (stage 7): both write `electron/service_host/file_service.ts`
 - hosts workspace H-6, then hosts workspace H-8 (stage 7): both write `electron/service_host/workspace/*.ts`
 - hosts workspace H-6, then hosts workspace H-12 (stage 7): both write `electron/service_host/file_service.ts`

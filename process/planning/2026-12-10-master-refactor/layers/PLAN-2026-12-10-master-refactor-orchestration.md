@@ -58,6 +58,7 @@ Line estimates are at 100 columns, from the spans named in section 2.
 | `turns/handles.py` | `TurnHandle`, the running turns | which turn runs for which session and record root | the running-handle map | building blocks | 80 |
 | `turns/queue.py` | the turn queue | per-session lock, queue depth and cap, next turn index | lock, depth and turn-index maps | `registry/record_status.py` | 120 |
 | `turns/threads.py` | the worker thread of a turn | running `Runtime.run` or `resume` on its own loop; the timed-out stop | none beyond the handle it fills | building blocks, `turns/handles.py` | 150 |
+| `turns/queue_cap.py` | where the turn queue's cap comes from | `[session] turn_queue_cap` in `<state root>/config.toml`: default 4, a value that is not an integer of at least 1 is ignored with one printed line (card O-37) | none | `substrate` (`substrate_home`, `describe_error`) | 40 |
 | `turns/dispatcher.py` | a turn on a session | first turn versus later, torn refusal, status flips, the topology factory; its four exceptions | the manifest's status, through `catalog.py` | `turns/*`, `registry/*`, `runs/run_sequence.py` | 240 |
 | `inputs/append.py` | an external event on a RunRecord | at rest, live, the wait between; a RunRecord whose last run ended starts its next run (O-18); a save's id is appended once: a repeated id answers the first append's `{written, seq}`, found on the record, not refused (daemon DM25, hosts and workspace H-12) | the record (external events) | building blocks, `turns/handles.py`, `turns/queue.py`, `registry/catalog.py` | 170 |
 | `inputs/interrupt.py` | soft and hard interrupt | which live Producer is cancelled, the soft `InterruptRequested`, the pending interrupt | none beyond the record and the cancel | building blocks, `turns/handles.py`, `vocabulary/events.py` | 230 |
@@ -434,13 +435,11 @@ one method the topology calls, `drain_ended`: `session/` sits below `session_run
 `descendants(parent)` only (`registry.py` 572–588). The comment in `applications/pair_coding.py`
 states parent to child. Gate: diff review.
 
-**O-16. End of the seam.** Each of the 100 importers of `substrate_boundary.py` imports the owning
-module. The `session_topology(**settings)` wrapper (137–144) and the `api` namespace (147–219) go.
-The file is deleted, and `substrate/src/substrate/session/` with it. Waits on ruling 18's cards
-(T2A-3, T2A-10, H2b-8, F9, F11) and on the daemon's stage-6 rewiring (daemon DM9 to DM18, which repoint the daemon's callers to
-orchestration's owners), so it cannot close
-in stage 5 as master section 8 lists it. Gate: check 3.5,
-`lint-imports`, both suites.
+**O-16a. End of the seam, the tests (stage 6; added 2026-12-13).** 52 test files import `substrate_boundary`: 47 at the top of `tests/` (two of them the helpers `_reread.py` and `_serving.py`), four under `tests/orchestration/drivers/` and `tests/orchestration/test_modules_import_alone.py` (`git grep -l substrate_boundary -- tests`). After daemon DM0 they sit in `tests/daemon/`, `tests/daemon_support/`, `tests/orchestration/<folder>/` and `tests/tooling/`. Each folder is one commit, and each file imports the module that owns each name it uses: `substrate`, `substrate.agents`, `substrate.language`, `orchestration.<module>`, `command_line` or `daemon.<module>`. A test that patched a name through `server.api` was repointed by daemon DM22 before this card. `tests/tooling/test_import_contracts.py` keeps its import until O-16 rewrites it. The card waits on the daemon cards that write tests, so that none adds an import after it. Gate: `git grep -l substrate_boundary -- tests` prints only `tests/tooling/test_import_contracts.py`; the three test folders pass.
+
+**O-16b. End of the seam, the daemon and the top-level modules (stage 6; added 2026-12-13).** What imports the boundary outside tests and the harness's gates: `daemon/exchange.py`, `daemon/paths.py`, `daemon/runs/routes_records.py`, six of `daemon/sessions/` and `daemon/workspace/routes_write.py` (each in the place daemon DM6, DM13, DM14 and DM18 leave it), `server.py`, `session_errors.py`, `demo_topologies.py`, `gen_demo_records.py` and the Python snippet of `harness/file_service_parity.ts` (line 4902). `daemon/workspace/routes_write.py` and that snippet are deleted in stage 7 (hosts and workspace H-9 and H-3), but ruling 18 deletes the file only after every caller outside orchestration has left it, so their import lines are repointed here. `release_python_home` comes from `daemon/process/interpreter_environment.py` (building blocks B17) and `daemon_client` from `command_line`. `daemon/sessions/lifecycle.py` is gone by O-37. Gate: `git grep -lP substrate_boundary -- daemon server.py session_errors.py demo_topologies.py gen_demo_records.py harness/file_service_parity.ts` prints nothing; `lint-imports`; the daemon suites.
+
+**O-16. End of the seam: the file is deleted (stage 6; amended 2026-12-13).** The `session_topology(**settings)` wrapper (137–144) and the `api` namespace (147–219), lines of 2026-12-10, go with `substrate_boundary.py`. Its mentions leave `.coveragerc`, `.importlinter`, `.jscpd.json`, `setup.cfg`, `electron-builder.config.js` (two), `scripts/baselines/names.json`, the `substrate_boundary_files` rule of `scripts/check_shape.py` and the registry rows of `WORKING_AGREEMENT.md`. `tests/test_substrate_import_boundary.py`, at `tests/tooling/test_import_contracts.py` after DM0, becomes the contracts of section 3. The earlier text deleted `substrate/src/substrate/session/` with the file; nothing is tracked there since O-35. Waits on O-16a, O-16b and on ruling 18's cards (T2A-3, T2A-10, H2b-8, F9, F11). Gate: check 3.5, `lint-imports`, both suites.
 
 **O-17. Defect: a manifest edit reaches the record only at the next turn (stage 7, after O-18;
 amended 2026-12-13).** An edit to an ended session must start its next run, which O-18 allows; an edit
@@ -548,14 +547,18 @@ poll (`routes_end.py` 146-184) → `inputs/cancel_wait.py`, rewritten to read fr
 `test_delete_cascades_to_children.py`, `test_interrupt_while_session_loads.py`. Gate: those.
 
 **O-31. The daemon's call surface (stage 6, before daemon DM13 to DM18, which are its first callers;
-amended 2026-12-13).** `registry/initials.py` is given the role check, since `prompts/` is its sibling. `vocabulary/refusals.py`
-first, with `DaemonStopping` renamed `Stopping`. Then `registry/initials.py` (one table for
-`routes_open.py` 40-166 and `routes_edit.py` 71-232, whole-body check before any write);
-`opening/open_session.py` (workspace made last); `inputs/turn.py` (the one `UserMessage` builder,
-from `routes_turn.py` 83-145, 170-201 and `routes_agent.py` 63-116); `catalog.resolve_record_root`;
-`records/served_root.py` (`routes_events.py` 27-49). Each raises a 1.9 refusal and no message the
-daemon must parse. Specs: the DM13, DM14, DM15, DM16 and DM18 spec lists in the daemon plan, which
-also hold the defect tests. Gate: those, and `test_session_initials_fields.py`.
+amended 2026-12-13).** `registry/initials.py` is given the role check, since `prompts/` is its sibling.
+`vocabulary/refusals.py` exists, with `Stopping` (`DaemonStopping` renamed) and the one-shot run refusals
+(`f20e015f`); it gains `UnknownSession`, `FieldRefused`, `CreateRefused`, `RootNotServed`, `Abandoned` and
+`Stopped` here (the language route catches `ChildAbandoned` today, which becomes `Abandoned`). Then
+`registry/initials.py` (one table for `routes_open.py` 40-166 and `routes_edit.py` 71-232, whole-body check
+before any write); `opening/open_session.py` (workspace made last); `inputs/turn.py` (the one `UserMessage`
+builder, from `routes_turn.py` 83-145, 170-201 and `routes_agent.py` 63-116; its stopping check is
+`ProgramStop.refuse_turn_while_stopping`, passed in); `catalog.resolve_record_root`; `records/served_root.py`
+(`routes_events.py` 27-49). None of these exists yet. The language route keeps `catalog.get`, since it reads
+`manifest.language` as well as the root. Each raises a 1.9 refusal and no message the daemon must parse.
+Specs: the DM13, DM14, DM15, DM16 and DM18 spec lists in the daemon plan, which also hold the defect tests.
+Gate: those, and `tests/orchestration/registry/test_session_initials_fields.py`.
 
 **O-32. The daemon's domain modules (stage 5, before daemon DM9.3 and DM13).** Moves, each to the
 home of 1.3 to 1.6 that the daemon plan's mapping row names: `daemon/paths.py` 23-46 →
@@ -580,7 +583,11 @@ caller; amended 2026-12-13).** Rewrite.
 `RunRecord` values with their `ParentLink`, from `runs/parent_links.py` and
 `session_runs/run_table.py`. Bash tasks are not RunRecords and stay in `background_work.py`. Spec:
 `tests/orchestration/session_runs/test_run_listing.py`: a session with one delegate child and one held run lists
-both, each naming the session as parent. Needs O-9, O-29.
+both, each naming the session as parent. Needs O-9, O-29. Built so far: `RunRecord` holds `record_root` and `parent`; `OneShotRuns.start(name, inputs, await_completion, timeout_seconds)` takes no parent; `run_listing.py` does not exist, and `routes_work.py` still answers `/children` and `/runs` separately. Sprint 229 changes `one_shot_runs.py`, `run_table.py` and `background_work.py`: this card is read again when it has merged.
+
+**O-36. The program's owners are built in orchestration, once (stage 6, before daemon DM0 and the DM9 cards that remain; added 2026-12-13).** `daemon/app_state.py` builds `Responders`, `OneShotRuns`, `ProgramStop` and `SessionOpening` and hands them to each other through four lambdas and a `cast`, and `install_registry` then builds `Sessions` around a `functools.partial` of `topology_from_manifest` and registers `BackgroundWork`'s end cleanups. That is a second composition root beside `sessions.py`. Until `install_registry` runs, `App.sessions` is `None`: 23 tests of `sessions is None` in 11 daemon files answer 503 for it, and `tests/test_reread_language_characterization.py:252` pins that answer, which no running daemon can give, since the listeners start after the install. Fields first: `SessionOwners` is declared twice, in `opening/from_manifest.py:44` (five attributes) and `stopping.py:27` (two); `stopping.py` takes the catalog and `SessionEnding` it reads as arguments, and the one declaration stays where the opening reads it. `SessionOpening` drops its `context_cache` field and reads `responders.context_cache`, which is where that cache lives. `OneShotRuns` drops its `tail_seq` argument and reads the record's tail through `records/record_tail.py`, orchestration's since `9cb4b42c`. Functions second: `sessions.py` builds the owners once, in one order, each with every collaborator it uses; the one cycle, that the opening reads the session owners `Sessions` builds while `Sessions` takes the opening's factory, is closed by `Sessions` passing itself to the `SessionOpening` it builds. The daemon's callbacks stay arguments (`report_run_faulted`; sprint 227 adds four more), since the signals are the daemon's. `App` is built from built owners, `daemon/app_state.py` becomes `daemon/application.py`, `install_registry` is gone, the 23 tests and the 503 case go, and the 73 test files that call `app.install_registry(...)` (101 calls) pass the sessions folder to `App` instead. Sprints 227 and 229 change `app_state.py`: this card is read again when both have merged. Spec: `tests/test_server_composition_111.py` and the 73 files. Gate: `git grep -nP 'install_registry' -- '*.py'` prints nothing; `grep -nP 'lambda|cast\(' daemon/application.py` prints nothing; `git grep -nP 'class SessionOwners' -- orchestration` prints one line; `git grep -n 'sessions is None' -- daemon` prints nothing; `lint-imports`; the daemon and orchestration suites.
+
+**O-37. The turn queue's cap is read in orchestration (stage 6; added 2026-12-13).** `load_daemon_config` (`daemon/sessions/lifecycle.py` 23-45) reads `[session] turn_queue_cap` from `<state root>/config.toml`. The daemon plan's mapping row sent it to "orchestration's session configuration", and no card moved it; it is the one function left in that file. It goes to `turns/queue_cap.py`, the module that says where the cap `turns/queue.py` enforces comes from, and imports `substrate_home` and `describe_error` from `substrate`, not from `substrate_boundary`. `server.py` calls it and hands the number to `Sessions`. Tests 4 to 6 of `tests/test_server_session_queue_cap.py` (the three `test_config_*`) go to `tests/orchestration/turns/test_queue_cap.py`; tests 1 to 3 stay for DM0. The file `daemon/sessions/lifecycle.py` is empty and deleted. Gate: `tests/orchestration/turns/test_queue_cap.py` (the default, the file's value, a malformed file); `git grep -n load_daemon_config -- daemon` prints nothing; `lint-imports`.
 
 ## 5. What this layer needs, and where the read contradicts the master plan
 
