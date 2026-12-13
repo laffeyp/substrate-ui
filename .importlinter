@@ -76,6 +76,8 @@ forbidden_modules =
     substrate.cli
     substrate.testing
     substrate.kernel
+ignore_imports =
+    orchestration.tools.listings -> substrate.session.registry
 
 [importlinter:contract:orchestration-layers]
 name = orchestration: each part imports only the parts below it

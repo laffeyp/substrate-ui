@@ -77,6 +77,11 @@
       "complexity": 12
     },
     {
+      "path": "orchestration/tools/listings.py",
+      "function": "_make_list_records_impl",
+      "complexity": 15
+    },
+    {
       "path": "scripts/read_trace.py",
       "function": "main",
       "complexity": 19

@@ -20,6 +20,7 @@ from substrate_boundary import (
     SUBSTRATE_LAUNCH_VARS,
     SessionRegistry,
     build,
+    bundled,
     class_variant,
     file_and_shell_suite,
     make_delegate,
@@ -34,6 +35,13 @@ from daemon.drivers import resolver
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.resolver import mcp_flags, write_mcp_config
 from daemon.workspace.target import resolve_workspace_arg
+from orchestration.tools.listings import (
+    make_list_applications,
+    make_list_records,
+    make_list_sessions,
+    make_list_topologies,
+)
+from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -85,15 +93,7 @@ def build_session_topology_from_manifest(
         write_mcp_config(app, manifest.driver, manifest.session_id, manifest.workspace)
     session_tools = _tools_for_manifest(manifest, app.tasks)
     from substrate_boundary import daemon_client as _substrate_daemon
-    from substrate_boundary import (
-        make_inspect_record,
-        make_list_applications,
-        make_list_records,
-        make_list_sessions,
-        make_list_topologies,
-        make_run_topology,
-        make_run_topology_poll,
-    )
+    from substrate_boundary import make_inspect_record
 
     session_tools = {
         **session_tools,
@@ -101,7 +101,7 @@ def build_session_topology_from_manifest(
         "run_topology_poll": make_run_topology_poll(_substrate_daemon),
         "inspect_record": make_inspect_record(),
         "list_records": make_list_records(paths.sessions_base()),
-        "list_topologies": make_list_topologies(),
+        "list_topologies": make_list_topologies(bundled.names()),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
         "delegate": make_delegate(
