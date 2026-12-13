@@ -11,7 +11,9 @@ from pathlib import Path
 
 from daemon.sessions import attachments
 
-PAGE = Path(__file__).resolve().parent.parent / "web" / "reveal" / "transcript" / "attachments.ts"
+PAGE = (
+    Path(__file__).resolve().parent.parent / "web" / "views" / "transcript" / "sent_attachments.ts"
+)
 
 
 def test_the_page_reads_the_server_s_reference_lines() -> None:
