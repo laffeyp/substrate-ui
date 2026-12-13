@@ -39,7 +39,7 @@ def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) 
         python=python,
         extra_environment={"OLLAMA_BASE_URL": DEAD_MODEL_HOST},
     )
-    scene = Scene(name, daemon, StableNames([root, checkout]))
+    scene = Scene(name, daemon, StableNames([root, checkout, checkout.parent / "substrate"]))
     failure = ""
     try:
         with daemon:
