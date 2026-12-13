@@ -1,0 +1,10 @@
+{
+  "file_size": {
+    "substrate-ui/orchestration/session/registry.py": 1225
+  },
+  "private_imports": {
+    "substrate-ui/substrate_boundary.py": null,
+    "substrate-ui/tests/orchestration/registry/test_boot_scan_restart.py": null,
+    "substrate-ui/tests/test_session_registry_first_turn_uses_run.py": null
+  }
+}

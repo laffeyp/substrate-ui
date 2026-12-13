@@ -70,18 +70,12 @@ from typing import TYPE_CHECKING, Any, cast
 
 from substrate import (
     CRCMismatchError,
-    Decision,
     RecordGapError,
     RecordNotAtRestError,
     RunStatus,
     Runtime,
-    TERMINATION_MATCHED,
     append_at_rest,
-    has_torn_tail,
-    read_first_envelope,
     read_last_envelope,
-    read_record,
-    resolve_blob_payload,
 )
 from substrate.models import DriverParamKey
 from orchestration.registry.manifest import (
@@ -94,6 +88,11 @@ from orchestration.registry.manifest import (
     replace,
 )
 from orchestration.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
+from orchestration.registry.record_status import (
+    next_turn_index_from_record,
+    record_state,
+    scan_record_status,
+)
 from orchestration.runs.run_sequence import last_run_finalised
 from orchestration.state_folders import sessions_base
 from .mcp_channel import McpChannels
@@ -190,7 +189,7 @@ class _SessionNameIndex:
             if manifest.status == SessionStatus.ENDED:
                 true_status = SessionStatus.ENDED
             else:
-                true_status = _scan_record_status(Path(manifest.record_root))
+                true_status = scan_record_status(Path(manifest.record_root))
             with reg._manifest_write_lock:
                 if reg._manifests.get(manifest.session_id) is not seen:
                     continue
@@ -626,13 +625,13 @@ class _SessionTurnDispatcher:
                     raise ValueError("turn_sync: pass either resume_event or resume_event_builder")
                 effective_resume_event = resume_event
 
-            record_state, torn_cause = _record_state(record_root)
-            if record_state == "torn":
+            status_of_record, torn_cause = record_state(record_root)
+            if status_of_record == "torn":
                 if torn_cause is None:
-                    raise RuntimeError("_record_state reported a torn record without its cause")
+                    raise RuntimeError("record_state reported a torn record without its cause")
                 reg.update_status(session_id, SessionStatus.INTERRUPTED)
                 raise TornRecordOnResume(session_id, record_root, torn_cause)
-            is_fresh_record = record_state == "empty"
+            is_fresh_record = status_of_record == "empty"
             if is_fresh_record:
                 if not isinstance(effective_resume_event, UserMessage):
                     raise FreshSessionRequiresUserMessage(
@@ -669,7 +668,7 @@ class _SessionTurnDispatcher:
             except BaseException:
                 reg._next_turn_index.pop(session_id, None)
                 try:
-                    reg.update_status(session_id, _scan_record_status(record_root))
+                    reg.update_status(session_id, scan_record_status(record_root))
                 except Exception:  # noqa: BLE001, S110 — never mask the turn's own failure
                     pass
                 raise
@@ -720,7 +719,7 @@ class _SessionTurnDispatcher:
         if cached is not None:
             return cached
         manifest = reg._manifests.get(session_id)
-        value = _next_turn_index_from_record(Path(manifest.record_root)) if manifest else 0
+        value = next_turn_index_from_record(Path(manifest.record_root)) if manifest else 0
         reg._next_turn_index[session_id] = value
         return value
 
@@ -983,18 +982,6 @@ class SessionRegistry:
         self._on_session_end.append(callback)
 
 
-def _record_state(record_root: Path) -> tuple[str, BaseException | None]:
-    if not record_root.exists():
-        return ("empty", None)
-    if read_first_envelope(record_root) is not None:
-        return ("has_envelopes", None)
-    try:
-        has_any = any(True for _ in read_record(record_root))
-    except Exception as exc:  # noqa: BLE001 — reclassify below as torn
-        return ("torn", exc)
-    return ("has_envelopes" if has_any else "empty", None)
-
-
 def _stop_background_tasks(reg: "SessionRegistry", session_id: str, because: str) -> None:
     for callback in reg._on_session_end:
         callback(session_id, because)
@@ -1226,53 +1213,6 @@ def _flocked(index_path: Path) -> _FlockedIndex:
     return _FlockedIndex(index_path=index_path, lock_path=lock_path)
 
 
-def _scan_record_status(record_root: Path) -> SessionStatus:
-    if not record_root.exists():
-        return SessionStatus.PARKED
-    if has_torn_tail(record_root):
-        return SessionStatus.INTERRUPTED
-    try:
-        envelopes = list(read_record(record_root))
-    except Exception:  # noqa: BLE001 — a corrupt record is a real state, not a crash
-        return SessionStatus.INTERRUPTED
-    if not envelopes:
-        return SessionStatus.INTERRUPTED
-    last = envelopes[-1]
-    if last_run_finalised(last):
-        return SessionStatus.ENDED
-    if last.get("kind", "") == TERMINATION_MATCHED:
-        payload = last.get("payload") or {}
-        if (
-            isinstance(payload, dict)
-            and payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
-        ):
-            return SessionStatus.PARKED
-    return SessionStatus.INTERRUPTED
-
-
-def _next_turn_index_from_record(record_root: Path) -> int:
-
-    if not record_root.exists():
-        return 0
-    live = 0
-    try:
-        for env in read_record(record_root, resolve_blobs=False):
-            if env.get("kind") == UserMessage.__name__:
-                payload = resolve_blob_payload(env.get("payload") or {}, record_root)
-                if not (
-                    isinstance(payload, dict)
-                    and payload.get("slash_source") == CONTINUED_SLASH_SOURCE
-                ):
-                    live += 1
-    except Exception:  # noqa: BLE001, S110 — mid-write record or torn tail: the messages read so far are counted; boot_scan sees the state one step later.
-        pass
-    return live
-
-
-def scan_record_status(record_root: Path) -> SessionStatus:
-    return _scan_record_status(record_root)
-
-
 __all__ = [
     "FreshSessionRequiresUserMessage",
     "NameCollision",
@@ -1281,5 +1221,4 @@ __all__ = [
     "SessionRegistry",
     "SessionTopologyFactory",
     "TornRecordOnResume",
-    "scan_record_status",
 ]
