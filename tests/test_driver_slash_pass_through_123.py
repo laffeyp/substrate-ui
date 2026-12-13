@@ -13,7 +13,7 @@ from _serving import call, serving
 from substrate_boundary import ModelRequest, ModelResponse, ModelUsage, api
 
 import server
-from daemon.drivers import cli_adapters
+from orchestration.drivers import cli_catalog
 from daemon.drivers import resolver
 
 
@@ -54,7 +54,7 @@ def test_the_command_goes_out_as_written_and_stays_out_of_history(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     echo = _Echo()
-    monkeypatch.setitem(cli_adapters.KNOWN_CLI_ADAPTERS["claude"], "slash_commands", True)
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS["claude"], "slash_commands", True)
     monkeypatch.setattr(resolver, "daemon_driver_resolver", lambda *a, **k: echo)
     _s, body = call("POST", base + "/api/session", {"driver": "claude", "bundle": "harness"})
     sid = body["session_id"]

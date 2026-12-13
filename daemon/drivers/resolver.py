@@ -21,7 +21,7 @@ from substrate_boundary import (
 
 from daemon import paths
 from daemon.drivers import cli_versions
-from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
     from daemon.app_state import App

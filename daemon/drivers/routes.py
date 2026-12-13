@@ -10,7 +10,7 @@ import time
 
 import msgspec
 
-from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from daemon.drivers.login import cli_pty_close, cli_pty_start, cli_pty_write, cli_status
 from daemon.drivers.roster import agent_models
 from daemon.exchange import Exchange

@@ -19,7 +19,7 @@ from substrate_boundary import CommandLineResponder
 
 import server
 from daemon import paths
-from daemon.drivers import cli_adapters
+from orchestration.drivers import cli_catalog
 from daemon.drivers import resolver
 
 
@@ -37,7 +37,7 @@ def test_each_harness_profile_streams() -> None:
         "cursor-agent": ("cursor-stream-json", ["--output-format", "stream-json"]),
     }
     for name, (fmt, flags) in expected.items():
-        profile = cli_adapters.KNOWN_CLI_ADAPTERS[name]
+        profile = cli_catalog.KNOWN_CLI_ADAPTERS[name]
         assert (profile["stream_format"], profile["stream_flags"]) == (fmt, flags)
 
 

@@ -20,7 +20,8 @@ import pytest
 from substrate_boundary import ModelRequest
 
 import server
-from daemon.drivers import cli_adapters, cli_versions, resolver
+from daemon.drivers import cli_versions, resolver
+from orchestration.drivers import cli_catalog
 
 _FAKE_SOURCE = (
     "import json\n"
@@ -58,7 +59,7 @@ def _spawned_argv(
 ) -> list[str]:
     out = tmp_path / f"argv-{name}-{effort}.txt"
     monkeypatch.setenv("FAKE_ARGV_OUT", str(out))
-    monkeypatch.setenv("FAKE_FMT", cli_adapters.KNOWN_CLI_ADAPTERS[name]["stream_format"])
+    monkeypatch.setenv("FAKE_FMT", cli_catalog.KNOWN_CLI_ADAPTERS[name]["stream_format"])
     responder = resolver.daemon_driver_resolver(app, name, {"reasoning_effort": effort})
     reply = asyncio.run(responder.respond(ModelRequest(prompt="hi")))
     lines = out.read_text(encoding="utf-8").splitlines()

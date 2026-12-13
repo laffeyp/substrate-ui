@@ -12,7 +12,7 @@ from signals_gen import Signal, SessionCreatedContinuedFrom, SessionCreatedWorks
 from substrate_boundary import NameCollision, SessionEndedMidTurn, SessionRegistry
 from daemon import paths
 from daemon.paths import SAFE_RECORD_NAME
-from daemon.drivers.cli_adapters import KNOWN_CLI_ADAPTERS
+from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from daemon.exchange import Exchange
 from daemon.sessions.lifecycle import DaemonStopping, refuse_turn_while_stopping
 from daemon.sessions.routes_turn import answer_turn_refusal

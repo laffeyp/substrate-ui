@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from daemon.drivers import cli_adapters  # noqa: E402
+from orchestration.drivers import cli_catalog  # noqa: E402
 from daemon.drivers import roster  # noqa: E402
 from daemon.drivers import cli_versions  # noqa: E402
 
@@ -34,7 +34,7 @@ def test_unset_discovers_every_installed_cli(
 ) -> None:
     monkeypatch.delenv("SUBSTRATE_CLI_ADAPTERS", raising=False)
     assert _cli() == sorted(
-        n for n, e in cli_adapters.KNOWN_CLI_ADAPTERS.items() if e.get("command")
+        n for n, e in cli_catalog.KNOWN_CLI_ADAPTERS.items() if e.get("command")
     )
 
 
