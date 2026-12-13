@@ -1,7 +1,7 @@
 ---
 id: 199
 card: orchestration O-35
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -100,3 +100,7 @@ The test files this card writes, moves or splits, by path, before and after: the
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Merged `5e678270`, `88d5c0e1`, `c9fa36d7`: 25 names join the public API, and the session package and 81 of its test files take kernel and record names from `substrate`. A syntax-tree comparison of all 107 Python files shows no change outside import lines. Signal review: one turn of the committed session record reads in order, with every `ProducerStarted` paired; the five pinned-frame tests pass. Five test lines still use `kernel.registration.Registration` or `kernel.log.framing.frame`. The plan`s C8 command reads one name per heading and fails on the shared heading for the kind constants; `tests/test_public_api.py` is the check that holds. Checks pass on the merged tree.
