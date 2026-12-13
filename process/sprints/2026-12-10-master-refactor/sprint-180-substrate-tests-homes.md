@@ -1,7 +1,7 @@
 ---
 id: 180
 card: substrate tests 1-M1, 2-R5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The test files this card writes, moves or splits, by path, before and after: the
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. 1-M1: 23 renames and moves (`3fdbf347`). 2-R5: seven files split by subject, the rest split before (`376fcb07`). The list of 2,630 tests is the same before and after. `test_bundled_topologies.py` is 2-R2 and D10, stage 5, not this card. Halves whose home is stage 5 stand beside their source under their final names. Checks pass on the merged tree.
