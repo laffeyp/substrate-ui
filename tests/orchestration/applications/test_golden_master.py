@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Golden Master over the committed CI-mode records of the `session` and `daily` topologies.
-
-A fresh `ci_mode` run is `first_divergence`-equivalent to the record committed under
-`fixtures/records/<name>/ci_mode.record`. Equivalence is the comparator with an empty name map;
-it is asserted to agree with `first_divergence` alongside every comparison.
-"""
+"""A fresh `ci_mode` run of the `session` and `daily` topologies equals the record committed under
+`fixtures/records/`."""
 
 from __future__ import annotations
 

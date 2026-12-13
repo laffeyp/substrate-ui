@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""`run_graph`, `replay`, `assert_replayable`, `view_at` and `decisions_between` read through
-`Record`, on the parked-session fixture.
-
-Each gives one result for an opened `Record`, a record path and an envelope list.
-"""
+"""The record projections give one result for an opened `Record`, a path and an envelope list, on
+the parked session."""
 
 from collections import Counter
 from pathlib import Path

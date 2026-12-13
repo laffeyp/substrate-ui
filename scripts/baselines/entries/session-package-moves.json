@@ -17,8 +17,7 @@
     "orchestration/session/topology.py::_model_factory._model": 29,
     "orchestration/session/topology.py::session_topology": 39,
     "orchestration/session/transcript.py::_event_lines": 12,
-    "orchestration/session/views.py::TurnHistory.update": 11,
-    "scripts/gen_session_records.py::_check": 13
+    "orchestration/session/views.py::TurnHistory.update": 11
   },
   "dead_code": {
     "orchestration/session/application_registry.py::unused variable::BOOL": "moved unchanged from substrate, where no dead-code check ran",
