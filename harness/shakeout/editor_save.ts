@@ -11,12 +11,11 @@
 //   reload takes the disk's text and drops the buffer;
 //   nano ⌃O writes;
 //   refusals: ⌘S outside the editor (not_editor), ⌘W with no tab open (no_file);
-//   after the session ended, typing and ⌘S still write the file, off the record (sprint 427: the
-//   editor is an editor whether the session is on or off);
+//   after the session ended, typing and ⌘S still write the file, and the save reaches the record
+//   as the sixth FileWritten (sprint 427: the editor works whether the session is on or off);
 //   signals — EDITOR_FILE_SAVED vim_w, menu_s, vim_w (crlf), vim_w (overwrite), nano_save, menu_s
-//   (ended); FILE_WRITTEN off_record for the last; EDITOR_SAVE_CONFLICTED
-//   twice; EDITOR_CONFLICT_RESOLVED overwrite, reload; FILE_WRITTEN on the server per save;
-//   API_REFUSED files 409 twice.
+//   (ended); EDITOR_SAVE_CONFLICTED twice; EDITOR_CONFLICT_RESOLVED overwrite, reload;
+//   FILE_WRITTEN on the server per save, all six at_rest; API_REFUSED files 409 twice.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -315,6 +314,7 @@ async function main(): Promise<void> {
       (t) => t.startsWith("E N export const line1"),
       10_000,
     );
+    const ended = disk(cart);
 
     const record = (await daemonOf(win).get(`/api/session/${encodeURIComponent(sid)}`))
       .record as string;
@@ -329,6 +329,7 @@ async function main(): Promise<void> {
       `crlf.txt:${JSON.stringify("alpha x\r\nbeta\r\n")}`,
       `src/cart.ts:${JSON.stringify(mine)}`,
       `src/cart.ts:${JSON.stringify(final)}`,
+      `src/cart.ts:${JSON.stringify(ended)}`,
     ];
     if (JSON.stringify(written) !== JSON.stringify(wantWritten))
       throw new Error(
@@ -372,12 +373,7 @@ async function main(): Promise<void> {
     const stale = server.filter(
       (r) => r.name === "API_REFUSED" && r.payload.area === "files" && r.payload.status === 409,
     ).length;
-    if (
-      fileWritten !== 6 ||
-      writtenHow[5] !== "off_record" ||
-      writtenHow.slice(0, 5).some((w) => w !== "at_rest") ||
-      stale !== 2
-    )
+    if (fileWritten !== 6 || writtenHow.some((w) => w !== "at_rest") || stale !== 2)
       throw new Error(
         `server.jsonl: FILE_WRITTEN ${JSON.stringify(writtenHow)}, API_REFUSED files 409 ${stale}`,
       );
@@ -385,7 +381,7 @@ async function main(): Promise<void> {
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const booted = bootedPayload(launch.state);
     console.log(
-      `editor_save: ok — :w, u after it, ⌘S, CRLF kept, stale→overwrite, stale→reload, nano ⌃O: 5 FileWritten on the record = the disk after each; EDITOR_FILE_SAVED ${savedCmds.join(", ")}; conflicts 2 resolved ${resolved.join(", ")}; refused ${refused.join(", ")}; anchor row 3 conflict at seq ${row3.seq}; server FILE_WRITTEN 5 at_rest + 1 off_record, 409 ×2; packaged=${String(booted.packaged)}; screenshot ${shot}`,
+      `editor_save: ok — :w, u after it, ⌘S, CRLF kept, stale→overwrite, stale→reload, nano ⌃O, ⌘S after the end: 6 FileWritten on the record = the disk after each; EDITOR_FILE_SAVED ${savedCmds.join(", ")}; conflicts 2 resolved ${resolved.join(", ")}; refused ${refused.join(", ")}; anchor row 3 conflict at seq ${row3.seq}; server FILE_WRITTEN 6 at_rest, 409 ×2; packaged=${String(booted.packaged)}; screenshot ${shot}`,
     );
     status = 0;
   } catch (e) {
