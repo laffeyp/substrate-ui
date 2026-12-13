@@ -115,51 +115,57 @@
       "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
     },
     {
-      "file": "orchestration/registry/manifest.py",
-      "kind": "unused variable",
-      "symbol": "ISOLATE",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "BOOL",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "INT",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "LINE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "ONE_SHOT",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "PROSE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "SESSION_COMPOSITE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "orchestration/session/application_registry.py",
+      "file": "orchestration/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "required",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "orchestration/applications/fanout_review.py",
+      "kind": "unused variable",
+      "symbol": "chars",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "orchestration/registry/manifest.py",
+      "kind": "unused variable",
+      "symbol": "ISOLATE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {

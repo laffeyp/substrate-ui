@@ -63,12 +63,6 @@
   "substrate/tests/record/test_narrate.py": 1,
   "substrate/tests/record/test_record_read_model.py": 1,
   "substrate/tests/record/test_record_sources_agree.py": 1,
-  "substrate/tests/topologies/best_of_n/test_best_of_n_verified.py": 1,
-  "substrate/tests/topologies/best_of_n/test_best_of_n_verified_declared.py": 1,
-  "substrate/tests/topologies/best_of_n/test_best_of_n_verified_failure_455.py": 2,
   "substrate/tests/topologies/test_code_evolution.py": 2,
-  "substrate/tests/topologies/test_code_evolution_declared_383.py": 1,
-  "substrate/tests/topologies/test_fanout_review_declared.py": 1,
-  "substrate/tests/topologies/test_research_sweep_declared_381.py": 1,
-  "substrate/tests/topologies/test_research_sweep_failure.py": 3
+  "substrate/tests/topologies/test_code_evolution_declared_383.py": 1
 }
