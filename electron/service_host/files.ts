@@ -1003,7 +1003,7 @@ export class FileService {
     lines: (base, query, session) => this.readLinesOf(base, query, session),
     bytes: (base, query, session) => this.readBytesOf(base, query, session),
     files: (base, query, session) => listFolder(base, query.get("dir") ?? "", session),
-    list: (base, _query, session) => listAll(base, session),
+    list: (base, query, session) => listAll(base, session, query.get("dir") ?? ""),
     find: (base, query, session) =>
       findNames(base, query.get("q") ?? "", query.get("fuzzy") === "1", session),
     diff: (base, query, session, signal) =>

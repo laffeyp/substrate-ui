@@ -8,6 +8,7 @@ import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal, TurnInterruptedTier } from "../../vocabulary/signals.gen";
 import type { PaneView, ViewStore } from "../pane_view";
 import type { SubstrateClient } from "../../transport/substrate_client";
+import { withFolderListings } from "./folder_listing";
 import type {
   InputConfirmations,
   RecordEnvelope,
@@ -149,6 +150,7 @@ export class Input implements InputConfirmations {
       attachments: attachments.length,
       saved: before.saved,
     });
+    const listed = await withFolderListings(this.client, sessionId, attachments);
     this.ackPending = { sessionId, turnIndex };
     const result = await this.client.fetchJson<unknown>(
       `/api/session/${encodeURIComponent(sessionId)}/turn`,
@@ -159,7 +161,7 @@ export class Input implements InputConfirmations {
           : opts.driverCommand
             ? { text: trimmed, driver_command: true }
             : attachments.length
-              ? { text: trimmed, attachments }
+              ? { text: trimmed, attachments: listed }
               : { text: trimmed },
       },
     );

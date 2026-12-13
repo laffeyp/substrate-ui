@@ -12,7 +12,6 @@ from typing import Any
 from substrate_boundary import api
 
 from daemon.text_forms import ATTACH_BINARY_SNIFF, decode_any
-from daemon.workspace.listing import workspace_files
 from daemon.workspace.target import workspace_target
 
 ATTACHMENT_KINDS = (
@@ -29,7 +28,6 @@ ATTACHMENT_KINDS = (
 
 ATTACH_FILE_INLINE_MAX = 64 * 1024
 ATTACH_MESSAGE_INLINE_MAX = 256 * 1024
-ATTACH_FOLDER_LIST_MAX = 200
 ATTACH_READ_MAX = 2 * 1024 * 1024
 ATTACH_FOLLOW = "read it with your file tools"
 ATTACH_NOT_INLINED = "(not inlined: "
@@ -81,6 +79,29 @@ def _slice_span(text: str, span: tuple[float, ...]) -> str:
     return part[0][c1 - 1 :] + "".join(part[1:-1]) + part[-1][:c2]
 
 
+def _folder_text(
+    reference: str, target: Path, workspace: Path, room: int, given: str | None
+) -> tuple[str, int, bool]:
+    if not target.is_dir():
+        return f"{ATTACH_NOT_FOUND}{reference}/)", 0, True
+    base = workspace.resolve(strict=True)
+    shown = f"{target.relative_to(base) if target != base else '.'}/"
+    if given is None:
+        return (
+            f"{ATTACH_NOT_INLINED}no listing was sent; {shown}; list it with your file tools)",
+            0,
+            True,
+        )
+    size = len(given.encode("utf-8"))
+    if size > room:
+        return (
+            f"{ATTACH_NOT_INLINED}a folder listing, past the 256 KB a message inlines; {shown}; list it with your file tools)",
+            0,
+            True,
+        )
+    return given, size, False
+
+
 def _attachment_text(
     kind: str,
     ref: str,
@@ -108,34 +129,7 @@ def _attachment_text(
             )
         return f"({ref}{lines_note})\n{given}", used, False
     if kind == "folder":
-        if not target.is_dir():
-            return f"{ATTACH_NOT_FOUND}{ref}/)", 0, True
-        base = workspace.resolve(strict=True)
-        rel_dir = str(target.relative_to(base)) if target != base else ""
-        files, cut = (
-            workspace_files(workspace, include=rel_dir) if rel_dir else workspace_files(workspace)
-        )
-        shown = files[:ATTACH_FOLDER_LIST_MAX]
-        files_n = lambda n: f"{n:,} file{'' if n == 1 else 's'}"  # noqa: E731
-        head = (
-            f"({rel_dir or '.'}/, {files_n(len(files))}{', the walk stopped there' if cut else ''})"
-        )
-        body = "\n".join(
-            [head, *shown]
-            + (
-                [f"(and {files_n(len(files) - len(shown))} more)"]
-                if len(files) > len(shown)
-                else []
-            )
-        )
-        size = len(body.encode("utf-8"))
-        if size > room:
-            return (
-                f"{ATTACH_NOT_INLINED}a listing of {files_n(len(files))}, past the 256 KB a message inlines; {rel_dir or '.'}/; list it with your file tools)",
-                0,
-                True,
-            )
-        return body, size, False
+        return _folder_text(ref, target, workspace, room, given)
     if not target.is_file():
         return f"{ATTACH_NOT_FOUND}{ref}{lines_note})", 0, True
     size = target.stat().st_size
@@ -231,8 +225,10 @@ def resolve_attachments(
                 f"attachments[{i}].span must be [first, last] lines or [line, column, line, column], from 1"
             )
         given = item.get("text")
-        if given is not None and (kind != "lines" or not isinstance(given, str)):
-            raise ValueError(f"attachments[{i}].text is a line range's text, a string")
+        if given is not None and (kind not in ("lines", "folder") or not isinstance(given, str)):
+            raise ValueError(
+                f"attachments[{i}].text is a folder's listing or a line range's text, a string"
+            )
         text = ""
         if kind in ("file", "lines", "folder", "image"):
             try:
