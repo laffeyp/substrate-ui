@@ -1,24 +1,175 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The one-shot application runs: register one, say whether it is live, forget the old."""
+"""The one-shot application runs: start one on a worker thread or to its end, start a composite of
+two sessions, read a run's status from its record, say whether it is live, forget the old."""
 
 from __future__ import annotations
 
+import asyncio
+import shutil
+import tempfile
+import threading
 import time
+import traceback
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from substrate import RUN_FINALISED, RunStatus, Runtime, describe_error, read_record
+
+from orchestration import state_folders
+from orchestration.applications.builders import APP_BUILDERS, validate_topology_inputs
+from orchestration.applications.pair_coding import COMPOSITE_APP_BUILDERS
+from orchestration.drivers.responders import Responders
 
 _LINGER_SECONDS = 3600.0
 
 
+class UnknownApplication(Exception):
+    pass
+
+
+class SessionApplication(Exception):
+    pass
+
+
+class MissingInput(Exception):
+    pass
+
+
+class NoBuilder(Exception):
+    pass
+
+
+class BuilderFailed(Exception):
+    pass
+
+
+class UnknownRun(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class StartedRun:
+    run_id: str
+    record_root: Path
+    status: str
+    application: str
+    final_seq: int | None
+
+
+@dataclass(frozen=True)
+class StartedComposite:
+    application: str
+    builder_session_id: str
+    reviewer_session_id: str
+    builder_record: str
+    reviewer_record: str
+
+
+@dataclass(frozen=True)
+class RunReport:
+    run_id: str
+    status: str
+    record_root: Path
+    elapsed_seconds: float
+    output: Any
+
+
+def _with_defaults(spec: Any, inputs: dict[str, Any]) -> dict[str, Any]:
+    resolved: dict[str, Any] = {}
+    for field_name, field_spec in spec.inputs_schema.items():
+        if field_name in inputs:
+            resolved[field_name] = inputs[field_name]
+        elif isinstance(field_spec, dict) and "default" in field_spec:
+            resolved[field_name] = field_spec["default"]
+    return resolved
+
+
 class OneShotRuns:
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        applications: Callable[[], Mapping[str, Any]],
+        responders: Responders,
+        registry: Callable[[], Any],
+        tail_seq: Callable[[Path], int],
+        on_fault: Callable[[str, BaseException, str], None],
+    ) -> None:
+        self._applications = applications
+        self._responders = responders
+        self._registry = registry
+        self._tail_seq = tail_seq
+        self._on_fault = on_fault
         self._runs: dict[str, dict[str, Any]] = {}
+
+    def is_composite(self, name: str) -> bool:
+        return self._spec(name).runs == "session_composite"
+
+    def start(self, name: str, inputs: dict[str, Any], await_completion: bool) -> StartedRun:
+        spec = self._spec(name)
+        resolved = self._resolved(spec, inputs)
+        builder = APP_BUILDERS.get(name)
+        if builder is None:
+            raise NoBuilder(name)
+        folder = Path(tempfile.mkdtemp(prefix=f"substrate-{name}-"))
+        try:
+            topology_factory = builder(self._responders, resolved, folder)
+        except Exception as exc:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise BuilderFailed(describe_error(exc)) from exc
+        run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
+        record_root = state_folders.runs_dir() / f"{run_id}.record"
+        record_root.mkdir(parents=True, exist_ok=True)
+        self._forget_finished()
+        if await_completion:
+            return self._run_to_end(run_id, name, record_root, topology_factory, folder)
+        return self._run_in_background(run_id, name, record_root, topology_factory, folder)
+
+    def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedComposite:
+        spec = self._spec(name)
+        resolved = self._resolved(spec, inputs)
+        builder = COMPOSITE_APP_BUILDERS.get(name)
+        if builder is None:
+            raise NoBuilder(name)
+        try:
+            builder_manifest, reviewer_manifest = builder(self._registry(), resolved)
+        except Exception as exc:
+            raise BuilderFailed(describe_error(exc)) from exc
+        return StartedComposite(
+            application=name,
+            builder_session_id=builder_manifest.session_id,
+            reviewer_session_id=reviewer_manifest.session_id,
+            builder_record=builder_manifest.record_root,
+            reviewer_record=reviewer_manifest.record_root,
+        )
+
+    def status(self, run_id: str) -> RunReport:
+        handle = self._runs.get(run_id)
+        if handle is None:
+            raise UnknownRun(run_id)
+        record_root = Path(handle["record_root"])
+        status, ended, output = self._read_tail(record_root)
+        thread = handle.get("thread")
+        if not ended and thread is not None and not thread.is_alive():
+            if "result_status" in handle:
+                status = str(handle["result_status"])
+            else:
+                status = RunStatus.FAILED
+                output = {
+                    "error": handle.get("error", "the run ended without finalising its record")
+                }
+        return RunReport(
+            run_id=run_id,
+            status=status,
+            record_root=record_root,
+            elapsed_seconds=time.time() - float(handle["started_at"]),
+            output=output,
+        )
 
     def register(self, run_id: str, handle: dict[str, Any]) -> None:
         self._runs[run_id] = handle
-
-    def get(self, run_id: str) -> dict[str, Any] | None:
-        return self._runs.get(run_id)
 
     def is_live(self, run_id: str) -> bool:
         handle = self._runs.get(run_id)
@@ -27,7 +178,73 @@ class OneShotRuns:
     def live_run_ids(self) -> set[str]:
         return {run_id for run_id in list(self._runs) if self.is_live(run_id)}
 
-    def forget_finished(self) -> None:
+    def _spec(self, name: str) -> Any:
+        spec = self._applications().get(name)
+        if spec is None:
+            raise UnknownApplication(name)
+        if spec.runs == "session":
+            raise SessionApplication(name)
+        return spec
+
+    def _resolved(self, spec: Any, inputs: dict[str, Any]) -> dict[str, Any]:
+        missing = validate_topology_inputs(spec, inputs)
+        if missing:
+            raise MissingInput(missing)
+        return _with_defaults(spec, inputs)
+
+    def _run_to_end(
+        self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
+    ) -> StartedRun:
+        try:
+            result = asyncio.run(Runtime(record_root).run(topology_factory, name=name))
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        return StartedRun(run_id, record_root, result.status, name, self._tail_seq(record_root))
+
+    def _run_in_background(
+        self, run_id: str, name: str, record_root: Path, topology_factory: Any, folder: Path
+    ) -> StartedRun:
+        handle: dict[str, Any] = {}
+
+        def _run_background() -> None:
+            try:
+                result = asyncio.run(Runtime(record_root).run(topology_factory, name=name))
+                handle["result_status"] = result.status
+            except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
+                traceback.print_exc()
+                self._on_fault(run_id, exc, _run_background.__name__)
+                handle["error"] = describe_error(exc)
+            finally:
+                shutil.rmtree(folder, ignore_errors=True)
+
+        thread = threading.Thread(target=_run_background, daemon=True)
+        handle.update(
+            {
+                "record_root": record_root,
+                "thread": thread,
+                "started_at": time.time(),
+                "application": name,
+            }
+        )
+        self.register(run_id, handle)
+        thread.start()
+        return StartedRun(run_id, record_root, "running", name, None)
+
+    def _read_tail(self, record_root: Path) -> tuple[str, bool, Any]:
+        if not record_root.exists():
+            return "running", False, None
+        try:
+            envelopes = list(read_record(record_root, resolve_blobs=True))
+        except Exception:  # noqa: BLE001 — the run is failed
+            return RunStatus.FAILED, True, None
+        if not envelopes or envelopes[-1].get("kind") != RUN_FINALISED:
+            return "running", False, None
+        for envelope in reversed(envelopes):
+            if not str(envelope.get("kind", "")).startswith("substrate."):
+                return RunStatus.FINALISED, True, envelope.get("payload")
+        return RunStatus.FINALISED, True, None
+
+    def _forget_finished(self) -> None:
         now = time.time()
         for run_id, handle in list(self._runs.items()):
             if not handle["thread"].is_alive() and now - handle["started_at"] > _LINGER_SECONDS:

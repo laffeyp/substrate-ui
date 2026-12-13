@@ -146,6 +146,13 @@ def fault_where(exc: BaseException) -> str:
     return where
 
 
+def report_run_faulted(run_id: str, exc: BaseException, where: str) -> None:
+    TRACE.emit(
+        Signal.RUN_FAULTED,
+        {"run_id": run_id, "error_type": type(exc).__name__, "where": where},
+    )
+
+
 def install_fault_hooks() -> None:
     before_thread = threading.excepthook
     before_sys = sys.excepthook

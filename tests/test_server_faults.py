@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
+from orchestration.applications import one_shot_runs
 from orchestration.applications.catalog import load_manifests
 
 import server
@@ -51,7 +52,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
         async def run(self, *_a: Any, **_k: Any) -> Any:
             raise RuntimeError("planted by test_server_faults")
 
-    monkeypatch.setattr(server.api, "Runtime", Planted)
+    monkeypatch.setattr(one_shot_runs, "Runtime", Planted)
     mark = _mark()
     with serving(app) as base:
         status, body = call(
