@@ -116,6 +116,31 @@ module.exports = {
       },
     },
     {
+      name: "main-trace-is-a-leaf",
+      comment:
+        "A module under electron/main/trace/ records what the other owners tell it and imports " +
+        "none of them.",
+      severity: "error",
+      from: { path: "^electron/main/trace/" },
+      to: {
+        path: "^electron/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|daemon_process|application)",
+      },
+    },
+    {
+      name: "main-only-root-wires",
+      comment: "Only electron/main.ts and electron/main/application.ts import electron/main/application.ts.",
+      severity: "error",
+      from: { path: "^electron/main/", pathNot: "^electron/main/application\\.ts$" },
+      to: { path: "^electron/main/application\\.ts$" },
+    },
+    {
+      name: "main-no-host-internals",
+      comment: "Main reaches a host by its entry path and its messages; it never imports a host's modules.",
+      severity: "error",
+      from: { path: "^electron/main/" },
+      to: { path: "^electron/(window_host|service_host)/" },
+    },
+    {
       name: "window-only-from-entry",
       comment:
         "Only web/reveal.html and modules under web/window/ import web/window/; no other module " +

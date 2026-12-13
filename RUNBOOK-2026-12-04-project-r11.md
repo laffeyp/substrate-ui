@@ -150,9 +150,9 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 10 | `SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SHAKEOUT_APP=$APP npx tsx harness/shakeout/packaged_app_smoke.ts` | 0 | `$APP = $PWD/dist-electron/mac-arm64/Substrate.app`. |
 | 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts` | 0 | Electron flows against the bundle. |
 | 12 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=A SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts` | 0 | Controller flows against the bundle. |
-| 13 | `LIFECYCLE_APP=$APP npx tsx harness/shakeout/lifecycle_gates.ts` | 0 | F5 deep link, F6 Dock activate, F7 bad `SUBSTRATE_HOME`, F8 backend killed. |
+| 13 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/lifecycle_gates.ts` | 0 | F5 deep link, F6 Dock activate, F7 bad `SUBSTRATE_HOME`, F8 backend killed. |
 | 14 | `SCROLL_APP=$APP npx tsx harness/shakeout/transcript_follow.ts` | 0 | |
-| 15 | `TASKS_APP=$APP npx tsx harness/shakeout/tasks_gate.ts` | 0 | |
+| 15 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/tasks_gate.ts` | 0 | |
 | 16 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/resume_ended_session.ts` | 0 | |
 | 17 | `osascript -e 'tell application "Substrate" to quit'` | 0 or non-zero | Both allowed. Wait up to 60 s for the pid to go. Quitting ends every session in Substrate and stops their running commands, so run this chapter from a terminal or from Substrate Next, not from a session in Substrate. |
 | 18 | `mv /Applications/Substrate.app ~/.Trash/Substrate-<old-CFBundleVersion>-replaced-<stamp>.app` | 0 | Only when `/Applications/Substrate.app` existed. |

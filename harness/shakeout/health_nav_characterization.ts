@@ -59,8 +59,10 @@
 //      - a data: image loads.
 //
 // Plants (NAV_PLANT=<name>; the gate must fail, and runs only the part that holds the plant):
-//   is-external  a copy of dist-main/main.js in which isExternal returns false (part 2);
-//   health       a copy in which pollHealth treats any status as up (part 1, first run);
+//   is-external  a copy of dist-main/main/daemon_process.js in which isOutsideApp returns false
+//                (part 2);
+//   health       a copy of dist-main/main/daemon_readiness.js in which pollHealth treats any status
+//                as up (part 1, first run);
 //   csp          the launch bypasses the CSP (part 3).
 // The copy lives in a scratch folder whose layout matches the repository's (symlinks to everything
 // main.js reads by a path beside dist-main), so the working tree's files are untouched.
@@ -77,11 +79,11 @@ import type { Step } from "../library/step_verdicts";
 const PLANT = process.env.NAV_PLANT ?? "";
 const PLANTS = ["", "is-external", "health", "csp"];
 
-function plantedHost(prefix: string, from: string, to: string): string {
+function plantedHost(prefix: string, file: string, from: string, to: string): string {
   return plantedApp({
     variable: "NAV_PLANT",
     prefix,
-    file: "main/application.js",
+    file,
     edit: (source) => {
       if (source.split(from).length !== 2) {
         throw new Error(`plant: ${JSON.stringify(from)} is not in the compiled file exactly once`);
@@ -99,7 +101,12 @@ function selectedParts(): (() => Promise<Step>)[] {
     parts.push(() =>
       healthOnlyOn200(
         PLANT === "health"
-          ? plantedHost("health-plant-", "if (res.statusCode === 200)", "if (true)")
+          ? plantedHost(
+              "health-plant-",
+              "main/daemon_readiness.js",
+              "if (res.statusCode === 200)",
+              "if (true)",
+            )
           : null,
       ),
     );
@@ -110,8 +117,9 @@ function selectedParts(): (() => Promise<Step>)[] {
         PLANT === "is-external"
           ? plantedHost(
               "is-external-plant-",
-              "const isExternal = (url) => {",
-              "const isExternal = (url) => { return false;",
+              "main/daemon_process.js",
+              "function isOutsideApp(url) {",
+              "function isOutsideApp(url) { return false;",
             )
           : null,
         PLANT === "csp" ? "bypass" : "enforce",

@@ -1,0 +1,11 @@
+{
+  "file_size": {
+    "substrate-ui/harness/shakeout/lib/window_load.ts": null
+  },
+  "names": {
+    "substrate-ui/harness/library/daemon_relay.ts": 2,
+    "substrate-ui/harness/library/editor_load_exercise.ts": 1,
+    "substrate-ui/harness/library/editor_reading.ts": 1,
+    "substrate-ui/harness/shakeout/lib/window_load.ts": null
+  }
+}

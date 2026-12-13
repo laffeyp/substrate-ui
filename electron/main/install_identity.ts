@@ -15,7 +15,7 @@ export type Identity = {
 };
 export type InstallIdentity = { identity: Identity; storeEnvironment: Record<string, string> };
 
-const distMain = (): string => path.join(__dirname, "..");
+export const distMain = (): string => path.join(__dirname, "..");
 
 export function nameInstall(): InstallIdentity {
   const identities = JSON.parse(

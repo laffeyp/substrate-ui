@@ -17,54 +17,26 @@
 //       SERVER_SPAWNED, SERVER_EXITED expected false, APP_QUIT_REQUESTED startup_failed and no
 //       SERVER_BOUND, and closes with APP_QUIT_COMPLETED.
 //
-// Runs against source (`electron .`) by default; LIFECYCLE_APP=<path to Substrate.app> runs the
+// Runs against source (`electron .`) by default; SHAKEOUT_APP=<path to Substrate.app> runs the
 // same checks against a packaged bundle. Every launch gets its own temp state root.
 //
 //   npx tsx harness/shakeout/lifecycle_gates.ts
 
-import { _electron as electron, type ElectronApplication } from "playwright";
-import { spawnSync } from "node:child_process";
+import { _electron as electron } from "playwright";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { daemonAt } from "../library/daemon_client";
+import { launchArgs } from "../library/launch";
+import { backendPids } from "../library/process_lookup";
 import { scratchDir } from "../library/scratch_folders";
 
-const REPO_ROOT = resolve(__dirname, "..", "..");
 // SHAKEOUT_APP is the one variable every Electron gate reads (library/launch.ts).
-const APP = process.env.LIFECYCLE_APP || process.env.SHAKEOUT_APP || "";
+const APP = process.env.SHAKEOUT_APP || "";
 const fails: string[] = [];
 const check = (ok: boolean, what: string) => {
   process.stdout.write(`${ok ? "ok  " : "FAIL"} ${what}\n`);
   if (!ok) fails.push(what);
 };
-
-function launch(
-  state: string,
-  extraEnv: Record<string, string> = {},
-): Promise<ElectronApplication> {
-  const userData = scratchDir("lifecycle-userdata-");
-  const env = { ...process.env, SUBSTRATE_HOME: state, ...extraEnv } as Record<string, string>;
-  return APP
-    ? electron.launch({
-        executablePath: join(APP, "Contents", "MacOS", "Substrate"),
-        args: ["--user-data-dir=" + userData],
-        env,
-      })
-    : electron.launch({ args: [REPO_ROOT, "--user-data-dir=" + userData], env });
-}
-
-function backendsFor(state: string): number[] {
-  const out = spawnSync("ps", ["-axo", "pid=,command="], { encoding: "utf8" }).stdout || "";
-  return out
-    .split("\n")
-    .filter((l) => /server\.py --port 0/.test(l) && !/uv run/.test(l))
-    .map((l) => Number(l.trim().split(/\s+/)[0]))
-    .filter((pid) =>
-      (
-        spawnSync("ps", ["eww", "-o", "command=", "-p", String(pid)], { encoding: "utf8" })
-          .stdout || ""
-      ).includes("SUBSTRATE_HOME=" + state),
-    );
-}
 
 type Rec = { name: string; payload: Record<string, unknown> };
 /** The launch's main.jsonl under a usable state root. */
@@ -81,20 +53,22 @@ const named = (t: Rec[], name: string) => t.filter((r) => r.name === name);
 
 async function healthy(port: string): Promise<boolean> {
   try {
-    return (await fetch(`http://127.0.0.1:${port}/`)).ok;
+    return (await daemonAt(`http://127.0.0.1:${port}`).call("GET", "/")).ok;
   } catch {
     return false;
   }
 }
 
 async function f6AndF5(): Promise<void> {
-  const state = scratchDir("lifecycle-state-");
-  const app = await launch(state);
+  const launch = launchArgs();
+  const state = launch.state;
+  const app = await electron.launch(launch.options);
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await win.waitForLoadState("load");
     const port = new URL(win.url()).port;
-    const before = backendsFor(state);
+    const daemon = daemonAt(`http://127.0.0.1:${port}`);
+    const before = backendPids(state);
 
     // F6: close every window, then activate.
     await app.evaluate(({ BrowserWindow }) => {
@@ -116,7 +90,7 @@ async function f6AndF5(): Promise<void> {
       new URL(win2.url()).port === port,
       `F6 activate reopened a window on the same backend (port ${port})`,
     );
-    const after = backendsFor(state);
+    const after = backendPids(state);
     check(
       after.length === 1 && after[0] === before[0],
       `F6 one backend, unchanged (before ${before}, after ${after})`,
@@ -125,19 +99,15 @@ async function f6AndF5(): Promise<void> {
     // F5: deep link to a real record.
     // A deterministic topology run (POST /api/topology/<name>/run; /api/launch was deleted on
     // 2026-10-08). Its record is `<run_id>.record` under runs/, attachable by path.
-    const run = (await fetch(`http://127.0.0.1:${port}/api/topology/best_of_n_verified/run`, {
-      method: "POST",
-      headers: { Origin: `http://127.0.0.1:${port}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        inputs: {
-          task: "double 3",
-          drafter_model: "deterministic",
-          verify_model: "deterministic",
-          n: 2,
-          max_rounds: 1,
-        },
-      }),
-    }).then((r) => r.json())) as { record_root: string };
+    const run = (await daemon.post("/api/topology/best_of_n_verified/run", {
+      inputs: {
+        task: "double 3",
+        drafter_model: "deterministic",
+        verify_model: "deterministic",
+        n: 2,
+        max_rounds: 1,
+      },
+    })) as { record_root: string };
     const recordRoot = run.record_root;
     const launched = { name: recordRoot.split("/").pop() ?? recordRoot };
     await win2.waitForFunction(
@@ -182,11 +152,10 @@ async function f6AndF5(): Promise<void> {
     // F5, sprint 496: a session link attaches that session; sprint 498: and binds the pane to its
     // folder, so the workspace chip names it.
     const wsDir = scratchDir("lifecycle-f5-ws-");
-    const created = (await fetch(`http://127.0.0.1:${port}/api/session`, {
-      method: "POST",
-      headers: { Origin: `http://127.0.0.1:${port}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ driver: "deterministic", workspace: wsDir }),
-    }).then((r) => r.json())) as { session_id: string };
+    const created = (await daemon.post("/api/session", {
+      driver: "deterministic",
+      workspace: wsDir,
+    })) as { session_id: string };
     const sid = created.session_id;
     await app.evaluate(
       ({ app: a }, u) => {
@@ -238,9 +207,10 @@ async function f6AndF5(): Promise<void> {
   } finally {
     await app.close().catch(() => undefined);
   }
-  for (let i = 0; i < 50 && backendsFor(state).length; i++)
+  for (let i = 0; i < 50 && backendPids(state).length; i++)
     await new Promise((r) => setTimeout(r, 100));
-  check(backendsFor(state).length === 0, "F6 no backend left after quit");
+  check(backendPids(state).length === 0, "F6 no backend left after quit");
+  launch.cleanup({ keep: fails.length > 0 });
 }
 
 async function f7(): Promise<void> {
@@ -248,7 +218,8 @@ async function f7(): Promise<void> {
   const dir = scratchDir("lifecycle-badstate-");
   const state = join(dir, "not-a-dir");
   writeFileSync(state, "x");
-  const app = await launch(state);
+  const launch = launchArgs({ home: state });
+  const app = await electron.launch(launch.options);
   // The app quits right after the dialog, so the stub reports through stderr, which outlives it.
   let err = "";
   app.process().stderr?.on("data", (b) => {
@@ -272,12 +243,14 @@ async function f7(): Promise<void> {
     !!box && /substrate\.log/.test(box[1]) === !!APP,
     `F7 dialog names the log file in packaged mode`,
   );
-  check(backendsFor(state).length === 0, "F7 no backend left behind");
+  check(backendPids(state).length === 0, "F7 no backend left behind");
+  launch.cleanup({ keep: fails.length > 0 });
 }
 
 async function f8(): Promise<void> {
-  const state = scratchDir("lifecycle-dies-");
-  const app = await launch(state);
+  const launch = launchArgs();
+  const state = launch.state;
+  const app = await electron.launch(launch.options);
   let err = "";
   app.process().stderr?.on("data", (b) => {
     err += b.toString("utf8");
@@ -292,7 +265,7 @@ async function f8(): Promise<void> {
         return { response: 1, checkboxChecked: false }; // Quit
       }) as typeof dialog.showMessageBox;
     });
-    const pids = backendsFor(state);
+    const pids = backendPids(state);
     check(pids.length === 1, `F8 one backend before the kill (${pids})`);
     if (pids.length) process.kill(pids[0], "SIGKILL");
     await Promise.race([exited, new Promise((r) => setTimeout(r, 20_000))]);
@@ -311,7 +284,7 @@ async function f8(): Promise<void> {
     !!box && /was killed \(SIGKILL\)|exited with code/.test(box[1]),
     `F8 dialog says how it stopped (${box ? box[1].split("\n")[0] : ""})`,
   );
-  check(backendsFor(state).length === 0, "F8 no backend left after Quit");
+  check(backendPids(state).length === 0, "F8 no backend left after Quit");
   const t = mainTrace(state);
   const exit = named(t, "SERVER_EXITED");
   check(
@@ -334,14 +307,16 @@ async function f8(): Promise<void> {
     named(t, "WINDOW_CLOSED").length === named(t, "WINDOW_OPENED").length,
     `F8 trace: a WINDOW_CLOSED for each window, before the close (${t.map((r) => r.name).join(" ")})`,
   );
+  launch.cleanup({ keep: fails.length > 0 });
 }
 
 async function f9(): Promise<void> {
-  const state = scratchDir("lifecycle-badimport-");
   const plant = join(scratchDir("lifecycle-pythonpath-"), "pp");
   mkdirSync(plant, { recursive: true });
   writeFileSync(join(plant, "msgspec.py"), 'raise ImportError("planted by lifecycle_gates F9")\n');
-  const app = await launch(state, { PYTHONPATH: plant });
+  const launch = launchArgs({ env: { PYTHONPATH: plant } });
+  const state = launch.state;
+  const app = await electron.launch(launch.options);
   let err = "";
   app.process().stderr?.on("data", (b) => {
     err += b.toString("utf8");
@@ -378,6 +353,7 @@ async function f9(): Promise<void> {
     t[t.length - 1]?.name === "APP_QUIT_COMPLETED",
     `F9 trace: closed by APP_QUIT_COMPLETED (last ${t[t.length - 1]?.name})`,
   );
+  launch.cleanup({ keep: fails.length > 0 });
 }
 
 (async () => {

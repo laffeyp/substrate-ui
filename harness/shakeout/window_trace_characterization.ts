@@ -68,6 +68,7 @@ import {
   startAttach,
   until,
 } from "./lib/window_load";
+import { drawnActiveTab, drawnTreeRows } from "../library/editor_reading";
 
 const FIXTURE = join(__dirname, "..", "fixtures", "window_trace", "scripted_session.json");
 
@@ -249,15 +250,6 @@ const waitCount = (win: Page, what: string, bound: number, tag: Signal, atLeast:
     (seen) => seen >= atLeast,
   );
 
-const treeRows = (win: Page) =>
-  win.evaluate<string[]>(
-    "Array.from(document.querySelectorAll('[data-tree-row]')).filter(function (e) { return e.offsetParent !== null; }).map(function (e) { return e.getAttribute('data-tree-row'); })",
-  );
-const activeTab = (win: Page) =>
-  win.evaluate<string | null>(
-    "(function () { var t = document.querySelector('[data-editor-tab][data-active=\"1\"]'); return t ? t.getAttribute('data-editor-tab') : null; })()",
-  );
-
 /** A STREAM_BATCH_FOLDED after the record numbered `after` whose last seq has reached `seq`. */
 const foldedPast = (win: Page, after: number, seq: number) =>
   buffered(win).then((records) =>
@@ -313,14 +305,14 @@ async function script(
   await until(
     "the tree lists note.txt",
     READ_BOUND,
-    () => treeRows(win),
+    () => drawnTreeRows(win),
     (rows) => rows.includes("note.txt"),
   );
   await win.locator('[data-tree-row="note.txt"]').first().click();
   await until(
     "note.txt active",
     READ_BOUND,
-    () => activeTab(win),
+    () => drawnActiveTab(win),
     (tab) => tab === "note.txt",
   );
   await waitCount(win, "the file's text shown", READ_BOUND, Signal.EDITOR_FILE_SHOWN, 1);
@@ -328,7 +320,7 @@ async function script(
   await until(
     "the tree shows touched.txt",
     READ_BOUND,
-    () => treeRows(win),
+    () => drawnTreeRows(win),
     (rows) => rows.includes("touched.txt"),
   );
   await setEditor(win, false, READ_BOUND);

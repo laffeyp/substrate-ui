@@ -1,50 +1,72 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import {
-  app,
-  BrowserWindow,
-  MessageChannelMain,
-  shell,
-  ipcMain,
-  dialog,
-  screen,
-  utilityProcess,
-} from "electron";
-import { spawn, type ChildProcessByStdio } from "node:child_process";
-import type { Readable } from "node:stream";
-import * as http from "node:http";
+import { app, BrowserWindow, MessageChannelMain, shell, ipcMain, dialog, screen } from "electron";
 import * as path from "node:path";
 import { installMenu } from "../menu";
-import { keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
-import { setupLogFile } from "./log_file";
-import { atAppOrigin, trustedSender } from "./sender_check";
+import {
+  appPageUrl,
+  appPageUrlWithoutRestore,
+  daemonPort,
+  daemonRunning,
+  daemonUp,
+  isAppUrl,
+  isOutsideApp,
+  markDaemonUp,
+  spawnDaemon,
+  stopDaemonGroup,
+  whenDaemonExits,
+} from "./daemon_process";
+import {
+  HEALTH_TIMEOUT_MS,
+  pollHealth,
+  READBACK_TIMEOUT_MS,
+  waitForPortReadback,
+} from "./daemon_readiness";
+import { distMain, keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
+import { log, setupLogFile } from "./log_file";
+import {
+  currentServiceHost,
+  forkServiceHost,
+  serviceHostGone,
+  stopServiceHost,
+  type ServiceHost,
+  type ServiceHostWiring,
+} from "./hosts/service_host";
+import { dropHeldRequests, flushHeldRequests } from "./hosts/held_requests";
+import { mayRestartHost } from "./hosts/restart_budget";
+import {
+  forkWindowHost,
+  liveWindowHostCount,
+  stopWindowHost,
+  windowHostIds,
+  windowHostOf,
+  windowHostsGone,
+  WINDOW_HOST_EXIT_WAIT_MS,
+  type WindowHost,
+  type WindowHostWiring,
+} from "./hosts/window_hosts";
+import { trustedSender } from "./sender_check";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
 import {
-  bootId,
   closeTrace,
-  noteServerExit,
-  noteServerLoss,
-  noteServerSpawned,
   noteWindowOpened,
   openTrace,
   startTrace,
   traceEmit,
-  traceFolder,
   writeWindowRecord,
 } from "./trace/trace";
+import { watchFaults } from "./trace/faults";
+import { asEnum, errorClass } from "./trace/vocabulary_spellings";
 import {
   Signal,
   AppQuitRequestedCause,
-  ChildProcessGoneReason,
-  ChildProcessGoneType,
   DeepLinkReceivedLinkKind,
   DiffReadBase,
   FileReadEncoding,
   FileWrittenEncoding,
   FileWrittenWritten,
   FilesReplacePreparedScope,
-  MainFaultedSource,
   NativeDialogClosedDialog,
   NativeDialogClosedOutcome,
   NavigationBlockedTargetKind,
@@ -54,8 +76,6 @@ import {
   PortOpenedReason,
   RendererGoneReason,
   RendererRecoveryChosenAction,
-  RequestCancelledReason,
-  RequestCancelledRouteFamily,
   RendererRecoveryOfferedReason,
   ServiceHostStartedReason,
   ServiceHostStoppedReason,
@@ -64,8 +84,6 @@ import {
   WindowHostStoppedReason,
   WindowOpenedCause,
 } from "../signals.gen";
-const distMain = () => path.join(__dirname, "..");
-
 /** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets
  *  SUBSTRATE_GATE_ISOLATE=1). The gates run while a person works on the same machine, and their
  *  windows open on the screen in use: each window takes no focus, so the person's keys stay in
@@ -76,22 +94,6 @@ const GATE_ISOLATED = process.env.SUBSTRATE_GATE_ISOLATE === "1";
 const RAPID_CRASH_GUARD_MS = 60_000;
 const lastReopenAt = new Map<number, number>();
 const unresponsiveDialogShown = new Set<number>();
-// Faults (vocabulary v0.24, P-0.24-FAULTS). Each hook observes and changes nothing: Node's
-// uncaughtExceptionMonitor runs before the default handler, so Electron still shows its dialog; an
-// unhandled rejection in Electron main is only a warning (measured on Electron 44, 2026-11-08),
-// read here from the warning event, which leaves the printed warning as it was. No message text
-// (E1).
-const ERROR_CLASS_RE = /^([A-Z][A-Za-z0-9_]*(?:Error|Exception))\b/;
-function errorClass(err: unknown): string {
-  if (err instanceof Error) return err.name || err.constructor?.name || "Error";
-  return "non-error";
-}
-// Electron's reasons and process types, as the vocabulary spells them (hyphens and spaces to _).
-const asEnum = <E extends string>(values: Record<string, E>, raw: string, fallback: E): E => {
-  const v = raw.toLowerCase().replace(/[- ]/g, "_");
-  return (Object.values(values) as string[]).includes(v) ? (v as E) : fallback;
-};
-
 // Sprint 489: which install this is. electron/identity.json holds one record per install (sprint
 // 488); the build writes the record's name into the packaged package.json as `productName`, and
 // Electron's first app.getName() returns it. In source mode package.json has no `productName`
@@ -103,41 +105,7 @@ let IDENTITY: Identity;
  * before. */
 let STORE_ENV: Record<string, string> = {};
 
-// Sprint 079: --port 0 asks server.py to bind an ephemeral port.
-// The bound value comes back as the first stdout line matching
-// /^substrate-ui port=(\d+)$/. main() waits up to READBACK_TIMEOUT_MS
-// for that line before polling the health endpoint on the parsed port.
-const READBACK_TIMEOUT_MS = 5_000;
-const HEALTH_TIMEOUT_MS = 15_000;
-const HEALTH_POLL_MS = 200;
-// server.py's SIGTERM handler runs `shutdown_all_sessions(per_session_timeout=10.0)`.
-// With N live sessions this budget can approach N*10s. 3s SIGKILL grace cut
-// clean shutdowns short and left sessions `interrupted` on next boot (Review
-// 2026-09-28 § F9). Give the server enough time to finish its own
-// shutdown work; still hard-cap so a wedged daemon can't hold the app open.
-// Sprint 519: later than server.py's SHUTDOWN_HARD_DEADLINE_S (40 s), so the server ends itself
-// first; its sweep stops starting sessions at SHUTDOWN_SWEEP_DEADLINE_S (30 s).
-// tests/test_quit_clocks_519.py holds the order.
-const KILL_GRACE_MS = 45_000;
-const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
-const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
-
 let shellPathProbe: ShellPathProbe;
-
-// Two launch paths — source and packaged — differ in every path.
-// Source: substrate-ui/ sits next to substrate/; `uv run python`
-// resolves the substrate venv from the sibling repo.
-// Packaged: the app is signed and installed under /Applications; the
-// bundled Python interpreter sits at Contents/Helpers/python3 and
-// server.py sits at Contents/Resources/app.asar.unpacked/server.py.
-// Nothing outside the bundle is referenced when packaged — a user's
-// Mac has no sibling substrate/ checkout.
-//
-// `app.isPackaged` is Electron's own API for this test. `process.
-// resourcesPath` is NOT — it points inside Electron's own dev bundle
-// during source-mode runs (Sprint 088 detection bug, 2026-09-27).
-const sourceSubstrateRoot = () => path.resolve(distMain(), "..", "..", "substrate");
-const sourceServerPath = () => path.resolve(distMain(), "..", "server.py");
 
 // UI sprint 147: any number of windows share the one backend. Commands act on the focused window,
 // or the most recently focused one when none is (a menu click with every window minimised).
@@ -148,216 +116,12 @@ function currentWindow() {
   if (lastFocused && !lastFocused.isDestroyed()) return lastFocused;
   return BrowserWindow.getAllWindows()[0] || null;
 }
-let serverProc: ChildProcessByStdio<null, Readable, Readable> | null = null;
-let serverPort: number | null = null;
-let stdoutBuf = "";
-let serverLineBuf = "";
 // Sprint 081 — buffered-pending dispatch for deep-links that fire
 // before the renderer is ready. Reuses the pattern of the 2026-09-12 bridge
 // (_deprecated/electron-bridge-2026-09-12/main.js). A window joins readyWindows on did-finish-load;
 // pending deep-links flush in order to the first window that loads.
 let readyWindows: WeakSet<WeakKey>;
 const pendingDeepLinks: string[] = [];
-
-function log(...args: unknown[]) {
-  process.stderr.write("[electron] " + args.join(" ") + "\n");
-}
-
-// Set from serverProc's "exit" event. ChildProcess.killed only turns
-// true when ChildProcess.kill() is used; the group kill below uses
-// process.kill(-pid), so `killed` never reflects a real exit.
-let serverExited = false;
-// Set when main itself stops the server (quit, a failed startup): SERVER_EXITED.expected.
-let serverStopRequested = false;
-let serverSpawnedAt = 0;
-
-function killServerGroup() {
-  if (!serverProc || serverExited || !serverProc.pid) return;
-  serverStopRequested = true;
-  const pid = serverProc.pid;
-  try {
-    // Negative pid targets the process group. detached: true at
-    // spawn made this child the group leader; uv run python + its
-    // python child come down together. Matches the pattern at
-    // harness/flows/test_server.ts:22-45.
-    process.kill(-pid, "SIGTERM");
-    setTimeout(() => {
-      if (!serverExited) {
-        log("server still running " + KILL_GRACE_MS + "ms after SIGTERM; SIGKILL");
-        try {
-          process.kill(-pid, "SIGKILL");
-        } catch {
-          /* already gone */
-        }
-      }
-    }, KILL_GRACE_MS);
-  } catch {
-    /* already gone */
-  }
-}
-
-function spawnServer() {
-  // Packaged vs source: Electron's `app.isPackaged` is the one right
-  // test. Sprint 089 A1.
-  let exe, args, cwd;
-  let pythonHome = null;
-  if (app.isPackaged) {
-    // Bundled interpreter at Contents/Resources/python/bin/python3
-    // (Sprint 089 B3 explicitly deferred moving it to Contents/
-    // Helpers/ for the first pass; accept the placement deviation).
-    // server.py at Contents/Resources/app.asar.unpacked/server.py.
-    // Working directory is Contents/Resources so CPython's home-
-    // directory resolution finds its stdlib.
-    const resDir = process.resourcesPath;
-    exe = path.join(resDir, "python", "bin", "python3");
-    // F10: python3 is a symlink into Contents/Frameworks/python-native; Python resolves its home
-    // from the real file's location, so name the home (the stdlib lives in Resources/python).
-    pythonHome = path.join(resDir, "python");
-    args = [path.join(resDir, "app.asar.unpacked", "server.py"), "--port", "0"];
-    cwd = resDir;
-  } else {
-    exe = "uv";
-    args = ["run", "python", sourceServerPath(), "--port", "0"];
-    cwd = sourceSubstrateRoot();
-  }
-  log("spawning server: " + exe + " " + args.join(" ") + " (cwd=" + cwd + ")");
-  // A new server process counts its trace losses from zero.
-  noteServerSpawned();
-  serverLineBuf = "";
-  const traceDir = traceFolder();
-  serverProc = spawn(exe, args, {
-    cwd,
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
-    // PYTHONDONTWRITEBYTECODE: Apple's `xcode/embedding-nonstandard-
-    // code-structures-in-a-bundle` names Python's default `.pyc`
-    // write next to `.py` files as breaking the seal on the code
-    // signature. Suppress writes entirely inside the packaged .app.
-    // Source-mode gets it too — cheap, prevents `__pycache__` litter
-    // in the checkout. Sprint 089 A2.
-    // SUBSTRATE_PARENT_PID: the backend's watchdog exits when THIS process
-    // dies, even when `uv` sits between us in source mode (Sprint 094).
-    env: {
-      ...process.env,
-      PYTHONUNBUFFERED: "1",
-      PYTHONDONTWRITEBYTECODE: "1",
-      SUBSTRATE_PARENT_PID: String(process.pid),
-      ...STORE_ENV,
-      // The trace (item 2): the server writes server.jsonl into this launch's folder.
-      SUBSTRATE_BOOT_ID: bootId(),
-      ...(traceDir ? { SUBSTRATE_TRACE_DIR: traceDir } : {}),
-      ...(pythonHome ? { PYTHONHOME: pythonHome } : {}),
-    },
-  });
-  serverSpawnedAt = Date.now();
-  // A spawn that fails has no pid (its "error" event follows); there is then no server to name.
-  if (typeof serverProc.pid === "number")
-    traceEmit(Signal.SERVER_SPAWNED, { pid: serverProc.pid, packaged: app.isPackaged });
-  serverProc.stdout.on("data", (chunk: Buffer) => {
-    const text = chunk.toString();
-    // Every line of the server's stdout is labelled, not every chunk: one chunk can hold several
-    // lines (the trace-loss report and the boot-scan line land together under
-    // SUBSTRATE_SERVER_TRACE_CAP), and a reader matching "[server] <line>" must find each of them.
-    // A line split across chunks is labelled once, at its start.
-    process.stderr.write(
-      text.replace(/(^|\n)(?=.)/g, (_m: string, nl: string) =>
-        nl === "\n" || serverLineBuf === "" ? nl + "[server] " : nl,
-      ),
-    );
-    // The server's trace losses (daemon/trace.py _Trace): each report is its running total; main
-    // writes the difference to main.jsonl as TRACE_LOST (process server) and counts it on
-    // APP_QUIT_COMPLETED.
-    serverLineBuf += text;
-    const lines = serverLineBuf.split("\n");
-    serverLineBuf = lines.pop() as string;
-    for (const line of lines) {
-      const m = SERVER_LOSS_RE.exec(line);
-      if (!m) continue;
-      const total = Number(m[1]);
-      noteServerLoss(total);
-    }
-    if (serverPort === null) {
-      stdoutBuf += text;
-      const match = stdoutBuf.match(PORT_READBACK_RE);
-      if (match) {
-        serverPort = Number(match[1]);
-        traceEmit(Signal.SERVER_BOUND, { port: serverPort, ms: Date.now() - serverSpawnedAt });
-      }
-    }
-  });
-  // The end of the server's stderr, for SERVER_EXITED.error_type (v0.24): a server that dies prints
-  // its traceback last, and a crash before its trace opened (an import that fails) leaves no other
-  // cause.
-  let stderrTail = "";
-  serverProc.stderr.on("data", (chunk: Buffer) => {
-    process.stderr.write("[server-stderr] " + chunk.toString("utf8"));
-    stderrTail = (stderrTail + chunk.toString()).slice(-4096);
-  });
-  serverProc.on("exit", (code, signal) => {
-    serverExited = true;
-    const diedInUse = serverUp && !quitAfterServer;
-    serverUp = false;
-    noteServerExit(code);
-    const lastLine =
-      stderrTail
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .pop() ?? "";
-    const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(
-      lastLine,
-    );
-    // expected false is the incident: the backend stopped while the app still needed it.
-    traceEmit(Signal.SERVER_EXITED, {
-      code: code ?? null,
-      signal: signal ?? null,
-      expected: serverStopRequested,
-      ...(died ? { error_type: died[1] } : {}),
-    });
-    log("server exited code=" + code + " signal=" + signal);
-    for (const win of BrowserWindow.getAllWindows())
-      win.webContents.send("server:dead", { code, signal });
-    // UI sprint 102: the backend died while the app was in use (not quitting, not starting).
-    // Nothing listened for `server:dead`, so the window sat with dead streams and failing turns
-    // and no word why. Say so, and offer the two ways out.
-    if (diedInUse) void onBackendDied(code, signal);
-  });
-}
-
-function waitForPortReadback(deadline: number) {
-  return new Promise<number>((resolve, reject) => {
-    const tick = () => {
-      if (serverPort !== null) resolve(serverPort);
-      else if (Date.now() > deadline)
-        reject(new Error("port readback timed out after " + READBACK_TIMEOUT_MS + "ms"));
-      else setTimeout(tick, 50);
-    };
-    tick();
-  });
-}
-
-function pollHealth(port: number, deadline: number) {
-  return new Promise<void>((resolve, reject) => {
-    const attempt = () => {
-      const req = http.get({ host: "127.0.0.1", port, path: "/", timeout: 500 }, (res) => {
-        res.resume();
-        if (res.statusCode === 200) resolve();
-        else retry();
-      });
-      req.on("error", retry);
-      req.on("timeout", () => {
-        req.destroy();
-        retry();
-      });
-    };
-    const retry = () => {
-      if (Date.now() > deadline)
-        reject(new Error("server health-check timed out after " + HEALTH_TIMEOUT_MS + "ms"));
-      else setTimeout(attempt, HEALTH_POLL_MS);
-    };
-    attempt();
-  });
-}
 
 function forwardDeepLink(raw: string) {
   // The window resolves `substrate://` links; an install with its own scheme passes them on in that
@@ -378,213 +142,53 @@ function forwardDeepLink(raw: string) {
   }
 }
 
-// Sprint 677 (connection refactor, stage 3): one window host per window. A utility process main
-// forks when it creates the window and kills when the window closes (design paper r5, "Two kinds of
-// host process"). The window does not talk to it yet: cards 679 and 681 give each pane a port to
-// it. It inherits the environment the daemon's child gets (`process.env` and STORE_ENV), so a host
-// that reaches the daemon's store later reads the same one. `serviceName` carries the window's id,
-// so `ps`, `app.getAppMetrics` and `child-process-gone` name the window a host belongs to.
-const windowHostEntry = () => path.join(distMain(), "window_host", "main.js");
-/** How long quit, and the backend-died path, wait for the hosts' exits before going on without
- * them. */
-const WINDOW_HOST_EXIT_WAIT_MS = 5_000;
-type WindowHost = {
-  proc: Electron.UtilityProcess;
-  pid: number | null;
-  stopReason: WindowHostStoppedReason | null;
-  exited: Promise<void>;
-  onSpawn: Array<() => void>;
-};
-const windowHosts = new Map<number, WindowHost>();
-/** Every host that has not yet exited, a host main stopped included: quit waits for these. */
-const liveWindowHosts = new Set<WindowHost>();
-
-// Complexity (18 in the exit listener) is held in eslint-suppressions.json by sprint 711, which
-// changes no behaviour: the listener is the host's whole lifecycle end (stop record, restart,
-// links) and is graded by the Electron gates (`gate:host-isolation`), not by a unit test.
-function forkWindowHost(windowId: number, reason: WindowHostStartedReason) {
-  const proc = utilityProcess.fork(windowHostEntry(), [], {
-    serviceName: "window-host-" + windowId,
-    env: { ...process.env, ...STORE_ENV },
-  });
-  const host: WindowHost = {
-    proc,
-    pid: null,
-    stopReason: null,
-    exited: Promise.resolve(),
-    onSpawn: [],
-  };
-  host.exited = new Promise<void>((resolve) => {
-    proc.once("exit", (code) => {
-      liveWindowHosts.delete(host);
-      host.onSpawn.length = 0;
-      if (windowHosts.get(windowId) === host) windowHosts.delete(windowId);
-      // A host that never spawned has no pid and no WINDOW_HOST_STARTED to pair with.
-      if (host.pid !== null) {
-        // main's own stop names its cause; a host that ends on its own is `exited` on code 0, else
-        // `crashed`.
-        const why =
-          host.stopReason ??
-          (code === 0 ? WindowHostStoppedReason.EXITED : WindowHostStoppedReason.CRASHED);
-        traceEmit(
-          Signal.WINDOW_HOST_STOPPED,
-          { window_id: windowId, pid: host.pid, reason: why },
-          windowId,
-        );
-      }
-      // Sprint 682: a host that ends on its own while its window lives is replaced, for that window
-      // only.
-      const win = windows.get(windowId);
-      const restart =
-        host.stopReason === null &&
-        !quitNoted &&
-        !!win &&
-        !win.isDestroyed() &&
-        mayRestartHost("window " + windowId);
-      const panes = restart
-        ? [...(windowLinks.get(windowId)?.panes ?? [])]
-            .filter(([, link]) => link.host === host)
-            .map(([pane]) => pane)
-        : [];
-      const hadWindowLink = restart && windowLinks.get(windowId)?.window?.host === host;
-      closeHostLinks(
-        host,
-        restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED,
-      );
-      if (restart && win) restartWindowHost(win, panes, hadWindowLink);
-      resolve();
-    });
-  });
-  proc.on("spawn", () => {
-    if (typeof proc.pid !== "number") return;
-    host.pid = proc.pid;
-    traceEmit(Signal.WINDOW_HOST_STARTED, { window_id: windowId, pid: proc.pid, reason }, windowId);
-    for (const post of host.onSpawn.splice(0)) post();
-  });
-  proc.on("error", (type, location) =>
-    log("window host " + windowId + " error: " + type + " at " + location),
-  );
-  proc.on("message", (message: unknown) => noteHostReport(windowId, host, message));
-  windowHosts.set(windowId, host);
-  liveWindowHosts.add(host);
+/** Sprint 682: a host that ends on its own while its window lives is replaced, for that window
+ *  only. */
+function windowHostEnded(windowId: number, host: WindowHost) {
+  const win = windows.get(windowId);
+  const restart =
+    host.stopReason === null &&
+    !quitNoted &&
+    !!win &&
+    !win.isDestroyed() &&
+    mayRestartHost("window " + windowId);
+  const panes = restart
+    ? [...(windowLinks.get(windowId)?.panes ?? [])]
+        .filter(([, link]) => link.host === host)
+        .map(([pane]) => pane)
+    : [];
+  const hadWindowLink = restart && windowLinks.get(windowId)?.window?.host === host;
+  closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
+  if (restart && win) restartWindowHost(win, panes, hadWindowLink);
 }
 
-/** How long main waits for a host's report of what it held before it kills the host without one. */
-const WINDOW_HOST_RELEASE_WAIT_MS = 1_000;
-
-/** Ends one window's host, naming why. A host already stopping keeps its first reason. Sprint 697:
- *  main asks the host to release what it holds first (`release`); the host aborts each request and
- *  stream and answers `held_at_stop` with what it ended, main writes REQUEST_CANCELLED
- *  (window_closed) for each, then kills the process. A host that has not spawned, or does not
- *  answer in WINDOW_HOST_RELEASE_WAIT_MS, is killed without a report. */
-function stopWindowHost(windowId: number, reason: WindowHostStoppedReason) {
-  const host = windowHosts.get(windowId);
-  if (!host || host.stopReason !== null) return;
-  host.stopReason = reason;
-  if (host.pid === null) {
-    host.proc.kill();
-    return;
-  }
-  host.proc.postMessage({ type: "release" });
-  setTimeout(() => {
-    host.proc.kill();
-  }, WINDOW_HOST_RELEASE_WAIT_MS).unref();
+/** Sprint 682: a service host that ends on its own is replaced, and every window that had a
+ *  service port gets a new one. */
+function serviceHostEnded(host: ServiceHost) {
+  const restart = host.stopReason === null && !quitNoted && mayRestartHost("service");
+  const linked = restart ? windowsLinkedToService(host) : { service: [], host: [] };
+  closeHostLinks(host, restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED);
+  if (restart) restartServiceHost(linked.service, linked.host);
 }
 
-/** The requests a window's host cancelled that no page was left to hear, by window: held until main
- *  knows whether the window closed. A page that navigated (a reload) closes its ports as a closed
- *  window's do; its window lives, and these are dropped when the new page has loaded. A window that
- *  closes writes them (`flushHeldRequests`). */
-const unheardRequests = new Map<number, Array<{ id: string; family: string }>>();
+const windowHostWiring = (): WindowHostWiring => ({
+  storeEnvironment: STORE_ENV,
+  onEnded: windowHostEnded,
+  windowOpen: (windowId) => windows.has(windowId),
+});
 
-function heldItems(message: { items?: unknown }): Array<{ id: string; family: string }> {
-  if (!Array.isArray(message.items)) return [];
-  const items: Array<{ id: string; family: string }> = [];
-  for (const item of message.items as unknown[]) {
-    const entry = item as { id?: unknown; family?: unknown } | null;
-    if (entry && typeof entry.id === "string" && typeof entry.family === "string")
-      items.push({ id: entry.id, family: entry.family });
-  }
-  return items;
-}
-
-/** One REQUEST_CANCELLED (window_closed) for each request, by the window's id. */
-function writeWindowClosed(windowId: number, items: Array<{ id: string; family: string }>) {
-  for (const item of items) {
-    traceEmit(
-      Signal.REQUEST_CANCELLED,
-      {
-        window_id: windowId,
-        route_family: asEnum(
-          RequestCancelledRouteFamily,
-          item.family,
-          RequestCancelledRouteFamily.OTHER,
-        ),
-        reason: RequestCancelledReason.WINDOW_CLOSED,
-      },
-      windowId,
-    );
-  }
-}
-
-/** The window closed: what its host cancelled when the page's ports died is written now. */
-function flushHeldRequests(windowId: number) {
-  const items = unheardRequests.get(windowId) ?? [];
-  unheardRequests.delete(windowId);
-  writeWindowClosed(windowId, items);
-}
-
-/** A message from a window's host (sprint 697). `held_unheard`: its ports closed with no handshake
- *  and it cancelled these; written now if the window is already closed, else held until the window
- *  closes or its new page loads. `held_at_stop`: main asked the host to release what it holds as it
- *  stops; written now, with whatever was held for the window, and the host is killed. */
-function noteHostReport(windowId: number, host: WindowHost, message: unknown) {
-  const m = message as { type?: unknown; items?: unknown } | null;
-  if (!m || typeof m !== "object") return;
-  if (m.type === "held_unheard") {
-    const items = heldItems(m);
-    if (!windows.has(windowId)) writeWindowClosed(windowId, items);
-    else unheardRequests.set(windowId, [...(unheardRequests.get(windowId) ?? []), ...items]);
-  } else if (m.type === "held_at_stop") {
-    flushHeldRequests(windowId);
-    writeWindowClosed(windowId, heldItems(m));
-    if (host.stopReason !== null) host.proc.kill();
-  }
-}
-
-/** Sprint 682: the most restarts one host (a window's, or the service host) gets inside one minute.
- *  A host that dies at once on each start would otherwise be forked as fast as it dies; past the
- *  bound main logs it and leaves the host stopped, and the pane that cannot reach it keeps drawing
- *  STREAM_RECONNECTING. */
-const HOST_RESTART_LIMIT = 5;
-const HOST_RESTART_WINDOW_MS = 60_000;
-const hostRestartAt = new Map<string, number[]>();
-function mayRestartHost(who: string): boolean {
-  const now = Date.now();
-  const recent = (hostRestartAt.get(who) ?? []).filter((at) => now - at < HOST_RESTART_WINDOW_MS);
-  if (recent.length >= HOST_RESTART_LIMIT) {
-    hostRestartAt.set(who, recent);
-    log(
-      who +
-        " host ended " +
-        (recent.length + 1) +
-        " times in " +
-        HOST_RESTART_WINDOW_MS / 1000 +
-        " s; not restarted",
-    );
-    return false;
-  }
-  recent.push(now);
-  hostRestartAt.set(who, recent);
-  return true;
-}
+const serviceHostWiring = (): ServiceHostWiring => ({
+  storeEnvironment: STORE_ENV,
+  onEnded: serviceHostEnded,
+  onReport: noteServiceReport,
+});
 
 /** Sprint 682: a window's host ended on its own. Main forks a new one for that window only and
  *  posts a new port to each pane that had one (the pane registry asked once; `windowLinks` holds
  *  which panes are linked). The page's end of each old port closed with the host, and its client
  *  takes the new one (`web/transport/pane_port_client.ts`). */
 function restartWindowHost(win: BrowserWindow, panes: number[], hadWindowLink: boolean) {
-  forkWindowHost(win.id, WindowHostStartedReason.RESTARTED);
+  forkWindowHost(win.id, WindowHostStartedReason.RESTARTED, windowHostWiring());
   openHostLink(win.id, PortOpenedReason.HOST_RESTARTED);
   // Sprint 689: the window's own link is re-posted too, if it had one. A window whose page has not
   // loaded yet gets its link at `did-finish-load`, from the new host.
@@ -596,87 +200,13 @@ function restartWindowHost(win: BrowserWindow, panes: number[], hadWindowLink: b
  *  to each window that had one. A window whose page has not loaded yet gets its port at
  *  `did-finish-load`, from the new host. */
 function restartServiceHost(windowIds: number[], hostLinkIds: number[]) {
-  forkServiceHost(ServiceHostStartedReason.RESTARTED);
+  forkServiceHost(ServiceHostStartedReason.RESTARTED, serviceHostWiring());
   // Sprint 712: each window's window host gets a new link to the new service host.
   for (const windowId of hostLinkIds) openHostLink(windowId, PortOpenedReason.HOST_RESTARTED);
   for (const windowId of windowIds) {
     const win = windows.get(windowId);
     if (win && !win.isDestroyed()) openServiceLink(win, PortOpenedReason.HOST_RESTARTED);
   }
-}
-
-/** Resolves once every live host has exited, or after `timeoutMs`. */
-function windowHostsGone(timeoutMs: number) {
-  const pending = [...liveWindowHosts].map((host) => host.exited);
-  if (pending.length === 0) return Promise.resolve();
-  return Promise.race([
-    Promise.all(pending).then(() => undefined),
-    new Promise<void>((r) => setTimeout(r, timeoutMs)),
-  ]);
-}
-
-// Sprint 678 (stage 3): the one service host. A utility process main forks once when the app is
-// ready, before the first window, and ends at quit after the window hosts (design paper r5, "Two
-// kinds of host process"). Nothing moves into it yet; later cards give it the files, ptys,
-// discovery, liveness and trace. It inherits the same environment the window hosts get.
-// `serviceName` is distinct from the window hosts', so `child-process-gone` names the service host.
-const serviceHostEntry = () => path.join(distMain(), "service_host", "main.js");
-type ServiceHost = {
-  proc: Electron.UtilityProcess;
-  pid: number | null;
-  stopReason: ServiceHostStoppedReason | null;
-  exited: Promise<void>;
-  onSpawn: Array<() => void>;
-};
-/** The service host until it exits; quit waits for it. */
-let serviceHost: ServiceHost | null = null;
-
-function forkServiceHost(reason: ServiceHostStartedReason) {
-  const proc = utilityProcess.fork(serviceHostEntry(), [], {
-    serviceName: "service-host",
-    env: { ...process.env, ...STORE_ENV },
-  });
-  const host: ServiceHost = {
-    proc,
-    pid: null,
-    stopReason: null,
-    exited: Promise.resolve(),
-    onSpawn: [],
-  };
-  host.exited = new Promise<void>((resolve) => {
-    proc.once("exit", (code) => {
-      host.onSpawn.length = 0;
-      if (serviceHost === host) serviceHost = null;
-      // A host that never spawned has no pid and no SERVICE_HOST_STARTED to pair with.
-      if (host.pid !== null) {
-        // main's own stop names its cause; a host that ends on its own is `exited` on code 0, else
-        // `crashed`.
-        const why =
-          host.stopReason ??
-          (code === 0 ? ServiceHostStoppedReason.EXITED : ServiceHostStoppedReason.CRASHED);
-        traceEmit(Signal.SERVICE_HOST_STOPPED, { pid: host.pid, reason: why });
-      }
-      // Sprint 682: a service host that ends on its own is replaced, and every window that had a
-      // service port gets a new one.
-      const restart = host.stopReason === null && !quitNoted && mayRestartHost("service");
-      const linked = restart ? windowsLinkedToService(host) : { service: [], host: [] };
-      closeHostLinks(
-        host,
-        restart ? PortClosedReason.HOST_RESTARTED : PortClosedReason.HOST_STOPPED,
-      );
-      if (restart) restartServiceHost(linked.service, linked.host);
-      resolve();
-    });
-  });
-  proc.on("spawn", () => {
-    if (typeof proc.pid !== "number") return;
-    host.pid = proc.pid;
-    traceEmit(Signal.SERVICE_HOST_STARTED, { pid: proc.pid, reason });
-    for (const post of host.onSpawn.splice(0)) post();
-  });
-  proc.on("error", (type, location) => log("service host error: " + type + " at " + location));
-  proc.on("message", noteServiceReport);
-  serviceHost = host;
 }
 
 /** The windows that hold a link to this service host: the page's service port, and (sprint 712) the
@@ -951,23 +481,10 @@ function writeWatchOpened(windowId: number, sessionId: string, files: unknown, t
     traceEmit(Signal.FILES_WATCH_OPENED, { session_id: sessionId, files, truncated }, windowId);
 }
 
-/** Ends the service host, naming why. A host already stopping keeps its first reason. */
-function stopServiceHost(reason: ServiceHostStoppedReason) {
-  if (!serviceHost || serviceHost.stopReason !== null) return;
-  serviceHost.stopReason = reason;
-  serviceHost.proc.kill();
-}
-
-/** Resolves once the service host has exited, or after `timeoutMs`. */
-function serviceHostGone(timeoutMs: number) {
-  if (!serviceHost) return Promise.resolve();
-  return Promise.race([serviceHost.exited, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
-}
-
 /** Ends every host, the service host after the window hosts, and waits for each exit within its own
  * bound. */
 async function stopAllHosts() {
-  for (const windowId of [...windowHosts.keys()])
+  for (const windowId of windowHostIds())
     stopWindowHost(windowId, WindowHostStoppedReason.APP_QUIT);
   await windowHostsGone(WINDOW_HOST_EXIT_WAIT_MS);
   stopServiceHost(ServiceHostStoppedReason.APP_QUIT);
@@ -1040,14 +557,14 @@ function linksOf(windowId: number): WindowLinks {
 function senderWindow(
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
 ): BrowserWindow | null {
-  return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, serverPort);
+  return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, daemonPort());
 }
 
 /** True when the window's main frame is showing the app's own page. A port goes only to such a
  * page, the origin test
  *  `senderWindow` applies to a message a page sends. */
 function showsAppPage(win: BrowserWindow): boolean {
-  return atAppOrigin(win.webContents.mainFrame.url, serverPort);
+  return isAppUrl(win.webContents.mainFrame.url);
 }
 
 /** Runs `post` when the host has spawned: at once if it has, else on its `spawn`. A host that exits
@@ -1065,7 +582,7 @@ function openPaneLink(
   reason: PortOpenedReason = PortOpenedReason.PANE_BOUND,
 ) {
   const windowId = win.id;
-  const host = windowHosts.get(windowId);
+  const host = windowHostOf(windowId);
   if (!host || host.stopReason !== null) return;
   const links = linksOf(windowId);
   if (links.panes.has(pane)) return;
@@ -1111,7 +628,7 @@ function openServiceLink(
   reason: PortOpenedReason = PortOpenedReason.WINDOW_CREATED,
 ) {
   const windowId = win.id;
-  const host = serviceHost;
+  const host = currentServiceHost();
   if (!host || host.stopReason !== null) return;
   const links = linksOf(windowId);
   if (links.service) closeServiceLink(windowId, PortClosedReason.WINDOW_CLOSED);
@@ -1149,7 +666,7 @@ function openWindowLink(
 ) {
   const windowId = win.id;
   if (windows.get(windowId) !== win || win.isDestroyed() || !showsAppPage(win)) return;
-  const host = windowHosts.get(windowId);
+  const host = windowHostOf(windowId);
   if (!host || host.stopReason !== null) return;
   const links = linksOf(windowId);
   if (links.window) closeWindowLevelLink(windowId, PortClosedReason.WINDOW_CLOSED);
@@ -1221,8 +738,8 @@ function closeServiceLink(windowId: number, reason: PortClosedReason) {
  *  "service_link" }` (the window host) and `{ type: "host_link", window }` (the service host); no
  *  page holds an end, so it is independent of the page's navigations. */
 function openHostLink(windowId: number, reason: PortOpenedReason) {
-  const windowHost = windowHosts.get(windowId);
-  const service = serviceHost;
+  const windowHost = windowHostOf(windowId);
+  const service = currentServiceHost();
   if (!windowHost || !service || windowHost.stopReason !== null || service.stopReason !== null)
     return;
   const links = linksOf(windowId);
@@ -1298,7 +815,7 @@ const hostLinkUses = (link: HostLink, host: WindowHost | ServiceHost): boolean =
  * the menu and the Dock
  *  live): the window would load a port nothing answers. */
 function createWindow(cause: WindowOpenedCause) {
-  if (!serverUp) {
+  if (!daemonUp()) {
     log("window not opened: the backend is not running");
     return;
   }
@@ -1344,7 +861,7 @@ function createWindow(cause: WindowOpenedCause) {
   const windowId = win.id;
   windows.set(windowId, win);
   traceEmit(Signal.WINDOW_OPENED, { cause }, windowId);
-  forkWindowHost(windowId, WindowHostStartedReason.CREATED);
+  forkWindowHost(windowId, WindowHostStartedReason.CREATED, windowHostWiring());
   openHostLink(windowId, PortOpenedReason.WINDOW_CREATED);
   win.on("closed", () => {
     traceEmit(Signal.WINDOW_CLOSED, {}, windowId);
@@ -1421,8 +938,7 @@ function createWindow(cause: WindowOpenedCause) {
       traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action }, windowId);
       lastReopenAt.set(windowId, Date.now());
       if (rapid) {
-        const url =
-          "http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1&no-restore=1";
+        const url = appPageUrlWithoutRestore();
         setTimeout(() => {
           if (!win.isDestroyed()) void win.loadURL(url);
         }, 0);
@@ -1528,9 +1044,7 @@ function createWindow(cause: WindowOpenedCause) {
   });
   lastFocused = win;
   win.webContents.on("did-finish-load", () => {
-    // The old page's ports died with it; the window lived, so what its host cancelled then has no
-    // tag to write (sprint 697).
-    unheardRequests.delete(windowId);
+    dropHeldRequests(windowId);
     openServiceLink(win);
     openWindowLink(win);
     readyWindows.add(win);
@@ -1546,29 +1060,20 @@ function createWindow(cause: WindowOpenedCause) {
   // pages) as <a target="_blank">; users already have their vendor logins
   // in Safari/Chrome/Firefox. Anything not on the app's own origin gets
   // shell.openExternal + deny.
-  const isExternal = (url: string) => {
-    if (!/^https?:\/\//i.test(url)) return false;
-    try {
-      const app_origin = new URL("http://127.0.0.1:" + serverPort).origin;
-      return new URL(url).origin !== app_origin;
-    } catch {
-      return true;
-    }
-  };
   // Every refusal is NAVIGATION_BLOCKED with the target's kind, never its address (E1).
   const targetKind = (url: string) =>
-    isExternal(url)
+    isOutsideApp(url)
       ? NavigationBlockedTargetKind.EXTERNAL
       : /^file:/i.test(url)
         ? NavigationBlockedTargetKind.FILE
         : NavigationBlockedTargetKind.UNKNOWN;
   win.webContents.setWindowOpenHandler(({ url }) => {
     traceEmit(Signal.NAVIGATION_BLOCKED, { target_kind: targetKind(url) }, windowId);
-    if (isExternal(url)) void shell.openExternal(url);
+    if (isOutsideApp(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
-    if (isExternal(url)) {
+    if (isOutsideApp(url)) {
       traceEmit(
         Signal.NAVIGATION_BLOCKED,
         { target_kind: NavigationBlockedTargetKind.EXTERNAL },
@@ -1578,7 +1083,7 @@ function createWindow(cause: WindowOpenedCause) {
       void shell.openExternal(url);
     }
   });
-  void win.loadURL("http://127.0.0.1:" + serverPort + "/?atom-transcript=1&electron=1");
+  void win.loadURL(appPageUrl());
   if (process.env.SUBSTRATE_UI_DEBUG === "1") {
     win.webContents.openDevTools({ mode: "detach" });
   }
@@ -1605,7 +1110,6 @@ async function pickFolder(
   return picked;
 }
 
-let serverUp = false; // true from the backend's first health check to its exit
 let appLogPath: string | null = null;
 let singleInstanceLock: boolean;
 
@@ -1674,7 +1178,7 @@ function noteQuit(cause: AppQuitRequestedCause) {
 // not hold the quit.
 let hostsQuitHeld = false;
 function holdQuitForHosts(event: Electron.Event) {
-  if (hostsQuitHeld || (liveWindowHosts.size === 0 && !serviceHost)) return;
+  if (hostsQuitHeld || (liveWindowHostCount() === 0 && !currentServiceHost())) return;
   hostsQuitHeld = true;
   event.preventDefault();
   void stopAllHosts().then(() => app.quit());
@@ -1682,32 +1186,7 @@ function holdQuitForHosts(event: Electron.Event) {
 
 export function startApplication() {
   startTrace();
-  process.on("uncaughtExceptionMonitor", (err, origin) => {
-    traceEmit(Signal.MAIN_FAULTED, {
-      error_type: errorClass(err),
-      source:
-        origin === "unhandledRejection" ? MainFaultedSource.REJECTION : MainFaultedSource.EXCEPTION,
-    });
-  });
-  process.on("warning", (warning) => {
-    // Node writes two warnings per rejection; the first carries the reason, the second its advice.
-    if (
-      warning.name !== "UnhandledPromiseRejectionWarning" ||
-      warning.message.startsWith("Unhandled promise rejection.")
-    )
-      return;
-    traceEmit(Signal.MAIN_FAULTED, {
-      error_type: ERROR_CLASS_RE.exec(warning.message)?.[1] ?? "non-error",
-      source: MainFaultedSource.REJECTION,
-    });
-  });
-  app.on("child-process-gone", (_e, details) => {
-    traceEmit(Signal.CHILD_PROCESS_GONE, {
-      type: asEnum(ChildProcessGoneType, details.type, ChildProcessGoneType.UNKNOWN),
-      reason: asEnum(ChildProcessGoneReason, details.reason, ChildProcessGoneReason.ABNORMAL_EXIT),
-      exit_code: details.exitCode,
-    });
-  });
+  watchFaults();
   ipcMain.on("native:signal", (event, record) => {
     const win = senderWindow(event);
     if (win) writeWindowRecord(win.id, record);
@@ -1784,14 +1263,18 @@ export function startApplication() {
     // Sprint 678: the service host is forked after the login shell's PATH is restored, so it
     // inherits the PATH the daemon's child gets (the CLIs and ptys it will hold later need it), and
     // before the daemon and the first window.
-    forkServiceHost(ServiceHostStartedReason.BOOT);
-    spawnServer();
+    forkServiceHost(ServiceHostStartedReason.BOOT, serviceHostWiring());
+    spawnDaemon(
+      STORE_ENV,
+      () => quitAfterServer,
+      (code, signal) => void onBackendDied(code, signal),
+    );
     try {
-      const port = await waitForPortReadback(Date.now() + READBACK_TIMEOUT_MS);
+      const port = await waitForPortReadback(daemonPort, Date.now() + READBACK_TIMEOUT_MS);
       log("server bound port=" + port);
       await pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS);
       log("server up on http://127.0.0.1:" + port);
-      serverUp = true;
+      markDaemonUp();
     } catch (err) {
       log("startup failed: " + (err as Error).message);
       // F7. On a packaged Finder-launched app, a silent quit leaves the
@@ -1807,7 +1290,7 @@ export function startApplication() {
         "Substrate could not start",
         "The backend server did not come up.\n\n" + (err as Error).message + logHint,
       );
-      killServerGroup();
+      stopDaemonGroup();
       pendingQuitCause = AppQuitRequestedCause.STARTUP_FAILED;
       app.quit();
       return;
@@ -1838,7 +1321,7 @@ export function startApplication() {
   });
   app.on("before-quit", (event) => {
     noteQuit(pendingQuitCause);
-    if (!serverProc || serverExited) {
+    if (!daemonRunning()) {
       holdQuitForHosts(event);
       return;
     }
@@ -1846,8 +1329,8 @@ export function startApplication() {
     if (quitAfterServer) return;
     quitAfterServer = true;
     log("quit requested; waiting for server shutdown");
-    serverProc.once("exit", () => app.quit());
-    killServerGroup();
+    whenDaemonExits(() => app.quit());
+    stopDaemonGroup();
   });
   // The launch's closing record: the server's exit and the trace's write and loss counts (S2: the
   // last line of main.jsonl). will-quit runs after before-quit has waited for the server.

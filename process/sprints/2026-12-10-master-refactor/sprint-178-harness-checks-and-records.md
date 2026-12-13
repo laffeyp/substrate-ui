@@ -1,7 +1,7 @@
 ---
 id: 178
 card: test harness 1 T25; 2c T2c.1; 2d D1; 2f F1, F4
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. T25 `plan_waves.py`; T2c.1 and 2d D1 counts in `check_shape.py`; F1 `committed_records.ts`, `installRecords` once; F4 the window host test in three files and a shared rig. On the merged tree: types, lint, cycles, build, 384 unit specs, 41 window host checks and the golden master pass. `plan_waves.py harness` exited 1 on a sentence in the T2c.3 row, corrected here.

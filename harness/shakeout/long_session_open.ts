@@ -8,7 +8,6 @@
 // to completion, then opens the session in a new window from a substrate://session/<id> link.
 //
 // Checks: the last row drawn, working set under 1.5 GB, no RENDERER_GONE, time under 60 s.
-// On today's tree the gate FAILS — the page dies or exceeds the budget on a record this large.
 
 import { _electron as electron } from "playwright";
 import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
@@ -283,8 +282,8 @@ async function main(): Promise<void> {
       .filter((s) => s != null);
     const lastDrawn = rowsDrawn.length > 0 ? Math.max(...rowsDrawn) : 0;
     // The record's last seq is roughly the envelope count from phase 1.
-    // Accept if the last drawn row is within 100 of the total (some envelopes are skipped: hidden
-    // kinds).
+    // Accept if the last drawn row is within 500 of the total: envelopes of hidden kinds draw no
+    // row.
     if (lastDrawn > 0 && lastDrawn >= envelopes - 500) {
       verdict.last_row_drawn = "pass";
     }

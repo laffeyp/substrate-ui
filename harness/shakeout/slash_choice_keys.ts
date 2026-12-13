@@ -11,7 +11,8 @@ import type { Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { daemonOf, pollUntil } from "../library/daemon_client";
+import { daemonOf } from "../library/daemon_client";
+import { pollUntil } from "../library/step_verdicts";
 
 const STATE = `(() => {
   const pane = document.querySelector('[data-pane="1"]');

@@ -3,8 +3,8 @@
 // Tool output as plain text, the Claude Code shape (sprint 517; roadmap
 // 2026-11-17-daily-driver-fixes E3; the Architect, 2026-11-17: "just all text … it just goes bash
 // and then it doesn't show what the args are … and then that text just goes below … if there's a
-// streaming output there shouldn't be a regular because they're always the same"). The boxed card
-// stays the default until the Architect judges the new shape in the installed build.
+// streaming output there shouldn't be a regular because they're always the same"). `raw` is the
+// app's default tool view (tool_output_raw.ts reads it), so this gate picks `text` itself.
 //
 // The workspace is the large fixture set (library/code_fixture_workspace.ts). One scripted
 // deterministic turn makes five real tool calls through the kernel's tools: read_file of the real
@@ -12,9 +12,8 @@
 // printing a line a second (a stream), and `seq 1 9000` (43,893 bytes). The kernel's bash caps
 // moved from 8,000 to 48,000 bytes (tools.py _BASH_STDOUT_BYTES, kernel cbf54b3e), so this stream
 // no longer trips them; what it still proves is the window's own bound. These agree:
-//   default — Settings opens with the `cards` chip lit;
-//   text    — with the `text` chip picked: no [data-tool-card-body] element, one [data-tool-plain]
-//           block per call
+//   text    — with the `text` chip picked first: no [data-tool-card-body] element, one
+//           [data-tool-plain] block per call
 //             on the inset's ground (#1a1c20, decoded); the read's output is code with its gutter,
 //             a Python keyword's ink within ΔE 12 of the palette's keyword; the write's body is
 //             code, language TypeScript; no [data-tool-arg] and no call_id footer; the streaming

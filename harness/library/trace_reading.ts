@@ -115,11 +115,16 @@ export interface WindowRecord {
 }
 export function windowRecords(launch: { state: string }, windowId = 1): WindowRecord[] {
   const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop()!;
-  return readFileSync(join(traces, boot, `window-${windowId}.jsonl`), "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as WindowRecord);
+  const boots = existsSync(traces) ? readdirSync(traces).sort() : [];
+  if (boots.length === 0) throw new Error(`no boot trace under ${traces}`);
+  const boot = join(traces, boots[boots.length - 1]);
+  const file = join(boot, `window-${windowId}.jsonl`);
+  if (!existsSync(file)) throw new Error(`no window-${windowId}.jsonl in ${boot}`);
+  const records: WindowRecord[] = [];
+  forEachJsonlLine(file, (line) => {
+    records.push(JSON.parse(line) as WindowRecord);
+  });
+  return records;
 }
 
 export function bootedPayload(state: string): Record<string, unknown> {

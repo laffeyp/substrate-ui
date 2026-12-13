@@ -1,7 +1,7 @@
 ---
 id: 174
 card: test harness 2c T2c.2
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -26,3 +26,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. T2c.2: `window_load.ts` is 246 lines; its parts are library modules under 500 lines, one registry row each. `clickPane` and the library `focusPane` are two functions with two names. On the merged tree: types, lint, cycles, build, 384 unit specs, `connection_budget`, `think_level`, `slash_menu` and `editor_follow_per_pane` pass, and `LOAD_PLANT_HANG=1` still fails `connection_budget`.

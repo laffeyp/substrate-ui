@@ -163,22 +163,3 @@ export function daemonAt(origin: string): Daemon {
 export function daemonOf(win: Page): Daemon {
   return daemonAt(new URL(win.url()).origin);
 }
-
-/** Reads `read` every 50 ms until `ok` holds; throws at `timeoutMs` naming what was last read (the
- *  gate's poll of the daemon, where the page's `waitForFunction` used to poll with its own
- *  `fetch`). */
-export async function pollUntil<T>(
-  what: string,
-  timeoutMs: number,
-  read: () => Promise<T>,
-  ok: (value: T) => boolean,
-): Promise<T> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await read();
-    if (ok(value)) return value;
-    if (Date.now() >= deadline)
-      throw new Error(`${what}; last read ${JSON.stringify(value)?.slice(0, 160)}`);
-    await new Promise<void>((resolve) => setTimeout(resolve, 50));
-  }
-}

@@ -1221,7 +1221,7 @@ export const gateIndex: GateEntry[] = [
     name: "long_session_open",
     path: "harness/shakeout/long_session_open.ts",
     kind: "gate",
-    sets: [],
+    sets: ["electron"],
   },
   {
     name: "message_refused_order",
@@ -1352,6 +1352,18 @@ export const gateIndex: GateEntry[] = [
   {
     name: "window_host_requests",
     path: "harness/window_host_requests.ts",
+    kind: "node",
+    sets: [],
+  },
+  {
+    name: "window_host_connection_reuse",
+    path: "harness/window_host_connection_reuse.ts",
+    kind: "node",
+    sets: [],
+  },
+  {
+    name: "window_host_parsing_and_paths",
+    path: "harness/window_host_parsing_and_paths.ts",
     kind: "node",
     sets: [],
   },
