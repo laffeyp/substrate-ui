@@ -150,6 +150,21 @@ HARNESS_CHECKS = [
     ),
     Check("window_load_importers", re.compile(r"lib/window_load")),
     Check("plant_hang_definitions", re.compile(r"function plantHang")),
+    Check(
+        "main_process_step_copies",
+        re.compile(r"getMenuItemById|setContentSize|showOpenDialog =|showMessageBox ="),
+        None,
+        ("harness/library/main_process_driving.ts",),
+    ),
+    Check(
+        "added_page_global_readers",
+        re.compile(
+            r"__substrateSettings|__substrateInputBar|__substrateStudio|__substrateCodeParses"
+        ),
+        None,
+        ("harness/library/window_reading.ts",),
+    ),
+    Check("smoke_setting_name_files", re.compile(r"SMOKE_APP|SMOKE_TARGET")),
 ]
 
 WINDOW_EDITOR_CHECKS = [
