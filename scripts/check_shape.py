@@ -148,6 +148,8 @@ HARNESS_CHECKS = [
         (),
         ("harness/gates/", "harness/measurements/"),
     ),
+    Check("window_load_importers", re.compile(r"lib/window_load")),
+    Check("plant_hang_definitions", re.compile(r"function plantHang")),
 ]
 
 WINDOW_EDITOR_CHECKS = [
