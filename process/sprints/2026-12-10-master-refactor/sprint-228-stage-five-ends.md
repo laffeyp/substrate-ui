@@ -15,6 +15,7 @@ Cards test harness 1 T27.5 of `process/planning/2026-12-10-master-refactor/layer
 The stage's last card. Everything put off to "the end of the stage" is listed here, and each is run or answered.
 
 Run once, on one commit of each repository:
+- The observation script, `--compare`, between the program as it stood when stage 5 began (substrate-ui `94c048ea`, substrate `43ac6167`, each in a worktree of its own with its own environment) and as it stands now. Each difference is named in the close with the sprint that meant it; one that no sprint meant is a defect of this stage.
 - The full tests of both repositories, and every check of the master plan's section 7.
 - The Electron gate set, and the golden master.
 - `npm run pack:dev`, then `packaged_app_smoke`. Then, in the packaged app with a temporary state folder, one session with a bundle, a role, a skill and a review run, a language view over the size that starts a child, and the trace sprint 200 owes.

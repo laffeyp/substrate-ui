@@ -41,7 +41,7 @@ from daemon.sessions.routes_catalog import (
     workspace_add,
     workspaces_list,
 )
-from daemon.sessions.routes_edit import session_delete, session_patch
+from daemon.sessions.routes_edit import session_delete, session_patch_and_report
 from daemon.sessions.routes_end import session_end, session_interrupt
 from daemon.sessions.routes_events import record_events_by_path, session_events
 from daemon.sessions.routes_open import session_create
@@ -255,7 +255,7 @@ class Handler(Exchange):
                 if not session_id or "/" in session_id:
                     self.error(404, f"no patch endpoint {path!r}")
                     return
-                session_patch(self, session_id)
+                session_patch_and_report(self, session_id)
                 return
             self.error(404, f"no patch endpoint {path!r}")
         except Exception as exc:  # noqa: BLE001 — top-level boundary: keep the daemon thread alive

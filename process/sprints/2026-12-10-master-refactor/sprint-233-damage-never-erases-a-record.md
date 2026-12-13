@@ -1,7 +1,7 @@
 ---
 id: 233
 card: defect found by sprint 228's list
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -97,3 +97,23 @@ The tests this card changes and those that import a changed module. Never the fu
 ## signal report
 
 The commits, each command's exit code and last line, the observation before and after, the screenshot's path, the Rubber Duck Pass, and anything not done.
+
+## close
+
+Closed 2026-12-13. Damage inside a record is refused, and nothing after it is erased. In substrate a bad line with a good line after it raises `SegmentDamagedError`, a public `CRCMismatchError` that carries the segment, the line and the sequence number expected there; every reader of the open segment raises it, and no byte of the file changes. A torn tail, and a bad last line with nothing after it, are cut at the same byte as before, and a record with no bad line is still read once. A recovery that raises frees the record's lock. `tail`, `narrate` and `inspect` end with one line of error.
+
+| A session of three turns, one byte of line 35 changed | Before | After |
+|---|---|---|
+| a fourth turn | 200, `parked` | 410 `record_torn`, the place and the reason |
+| the open segment | 240,765 to 176,431 bytes | 240,873, unchanged |
+| the person's messages in it | 3 to 2 | 3 |
+| an end | 200, one message left | 410, unchanged, `SESSION_ENDED` `torn` |
+| an edit recorded on the session | 200, the file cut | 410, unchanged |
+| the status after a restart | `ended` | `interrupted` |
+| a delete | 204 | 204 |
+
+In the app a refused turn and a refused end each write a warning row, where the end had closed the pane and said nothing; a refused save says why above the text, which stays in the editor, where it had said nothing for any refusal but a stale file. The gate `damaged_record` drives the three and fails on the old page. One damaged record no longer empties the record list: it is a row that says so. A record's views, the language view, a turn that quotes earlier events and an attached event refuse in the same words, where each had answered 500. `chat` prints the sentence and not the body. The failing tests were committed first. The gate and the golden master passed on the branch before the merge, run by the supervisor.
+
+A builder's mistyped command ran substrate's whole suite once during this sprint (1,564 passed), against the rule of one full run a stage.
+
+**Rubber Duck Pass.** No tag is added. The trace of the refused turn reads `TURN_ACCEPTED`, then `API_REFUSED`: the route accepts a turn before the record is opened (order, `recorded`, as for every refusal under the session's lock). The end writes `SESSION_ENDED` `torn` and `API_REFUSED`. Observation: a damaged session opens with "a message continues the session", which the next message refutes (tone trace, `deferred` to daemon DM19, stage 6, whose one follow route can hand on the follower's `damage`). The damaged part is left whole in the file and no repair exists (`recorded`; the card says so). The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (3f1f3954) and passed.

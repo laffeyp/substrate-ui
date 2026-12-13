@@ -58,24 +58,24 @@ def session_delete(h: Exchange, session_id: str) -> None:
     h.end_headers()
 
 
-def session_patch(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
-    manifest = h.app.sessions.catalog.get(session_id)
-    if manifest is None:
-        h.error(404, f"unknown session_id {session_id!r}")
-        return
+def session_patch_and_report(h: Exchange, session_id: str) -> None:
+    sessions = h.app.sessions
+    before = None if sessions is None else sessions.catalog.get(session_id)
     try:
-        _apply_patch(h, session_id, manifest)
+        session_patch(h, session_id)
     finally:
-        after = h.app.sessions.catalog.get(session_id)
-        if after is not None:
-            _report_edit(session_id, manifest, after)
+        after = None if sessions is None else sessions.catalog.get(session_id)
+        if before is not None and after is not None:
+            _report_edit(session_id, before, after)
 
 
-def _apply_patch(exchange: Exchange, session_id: str, manifest: SessionManifest) -> None:
+def session_patch(exchange: Exchange, session_id: str) -> None:
     if exchange.app.sessions is None:
+        exchange.error(503, "session registry not initialized (boot ordering)")
+        return
+    manifest = exchange.app.sessions.catalog.get(session_id)
+    if manifest is None:
+        exchange.error(404, f"unknown session_id {session_id!r}")
         return
     try:
         body = exchange.read_json_body()
