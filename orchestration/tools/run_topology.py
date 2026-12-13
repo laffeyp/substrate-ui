@@ -51,6 +51,23 @@ class RunReportView(Protocol):
     def output(self) -> Any: ...
 
 
+class StartedCompositeView(Protocol):
+    @property
+    def application(self) -> str: ...
+
+    @property
+    def builder_session_id(self) -> str: ...
+
+    @property
+    def reviewer_session_id(self) -> str: ...
+
+    @property
+    def builder_record(self) -> str: ...
+
+    @property
+    def reviewer_record(self) -> str: ...
+
+
 class ApplicationRuns(Protocol):
     def is_composite(self, name: str) -> bool: ...
 
@@ -62,7 +79,7 @@ class ApplicationRuns(Protocol):
         timeout_seconds: float | None = None,
     ) -> StartedRunView: ...
 
-    def start_composite(self, name: str, inputs: dict[str, Any]) -> object: ...
+    def start_composite(self, name: str, inputs: dict[str, Any]) -> StartedCompositeView: ...
 
     def status(self, run_id: str) -> RunReportView: ...
 
@@ -112,37 +129,13 @@ def _no_builder_text(name: str, composite: bool) -> str:
     )
 
 
-def _answer_of(
-    runs: ApplicationRuns,
-    name: str,
-    inputs: dict[str, Any],
-    await_completion: bool,
-    timeout_seconds: float | None,
-) -> dict[str, Any]:
-    try:
-        composite = runs.is_composite(name)
-    except UnknownApplication:
-        raise ValueError(f"unknown application {name!r}") from None
-    except SessionApplication:
-        raise ValueError(
-            f"application {name!r} has runs='session'; open it via "
-            "POST /api/session (session-shape apps do not dispatch through /run)"
-        ) from None
-    try:
-        if composite:
-            runs.start_composite(name, inputs)
-            return {}
-        started = runs.start(name, inputs, await_completion, timeout_seconds)
-    except MissingInput as exc:
-        raise ValueError(str(exc)) from None
-    except NoBuilder:
-        raise ValueError(_no_builder_text(name, composite)) from None
-    except BuilderFailed as exc:
-        raise ValueError(str(exc)) from None
+def _composite_answer(started: StartedCompositeView) -> dict[str, Any]:
     return {
-        "run_id": started.run_id,
-        "record_root": str(started.record_root),
-        "status": started.status,
+        "application": started.application,
+        "builder_session_id": started.builder_session_id,
+        "reviewer_session_id": started.reviewer_session_id,
+        "builder_record": started.builder_record,
+        "reviewer_record": started.reviewer_record,
     }
 
 
@@ -158,20 +151,37 @@ def _run_topology_impl(
     inputs = dict(inputs)
     await_completion = bool(args.await_completion) if args.await_completion is not UNSET else True
     timeout_seconds = float(args.timeout_seconds) if args.timeout_seconds is not UNSET else None
-    response = _answer_of(runs, name, inputs, await_completion, timeout_seconds)
-    if response.get("status") == RunStatus.FINALISED:
-        record_root = response["record_root"]
-        output = terminal_output(record_root)
+    try:
+        composite = runs.is_composite(name)
+    except UnknownApplication:
+        raise ValueError(f"unknown application {name!r}") from None
+    except SessionApplication:
+        raise ValueError(
+            f"application {name!r} has runs='session'; open it via "
+            "POST /api/session (session-shape apps do not dispatch through /run)"
+        ) from None
+    try:
+        if composite:
+            return _composite_answer(runs.start_composite(name, inputs))
+        started = runs.start(name, inputs, await_completion, timeout_seconds)
+    except MissingInput as exc:
+        raise ValueError(str(exc)) from None
+    except NoBuilder:
+        raise ValueError(_no_builder_text(name, composite)) from None
+    except BuilderFailed as exc:
+        raise ValueError(str(exc)) from None
+    if started.status == RunStatus.FINALISED:
+        record_root = str(started.record_root)
         return {
-            "run_id": response["run_id"],
+            "run_id": started.run_id,
             "child_root": record_root,
             "status": "finalised",
-            "output": output,
+            "output": terminal_output(record_root),
         }
     return {
-        "run_id": response["run_id"],
-        "record_root": response["record_root"],
-        "status": response.get("status", "running"),
+        "run_id": started.run_id,
+        "record_root": str(started.record_root),
+        "status": str(started.status),
     }
 
 
