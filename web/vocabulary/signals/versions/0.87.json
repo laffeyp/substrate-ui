@@ -2837,7 +2837,7 @@
         "fields"
       ],
       "optional_payload": [],
-      "note": "The server applied a PATCH to a session's manifest. fields names the manifest fields the PATCH changed, never their values; a PATCH that changes none writes no tag, since name and per_turn are a person's text. A PATCH the server refuses is an API_REFUSED. Pair: CONTROLS_PICKED or SESSION_RENAMED from a window when a window sent it; a PATCH from the CLI or an agent has none.",
+      "note": "The server applied a PATCH to a session's manifest. fields names the manifest fields the PATCH changed, never their values; a PATCH that changes none writes no tag, since name and per_turn are a person's text. A PATCH the server refuses is an API_REFUSED, and when it changed a field before the refusal this tag follows it naming that field. Pair: CONTROLS_PICKED or SESSION_RENAMED from a window when a window sent it; a PATCH from the CLI or an agent has none.",
       "emit_site": "daemon/sessions/routes_edit.py session_patch (PATCH /api/session/<id>)",
       "field_types": {
         "session_id": "string (kernel session id)",
