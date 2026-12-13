@@ -4,10 +4,12 @@
 // server's declared default. Deterministic never comes back from this;
 // the shakeout runs against real models by design.
 
+import { daemonAt } from "../library/daemon_client";
+
 export async function pickRealDriver(baseUrl: string): Promise<string> {
-  const r = await fetch(baseUrl + "/api/models");
-  if (!r.ok) throw new Error(`/api/models failed: ${r.status}`);
-  const body = (await r.json()) as { models: string[]; default?: string };
+  const answer = await daemonAt(baseUrl).call("GET", "/api/models");
+  if (!answer.ok) throw new Error(`/api/models failed: ${answer.status}`);
+  const body = answer.data as { models: string[]; default?: string };
   const roster = (body.models || []).filter((m) => m !== "deterministic");
   const declared = body.default;
   if (declared && declared !== "deterministic" && roster.includes(declared)) {

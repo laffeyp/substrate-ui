@@ -10,6 +10,14 @@
     "substrate-ui/harness/shakeout/cold_boot.ts": null,
     "substrate-ui/harness/flows/cold_boot.ts": 1,
     "substrate-ui/harness/shakeout/electron_deeplink.ts": null,
-    "substrate-ui/harness/flows/electron_deeplink.ts": 1
+    "substrate-ui/harness/flows/electron_deeplink.ts": 1,
+    "substrate-ui/harness/shakeout/lib/client.ts": null,
+    "substrate-ui/harness/flows/node_substrate_client.ts": 2,
+    "substrate-ui/harness/shakeout/lib/server.ts": null,
+    "substrate-ui/harness/flows/test_server.ts": 2,
+    "substrate-ui/harness/shakeout/lib/tool_flow.ts": null,
+    "substrate-ui/harness/flows/tool_coverage_flow.ts": 1,
+    "substrate-ui/harness/shakeout/lib/prompt_after_change.py": null,
+    "substrate-ui/harness/shakeout/prompt_after_change.py": 1
   }
 }

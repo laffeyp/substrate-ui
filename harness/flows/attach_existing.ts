@@ -5,10 +5,10 @@
 // and reads the replayed history.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "../shakeout/lib/client";
-import { BASE_URL } from "../shakeout/lib/server";
-import { sessionDriver } from "../shakeout/lib/driver";
-import type { Flow, EmittedRecord, Defect } from "../shakeout/lib/flow";
+import { NodeSubstrateClient } from "./node_substrate_client";
+import { BASE_URL } from "./test_server";
+import { sessionDriver } from "./driver_choice";
+import type { Flow, EmittedRecord, Defect } from "./flow";
 
 const PARK_TIMEOUT_MS = 60_000;
 

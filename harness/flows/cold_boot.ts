@@ -4,9 +4,9 @@
 // the tag trace. No session opened. No turn submitted.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "../shakeout/lib/client";
-import { BASE_URL } from "../shakeout/lib/server";
-import type { Flow, EmittedRecord, Defect } from "../shakeout/lib/flow";
+import { NodeSubstrateClient } from "./node_substrate_client";
+import { BASE_URL } from "./test_server";
+import type { Flow, EmittedRecord, Defect } from "./flow";
 
 export const flow: Flow = {
   name: "cold_boot",

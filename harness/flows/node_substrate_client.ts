@@ -11,7 +11,7 @@ import type {
   StreamHandlers,
   SubstrateClient,
   Unsubscribe,
-} from "../../../web/transport/substrate_client";
+} from "../../web/transport/substrate_client";
 
 export class NodeSubstrateClient implements SubstrateClient {
   constructor(private readonly baseUrl: string) {}

@@ -22,8 +22,8 @@
 //     once, not a replay leaning on seenSeqs.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import * as srv from "./lib/server";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
+import * as srv from "../flows/test_server";
 
 const PARK_TIMEOUT_MS = 90_000;
 const REATTACH_TIMEOUT_MS = 20_000;

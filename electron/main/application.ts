@@ -179,7 +179,7 @@ function killServerGroup() {
     // Negative pid targets the process group. detached: true at
     // spawn made this child the group leader; uv run python + its
     // python child come down together. Matches the pattern at
-    // harness/shakeout/lib/server.ts:22-45.
+    // harness/flows/test_server.ts:22-45.
     process.kill(-pid, "SIGTERM");
     setTimeout(() => {
       if (!serverExited) {
