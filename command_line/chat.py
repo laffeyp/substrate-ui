@@ -269,7 +269,7 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
             try:
                 result = daemon_client.turn(sid, line, context=turn_context)
             except daemon_client.DaemonError as exc:
-                console.print(f"[repl] turn failed: HTTP {exc.status}: {exc.body}")
+                console.print(f"[repl] turn failed: HTTP {exc.status}: {exc.said}")
                 turn_in_flight.clear()
                 continue
             except daemon_client.DaemonNotRunning as exc:

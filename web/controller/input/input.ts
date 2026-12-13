@@ -76,6 +76,15 @@ export class Input implements InputConfirmations {
     this.store.patch({ turnFailure: { detail, atT: Date.now() / 1000 } });
   }
 
+  noteEndRefused(detail: string): void {
+    this.port.append({
+      seq: this.port.localSeq(),
+      kind: "EndRefused",
+      role: TranscriptRole.Warning,
+      text: `session not ended: ${detail}`,
+    });
+  }
+
   forgetTurns(): void {
     this.store.patch({ nextTurnIndex: 0 });
   }

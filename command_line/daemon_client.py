@@ -23,6 +23,11 @@ class DaemonError(Exception):
         self.status = status
         self.body = body
 
+    @property
+    def said(self) -> str:
+        detail = self.body.get("detail")
+        return detail if isinstance(detail, str) else str(self.body)
+
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
     def __init__(self, socket_path: str, timeout: float | None = None) -> None:

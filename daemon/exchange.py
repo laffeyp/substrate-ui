@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One HTTP request and its answer: the Host and Origin checks, the body cap, JSON, error, fault and
-stream answers, and static files."""
+"""One HTTP request and its answer: the Host and Origin checks, the body cap, JSON, error,
+torn-record, fault and stream answers, and static files."""
 
 from __future__ import annotations
 
@@ -14,12 +14,14 @@ from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import unquote, urlparse
 
 import msgspec
+from session_errors import RECORD_TORN
 from signals_gen import Signal
 from substrate_boundary import api
 
 from daemon import waits
 from daemon.paths import WEB
 from daemon.trace import TRACE, api_area, call_site, fault_where
+from orchestration.registry.manifest import SessionStatus
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -116,6 +118,18 @@ class Exchange(BaseHTTPRequestHandler):
 
     def error(self, code: int, message: str) -> None:
         self.json({"error": message}, code)
+
+    def record_torn(self, detail: str) -> None:
+        self.json(
+            {
+                "ok": False,
+                "status": SessionStatus.INTERRUPTED,
+                "error": RECORD_TORN,
+                "failure_class": RECORD_TORN,
+                "detail": detail,
+            },
+            410,
+        )
 
     def fault(self, exc: BaseException) -> None:
         TRACE.emit(

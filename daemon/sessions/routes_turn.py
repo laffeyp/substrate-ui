@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from signals_gen import Signal
-from session_errors import RECORD_TORN, SESSION_DELETED, SESSION_ENDED_MID_TURN
+from session_errors import SESSION_DELETED, SESSION_ENDED_MID_TURN
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.turns.dispatcher import SessionEndedMidTurn, TornRecordOnResume
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
@@ -162,15 +162,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
             answer_turn_refusal(h, refusal)
             return
         except TornRecordOnResume as exc:
-            h.json(
-                {
-                    "ok": False,
-                    "status": SessionStatus.INTERRUPTED,
-                    "error": RECORD_TORN,
-                    "detail": str(exc),
-                },
-                410,
-            )
+            h.record_torn(str(exc))
             return
         except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type
             h.fault(exc)

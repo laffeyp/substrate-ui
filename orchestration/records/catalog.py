@@ -8,9 +8,18 @@ import re
 import threading
 from pathlib import Path
 
-from substrate import RUN_STARTED, narration_summary, read_record, run_graph
+from substrate import (
+    CRCMismatchError,
+    RUN_STARTED,
+    RecordGapError,
+    RunStatus,
+    narration_summary,
+    read_record,
+    run_graph,
+)
 
 from orchestration import state_folders
+from orchestration.records.damage import PLAIN_RECORD, damage_words
 
 SAFE_RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -79,7 +88,21 @@ class RecordCatalog:
             cached = self._summary_cache.get(key)
         if cached is not None and cached[0] == fingerprint:
             return {**cached[1], "name": name}
-        events = list(read_record(path))
+        try:
+            events = list(read_record(path))
+        except (RecordGapError, CRCMismatchError) as exc:
+            return {
+                "name": name,
+                "run_id": "",
+                "status": RunStatus.INCOMPLETE,
+                "final_reason": None,
+                "paused_on": None,
+                "total_events": 0,
+                "producers_failed": 0,
+                "application_events": 0,
+                "source": "run" if name.startswith(SESSION_PREFIXES) else "demo",
+                "damage": damage_words(exc, PLAIN_RECORD),
+            }
         s = narration_summary(events)
         g = run_graph(events)
         run_id = next(

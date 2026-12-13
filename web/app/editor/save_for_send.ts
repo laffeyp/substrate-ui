@@ -9,6 +9,7 @@ import { Signal } from "../../vocabulary/signals.gen";
 import { SEND_VIEW } from "../../views/workspace_calls";
 import { setBeforeTurn, type BeforeTurnResult } from "../../controller/input/input";
 import { daemonFetch } from "../../transport/daemon_requests";
+import { refusalDetail } from "./save_refusal";
 import {
   BUFFERS,
   DISK,
@@ -76,10 +77,7 @@ export async function saveForSend(
       if (facts && facts.path === rel) editor.set({ file: { ...facts, text } });
       continue;
     }
-    const why = r
-      ? (((await r.json().catch(() => null)) as { error?: string } | null)?.error ??
-        `${rel}: HTTP ${r.status}`)
-      : `${rel}: the save request failed`;
+    const why = r ? await refusalDetail(r) : `${rel}: the save request failed`;
     out.refused.push({ path: rel, why });
     if (ours && r?.status === 409 && shown === rel) {
       editor.set({ conflict: rel });

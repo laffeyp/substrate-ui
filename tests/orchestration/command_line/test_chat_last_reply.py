@@ -86,6 +86,35 @@ def test_a_refused_turn_prints_its_status_and_error(
     assert "turn failed: HTTP 410" in capsys.readouterr().err
 
 
+def test_a_turn_refused_for_a_damaged_record_prints_the_detail_in_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from command_line import chat, daemon_client
+
+    typed = iter(["hello\n"])
+
+    def next_line(prompt: str = "> ") -> str:
+        try:
+            return next(typed)
+        except StopIteration:
+            raise EOFError from None
+
+    monkeypatch.setattr(chat, "_readline_with_interrupt", next_line)
+    with served_daemon(tmp_path / "sessions"):
+        session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
+        daemon_client.turn(session["session_id"], "first", timeout=30.0)
+        hot = next(Path(session["record"]).glob("events-*.open.jsonl"))
+        lines = hot.read_bytes().split(b"\n")
+        damaged = bytearray(lines[12])
+        damaged[len(damaged) // 2] ^= 1
+        lines[12] = bytes(damaged)
+        hot.write_bytes(b"\n".join(lines))
+        chat._repl(session)
+    shown = capsys.readouterr().err
+    assert "turn failed: HTTP 410: This session's record is damaged at seq 12." in shown
+    assert "{" not in shown
+
+
 @pytest.mark.timeout(30)
 def test_the_loop_leaves_within_the_limit_when_the_stream_never_ends(
     monkeypatch: pytest.MonkeyPatch,

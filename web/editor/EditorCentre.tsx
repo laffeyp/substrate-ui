@@ -310,6 +310,23 @@ export function EditorCentre({
           </button>
         </div>
       )}
+      {st.saveRefused && st.saveRefused.path === st.active && (
+        <div
+          data-save-refused={st.saveRefused.path}
+          style={{
+            display: "flex",
+            padding: "6px 14px",
+            background: SUNK,
+            borderBottom: "1px solid rgba(255,255,255,.055)",
+            fontSize: 11,
+            color: "#c86464",
+            flex: "none",
+          }}
+        >
+          {st.saveRefused.path.slice(st.saveRefused.path.lastIndexOf("/") + 1)} was not saved:{" "}
+          {st.saveRefused.detail} The text stays in the editor.
+        </div>
+      )}
       <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <div
           ref={host}
