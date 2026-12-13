@@ -26,8 +26,8 @@ const FILES = (
   process.env.TONE_FILES ??
   "models.py,tools.py,strings.go,adler32.c,Strings.java,memchr.rs,aws4.js,bytes.ts,package.json,pyproject.toml,ci.yml,fetch-python-runtime.sh,README-substrate-ui.md,reveal.html"
 ).split(",");
-/** The colour sprint 4xx paints a line the comparison calls added (`Centre.tsx` ADDED), over the
- * syntax colours. */
+/** The colour sprint 4xx paints a line the comparison calls added (`EditorCentre.tsx` ADDED), over
+ * the syntax colours. */
 const ADDED_HEX = "#7fb3b8";
 const PALETTE: Record<string, string> = {
   text: "#d7dade",

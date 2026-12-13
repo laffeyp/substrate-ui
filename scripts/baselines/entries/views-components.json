@@ -24,10 +24,7 @@
     "substrate-ui/web/views/markdown.ts": 1,
     "substrate-ui/web/views/session_bar_line.ts": 1
   },
-  "file_size": {
-    "substrate-ui/web/app/App.tsx": 2528,
-    "substrate-ui/web/app/editor/EditorView.tsx": 851
-  },
+  "file_size": {},
   "product_imports": {
     "remove": [
       "web/app/state/meta.ts"

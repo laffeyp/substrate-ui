@@ -4,9 +4,9 @@
 
 import type * as React from "react";
 import type { EditorView } from "@codemirror/view";
-import type { Look, Scheme } from "../../../surface/appearance/look";
-import type { groupEditor } from "../../state/editor";
-import type { Binding } from "../../../surface/viewer_settings";
+import type { Look, Scheme } from "../../surface/appearance/look";
+import type { groupEditor } from "../editor_groups";
+import type { Binding } from "../../surface/viewer_settings";
 
 export interface CentreContext {
   paneId: number;

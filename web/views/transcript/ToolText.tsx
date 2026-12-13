@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // A tool card's text, formatted (sprint 505; roadmap 2026-11-14-editor-features r4 E7). Code is
 // parsed with the language the editor gives a file of that name (`@codemirror/language-data`, as
-// `editor/Centre.tsx` picks it) and drawn with `@lezer/highlight`'s `highlightCode`, once per text,
-// in the editor's palette (`--syntax-<class>`, set by `transcriptVars` on each transcript
+// `editor/EditorCentre.tsx` picks it) and drawn with `@lezer/highlight`'s `highlightCode`, once per
+// text, in the editor's palette (`--syntax-<class>`, set by `transcriptVars` on each transcript
 // container). A read's line numbers sit in a dim gutter. Text with escapes is drawn through the
 // login card's terminal model (`ansi.ts`), its colours kept. The parse runs when the text lands,
 // not on each draw: results are kept by text, since a card unmounts and mounts again when the view
@@ -26,7 +26,7 @@ import {
 /** Text past this many characters is drawn plain: a parse of it would hold the window. */
 const HIGHLIGHT_MAX = 200_000;
 
-/** The editor's classes (`editor/Centre.tsx` `highlightFor`), each a `--syntax-<class>` colour. */
+/** The classes of `editor/EditorCentre.tsx` `highlightFor`, each a `--syntax-<class>` colour. */
 const CLASSES = tagHighlighter([
   { tag: t.comment, class: "comment" },
   { tag: [t.keyword, t.modifier, t.self], class: "keyword" },
@@ -232,8 +232,8 @@ export function SummaryText({
   );
 }
 
-/** The editor's change colours (`editor/Centre.tsx`): an added line's teal +, a removed line in red
- * (D7). */
+/** The editor's change colours (`editor/EditorCentre.tsx`): an added line's teal +, a removed line
+ * in red (D7). */
 const ADDED = "#7fb3b8";
 const REMOVED = "#c26058";
 const DIM = "#62676f";

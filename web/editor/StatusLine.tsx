@@ -7,12 +7,12 @@
 // until the next action.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../state/editor";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
-import { settings } from "../../surface/viewer_settings";
-import { modeLabel } from "../../editor/status_line_text";
-import { BYTES_FORMS } from "../../editor/bytes_rows";
+import { settings } from "../surface/viewer_settings";
+import { modeLabel } from "./status_line_text";
+import { BYTES_FORMS } from "./bytes_rows";
 import { formOf, pickBytesForm } from "./BytesView";
 
 /** The nano keys this build has; ⌃W comes with FIND. */

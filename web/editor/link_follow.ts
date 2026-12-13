@@ -8,17 +8,17 @@
 // writes EDITOR_LINK_FOLLOWED with its kind, the view and whether the target was found; no address
 // (E1).
 
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   EditorFileOpenedHow,
   EditorLinkFollowedKind,
   EditorLinkFollowedView,
   Signal,
-} from "../../vocabulary/signals.gen";
-import { headingLine, linkKind, resolveLink } from "../../editor/markdown_links";
-import { editorFor } from "../state/editor";
+} from "../vocabulary/signals.gen";
+import { headingLine, linkKind, resolveLink } from "./markdown_links";
+import { editorFor } from "./editor_pane_state";
 import { openFile } from "./tabs";
-import { daemonFetch } from "../../transport/daemon_requests";
+import { daemonFetch } from "../transport/daemon_requests";
 
 export interface FollowFrom {
   paneId: number;

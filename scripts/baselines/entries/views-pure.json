@@ -49,7 +49,6 @@
   "file_size": {
     "substrate-ui/web/app/derive/inspector.ts": null,
     "substrate-ui/web/app/derive/stream.ts": null,
-    "substrate-ui/web/app/editor/Inspector.tsx": 640,
     "substrate-ui/web/reveal/language_lens.ts": null
   }
 }

@@ -108,7 +108,7 @@
     // Declared beside typescript-eslint 8.70.1, which depends on it; eslint.config.mjs imports only
     // @typescript-eslint/parser and the typescript-eslint package. No file uses it by name.
     "@typescript-eslint/eslint-plugin",
-    // Imported directly by web/app/editor/Centre.tsx and web/views/transcript/ToolText.tsx but not declared
+    // Imported directly by web/editor/EditorCentre.tsx and web/views/transcript/ToolText.tsx but not declared
     // in package.json; it arrives through @codemirror/language. A finding to fix by declaring it.
     "@lezer/highlight"
   ],

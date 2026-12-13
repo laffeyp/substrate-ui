@@ -21,6 +21,7 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { VOLATILE_TEXT, normalizeVolatileText } from "./volatile_text";
 import { setContentSize } from "../library/main_process_driving";
+import { EDITOR_SCREENS, captureEditorScreens, prepareWorkspace } from "./editor_screens";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const FOLDER = join(REPO_ROOT, "harness", "shakeout", ".scratch", "pixel");
@@ -43,6 +44,7 @@ export const SCREENS = [
   "settings",
   "end-dialog",
   "first-run",
+  ...EDITOR_SCREENS,
 ] as const;
 type Screen = (typeof SCREENS)[number];
 
@@ -54,6 +56,11 @@ async function setSize(app: ElectronApplication, win: Page, w: number, h: number
     { timeout: 5_000 },
   );
   await settled(win);
+}
+
+function setAnchorStrip(shown: boolean): void {
+  for (const strip of document.querySelectorAll<HTMLElement>("[data-editor-anchor]"))
+    strip.style.visibility = shown ? "" : "hidden";
 }
 
 async function shoot(
@@ -78,7 +85,9 @@ async function shoot(
     for (let attempt = 1; attempt <= 3 && !png; attempt++) {
       await win.evaluate(normalizeVolatileText, stands);
       await settled(win);
+      await win.evaluate(setAnchorStrip, false);
       const shot = await win.screenshot({ animations: "disabled", caret: "hide" });
+      await win.evaluate(setAnchorStrip, true);
       const changed = await win.evaluate(normalizeVolatileText, stands);
       if (changed === 0) png = shot;
       else
@@ -112,6 +121,7 @@ async function main(): Promise<void> {
   const dir = join(REPO_ROOT, "captures", "pixel", label);
   mkdirSync(dir, { recursive: true });
   mkdirSync(FOLDER, { recursive: true });
+  prepareWorkspace(FOLDER);
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const done = new Set<Screen>();
@@ -120,6 +130,11 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
 
+    await win.evaluate(() =>
+      (
+        globalThis as unknown as { __substrateSettings: { set(patch: object): void } }
+      ).__substrateSettings.set({ revealRate: 0, revealRateThinking: 0 }),
+    );
     await visible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
     await shoot(app, win, dir, "panes-picker", done);
 
@@ -215,6 +230,7 @@ async function main(): Promise<void> {
       ),
     ]);
     console.log(`[pixel] signals through the end dialog: ${before.join(" ")}`);
+    await captureEditorScreens(win, (screen) => shoot(app, win, dir, screen, done));
     await win.keyboard.press("Meta+d");
     await win.waitForFunction(
       () =>

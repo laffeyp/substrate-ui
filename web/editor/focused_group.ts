@@ -2,18 +2,18 @@
 // Copyright (C) 2026 Peter Laffey
 // The focused group's save, undo, find and buffer, for the menu, the keys and the inspector.
 
-import type { FindChange, FindSpec } from "../../editor/codemirror/find";
-import { editor } from "../state/editor";
-import { sendCommand } from "../../surface/menu_commands";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import type { FindChange, FindSpec } from "./codemirror/find";
+import { editor } from "./editor_pane_state";
+import { sendCommand } from "../surface/menu_commands";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   EditorFileSavedCommand,
   EditorKeyRefusedReason,
   Signal,
   UndoRoutedTo,
-} from "../../vocabulary/signals.gen";
-import type { BindingHooks } from "../../editor/codemirror/key_bindings";
-import type { BufferHandle } from "./buffers";
+} from "../vocabulary/signals.gen";
+import type { BindingHooks } from "./codemirror/key_bindings";
+import type { BufferHandle } from "../app/editor/buffers";
 
 /** The mounted centre's find, for the inspector's section. */
 let activeFind: {

@@ -5,8 +5,8 @@
 // session_files, which writes FILES_LISTED), one folder at a time: the top folder on mount, a
 // folder when it is first opened. Rows follow sheet frame 24a: 16 px, 12 px mono, ink from 12 + 14
 // × depth px, folders `▸ name/` or `▾ name/`. The server sorts each folder (folders first, then by
-// name without case); the tree keeps its order. The number of rows drawn goes to state/editor.ts
-// for EDITOR_DRAWN.
+// name without case); the tree keeps its order. The number of rows drawn goes to
+// editor/editor_drawn.ts for EDITOR_DRAWN.
 //
 // Sprint 413 (R5): a file changed against main (GET /api/session/<id>/diff,
 // daemon/workspace/routes_read.py session_diff, which writes DIFF_READ) carries one accent dot
@@ -14,7 +14,7 @@
 // folder down; nothing outside a repository is marked. The server's watch stream (GET
 // /api/session/<id>/files/watch) says when files change; the tree then reads the diff and every
 // folder it has read again, so new files and dots appear as the work lands (D93). The number of
-// dots drawn goes to state/editor.ts too.
+// dots drawn goes to editor/editor_drawn.ts too.
 //
 // Sprint 437 (research RESEARCH-2026-11-10-editor-search-r2; VS Code's Explorer find,
 // explorerViewer.ts): ⌥⌘F with the tree focused opens a find by name above the rows. The server
@@ -26,27 +26,27 @@
 // Escape closes the find. Each result drawn is one EDITOR_TREE_FOUND.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "../state/editor";
+import { editor as shownEditor, editorFor } from "./editor_pane_state";
 /** The shown pane's editor, for code here that holds no pane (sprint 499). */
 const editor = shownEditor;
 import { openFile } from "./tabs";
-import { filterRows, matchesBelow, nameHits } from "../../editor/tree_find";
-import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { filterRows, matchesBelow, nameHits } from "./tree_find";
+import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,
   EditorChipAddedHow,
   EditorTreeFoundMode,
   Signal,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 import {
   addFrom,
   addItem,
   dragChip,
   fileChip,
   folderChip,
-} from "../../surface/input/attachment_chips";
-import { openMenu } from "../../surface/context_menu";
-import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
+} from "../surface/input/attachment_chips";
+import { openMenu } from "../surface/context_menu";
+import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
 
 interface Entry {
   name: string;

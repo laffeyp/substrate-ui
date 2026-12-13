@@ -45,8 +45,8 @@ import {
   editorFor,
   showEditorFor,
   dropEditor,
-  groupLayout,
-} from "./state/editor";
+} from "../editor/editor_pane_state";
+import { groupLayout } from "../editor/editor_groups";
 import { firstRun } from "./state/first_run";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "./state/top_bar";
 import { workspaceCard } from "./derive/workspace_card";
@@ -108,13 +108,19 @@ import {
 import { SessionBarLine } from "../views/SessionBarLine";
 import { BackgroundTaskRows } from "../views/BackgroundTaskRows";
 import { AssayPage } from "./AssayPage";
-import { EditorView } from "./editor/EditorView";
-import { foldColumn, toggleDock, toggleFocus, toggleMetaPane, toggleSwap } from "./editor/layout";
-import { openSearch } from "./editor/Search";
-import { openQuick } from "./editor/QuickOpen";
-import { addSelection } from "./editor/selection_chip";
-import { requestSave, routeUndo } from "./editor/active_group";
-import { closeFile, closeFocusedGroup, splitGroup } from "./editor/tabs";
+import { EditorArea } from "../editor/EditorArea";
+import {
+  foldColumn,
+  toggleDock,
+  toggleFocus,
+  toggleMetaPane,
+  toggleSwap,
+} from "../editor/editor_layout";
+import { openSearch } from "../editor/WorkspaceSearch";
+import { openQuick } from "../editor/QuickOpen";
+import { addSelection } from "../editor/selection_chip";
+import { requestSave, routeUndo } from "../editor/focused_group";
+import { closeFile, closeFocusedGroup, splitGroup } from "../editor/tabs";
 import { Dialogs } from "./Dialogs";
 import { FindBar } from "../surface/FindBar";
 import { FirstRun } from "./FirstRun";
@@ -2400,7 +2406,7 @@ export class App extends React.Component<AppProps, AppState> {
         )}
         {showEditor && (
           <ErrorBoundary area="editor" onError={this.onBoundaryError}>
-            <EditorView
+            <EditorArea
               key={fp.id}
               paneId={fp.id}
               fontSize={transcriptSize}

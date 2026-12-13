@@ -5,7 +5,7 @@
 
 import type { EditorState, StateEffect } from "@codemirror/state";
 import type { Hunk } from "../../views/line_diff";
-import { editor } from "../state/editor";
+import { editor } from "../../editor/editor_pane_state";
 import { daemonFetch } from "../../transport/daemon_requests";
 
 /** `read_only`: a text file not in plain UTF-8 (the server's write refuses it). */

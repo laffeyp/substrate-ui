@@ -7,19 +7,19 @@ import type * as React from "react";
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { setSearchQuery } from "@codemirror/search";
-import { linkAt } from "../../../editor/markdown_links";
-import { lineHunks } from "../../../views/line_diff";
-import { lookTheme, CONF } from "../../../editor/codemirror/code_look";
-import { findCount } from "../../../editor/codemirror/find";
-import { outlineOf } from "../../../editor/codemirror/outline";
-import { setHunks } from "../../../editor/codemirror/change_marks";
-import { bindingExtension } from "../../../editor/codemirror/key_bindings";
-import { HOOKS } from "../active_group";
-import { followLink } from "../links";
+import { linkAt } from "../markdown_links";
+import { lineHunks } from "../../views/line_diff";
+import { lookTheme, CONF } from "../codemirror/code_look";
+import { findCount } from "../codemirror/find";
+import { outlineOf } from "../codemirror/outline";
+import { setHunks } from "../codemirror/change_marks";
+import { bindingExtension } from "../codemirror/key_bindings";
+import { HOOKS } from "../focused_group";
+import { followLink } from "../link_follow";
 import { MARKDOWN } from "../tabs";
-import { BASES, DISK, noteBufferEdit } from "../buffers";
-import { EditorLinkFollowedView } from "../../../vocabulary/signals.gen";
-import type { CentreContext } from "./context";
+import { BASES, DISK, noteBufferEdit } from "../../app/editor/buffers";
+import { EditorLinkFollowedView } from "../../vocabulary/signals.gen";
+import type { CentreContext } from "./centre_context";
 
 export function centreExtensions(
   ctx: CentreContext,

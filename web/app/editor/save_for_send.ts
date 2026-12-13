@@ -3,7 +3,7 @@
 // The save before a turn: the session's unsaved buffers written so the model reads the text on
 // screen.
 
-import { editor as shownEditor, editorFor } from "../state/editor";
+import { editor as shownEditor, editorFor } from "../../editor/editor_pane_state";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { Signal } from "../../vocabulary/signals.gen";
 import { SEND_VIEW } from "../../views/workspace_calls";
@@ -22,7 +22,7 @@ import {
   storeSession,
   wrote,
 } from "./buffers";
-import { activeBuffer } from "./active_group";
+import { activeBuffer } from "../../editor/focused_group";
 
 /** Before a turn of `sessionId` is posted, every buffer of that session whose text differs from the
  *  file as read is saved through PUT …/file with view `send`, the file's own line ends and the hash
