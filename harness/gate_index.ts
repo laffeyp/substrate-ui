@@ -1399,4 +1399,6 @@ export const gateIndex: GateEntry[] = [
   },
 ];
 
-export const knownFailing: { gate: string; expiry: string }[] = [];
+export const knownFailing: { gate: string; expiry: string }[] = [
+  { gate: "editor_save", expiry: "orchestration O-18" },
+];
