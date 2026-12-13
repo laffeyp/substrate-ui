@@ -3,7 +3,7 @@
 // What the panes view draws (sprint 321; plan PLAN-2026-11-04-shell-to-react-r5.md, E2). App owns
 // the panes, the focus and the grid; after each render it writes the grid's tracks and gutters and
 // each pane's place, emphasis and kind here, with the focus and gutter actions.
-// web/app/PanesView.tsx draws them.
+// web/window/PanesView.tsx draws them.
 
 import { createStore } from "../../surface/store";
 

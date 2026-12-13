@@ -38,7 +38,7 @@ import {
   settings,
   toggleThinkingOpen,
 } from "../surface/viewer_settings";
-import { closeDialog, dialogOpen, openEndSession, openSettings } from "./state/dialogs";
+import { closeDialog, dialogOpen, openEndSession, openSettings } from "../window/dialog_state";
 import { chrome } from "./state/chrome";
 import {
   editor as editorStore,
@@ -47,9 +47,9 @@ import {
   dropEditor,
 } from "../editor/editor_pane_state";
 import { groupLayout } from "../editor/editor_groups";
-import { firstRun } from "./state/first_run";
-import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "./state/top_bar";
-import { workspaceCard } from "./derive/workspace_card";
+import { firstRun } from "../window/first_run";
+import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
+import { workspaceCard } from "../window/top_bar";
 import {
   GUIDANCE_AUTO_META,
   GUIDANCE_META,
@@ -58,10 +58,21 @@ import {
 } from "../surface/control_notes";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { closeFind, find, findQuery, setFindScope, toggleFind } from "../surface/find";
-import { recordsKey, setOpenSession } from "./state/records";
-import { lineStep, paneShape, SHARED_SANDBOX, tabFill, workspaceRows } from "./derive/picker";
-import { treeKey, type TreeItem } from "./derive/tree_key";
-import { chipLabel, driverLabel, modelRows, type ModelToggle } from "./derive/driver_label";
+import { recordsKey, setOpenSession } from "../window/pages/records_page";
+import {
+  lineStep,
+  paneShape,
+  SHARED_SANDBOX,
+  tabFill,
+  workspaceRows,
+} from "../window/run_initials/workspace_rows";
+import { treeKey, type TreeItem } from "../window/tree_keys";
+import {
+  chipLabel,
+  driverLabel,
+  modelRows,
+  type ModelToggle,
+} from "../window/run_initials/model_rows";
 import {
   picker,
   type ChoiceRowView,
@@ -85,7 +96,7 @@ import {
 } from "../surface/tiling";
 import { language, setLanguageLane } from "../views/language_view_state";
 import { languageKey, selectedTurn } from "../views/language_keys";
-import { ARROWS, windowKey, type KeyAction } from "./keymap";
+import { ARROWS, windowKey, type KeyAction } from "../window/window_keys";
 import { streamIndexFor } from "../views/stream_index_view";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { shell } from "./state/shell";
@@ -104,10 +115,10 @@ import {
   togglePage,
   type Page,
   type ViewState,
-} from "./derive/open_view";
+} from "../window/open_view";
 import { SessionBarLine } from "../views/SessionBarLine";
 import { BackgroundTaskRows } from "../views/BackgroundTaskRows";
-import { AssayPage } from "./AssayPage";
+import { AssayPage } from "../window/pages/AssayPage";
 import { EditorArea } from "../editor/EditorArea";
 import {
   foldColumn,
@@ -121,20 +132,20 @@ import { openQuick } from "../editor/QuickOpen";
 import { addSelection } from "../editor/selection_chip";
 import { requestSave, routeUndo } from "../editor/focused_group";
 import { closeFile, closeFocusedGroup, splitGroup } from "../editor/tabs";
-import { Dialogs } from "./Dialogs";
+import { Dialogs } from "../window/Dialogs";
 import { FindBar } from "../surface/FindBar";
-import { FirstRun } from "./FirstRun";
-import { Footer } from "./Footer";
+import { FirstRun } from "../window/FirstRun";
+import { Footer } from "../window/Footer";
 import { InputBar } from "../surface/input/InputBar";
 import { MetaView } from "../views/MetaView";
-import { PanesView } from "./PanesView";
-import { RecordsPage } from "./RecordsPage";
-import { StudioPage } from "./StudioPage";
-import { TopBar } from "./TopBar";
-import { ContextMenu } from "./ContextMenu";
-import { ErrorBoundary } from "./ErrorBoundary";
+import { PanesView } from "../window/PanesView";
+import { RecordsPage } from "../window/pages/RecordsPage";
+import { StudioPage } from "../window/pages/StudioPage";
+import { TopBar } from "../window/TopBar";
+import { ContextMenu } from "../window/ContextMenu";
+import { ErrorBoundary } from "../window/ErrorBoundary";
 import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
-import "./window.css";
+import "../window/window.css";
 import {
   Signal,
   EditorGroupClosedHow,

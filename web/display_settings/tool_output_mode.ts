@@ -5,8 +5,8 @@
 // every card, those already drawn and those that arrive later; `generation` counts flips, so a
 // click on one card holds only until the next flip.
 //
-// Flipped by ⌘E (web/app/keymap.ts, then App) and by /fold and /unfold (run_controller.ts); read
-// by the tool cards (views/transcript/ToolCard.tsx). No React here. The state lives on one
+// Flipped by ⌘E (web/window/window_keys.ts, then App) and by /fold and /unfold (run_controller.ts);
+// read by the tool cards (views/transcript/ToolCard.tsx). No React here. The state lives on one
 // global object that every copy of the module shares; the page loaded two copies while dc-runtime
 // ran, and Vite now bundles one.
 

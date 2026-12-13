@@ -11,15 +11,17 @@
   // "Remove redundant pattern ... entry" hints, one for each, so they are not repeated here. A harness script
   // dropped from package.json becomes an unused file, as the 29 below are.
   "entry": [
-    "web/reveal.ts",
+    "web/window/boot.ts",
     "electron/main.ts",
     "electron/preload.ts",
     // Sprint 677: utility-process entries main forks by path (utilityProcess.fork), not by import.
     "electron/*_host/main.ts",
     // Sprint 718: the Worker thread entry `SearchWorkers` starts by path (`new Worker`), not by import.
     "electron/service_host/search_worker.ts",
-    "web/reveal/__tests__/*.spec.ts",
     "web/app/__tests__/*.spec.ts",
+    "web/window/__tests__/*.spec.ts",
+    "web/window/pages/__tests__/*.spec.ts",
+    "web/window/run_initials/__tests__/*.spec.ts",
     "web/surface/__tests__/*.spec.ts",
     "web/views/__tests__/*.spec.ts",
     "web/views/transcript/__tests__/*.spec.ts",

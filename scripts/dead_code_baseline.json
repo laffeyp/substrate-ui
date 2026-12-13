@@ -49,16 +49,10 @@
       "note": "an interface no other file imports"
     },
     {
-      "file": "web/app/state/dialogs.ts",
+      "file": "web/window/dialog_state.ts",
       "kind": "exports",
       "symbol": "openExport",
       "note": "no caller"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "ConnectionState",
-      "note": "barrel re-export; views import each name from its own file"
     },
     {
       "file": "web/controller/index.ts",

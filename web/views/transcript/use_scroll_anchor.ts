@@ -3,7 +3,7 @@
 // Transcript scroll: the one owner (UI sprint 102).
 //
 // Two behaviours, the ones the Architect asked for on 2026-09-15 (`83b20bd`) and that went
-// missing on 2026-09-24 when Sprint 076 deleted reveal.ts's autoscroll as "superseded" by
+// missing on 2026-09-24 when Sprint 076 deleted boot.ts's autoscroll as "superseded" by
 // this hook, which did not follow the bottom at all:
 //
 //   following — the user is at the bottom (within STICK_PX): new content scrolls into view;

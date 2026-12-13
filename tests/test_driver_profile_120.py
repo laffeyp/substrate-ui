@@ -42,7 +42,7 @@ def _sources() -> list[Path]:
         "web/instrumentation",
         "web/vocabulary",
         "web/display_settings",
-        "web/reveal",
+        "web/window",
     ):
         files += [p for p in (ROOT / sub).rglob("*.ts")]
     return [p for p in files if p.is_file() and "/records/" not in str(p)]

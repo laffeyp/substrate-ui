@@ -3,9 +3,9 @@
 // What the boot script hands the window (sprint 211; plan PLAN-2026-11-04-shell-to-react-r5.md,
 // A7).
 //
-// web/reveal.ts writes the menu's commands into the channel here. App subscribes to it. (reveal.ts
-// used to reach the dc-runtime component through React's private fiber fields instead, until sprint
-// 211.)
+// web/window/boot.ts writes the menu's commands into the channel here. App subscribes to it.
+// (boot.ts used to reach the dc-runtime component through React's private fiber fields instead,
+// until sprint 211.)
 //
 // The channel lives on the window, made by whichever copy of this module loads first. The page
 // loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.

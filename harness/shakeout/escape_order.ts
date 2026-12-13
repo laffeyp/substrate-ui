@@ -3,11 +3,11 @@
 // Escape's order (sprint 209; plan PLAN-2026-11-04-shell-to-react-r5.md, A11).
 //
 // Escape closes find, then a dialog, then a menu, then a surface; with none open it interrupts the
-// focused pane's running turn, hard, or soft with Shift (web/app/keymap.ts). The deterministic
-// driver answers at once, so for the interrupt branch the gate sets the controller's snapshot to
-// running and records what the focused pane's controller's interruptTurn receives; the controller's
-// own interrupt is not under test. ⌘W is a menu accelerator that synthetic keys do not reach; it is
-// gated through its menu item in menu_commands.ts.
+// focused pane's running turn, hard, or soft with Shift (web/window/window_keys.ts). The
+// deterministic driver answers at once, so for the interrupt branch the gate sets the controller's
+// snapshot to running and records what the focused pane's controller's interruptTurn receives; the
+// controller's own interrupt is not under test. ⌘W is a menu accelerator that synthetic keys do not
+// reach; it is gated through its menu item in menu_commands.ts.
 
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";

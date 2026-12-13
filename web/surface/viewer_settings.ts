@@ -6,7 +6,7 @@
 //
 // Moved out of reveal_component.ts unchanged: the same key, the same checks on load, the same note.
 // App loads them at mount (`loadSettings`) and reads the type size; the settings dialog
-// (web/app/Dialogs.tsx) calls `pickTheme` and `stepFont`.
+// (web/window/Dialogs.tsx) calls `pickTheme` and `stepFont`.
 
 import { createStore } from "./store";
 import { LOOKS, SCHEMES, type Look, type Scheme } from "./appearance/look";

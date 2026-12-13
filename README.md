@@ -60,7 +60,7 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 |---|---|
 | `electron/main.ts`, `menu.ts`, `preload.ts` | Spawns the backend, reads back the port, opens the window; the native menu; the bridge to the window. Compiled into `dist-main/`. |
 | `server.py` | HTTP backend. Routes `substrate.api` reads; builds the session topology from a stored manifest. |
-| `web/reveal.html`, `web/reveal.ts`, `web/app/` | The window: the page, its bootstrap, and the React app (`App.tsx`, the editor view in `web/app/editor/`). |
+| `web/reveal.html`, `web/window/`, `web/app/` | The window: the page, its bootstrap, and the React app (`App.tsx`, the editor view in `web/app/editor/`). |
 | `web/controller/` | Per-pane controller. Signal vocabulary at `web/vocabulary/signals/versions/current.json`. |
 | `web/views/transcript/` | The transcript's React tree. |
 | `harness/shakeout/*.ts` | Playwright `_electron.launch` gates. |

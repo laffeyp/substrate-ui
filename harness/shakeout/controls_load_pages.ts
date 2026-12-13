@@ -128,7 +128,7 @@ export async function assayPage(rig: Rig): Promise<void> {
     (entry) => entry.t0 >= probe.t0 && entry.path.startsWith("/api/assay"),
   );
   console.log(
-    `controls_load: the Assay page drew ${drew === null ? "never" : `in ${drew} ms`} and sent ${sent.length} /api/assay request(s) (web/app/AssayPage.tsx draws a constant; loadAssays and loadAssayReport have no caller under web/)`,
+    `controls_load: the Assay page drew ${drew === null ? "never" : `in ${drew} ms`} and sent ${sent.length} /api/assay request(s) (web/window/pages/AssayPage.tsx draws a constant; loadAssays and loadAssayReport have no caller under web/)`,
   );
   const listing: RowSpec = {
     id: "C04",

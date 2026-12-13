@@ -4,7 +4,7 @@
 // PLAN-2026-11-04-shell-to-react-r5.md, E2, F361).
 //
 // Before: each pane's transcript was a React root of its own in a div dc-runtime drew; when
-// dc-runtime redrew that div (closing pane 1 moves pane 2 to the grid's first place) reveal.ts
+// dc-runtime redrew that div (closing pane 1 moves pane 2 to the grid's first place) boot.ts
 // mounted a fresh root, so the transcript's element and every row in it were thrown away and
 // rebuilt, and its scroll place lived only in a side table. Now the transcript is a child of its
 // pane, keyed by the pane.
