@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from orchestration.runs.run_record import ParentLink
 from orchestration.registry.manifest import (
     SessionManifest,
     SessionStatus,
@@ -78,7 +79,7 @@ class SessionCatalog:
         seed: str,
         role: str = "default",
         tools: tuple[str, ...] | None = None,
-        composite_of: str | None = None,
+        parent: ParentLink | None = None,
         created_at: float | None = None,
         driver_params: dict[str, Any] | None = None,
         length: str | None = None,
@@ -109,7 +110,7 @@ class SessionCatalog:
             seed=seed,
             role=role,
             tools=tools,
-            composite_of=composite_of,
+            parent=parent,
             driver_params=driver_params,
             length=length,
             tone=tone,

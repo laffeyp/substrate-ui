@@ -36,6 +36,7 @@ from orchestration.session.run_report import RunSpec
 from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS, TOOL_NAME_BUILD, RunRole
 from orchestration.vocabulary.events import RunSession
 from orchestration.workspace.git_rules import make_worktree
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 from orchestration.session_runs.run_tool import started_next
 
@@ -76,7 +77,7 @@ def first_message(card: Card, branch: str) -> str:
 def start_build(
     table: RunTable,
     *,
-    owner: str,
+    parent: ParentLink,
     run_id: str,
     repo: Path,
     card: Card,
@@ -119,7 +120,7 @@ def start_build(
     factory = session_topology(config=cfg)
     root = records / run_id
     session = RunSession(session_id=session_id, role=RunRole.WORKER, record_root=str(root))
-    table.start(owner, run_id, TOOL_NAME_BUILD, [session], factory, root, ctx)
+    table.start(parent, run_id, TOOL_NAME_BUILD, [session], factory, root, ctx)
     return run_id, branch
 
 

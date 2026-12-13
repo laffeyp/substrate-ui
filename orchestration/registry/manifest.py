@@ -5,9 +5,12 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
+
+from orchestration.runs.run_record import ParentLink, RunRecord
 
 
 class SessionStatus(StrEnum):
@@ -37,13 +40,17 @@ class SessionManifest(Struct, frozen=True):
     tools: tuple[str, ...] | None = None
     role: str = "default"
     per_turn: str = ""
-    composite_of: str | None = None
+    parent: ParentLink | None = None
     driver_params: dict[str, Any] | None = None
     length: str | None = None
     tone: str | None = None
     handoff: str | None = None
     continued_session: str | None = None
     language: bool = True
+
+    @property
+    def run_record(self) -> RunRecord:
+        return RunRecord(record_root=Path(self.record_root), parent=self.parent)
 
 
 def check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
@@ -90,7 +97,7 @@ def manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
         "tools": list(m.tools) if m.tools is not None else None,
         "role": m.role,
         "per_turn": m.per_turn,
-        "composite_of": m.composite_of,
+        "composite_of": m.parent.session_id if m.parent is not None else None,
         "driver_params": dict(m.driver_params) if m.driver_params is not None else None,
         Control.LENGTH: m.length,
         Control.TONE: m.tone,
@@ -135,7 +142,7 @@ def manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
         tools=tools,
         role=str(d.get("role") or "default"),
         per_turn=str(d.get("per_turn") or ""),
-        composite_of=d.get("composite_of") if d.get("composite_of") is not None else None,
+        parent=ParentLink(d["composite_of"]) if d.get("composite_of") is not None else None,
         driver_params=(dict(d["driver_params"]) if d.get("driver_params") is not None else None),
         length=str(d[Control.LENGTH]) if d.get(Control.LENGTH) is not None else None,
         tone=str(d[Control.TONE]) if d.get(Control.TONE) is not None else None,

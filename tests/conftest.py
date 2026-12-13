@@ -129,6 +129,7 @@ def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
 def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
     import server
     from _reread import SCRIPT, Busy, record_frames, frames_of_kind, wait_for
+    from orchestration.runs.run_record import ParentLink
     from _serving import call, serving
 
     root = tmp_path_factory.mktemp("reread")
@@ -150,8 +151,8 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         wait_for(
             lambda: (
                 not any(
-                    app.background_work.runs.running(sid, r["run_id"])
-                    for r in app.background_work.runs.listing(sid)
+                    app.background_work.runs.running(ParentLink(sid), r["run_id"])
+                    for r in app.background_work.runs.listing(ParentLink(sid))
                 )
             ),
             "the build ended",

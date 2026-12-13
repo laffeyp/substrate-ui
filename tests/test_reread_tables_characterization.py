@@ -15,6 +15,7 @@ from _reread import Busy, trace_mark, frames_of_kind, traced_refusals, wait_for
 from _serving import call, serving
 
 import server
+from orchestration.runs.run_record import ParentLink
 from orchestration import state_folders
 from orchestration.opening import run_starters
 from signals_gen import ApiRefusedArea
@@ -196,13 +197,13 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         status, stopped = call("POST", f"{base}/api/session/s_caller_654/runs/{run_id}/stop", {})
         assert status == 200
         wait_for(
-            lambda: not app.background_work.runs.running("s_caller_654", run_id),
+            lambda: not app.background_work.runs.running(ParentLink("s_caller_654"), run_id),
             "the stop ended the build",
         )
         status, body = call("GET", f"{base}/api/session/s_caller_654/runs")
         assert (status, body) == (200, {"runs": [{**row, "running": False, "outcome": "stopped"}]})
         assert list(stopped) == ["runs"] and stopped["runs"][0]["run_id"] == run_id
-    app.background_work.runs.drain_ended("s_caller_654")
+    app.background_work.runs.drain_ended(ParentLink("s_caller_654"))
 
 
 def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
@@ -235,7 +236,7 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
         assert list(row) == ["session_id", "name", "driver", "created_at"]
         assert (row["name"], row["driver"]) == (None, "deterministic")
         manifest = busy.app.sessions.catalog.get(row["session_id"])  # type: ignore[union-attr]
-        assert manifest.composite_of == busy.sid
+        assert manifest.parent == ParentLink(busy.sid)
         assert row["created_at"] == manifest.created_at and isinstance(row["created_at"], float)
         assert result["child_root"].endswith(f"{row['session_id']}/record")
     assert rows[0]["created_at"] < rows[1]["created_at"]

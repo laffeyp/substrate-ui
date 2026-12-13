@@ -18,6 +18,7 @@ import pytest
 from substrate.agents.testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 from orchestration.session_runs.run_tool import make_run_tool
 from orchestration.session.run_report import RunSpec
@@ -64,13 +65,16 @@ def _factory(tmp_path: Path, script: list[tuple[str, list[Any]]], sid: str = "s_
     )
 
 
+CALLER = ParentLink("caller")
+
+
 def _session(run_id: str, root: Path) -> list[RunSession]:
     return [RunSession(session_id=f"s_{run_id}", role=RunRole.WORKER, record_root=str(root))]
 
 
-def _wait(table: RunTable, owner: str, run_id: str, timeout: float = 60) -> None:
+def _wait(table: RunTable, parent: ParentLink, run_id: str, timeout: float = 60) -> None:
     deadline = time.monotonic() + timeout
-    while table.running(owner, run_id):
+    while table.running(parent, run_id):
         assert time.monotonic() < deadline, "the run did not end"
         time.sleep(0.05)
 
@@ -80,50 +84,50 @@ def test_a_run_returns_at_once_and_its_end_is_told_once(tmp_path: Path) -> None:
     root = tmp_path / "run"
     started = time.monotonic()
     table.start(
-        "caller", "r_1", "build", _session("r_1", root), _factory(tmp_path, WRITE_AND_COMMIT), root
+        CALLER, "r_1", "build", _session("r_1", root), _factory(tmp_path, WRITE_AND_COMMIT), root
     )
     assert time.monotonic() - started < 2
-    _wait(table, "caller", "r_1")
-    (ended,) = table.drain_ended("caller")
+    _wait(table, CALLER, "r_1")
+    (ended,) = table.drain_ended(CALLER)
     assert ended.outcome is RunOutcome.DONE and ended.report is not None
     assert ended.report.files == ["b.txt"] and ended.report_seq is not None
-    assert table.drain_ended("caller") == []
+    assert table.drain_ended(CALLER) == []
     assert run_notice(ended).startswith("[run r_1 (build) ended done: ")
 
 
 def test_the_caller_stops_a_run_and_ending_the_caller_stops_its_runs(tmp_path: Path) -> None:
     table = RunTable()
     root = tmp_path / "run"
-    table.start("caller", "r_2", "build", _session("r_2", root), _factory(tmp_path, SLOW), root)
+    table.start(CALLER, "r_2", "build", _session("r_2", root), _factory(tmp_path, SLOW), root)
     time.sleep(1.0)
-    assert table.running("caller", "r_2")
-    table.stop("caller", "r_2")
-    _wait(table, "caller", "r_2", timeout=30)
-    (ended,) = table.drain_ended("caller")
+    assert table.running(CALLER, "r_2")
+    table.stop(CALLER, "r_2")
+    _wait(table, CALLER, "r_2", timeout=30)
+    (ended,) = table.drain_ended(CALLER)
     assert ended.outcome is RunOutcome.STOPPED
     ends = [e["payload"] for e in read_record(root) if e["kind"] == "SessionEnded"]
     assert ends and ends[-1]["reason"] == "caller_stop"
     root3 = tmp_path / "run3"
     table.start(
-        "caller", "r_3", "build", _session("r_3", root3), _factory(tmp_path, SLOW, "s_3"), root3
+        CALLER, "r_3", "build", _session("r_3", root3), _factory(tmp_path, SLOW, "s_3"), root3
     )
     time.sleep(1.0)
-    assert table.stop_owner("caller") == 1
-    _wait(table, "caller", "r_3", timeout=30)
+    assert table.stop_runs_of(CALLER) == 1
+    _wait(table, CALLER, "r_3", timeout=30)
 
 
 def test_stepping_replaying_and_the_listing(tmp_path: Path) -> None:
     table = RunTable()
     root = tmp_path / "run"
     table.start(
-        "caller", "r_4", "build", _session("r_4", root), _factory(tmp_path, WRITE_AND_COMMIT), root
+        CALLER, "r_4", "build", _session("r_4", root), _factory(tmp_path, WRITE_AND_COMMIT), root
     )
-    (row,) = table.listing("caller")
+    (row,) = table.listing(CALLER)
     assert row["run_id"] == "r_4" and row["sessions"][0]["role"] == "worker"
-    _wait(table, "caller", "r_4")
-    (row,) = table.listing("caller")
+    _wait(table, CALLER, "r_4")
+    (row,) = table.listing(CALLER)
     assert row["running"] is False and row["outcome"] == "done"
-    tool = make_run_tool("caller", table)
+    tool = make_run_tool(CALLER, table)
     steps = run_decoded(tool, [{"run_id": "r_4", "action": "events", "from_seq": 3, "limit": 5}])[
         "events"
     ]
@@ -131,10 +135,12 @@ def test_stepping_replaying_and_the_listing(tmp_path: Path) -> None:
     replay = run_decoded(tool, [{"run_id": "r_4", "action": "replay"}])
     assert replay["complete"] and not replay["mismatches"]
     with pytest.raises(ValueError, match="no run 'r_4'; this session has no runs"):
-        run_decoded(make_run_tool("someone else", table), [{"run_id": "r_4", "action": "stop"}])
+        run_decoded(
+            make_run_tool(ParentLink("someone else"), table), [{"run_id": "r_4", "action": "stop"}]
+        )
     with pytest.raises(ValueError, match="action must be one of"):
         run_decoded(tool, [{"run_id": "r_4", "action": "pause"}])
-    assert len(table.drain_ended("caller")) == 1
+    assert len(table.drain_ended(CALLER)) == 1
 
 
 def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) -> None:
@@ -143,7 +149,15 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     factory = _factory(tmp_path, WRITE_AND_COMMIT)
 
     def _start(_args: Any, ctx: ToolContext | None = None) -> dict[str, Any]:
-        table.start("s_caller", "r_5", "build", _session("r_5", run_root), factory, run_root, ctx)
+        table.start(
+            ParentLink("s_caller"),
+            "r_5",
+            "build",
+            _session("r_5", run_root),
+            factory,
+            run_root,
+            ctx,
+        )
         return {"run_id": "r_5"}
 
     tools = {
@@ -171,7 +185,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
             ),
         )
     )
-    _wait(table, "s_caller", "r_5")
+    _wait(table, ParentLink("s_caller"), "r_5")
     asyncio.run(
         Runtime(root, persistent=True).resume(
             caller([]),

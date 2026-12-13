@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from orchestration.runs.run_record import ParentLink
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.session_ending import EndKind, SessionEnding
 from orchestration.turns.dispatcher import (
@@ -72,7 +73,7 @@ def _tree(tmp_path: Path) -> Any:
             workspace_shape="flat",
             bundle=None,
             seed="",
-            composite_of=parent,
+            parent=None if parent is None else ParentLink(parent),
             make_repository=False,
         )
     return registry.catalog

@@ -3,8 +3,8 @@
 """Sprint 225c — POST /api/topology/pair_coding/run opens the pair.
 
 Two behaviors:
-  1. The endpoint registers both sessions; the child's composite_of
-     points at the parent's session_id.
+  1. The endpoint registers both sessions; the child's parent link
+     names the parent's session_id.
   2. Sprint 225b's cascade ties both together — ending the parent
      ends both.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
+from orchestration.runs.run_record import ParentLink
 from orchestration.registry.manifest import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
@@ -61,8 +62,8 @@ def test_pair_coding_run_registers_both_sessions_with_composite_link(
     assert reviewer_id.startswith("s_pair_")
     builder = app.sessions.catalog.get(builder_id)
     reviewer = app.sessions.catalog.get(reviewer_id)
-    assert builder.composite_of is None
-    assert reviewer.composite_of == builder_id
+    assert builder.parent is None
+    assert reviewer.parent == ParentLink(builder_id)
     assert reviewer.role == "reviewer"
     assert reviewer.tools == ("read_file", "grep", "list_dir", "web_fetch")
     assert builder.driver == "deterministic"

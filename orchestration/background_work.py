@@ -11,6 +11,7 @@ from typing import Any
 from orchestration.registry.end_callbacks import EndCallbacks
 from orchestration.registry.manifest import SessionManifest
 from orchestration.runs import parent_links
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 from substrate import substrate_home
 from substrate.agents.tools.background_tasks import TaskTable
@@ -29,7 +30,7 @@ class BackgroundWork:
             self.tasks.stop_owner(session_id, because)
 
         def stop_runs(session_id: str, _because: str) -> None:
-            self.runs.stop_owner(session_id)
+            self.runs.stop_runs_of(ParentLink(session_id))
 
         end_callbacks.register(stop_tasks)
         end_callbacks.register(stop_runs)
@@ -46,11 +47,11 @@ class BackgroundWork:
         return self.tasks.stop_all(because)
 
     def run_rows(self, session_id: str) -> list[dict[str, Any]]:
-        return self.runs.listing(session_id)
+        return self.runs.listing(ParentLink(session_id))
 
     def stop_run(self, session_id: str, run_id: str) -> list[dict[str, Any]]:
-        self.runs.stop(session_id, run_id)
-        return self.runs.listing(session_id)
+        self.runs.stop(ParentLink(session_id), run_id)
+        return self.runs.listing(ParentLink(session_id))
 
     @staticmethod
     def child_rows(manifests: Sequence[SessionManifest], session_id: str) -> list[dict[str, Any]]:

@@ -21,12 +21,13 @@ if TYPE_CHECKING:
     from orchestration.session.run_report import RunSpec
     from substrate.agents.tools.background_tasks import TaskTable
     from substrate.agents.tools.tool import Tool
+    from orchestration.runs.run_record import ParentLink
     from orchestration.vocabulary.events import TopologyRunEnded, UserMessage
     from orchestration.mcp_channel import McpChannels
 
 
 class RunEndings(Protocol):
-    def drain_ended(self, owner: str) -> list[TopologyRunEnded]: ...
+    def drain_ended(self, parent: ParentLink) -> list[TopologyRunEnded]: ...
 
 
 class SessionConfig(Struct, frozen=True):

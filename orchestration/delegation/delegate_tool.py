@@ -4,7 +4,7 @@
 parity W2.1, research r8 § 4.6).
 
 Every child is a session in the catalog: it has a record, a pane a person can write to, and its
-caller as its parent (`composite_of`), so ending or deleting the caller ends or deletes it. A child
+caller as its parent, so ending or deleting the caller ends or deletes it. A child
 runs on the model the call names, else on the caller's; in the caller's workspace; with the caller's
 guidance bundle, length, tone, handoff and tool allow-list (a read-only caller makes a read-only
 child). Its turn runs to the session's own step limit, and its answer is the tool's result. A call
@@ -34,6 +34,7 @@ from substrate.agents.tools.tool import Tool, ToolContext
 from orchestration.vocabulary.kinds import TOOL_NAME_DELEGATE
 from orchestration.records.context_slice import extract_context_slice, parse_slice_request
 from orchestration.delegation.child_session import (
+    ChildOutcome,
     classify_failure,
     interrupt_hook,
     register_nothing,
@@ -79,6 +80,10 @@ def prefix_context_slice(
         f"[context from parent record — seq {seq_range[0]}..{seq_range[1]}, kinds={list(kinds)}]"
     )
     return f"{header}\n{text}\n---\n{task}"
+
+
+def _record_root_text(child: ChildOutcome) -> str:
+    return str(child.run_record.record_root) if child.run_record is not None else ""
 
 
 def make_delegate(
@@ -160,12 +165,12 @@ def make_delegate(
             timeout_seconds=timeout,
             register_cancel=ctx.on_cancel if ctx is not None else register_nothing,
         )
-        if not child["ok"]:
-            raise ValueError(f"delegate: the child session {child['session_id']}: {child['error']}")
+        if child.error is not None:
+            raise ValueError(f"delegate: the child session {child.session_id}: {child.error}")
         result: dict[str, Any] = {
-            "answer": child["answer"],
-            "session_id": child["session_id"],
-            "child_root": child["child_root"],
+            "answer": child.answer,
+            "session_id": child.session_id,
+            "child_root": _record_root_text(child),
         }
         if model:
             result["via"] = f"different_driver:{model}"
@@ -245,7 +250,7 @@ def make_delegate(
         _reserve(len(specs))
         register = ctx.on_cancel if ctx is not None else register_nothing
 
-        def _one(spec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        def _one(spec: dict[str, Any]) -> tuple[str, ChildOutcome]:
             tools_raw = spec.get("tools")
             return spec["_name"], session_child(
                 catalog,
@@ -265,17 +270,17 @@ def make_delegate(
 
         with ThreadPoolExecutor(max_workers=len(specs)) as pool:
             results = dict(pool.map(_one, specs))
-        answers = {n: r["answer"] for n, r in results.items() if r["ok"]}
+        answers = {n: r.answer for n, r in results.items() if r.error is None}
         failed = {
-            n: {"error": r["error"], "failure_class": classify_failure(r["error"])}
+            n: {"error": r.error, "failure_class": classify_failure(r.error)}
             for n, r in results.items()
-            if not r["ok"]
+            if r.error is not None
         }
         out: dict[str, Any] = {
             "ok": bool(answers),
             "answers": answers,
-            "session_ids": {n: r["session_id"] for n, r in results.items()},
-            "child_roots": {n: r["child_root"] for n, r in results.items()},
+            "session_ids": {n: r.session_id for n, r in results.items()},
+            "child_roots": {n: _record_root_text(r) for n, r in results.items()},
             "via": f"fanout:{len(specs)}",
         }
         if failed:

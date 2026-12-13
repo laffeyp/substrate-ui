@@ -3,7 +3,7 @@
 """Sprint 225b — POST /end on a composite parent cascades to children.
 
 Card's dual contract: end on parent → both records carry SessionEnded.
-Standalone session ends alone. boot_scan preserves composite_of.
+Standalone session ends alone. boot_scan preserves the parent link.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 from substrate_boundary import api  # noqa: E402
+from orchestration.runs.run_record import ParentLink
 from orchestration.sessions import Sessions
 from orchestration.registry.manifest import SessionStatus  # noqa: E402
 
@@ -57,7 +58,7 @@ def _create_pair(registry: Sessions) -> tuple[str, str]:
         workspace_shape="flat",
         bundle=None,
         seed="",
-        composite_of=builder_id,
+        parent=ParentLink(builder_id),
     )
     return builder_id, reviewer_id
 
@@ -113,7 +114,7 @@ def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[st
     assert registry.catalog.get(other_id).status != SessionStatus.ENDED
 
 
-def test_composite_of_survives_boot_scan(
+def test_the_parent_link_survives_boot_scan(
     app: server.App, base: tuple[str, Path], tmp_path: Path
 ) -> None:
     _url, base_path = base
@@ -126,5 +127,5 @@ def test_composite_of_survives_boot_scan(
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(reviewer_id)
     assert reloaded is not None
-    assert reloaded.composite_of is not None
-    assert reloaded.composite_of.startswith("s_pair_builder_")
+    assert reloaded.parent is not None
+    assert reloaded.parent.session_id.startswith("s_pair_builder_")

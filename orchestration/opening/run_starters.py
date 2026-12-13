@@ -18,6 +18,7 @@ from orchestration.drivers.context_window import DriverContextCache, resolve_dri
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
 from orchestration.registry.manifest import SessionManifest
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs import build, review
 from orchestration.session_runs.run_table import RunTable
 
@@ -52,7 +53,7 @@ def start_build(
     base = state_folders.sessions_base()
     return build.start_build(
         runs,
-        owner=manifest.session_id,
+        parent=ParentLink(manifest.session_id),
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
         card=card,
@@ -83,7 +84,7 @@ def start_review(
     base = state_folders.sessions_base()
     return review.start_review(
         runs,
-        owner=manifest.session_id,
+        parent=ParentLink(manifest.session_id),
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
         target=target,

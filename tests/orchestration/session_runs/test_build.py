@@ -22,6 +22,7 @@ from orchestration.session_runs.build import (
     make_build_tool,
     start_build,
 )
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 from orchestration.vocabulary.kinds import RunOutcome
 from orchestration.workspace.git_rules import ensure_repository
@@ -29,6 +30,8 @@ from orchestration.workspace.git_rules import ensure_repository
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
+
+CALLER = ParentLink("caller")
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -53,7 +56,7 @@ def _build(
     table = RunTable()
     run_id, branch = start_build(
         table,
-        owner="caller",
+        parent=CALLER,
         run_id="r_b",
         repo=repo,
         card=card,
@@ -67,7 +70,7 @@ def _build(
         script=WRITE_AND_COMMIT,
     )
     deadline = time.monotonic() + 60
-    while table.running("caller", run_id):
+    while table.running(CALLER, run_id):
         assert time.monotonic() < deadline, "the build did not end"
         time.sleep(0.05)
     assert branch == "build/r_b"
@@ -88,7 +91,7 @@ def test_a_bare_task_builds_on_its_branch_and_reports(
     repo = _repo(tmp_path)
     head = _git(repo, "rev-parse", "HEAD")
     table, run_id = _build(tmp_path, repo, Card(task="add b.txt"))
-    (ended,) = table.drain_ended("caller")
+    (ended,) = table.drain_ended(CALLER)
     report = ended.report
     assert ended.outcome is RunOutcome.DONE and report is not None
     assert report.branch == "build/r_b" and report.files == ["b.txt"] and len(report.commits) == 1

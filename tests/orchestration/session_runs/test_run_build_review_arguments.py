@@ -19,6 +19,7 @@ import msgspec
 import pytest
 from msgspec import Struct
 
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs import build as new_build
 from orchestration.session_runs import review as new_review
 from orchestration.session_runs.build import BuildArgs, Card
@@ -52,7 +53,7 @@ def test_passthrough_structs_are_every_schema_property_and_all_any(
 def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path) -> None:
     def passthrough_suite() -> dict[str, Tool]:
         return {
-            "run": make_run_tool("s", _FakeTable()),
+            "run": make_run_tool(ParentLink("s"), _FakeTable()),
             "build": new_build.make_build_tool(lambda c, _x: ("r", "b"), tmp_path),
             "review": new_review.make_review_tool(lambda t, s, f, _x: []),
         }
@@ -77,25 +78,27 @@ class _FakeTable:
     def __init__(self) -> None:
         self.calls: list[tuple[Any, ...]] = []
 
-    def events(self, owner: str, run_id: str, from_seq: int, limit: int) -> list[dict[str, Any]]:
-        self.calls.append(("events", owner, run_id, from_seq, limit))
+    def events(
+        self, parent: ParentLink, run_id: str, from_seq: int, limit: int
+    ) -> list[dict[str, Any]]:
+        self.calls.append(("events", parent.session_id, run_id, from_seq, limit))
         if run_id == "missing":
             raise KeyError(run_id)
         return [{"seq": from_seq + i, "kind": "k", "payload": None} for i in range(2)]
 
-    def replay(self, owner: str, run_id: str) -> dict[str, Any]:
-        self.calls.append(("replay", owner, run_id))
+    def replay(self, parent: ParentLink, run_id: str) -> dict[str, Any]:
+        self.calls.append(("replay", parent.session_id, run_id))
         if run_id == "missing":
             raise KeyError(run_id)
         return {"frame_count": 3, "complete": True, "decisions_verified": 1, "mismatches": []}
 
-    def stop(self, owner: str, run_id: str) -> None:
-        self.calls.append(("stop", owner, run_id))
+    def stop(self, parent: ParentLink, run_id: str) -> None:
+        self.calls.append(("stop", parent.session_id, run_id))
         if run_id == "missing":
             raise KeyError(run_id)
 
-    def listing(self, owner: str) -> list[dict[str, Any]]:
-        self.calls.append(("listing", owner))
+    def listing(self, parent: ParentLink) -> list[dict[str, Any]]:
+        self.calls.append(("listing", parent.session_id))
         return [{"run_id": "r_a"}, {"run_id": "r_b"}]
 
 
@@ -112,7 +115,7 @@ _RUN_RAW_CASES = table_rows(
 )
 def test_run_pinned(named: dict[str, Any], result: Any, calls: list[tuple[Any, ...]]) -> None:
     table = _FakeTable()
-    tool = make_run_tool("s_owner", table)
+    tool = make_run_tool(ParentLink("s_owner"), table)
     assert recorded_arguments("run", named, {"run": tool}) == [named]
     assert decoded_outcome(tool, [named]) == result
     assert table.calls == calls
@@ -123,7 +126,7 @@ def test_run_pinned(named: dict[str, Any], result: Any, calls: list[tuple[Any, .
 )
 def test_run_raw_lists_pinned(raw: list[Any], result: Any, calls: list[tuple[Any, ...]]) -> None:
     table = _FakeTable()
-    assert decoded_outcome(make_run_tool("s_owner", table), raw) == result
+    assert decoded_outcome(make_run_tool(ParentLink("s_owner"), table), raw) == result
     assert table.calls == calls
 
 
