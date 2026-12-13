@@ -14,9 +14,9 @@
 // with no authenticated CLI has nothing to drive, and every check on a
 // present CLI is a defect.
 
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL } from "./lib/server";
-import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { NodeSubstrateClient } from "../shakeout/lib/client";
+import { BASE_URL } from "../shakeout/lib/server";
+import type { Flow, EmittedRecord, Defect } from "../shakeout/lib/flow";
 import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 90_000;

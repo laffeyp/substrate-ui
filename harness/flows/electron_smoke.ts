@@ -8,7 +8,7 @@
 // The FlowContext server is unused: the app spawns its own server on an ephemeral port.
 
 import { _electron as electron } from "playwright";
-import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "../shakeout/lib/flow";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { observedSignals, waitForApp } from "../library/window_reading";

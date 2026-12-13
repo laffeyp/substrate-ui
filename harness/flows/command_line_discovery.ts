@@ -15,9 +15,9 @@
 // the CLI section actually drives a turn end-to-end.
 
 import { RunController } from "../../web/controller/run_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL } from "./lib/server";
-import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { NodeSubstrateClient } from "../shakeout/lib/client";
+import { BASE_URL } from "../shakeout/lib/server";
+import type { Flow, EmittedRecord, Defect } from "../shakeout/lib/flow";
 import { daemonAt } from "../library/daemon_client";
 
 const PARK_TIMEOUT_MS = 60_000;
