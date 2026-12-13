@@ -17,7 +17,7 @@ What a session leaves running, how a session ends with everything under it, and 
 - `orchestration/background_work.py`: the bash tasks and the held runs by session id, their listing and stop, and their stop when a session ends (`App.tasks`, `App.runs`, `register_session_end_cleanups`, the logic of `routes_work.py`).
 - `orchestration/session_ending.py`: `end_with_descendants(session_id, source)` and `delete_with_descendants(session_id)`. Descendants first, deepest first; each a hard interrupt, then `SessionEndRequested` as a turn. A fresh session is marked ended and its record is not opened. A child's failure does not stop its parent's end. The result says what the route answers; the route reads no message.
 - `orchestration/stopping.py`: `begin_stopping() -> bool`, true for the first caller alone; `is_stopping()`; `end_all_runs(per_session_timeout, deadline)` with today's seven counts. The hard-exit timer stays the daemon's. The refusal of a turn while stopping is still taken under the session's lock.
-- `orchestration/inputs/cancel_wait.py`: `cancel_and_wait(session_id, tier, record_root, max_wait)`: the interrupt, then a wait until its cancel is on the record. Today it reads the whole record again every 50 ms; it reads on from a cursor instead. This is the one rewrite. What counts as landed does not change: a cancel that names the instance, or, when the interrupt was pending, any cancel after the request; a soft tier counts as landed.
+- `orchestration/inputs/cancel_wait.py`: `cancel_and_wait(session_id, tier, record_root, max_wait)`: the interrupt, then a wait until its cancel is on the record. Today it reads the whole record again every 50 ms; it reads on from a cursor instead. This is the one rewrite. What counts as landed does not change: a cancel that names the instance, or, when the interrupt was pending, any cancel after the request; a soft tier counts as landed. The cursor is the record's tail read before the interrupt is sent: taken after it, a cancel that lands at once is missed and the caller waits out `max_wait`.
 
 `App.shutdown_started`, `App.tasks` and `App.runs` go. Two fields no other card takes go with them, in a commit of their own: `App.applications`, the table of applications, to `orchestration/applications/catalog.py` (daemon DM9.7), and `App.driver_context_cache` to its owner in `orchestration/drivers/` (DM9.1). The daemon calls the owners from its routes, its quit and its watchdog. Texts and status codes a client receives are today's.
 
@@ -80,6 +80,7 @@ Through a served daemon with a temporary state folder and the deterministic driv
 - a background task and a held run listed, stopped, stopped again, and left running when their session ends and when it is deleted.
 - an end at rest, during a turn, of a fresh session, of a session with a child and a grandchild, of a torn record; a delete of each.
 - an interrupt, hard and soft, of a model step, of a tool, before the loop is up, with a wait of zero, and by a child's record root.
+- `SIGTERM` while a held run is in a step of a stand-in command-line driver, for a parent at rest and for a parent whose turn holds its lock past the sweep's wait: say whether the driver's process is gone when the daemon has exited. The sweep stops background tasks and names no held run. If a process is left, that is a defect: report it with its evidence and do not fix it in this card.
 - `SIGTERM` with one session at rest, one fresh, one ended, one in a turn and one with a queued turn; a second `SIGTERM`; the death of the parent process.
 - Status codes, bodies, record kinds in order, trace tags and the printed shutdown line are equal but for ids and times. The time a cancel takes to answer is not longer.
 
@@ -88,6 +89,8 @@ Through a served daemon with a temporary state folder and the deterministic driv
 `App` holds references and no table, lock or flag of orchestration's.
 
 ## notes
+
+`App.opening` (sprint 221) is built once from the task and run tables: it takes them from `background_work`. `load_daemon_config` is what is left of `daemon/sessions/lifecycle.py`: it stays there, and sprint 228 gives its move a card, since the daemon plan's row names one and no card carries it.
 
 Three modules sit above each other in the layers contract: stopping, then ending, then background work and removal. An import that goes up is a fault in the split.
 
