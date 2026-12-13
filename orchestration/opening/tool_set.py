@@ -27,6 +27,7 @@ from orchestration.inputs.interrupt import Interrupter
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import SessionManifest
 from orchestration.registry.name_index import NameIndex
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs import build, review, run_tool
 from orchestration.session_runs.run_table import RunTable
 from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
@@ -107,7 +108,7 @@ def session_tool_set(
         ),
         build.make_build_tool(start_build, workspace),
         review.make_review_tool(start_review),
-        run_tool.make_run_tool(manifest.session_id, runs),
+        run_tool.make_run_tool(ParentLink(manifest.session_id), runs),
         make_skill_tool(workspace, model_class),
     ]
     tools = {**narrowed_suite(manifest, tasks), **{tool.name: tool for tool in program_tools}}

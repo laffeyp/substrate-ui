@@ -1,0 +1,24 @@
+{
+  "bundle": "standard",
+  "composite_of": "s_tree_middle",
+  "created_at": 1765600021.0,
+  "driver": "deterministic",
+  "driver_params": null,
+  "handoff": null,
+  "language": true,
+  "length": "terse",
+  "name": null,
+  "per_turn": "",
+  "record_root": "/state/sessions/s_tree_leaf_b/record",
+  "role": "default",
+  "seed": "",
+  "session_id": "s_tree_leaf_b",
+  "status": "ended",
+  "tone": "blunt",
+  "tools": [
+    "read_file",
+    "list_dir"
+  ],
+  "workspace": "/workspaces/demo",
+  "workspace_shape": "flat"
+}

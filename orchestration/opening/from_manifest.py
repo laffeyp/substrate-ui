@@ -129,6 +129,7 @@ def topology_from_manifest(
     context_tokens, context_source = resolve_driver_context(
         manifest.driver, responder, cache=opening.context_cache
     )
+    link = manifest.run_record.parent
     config = SessionConfig(
         driver=responder,
         driver_name=manifest.driver,
@@ -146,7 +147,7 @@ def topology_from_manifest(
         workspace_path=manifest.workspace,
         workspace_shape=manifest.workspace_shape,
         bundle=manifest.bundle,
-        parent_session_id=manifest.composite_of,
+        parent_session_id=link.session_id if link is not None else None,
         script=scripted_turns(manifest),
         first_turn_user_message=first_turn_user_message,
         continued_session=continued_session_of(manifest),

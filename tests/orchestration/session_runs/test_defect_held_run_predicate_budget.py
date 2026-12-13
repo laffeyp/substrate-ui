@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from substrate import read_record
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 
 from support.slow_predicate import (
@@ -27,7 +28,7 @@ def test_a_held_run_with_slow_predicates_takes_every_tool_result_and_ends(
     record_root = tmp_path / "record"
     table = RunTable()
     held = table.start(
-        "owner",
+        ParentLink("owner"),
         "run_budget",
         "build",
         [],
@@ -35,7 +36,7 @@ def test_a_held_run_with_slow_predicates_takes_every_tool_result_and_ends(
         record_root,
     )
     ended = held.done.wait(5.0)
-    table.stop("owner", "run_budget")
+    table.stop(ParentLink("owner"), "run_budget")
     kinds = recorded_kinds(list(read_record(record_root)))
     assert "substrate.PredicateQuarantined" not in kinds
     assert ended

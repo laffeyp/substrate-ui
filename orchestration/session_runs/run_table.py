@@ -30,6 +30,7 @@ from substrate import Runtime, Topology, describe_error, read_record, replay
 from substrate.agents.tool_loop.events import ToolCall
 from substrate.agents.tools.tool import ToolContext
 from orchestration.predicate_budget import SESSION_PREDICATE_BUDGET_US
+from orchestration.runs.run_record import ParentLink, RunRecord, Starter
 from orchestration.vocabulary.events import (
     ReportWritten,
     SessionEnded,
@@ -43,7 +44,7 @@ from orchestration.vocabulary.kinds import RunOutcome, SessionEndReason
 
 @dataclass
 class HeldRun:
-    owner: str
+    parent: ParentLink
     run_id: str
     topology: str
     sessions: list[RunSession]
@@ -54,6 +55,12 @@ class HeldRun:
     done: threading.Event = field(default_factory=threading.Event)
     error: str = ""
     reported: bool = False
+
+    @property
+    def run_record(self) -> RunRecord:
+        return RunRecord(
+            record_root=self.record_root, starter=Starter.PARENT, writable=False, parent=self.parent
+        )
 
 
 def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
@@ -74,12 +81,12 @@ def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
 
 class RunTable:
     def __init__(self) -> None:
-        self._runs: dict[str, dict[str, HeldRun]] = {}
+        self._runs: dict[ParentLink, dict[str, HeldRun]] = {}
         self._lock = threading.Lock()
 
     def start(
         self,
-        owner: str,
+        parent: ParentLink,
         run_id: str,
         topology: str,
         sessions: list[RunSession],
@@ -88,7 +95,7 @@ class RunTable:
         ctx: ToolContext | None = None,
     ) -> HeldRun:
         held = HeldRun(
-            owner=owner,
+            parent=parent,
             run_id=run_id,
             topology=topology,
             sessions=sessions,
@@ -96,9 +103,9 @@ class RunTable:
             factory=factory,
         )
         with self._lock:
-            runs = self._runs.setdefault(owner, {})
+            runs = self._runs.setdefault(parent, {})
             if run_id in runs:
-                raise ValueError(f"session {owner!r} already holds a run {run_id!r}")
+                raise ValueError(f"session {parent.session_id!r} already holds a run {run_id!r}")
             runs[run_id] = held
         self._run_on_thread(held, lambda runtime: runtime.run(factory, name=topology))
         caller = _caller_call_seq(ctx)
@@ -132,18 +139,18 @@ class RunTable:
         threading.Thread(target=worker, name=f"run-{held.run_id}", daemon=True).start()
         ready.wait(5.0)
 
-    def _get(self, owner: str, run_id: str) -> HeldRun:
+    def _get(self, parent: ParentLink, run_id: str) -> HeldRun:
         with self._lock:
-            held = self._runs.get(owner, {}).get(run_id)
+            held = self._runs.get(parent, {}).get(run_id)
         if held is None:
-            raise KeyError(f"session {owner!r} holds no run {run_id!r}")
+            raise KeyError(f"session {parent.session_id!r} holds no run {run_id!r}")
         return held
 
-    def running(self, owner: str, run_id: str) -> bool:
-        return not self._get(owner, run_id).done.is_set()
+    def running(self, parent: ParentLink, run_id: str) -> bool:
+        return not self._get(parent, run_id).done.is_set()
 
-    def stop(self, owner: str, run_id: str) -> None:
-        held = self._get(owner, run_id)
+    def stop(self, parent: ParentLink, run_id: str) -> None:
+        held = self._get(parent, run_id)
         if held.done.is_set() or held.loop is None or held.loop.is_closed():
             return
         request = SessionEndRequested(
@@ -155,9 +162,9 @@ class RunTable:
             pass
 
     def events(
-        self, owner: str, run_id: str, from_seq: int = 0, limit: int = 50
+        self, parent: ParentLink, run_id: str, from_seq: int = 0, limit: int = 50
     ) -> list[dict[str, Any]]:
-        held = self._get(owner, run_id)
+        held = self._get(parent, run_id)
         out: list[dict[str, Any]] = []
         for env in read_record(held.record_root, resolve_blobs=True):
             if int(env["seq"]) < from_seq:
@@ -167,8 +174,8 @@ class RunTable:
                 break
         return out
 
-    def replay(self, owner: str, run_id: str) -> dict[str, Any]:
-        held = self._get(owner, run_id)
+    def replay(self, parent: ParentLink, run_id: str) -> dict[str, Any]:
+        held = self._get(parent, run_id)
         result = replay(held.record_root, "2")
         return {
             "frame_count": result.frame_count,
@@ -177,19 +184,19 @@ class RunTable:
             "mismatches": [m.seq for m in result.mismatches],
         }
 
-    def stop_owner(self, owner: str) -> int:
+    def stop_all(self, parent: ParentLink) -> int:
         with self._lock:
-            runs = list(self._runs.get(owner, {}).values())
+            runs = list(self._runs.get(parent, {}).values())
         stopped = 0
         for held in runs:
             if not held.done.is_set():
-                self.stop(owner, held.run_id)
+                self.stop(parent, held.run_id)
                 stopped += 1
         return stopped
 
-    def listing(self, owner: str) -> list[dict[str, Any]]:
+    def listing(self, parent: ParentLink) -> list[dict[str, Any]]:
         with self._lock:
-            runs = list(self._runs.get(owner, {}).values())
+            runs = list(self._runs.get(parent, {}).values())
         out: list[dict[str, Any]] = []
         for held in runs:
             ended = held.done.is_set()
@@ -204,9 +211,9 @@ class RunTable:
             )
         return out
 
-    def drain_ended(self, owner: str) -> list[TopologyRunEnded]:
+    def drain_ended(self, parent: ParentLink) -> list[TopologyRunEnded]:
         with self._lock:
-            runs = list(self._runs.get(owner, {}).values())
+            runs = list(self._runs.get(parent, {}).values())
         out: list[TopologyRunEnded] = []
         for held in runs:
             if held.reported or not held.done.is_set():

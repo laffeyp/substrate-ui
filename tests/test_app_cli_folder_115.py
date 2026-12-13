@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 from _serving import call, serving  # noqa: E402
+from orchestration.runs.run_record import ParentLink
 from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
@@ -79,10 +80,10 @@ def test_each_reviewer_runs_in_its_own_worktree(
         context_cache=app.driver_context_cache,
     )
     deadline = time.monotonic() + 60
-    while any(app.runs.running("s_rev_115", rid) for rid in run_ids):
+    while any(app.runs.running(ParentLink("s_rev_115"), rid) for rid in run_ids):
         assert time.monotonic() < deadline, "the reviews did not end"
         time.sleep(0.05)
-    ended = {e.run_id: e for e in app.runs.drain_ended("s_rev_115")}
+    ended = {e.run_id: e for e in app.runs.drain_ended(ParentLink("s_rev_115"))}
     for rid in run_ids:
         wt = (sb / "wt" / rid).resolve()
         report = ended[rid].report
@@ -128,10 +129,10 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
         context_cache=app.driver_context_cache,
     )
     deadline = time.monotonic() + 60
-    while app.runs.running("s_build_115", run_id):
+    while app.runs.running(ParentLink("s_build_115"), run_id):
         assert time.monotonic() < deadline, "the build did not end"
         time.sleep(0.05)
-    (ended,) = app.runs.drain_ended("s_build_115")
+    (ended,) = app.runs.drain_ended(ParentLink("s_build_115"))
     wt = (sb / "wt" / run_id).resolve()
     assert ended.outcome.value == "done" and ended.report.branch == branch
     assert Path(ended.report.reply.strip()).resolve() == wt

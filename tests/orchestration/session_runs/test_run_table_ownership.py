@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 from substrate.agents.deterministic_responder import DeterministicResponder
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs import run_table, run_tool
 from orchestration.session.run_report import RunSpec
 from orchestration.vocabulary.events import SessionEndRequested, UserMessage, RunSession
@@ -48,7 +49,7 @@ def _registry(
     runs = run_table.RunTable()
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        tools[m.session_id] = run_tool.make_run_tool(m.session_id, runs)
+        tools[m.session_id] = run_tool.make_run_tool(ParentLink(m.session_id), runs)
         return session_topology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
@@ -62,7 +63,7 @@ def _registry(
         )
 
     reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
-    reg.end_callbacks.register(lambda sid, _because: runs.stop_owner(sid))
+    reg.end_callbacks.register(lambda sid, _because: runs.stop_all(ParentLink(sid)))
     _TABLES.append(runs)
     return reg, runs
 
@@ -72,8 +73,8 @@ def _cleanup() -> Any:
     yield
     while _TABLES:
         runs = _TABLES.pop()
-        for row_owner in list(runs._runs):
-            runs.stop_owner(row_owner)
+        for parent in list(runs._runs):
+            runs.stop_all(parent)
 
 
 def _open(reg: Sessions, tmp_path: Path, sid: str) -> None:
@@ -118,12 +119,12 @@ def _start_run(
     )
     root = tmp_path / f"rec_{run_id}"
     sessions = [RunSession(session_id=f"s_{run_id}", role=RunRole.WORKER, record_root=str(root))]
-    runs.start(sid, run_id, "build", sessions, worker, root)
+    runs.start(ParentLink(sid), run_id, "build", sessions, worker, root)
 
 
-def _wait(runs: run_table.RunTable, owner: str, run_id: str) -> None:
+def _wait(runs: run_table.RunTable, parent: ParentLink, run_id: str) -> None:
     deadline = time.monotonic() + 60
-    while runs.running(owner, run_id):
+    while runs.running(parent, run_id):
         assert time.monotonic() < deadline, "the run did not end"
         time.sleep(0.05)
 
@@ -141,13 +142,13 @@ def test_a_run_a_session_starts_is_listed_and_stopped_when_the_session_ends(
     sid = "s_00000000000447e1"
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447a", SLOW)
-    (row,) = runs.listing(sid)
+    (row,) = runs.listing(ParentLink(sid))
     assert row["run_id"] == "r_447a" and row["running"] is True
     tool = tools[sid]
     assert run_decoded(tool, [{"run_id": "r_447a", "action": "events"}])["events"] is not None
     reg.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
-    _wait(runs, sid, "r_447a")
-    (row,) = runs.listing(sid)
+    _wait(runs, ParentLink(sid), "r_447a")
+    (row,) = runs.listing(ParentLink(sid))
     assert row["outcome"] == "stopped"
 
 
@@ -158,8 +159,8 @@ def test_a_run_a_session_starts_is_stopped_when_the_session_is_deleted(tmp_path:
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447b", SLOW)
     reg.removal.delete(sid)
-    _wait(runs, sid, "r_447b")
-    assert runs.listing(sid)[0]["outcome"] == "stopped"
+    _wait(runs, ParentLink(sid), "r_447b")
+    assert runs.listing(ParentLink(sid))[0]["outcome"] == "stopped"
 
 
 def test_the_run_tool_stops_the_run_the_session_started(tmp_path: Path) -> None:
@@ -169,8 +170,8 @@ def test_the_run_tool_stops_the_run_the_session_started(tmp_path: Path) -> None:
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447c", SLOW)
     assert run_decoded(tools[sid], [{"run_id": "r_447c", "action": "stop"}])["ok"] is True
-    _wait(runs, sid, "r_447c")
-    assert runs.listing(sid)[0]["outcome"] == "stopped"
+    _wait(runs, ParentLink(sid), "r_447c")
+    assert runs.listing(ParentLink(sid))[0]["outcome"] == "stopped"
 
 
 def test_the_model_step_drains_the_end_from_the_registrys_table(tmp_path: Path) -> None:
@@ -179,11 +180,11 @@ def test_the_model_step_drains_the_end_from_the_registrys_table(tmp_path: Path) 
     sid = "s_00000000000447c1"
     _open(reg, tmp_path, sid)
     _start_run(runs, tmp_path, sid, "r_447d", WRITE_AND_COMMIT)
-    _wait(runs, sid, "r_447d")
+    _wait(runs, ParentLink(sid), "r_447d")
     reg.dispatcher.turn_sync(
         sid, UserMessage(text="and?", turn_index=1, assembled_prompt="and?", slash_source="user")
     )
-    assert runs.drain_ended(sid) == []
+    assert runs.drain_ended(ParentLink(sid)) == []
 
 
 def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
@@ -196,13 +197,15 @@ def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
     _open(reg_a, tmp_path, sid)
     _open(reg_b, tmp_path, sid)
     _start_run(runs_a, tmp_path, sid, "r_447e", SLOW)
-    assert runs_b.listing(sid) == []
+    assert runs_b.listing(ParentLink(sid)) == []
     reg_b.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))
-    assert runs_a.running(sid, "r_447e"), "ending the session in registry B left A's run alone"
+    assert runs_a.running(ParentLink(sid), "r_447e"), (
+        "ending the session in registry B left A's run alone"
+    )
 
 
 def test_a_run_tool_built_without_a_table_gets_its_own_fresh_one() -> None:
-    one, two = run_tool.make_run_tool("o"), run_tool.make_run_tool("o")
+    one, two = run_tool.make_run_tool(ParentLink("o")), run_tool.make_run_tool(ParentLink("o"))
     with pytest.raises(ValueError, match="this session has no runs"):
         run_decoded(one, [{"run_id": "r_x", "action": "stop"}])
     assert one is not two

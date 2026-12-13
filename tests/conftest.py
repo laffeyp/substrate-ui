@@ -129,6 +129,7 @@ def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
 def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
     import server
     from _reread import SCRIPT, Busy, record_frames, frames_of_kind, wait_for
+    from orchestration.runs.run_record import ParentLink
     from _serving import call, serving
 
     root = tmp_path_factory.mktemp("reread")
@@ -148,7 +149,12 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
         status, body = call("POST", f"{base}/api/session/{sid}/turn", {"text": "go"}, timeout=120)
         assert status == 200, body
         wait_for(
-            lambda: not any(app.runs.running(sid, r["run_id"]) for r in app.runs.listing(sid)),
+            lambda: (
+                not any(
+                    app.runs.running(ParentLink(sid), r["run_id"])
+                    for r in app.runs.listing(ParentLink(sid))
+                )
+            ),
             "the build ended",
         )
         record_root = Path(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]

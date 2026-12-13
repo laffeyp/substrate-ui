@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +17,18 @@ from orchestration.inputs.interrupt import Interrupter
 from orchestration.records.session_record import turn_replies
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.manifest import SessionManifest
+from orchestration.runs.run_record import ParentLink, RunRecord
 from orchestration.turns.dispatcher import TurnDispatcher
 from orchestration.vocabulary.events import UserMessage
 from orchestration.vocabulary.kinds import DELEGATE_SLASH_SOURCE
+
+
+@dataclass(frozen=True)
+class ChildOutcome:
+    session_id: str
+    run_record: RunRecord | None
+    answer: str | None = None
+    error: str | None = None
 
 
 def register_nothing(hook: Callable[[], None]) -> None:
@@ -64,7 +74,7 @@ def session_child(
     name: str | None,
     timeout_seconds: float | None,
     register_cancel: Callable[[Callable[[], None]], None],
-) -> dict[str, Any]:
+) -> ChildOutcome:
     session_id = f"s_{uuid.uuid4().hex[:24]}"
     try:
         manifest = catalog.create(
@@ -77,19 +87,14 @@ def session_child(
             seed="",
             role="default",
             tools=tools,
-            composite_of=parent.session_id,
+            parent=ParentLink(parent.session_id),
             driver_params=None,
             length=parent.length,
             tone=parent.tone,
             handoff=parent.handoff,
         )
     except Exception as exc:  # noqa: BLE001 — surfaced as this child's failure
-        return {
-            "ok": False,
-            "error": f"session_create_failed: {describe_error(exc)}",
-            "session_id": session_id,
-            "child_root": "",
-        }
+        return ChildOutcome(session_id, None, error=f"session_create_failed: {describe_error(exc)}")
 
     register_cancel(interrupt_hook(interrupter, session_id))
     try:
@@ -101,29 +106,17 @@ def session_child(
             timeout_seconds=timeout_seconds,
         )
     except Exception as exc:  # noqa: BLE001 — surfaced as this child's failure
-        return {
-            "ok": False,
-            "error": f"turn_failed: {describe_error(exc)}",
-            "session_id": session_id,
-            "child_root": str(manifest.record_root),
-        }
+        return ChildOutcome(
+            session_id, manifest.run_record, error=f"turn_failed: {describe_error(exc)}"
+        )
     finals = turn_replies(_iter_record(Path(record_root)))
     if not finals:
-        return {
-            "ok": False,
-            "error": "no_final_answer",
-            "session_id": session_id,
-            "child_root": str(record_root),
-        }
-    return {
-        "ok": True,
-        "answer": finals[-1][1],
-        "session_id": session_id,
-        "child_root": str(record_root),
-    }
+        return ChildOutcome(session_id, manifest.run_record, error="no_final_answer")
+    return ChildOutcome(session_id, manifest.run_record, answer=finals[-1][1])
 
 
 __all__ = [
+    "ChildOutcome",
     "classify_failure",
     "interrupt_hook",
     "register_nothing",

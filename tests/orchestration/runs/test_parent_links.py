@@ -6,14 +6,22 @@ first, cycles cut."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from orchestration.runs.parent_links import ancestors, descendants, list_children, tree_size
+from orchestration.runs.run_record import ParentLink, RunRecord, Starter
 
 
 @dataclass(frozen=True)
 class Node:
     session_id: str
-    composite_of: str | None = None
+    parent_id: str | None = None
+
+    @property
+    def run_record(self) -> RunRecord:
+        link = ParentLink(self.parent_id) if self.parent_id is not None else None
+        starter = Starter.PERSON if link is None else Starter.PARENT
+        return RunRecord(Path(self.session_id), starter, True, link)
 
 
 TREE = [

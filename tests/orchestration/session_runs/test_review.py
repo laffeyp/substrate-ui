@@ -14,6 +14,7 @@ import pytest
 from substrate.agents.testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from substrate.agents.deterministic_responder import DeterministicResponder
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs.run_table import RunTable
 from orchestration.session_runs.review import (
     REVIEW_STYLES,
@@ -28,6 +29,8 @@ from orchestration.workspace.git_rules import ensure_repository
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+
+CALLER = ParentLink("caller")
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -50,9 +53,9 @@ def _repo_with_branch(tmp_path: Path) -> Path:
     return repo
 
 
-def _wait(table: RunTable, owner: str, run_id: str, timeout: float = 60) -> None:
+def _wait(table: RunTable, parent: ParentLink, run_id: str, timeout: float = 60) -> None:
     deadline = time.monotonic() + timeout
-    while table.running(owner, run_id):
+    while table.running(parent, run_id):
         assert time.monotonic() < deadline, "the run did not end"
         time.sleep(0.05)
 
@@ -62,7 +65,7 @@ def _start(
 ) -> list[str]:
     return start_review(
         table,
-        owner="caller",
+        parent=CALLER,
         run_id="r_rev",
         repo=repo,
         target=target,
@@ -101,8 +104,8 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
     run_ids = _start(table, tmp_path, repo, "feature", ["defects", "security"])
     assert run_ids == ["r_rev-defects", "r_rev-security"]
     for rid in run_ids:
-        _wait(table, "caller", rid)
-    ended = {e.run_id: e for e in table.drain_ended("caller")}
+        _wait(table, CALLER, rid)
+    ended = {e.run_id: e for e in table.drain_ended(CALLER)}
     assert set(ended) == set(run_ids)
     for rid, style in zip(run_ids, ["defects", "security"]):
         e = ended[rid]
@@ -129,7 +132,7 @@ def test_an_unknown_style_starts_nothing(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="style must be one of"):
         _start(table, tmp_path, repo, "feature", ["defects", "vibes"])
     assert not (tmp_path / "wt").exists()
-    assert table.drain_ended("caller") == []
+    assert table.drain_ended(CALLER) == []
 
 
 def test_the_review_tool_reads_the_form() -> None:
@@ -171,7 +174,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
     def start(target: str, styles: list[str], focus: str, ctx: object) -> list[str]:
         started = start_review(
             table,
-            owner="s_caller",
+            parent=ParentLink("s_caller"),
             run_id="r_c",
             repo=repo,
             target=target,
@@ -186,7 +189,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
         )
         if ended_before_the_turn_returns:
             for rid in started:
-                _wait(table, "s_caller", rid)
+                _wait(table, ParentLink("s_caller"), rid)
         return started
 
     tool = make_review_tool(start)
@@ -214,7 +217,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
         )
     )
     for rid in ("r_c-defects", "r_c-design"):
-        _wait(table, "s_caller", rid)
+        _wait(table, ParentLink("s_caller"), rid)
     asyncio.run(
         Runtime(root, persistent=True).resume(
             caller([]),
@@ -240,7 +243,7 @@ def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) 
 
     seen: list[tuple[str, list[str], str]] = []
     review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])
-    run = make_run_tool("s_nobody")
+    run = make_run_tool(ParentLink("s_nobody"))
     suite = {"review": review, "run": run}
     run_decoded(review, named_to_positional("review", {"target": "feature", "focus": "x"}, suite))
     assert seen == [("feature", ["defects"], "x")]

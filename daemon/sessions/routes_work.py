@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from daemon.exchange import Exchange
 from orchestration.runs import parent_links
+from orchestration.runs.run_record import ParentLink
 
 
 def session_tasks(h: Exchange, session_id: str) -> None:
@@ -55,7 +56,7 @@ def session_runs(h: Exchange, session_id: str) -> None:
     if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
-    h.json({"runs": h.app.runs.listing(session_id)})
+    h.json({"runs": h.app.runs.listing(ParentLink(session_id))})
 
 
 def session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
@@ -63,8 +64,8 @@ def session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
         h.error(404, f"unknown session {session_id!r}")
         return
     try:
-        h.app.runs.stop(session_id, run_id)
+        h.app.runs.stop(ParentLink(session_id), run_id)
     except KeyError:
         h.error(404, f"unknown run {run_id!r} in session {session_id!r}")
         return
-    h.json({"runs": h.app.runs.listing(session_id)})
+    h.json({"runs": h.app.runs.listing(ParentLink(session_id))})

@@ -21,6 +21,7 @@ from orchestration.language.child_process import LanguageChildren
 from orchestration.language.views_cache import LanguageViews
 from orchestration.opening.from_manifest import SessionOpening, topology_from_manifest
 from orchestration.records.catalog import RecordCatalog
+from orchestration.runs.run_record import ParentLink
 from orchestration.session_runs import run_table
 from orchestration.sessions import Sessions
 from orchestration.state_folders import sessions_base
@@ -88,7 +89,7 @@ class App:
             self.tasks.stop_owner(session_id, because)
 
         def stop_runs(session_id: str, _because: str) -> None:
-            self.runs.stop_owner(session_id)
+            self.runs.stop_all(ParentLink(session_id))
 
         sessions.end_callbacks.register(stop_tasks)
         sessions.end_callbacks.register(stop_runs)
