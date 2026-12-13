@@ -12,7 +12,16 @@ pass_kind: functional
 
 When the program quits, `ProgramStop.end_all_runs` ends each session and stops the background tasks. It names no held run and no application run. A held run is asked to end only when its session ends, and nothing waits for it; a session too busy to end passes nothing on. An application run is asked nothing. A command-line driver runs in a process session of its own (`substrate/agents/command_line/responder.py`), so it does not die with the daemon, and a coding tool can go on editing a worktree after the app has closed.
 
-Read what sprint 222 found first: it ran both cases at quit. If it found no process left in either, say so, keep the tests, and stop there.
+What sprint 222 found, with stand-in drivers that sleep and `SIGTERM` to a served daemon, the same before and after its change:
+
+| In flight at quit | Driver after the daemon has exited | Daemon's exit |
+|---|---|---|
+| a held run, its parent at rest | gone | 0.5 s |
+| a held run, its parent's turn holding the lock past the sweep's wait | running, its parent process `init` | 10.6 s, `busy=1` |
+| an application run in the background | running, its parent process `init` | 0.5 s |
+| an application run a caller awaits | running, its parent process `init` | 0.5 s |
+
+Its script is `observe.py` in `/private/tmp/claude-501/s/562307510800/scratchpad/background-work-and-stopping/`, with `before.json` and `after.json`.
 
 - The run table and the one-shot runs each get one call that cancels every run in flight and waits for it, up to a limit. A cancelled run's producer kills its own driver's process group, as a hard interrupt does today; no second way to kill a process is written.
 - The sweep calls both, inside its thirty seconds and the forty of the hard exit. Where they stand in its order is settled from the code: a held run's report must not start a new turn in a session that is ending.
