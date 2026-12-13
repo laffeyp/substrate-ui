@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/run_gates.ts: runs a set of gates from the index, in index order, and reports.
+// harness/run_gates.ts: runs every gate of a set from the index, in index order, and lists each
+// that failed at the end.
 
 import { spawnSync } from "node:child_process";
 import { gateIndex, knownFailing, type GateEntry } from "./gate_index";
@@ -30,6 +31,31 @@ function selectEntries(): { label: string; entries: GateEntry[] } | undefined {
   return { label: setName, entries: gateIndex.filter((entry) => entry.sets.includes(setName)) };
 }
 
+function runEntries(setName: string, entries: GateEntry[]): number {
+  let passed = 0;
+  const held: string[] = [];
+  const failed: string[] = [];
+  for (const entry of entries) {
+    const known = knownFailing.find((item) => item.gate === entry.name);
+    console.log(`run_gates: ${entry.name}${known ? " (known failing)" : ""}`);
+    const ok = runEntry(entry);
+    if (known && ok) {
+      failed.push(`${entry.name} passes but is known failing; expiry ${known.expiry}`);
+    } else if (known) {
+      held.push(entry.name);
+    } else if (ok) {
+      passed += 1;
+    } else {
+      failed.push(entry.name);
+    }
+  }
+  failed.forEach((line) => console.error(`run_gates: FAIL ${line}`));
+  console.log(
+    `run_gates: ${setName}: ${passed} ok, ${failed.length} failed, ${held.length} known failing`,
+  );
+  return failed.length === 0 ? 0 : 1;
+}
+
 function runSet(): number {
   const picked = selectEntries();
   if (!picked) {
@@ -45,27 +71,7 @@ function runSet(): number {
     entries.forEach((entry) => console.log(entry.path));
     return 0;
   }
-  let passed = 0;
-  const held: string[] = [];
-  for (const entry of entries) {
-    const known = knownFailing.find((item) => item.gate === entry.name);
-    console.log(`run_gates: ${entry.name}${known ? " (known failing)" : ""}`);
-    const ok = runEntry(entry);
-    if (known && ok) {
-      console.error(`run_gates: ${entry.name} passes but is known failing; expiry ${known.expiry}`);
-      return 1;
-    }
-    if (known) {
-      held.push(entry.name);
-    } else if (ok) {
-      passed += 1;
-    } else {
-      console.error(`run_gates: ${entry.name} FAIL`);
-      return 1;
-    }
-  }
-  console.log(`run_gates: ${setName}: ${passed} ok, ${held.length} known failing`);
-  return 0;
+  return runEntries(setName, entries);
 }
 
 process.exit(runSet());

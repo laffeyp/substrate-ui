@@ -27,7 +27,7 @@ Then `python3 scripts/fold_entries.py`, the checks again with the same result, a
 
 A failure is fixed in the card that owns the code, as a commit of its own with its test, before this card closes.
 
-`harness/run_gates.ts` stops at the first gate that fails, so a run shows one fault at a time. Before the gate set runs, it is changed to run every gate and list every failure at the end, with the same exit code; its own commit. The gates were last run whole on 2026-12-12, before most of this stage, and GitHub runs none: faults in gates no sprint named are to be expected, and so are faults in the tests that need a real model.
+`harness/run_gates.ts` stopped at the first gate that failed, so a run showed one fault at a time. It runs every gate since 2026-12-13 and lists every failure at the end, with the same exit code: proved with `SEARCH_STALL_PLANT=loop`, where `search_worker_stall` fails and `search_worker_pool` after it still runs. The gates were last run whole on 2026-12-12, before most of this stage, and GitHub runs none: faults in gates no sprint named are to be expected, and so are faults in the tests that need a real model.
 
 ## prerequisites
 
@@ -84,7 +84,7 @@ The only full run of the stage.
 - [x] No new tag.
 - [x] Every assertion is a command or a count.
 - [x] An observation contract is present.
-- [x] No code of its own but the gate runner's loop.
+- [x] No code of its own.
 
 ## where to work
 
