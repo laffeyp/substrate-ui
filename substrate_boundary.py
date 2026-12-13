@@ -48,7 +48,7 @@ from orchestration.session import registry as session_registry
 from orchestration.workspace import git_rules as workspace
 from orchestration.language import settings as language_settings
 from orchestration.language.view import language_view
-from substrate.cli.interpreter import own_interpreter_env, release_python_home
+from substrate.cli.interpreter import release_python_home
 from substrate.assay_format import (
     ReportFile,
     read_meta,
@@ -281,7 +281,6 @@ __all__ = [
     "make_skill_tool",
     "model_step",
     "ollama_base_url",
-    "own_interpreter_env",
     "pause_await_input",
     "prefix_context_slice",
     "quiescence",

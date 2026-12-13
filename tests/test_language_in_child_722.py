@@ -33,7 +33,8 @@ from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
 from signals_gen import Signal
-from substrate_boundary import language_view, own_interpreter_env
+from orchestration.language.view import language_view
+from substrate.cli.interpreter import own_interpreter_env
 
 IDLE_SAMPLES = 40
 SAMPLE_EVERY_S = 0.01

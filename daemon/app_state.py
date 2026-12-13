@@ -21,12 +21,12 @@ from orchestration.language.child_process import LanguageChildren
 from orchestration.language.views_cache import LanguageViews
 from orchestration.records.catalog import RecordCatalog
 from orchestration.state_folders import sessions_base
+from substrate.cli.interpreter import own_interpreter_env
 from substrate_boundary import (
     DriverContextCache,
     SessionRegistry,
     TaskTable,
     api,
-    own_interpreter_env,
     run_table,
 )
 
