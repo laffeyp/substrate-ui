@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { app, BrowserWindow } from "electron";
-import { installMenu } from "../menu";
+import { installMenu } from "./menu";
 import { daemonPort, markDaemonUp, spawnDaemon, stopDaemonGroup } from "./daemon_process";
 import {
   HEALTH_TIMEOUT_MS,

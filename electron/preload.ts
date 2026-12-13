@@ -13,23 +13,27 @@
 // the renderer.
 
 import { contextBridge, ipcRenderer } from "electron";
+import type { MenuCommand } from "./menu_commands";
 
 const menuListeners = new Set<(command: string, payload: unknown) => void>();
 const deepLinkListeners = new Set<(url: string) => void>();
 
-ipcRenderer.on("menu:open", (_e, p) => dispatchMenu("open", p));
-ipcRenderer.on("menu:close-pane", (_e, p) => dispatchMenu("close-pane", p));
-ipcRenderer.on("menu:save", (_e, p) => dispatchMenu("save", p));
-ipcRenderer.on("menu:undo", (_e, p) => dispatchMenu("undo", p));
-ipcRenderer.on("menu:redo", (_e, p) => dispatchMenu("redo", p));
-ipcRenderer.on("menu:toggle-meta", (_e, p) => dispatchMenu("toggle-meta", p));
-ipcRenderer.on("menu:toggle-assays", (_e, p) => dispatchMenu("toggle-assays", p));
-ipcRenderer.on("menu:toggle-editor", (_e, p) => dispatchMenu("toggle-editor", p));
-ipcRenderer.on("menu:editor-dock", (_e, p) => dispatchMenu("editor-dock", p));
-ipcRenderer.on("menu:quick-open", (_e, p) => dispatchMenu("quick-open", p));
-ipcRenderer.on("menu:editor-swap", (_e, p) => dispatchMenu("editor-swap", p));
-ipcRenderer.on("menu:editor-focus", (_e, p) => dispatchMenu("editor-focus", p));
-ipcRenderer.on("menu:settings", (_e, p) => dispatchMenu("settings", p));
+const menuWords: readonly MenuCommand[] = [
+  "open",
+  "save",
+  "close-pane",
+  "undo",
+  "redo",
+  "toggle-meta",
+  "toggle-assays",
+  "toggle-editor",
+  "editor-dock",
+  "editor-swap",
+  "editor-focus",
+  "quick-open",
+  "settings",
+];
+for (const word of menuWords) ipcRenderer.on("menu:" + word, (_e, p) => dispatchMenu(word, p));
 ipcRenderer.on("deep-link", (_e, url: string) => dispatchDeepLink(url));
 
 function dispatchMenu(command: string, payload: unknown) {

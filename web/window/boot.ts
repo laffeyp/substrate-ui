@@ -14,6 +14,7 @@ import * as ReactDOMClient from "react-dom/client";
 import { PaneRegistry } from "../controller";
 import { ElectronSubstrateClient, releasePaneClient } from "../transport/pane_port_client";
 import { mirrorSnapshot } from "../app/state/shell";
+import { isMenuCommand } from "../../electron/menu_commands";
 import { sendCommand } from "../surface/menu_commands";
 import { openSession } from "./pages/records_page";
 import { App } from "../app/App";
@@ -97,21 +98,7 @@ function boot(): void {
   const nativeBridge = (window as unknown as { native?: NativeBridge }).native;
   if (nativeBridge?.onMenuCommand) {
     nativeBridge.onMenuCommand((command) => {
-      if (
-        command === "toggle-meta" ||
-        command === "toggle-assays" ||
-        command === "toggle-editor" ||
-        command === "editor-dock" ||
-        command === "editor-swap" ||
-        command === "editor-focus" ||
-        command === "quick-open" ||
-        command === "settings" ||
-        command === "close-pane" ||
-        command === "open" ||
-        command === "save" ||
-        command === "undo" ||
-        command === "redo"
-      ) {
+      if (isMenuCommand(command)) {
         sendCommand(command);
       }
     });

@@ -8,6 +8,9 @@ import { join, resolve } from "node:path";
 const ROOT = resolve(__dirname, "..", "..", "..");
 const SENT = /send\(getWin\(\), "([a-z-]+)"\)/g;
 const HEARD = /ipcRenderer\.on\("menu:([a-z-]+)"/g;
+const LISTED = /export const MENU_COMMANDS = \[([^\]]*)\]/;
+const SPELLED = /const menuWords[^=]*= \[([^\]]*)\]/;
+const WORD = /"([a-z-]+)"/g;
 
 let failures = 0;
 
@@ -21,6 +24,12 @@ function wordsIn(path: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match[1]).sort();
 }
 
+function wordsOf(path: string, array: RegExp): string[] {
+  const source = readFileSync(join(ROOT, path), "utf8");
+  const body = array.exec(source)?.[1] ?? "";
+  return [...body.matchAll(WORD)].map((match) => match[1]).sort();
+}
+
 function missingFrom(left: string[], right: string[]): string[] {
   return left.filter((word) => !right.includes(word));
 }
@@ -31,17 +40,33 @@ function pageReads(word: string): string[] {
 }
 
 function main(): number {
-  const sent = wordsIn("electron/menu.ts", SENT);
-  const heard = wordsIn("electron/preload.ts", HEARD);
-  const heardNotSent = missingFrom(heard, sent);
-  const sentNotHeard = missingFrom(sent, heard);
-  check("the menu sends 13 words", sent.length === 13, String(sent.length));
+  const sent = wordsIn("electron/main/menu.ts", SENT);
+  const listed = wordsOf("electron/menu_commands.ts", LISTED);
+  const spelled = wordsOf("electron/preload.ts", SPELLED);
+  const heard = [...wordsIn("electron/preload.ts", HEARD), ...spelled].sort();
+  check("the list holds 13 words", listed.length === 13, String(listed.length));
+  check("the list holds each word once", new Set(listed).size === listed.length);
   check(
-    "preload hears no word the menu does not send",
-    heardNotSent.length === 0,
-    String(heardNotSent),
+    "the menu sends no word outside the list",
+    missingFrom(sent, listed).length === 0,
+    String(missingFrom(sent, listed)),
   );
-  check("preload hears every word the menu sends", sentNotHeard.length === 0, String(sentNotHeard));
+  check(
+    "the menu sends every word in the list",
+    missingFrom(listed, sent).length === 0,
+    String(missingFrom(listed, sent)),
+  );
+  check(
+    "preload hears no word outside the list",
+    missingFrom(heard, listed).length === 0,
+    String(missingFrom(heard, listed)),
+  );
+  check(
+    "preload hears every word in the list",
+    missingFrom(listed, heard).length === 0,
+    String(missingFrom(listed, heard)),
+  );
+  check("preload hears each word once", new Set(heard).size === heard.length);
   for (const word of ["open-record", "close-window"]) {
     const lines = pageReads(word);
     check(`the page reads no "${word}"`, lines.length === 0, lines.join("; "));

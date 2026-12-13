@@ -19,7 +19,7 @@
   },
   "electron/preload.ts": {
     "id-length": {
-      "count": 13
+      "count": 1
     }
   },
   "electron/service_host/daemon_forms.ts": {
@@ -4245,9 +4245,6 @@
     }
   },
   "web/window/boot.ts": {
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
       "count": 2
     }
