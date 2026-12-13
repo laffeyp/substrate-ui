@@ -12,7 +12,8 @@ import type { Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { daemonOf, pollUntil } from "../library/daemon_client";
+import { daemonOf } from "../library/daemon_client";
+import { pollUntil } from "../library/step_verdicts";
 
 const ROWS = `Array.from(document.querySelectorAll('[data-pane="1"] [data-slash-row]')).filter((e) => e.offsetParent !== null).map((e) => ({ cmd: e.getAttribute("data-slash-row"), current: e.getAttribute("data-current") === "1", text: (e.textContent || "").replace(/\\s+/g, " ").trim() }))`;
 type Row = { cmd: string; current: boolean; text: string };

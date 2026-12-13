@@ -90,3 +90,70 @@ export interface Step {
   problems: string[];
   seen: string;
 }
+
+export const READ_BOUND = 5_000;
+export const POLL_MS = 50;
+export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export interface Verdict {
+  name: string;
+  bound: number;
+  ms: number;
+  ok: boolean;
+  why: string;
+  streams: string;
+  pending?: string[];
+}
+
+export class Steps {
+  readonly verdicts: Verdict[] = [];
+  /** `probe`: a line recorded at the start of each step (a gate that reports the streams open
+   *  then). `onMiss`: the requests waiting when a step misses, read then, since a later step may
+   *  leave the pane and end them. */
+  constructor(
+    private readonly probe: () => string = () => "",
+    private readonly onMiss: () => string[] = () => [],
+  ) {}
+
+  /** One named step with a bound. Returns whether it held; a miss is recorded, never thrown, so the
+   *  steps that do not depend on it still run and the report holds every miss. */
+  async step(name: string, bound: number, fn: () => Promise<void>): Promise<boolean> {
+    const started = Date.now();
+    const streams = this.probe();
+    try {
+      await fn();
+      this.verdicts.push({ name, bound, ms: Date.now() - started, ok: true, why: "", streams });
+      return true;
+    } catch (err) {
+      this.verdicts.push({
+        name,
+        bound,
+        ms: Date.now() - started,
+        ok: false,
+        why: (err as Error).message.split("\n")[0],
+        streams,
+        pending: this.onMiss(),
+      });
+      return false;
+    }
+  }
+}
+
+/** Polls `read` every 50 ms until `ok` holds or `bound` ms pass; throws naming what was last read.
+ */
+export async function pollUntil<T>(
+  what: string,
+  bound: number,
+  read: () => Promise<T>,
+  ok: (value: T) => boolean,
+): Promise<T> {
+  const deadline = Date.now() + bound;
+  let value = await read();
+  while (!ok(value)) {
+    if (Date.now() >= deadline)
+      throw new Error(`${what}; last read ${JSON.stringify(value)?.slice(0, 160)}`);
+    await sleep(POLL_MS);
+    value = await read();
+  }
+  return value;
+}

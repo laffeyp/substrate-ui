@@ -52,6 +52,16 @@ import { bigWorkspace } from "../../library/code_fixture_workspace";
 import { scratchDir } from "../../library/scratch_folders";
 import type { Launch } from "../../library/launch";
 import { watchDaemon } from "../../library/daemon_relay";
+import { pollUntil, POLL_MS, READ_BOUND, sleep, Steps } from "../../library/step_verdicts";
+
+export {
+  pollUntil as until,
+  POLL_MS,
+  READ_BOUND,
+  sleep,
+  Steps,
+  type Verdict,
+} from "../../library/step_verdicts";
 import type { DaemonWatch, HangPlant, RelayRequest } from "../../library/daemon_relay_contract";
 
 export { watchDaemon } from "../../library/daemon_relay";
@@ -62,20 +72,16 @@ export type {
   RequestMatch,
 } from "../../library/daemon_relay_contract";
 
-export const READ_BOUND = 5_000;
 export const WATCH_BOUND = 2_000;
 export const REPLY_BOUND = 10_000;
 export const ATTACH_BOUND = 10_000;
 export const QUIT_BOUND = 3_000;
-export const POLL_MS = 50;
 export const STREAM_LINES = 1_500;
 // One line every 0.2 s for 5 minutes: the turn is still running when the last step ends.
 export const STREAM_COMMAND = `i=0; while [ $i -lt ${STREAM_LINES} ]; do i=$((i+1)); echo "budget tick $i abcdefghijklmnopqrstuvwxyz"; sleep 0.2; done`;
 export const BIG_TEXT_LINES = 100_000;
 export const BIG_BIN_BYTES = 3 * 1024 * 1024;
 export const BIG_TEXT_LAST = `line ${String(BIG_TEXT_LINES).padStart(7, "0")}`;
-
-export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // ── what the network did
 // ──────────────────────────────────────────────────────────────────────────
@@ -571,69 +577,6 @@ export function chromiumConnections(port: string): number {
 // ── steps and their verdicts
 // ──────────────────────────────────────────────────────────────────────
 
-export interface Verdict {
-  name: string;
-  bound: number;
-  ms: number;
-  ok: boolean;
-  why: string;
-  streams: string;
-  pending?: string[];
-}
-
-export class Steps {
-  readonly verdicts: Verdict[] = [];
-  /** `probe`: a line recorded at the start of each step (a gate that reports the streams open
-   *  then). `onMiss`: the requests waiting when a step misses, read then, since a later step may
-   *  leave the pane and end them. */
-  constructor(
-    private readonly probe: () => string = () => "",
-    private readonly onMiss: () => string[] = () => [],
-  ) {}
-
-  /** One named step with a bound. Returns whether it held; a miss is recorded, never thrown, so the
-   *  steps that do not depend on it still run and the report holds every miss. */
-  async step(name: string, bound: number, fn: () => Promise<void>): Promise<boolean> {
-    const started = Date.now();
-    const streams = this.probe();
-    try {
-      await fn();
-      this.verdicts.push({ name, bound, ms: Date.now() - started, ok: true, why: "", streams });
-      return true;
-    } catch (err) {
-      this.verdicts.push({
-        name,
-        bound,
-        ms: Date.now() - started,
-        ok: false,
-        why: (err as Error).message.split("\n")[0],
-        streams,
-        pending: this.onMiss(),
-      });
-      return false;
-    }
-  }
-}
-
-/** Polls `read` every 50 ms until `ok` holds or `bound` ms pass; throws naming what was last read.
- */
-export async function until<T>(
-  what: string,
-  bound: number,
-  read: () => Promise<T>,
-  ok: (value: T) => boolean,
-): Promise<T> {
-  const deadline = Date.now() + bound;
-  let value = await read();
-  while (!ok(value)) {
-    if (Date.now() >= deadline)
-      throw new Error(`${what}; last read ${JSON.stringify(value)?.slice(0, 160)}`);
-    await sleep(POLL_MS);
-    value = await read();
-  }
-  return value;
-}
-
 // ── reading and driving a window
 // ──────────────────────────────────────────────────────────────────
 
@@ -669,7 +612,7 @@ export const paneCount = (win: Page) =>
 
 export async function splitPane(win: Page, count: number): Promise<void> {
   await win.keyboard.press(count % 2 === 0 ? "Meta+d" : "Meta+Shift+d");
-  await until(
+  await pollUntil(
     `${count} panes drawn`,
     10_000,
     () => paneCount(win),
@@ -695,7 +638,7 @@ export async function splitLargest(win: Page, count: number): Promise<void> {
     return best.wide;
   })()`);
   await win.keyboard.press(wide ? "Meta+d" : "Meta+Shift+d");
-  await until(
+  await pollUntil(
     `${count} panes drawn`,
     10_000,
     () => paneCount(win),
@@ -717,7 +660,7 @@ const editorShown = (win: Page) =>
 export async function setEditor(win: Page, on: boolean, bound: number): Promise<void> {
   if ((await editorShown(win)) === on) return;
   await win.keyboard.press("Meta+Shift+E");
-  await until(
+  await pollUntil(
     `the editor ${on ? "shown" : "hidden"}`,
     bound,
     () => editorShown(win),
@@ -741,14 +684,14 @@ const searchRows = (win: Page) =>
   win.evaluate<number>("document.querySelectorAll('[data-search-line]').length");
 
 async function openTabNamed(win: Page, rel: string, shows: string): Promise<void> {
-  await until(
+  await pollUntil(
     `the tree row ${rel}`,
     READ_BOUND,
     () => treeRows(win),
     (rows) => rows.includes(rel),
   );
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
-  await until(
+  await pollUntil(
     `${rel} active with its text`,
     READ_BOUND,
     async () => {
@@ -802,7 +745,7 @@ async function typeAndSave(ctx: Ctx, ws: Workspace): Promise<void> {
   await ctx.win.keyboard.press("Meta+ArrowUp");
   await ctx.win.keyboard.type(typed);
   await ctx.save();
-  await until(
+  await pollUntil(
     "save_me.txt on disk",
     READ_BOUND,
     () => Promise.resolve(readFileSync(join(ws.root, "save_me.txt"), "utf8")),
@@ -813,7 +756,7 @@ async function typeAndSave(ctx: Ctx, ws: Workspace): Promise<void> {
 async function scrollToEnd(win: Page): Promise<void> {
   await win.locator("[data-editor-code]").filter({ visible: true }).first().click();
   await win.keyboard.press("Meta+ArrowDown");
-  await until(
+  await pollUntil(
     "the last line",
     READ_BOUND,
     () => codeText(win),
@@ -859,7 +802,7 @@ async function exerciseWatch(ctx: Ctx, ws: Workspace): Promise<void> {
       throw new Error(
         `the client boundary of window ${ctx.no ?? 1} is not watched: the gate must call net.watchClient(page, ${ctx.no ?? 1}) before the editor opens, since the watch runs on the window link and not in Chromium's network`,
       );
-    await until(
+    await pollUntil(
       "the files/watch response",
       READ_BOUND,
       () =>
@@ -877,7 +820,7 @@ async function exerciseWatch(ctx: Ctx, ws: Workspace): Promise<void> {
   const name = `watch_${ws.label.replace(/ /g, "_")}.txt`;
   await steps.step(at(ws, "a file written on disk shows in the tree"), WATCH_BOUND, async () => {
     writeFileSync(join(ws.root, name), "written by the gate\n");
-    await until(
+    await pollUntil(
       `the tree row ${name}`,
       WATCH_BOUND,
       () => treeRows(win),
@@ -891,7 +834,7 @@ async function exerciseSearch(win: Page): Promise<void> {
   const box = win.locator('[data-search-input="query"]').first();
   await box.waitFor({ state: "visible", timeout: READ_BOUND });
   await box.fill("save me");
-  await until(
+  await pollUntil(
     "a search row",
     READ_BOUND,
     () => searchRows(win),
@@ -911,7 +854,7 @@ export async function exercise(ctx: Ctx, ws: Workspace): Promise<void> {
   )
     return;
   const listed = await steps.step(at(ws, "tree lists the workspace"), READ_BOUND, async () => {
-    await until(
+    await pollUntil(
       "a tree row",
       READ_BOUND,
       () => treeRows(win),
@@ -969,7 +912,7 @@ async function answered(
   const sent = () =>
     ctx.net.tracked.filter((entry) => entry.win === no && entry.t0 >= since && match(entry));
   try {
-    return (await until(
+    return (await pollUntil(
       `${what} answered`,
       bound,
       () => Promise.resolve(found()),
@@ -1001,7 +944,7 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     await openTabNamed(win, "save_me.txt", "second line");
     await leftTab(win, "search");
     await query.fill("second line");
-    await until(
+    await pollUntil(
       "a search row",
       READ_BOUND,
       () => searchRows(win),
@@ -1009,14 +952,14 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     );
     await replace.fill("2nd line");
     await win.locator('[data-search-replace="all"]').first().click();
-    await until(
+    await pollUntil(
       "the disk after the replace",
       READ_BOUND,
       () => diskText(ws.root, "save_me.txt"),
       (text) => text.includes("2nd line") && !text.includes("second line"),
     );
     await win.locator("[data-search-undo]").first().click();
-    await until(
+    await pollUntil(
       "the disk after the undo",
       READ_BOUND,
       () => diskText(ws.root, "save_me.txt"),
@@ -1024,7 +967,7 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     );
     // The undo's write lands on the record and the centre reads the file again; typing before that
     // read lands races it.
-    await until(
+    await pollUntil(
       "the code after the undo's re-read",
       READ_BOUND,
       () => codeText(win),
@@ -1037,7 +980,7 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     await win.keyboard.press("Meta+ArrowDown");
     await win.keyboard.type("\nbuffer-only third line");
     await query.fill("buffer-only");
-    await until(
+    await pollUntil(
       "a search row for the buffer",
       READ_BOUND,
       () => searchRows(win),
@@ -1045,21 +988,21 @@ async function familyReplace(ctx: Ctx, ws: Workspace): Promise<void> {
     );
     await replace.fill("buffered");
     await win.locator('[data-search-replace="all"]').first().click();
-    await until(
+    await pollUntil(
       "the disk after the buffer replace",
       READ_BOUND,
       () => diskText(ws.root, "save_me.txt"),
       (text) => text.includes("buffered third line"),
     );
     await win.locator("[data-search-undo]").first().click();
-    await until(
+    await pollUntil(
       "the buffer after the undo",
       READ_BOUND,
       () => codeText(win),
       (text) => text.includes("buffer-only third line"),
     );
     await ctx.save();
-    await until(
+    await pollUntil(
       "the disk after the save",
       READ_BOUND,
       () => diskText(ws.root, "save_me.txt"),
@@ -1105,7 +1048,7 @@ async function familyFindAndOpen(ctx: Ctx, ws: Workspace): Promise<void> {
       entry.path.endsWith("/diff"),
     );
     await box.fill("save_me");
-    await until(
+    await pollUntil(
       "the quick-open row save_me.txt",
       READ_BOUND,
       () =>
@@ -1132,7 +1075,7 @@ async function familyGrammar(ctx: Ctx, ws: Workspace): Promise<void> {
     const since = Date.now();
     await leftTab(win, "files");
     await win.locator('[data-tree-row="app.ts"]').first().click();
-    await until(
+    await pollUntil(
       "the status line names the language",
       READ_BOUND,
       () => languageName(win),
@@ -1145,7 +1088,7 @@ async function familyGrammar(ctx: Ctx, ws: Workspace): Promise<void> {
       net.tracked.filter(
         (entry) => entry.win === no && entry.t0 >= since && entry.path.startsWith("/assets/"),
       );
-    await until(
+    await pollUntil(
       "no chunk request pending",
       READ_BOUND,
       () =>
@@ -1183,7 +1126,7 @@ const labelInCode = (win: Page, label: string) =>
 async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
   const { win, steps } = ctx;
   const opened = (rel: string) =>
-    until(
+    pollUntil(
       `${rel} active`,
       READ_BOUND,
       () => activeTab(win),
@@ -1197,7 +1140,7 @@ async function familyLinks(ctx: Ctx, ws: Workspace): Promise<void> {
   await steps.step(at(ws, "a link followed from code (⌘-click)"), READ_BOUND, async () => {
     await showGuide();
     const since = Date.now();
-    const point = (await until(
+    const point = (await pollUntil(
       "fam-py drawn in the code",
       READ_BOUND,
       () => labelInCode(win, "fam-py"),
@@ -1252,7 +1195,7 @@ async function familyBytes(ctx: Ctx, ws: Workspace): Promise<void> {
       const since = Date.now();
       await leftTab(win, "files");
       await win.locator('[data-tree-row="big.bin"]').first().click();
-      await until(
+      await pollUntil(
         "big.bin active with its bytes view",
         READ_BOUND,
         () =>
@@ -1264,7 +1207,7 @@ async function familyBytes(ctx: Ctx, ws: Workspace): Promise<void> {
       await win.evaluate(
         "(function () { var e = document.querySelector('[data-bytes-view]'); e.scrollTop = e.scrollHeight; })()",
       );
-      await until(
+      await pollUntil(
         "the last rows of big.bin drawn with bytes",
         READ_BOUND,
         () =>
@@ -1335,7 +1278,7 @@ export async function saveBeforeSend(ctx: Ctx, ws: Workspace): Promise<void> {
         const bar = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
         await bar.fill("hello again");
         await win.keyboard.press("Enter");
-        await until(
+        await pollUntil(
           "the first envelope of the sent turn",
           REPLY_BOUND,
           () => paneState(win, ws.pane),
@@ -1472,7 +1415,7 @@ export async function startStreams(
     if (pane > 1) await splitPane(win, pane);
     await startAttach(win, pane, sessions[pane - 1]);
     await steps.step(`${prefix}pane ${pane} stream attached`, ATTACH_BOUND, async () => {
-      await until(
+      await pollUntil(
         `pane ${pane} connected`,
         ATTACH_BOUND,
         () => paneState(win, pane),
@@ -1501,7 +1444,7 @@ export async function startStreams(
       `${prefix}pane ${pane} receives its streaming turn`,
       ATTACH_BOUND,
       async () => {
-        await until(
+        await pollUntil(
           `pane ${pane} envelopes grow`,
           ATTACH_BOUND,
           () => paneState(win, pane),
@@ -1523,7 +1466,7 @@ export async function extraSession(
   await steps.step(`${prefix}the extra session's pane opens`, READ_BOUND, async () => {
     await splitPane(win, pane);
     await startAttach(win, pane, session);
-    await until(
+    await pollUntil(
       "the extra pane bound",
       READ_BOUND,
       () => paneState(win, pane),
@@ -1535,7 +1478,7 @@ export async function extraSession(
     await bar.waitFor({ state: "visible", timeout: REPLY_BOUND });
     await bar.fill("hello");
     await win.keyboard.press("Enter");
-    await until(
+    await pollUntil(
       "the reply parked",
       REPLY_BOUND,
       () => paneState(win, pane),
