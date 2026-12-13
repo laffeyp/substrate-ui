@@ -140,7 +140,7 @@ Each contract runs in CI and in the commit hook. A card that breaks one does not
 
 **Card names.** Several plans number their cards alike (D11, F2, T4), so a card is named with its plan: "daemon DM19", "test harness 2f F2", "substrate tests 1-P3". Each layer plan's order section lists its own cards by the stage below; this table names a card only where another layer depends on it. The command-line verbs of ruling 8 are the building-blocks plan's card B17.
 
-Stages run in order. Within a stage, cards with no dependency on each other may run side by side. A defect's failing gate or test lands before its fix.
+Stages run in order. Within a stage, cards with no dependency on each other may run side by side. The first card of a stage reads every row of that stage against the code as it then stands, strikes what is built, and corrects what has moved (sprints 230 and 234 did it for stage 6); a row read earlier is read again, since the stage before it moves the code. A defect's failing gate or test lands before its fix.
 
 | Stage | Cards | Why it is here |
 |---|---|---|
