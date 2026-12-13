@@ -1,0 +1,14 @@
+{
+  "reason": "Sprint 217 splits SessionRegistry into owners; each baselined count follows the code that moved.",
+  "complexity": {
+    "orchestration/session/registry.py::_SessionManifestStore.set_driver_params": null,
+    "orchestration/registry/manifest_edits.py::ManifestEdits.set_driver_params": 18
+  },
+  "file_size": {
+    "substrate-ui/orchestration/session/registry.py": null
+  },
+  "names": {
+    "substrate-ui/orchestration/session/registry.py": 5,
+    "substrate-ui/orchestration/registry/manifest_edits.py": 3
+  }
+}

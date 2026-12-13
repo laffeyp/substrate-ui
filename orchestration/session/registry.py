@@ -14,25 +14,20 @@ from __future__ import annotations
 
 import concurrent.futures
 import asyncio
-import re
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from substrate import (
     RecordNotAtRestError,
     append_at_rest,
     read_last_envelope,
 )
-from substrate.models import DriverParamKey
 from orchestration.registry.catalog import SessionCatalog
 from orchestration.registry.end_callbacks import EndCallbacks
-from orchestration.registry.manifest import (
-    SessionManifest,
-    SessionStatus,
-    check_controls,
-)
+from orchestration.registry.manifest import SessionManifest, SessionStatus
+from orchestration.registry.manifest_edits import ManifestEdits
 from orchestration.registry.name_index import NameIndex
 from orchestration.runs import parent_links
 from orchestration.runs.run_sequence import last_run_finalised
@@ -48,133 +43,6 @@ PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent"
 class _SessionManifestStore:
     def __init__(self, reg: "SessionRegistry") -> None:
         self._reg = reg
-
-    def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._catalog.update(session_id, tools=tools)
-
-    def set_per_turn(self, session_id: str, per_turn: str) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._catalog.update(session_id, per_turn=per_turn)
-
-    def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        if params is not None:
-            allowed: dict[DriverParamKey, type | tuple[type, ...]] = {
-                DriverParamKey.THINK: bool,
-                DriverParamKey.MAX_TOKENS: int,
-                DriverParamKey.TIMEOUT: (int, float),
-                DriverParamKey.NUM_CTX: int,
-                DriverParamKey.DRIVER_VERSION: str,
-                DriverParamKey.CACHE_LAYOUT: bool,
-                DriverParamKey.SCRIPT: list,
-                DriverParamKey.REASONING_EFFORT: str,
-            }
-            allowed_names = {k.value for k in allowed}
-            unknown = set(params.keys()) - allowed_names
-            if unknown:
-                raise ValueError(
-                    f"driver_params: unknown keys {sorted(unknown)}; "
-                    f"allowed: {sorted(allowed_names)}"
-                )
-            for key_enum, expected in allowed.items():
-                key = key_enum.value
-                if key not in params:
-                    continue
-                value = params[key]
-                if key_enum is DriverParamKey.CACHE_LAYOUT and not isinstance(value, bool):
-                    raise ValueError(
-                        f"driver_params.cache_layout must be a bool; got {type(value).__name__}"
-                    )
-                if key_enum is DriverParamKey.THINK and not isinstance(value, bool):
-                    raise ValueError(
-                        f"driver_params.think must be a bool; got {type(value).__name__}"
-                    )
-                if (
-                    expected is not str
-                    and key_enum not in (DriverParamKey.THINK, DriverParamKey.CACHE_LAYOUT)
-                    and isinstance(value, bool)
-                ):
-                    raise ValueError(f"driver_params.{key} must be numeric, not bool")
-                if not isinstance(value, expected):
-                    exp_name = (
-                        expected.__name__
-                        if isinstance(expected, type)
-                        else "|".join(t.__name__ for t in expected)
-                    )
-                    raise ValueError(
-                        f"driver_params.{key} must be {exp_name}; got {type(value).__name__}"
-                    )
-                if key_enum is DriverParamKey.SCRIPT and not all(
-                    isinstance(step, list)
-                    and len(step) == 2
-                    and isinstance(step[0], str)
-                    and isinstance(step[1], list)
-                    for step in cast(list[Any], value)
-                ):
-                    raise ValueError("driver_params.script must be a list of [tool, args] pairs")
-                if key_enum is DriverParamKey.REASONING_EFFORT and not (
-                    isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,15}", value)
-                ):
-                    raise ValueError(
-                        f"driver_params.reasoning_effort must match [a-z][a-z0-9-]{{0,15}}; "
-                        f"got {value!r}"
-                    )
-                if key_enum is DriverParamKey.MAX_TOKENS:
-                    v_int = cast(int, value)
-                    if v_int < 0:
-                        raise ValueError(f"driver_params.max_tokens must be ≥ 0; got {v_int}")
-                if key_enum is DriverParamKey.NUM_CTX:
-                    v_int = cast(int, value)
-                    if v_int < 1:
-                        raise ValueError(f"driver_params.num_ctx must be ≥ 1; got {v_int}")
-                if key_enum is DriverParamKey.TIMEOUT:
-                    v_num = cast(float, value)
-                    if v_num <= 0:
-                        raise ValueError(f"driver_params.timeout must be > 0; got {v_num}")
-        return reg._catalog.update(session_id, driver_params=params)
-
-    def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        if bundle is not None:
-            from orchestration.bundles.bundles import load_bundle
-
-            load_bundle(bundle)
-        return reg._catalog.update(session_id, bundle=bundle)
-
-    def set_controls(
-        self,
-        session_id: str,
-        *,
-        length: str | None,
-        tone: str | None,
-        handoff: str | None = None,
-    ) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        check_controls(length, tone, handoff)
-        return reg._catalog.update(session_id, length=length, tone=tone, handoff=handoff)
-
-    def set_language(self, session_id: str, language: bool) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._catalog.update(session_id, language=language)
-
-    def set_driver(self, session_id: str, driver: str) -> SessionManifest:
-        reg = self._reg
-        if reg._catalog.get(session_id) is None:
-            raise KeyError(f"unknown session_id {session_id!r}")
-        return reg._catalog.update(session_id, driver=driver)
 
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
@@ -251,6 +119,7 @@ class SessionRegistry:
         self._end_callbacks = EndCallbacks()
         self._catalog = SessionCatalog(self._base, self._name_index)
         self._store = _SessionManifestStore(self)
+        self._manifest_edits = ManifestEdits(self._catalog)
         self.running_turns = RunningTurns()
         self.turn_queue = TurnQueue(turn_queue_cap, self._record_root_of)
         self._turns = TurnDispatcher(
@@ -369,16 +238,16 @@ class SessionRegistry:
         return manifest
 
     def set_tools(self, session_id: str, tools: tuple[str, ...] | None) -> SessionManifest:
-        return self._store.set_tools(session_id, tools)
+        return self._manifest_edits.set_tools(session_id, tools)
 
     def set_per_turn(self, session_id: str, per_turn: str) -> SessionManifest:
-        return self._store.set_per_turn(session_id, per_turn)
+        return self._manifest_edits.set_per_turn(session_id, per_turn)
 
     def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
-        return self._store.set_driver_params(session_id, params)
+        return self._manifest_edits.set_driver_params(session_id, params)
 
     def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:
-        return self._store.set_bundle(session_id, bundle)
+        return self._manifest_edits.set_bundle(session_id, bundle)
 
     def set_controls(
         self,
@@ -388,13 +257,15 @@ class SessionRegistry:
         tone: str | None,
         handoff: str | None = None,
     ) -> SessionManifest:
-        return self._store.set_controls(session_id, length=length, tone=tone, handoff=handoff)
+        return self._manifest_edits.set_controls(
+            session_id, length=length, tone=tone, handoff=handoff
+        )
 
     def set_language(self, session_id: str, language: bool) -> SessionManifest:
-        return self._store.set_language(session_id, language)
+        return self._manifest_edits.set_language(session_id, language)
 
     def set_driver(self, session_id: str, driver: str) -> SessionManifest:
-        return self._store.set_driver(session_id, driver)
+        return self._manifest_edits.set_driver(session_id, driver)
 
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0
