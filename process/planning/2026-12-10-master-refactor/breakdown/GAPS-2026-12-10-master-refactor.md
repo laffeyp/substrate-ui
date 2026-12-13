@@ -158,6 +158,9 @@
 - daemon DM13, then daemon DM18 (stage 6): both write `orchestration/vocabulary/refusals.py`
 - daemon DM14, then daemon DM18 (stage 6): both write `orchestration/vocabulary/refusals.py`
 - daemon DM15, then daemon DM18 (stage 6): both write `orchestration/vocabulary/refusals.py`
+- window-editor D3a, then window-editor D8 (stage 6): both write `harness/gate_index.ts`
+- window-editor D3a, then window-editor D9 (stage 6): both write `harness/gate_index.ts`
+- window-editor D8, then window-editor D9 (stage 6): both write `harness/gate_index.ts`
 - test harness 2a T2A-11, then test harness 2d D12 (stage 3): both write `harness/gate_index.ts`
 - building blocks B1, then building blocks B7 (stage 3): both write `substrate/scripts/diff_regenerated_records.py`
 - building blocks B1, then building blocks B9 (stage 3): both write `substrate/kernel/kinds.py`
