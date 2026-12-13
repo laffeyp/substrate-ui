@@ -1,7 +1,7 @@
 ---
 id: 210
 card: building blocks E1, B18, B17 (`score`), substrate tests 1-M5
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -117,3 +117,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. The substrate package holds no example. 44 Python files moved to substrate/examples/ or stayed with their pattern; a syntax-tree comparison found the examples, the conversation engine and its instruments unchanged. score runs as python -m examples.conversation.score. The name registry, the demo and topology verbs and the --topology option are gone; a topology is named by path.py:attribute. substrate --help lists the ten verbs of the plan. Test functions in substrate: 1,090 before, 1,091 after; the tests that covered only the deleted verbs went with them. The import contracts C1, C2 and C10 are the ones enforced now. In the program, the record list, list_topologies, the chat topology list and the start line name its own work only. Building blocks E3 is in this sprint: no test of the kernel or the library imports an example. Rubber Duck Pass: each example in its CI configuration writes the committed record again, with no divergence but ids and times; no pair missing, no order broken, no tag changed. Checks pass on the merged tree.
