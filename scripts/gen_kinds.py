@@ -188,7 +188,7 @@ def render_controls() -> str:
 def render_language_measures() -> str:
     import json
 
-    from substrate_boundary import language_catalog, language_drift
+    from substrate_boundary import language_catalog, language_drift, language_settings
     from substrate_boundary import LANGUAGE_INTENTS
 
     q = json.dumps
@@ -199,7 +199,7 @@ def render_language_measures() -> str:
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
         "export const LanguageGroup = {",
-        *[f"  {g.name}: {q(g.value)}," for g in language_catalog.Group],
+        *[f"  {g.name}: {q(g.value)}," for g in language_settings.Group],
         "} as const;",
         "",
         "export type LanguageGroupValue = typeof LanguageGroup[keyof typeof LanguageGroup];",
@@ -214,17 +214,18 @@ def render_language_measures() -> str:
     for m in language_catalog.CATALOG.values():
         lines.append(
             f"  {q(m.name)}: {{ short: {q(m.short)}, unit: {q(m.unit)}, family: {q(m.family.value)}, "
-            f"group: {q(m.group.value)}, low: {m.low:g}, high: {m.high:g}, "
-            f"explanation: {q(m.explanation, ensure_ascii=False)}, count: {str(m.count).lower()} }},"
+            f"group: {q(language_settings.group_of(m.name).value)}, low: {m.low:g}, high: {m.high:g}, "
+            f"explanation: {q(language_settings.full_explanation(m.name, m.explanation), ensure_ascii=False)}, "
+            f"count: {str(m.count).lower()} }},"
         )
     lines += [
         "};",
         "",
         "// The measures the live drift detector watches, in its order.",
-        f"export const LANGUAGE_WATCHED = {q(list(language_drift.WATCHED))} as const;",
+        f"export const LANGUAGE_WATCHED = {q(list(language_settings.WATCHED))} as const;",
         f"export const LANGUAGE_WARMUP = {language_drift.DEFAULT_DRIFT.warmup};",
         "// The relation measures the turns stream shows, in order.",
-        f"export const LANGUAGE_RELATION_LANES = {q(list(language_catalog.RELATION_LANES))} as const;",
+        f"export const LANGUAGE_RELATION_LANES = {q(list(language_settings.RELATION_LANES))} as const;",
         "// The words each side's window needs before style match is measured.",
         f"export const LANGUAGE_LSM_MIN_WORDS = {language_catalog.LSM_MIN_WORDS};",
         "",
