@@ -37,7 +37,7 @@
 // FANOUT_STAGE=7 the gate also fails when any /tasks, /runs or /children request leaves the window.
 // Exit 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending.
 //
-// The window holds at most eight panes (web/app/derive/panes.ts MAX_PANES). The fan-out needs
+// The window holds at most eight panes (web/surface/tiling.ts MAX_PANES). The fan-out needs
 // PANES + 1 + 3 + 2, so with PANES above 2 the app itself refuses the panes that do not fit ("eight
 // panes are open; close one", a line in the caller's transcript). The gate counts the panes the app
 // could open and asserts on those; the refusals are reported, not asserted. Run with PANES=1..4 to

@@ -9,13 +9,13 @@
 
 import * as React from "react";
 import { Transcript } from "../../reveal/transcript";
-import { LOOK, transcriptVars } from "../derive/look";
-import { transcriptTypeStyle } from "../derive/terminal_type";
+import { LOOK, transcriptVars } from "../../surface/appearance/look";
+import { transcriptTypeStyle } from "../../surface/appearance/terminal_typography";
 import { ActivityLine, TaskRows } from "../ActivityLine";
-import { FindBar } from "../FindBar";
-import { InputBar } from "../InputBar";
-import { paneInput, setText } from "../state/input_bar";
-import { setFindScope } from "../state/find";
+import { FindBar } from "../../surface/FindBar";
+import { InputBar } from "../../surface/input/InputBar";
+import { paneInput, setText } from "../../surface/input/input_draft";
+import { setFindScope } from "../../surface/find";
 import { FileTree } from "./FileTree";
 import { SearchTab } from "./Search";
 import { ActivityTab, OpenTab } from "./LeftTabs";
@@ -25,7 +25,7 @@ import { Follow } from "./Follow";
 import { foldColumn, type Column } from "./layout";
 import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
-import { trackList } from "../derive/panes";
+import { trackList } from "../../surface/tiling";
 import {
   ANCHOR_CELL,
   ANCHOR_ONE,
@@ -36,7 +36,7 @@ import {
 } from "../derive/anchor";
 import { Inspector } from "./Inspector";
 import { MetaView } from "../MetaView";
-import { ADD_HINT } from "../derive/control_notes";
+import { ADD_HINT } from "../../surface/control_notes";
 import {
   editor as shownEditor,
   editorFor,
@@ -46,7 +46,7 @@ import {
 } from "../state/editor";
 /** The shown pane's editor, for code here that holds no pane. */
 const editor = shownEditor;
-import { settings } from "../state/settings";
+import { settings } from "../../surface/viewer_settings";
 import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./sizes";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {
@@ -613,7 +613,8 @@ export function EditorView({
       onKeyDownCapture={(e) => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
         // The sill's box leaves the screen as the panel opens: the character goes into the pane's
-        // text (state/input_bar.ts) and the caret into the panel's bar, so nothing typed is lost.
+        // text (web/surface/input/input_draft.ts) and the caret into the panel's bar, so nothing
+        // typed is lost.
         e.preventDefault();
         setText(paneId, paneInput(paneId).text + e.key);
         foldColumn("bottom", false, EditorColumnFoldedCause.KEY, paneId);

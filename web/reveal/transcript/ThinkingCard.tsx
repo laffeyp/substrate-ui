@@ -8,7 +8,7 @@
 // separate summary line to duplicate the first line and no gap between a summary and its body.
 
 import * as React from "react";
-import { settings } from "../../app/state/settings";
+import { settings } from "../../surface/viewer_settings";
 import { ReplyBlocks } from "./ModelReply";
 import { liveOverride, rowOpen, type RowOverride } from "./thinking_open";
 

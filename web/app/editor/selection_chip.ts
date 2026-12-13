@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The code's selection as a chip in the pane's input bar.
 
-import type { Chip } from "../state/input_bar";
-import { addFrom, fileChip } from "./chips";
+import type { Chip } from "../../surface/input/input_draft";
+import { addFrom, fileChip } from "../../surface/input/attachment_chips";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorChipAddedHow, EditorKeyRefusedReason, Signal } from "../../vocabulary/signals.gen";
 import { activeBuffer } from "./active_group";

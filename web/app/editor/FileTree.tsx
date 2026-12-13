@@ -38,8 +38,14 @@ import {
   EditorTreeFoundMode,
   Signal,
 } from "../../vocabulary/signals.gen";
-import { addFrom, addItem, dragChip, fileChip, folderChip } from "./chips";
-import { openMenu } from "../state/context_menu";
+import {
+  addFrom,
+  addItem,
+  dragChip,
+  fileChip,
+  folderChip,
+} from "../../surface/input/attachment_chips";
+import { openMenu } from "../../surface/context_menu";
 import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 
 interface Entry {

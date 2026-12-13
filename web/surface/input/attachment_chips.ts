@@ -7,8 +7,8 @@
 // carries): a drag carries the chip as JSON under CHIP_TYPE and the path as text/plain, last (MDN,
 // "Recommended drag types"); the input bar takes a drop of CHIP_TYPE as the chip.
 
-import { addChip, type Chip } from "../state/input_bar";
-import type { MenuItem } from "../state/context_menu";
+import { addChip, type Chip } from "./input_draft";
+import type { MenuItem } from "../context_menu";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { EditorChipAddedHow, EditorChipAddedKind, Signal } from "../../vocabulary/signals.gen";
 

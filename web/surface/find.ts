@@ -2,17 +2,17 @@
 // Copyright (C) 2026 Peter Laffey
 // Find (⌘F; sprint 270; plan PLAN-2026-11-04-shell-to-react-r5.md, C3): whether it is open, the
 // query, and its scope, the lens last clicked (the transcript or meta's stream). The find bar
-// (web/app/FindBar.tsx) draws them; the stream lens dims the rows that do not match; App counts the
-// stream's matches after each render and writes the count here.
+// (web/surface/FindBar.tsx) draws them; the stream lens dims the rows that do not match; App counts
+// the stream's matches after each render and writes the count here.
 
-import { createStore } from "../store";
-import { emit } from "../../instrumentation/signal_emitter";
+import { createStore } from "./store";
+import { emit } from "../instrumentation/signal_emitter";
 import {
   FindClosedCause,
   FindOpenedScope,
   FindScopeSetScope,
   Signal,
-} from "../../vocabulary/signals.gen";
+} from "../vocabulary/signals.gen";
 
 export type FindScope = "transcript" | "stream";
 

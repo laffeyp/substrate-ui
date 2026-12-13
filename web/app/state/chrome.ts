@@ -6,7 +6,7 @@
 // App owns the pane grid, so it writes these fields after each render; the footer reads them, and
 // the pane's snapshot from shell.ts. A write that changes nothing notifies no one (store.ts).
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 export interface ChromeState {
   focusedPane: number;

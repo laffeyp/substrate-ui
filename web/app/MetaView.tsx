@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { GraphDirection, GraphMode, RevealLevel } from "./state/meta";
 import { followBottom } from "../reveal/follow_bottom";
 import { dragSplit, meta, setDir, setLevel, setMode, type MetaMode } from "./state/meta";
-import { setFindScope } from "./state/find";
+import { setFindScope } from "../surface/find";
 import { IoLens } from "./IoLens";
 import { LanguageLens } from "./LanguageLens";
 import { SceneLens } from "./SceneLens";

@@ -6,7 +6,7 @@
 // reveal_component.ts (UI sprints 143, 161), where the pane picker's choice lines and the slash
 // menu both read them.
 
-import { LengthPosition, TonePosition } from "../../vocabulary/controls.gen";
+import { LengthPosition, TonePosition } from "../vocabulary/controls.gen";
 
 /** The input bar's placeholder; a run's pane shows why it takes no typing instead (UI sprint 182).
  */

@@ -6,7 +6,7 @@
 // and records the pick here; App, which owns the panes, reads `picked` and gives pane 1 that
 // driver, as the old page's pick did.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 export interface FirstRunState {
   done: boolean;

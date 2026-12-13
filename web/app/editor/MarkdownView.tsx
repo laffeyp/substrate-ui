@@ -16,8 +16,8 @@ import {
 } from "../../reveal/markdown";
 import { EditorLinkFollowedView } from "../../vocabulary/signals.gen";
 import { headingSlug, linkKind } from "../derive/md_links";
-import { LOOK } from "../derive/look";
-import { settings } from "../state/settings";
+import { LOOK } from "../../surface/appearance/look";
+import { settings } from "../../surface/viewer_settings";
 import { followLink } from "./links";
 
 const MONO = "ui-monospace,'SF Mono',Menlo,monospace";

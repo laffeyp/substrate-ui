@@ -27,8 +27,8 @@ import {
 import { buildLanguageLens, type Lens } from "../reveal/language_lens";
 import { Transcript } from "../reveal/transcript";
 import { jumpToLive, pauseReveal } from "../reveal/transcript/reveal_text";
-import { LOOK, transcriptVars } from "./derive/look";
-import { transcriptTypeStyle } from "./derive/terminal_type";
+import { LOOK, transcriptVars } from "../surface/appearance/look";
+import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
 import { liveActivity } from "../reveal/activity";
 import {
   fontSize,
@@ -37,8 +37,8 @@ import {
   setRevealRateThinking,
   settings,
   toggleThinkingOpen,
-} from "./state/settings";
-import { closeDialog, dialogOpen, openSettings } from "./state/dialogs";
+} from "../surface/viewer_settings";
+import { closeDialog, dialogOpen, openEndSession, openSettings } from "./state/dialogs";
 import { chrome } from "./state/chrome";
 import {
   editor as editorStore,
@@ -50,9 +50,14 @@ import {
 import { firstRun } from "./state/first_run";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "./state/top_bar";
 import { workspaceCard } from "./derive/workspace_card";
-import { GUIDANCE_AUTO_META, GUIDANCE_META, LENGTH_META, TONE_META } from "./derive/control_notes";
-import { setTitleOf } from "./state/input_bar";
-import { closeFind, find, findQuery, setFindScope, toggleFind } from "./state/find";
+import {
+  GUIDANCE_AUTO_META,
+  GUIDANCE_META,
+  LENGTH_META,
+  TONE_META,
+} from "../surface/control_notes";
+import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
+import { closeFind, find, findQuery, setFindScope, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "./state/records";
 import { lineStep, paneShape, SHARED_SANDBOX, tabFill, workspaceRows } from "./derive/picker";
 import { treeKey, type TreeItem } from "./derive/tree_key";
@@ -77,13 +82,14 @@ import {
   trackList,
   type Cell,
   type SplitDir,
-} from "./derive/panes";
+} from "../surface/tiling";
 import { language, setLanguageLane } from "./state/language";
 import { languageKey, selectedTurn } from "./derive/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "./keymap";
 import { streamIndexFor } from "./derive/stream_index";
 import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
-import { onCommand, shell } from "./state/shell";
+import { shell } from "./state/shell";
+import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   Surface,
@@ -109,10 +115,10 @@ import { addSelection } from "./editor/selection_chip";
 import { requestSave, routeUndo } from "./editor/active_group";
 import { closeFile, closeFocusedGroup, splitGroup } from "./editor/tabs";
 import { Dialogs } from "./Dialogs";
-import { FindBar } from "./FindBar";
+import { FindBar } from "../surface/FindBar";
 import { FirstRun } from "./FirstRun";
 import { Footer } from "./Footer";
-import { InputBar } from "./InputBar";
+import { InputBar } from "../surface/input/InputBar";
 import { MetaView } from "./MetaView";
 import { PanesView } from "./PanesView";
 import { RecordsPage } from "./RecordsPage";
@@ -120,7 +126,7 @@ import { StudioPage } from "./StudioPage";
 import { TopBar } from "./TopBar";
 import { ContextMenu } from "./ContextMenu";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { closeMenu, menuKey, menuOpen } from "./state/context_menu";
+import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
 import "./window.css";
 import {
   Signal,
@@ -165,7 +171,7 @@ import type { Activity } from "../reveal/activity";
 // UI sprint 132 (kernel K288, session vocabulary § R): the guidance levels the bar offers, each
 // with the bundle that carries it. `auto` names none, so the daemon picks the model's default. UI
 // sprint 161: the levels and their bundles are generated from the kernel (controls.gen.ts); the
-// notes are web/app/derive/control_notes.ts (sprint 261), which the slash menu reads too.
+// notes are web/surface/control_notes.ts (sprint 261), which the slash menu reads too.
 interface ChoiceOption {
   label: string;
   meta: string;
@@ -1129,7 +1135,7 @@ export class App extends React.Component<AppProps, AppState> {
       ),
     );
   }
-  // A split adds one pane, up to eight (web/app/derive/panes.ts, sprint 319). `patch` sets fields
+  // A split adds one pane, up to eight (web/surface/tiling.ts, sprint 319). `patch` sets fields
   // of the new pane; `then(id)` runs once it is in the layout (UI sprint 182). UI sprint 146: a new
   // pane is drawn in the panes view, so making one goes there.
   private split(dir: SplitDir, patch?: Partial<AppPane>, then?: (id: number) => void): void {
@@ -1175,7 +1181,7 @@ export class App extends React.Component<AppProps, AppState> {
     // A reload's ?session= is attached to pane 1 by web/reveal.ts, outside the window's controls.
     if (new URLSearchParams(window.location.search).get("session"))
       this.bindHow.set(1, PaneBoundHow.RESTORE);
-    // 19c settings: theme and type size, per viewer (web/app/state/settings.ts, sprint 204).
+    // 19c settings: theme and type size, per viewer (web/surface/viewer_settings.ts, sprint 204).
     loadSettings();
     this.offs.push(settings.subscribe(() => this.forceUpdate()));
     this.offs.push(find.subscribe(() => this.forceUpdate()));
@@ -1244,13 +1250,15 @@ export class App extends React.Component<AppProps, AppState> {
     this.notePaneDrawn();
     // The left column's width follows the meta view's split (web/app/state/meta.ts, sprint 313).
     this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
-    // The input bar's /exit names the pane's session (web/app/state/input_bar.ts, sprint 261).
+    // The input bar's /exit names the pane's session (web/surface/input/input_draft.ts, sprint
+    // 261).
     this.offs.push(
       setTitleOf((paneId) => {
         const p = this.pane(paneId);
         return p ? this.paneTitle(p) : "pane-" + paneId;
       }),
     );
+    this.offs.push(setEndSessionOpener(openEndSession));
     // A session picked on the records page opens in the focused pane (sprint 240), marked bound
     // first with the record's own folder and shape, so the pane draws the transcript.
     this.offs.push(

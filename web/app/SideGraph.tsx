@@ -19,7 +19,7 @@ import { stream } from "./state/stream";
 import { meta, pickSeq } from "./state/meta";
 import { stopFollowingStream } from "../reveal/follow_bottom";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
-import "./hover.css";
+import "../surface/hover.css";
 
 const LIT = "#9db8d6";
 const lanesCol: React.CSSProperties = {

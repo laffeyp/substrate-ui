@@ -68,7 +68,7 @@ export interface KeyContext {
   cardOpen: boolean;
   /** The focused pane's turn is in flight. */
   running: boolean;
-  /** Sprint 457: the right-click menu is open (state/context_menu.ts). */
+  /** Sprint 457: the right-click menu is open (web/surface/context_menu.ts). */
   menuOpen?: boolean;
 }
 

@@ -7,7 +7,7 @@ import {
   type RevealPolicy,
   type RevealUnit,
   type SettingsState,
-} from "../../app/state/settings";
+} from "../../surface/viewer_settings";
 import type { TranscriptRow } from "../../controller";
 
 export interface RevealStep {

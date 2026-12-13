@@ -8,8 +8,8 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
-import { INPUT_HINT } from "./derive/control_notes";
-import { slashHint } from "./derive/slash";
+import { INPUT_HINT } from "../control_notes";
+import { slashHint } from "./slash_menu";
 import {
   barKey,
   catalogFor,
@@ -19,11 +19,11 @@ import {
   removeChip,
   rowsFor,
   setText,
-} from "./state/input_bar";
-import { InputChipRemovedHow } from "../vocabulary/signals.gen";
-import { shell } from "./state/shell";
-import { carriesChip, dropChip } from "./editor/chips";
-import "./hover.css";
+} from "./input_draft";
+import { InputChipRemovedHow } from "../../vocabulary/signals.gen";
+import { shell } from "../../app/state/shell";
+import { carriesChip, dropChip } from "./attachment_chips";
+import "../hover.css";
 
 /** `compact`: the editor's sill (sprint 415; frame 16c, 28 px tall) draws the same bar with less
  * padding. */

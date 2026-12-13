@@ -6,7 +6,7 @@
 // built with web/app/derive/picker.ts and driver_label.ts.
 // web/app/PanePicker.tsx draws it.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 type Handler = (ev?: unknown) => void;
 

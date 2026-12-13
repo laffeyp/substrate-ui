@@ -6,7 +6,7 @@
 // sets. Each appearance change adds its value here, the original beside it, and its component reads
 // the table for the look the viewer picked in Settings.
 
-import { DEFAULT_TERMINAL_TYPE, terminalTypeVars, type TerminalType } from "./terminal_type";
+import { DEFAULT_TERMINAL_TYPE, terminalTypeVars, type TerminalType } from "./terminal_typography";
 
 export type Look = "new" | "original";
 export const LOOKS: readonly Look[] = ["new", "original"];

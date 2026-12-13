@@ -2805,17 +2805,6 @@
       "count": 8
     }
   },
-  "web/app/FindBar.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/FirstRun.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 9
@@ -2824,20 +2813,6 @@
   "web/app/Footer.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 12
-    }
-  },
-  "web/app/InputBar.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 6
     }
   },
   "web/app/IoLens.tsx": {
@@ -3052,14 +3027,6 @@
       "count": 6
     }
   },
-  "web/app/__tests__/panes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/__tests__/picker.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 7
@@ -3113,17 +3080,6 @@
   "web/app/__tests__/status_line.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
-    }
-  },
-  "web/app/__tests__/store.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 6
     }
   },
   "web/app/__tests__/stream.spec.ts": {
@@ -3279,14 +3235,6 @@
       "count": 2
     }
   },
-  "web/app/derive/look.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    }
-  },
   "web/app/derive/md_links.ts": {
     "complexity": {
       "count": 1
@@ -3298,14 +3246,6 @@
   "web/app/derive/open_view.ts": {
     "id-length": {
       "count": 1
-    }
-  },
-  "web/app/derive/panes.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 15
     }
   },
   "web/app/derive/picker.ts": {
@@ -3352,11 +3292,6 @@
       "count": 9
     }
   },
-  "web/app/derive/slash.ts": {
-    "id-length": {
-      "count": 11
-    }
-  },
   "web/app/derive/status_line.ts": {
     "id-length": {
       "count": 4
@@ -3390,11 +3325,6 @@
     },
     "id-length": {
       "count": 19
-    }
-  },
-  "web/app/derive/terminal_type.ts": {
-    "id-length": {
-      "count": 3
     }
   },
   "web/app/derive/tree_find.ts": {
@@ -3629,14 +3559,6 @@
       "count": 1
     }
   },
-  "web/app/editor/chips.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/editor/cm/change_marks.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
@@ -3715,11 +3637,6 @@
       "count": 1
     }
   },
-  "web/app/state/context_menu.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
   "web/app/state/editor.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
@@ -3729,19 +3646,6 @@
     },
     "id-length": {
       "count": 10
-    }
-  },
-  "web/app/state/find.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
-  "web/app/state/input_bar.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 6
     }
   },
   "web/app/state/meta.ts": {
@@ -3757,14 +3661,6 @@
       "count": 12
     }
   },
-  "web/app/state/settings.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "web/app/state/studio.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
@@ -3777,11 +3673,6 @@
     },
     "id-length": {
       "count": 32
-    }
-  },
-  "web/app/store.ts": {
-    "id-length": {
-      "count": 1
     }
   },
   "web/controller/__tests__/assay_loads.spec.ts": {
@@ -4331,6 +4222,115 @@
       "count": 1
     },
     "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "web/surface/FindBar.tsx": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/__tests__/store.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/__tests__/tiling.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/appearance/look.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/appearance/terminal_typography.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/context_menu.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/find.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/input/InputBar.tsx": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 6
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/input/attachment_chips.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/input/input_draft.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/input/slash_menu.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/surface/store.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/tiling.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 15
+    }
+  },
+  "web/surface/viewer_settings.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
       "count": 1
     }
   },

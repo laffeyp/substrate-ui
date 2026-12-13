@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addChip, barKey, paneInput, setText } from "../state/input_bar";
+import { addChip, barKey, paneInput, setText } from "../../surface/input/input_draft";
 
 const sent: [string, unknown][] = [];
 (globalThis as unknown as { window: unknown }).window = {

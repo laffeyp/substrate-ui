@@ -13,7 +13,7 @@ import { cliAgents, firstRunRows } from "./derive/first_run";
 import { chrome } from "./state/chrome";
 import { firstRun, firstRunAsked, pickFirstRun } from "./state/first_run";
 import { shell } from "./state/shell";
-import "./hover.css";
+import "../surface/hover.css";
 
 const light: React.CSSProperties = {
   width: 12,

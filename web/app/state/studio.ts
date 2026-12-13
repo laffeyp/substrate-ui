@@ -7,7 +7,7 @@
 // process/planning/2026-09-27-post-ship-directions/); its state and actions are carried over as
 // they were. It lived on the window's component, so it lasts across closing and opening the page.
 
-import { createStore } from "../store";
+import { createStore } from "../../surface/store";
 
 export interface StudioProducer {
   name: string;

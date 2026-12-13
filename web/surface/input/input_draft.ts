@@ -13,11 +13,10 @@
 // completes a command name; with a command's choices open, ↑ enters the menu at the row nearest the
 // bar, ↑ ↓ move, ↓ off the bottom returns to the bar, ↵ picks, Escape returns.
 
-import type { SlashCatalogEntry } from "../../controller/input/slash_commands";
+import type { SlashCatalogEntry } from "../../controller";
 import { createStore } from "../store";
-import { CHOICE_NOTES } from "../derive/control_notes";
-import { slashRows, tabComplete, type SlashRow } from "../derive/slash";
-import { openEndSession } from "./dialogs";
+import { CHOICE_NOTES } from "../control_notes";
+import { slashRows, tabComplete, type SlashRow } from "./slash_menu";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { InputChipRemovedHow, InputChipRemovedKind, Signal } from "../../vocabulary/signals.gen";
 
@@ -82,6 +81,7 @@ const vm = () => (window as unknown as { __vm?: Vm }).__vm;
 interface Shared {
   store: ReturnType<typeof createStore<{ panes: Record<number, PaneInput> }>>;
   titleOf: { current: (paneId: number) => string };
+  endSessionOpener: { current: (title: string) => void };
 }
 const KEY = "__substrateInputBar";
 const scope = globalThis as unknown as Record<string, Shared | undefined>;
@@ -90,6 +90,7 @@ const shared: Shared =
   (scope[KEY] = {
     store: createStore<{ panes: Record<number, PaneInput> }>({ panes: {} }),
     titleOf: { current: (paneId) => "pane-" + paneId },
+    endSessionOpener: { current: () => undefined },
   });
 
 export const inputBar = shared.store;
@@ -99,6 +100,14 @@ export function setTitleOf(fn: (paneId: number) => string): () => void {
   shared.titleOf.current = fn;
   return () => {
     if (shared.titleOf.current === fn) shared.titleOf.current = (paneId) => "pane-" + paneId;
+  };
+}
+
+/** App, which owns the dialogs, registers how `/exit` asks to end a session. */
+export function setEndSessionOpener(fn: (title: string) => void): () => void {
+  shared.endSessionOpener.current = fn;
+  return () => {
+    if (shared.endSessionOpener.current === fn) shared.endSessionOpener.current = () => undefined;
   };
 }
 
@@ -183,7 +192,7 @@ export function pickRow(paneId: number, row: SlashRow): void {
   }
   patch(paneId, { text: "", slashSel: null });
   if (row.action.send === "/exit") {
-    openEndSession(shared.titleOf.current(paneId));
+    shared.endSessionOpener.current(shared.titleOf.current(paneId));
     return;
   }
   submit(paneId, row.action.send);

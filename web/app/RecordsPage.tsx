@@ -20,7 +20,7 @@ import {
 import { shell } from "./state/shell";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { PageDrawnPage, Signal } from "../vocabulary/signals.gen";
-import "./hover.css";
+import "../surface/hover.css";
 
 /** The relative times ("12s ago") read the clock; the page redraws every 500 ms while open, as the
  *  template did on the window's 500 ms redraw. */

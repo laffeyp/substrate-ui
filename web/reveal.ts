@@ -3,17 +3,18 @@
 // web/reveal.ts — the window's one module (sprint 329; plan PLAN-2026-11-04-shell-to-react-r5.md,
 // E4).
 //
-// Builds the pane registry, exposes it as `window.__vm`, hands each pane controller's snapshot and
-// the menu's commands to the window through web/app/state/shell.ts, and renders the window
-// (web/app/App.tsx) into #root. Before sprint 329 dc-runtime (support.js) drew the page from a
-// template, evaluated the shell's class from a string, and this script attached React roots to the
-// template's divs.
+// Builds the pane registry, exposes it as `window.__vm`, hands each pane controller's snapshot to
+// the window through web/app/state/shell.ts and the menu's commands through
+// web/surface/menu_commands.ts, and renders the window (web/app/App.tsx) into #root. Before sprint
+// 329 dc-runtime (support.js) drew the page from a template, evaluated the shell's class from a
+// string, and this script attached React roots to the template's divs.
 
 import * as React from "react";
 import * as ReactDOMClient from "react-dom/client";
 import { PaneRegistry } from "./controller";
 import { ElectronSubstrateClient, releasePaneClient } from "./transport/pane_port_client";
-import { mirrorSnapshot, sendCommand } from "./app/state/shell";
+import { mirrorSnapshot } from "./app/state/shell";
+import { sendCommand } from "./surface/menu_commands";
 import { openSession } from "./app/state/records";
 import { App } from "./app/App";
 import { installSaveBeforeSend } from "./app/editor/save_for_send";
