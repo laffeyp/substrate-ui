@@ -1,0 +1,109 @@
+---
+id: 221
+card: O-11 and O-33
+status: pending
+phase: 5
+pass_kind: functional
+---
+
+# Sprint 221 — the daemon stops building sessions
+
+## scope
+
+Cards O-11 and O-33 of `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-orchestration.md` (substrate-ui), in that order, one or more commits for each. Read each card's row there in full, the target table's rows for the files it names, and the checks it cites; the rows are the card. Line numbers in them are from 2026-12-10, before every TypeScript and Python file was reformatted: find the code by name. Where the code contradicts a row, stop that card, report it, and go on to the next one that does not depend on it.
+
+`daemon/sessions/build.py` turns a manifest into a session: its tools, its driver, its context window, its prompt sources, and the build and review runs it may start. That is orchestration's work.
+
+- `orchestration/opening/tool_set.py`: the full suite narrowed to the allow-list, the bash companions, and the program's own tools (O-33), given the application catalog and the sessions as arguments. `list_records`' description says `payload.topology` where the code reads `payload.name`: the description is corrected. It is text a model reads, so it is the one such change here, in its own commit, and the report quotes both.
+- `orchestration/opening/from_manifest.py`: which manifest field feeds which setting. It builds `SessionConfig` itself; today it goes through the keyword wrapper `session_topology(**settings)` in `substrate_boundary.py`, which loses its last caller in the product. If tests still call the wrapper, it stays until O-16; say how many.
+- `orchestration/opening/run_starters.py`: starting a build or a review for a session: the driver for each worktree, the folders, the ids.
+
+`App` is not passed. The modules take what they use: the catalog, the turns, the interrupt, the responders, the probe, the versions, the two tables, the application catalog, the context cache. One frozen value that carries them is fine if it is built once, in one place, and has no method.
+
+`daemon/sessions/build.py` is deleted. The daemon gives the sessions their topology factory as it does today.
+
+A move changes no behaviour: the code goes whole, its importers follow in the same commit, and no re-export or shim stays behind. Nothing exists twice. Full-word names; a name another module imports has no leading underscore. Every new file is under 500 lines. The canonical home registry (`WORKING_AGREEMENT.md`, or `process/WORKING_AGREEMENT.md` in substrate) carries every module created or moved, with its noun, decision and owned state, in the same commit, and names no path that is gone. A card that touches `web/` also leaves `npx tsx harness/golden_master.ts --compare` identical. No comment anywhere but one short description at the top of a file where it needs one. A defect's failing test is committed before its fix. The commit hook formats the staged files; never wrap a line by hand.
+
+## prerequisites
+
+- Sprints 214, 217 and 219. Does not start before 217 and 219 have landed: the first changes what the tools are given, the second where `SessionConfig`'s parts live.
+
+## context_files
+
+- `sdd-kit-3/AGENTS.md`; `WORKING_AGREEMENT.md` (registry rows for the modules this card moves, and the sprint-card rules)
+- `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-orchestration.md` (1.8, 3, 5.2, O-11, O-33), `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-daemon.md` (the row for `build.py`)
+- `daemon/sessions/build.py`, `daemon/app_state.py`, `substrate_boundary.py`, `.importlinter`
+- `orchestration/sessions.py`, `orchestration/session/config.py`, `topology.py`, `orchestration/delegation/`, `orchestration/session_runs/`, `orchestration/tools/`, `orchestration/skills.py`, `orchestration/drivers/`, `orchestration/prompts/baseline.py`, `orchestration/workspace/folder.py`
+- every test `git grep -lP 'sessions\.build|sessions import build|build_session_topology|_tools_for_manifest|_allowed_tool_names|_start_build|_start_review' -- tests harness scripts` lists
+
+## signal contract
+
+### Emits
+
+None new.
+
+### Consumes
+
+The files under `context_files`.
+
+### Invariants
+
+- The vocabulary is not modified; `npm run signals` passes.
+- The tools a session is told about, in order and in text, are today's but for the one corrected description.
+
+## artifact contract
+
+### Files created
+
+- `orchestration/opening/{tool_set,from_manifest,run_starters}.py`.
+
+### Files deleted
+
+- `daemon/sessions/build.py`. No shim.
+
+### Content assertions
+
+- `git grep -nP 'session_topology|sessions\.build|sessions import build' -- daemon` prints nothing.
+- `git grep -nP '\bApp\b|from daemon' -- orchestration` prints nothing but text.
+- The JSON of every tool's name, description and schema for a session with no allow-list, with one that names `bash`, and with one that names no program tool: equal before and after but for the corrected sentence.
+- The count of test functions is the same before and after.
+
+### Command exit codes
+
+- `lint-imports`, ruff, mypy, `npm run signals`, the six checkers; the changed tests and those `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists, with `-m "not realmodel"`: 0.
+- After `npm run build`, each alone: `delegate_pane`, `session_action_signals`, `session_prompt_once_across_restart`: 0.
+
+## observation contract
+
+Through a served daemon with a temporary state folder, the deterministic driver and stand-in command-line drivers, before and after:
+- a session with default settings, one with every setting set, one with a workspace under `~`, one with the default role on a small model, one continued from a Claude Code transcript, one with an allow-list, one on a driver that takes tools over MCP; a build, a review in two styles and a delegate from a model step.
+- `SessionStarted`, the prompt fragments, the composed prompt and the tool list of each first turn are equal but for ids, times and the corrected sentence.
+
+## done criteria
+
+The daemon names no tool, prompt or topology of a session.
+
+## notes
+
+The order in which the tools are added is the order a model reads them in.
+
+## self-review checklist
+
+- [x] Scope names one concept, opening a session from its manifest.
+- [x] `context_files` lists what must be read.
+- [x] No new tag.
+- [x] Every content assertion is a command, a comparison or a count.
+- [x] An observation contract is present.
+- [ ] Two files or fewer: no. One file becomes three and its callers follow; logged under hard rule 6.
+
+## where to work
+
+From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-session-opening -b card/session-opening modular-refactor`, then `ln -s ../substrate-ui/node_modules node_modules` there. Other builders are at work in their own worktrees; touch no file outside these cards. A baseline that must change goes in `substrate-ui/scripts/baselines/entries/session-opening.json`, never in the shared files; a moved file takes its count with it and no total grows, except one or two import lines. Logs go in `/private/tmp/claude-501/s/562307510800/scratchpad/session-opening/`. Push the branch after each card; merge nothing. Never `--no-verify`, never bare `git stash`. A commit message says what changed and carries no attribution of any kind. Stop within ninety minutes and report what is left. Leave no background job running; stop only processes this card started.
+
+## the tests to run
+
+The gates each row names that can run without the whole suite; the specs and tests that import a changed module; `npm run typecheck`, `npm run lint`, `npm run cycles`, the specs this card changes, by path; `scripts/check_file_size.py`, `check_names.py`, `check_private_imports.py`, `check_gate_index.py`. For a gate that drives the app, `npm run build` first. `npx tsx scripts/smallest_test_set.ts --base modular-refactor` lists what the change touches. Never the full suite or a whole gate set.
+
+## signal report
+
+For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
