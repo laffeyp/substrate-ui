@@ -3,6 +3,7 @@
 
 import { rmSync } from "node:fs";
 import { join } from "node:path";
+import { withoutDaemonSettings } from "./app_environment";
 import { keepScratch, scratchDir } from "./scratch_folders";
 import { brokenRules } from "./trace_reading";
 
@@ -33,7 +34,7 @@ export function launchArgs(
   const dir = scratchDir("electron-shakeout-");
   const state = opts.home ?? scratchDir("electron-shakeout-state-");
   const env = {
-    ...process.env,
+    ...withoutDaemonSettings(process.env),
     SUBSTRATE_HOME: state,
     SUBSTRATE_GATE_ISOLATE: "1",
     ...opts.env,

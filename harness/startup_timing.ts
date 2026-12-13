@@ -21,6 +21,7 @@ import path from "node:path";
 import { scratchDir } from "./library/scratch_folders";
 import { backendPids } from "./library/process_lookup";
 import { bindPaneAsUser } from "./library/binding";
+import { withoutDaemonSettings } from "./library/app_environment";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const STATE = process.env.STARTUP_STATE || scratchDir("startup-state-");
@@ -47,7 +48,7 @@ async function launchOnce(
     args: bundle
       ? ["--user-data-dir=" + userDataDir]
       : [REPO_ROOT, "--user-data-dir=" + userDataDir],
-    env: { ...process.env, SUBSTRATE_HOME: STATE } as Record<string, string>,
+    env: { ...withoutDaemonSettings(process.env), SUBSTRATE_HOME: STATE } as Record<string, string>,
   });
   const logLines: string[] = [];
   const onText = (b: Buffer) => {
@@ -89,7 +90,7 @@ async function launchOnce(
     const electronBin = require("electron") as unknown as string;
     const t1 = Date.now();
     const child = spawn(electronBin, [REPO_ROOT, "--user-data-dir=" + userDataDir], {
-      env: { ...process.env, SUBSTRATE_HOME: STATE },
+      env: { ...withoutDaemonSettings(process.env), SUBSTRATE_HOME: STATE },
       stdio: "ignore",
     });
     const exitCode: number | null = await new Promise((resolve) => {

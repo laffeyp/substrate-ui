@@ -70,6 +70,7 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 | `web/controller/` | Per-pane controller. Signal vocabulary at `web/vocabulary/signals/versions/current.json`. |
 | `web/views/transcript/` | The transcript's React tree. |
 | `harness/shakeout/*.ts` | Playwright `_electron.launch` gates. |
+| `harness/observation/` | A tool, not a gate: plays scenes against a served daemon of a checkout and writes what it answered, traced and recorded; `observe.py --compare A B` names each step two checkouts disagree on. |
 | `tests/*.py` | pytest on the backend. |
 | `scripts/release.sh` | The release pipeline. |
 | `scripts/fetch-python-runtime.sh` | Bundles CPython and the kernel wheel. |
@@ -90,6 +91,10 @@ npm test                  # all of the above
 ```
 
 Gates against a built bundle set `SHAKEOUT_APP=$APP` and `*_APP=$APP`.
+
+```
+uv run --project ../substrate python harness/observation/observe.py --compare A B   # before and after a change to a route
+```
 
 ## Boundary
 

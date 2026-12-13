@@ -65,8 +65,19 @@ def make_repository(path: Path) -> Path:
 
 
 class QuitDaemon:
-    def __init__(self, root: Path, *, hold_locks: bool = False) -> None:
+    def __init__(
+        self,
+        root: Path,
+        *,
+        hold_locks: bool = False,
+        repository: Path = REPOSITORY,
+        python: str = sys.executable,
+        extra_environment: dict[str, str] | None = None,
+    ) -> None:
         self.root = root
+        self.repository = repository
+        self.python = python
+        self._extra_environment = extra_environment or {}
         self.state_home = root / "state"
         self.stand_in_state = root / "stand_in"
         self._hold_locks = hold_locks
@@ -109,16 +120,18 @@ class QuitDaemon:
             SUBSTRATE_HOME=str(self.state_home),
             SUBSTRATE_DAEMON_SOCK=str(self.root / "d.sock"),
             SUBSTRATE_TRACE_DIR=str(self.root / "trace"),
+            SUBSTRATE_DAEMON_PORT="1",
             SUBSTRATE_BOOT_ID="quit",
             STANDIN_STATE=str(self.stand_in_state),
             STANDIN_RUN_SLEEP=RUN_SLEEP_SECONDS,
             QUIT_HOLD_DIRECTORY=str(self.root),
             PATH=str(self.root / "bin") + os.pathsep + environment["PATH"],
+            **self._extra_environment,
         )
-        script = LOCK_HOLDER if self._hold_locks else REPOSITORY / "server.py"
+        script = LOCK_HOLDER if self._hold_locks else self.repository / "server.py"
         self._output = self._output_path.open("a")
         self._process = subprocess.Popen(
-            [sys.executable, str(script), "--port", "0"],
+            [self.python, str(script), "--port", "0"],
             cwd=self.root,
             env=environment,
             stdout=self._output,
@@ -148,7 +161,10 @@ class QuitDaemon:
                 status, raw = answer.status, answer.read()
         except HTTPError as refusal:
             status, raw = refusal.code, refusal.read()
-        return status, json.loads(raw) if raw else {}
+        try:
+            return status, json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            return status, {"raw": raw.decode(errors="replace")}
 
     def stand_in_ids(self, role: str) -> list[int]:
         log = self.stand_in_state / "pids.log"

@@ -70,6 +70,7 @@ import { scratchDir } from "../library/scratch_folders";
 import { bindPaneAsUser } from "../library/binding";
 import { daemonOf } from "../library/daemon_client";
 import { backendPids as backendPidsFor } from "../library/process_lookup";
+import { withoutDaemonSettings } from "../library/app_environment";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const CONFIG_PATH = join(REPO_ROOT, "electron-builder.config.js");
@@ -87,6 +88,10 @@ const MARKS: Record<string, number> = {};
 const mark = (k: string) => {
   if (!(k in MARKS)) MARKS[k] = Date.now() - T0;
 };
+function commandOf(pid: number): string {
+  return spawnSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+}
+
 function backendPids(): number[] {
   return backendPidsFor(STATE);
 }
@@ -186,15 +191,19 @@ async function run(): Promise<void> {
       ? await electron.launch({
           executablePath: APP_EXE,
           args: ["--user-data-dir=" + userDataDir],
-          env: { ...process.env, PATH: LAUNCHD_PATH, SUBSTRATE_HOME: STATE } as Record<
-            string,
-            string
-          >,
+          env: {
+            ...withoutDaemonSettings(process.env),
+            PATH: LAUNCHD_PATH,
+            SUBSTRATE_HOME: STATE,
+          } as Record<string, string>,
           timeout: 30_000,
         })
       : await electron.launch({
           args: [REPO_ROOT, "--user-data-dir=" + userDataDir],
-          env: { ...process.env, SUBSTRATE_HOME: STATE } as Record<string, string>,
+          env: { ...withoutDaemonSettings(process.env), SUBSTRATE_HOME: STATE } as Record<
+            string,
+            string
+          >,
           timeout: 30_000,
         });
 
@@ -363,6 +372,7 @@ async function run(): Promise<void> {
     exitCode = 1;
   } finally {
     const backendsBeforeQuit = backendPids();
+    const backendCommands = backendsBeforeQuit.map(commandOf);
     const tq = Date.now();
     await app.close().catch(() => undefined);
     for (let i = 0; i < 600 && backendPids().length > 0; i++)
@@ -375,11 +385,11 @@ async function run(): Promise<void> {
     );
     const allErr = stderrChunks.join("") + "\n" + consoleChunks.join("\n");
     if (TARGET === "packaged" && exitCode === 0) {
-      const spawnLine = allErr.split("\n").find((l) => l.includes("spawning server:"));
-      if (!spawnLine || !spawnLine.includes(BUNDLED_PY) || /\buv\b/.test(spawnLine)) {
+      const bundled = backendCommands.filter((line) => line.startsWith(BUNDLED_PY + " "));
+      if (bundled.length === 0 || backendCommands.some((line) => /\buv\b/.test(line))) {
         process.stderr.write(
           "packaged_app_smoke: backend not spawned on the bundled python3: " +
-            (spawnLine ?? "(no 'spawning server' line)") +
+            (backendCommands.join(" | ") || "(no backend process)") +
             "\n",
         );
         exitCode = 5;
