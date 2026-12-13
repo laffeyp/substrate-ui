@@ -55,13 +55,13 @@
 // WINDOW_TURNS=node (default) starts each streaming turn from this process, as round 1 did, so the
 // turn's POST is outside every window's pool; WINDOW_TURNS=window starts it from the pane's input
 // bar, as card 657's BUDGET_TURNS=window does, so each running turn's POST /turn is held beside its
-// stream. With turns from the window an editor's two watch streams and two held POSTs fill the pool
-// at two panes (2 streams + 2 held + 2 watch = 6), so the small passing size there is WINDOWS=1
-// PANES=1. Milestone 1 requires both modes.
-//
-// Today it exits 1 with four windows of three panes: twelve streams and twelve held turns compete
-// for six connections. With WINDOWS=1 PANES=2 it exits 0. It joins gates:electron at milestone 1,
-// when the renderer holds no long-lived socket. One screenshot per window is written when its boot
+// stream. Both modes exit 0 at four windows of three panes (2026-12-12, load average 15 to 19):
+// every window boots in 77 to 85 ms with its loaders settled in 112 ms, twelve streams (peak 20
+// with the editors' watch streams) and, in window mode, twelve held turn POSTs are open at once,
+// the slowest answered request waits 84 ms, and the quit takes 1.2 s. The renderer holds no socket
+// of its own: the panes' clients and the file watches go through the window host, so the six
+// connections per origin that Chromium allows serve only the page load. Milestone 1 requires both
+// modes, and both run in gates:electron. One screenshot per window is written when its boot
 // is measured, one when its search has settled (editor open), and one when the run ends.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
