@@ -204,6 +204,14 @@
       "count": 4
     }
   },
+  "harness/library/daemon_client.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "harness/library/frame_sampler.ts": {
     "id-length": {
       "count": 6
@@ -2267,15 +2275,12 @@
       "count": 5
     }
   },
-  "harness/shakeout/stream_resume.ts": {
+  "harness/shakeout/stream_resume_controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "complexity": {
-      "count": 2
-    },
     "id-length": {
-      "count": 18
+      "count": 14
     }
   },
   "harness/shakeout/structure_lists_producers.ts": {

@@ -871,8 +871,14 @@ export const gateIndex: GateEntry[] = [
     sets: ["electron"],
   },
   {
-    name: "stream_resume",
-    path: "harness/shakeout/stream_resume.ts",
+    name: "stream_resume_daemon",
+    path: "harness/shakeout/stream_resume_daemon.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
+    name: "stream_resume_controller",
+    path: "harness/shakeout/stream_resume_controller.ts",
     kind: "gate",
     sets: ["electron"],
   },
