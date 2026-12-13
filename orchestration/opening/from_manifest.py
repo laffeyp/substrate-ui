@@ -32,7 +32,7 @@ from orchestration.registry.name_index import NameIndex
 from orchestration.session.config import SessionConfig
 from orchestration.session.topology import session_topology
 from orchestration.session_runs.run_table import RunTable
-from orchestration.tools.run_topology import ApplicationRuns
+from orchestration.tools.run_topology import ApplicationStarter
 from orchestration.turns.dispatcher import TurnDispatcher
 from orchestration.vocabulary.controls import HANDOFF_DEFAULT, LENGTH_DEFAULT, TONE_DEFAULT
 from orchestration.workspace.folder import resolve_workspace_argument
@@ -56,7 +56,7 @@ class SessionOpening:
     tasks: TaskTable
     runs: RunTable
     applications: Callable[[], dict[str, Any]]
-    one_shot_runs: ApplicationRuns
+    one_shot_runs: ApplicationStarter
     context_cache: DriverContextCache
     sessions: Callable[[], SessionOwners]
 

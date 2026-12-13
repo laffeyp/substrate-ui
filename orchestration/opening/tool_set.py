@@ -12,7 +12,14 @@ from typing import Any
 from substrate.agents.tools.background_tasks import TaskTable
 from substrate.agents.tools.record_tools import make_inspect_record
 from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.agents.tools.tool import Tool, ToolContext
+from substrate.agents.tools.tool import (
+    TOOL_NAME_BASH,
+    TOOL_NAME_BASH_OUTPUT,
+    TOOL_NAME_BASH_STOP,
+    TOOL_NAME_BASH_TASKS,
+    Tool,
+    ToolContext,
+)
 
 from orchestration import state_folders
 from orchestration.delegation.delegate_tool import make_delegate
@@ -22,12 +29,7 @@ from orchestration.registry.manifest import SessionManifest
 from orchestration.registry.name_index import NameIndex
 from orchestration.session_runs import build, review, run_tool
 from orchestration.session_runs.run_table import RunTable
-from orchestration.vocabulary.kinds import (
-    SUBSTRATE_LAUNCH_VARS,
-    TOOL_NAME_BUILD,
-    TOOL_NAME_REVIEW,
-    TOOL_NAME_RUN,
-)
+from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from orchestration.skills import make_skill_tool
 from orchestration.tools.listings import (
     make_list_applications,
@@ -36,20 +38,20 @@ from orchestration.tools.listings import (
     make_list_topologies,
 )
 from orchestration.tools.run_topology import (
-    ApplicationRuns,
+    ApplicationStarter,
     make_run_topology,
     make_run_topology_poll,
 )
 from orchestration.turns.dispatcher import TurnDispatcher
 
-BASH_COMPANIONS = frozenset({"bash_output", "bash_stop", "bash_tasks"})
+BASH_COMPANIONS = frozenset({TOOL_NAME_BASH_OUTPUT, TOOL_NAME_BASH_STOP, TOOL_NAME_BASH_TASKS})
 
 
 def allowed_tool_names(allow_list: Sequence[str] | None) -> set[str] | None:
     if not allow_list:
         return None
     allowed = set(allow_list)
-    if "bash" in allowed:
+    if TOOL_NAME_BASH in allowed:
         allowed |= BASH_COMPANIONS
     return allowed
 
@@ -78,7 +80,7 @@ def session_tool_set(
     tasks: TaskTable,
     runs: RunTable,
     applications: dict[str, Any],
-    one_shot_runs: ApplicationRuns,
+    one_shot_runs: ApplicationStarter,
     catalog: SessionCatalog,
     names: NameIndex,
     dispatcher: TurnDispatcher,
@@ -87,16 +89,15 @@ def session_tool_set(
     start_review: Callable[[str, list[str], str, ToolContext | None], list[str]],
 ) -> dict[str, Tool]:
     workspace = Path(manifest.workspace)
-    tools: dict[str, Tool] = {
-        **narrowed_suite(manifest, tasks),
-        "run_topology": make_run_topology(one_shot_runs),
-        "run_topology_poll": make_run_topology_poll(one_shot_runs),
-        "inspect_record": make_inspect_record(),
-        "list_records": make_list_records(state_folders.sessions_base()),
-        "list_topologies": make_list_topologies(sorted(applications)),
-        "list_applications": make_list_applications(applications),
-        "list_sessions": make_list_sessions(catalog),
-        "delegate": make_delegate(
+    program_tools = [
+        make_run_topology(one_shot_runs),
+        make_run_topology_poll(one_shot_runs),
+        make_inspect_record(),
+        make_list_records(state_folders.sessions_base()),
+        make_list_topologies(sorted(applications)),
+        make_list_applications(applications),
+        make_list_sessions(catalog),
+        make_delegate(
             catalog=catalog,
             names=names,
             dispatcher=dispatcher,
@@ -104,9 +105,10 @@ def session_tool_set(
             parent_session_id=manifest.session_id,
             parent_record_root=Path(manifest.record_root),
         ),
-        TOOL_NAME_BUILD: build.make_build_tool(start_build, workspace),
-        TOOL_NAME_REVIEW: review.make_review_tool(start_review),
-        TOOL_NAME_RUN: run_tool.make_run_tool(manifest.session_id, runs),
-    }
-    tools["skill"] = make_skill_tool(workspace, model_class)
+        build.make_build_tool(start_build, workspace),
+        review.make_review_tool(start_review),
+        run_tool.make_run_tool(manifest.session_id, runs),
+        make_skill_tool(workspace, model_class),
+    ]
+    tools = {**narrowed_suite(manifest, tasks), **{tool.name: tool for tool in program_tools}}
     return narrow(tools, manifest.tools)
