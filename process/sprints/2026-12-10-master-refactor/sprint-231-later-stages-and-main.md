@@ -1,7 +1,7 @@
 ---
 id: 231
 card: test harness 1 T27.5, its planning half
-status: pending
+status: closed
 phase: 5
 pass_kind: docs
 ---
@@ -83,3 +83,31 @@ The plan says what to build and in what order. It repeats no rule the working ag
 ## where to work
 
 From `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui`: `git worktree add ../card-later-stages-and-main -b card/later-stages-and-main modular-refactor`. Push the branch after each commit; merge nothing. A commit message says what changed and carries no attribution of any kind.
+
+## close
+
+Closed 2026-12-13. The later stages are read against the code and the way to `main` is a card. The breakdown is built again: 383 cards, 0 problems; stage 6 has 41, stages 7 to 10 have 28, 16, 24 and 15. `check_coverage.py`: unmapped 0, mapped more than once 0. No row of the plan waits on a sprint of stage 5. The supervisor read each commit in full and ran both scripts again.
+
+| Claim of the card | Answer | Evidence |
+|---|---|---|
+| the window host sends the daemon what the service host refuses, and every `~` workspace | confirmed | `electron/window_host/main.ts:431, 494, 524, 602, 627` |
+| DM20 removes those routes too early | confirmed | stage 7 now runs H-14, H-7 and H-8, then DM20, then H-9 |
+| cards run `file_service_parity.ts` after it is deleted | changed | DM20 deletes it, not H-9; H-12, H-13 and O-18 run `save.spec.ts` |
+| controller 18 and DM26 against ruling 12 | ruling 12 stands | both cards cut to the language view and the topology graph |
+| M16 void; D5 without work of its own | confirmed | controller card 22 passed in sprint 182; D5 is part of W5 |
+| D1 rests on a save the service host refuses | confirmed, its premise changed | `electron/service_host/write.ts:180`: refused with 409, not written in the wrong codec |
+| three files over 500 lines have no card | five | W12 to W14 |
+| four cards only run `check_names.py` | confirmed | one card, T14 |
+| 2,800 names allowed, 1,235 in substrate-ui's tests | confirmed | one card for each layer |
+| about twenty headers in orchestration hold history | wrong | nine, named in O-38 |
+| `chat` says `/run` and `/list applications` are not shipped | confirmed | `command_line/chat.py:172-175, 190-192`; O-38 |
+| 18 planning commits conflict in 18 files | changed | 18 commits, 24 conflicts, all under `process/planning/` |
+| both branches say 1.1.0 | changed | substrate says 2.0.0 on both |
+| a second daemon takes the first one's socket and marks its sessions interrupted | confirmed | `server.py:111-116`; DM30, and Electron main M18 for what the person reads |
+| 90% coverage is asked of a pull request only | confirmed | `.github/workflows/ci.yml:109-112, 186-189` |
+
+Section 11 of the master plan holds the way to `main`: six conditions, the command that proves each, and what each date costs. It names no date.
+
+The first text of its first condition was wrong in a way that mattered: it took a turn on a copy of the store, and a manifest holds the full path of its record, so the turn would have written into the real one. The steps now rewrite every path first and compare the real store before and after.
+
+**Rubber Duck Pass.** No signal is declared, so there is no trace to narrate. Observations: `/exit` reaches the model before the session ends (defect found in sprint 232; `resolved-here`, card O-40); a daemon that fails to start is shown to a person as a timeout (`resolved-here`, card M18); the current file list was ignored by git, so the breakdown's script ran only where someone had written it (`resolved-here`, in git since `8b90aa73`). Not checked: the 141 gate moves of stage 10 one by one, and the inside of the files W12 to W14 split. The checks passed on the merged tree here, and GitHub ran the whole Python suite on it (bbd8a3fa) and passed.
