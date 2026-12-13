@@ -103,3 +103,34 @@ All of them, once: the full tests of both repositories, the whole Electron gate 
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Run 2026-12-13 on substrate-ui `16febcbf` (the product code of every later commit is the same: the later ones touch the harness, the tests and documents) and substrate `b6d07460`, with HOME, SUBSTRATE_HOME, SUBSTRATE_DAEMON_SOCK, SUBSTRATE_DAEMON_PORT and SUBSTRATE_TRACE_DIR on temporary folders. GitHub's run of the closing commit is not in this text.
+
+Commits: observation tool `a237701a`, `0994846b`, `28d427be`, `16febcbf`, the damaged-record scene `72d31eb6`; fixes `f33488fb` (the session-shapes fixture, 227), `ed9eb860` (a gate launch names its own socket), `dceea9b8` (the packaged smoke reads the backend's command line); `ed192cc2` the sprint 204 addendum.
+
+| Item | Command | Exit | Last line |
+|---|---|---|---|
+| substrate-ui tests, coverage | `coverage run --branch -m pytest ../card-stage-five-ends/tests` | 1 | 1 failed, 2082 passed, 10 skipped, 1 xfailed in 498.51s; total 83%, `coverage report` exit 0 against floor 74; the one failure is a real-model test, below |
+| substrate tests | `coverage run --branch --source=src/substrate -m pytest -m "not realmodel and not swebench_harness"` | 0 | 1568 passed, 6 skipped, 19 deselected in 302.28s; src/substrate 91% |
+| specs | `npm run test:unit:coverage`; `npm run test:harness-library`; `npm run signals` | 0 | 460 pass; 13 pass, 1 skipped; vocabulary 0.87, 182 tags |
+| section 7, substrate-ui | `uvx pre-commit@4.7.0 run --all-files` (21 hooks); `lint-imports`; `npm run cycles`; `npm run dup`; `audit-ci`; `check_coverage.py`; `npm run build` | 0 | 21 Passed; 6 contracts kept; unmapped 0, mapped more than once 0 |
+| section 7, substrate | ruff, ruff format, mypy, `.githooks/pre-commit`, `lint-imports`, `check_package_names`, `check_string_loads`, `conformance --no-perf`, `check_deprecated_preserved` | 0 | 5 contracts kept; 137 files with no mypy issue |
+| Electron gates | `npm run gates:electron` on the packaged build | 1 | 148 ok, 24 failed, 1 known failing; the 24 are fixed and pass: 3 by `f33488fb` (the fixture lacked `on_session_created`, required since 227), 21 by `ed9eb860` (a SUBSTRATE_DAEMON_SOCK in the caller's environment split the daemon from the gate's relay); `editor_save` held until stage 7 |
+| the rest of the gate index | `run_gates --names` over node tests, flows, baselines, tasks, language-load, vm_smoke and six more | 1 | 30 ok, 1 failed: `two_installs` opens the installed app and `~/.substrate-next`, and was not run past its first step |
+| golden master | `npm run golden-master` | 0 | ok, 3 records, every stream identical to its capture |
+| package | `npm run pack:dev` | 0 | dmg built |
+| packaged smoke | `SMOKE_UNSIGNED=1 npm run smoke:packaged` | 0 | ok, kimi-k2.7-code:cloud turn parked, Structure graph populated; it failed with exit 5 until `dceea9b8` |
+| packaged session | observation below | 0 | 93 record events, 249 trace rows |
+| real model | `pytest -m realmodel` in both repositories; `handoff_live`; `tool_delegate_many` | 0 | 28 passed (substrate-ui), 16 passed (substrate); handoff_live: rare 0, eager 0 topology calls, ok; tool_delegate_many ok 1/1 |
+| coverage on changed lines | `diff-cover --compare-branch=main` | 0 | Python 84% of 12,531 lines (1,977 missing); TypeScript 42% of 10,483 lines (6,076 missing); neither decides anything here |
+| fold | `python3 scripts/fold_entries.py` | 0 | 0 entries folded; `ls scripts/baselines/entries \| wc -l` prints 0 |
+
+The real-model failure of the first pass, `test_background_bash_real_model.py::test_model_runs_supervises_and_stops_a_background_server`, is the model's choice: ten more runs failed twice (the model used `bash` where it should call `bash_stop`), and the same test before the stage failed once in twelve. The second full pass of `-m realmodel` passed all 28.
+
+The packaged session (the app of `16febcbf`, deterministic driver, bundle `standard-low`, role `planner`, skill `dellm`, a file and a folder attached, a review run that ended `done`): record kinds in order, with repeats folded: RunStarted, TriggerFired x2, ProducerStarted, SessionStarted, ProducerCompleted, ProducerStarted, PromptFragment x7, ProducerCompleted, then three turns of UserMessage, TranscriptCompacted, PromptComposed, ModelReply, LanguageProfile x4, Returned, TerminationMatched, the third with ToolCall, TopologyRunStarted and ToolResult between ModelReply and the end, then SessionEndRequested, SessionEnded, RunFinalised. Trace tags: SERVER_SPAWNED, SERVER_BOUND, SERVER_STARTED, STORE_SCANNED, SESSION_CREATED x2, TURN_ACCEPTED x7, SESSION_EDITED, API_REFUSED, APPLICATION_RUN_STARTED, APPLICATION_RUN_FINISHED, SERVER_STOPPED, with the window's RUN_STARTED, PANE_OPENED (cause run), RECORD_OPENED and the rest. The screenshot after the review run shows the session in pane 1 and the review's reply in pane 2. The trace sprint 200 owed: in the packaged app, `editor_context_menu` and `editor_drag_chips` exit 0, and each trace reads EDITOR_CHIP_ADDED (folder), TURN_SUBMITTED, FILES_LISTED_ALL 2 ms later, TURN_ACCEPTED 1 to 3 ms after that with `by_reference` 0. The Rubber Duck Pass of sprint 204 is in `sprint-204-CLOSEOUT-ADDENDUM.md`.
+
+The comparison of the program before and after the stage, with this tool, 22 scenes: each difference is a change a stage 5 sprint made on purpose (210, 221, 225, 219, 229, 227, 233) or a card of the stage's later part (the folder attachment's listing from the page, `52a2c69b`; role prompts moved, `d242044e`); one defect, a refused PATCH reporting `_apply_patch`, was fixed in the commit that heads the branch.
+
+Owned elsewhere: 232 (`chat` loses its reply when piped input ends at once) and 233 (a damaged byte inside a record) were answered and closed in their own sprints. The three statements of 2026-12-13 in `KIT_DIARY.md`, `WORKING_AGREEMENT.md` and `README.md` were read against these results: "sprint 228 puts one script there" is true (`harness/observation/`), and `README.md` now names the tool.
