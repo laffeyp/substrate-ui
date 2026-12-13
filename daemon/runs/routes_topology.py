@@ -16,7 +16,6 @@ from typing import Any
 
 from signals_gen import Signal
 from substrate_boundary import api
-from daemon import paths
 from daemon.exchange import Exchange
 from daemon.record_io import tail_seq
 from daemon.runs.applications import (
@@ -26,6 +25,7 @@ from daemon.runs.applications import (
     validate_topology_inputs,
 )
 from daemon.trace import TRACE, fault_where
+from orchestration import state_folders
 
 
 def topology_run(h: Exchange, application_name: str) -> None:
@@ -80,7 +80,7 @@ def topology_run(h: Exchange, application_name: str) -> None:
         return
 
     run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
-    record_root = paths.runs_dir() / f"{run_id}.record"
+    record_root = state_folders.runs_dir() / f"{run_id}.record"
     record_root.mkdir(parents=True, exist_ok=True)
     forget_finished_topology_runs(h.app)
     await_completion = body.get("await_completion", True)

@@ -9,7 +9,6 @@ from urllib.parse import parse_qs, urlparse
 
 from substrate_boundary import Control
 from daemon.exchange import Exchange
-from daemon.paths import sessions_dir_root
 from daemon.sessions.catalog import list_sessions_snapshot
 from daemon.sessions.workspaces import (
     canonical_workspace,
@@ -17,6 +16,7 @@ from daemon.sessions.workspaces import (
     recent_workspaces,
     remember_workspace,
 )
+from orchestration import state_folders
 
 
 def session_list(h: Exchange) -> None:
@@ -101,7 +101,7 @@ def sessions_by_workspace(h: Exchange) -> None:
         h.error(400, "offset and limit must be integers")
         return
     target_c = canonical_workspace(target)
-    sessions_root_c = canonical_workspace(sessions_dir_root())
+    sessions_root_c = canonical_workspace(str(state_folders.sessions_base()))
     snap = list_sessions_snapshot(h.app)
     merged: list[dict[str, Any]] = []
     for bucket_name in ("live", "parked", "interrupted", "ended"):

@@ -30,10 +30,10 @@ from substrate_boundary import (
     session_baseline,
 )
 
-from daemon import paths
 from daemon.drivers import resolver
 from daemon.drivers.cli_versions import cache_layout_refusal
 from daemon.drivers.resolver import mcp_flags, write_mcp_config
+from orchestration import state_folders
 from orchestration.workspace.folder import resolve_workspace_argument
 from orchestration.tools.listings import (
     make_list_applications,
@@ -100,7 +100,7 @@ def build_session_topology_from_manifest(
         "run_topology": make_run_topology(_substrate_daemon),
         "run_topology_poll": make_run_topology_poll(_substrate_daemon),
         "inspect_record": make_inspect_record(),
-        "list_records": make_list_records(paths.sessions_base()),
+        "list_records": make_list_records(state_folders.sessions_base()),
         "list_topologies": make_list_topologies(bundled.names()),
         "list_applications": make_list_applications(app.applications),
         "list_sessions": make_list_sessions(cast(SessionRegistry, app.registry)),
@@ -192,7 +192,7 @@ def _run_driver(app: App, manifest: Any) -> tuple[Callable[[Path], Any], int]:
 
 def _start_build(app: App, manifest: Any, card: Any, ctx: Any = None) -> tuple[str, str]:
     driver_for, tokens = _run_driver(app, manifest)
-    base = paths.sessions_base()
+    base = state_folders.sessions_base()
     return build.start_build(
         app.runs,
         owner=manifest.session_id,
@@ -215,7 +215,7 @@ def _start_review(
     app: App, manifest: Any, target: str, styles: list[str], focus: str, ctx: Any = None
 ) -> list[str]:
     driver_for, tokens = _run_driver(app, manifest)
-    base = paths.sessions_base()
+    base = state_folders.sessions_base()
     return review.start_review(
         app.runs,
         owner=manifest.session_id,
