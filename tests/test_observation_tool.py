@@ -187,3 +187,24 @@ def test_compare_exits_0_for_the_same_checkout_and_1_for_a_changed_one(
     monkeypatch.setattr(sys, "argv", [*arguments, str(REPOSITORY), str(changed)])
     assert observe.main() == 1
     assert named in capsys.readouterr().out
+
+
+def test_a_row_that_came_or_went_is_named_and_the_rows_after_it_are_not() -> None:
+    rows = [{"tag": name} for name in ("A", "B", "C", "D")]
+    longer = [*rows[:2], {"tag": "NEW"}, *rows[2:]]
+    one = {"scene": played([["trace", rows]])}
+    other = {"scene": played([["trace", longer]])}
+    report = differences(one, other)
+    assert len(report) == 1
+    assert report[0].startswith("scene | trace | row 2 only in B")
+    assert len(differences(other, one)) == 1
+
+
+def test_the_two_recordings_of_a_comparison_go_to_a_and_b(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arguments = ["observe.py", "--scene", "session_deleted", "--out", str(tmp_path), "--compare"]
+    monkeypatch.setattr(sys, "argv", [*arguments, str(REPOSITORY), str(REPOSITORY)])
+    assert observe.main() == 0
+    assert (tmp_path / "A" / "session_deleted.json").exists()
+    assert (tmp_path / "B" / "session_deleted.json").exists()

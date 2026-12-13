@@ -5,6 +5,7 @@ two values part and what each held there."""
 
 from __future__ import annotations
 
+import difflib
 import json
 from typing import Any
 
@@ -36,10 +37,40 @@ def shown(value: Any) -> str:
     return text if len(text) <= SHOWN_CHARACTERS else text[:SHOWN_CHARACTERS] + "..."
 
 
+def row_lines(scene: str, label: str, first: list[Any], second: list[Any]) -> list[str]:
+    left = [json.dumps(row, sort_keys=True) for row in first]
+    right = [json.dumps(row, sort_keys=True) for row in second]
+    lines: list[str] = []
+    matcher = difflib.SequenceMatcher(a=left, b=right, autojunk=False)
+    for kind, start_a, end_a, start_b, end_b in matcher.get_opcodes():
+        if kind == "equal":
+            continue
+        paired = min(end_a - start_a, end_b - start_b) if kind == "replace" else 0
+        for offset in range(paired):
+            found = first_difference(first[start_a + offset], second[start_b + offset])
+            where = found[0] if found else "/"
+            lines.append(
+                f"{scene} | {label} | row {start_a + offset} (B {start_b + offset}) differs at "
+                f"{where}\n    A: {shown(first[start_a + offset])}"
+                f"\n    B: {shown(second[start_b + offset])}"
+            )
+        for index in range(start_a + paired, end_a):
+            lines.append(f"{scene} | {label} | row {index} only in A\n    A: {shown(first[index])}")
+        for index in range(start_b + paired, end_b):
+            lines.append(
+                f"{scene} | {label} | row {index} only in B\n    B: {shown(second[index])}"
+            )
+    return lines
+
+
 def step_lines(scene: str, first: list[list[Any]], second: list[list[Any]]) -> list[str]:
     left, right = dict(first), dict(second)
     lines: list[str] = []
     for label in [*left, *(label for label in right if label not in left)]:
+        one, other = left.get(label), right.get(label)
+        if isinstance(one, list) and isinstance(other, list):
+            lines += row_lines(scene, label, one, other)
+            continue
         found = first_difference(
             left.get(label, "<no such step>"), right.get(label, "<no such step>")
         )

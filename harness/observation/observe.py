@@ -105,11 +105,12 @@ def main() -> int:
             for target in targets
         ]
         recordings = [future.result() for future in futures]
-    for target, recording in zip(targets, recordings, strict=True):
+    sides = ["A", "B"] if chosen.compare else [""]
+    for target, recording, side in zip(targets, recordings, sides, strict=True):
         slowest = max(played["seconds"] for played in recording.values())
         print(f"{target}: {len(recording)} scenes, slowest {slowest}s", file=sys.stderr)
         if chosen.out:
-            write_recording(recording, chosen.out / target.name)
+            write_recording(recording, chosen.out / side)
     if not chosen.compare:
         failed = [name for name, played in recordings[0].items() if played["failed"]]
         print("failed: " + ", ".join(failed) if failed else "every scene played")
