@@ -1,7 +1,7 @@
 ---
 id: 197
 card: agent-library A24
-status: pending
+status: closed
 pass_kind: functional
 ---
 
@@ -99,3 +99,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-12. Merged substrate `ab813d81`, `1f8e5670` and substrate-ui `50c81d77`, `7b272f43`, `4bbf3c6b`, `1d01aaa9`. The six tools are in `orchestration/tools/`; `topologies/tool_loop/` is deleted; `RunStatus`, `run_name` and `terminal_output` are public. All 233 moved test ids match. The escape guard watches the real home and the temporary one. Signal review: one `run_topology` turn through a served daemon writes `SESSION_CREATED` then `TURN_ACCEPTED`, and the same session record, on the old tree and the new. Deferred: the daemon writes no tag when a one-shot run starts or finishes, only `RUN_FAULTED` on failure. The live-model tests passed before the last merge and were not rerun after it. For O-35: six real-model test files build `SessionConfig` directly until `session_build` moves, and `substrate`s 30 s test limit has no counterpart in substrate-ui. Checks pass on the merged tree.
