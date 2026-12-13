@@ -20,7 +20,6 @@ hangs on resume.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
-from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
@@ -28,8 +27,6 @@ from substrate import (
     BLOB_THRESHOLD_BYTES,
     Ctx,
     Initial,
-    KindBuffer,
-    KindCount,
     Once,
     PerEvent,
     Producer,
@@ -41,8 +38,6 @@ from substrate import (
     TerminationPolicy,
     Topology,
     Trigger,
-    View,
-    ViewName,
     any_of,
     current_record_root,
     finalise_on,
@@ -129,12 +124,16 @@ from orchestration.session.turn_state import Phase
 from orchestration.prompts.continued_session import continued_turns
 from orchestration.prompts.history_window import output_savings, plan_history, turn_cost
 from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt, head_block
-from .views import (
-    FragmentCohort,
-    LiveUserTurns,
-    SessionSettings,
-    TurnHistory,
-    TurnStateView,
+from orchestration.session.views import (
+    FRAGMENT_COHORT,
+    RESULTS,
+    RETURNED_TURNS,
+    SESSION_SETTINGS,
+    SESSION_VIEWS,
+    TURN_HISTORY,
+    USER_MESSAGES,
+    USER_TURNS,
+    phase_is,
 )
 from orchestration.session.run_report import first_message as _run_first_message
 from orchestration.session.run_report import compose_run
@@ -873,64 +872,6 @@ def _answer_text_from_results(results: list[dict[str, Any]]) -> str:
     return str(last.get("output", ""))
 
 
-class _Vocab(StrEnum):
-    V_RESULTS = "results"
-    V_USER_TURNS = "user_turns"
-    V_USER_MESSAGES = "user_messages"
-    V_RETURNED_TURNS = "returned_turns"
-    V_FRAGMENT_COHORT = "fragment_cohort"
-    V_SESSION_SETTINGS = "session_settings"
-    V_TURN_HISTORY = "turn_history"
-    V_TURN_STATE = "turn_state"
-
-
-_RESULTS: View[list[dict[str, Any]]] = View(
-    ViewName(_Vocab.V_RESULTS.value),
-    lambda: KindBuffer(ToolResult.__name__),
-    lambda raw: list(raw),
-)
-_USER_TURNS: View[int] = View(
-    ViewName(_Vocab.V_USER_TURNS.value), lambda: LiveUserTurns(), lambda raw: int(raw)
-)
-_USER_MESSAGES: View[list[dict[str, Any]]] = View(
-    ViewName(_Vocab.V_USER_MESSAGES.value),
-    lambda: KindBuffer(UserMessage.__name__),
-    lambda raw: list(raw),
-)
-_RETURNED_TURNS: View[int] = View(
-    ViewName(_Vocab.V_RETURNED_TURNS.value),
-    lambda: KindCount(Returned.__name__),
-    lambda raw: int(raw),
-)
-_FRAGMENT_COHORT: View[list[tuple[int, dict[str, Any]]]] = View(
-    ViewName(_Vocab.V_FRAGMENT_COHORT.value), lambda: FragmentCohort(), lambda raw: list(raw)
-)
-_SESSION_SETTINGS: View[dict[str, str]] = View(
-    ViewName(_Vocab.V_SESSION_SETTINGS.value), lambda: SessionSettings(), lambda raw: dict(raw)
-)
-_TURN_HISTORY: View[Any] = View(
-    ViewName(_Vocab.V_TURN_HISTORY.value), lambda: TurnHistory(TURN_EVENT_KINDS), lambda raw: raw
-)
-_TURN_STATE: View[Any] = View(
-    ViewName(_Vocab.V_TURN_STATE.value), lambda: TurnStateView(), lambda raw: raw
-)
-
-_SESSION_VIEWS: tuple[View[Any], ...] = (
-    _RESULTS,
-    _USER_TURNS,
-    _USER_MESSAGES,
-    _RETURNED_TURNS,
-    _FRAGMENT_COHORT,
-    _SESSION_SETTINGS,
-    _TURN_HISTORY,
-    _TURN_STATE,
-)
-
-
-def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:
-    return lambda c: c[_TURN_STATE].phase is phase
-
-
 _SESSION_EXTERNAL: tuple[type[Any], ...] = (
     RunStarted,
     ProducerCompleted,
@@ -1035,7 +976,7 @@ def session_topology(config: SessionConfig) -> Topology:
         return _slash_source_of(message) == CONTINUED_SLASH_SOURCE
 
     def _turn_index(c: Ctx[Any]) -> int:
-        return max(int(c[_USER_TURNS]) - 1, 0)
+        return max(int(c[USER_TURNS]) - 1, 0)
 
     def _skill_of(message: Any) -> str | None:
         source = _slash_source_of(message)
@@ -1047,7 +988,7 @@ def session_topology(config: SessionConfig) -> Topology:
         return {}
 
     def _pending_changes(c: Ctx[Any]) -> list[dict[str, str]]:
-        recorded = c[_SESSION_SETTINGS]
+        recorded = c[SESSION_SETTINGS]
         return [
             {"field": str(f), "old": recorded[f], "new": current_settings[f]}
             for f in SESSION_CHANGE_FIELDS
@@ -1055,7 +996,7 @@ def session_topology(config: SessionConfig) -> Topology:
         ]
 
     def _turn_message(c: Ctx[Any]) -> dict[str, Any]:
-        messages = c[_USER_MESSAGES]
+        messages = c[USER_MESSAGES]
         return dict(messages[-1]) if messages else {}
 
     def _producer_kind_from_ref(c: Ctx[Any]) -> str | None:
@@ -1063,8 +1004,8 @@ def session_topology(config: SessionConfig) -> Topology:
         return ref.kind if ref is not None else None
 
     def _prompt_input(c: Ctx[Any]) -> dict[str, Any]:
-        fragments = list(c[_FRAGMENT_COHORT])
-        state = c[_TURN_HISTORY]
+        fragments = list(c[FRAGMENT_COHORT])
+        state = c[TURN_HISTORY]
         turns = state.turns
         if not turns:
             return {"fragments": fragments, "history_ref": None}
@@ -1120,7 +1061,7 @@ def session_topology(config: SessionConfig) -> Topology:
 
     def _continue_input(c: Ctx[Any], *, final: bool) -> dict[str, Any]:
         this_turn_count = _step_of(c) + 1
-        session_results = list(c[_RESULTS])
+        session_results = list(c[RESULTS])
         return {
             "step": _step_of(c) + 1,
             "results": session_results[-this_turn_count:] if this_turn_count > 0 else [],
@@ -1133,7 +1074,7 @@ def session_topology(config: SessionConfig) -> Topology:
         return getattr(c.event, "origin", ToolCallOrigin.REPLY) != ToolCallOrigin.MCP
 
     def _turn_open(c: Ctx[Any]) -> bool:
-        return int(c[_RETURNED_TURNS]) < int(c[_USER_TURNS])
+        return int(c[RETURNED_TURNS]) < int(c[USER_TURNS])
 
     def _final_reply(c: Ctx[Any]) -> bool:
         return getattr(c.event, "stop_reason", "") != StopReason.TOOL_USE and _turn_open(c)
@@ -1331,7 +1272,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 start=first_message_producer,
                 when=lambda c: (
                     _producer_kind_from_ref(c) == SessionProducerKind.SESSION_PROMPT
-                    and int(c[_USER_TURNS]) == 0
+                    and int(c[USER_TURNS]) == 0
                 ),
                 input=lambda c: {},
                 name=SessionTriggerId.FIRST_MESSAGE_ON_SESSION_PROMPT,
@@ -1354,7 +1295,7 @@ def session_topology(config: SessionConfig) -> Topology:
             start=skill_fragment_producer,
             when=lambda c: (
                 phase_is(Phase.SESSION_PROMPT)(c)
-                and int(c[_USER_TURNS]) > 0
+                and int(c[USER_TURNS]) > 0
                 and _skill_of(_turn_message(c)) is not None
             ),
             input=lambda c: {"name": _skill_of(_turn_message(c))},
@@ -1368,7 +1309,7 @@ def session_topology(config: SessionConfig) -> Topology:
             start=model_producer,
             when=lambda c: (
                 phase_is(Phase.SESSION_PROMPT)(c)
-                and int(c[_USER_TURNS]) > 0
+                and int(c[USER_TURNS]) > 0
                 and _skill_of(_turn_message(c)) is None
             ),
             input=lambda c: {
@@ -1442,7 +1383,7 @@ def session_topology(config: SessionConfig) -> Topology:
                 when=_final_reply,
                 input=lambda c: language_input(
                     _turn_index(c),
-                    c[_TURN_HISTORY].turns[-1][0],
+                    c[TURN_HISTORY].turns[-1][0],
                     int(c.seq),
                 ),
                 name=SessionTriggerId.LANGUAGE_ON_REPLY,
@@ -1557,10 +1498,10 @@ def session_topology(config: SessionConfig) -> Topology:
         Trigger(
             on=UserMessage,
             start=session_end_producer,
-            when=lambda c: not _continued(c.event) and int(c[_USER_TURNS]) > max_turns,
+            when=lambda c: not _continued(c.event) and int(c[USER_TURNS]) > max_turns,
             input=lambda c: {
                 "reason": SessionEndReason.TURN_CAP,
-                "total_turns": int(c[_USER_TURNS]) - 1,
+                "total_turns": int(c[USER_TURNS]) - 1,
             },
             name=SessionTriggerId.END_ON_TURN_CAP,
             policy=Once(),
@@ -1577,7 +1518,7 @@ def session_topology(config: SessionConfig) -> Topology:
                     in (SessionEndReason.DAEMON_SHUTDOWN, SessionEndReason.CALLER_STOP)
                     else SessionEndReason.USER_END
                 ),
-                "total_turns": int(c[_USER_TURNS]),
+                "total_turns": int(c[USER_TURNS]),
             },
             name=SessionTriggerId.END_ON_END_REQUEST,
             policy=Once(),
@@ -1620,7 +1561,7 @@ def session_topology(config: SessionConfig) -> Topology:
 
     return Topology(
         producers=tuple(producers),
-        views=_SESSION_VIEWS,
+        views=SESSION_VIEWS,
         triggers=tuple(triggers),
         initial=(Initial(session_prompt_producer, {}),),
         termination=termination,
