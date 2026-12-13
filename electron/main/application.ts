@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { app, BrowserWindow, shell, ipcMain, dialog, screen } from "electron";
-import * as path from "node:path";
+import { app, BrowserWindow, ipcMain, dialog } from "electron";
 import { installMenu } from "../menu";
 import {
-  appPageUrl,
-  appPageUrlWithoutRestore,
   daemonPort,
   daemonRunning,
-  daemonUp,
-  isOutsideApp,
   markDaemonUp,
   spawnDaemon,
   stopDaemonGroup,
@@ -22,37 +17,25 @@ import {
   READBACK_TIMEOUT_MS,
   waitForPortReadback,
 } from "./daemon_readiness";
-import { distMain, keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
+import { keepStateUnderHome, nameInstall, type Identity } from "./install_identity";
 import { log, setupLogFile } from "./log_file";
 import { currentServiceHost, forkServiceHost } from "./hosts/service_host";
-import { dropHeldRequests, flushHeldRequests } from "./hosts/held_requests";
 import {
   stopAllHosts,
   stopHostsAfterWindows,
   serviceHostWiring,
-  windowHostWiring,
   type HostSurroundings,
 } from "./hosts/host_supervisor";
-import { forkWindowHost, liveWindowHostCount, stopWindowHost } from "./hosts/window_hosts";
+import { liveWindowHostCount } from "./hosts/window_hosts";
+import { pickFolder } from "./dialogs";
 import { trustedSender } from "./sender_check";
-import {
-  closeHostLink,
-  closePaneLink,
-  closeWindowLinks,
-  dropWindowLinks,
-} from "./ports/link_table";
-import { openHostLink, openPaneLink, openServiceLink, openWindowLink } from "./ports/link_posting";
+import { createWindow, GATE_ISOLATED } from "./windows/create_window";
+import { currentWindow, hasLoaded, openWindows, windowOf } from "./windows/window_table";
+import { closePaneLink } from "./ports/link_table";
+import { openPaneLink } from "./ports/link_posting";
 import { probeShellPath, restoreShellPath, type ShellPathProbe } from "./login_path";
-import {
-  closeTrace,
-  noteWindowOpened,
-  openTrace,
-  startTrace,
-  traceEmit,
-  writeWindowRecord,
-} from "./trace/trace";
+import { closeTrace, openTrace, startTrace, traceEmit, writeWindowRecord } from "./trace/trace";
 import { watchFaults } from "./trace/faults";
-import { asEnum, errorClass } from "./trace/vocabulary_spellings";
 import {
   Signal,
   AppQuitRequestedCause,
@@ -63,29 +46,10 @@ import {
   FileWrittenWritten,
   FilesReplacePreparedScope,
   NativeDialogClosedDialog,
-  NativeDialogClosedOutcome,
-  NavigationBlockedTargetKind,
   PortClosedReason,
-  PortOpenedReason,
-  RendererGoneReason,
-  RendererRecoveryChosenAction,
-  RendererRecoveryOfferedReason,
   ServiceHostStartedReason,
-  WindowFaultedSource,
-  WindowHostStartedReason,
-  WindowHostStoppedReason,
   WindowOpenedCause,
 } from "../signals.gen";
-/** Sprint 449: a gate's launch (harness/library/launch.ts `launchArgs` sets
- *  SUBSTRATE_GATE_ISOLATE=1). The gates run while a person works on the same machine, and their
- *  windows open on the screen in use: each window takes no focus, so the person's keys stay in
- *  their own app, and lets the OS's mouse through, since a buttonless move ends a drag's pointer
- *  capture (BLACKBOARD 2026-11-10). Playwright's input is injected into the page and still arrives.
- */
-const GATE_ISOLATED = process.env.SUBSTRATE_GATE_ISOLATE === "1";
-const RAPID_CRASH_GUARD_MS = 60_000;
-const lastReopenAt = new Map<number, number>();
-const unresponsiveDialogShown = new Set<number>();
 // Sprint 489: which install this is. electron/identity.json holds one record per install (sprint
 // 488); the build writes the record's name into the packaged package.json as `productName`, and
 // Electron's first app.getName() returns it. In source mode package.json has no `productName`
@@ -99,21 +63,22 @@ let STORE_ENV: Record<string, string> = {};
 
 let shellPathProbe: ShellPathProbe;
 
-// UI sprint 147: any number of windows share the one backend. Commands act on the focused window,
-// or the most recently focused one when none is (a menu click with every window minimised).
-let lastFocused: BrowserWindow | null = null;
-function currentWindow() {
-  const focused = BrowserWindow.getFocusedWindow();
-  if (focused) return focused;
-  if (lastFocused && !lastFocused.isDestroyed()) return lastFocused;
-  return BrowserWindow.getAllWindows()[0] || null;
-}
 // Sprint 081 — buffered-pending dispatch for deep-links that fire
 // before the renderer is ready. Reuses the pattern of the 2026-09-12 bridge
 // (_deprecated/electron-bridge-2026-09-12/main.js). A window joins readyWindows on did-finish-load;
 // pending deep-links flush in order to the first window that loads.
-let readyWindows: WeakSet<WeakKey>;
 const pendingDeepLinks: string[] = [];
+
+function flushPendingDeepLinks(win: BrowserWindow) {
+  if (pendingDeepLinks.length > 0) {
+    log("flushing " + pendingDeepLinks.length + " buffered deep-link(s)");
+    for (const url of pendingDeepLinks) win.webContents.send("deep-link", url);
+    pendingDeepLinks.length = 0;
+  }
+}
+
+const openWindow = (cause: WindowOpenedCause) =>
+  createWindow(cause, hostSurroundings(), flushPendingDeepLinks);
 
 function forwardDeepLink(raw: string) {
   // The window resolves `substrate://` links; an install with its own scheme passes them on in that
@@ -127,7 +92,7 @@ function forwardDeepLink(raw: string) {
       : DeepLinkReceivedLinkKind.UNKNOWN;
   traceEmit(Signal.DEEP_LINK_RECEIVED, { link_kind: kind });
   const win = currentWindow();
-  if (win && readyWindows.has(win)) {
+  if (win && hasLoaded(win)) {
     win.webContents.send("deep-link", url);
   } else {
     pendingDeepLinks.push(url);
@@ -136,7 +101,7 @@ function forwardDeepLink(raw: string) {
 
 const hostSurroundings = (): HostSurroundings => ({
   storeEnvironment: STORE_ENV,
-  windowOf: (windowId) => windows.get(windowId),
+  windowOf,
   quitting: () => quitNoted,
   onServiceReport: noteServiceReport,
 });
@@ -403,316 +368,28 @@ function writeWatchOpened(windowId: number, sessionId: string, files: unknown, t
     traceEmit(Signal.FILES_WATCH_OPENED, { session_id: sessionId, files, truncated }, windowId);
 }
 
-/** Windows main created, by BrowserWindow id: createWindow adds each, and its `closed` removes it.
- */
-const windows = new Map<number, BrowserWindow>();
 /** The window whose page sent this IPC message, or null when it is not one to act for
  * (`trustedSender`). Every channel
  *  asks this before it does anything. */
 function senderWindow(
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
 ): BrowserWindow | null {
-  return trustedSender(event, BrowserWindow.fromWebContents(event.sender), windows, daemonPort());
+  return trustedSender(
+    event,
+    BrowserWindow.fromWebContents(event.sender),
+    openWindows,
+    daemonPort(),
+  );
 }
 
-// cause: boot, menu (File ▸ New Window) or activate (the Dock with no window open); v0.10.
-/** Opens a window on the app's page. Opens none while the backend is down (its exit dialog leaves
- * the menu and the Dock
- *  live): the window would load a port nothing answers. */
-function createWindow(cause: WindowOpenedCause) {
-  if (!daemonUp()) {
-    log("window not opened: the backend is not running");
-    return;
-  }
-  noteWindowOpened();
-  // Sprint 088 — the reveal shell breaks below a certain floor. Lock
-  // the MINIMUM to a third of the primary display's work area; the
-  // user can grow the window from there, never shrink past it. Work
-  // area excludes menu bar + dock. Called at window-create time so a
-  // fresh monitor arrangement takes effect on next launch.
-  const workArea = screen.getPrimaryDisplay().workAreaSize;
-  const minW = Math.floor(workArea.width / 3);
-  const minH = Math.floor(workArea.height / 3);
-  // A new window cascades from the focused one, as macOS document windows do.
-  const from = currentWindow();
-  const at = from ? (([x, y]) => ({ x: x + 22, y: y + 22 }))(from.getPosition()) : {};
-  const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    ...at,
-    minWidth: minW,
-    minHeight: minH,
-    title: "substrate",
-    // Sprint 464: a gate's window is made unfocusable and hidden, then shown without the focus.
-    // setFocusable(false) after the fact leaves a focused window focused on macOS (Electron: "it
-    // does not remove the focus from the window"), and the Architect's dictation reached a gate's
-    // code that way.
-    ...(GATE_ISOLATED ? { focusable: false, show: false } : {}),
-    backgroundColor: "#212327",
-    titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 12, y: 13 },
-    webPreferences: {
-      preload: path.join(distMain(), "preload.js"),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      webSecurity: true,
-    },
-  });
-  if (GATE_ISOLATED) {
-    win.setIgnoreMouseEvents(true);
-    win.showInactive();
-  }
-  const windowId = win.id;
-  windows.set(windowId, win);
-  traceEmit(Signal.WINDOW_OPENED, { cause }, windowId);
-  forkWindowHost(windowId, WindowHostStartedReason.CREATED, windowHostWiring(hostSurroundings()));
-  openHostLink(windowId, PortOpenedReason.WINDOW_CREATED);
-  win.on("closed", () => {
-    traceEmit(Signal.WINDOW_CLOSED, {}, windowId);
-    windows.delete(windowId);
-    closeWindowLinks(windowId, PortClosedReason.WINDOW_CLOSED, PortClosedReason.WINDOW_CLOSED);
-    closeHostLink(windowId, PortClosedReason.WINDOW_CLOSED);
-    dropWindowLinks(windowId);
-    flushHeldRequests(windowId);
-    stopWindowHost(windowId, WindowHostStoppedReason.WINDOW_CLOSED);
-  });
-  // A page that loads, or reloads, has new ports: the old page's links end when its navigation
-  // starts, so the new page's `paneLink` calls link its panes afresh, and its service link is made
-  // when it has loaded.
-  win.webContents.on("did-start-navigation", (details) => {
-    if (details.isMainFrame && !details.isSameDocument)
-      closeWindowLinks(windowId, PortClosedReason.PANE_CLOSED, PortClosedReason.WINDOW_CLOSED);
-  });
-  // A window's renderer that dies or hangs, and a preload that throws (v0.24, P-0.24-FAULTS): the
-  // window cannot write these itself. Listening changes nothing; Electron does what it did before.
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Electron ignores a listener's return value, so the dialog flow runs as it always has; a rejection stays unhandled, as before
-  win.webContents.on("render-process-gone", async (_e, details) => {
-    const reason = asEnum(RendererGoneReason, details.reason, RendererGoneReason.ABNORMAL_EXIT);
-    traceEmit(Signal.RENDERER_GONE, { reason, exit_code: details.exitCode }, windowId);
-    const lastReopen = lastReopenAt.get(windowId);
-    const rapid = lastReopen != null && Date.now() - lastReopen < RAPID_CRASH_GUARD_MS;
-    traceEmit(
-      Signal.RENDERER_RECOVERY_OFFERED,
-      {
-        reason: asEnum(
-          RendererRecoveryOfferedReason,
-          details.reason,
-          RendererRecoveryOfferedReason.ABNORMAL_EXIT,
-        ),
-        exit_code: details.exitCode,
-        rapid,
-      },
-      windowId,
-    );
-    const { response } = rapid
-      ? await dialog.showMessageBox({
-          type: "error",
-          title: "This window crashed again",
-          message: "This window crashed again",
-          detail:
-            "The window terminated unexpectedly (reason: '" +
-            reason +
-            "', code: '" +
-            details.exitCode +
-            "') within " +
-            Math.round(RAPID_CRASH_GUARD_MS / 1000) +
-            " seconds of the last reopen.\n\nReopen without loading the previous sessions?",
-          buttons: ["Reopen Empty", "Close"],
-          defaultId: 0,
-          cancelId: 1,
-        })
-      : await dialog.showMessageBox({
-          type: "error",
-          title: "This window terminated unexpectedly",
-          message: "This window terminated unexpectedly",
-          detail:
-            "The window terminated unexpectedly (reason: '" +
-            reason +
-            "', code: '" +
-            details.exitCode +
-            "').",
-          buttons: ["Reopen", "Close"],
-          defaultId: 0,
-          cancelId: 1,
-        });
-    if (response === 0) {
-      const action = rapid
-        ? RendererRecoveryChosenAction.REOPEN_EMPTY
-        : RendererRecoveryChosenAction.REOPEN;
-      traceEmit(Signal.RENDERER_RECOVERY_CHOSEN, { action }, windowId);
-      lastReopenAt.set(windowId, Date.now());
-      if (rapid) {
-        const url = appPageUrlWithoutRestore();
-        setTimeout(() => {
-          if (!win.isDestroyed()) void win.loadURL(url);
-        }, 0);
-      } else {
-        setTimeout(() => {
-          if (!win.isDestroyed()) win.webContents.reload();
-        }, 0);
-      }
-      win.webContents.once("did-finish-load", () => {
-        traceEmit(Signal.WINDOW_REOPENED, {}, windowId);
-      });
-    } else {
-      traceEmit(
-        Signal.RENDERER_RECOVERY_CHOSEN,
-        { action: RendererRecoveryChosenAction.CLOSE },
-        windowId,
-      );
-      if (!win.isDestroyed()) win.close();
-    }
-  });
-  let unresponsiveAt: number | null = null;
-  // Electron repeats unresponsive about every 16 s while a renderer stays hung (measured on
-  // Electron 44, 2026-11-08): one record per hang, timed from its first report.
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Electron ignores a listener's return value, so the dialog flow runs as it always has; a rejection stays unhandled, as before
-  win.on("unresponsive", async () => {
-    if (unresponsiveAt !== null) return;
-    unresponsiveAt = performance.now();
-    traceEmit(Signal.WINDOW_UNRESPONSIVE, {}, windowId);
-    if (unresponsiveDialogShown.has(windowId)) return;
-    unresponsiveDialogShown.add(windowId);
-    const { response } = await dialog.showMessageBox({
-      type: "warning",
-      title: "This window is not responding",
-      message: "This window is not responding",
-      detail: "The window stopped responding. It may recover on its own, or it can be reloaded.",
-      buttons: ["Reopen", "Keep Waiting", "Close"],
-      defaultId: 1,
-      cancelId: 1,
-    });
-    unresponsiveDialogShown.delete(windowId);
-    if (response === 0) {
-      traceEmit(
-        Signal.RENDERER_RECOVERY_OFFERED,
-        {
-          reason: RendererRecoveryOfferedReason.ABNORMAL_EXIT,
-          exit_code: 0,
-          rapid: false,
-        },
-        windowId,
-      );
-      traceEmit(
-        Signal.RENDERER_RECOVERY_CHOSEN,
-        { action: RendererRecoveryChosenAction.REOPEN },
-        windowId,
-      );
-      lastReopenAt.set(windowId, Date.now());
-      setTimeout(() => {
-        if (!win.isDestroyed()) win.webContents.reload();
-      }, 0);
-      win.webContents.once("did-finish-load", () => {
-        traceEmit(Signal.WINDOW_REOPENED, {}, windowId);
-      });
-    } else if (response === 2) {
-      traceEmit(
-        Signal.RENDERER_RECOVERY_OFFERED,
-        {
-          reason: RendererRecoveryOfferedReason.ABNORMAL_EXIT,
-          exit_code: 0,
-          rapid: false,
-        },
-        windowId,
-      );
-      traceEmit(
-        Signal.RENDERER_RECOVERY_CHOSEN,
-        { action: RendererRecoveryChosenAction.CLOSE },
-        windowId,
-      );
-      if (!win.isDestroyed()) win.close();
-    }
-  });
-  win.on("responsive", () => {
-    if (unresponsiveAt === null) return;
-    traceEmit(
-      Signal.WINDOW_RESPONSIVE,
-      { unresponsive_ms: Math.round(performance.now() - unresponsiveAt) },
-      windowId,
-    );
-    unresponsiveAt = null;
-  });
-  win.webContents.on("preload-error", (_e, preloadPath, error) => {
-    traceEmit(
-      Signal.WINDOW_FAULTED,
-      {
-        error_type: errorClass(error),
-        source: WindowFaultedSource.PRELOAD,
-        where: path.basename(preloadPath),
-      },
-      windowId,
-    );
-  });
-  win.on("focus", () => {
-    lastFocused = win;
-  });
-  lastFocused = win;
-  win.webContents.on("did-finish-load", () => {
-    dropHeldRequests(windowId);
-    openServiceLink(win);
-    openWindowLink(win, windows.get(windowId) === win);
-    readyWindows.add(win);
-    if (pendingDeepLinks.length > 0) {
-      log("flushing " + pendingDeepLinks.length + " buffered deep-link(s)");
-      for (const url of pendingDeepLinks) win.webContents.send("deep-link", url);
-      pendingDeepLinks.length = 0;
-    }
-  });
-  // Sprint 085b follow-up: route external links to the OS default browser
-  // instead of spawning a new Electron window. The AuthPromptCard renders
-  // OAuth URLs (codex device page, cursor login page, opencode provider
-  // pages) as <a target="_blank">; users already have their vendor logins
-  // in Safari/Chrome/Firefox. Anything not on the app's own origin gets
-  // shell.openExternal + deny.
-  // Every refusal is NAVIGATION_BLOCKED with the target's kind, never its address (E1).
-  const targetKind = (url: string) =>
-    isOutsideApp(url)
-      ? NavigationBlockedTargetKind.EXTERNAL
-      : /^file:/i.test(url)
-        ? NavigationBlockedTargetKind.FILE
-        : NavigationBlockedTargetKind.UNKNOWN;
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    traceEmit(Signal.NAVIGATION_BLOCKED, { target_kind: targetKind(url) }, windowId);
-    if (isOutsideApp(url)) void shell.openExternal(url);
-    return { action: "deny" };
-  });
-  win.webContents.on("will-navigate", (event, url) => {
-    if (isOutsideApp(url)) {
-      traceEmit(
-        Signal.NAVIGATION_BLOCKED,
-        { target_kind: NavigationBlockedTargetKind.EXTERNAL },
-        windowId,
-      );
-      event.preventDefault();
-      void shell.openExternal(url);
-    }
-  });
-  void win.loadURL(appPageUrl());
-  if (process.env.SUBSTRATE_UI_DEBUG === "1") {
-    win.webContents.openDevTools({ mode: "detach" });
-  }
-  return win;
-}
-
-/** Asks for a folder over the window that sent `event`: the chosen path, or null on cancel. */
-async function pickFolder(
+function pickFolderOver(
   event: Electron.IpcMainInvokeEvent,
   purpose: NativeDialogClosedDialog,
   title: string,
   buttonLabel: string,
 ): Promise<string | null> {
   const win = senderWindow(event);
-  if (!win) return null;
-  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title,
-    properties: ["openDirectory"],
-    buttonLabel,
-  });
-  const picked = canceled ? null : (filePaths[0] ?? null);
-  const outcome = picked ? NativeDialogClosedOutcome.PICKED : NativeDialogClosedOutcome.CANCELLED;
-  traceEmit(Signal.NATIVE_DIALOG_CLOSED, { dialog: purpose, outcome }, win.id);
-  return picked;
+  return win ? pickFolder(win, purpose, title, buttonLabel) : Promise.resolve(null);
 }
 
 let appLogPath: string | null = null;
@@ -808,7 +485,6 @@ export function startApplication() {
   STORE_ENV = install.storeEnvironment;
   keepStateUnderHome();
   shellPathProbe = probeShellPath();
-  readyWindows = new WeakSet();
   /** `native:pane-link`: the page asks main to open or close one pane's link. The sender is checked
    *  first (`senderWindow`: a window main created, its main frame, the app's origin), then both
    *  arguments: the pane id must be a non-negative safe integer and `op` one of the two words.
@@ -898,16 +574,16 @@ export function startApplication() {
       app.quit();
       return;
     }
-    createWindow(WindowOpenedCause.BOOT);
+    openWindow(WindowOpenedCause.BOOT);
     // The menu reports each command it sends to a window (MENU_COMMAND_SENT).
     installMenu(
       currentWindow,
-      () => createWindow(WindowOpenedCause.MENU),
+      () => openWindow(WindowOpenedCause.MENU),
       (command: string, win: BrowserWindow) =>
         traceEmit(Signal.MENU_COMMAND_SENT, { command }, win.id),
     );
     app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow(WindowOpenedCause.ACTIVATE);
+      if (BrowserWindow.getAllWindows().length === 0) openWindow(WindowOpenedCause.ACTIVATE);
     });
   });
   // F6. macOS lifecycle: closing every window does NOT quit the app;
@@ -947,9 +623,9 @@ export function startApplication() {
   // F362: File ▸ Open Record… (⌘O) when the window has no pane picker showing; the window attaches
   // the picked record. Sprint 086: the Records surface's "Add workspace" picks a workspace.
   ipcMain.handle("native:open-record", (event) =>
-    pickFolder(event, NativeDialogClosedDialog.OPEN_RECORD, "Open Record", "Open"),
+    pickFolderOver(event, NativeDialogClosedDialog.OPEN_RECORD, "Open Record", "Open"),
   );
   ipcMain.handle("native:pick-folder", (event) =>
-    pickFolder(event, NativeDialogClosedDialog.PICK_FOLDER, "Add workspace", "Add"),
+    pickFolderOver(event, NativeDialogClosedDialog.PICK_FOLDER, "Add workspace", "Add"),
   );
 }
