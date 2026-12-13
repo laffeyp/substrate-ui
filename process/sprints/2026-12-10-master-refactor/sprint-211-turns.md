@@ -1,7 +1,7 @@
 ---
 id: 211
 card: orchestration O-7
-status: pending
+status: closed
 phase: 5
 pass_kind: functional
 ---
@@ -110,3 +110,7 @@ The gates each row names that can run without the whole suite; the specs and tes
 ## signal report
 
 For each card: commit hashes, the files moved, each command's exit code and last line, the gates and test files run by name, and anything the row asks for that was not done.
+
+## close
+
+Closed 2026-12-13. RunningTurns alone holds the running handles, TurnQueue alone the turn locks, depths, cap and turn indices, and TurnDispatcher runs a turn; threads.py runs a coroutine of a Runtime on its own loop, where two copies of that code stood. None of the four knows SessionRegistry. The worker thread is handed what to do with an interrupt that came before its loop, so turns/ names nothing in inputs/. The new code was read beside the old: the lock, the status changes and the moments a handle enters and leaves come in the same order. Tests for four moments between threads were written and passed on the old code first. Twelve situations were recorded through a served daemon twice before and once after, an interrupt before the loop, a timeout, a full queue and a message after an end among them, with the order of every status change; all are the same. The gates delegate_pane, escape_interrupts_queued, resume_after_two_ends, session_action_signals and session_prompt_once_across_restart pass. Rubber Duck Pass: each accepted turn fires TURN_ACCEPTED once and its record runs from UserMessage to Returned or to the cancel; no pair missing, no order broken; the tag and the kinds are those of the old code. Checks pass on the merged tree.

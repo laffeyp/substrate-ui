@@ -219,7 +219,7 @@
   "substrate-ui/orchestration/registry/manifest.py": 1,
   "substrate-ui/orchestration/registry/manifest_file.py": 2,
   "substrate-ui/orchestration/session/delegate.py": 5,
-  "substrate-ui/orchestration/session/registry.py": 11,
+  "substrate-ui/orchestration/session/registry.py": 8,
   "substrate-ui/orchestration/session/run.py": 1,
   "substrate-ui/orchestration/session/runs/build.py": 5,
   "substrate-ui/orchestration/session/runs/hold.py": 5,

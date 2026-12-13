@@ -173,6 +173,11 @@
     },
     {
       "path": "orchestration/session/registry.py",
+      "function": "SessionRegistry.interrupt",
+      "complexity": 12
+    },
+    {
+      "path": "orchestration/session/registry.py",
       "function": "_SessionManifestStore.append_event",
       "complexity": 13
     },
@@ -180,16 +185,6 @@
       "path": "orchestration/session/registry.py",
       "function": "_SessionManifestStore.set_driver_params",
       "complexity": 18
-    },
-    {
-      "path": "orchestration/session/registry.py",
-      "function": "_SessionTurnDispatcher.interrupt",
-      "complexity": 12
-    },
-    {
-      "path": "orchestration/session/registry.py",
-      "function": "_SessionTurnDispatcher.turn_sync",
-      "complexity": 19
     },
     {
       "path": "orchestration/session/topology.py",
@@ -220,6 +215,11 @@
       "path": "orchestration/tools/listings.py",
       "function": "_make_list_records_impl",
       "complexity": 15
+    },
+    {
+      "path": "orchestration/turns/dispatcher.py",
+      "function": "TurnDispatcher.turn_sync",
+      "complexity": 19
     },
     {
       "path": "scripts/read_trace.py",
