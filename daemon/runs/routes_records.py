@@ -13,7 +13,6 @@ import msgspec
 from substrate_boundary import api
 from daemon.exchange import Exchange
 from daemon.paths import bench_results
-from daemon.runs.applications import run_is_live
 from daemon.runs.records import bundles_index, session_worktree_diff
 from orchestration import state_folders
 from orchestration.records.catalog import SAFE_RECORD_NAME, SESSION_PREFIXES
@@ -75,7 +74,7 @@ def _assay_report(app: App, name: str) -> dict[str, object]:
 
 def runs_clear(h: Exchange) -> None:
 
-    live = {name for name in h.app.topology_runs if run_is_live(h.app, name)}
+    live = h.app.one_shot_runs.live_run_ids()
     removed, kept = 0, 0
     if state_folders.runs_dir().exists():
         for rec in sorted(state_folders.runs_dir().glob("*.record")):
@@ -128,7 +127,7 @@ def record_get(h: Exchange, rest: str) -> None:
         return
     out = proj(events)
     if sub == "run_graph" and isinstance(out, dict):
-        out["live"] = run_is_live(h.app, name)
+        out["live"] = h.app.one_shot_runs.is_live(name)
     h.json(out)
 
 

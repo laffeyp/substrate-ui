@@ -1,0 +1,44 @@
+{
+  "reason": "Orchestration O-12 moves the application catalog, the pair-coding composite and the three application topologies into orchestration/applications/, the three launch scripts into scripts/, and their tests into tests/orchestration/applications/, so each baselined count follows the file that holds its code; no count grows.",
+  "names": {
+    "substrate/src/substrate/topologies/applications/fanout_review.py": null,
+    "substrate/src/substrate/topologies/applications/research_sweep.py": null,
+    "substrate/tests/topologies/best_of_n/test_best_of_n_verified.py": null,
+    "substrate/tests/topologies/best_of_n/test_best_of_n_verified_declared.py": null,
+    "substrate/tests/topologies/test_applications_integration.py": null,
+    "substrate/tests/topologies/test_bundled_app_factories_224b.py": null,
+    "substrate/tests/topologies/test_fanout_review.py": null,
+    "substrate/tests/topologies/test_fanout_review_declared.py": null,
+    "substrate/tests/topologies/test_research_sweep.py": null,
+    "substrate-ui/orchestration/applications/fanout_review.py": 4,
+    "substrate-ui/orchestration/applications/research_sweep.py": 1,
+    "substrate/scripts/run_best_of_n_verified.py": null,
+    "substrate/scripts/run_fanout_review.py": null,
+    "substrate/scripts/run_research_sweep.py": null
+  },
+  "private_imports": {
+    "substrate/tests/topologies/best_of_n/test_best_of_n_verified.py": null,
+    "substrate/tests/topologies/best_of_n/test_best_of_n_verified_declared.py": null,
+    "substrate/tests/topologies/best_of_n/test_best_of_n_verified_failure_455.py": null,
+    "substrate/tests/topologies/test_fanout_review_declared.py": null,
+    "substrate/tests/topologies/test_research_sweep_declared_381.py": null,
+    "substrate/tests/topologies/test_research_sweep_failure.py": null
+  },
+  "dead_code": {
+    "orchestration/session/application_registry.py::unused variable::BOOL": null,
+    "orchestration/applications/catalog.py::unused variable::BOOL": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/application_registry.py::unused variable::INT": null,
+    "orchestration/applications/catalog.py::unused variable::INT": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/application_registry.py::unused variable::LINE": null,
+    "orchestration/applications/catalog.py::unused variable::LINE": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/application_registry.py::unused variable::ONE_SHOT": null,
+    "orchestration/applications/catalog.py::unused variable::ONE_SHOT": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/application_registry.py::unused variable::PROSE": null,
+    "orchestration/applications/catalog.py::unused variable::PROSE": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/application_registry.py::unused variable::SESSION_COMPOSITE": null,
+    "orchestration/applications/catalog.py::unused variable::SESSION_COMPOSITE": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/session/application_registry.py::unused variable::required": null,
+    "orchestration/applications/catalog.py::unused variable::required": "moved unchanged from substrate, where no dead-code check ran",
+    "orchestration/applications/fanout_review.py::unused variable::chars": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+  }
+}

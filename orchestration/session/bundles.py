@@ -56,7 +56,7 @@ _SHIPPED_SESSION_BUNDLES = Path(__file__).parent / "bundles"
 
 
 def _shipped_application_bundles() -> Path:
-    return Path(str(files("substrate.topologies.applications")))
+    return Path(str(files("orchestration.applications").joinpath("manifests")))
 
 
 def _default_bundles_root() -> Path:

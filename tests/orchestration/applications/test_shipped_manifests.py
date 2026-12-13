@@ -15,7 +15,7 @@ import inspect
 
 import pytest
 
-from orchestration.session.application_registry import ApplicationSpec, load_manifests
+from orchestration.applications.catalog import ApplicationSpec, load_manifests
 
 
 @pytest.fixture(scope="module")
@@ -32,7 +32,7 @@ def test_all_four_manifests_present(specs: dict[str, ApplicationSpec]) -> None:
 def test_code_review_manifest_inputs_match_fanout_review_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from substrate.topologies.applications.fanout_review import fanout_review_topology
+    from orchestration.applications.fanout_review import fanout_review_topology
     from substrate.agents.patterns.code_review import DEFAULT_ROLES
 
     kwargs = set(inspect.signature(fanout_review_topology).parameters) | {"repo"}
@@ -46,7 +46,7 @@ def test_code_review_manifest_inputs_match_fanout_review_signature(
 def test_best_of_n_verified_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
+    from orchestration.applications.best_of_n_verified import best_of_n_verified_topology
 
     kwargs = set(inspect.signature(best_of_n_verified_topology).parameters)
     accepted = kwargs | {"drafter_model", "verify_model"}
@@ -58,7 +58,7 @@ def test_best_of_n_verified_manifest_inputs_match_signature(
 def test_research_sweep_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from substrate.topologies.applications.research_sweep import research_sweep_topology
+    from orchestration.applications.research_sweep import research_sweep_topology
 
     kwargs = set(inspect.signature(research_sweep_topology).parameters)
     accepted = kwargs | {"reader_model", "critic_model", "synthesizer_model"}

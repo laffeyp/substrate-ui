@@ -51,7 +51,7 @@ def test_list_topologies_returns_bundled_names() -> None:
 
 
 def test_list_applications_returns_shipped_specs() -> None:
-    from orchestration.session.application_registry import load_manifests
+    from orchestration.applications.catalog import load_manifests
 
     tool = make_list_applications(load_manifests())
     out = run_decoded(tool, [{}])

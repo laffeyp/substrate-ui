@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import load_manifests  # noqa: E402
+from orchestration.applications.catalog import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 from orchestration import state_folders  # noqa: E402
@@ -27,7 +27,6 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> st
     state_folders.sessions_base().mkdir(parents=True)
     app.install_registry(base=state_folders.sessions_base())
     app.applications = load_manifests()
-    app.topology_runs = {}
     with serving(app) as base:
         yield base
 
@@ -100,13 +99,16 @@ def test_a_run_whose_worker_died_reports_failed_not_running(
     dead = threading.Thread(target=lambda: None)
     dead.start()
     dead.join()
-    app.topology_runs["r_dead"] = {
-        "record_root": tmp_path / "never-written",
-        "thread": dead,
-        "started_at": time.time(),
-        "application": "research_sweep",
-        "error": "RuntimeError: boom",
-    }
+    app.one_shot_runs.register(
+        "r_dead",
+        {
+            "record_root": tmp_path / "never-written",
+            "thread": dead,
+            "started_at": time.time(),
+            "application": "research_sweep",
+            "error": "RuntimeError: boom",
+        },
+    )
     status, body = _get(f"{base}/api/topology/research_sweep/status?run_id=r_dead")
     assert status == 200
     assert body["status"] == "failed"
@@ -115,12 +117,15 @@ def test_a_run_whose_worker_died_reports_failed_not_running(
     paused = threading.Thread(target=lambda: None)
     paused.start()
     paused.join()
-    app.topology_runs["r_paused"] = {
-        "record_root": tmp_path / "never-written",
-        "thread": paused,
-        "started_at": time.time(),
-        "application": "research_sweep",
-        "result_status": "paused",
-    }
+    app.one_shot_runs.register(
+        "r_paused",
+        {
+            "record_root": tmp_path / "never-written",
+            "thread": paused,
+            "started_at": time.time(),
+            "application": "research_sweep",
+            "result_status": "paused",
+        },
+    )
     _, body = _get(f"{base}/api/topology/research_sweep/status?run_id=r_paused")
     assert body["status"] == "paused", "a run that returned reports its own status"
