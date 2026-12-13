@@ -27,28 +27,17 @@ Then `python3 scripts/fold_entries.py`, the checks again with the same result, a
 
 A failure is fixed in the card that owns the code, as a commit of its own with its test, before this card closes.
 
-Then the plan's stage 6 is read against the code. Rows that landed early are struck (DM9.1, DM9.2, DM9.3, DM9.6, DM9.7, DM12, the `score` half of B17, and what sprints 220 and 222 took of DM10, DM11 and DM17). DM21 comes before O-16, which needs it. O-16 becomes three cards: the tests by folder, the daemon and the scripts, the delete. Each open `?` of stage 6 is settled, and the breakdown is built again. A row is struck only when the code shows each field and function it names in its new home.
-
-`load_daemon_config` (`daemon/sessions/lifecycle.py`) has a row in the daemon plan's mapping and no card: it gets one. Two things the plan's goal needs and no card holds are written as cards. One brings both branches to `main`: the order of the two merges, what an old state folder meets, and how to go back. The others make every name a full word, one card for each layer, orchestration first: `scripts/baselines/names.json` still allows 2,805.
-
-`coverage/inventory.txt`, which the breakdown's builder checks paths against, dates from 2026-12-10: write it again from `git ls-files`, here and at the start of each later stage, and correct each card it then refuses. Three cards are known: hosts and workspace H-9 (`daemon/workspace/target.py`, `harness/daemon_fetch_parity.ts`), controller 15 (`harness/shakeout/stream_resume.ts`, now two files) and test harness 2b H2b-12 (`harness/shakeout/lib/client.ts`).
-
-Two later stages are read too, where a review found their order or size wrong. Stage 7: the window host sends to the daemon what the service host refuses, and every `~` workspace (`electron/window_host/main.ts`), and daemon DM20 removes those routes before H-7, H-8 and H-14 end that use: DM20 comes to need all three, and the cards that run `file_service_parity.ts` after H-9 deletes it are put right. Stage 8: controller 18 and daemon DM26 fetch turns and the run graph so that two incremental Views can go, and ruling 12 keeps those Views: settle which is right, and cut the cards to what is left.
-
-The card that renames orchestration's short names also takes the history out of its file headers (about twenty name a sprint or what came before it, against principle 7) and corrects `command_line/chat.py`, which tells a person that `/run` and `/list applications` are not shipped, though the daemon serves both.
-
-Substrate tests 2-R2 is closed on evidence: on 2026-12-13 a search found no test in either repository that reads a record through `BUNDLED`, `bundled.record_path` or a private factory. In stage 10, test harness 1 T14, 2a T2A-4, 2c T2c.9 and 2d D7a each only run `check_names.py`, which the commit hook and GitHub run: they become one card.
+`harness/run_gates.ts` stops at the first gate that fails, so a run shows one fault at a time. Before the gate set runs, it is changed to run every gate and list every failure at the end, with the same exit code; its own commit. The gates were last run whole on 2026-12-12, before most of this stage, and GitHub runs none: faults in gates no sprint named are to be expected, and so are faults in the tests that need a real model.
 
 ## prerequisites
 
-- Sprints 217 to 227 and 229, each closed with a green run on GitHub.
+- Sprints 217 to 227, 229, 230 and 231, each closed with a green run on GitHub.
 
 ## context_files
 
 - `sdd-kit-3/AGENTS.md`; `WORKING_AGREEMENT.md` (the rows of the modules named, and the sprint-card rules)
 - `process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md` (7 to 10)
 - `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md` (T27), `process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-daemon.md`
-- `breakdown/GAPS-2026-12-10-master-refactor.md`, `breakdown/build_breakdown.py`
 - the closes of sprints 197 to 227
 
 ## signal contract
@@ -71,7 +60,6 @@ The files under `context_files`.
 
 - `ls scripts/baselines/entries | wc -l` prints 0.
 - Each item above has its command, its exit code and its last line in the close, or the card that now owns it.
-- `breakdown/build_breakdown.py` exits 0 with stage 6 as the active stage.
 
 ### Command exit codes
 
@@ -96,7 +84,7 @@ The only full run of the stage.
 - [x] No new tag.
 - [x] Every assertion is a command or a count.
 - [x] An observation contract is present.
-- [x] No code of its own.
+- [x] No code of its own but the gate runner's loop.
 
 ## where to work
 

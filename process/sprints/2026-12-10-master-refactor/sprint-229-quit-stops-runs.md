@@ -27,6 +27,8 @@ Its script is `observe.py` in `/private/tmp/claude-501/s/562307510800/scratchpad
 
 - The run table and the one-shot runs each get one call that cancels every run in flight and waits for it, up to a limit. A cancelled run's producer kills its own driver's process group, as a hard interrupt does today; no second way to kill a process is written.
 - The sweep calls both, inside its thirty seconds and the forty of the hard exit. Where they stand in its order is settled from the code: a held run's report must not start a new turn in a session that is ending.
+- Nothing starts once the stop has begun. Today the turn route and the agent route alone ask; a delegate's turn, a held run and an application run start unasked, and the listeners stay open until the sweep ends, so a run can start behind it. The refusal stands where work starts: the dispatcher, under the session's lock and before it builds the event, for every event but a `SessionEndRequested`; the run table and the one-shot runs, at start. They are given the check as a callable, since `stopping.py` is above them, and the two routes lose theirs. The route still answers 503 with the same text, and a refused turn writes no `TURN_ACCEPTED`.
+- A clear never deletes a run that is starting. `OneShotRuns.start` makes the record folder before it registers the run, and `runs_clear` reads the live ids once and then walks the folder. The run is registered first, and the clear asks `is_live` just before each delete. Each of these two has its failing test first and its own commit.
 - The record of each run says it was cut short, with the kinds and reasons that exist today.
 - `SERVER_STOPPED` and the printed line keep their counts and their words.
 
@@ -66,7 +68,7 @@ The files under `context_files`.
 
 ### Files modified
 
-- `orchestration/stopping.py`, `session_runs/run_table.py`, `applications/one_shot_runs.py`, the registry rows.
+- `orchestration/stopping.py`, `session_runs/run_table.py`, `applications/one_shot_runs.py`, `turns/threads.py`, `turns/dispatcher.py`, `sessions.py`; `daemon/app_state.py`, `daemon/sessions/routes_turn.py`, `routes_agent.py`, `daemon/runs/routes_records.py`; the registry rows.
 
 ### Content assertions
 
@@ -96,7 +98,7 @@ A process is stopped by the id the test recorded, never by its name.
 - [x] No new tag.
 - [x] Every content assertion is a command, a comparison or a count.
 - [x] An observation contract is present.
-- [ ] Two files or fewer: three. Two tables gain a call and the sweep makes it; logged under hard rule 6.
+- [ ] Two files or fewer: no. What starts work and what stops it both change; logged under hard rule 6.
 
 ## where to work
 
