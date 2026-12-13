@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // Sprint 073 — markdown parser and renderer, extracted verbatim from reveal_component.ts's
 // `_mdInlines`, `_mdBlocks`, `_mdRenderInline` and `_mdRenderBlock`: every branch carried over,
-// every regex copied character for character. Unit tests at `web/reveal/__tests__/markdown.spec.ts`
+// every regex copied character for character. Unit tests at `web/views/__tests__/markdown.spec.ts`
 // exercise every block kind and inline segment shape.
 //
 // The parser turns chat-markdown text into a block sequence. The renderer attaches per-kind boolean

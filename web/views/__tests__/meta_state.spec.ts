@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The meta view's state (web/app/state/meta.ts, sprint 313).
+// The meta view's state (web/views/meta_state.ts, sprint 313).
 //
 // Run: `npm run test:unit`
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { GraphDirection, GraphMode, RevealLevel } from "../state/meta";
+import { GraphDirection, GraphMode, RevealLevel } from "../meta_state";
 import {
   meta,
   pickSeq,
@@ -17,7 +17,7 @@ import {
   splitAfterDrag,
   SPLIT_MAX,
   SPLIT_MIN,
-} from "../state/meta";
+} from "../meta_state";
 import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
 import { SeqSelectedHow, Signal } from "../../vocabulary/signals.gen";
 

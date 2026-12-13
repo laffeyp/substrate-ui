@@ -3,13 +3,13 @@
 // Meta's structure lens (sprint 301; plan PLAN-2026-11-04-shell-to-react-r5.md, D4): the focused
 // session's topology, section by section: producers, triggers, views, ends, routes, run, events.
 // Styles are the structure block's in the dc-runtime template (`web/reveal.html` at `d4322e1`)
-// and web/app/structure.css; the lists come
+// and web/views/structure.css; the lists come
 // from web/views/structure_view.ts, the graph from web/app/state/stream.ts.
 
 import * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
-import { STRUCTURE_DEFS, structureView } from "../views/structure_view";
-import { stream } from "./state/stream";
+import { STRUCTURE_DEFS, structureView } from "./structure_view";
+import { stream } from "../app/state/stream";
 import "./structure.css";
 
 const col: React.CSSProperties = { color: "#62676f", fontSize: 10, letterSpacing: ".12em" };
@@ -70,7 +70,7 @@ const Stack = ({ items, attr }: { items: string[]; attr?: string }) => (
   </span>
 );
 
-export function StructureLens(): React.ReactElement {
+export function StructureView(): React.ReactElement {
   const graph = useSyncExternalStore(stream.subscribe, stream.getSnapshot).topology;
   const view = useMemo(() => structureView(graph), [graph]);
   return (

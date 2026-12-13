@@ -4,10 +4,10 @@
 // PLAN-2026-11-04-shell-to-react-r5.md, C2, F350).
 //
 // The line used to redraw on DCLogic's 500 ms tick, rescanning the record each time; it is now
-// web/app/ActivityLine.tsx, whose clock runs only while a turn is live and whose scan runs once per
-// snapshot (web/reveal/activity.ts). The deterministic driver answers at once, so the gate makes
-// the turn live by adding a UserMessage to pane 1's snapshot, as escape_order.ts sets a turn
-// running.
+// web/views/SessionBarLine.tsx, whose clock runs only while a turn is live and whose scan runs once
+// per snapshot (web/views/session_bar_line.ts). The deterministic driver answers at once, so the
+// gate makes the turn live by adding a UserMessage to pane 1's snapshot, as escape_order.ts sets a
+// turn running.
 //
 // Steps: after one turn the line reads the recap and does not pulse. With a UserMessage sent 5s ago
 // and nothing after it, the line pulses and its seconds read at least 5s, and within 3s they read

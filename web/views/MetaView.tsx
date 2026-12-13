@@ -2,25 +2,25 @@
 // Copyright (C) 2026 Peter Laffey
 // The meta view's machinery column (sprint 316; plan PLAN-2026-11-04-shell-to-react-r5.md, D7): the
 // lens chips, the stream's level and direction, the side graph, the scroller and the lens on show,
-// and the gutter between the transcript and the machinery. Its state is web/app/state/meta.ts; App
-// draws the transcript column beside it.
+// and the gutter between the transcript and the machinery. Its state is web/views/meta_state.ts;
+// App draws the transcript column beside it.
 //
 // Every lens takes its width from this column (D81): none reads the window's width, so each draws
 // the same in meta's right half and in the editor view's 400px column. The structure lens's narrow
-// layout is a container query on its own box (web/app/structure.css).
+// layout is a container query on its own box (web/views/structure.css).
 
 import * as React from "react";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { GraphDirection, GraphMode, RevealLevel } from "./state/meta";
-import { followBottom } from "../reveal/follow_bottom";
-import { dragSplit, meta, setDir, setLevel, setMode, type MetaMode } from "./state/meta";
+import { GraphDirection, GraphMode, RevealLevel } from "./meta_state";
+import { followBottom } from "./scroll_follow";
+import { dragSplit, meta, setDir, setLevel, setMode, type MetaMode } from "./meta_state";
 import { setFindScope } from "../surface/find";
-import { IoLens } from "./IoLens";
-import { LanguageLens } from "./LanguageLens";
-import { SceneLens } from "./SceneLens";
-import { SideGraph } from "./SideGraph";
-import { StreamLens } from "./StreamLens";
-import { StructureLens } from "./StructureLens";
+import { InputOutputView } from "./InputOutputView";
+import { LanguageView } from "./LanguageView";
+import { SceneView } from "./SceneView";
+import { StreamSideGraph } from "./StreamSideGraph";
+import { StreamView } from "./StreamView";
+import { StructureView } from "./StructureView";
 
 const ON = "#d7dade";
 const OFF = "#62676f";
@@ -67,11 +67,11 @@ const toggle = (on: boolean): React.CSSProperties => ({
 });
 
 function Lens({ mode, paneId }: { mode: MetaMode; paneId: number }): React.ReactElement | null {
-  if (mode === GraphMode.Stream) return <StreamLens paneId={paneId} />;
-  if (mode === GraphMode.IO) return <IoLens />;
-  if (mode === GraphMode.Structure) return <StructureLens />;
-  if (mode === GraphMode.Language) return <LanguageLens paneId={paneId} />;
-  if (mode === GraphMode.Scene) return <SceneLens />;
+  if (mode === GraphMode.Stream) return <StreamView paneId={paneId} />;
+  if (mode === GraphMode.IO) return <InputOutputView />;
+  if (mode === GraphMode.Structure) return <StructureView />;
+  if (mode === GraphMode.Language) return <LanguageView paneId={paneId} />;
+  if (mode === GraphMode.Scene) return <SceneView />;
   return null;
 }
 
@@ -207,7 +207,7 @@ export function MetaView({
             </>
           )}
         </div>
-        {side && <SideGraph scrollRef={graphEl} onScroll={onGraphScroll} paneId={paneId} />}
+        {side && <StreamSideGraph scrollRef={graphEl} onScroll={onGraphScroll} paneId={paneId} />}
         <div
           ref={streamRef}
           data-stream-scroll="1"

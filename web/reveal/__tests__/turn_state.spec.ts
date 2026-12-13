@@ -12,101 +12,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { liveActivity } from "../activity";
 import { RunController } from "../../controller/run_controller";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import type { RecordEnvelope, SubstrateClient } from "../../controller";
 
 const T0 = 1_790_000_000;
-
-function um(seq: number, t: number, turn: number) {
-  return { seq, t, kind: EnvelopeKind.UserMessage, payload: { turn_index: turn, text: "hi" } };
-}
-
-function snap(envs: unknown[], turnFailure: { detail: string; atT: number } | null = null) {
-  let lastUserMessage: unknown = null;
-  let lastTurnEnd: unknown = null;
-  let turnToolCount = 0;
-  let turnLiveToolName = "";
-  const outstanding = new Set<string>();
-  for (const e of envs) {
-    const env = e as RecordEnvelope;
-    if (env.kind === EnvelopeKind.UserMessage) {
-      lastUserMessage = env;
-      turnToolCount = 0;
-      turnLiveToolName = "";
-      outstanding.clear();
-      lastTurnEnd = null;
-    } else if (
-      env.kind === EnvelopeKind.Park ||
-      env.kind === EnvelopeKind.Returned ||
-      env.kind === EnvelopeKind.SessionEnded
-    ) {
-      lastTurnEnd = env;
-    } else if (env.kind === EnvelopeKind.ToolCall || env.kind === EnvelopeKind.HarnessToolCall) {
-      turnToolCount++;
-      const cid = String(env.payload?.call_id ?? "");
-      outstanding.add(cid);
-      turnLiveToolName = String((env.payload as any)?.tool ?? "");
-    } else if (
-      env.kind === EnvelopeKind.ToolResult ||
-      env.kind === EnvelopeKind.HarnessToolResult
-    ) {
-      const cid = String(env.payload?.call_id ?? "");
-      outstanding.delete(cid);
-      if (outstanding.size > 0) {
-        turnLiveToolName = [...outstanding].pop()!;
-      } else {
-        turnLiveToolName = "";
-      }
-    }
-  }
-  return {
-    rawEnvelopes: envs,
-    turnFailure,
-    lastUserMessage,
-    lastTurnEnd,
-    turnToolCount,
-    turnLiveToolName,
-  };
-}
-
-test("a turn with no Park and no known failure is live and pulses", () => {
-  const a = liveActivity(snap([um(1, T0, 28)]));
-  assert.ok(a);
-  assert.strictEqual(a.kind, "live");
-  assert.strictEqual(a.pulseOn, true);
-});
-
-test("a failed turn stops pulsing and says how it ended", () => {
-  const envs = [
-    um(1, T0, 28),
-    { seq: 2, t: T0 + 150, kind: EnvelopeKind.ToolCall, payload: { call_id: "c5", tool: "bash" } },
-  ];
-  const a = liveActivity(snap(envs, { detail: "TimeoutError: exceeded 600.0s", atT: T0 + 600 }));
-  assert.ok(a);
-  assert.strictEqual(a.kind, "failed");
-  assert.strictEqual(a.pulseOn, false);
-  assert.match(a.restText, /^10m00s · 1 tool · ended: TimeoutError: exceeded 600\.0s$/);
-});
-
-test("a turn sent after the failure is live again", () => {
-  const a = liveActivity(
-    snap([um(1, T0, 28), um(9, T0 + 700, 29)], { detail: "x", atT: T0 + 600 }),
-  );
-  assert.ok(a);
-  assert.strictEqual(a.kind, "live");
-});
-
-test("a parked turn is a recap regardless of an old failure", () => {
-  const envs = [
-    um(1, T0, 3),
-    { seq: 2, t: T0 + 4, kind: EnvelopeKind.Park, payload: { reason: "final_answer" } },
-  ];
-  const a = liveActivity(snap(envs, { detail: "x", atT: T0 + 9 }));
-  assert.ok(a);
-  assert.strictEqual(a.kind, "recap");
-});
 
 function controller(): RunController {
   const client = {
@@ -241,53 +151,4 @@ test("background tasks: refresh fills the snapshot; stop posts and refreshes", a
     calls.some((x) => x.path === "/api/session/s_1/tasks/bg_1/stop" && x.method === "POST"),
   );
   assert.strictEqual(c.snapshot().backgroundTasks[0].status, "stopped");
-});
-
-test("a turn that ended with Returned is over: no pulse, no ticking clock", () => {
-  // Kernel K259: turns end with Returned. Reading only Park left every turn since looking live.
-  const envs = [
-    um(17, T0, 0),
-    {
-      seq: 22,
-      t: T0 + 1.38,
-      kind: EnvelopeKind.ModelReply,
-      payload: { stop_reason: "end_turn", text: "hi" },
-    },
-    {
-      seq: 26,
-      t: T0 + 1.38,
-      kind: EnvelopeKind.Returned,
-      payload: { reason: "replied", turn_index: 0 },
-    },
-  ];
-  const a = liveActivity(snap(envs));
-  assert.ok(a);
-  assert.strictEqual(a.kind, "recap");
-  assert.strictEqual(a.pulseOn, false);
-  assert.strictEqual(a.turnWord, "turn 0");
-  assert.strictEqual(a.restText, "1.38s · no tools · returned (replied)");
-});
-
-test("an interrupted session says a message continues it (sprint 522)", async () => {
-  // The app was killed during turn 44: the record ends with its UserMessage, the boot scan marks
-  // the session interrupted, and the next message resumes it.
-  const client = {
-    fetchJson: async () => ({
-      ok: true,
-      data: { session_id: "s_int", status: "interrupted", driver: "claude", next_turn_index: 45 },
-    }),
-    streamRecord: () => () => undefined,
-    streamRecordByPath: () => () => undefined,
-  } as unknown as SubstrateClient;
-  const c = new RunController(client);
-  await c.attachExisting("s_int");
-  const f = c.snapshot().turnFailure;
-  assert.ok(f, "turnFailure set");
-  const a = liveActivity(snap([um(1, f.atT - 9, 44)], f));
-  assert.ok(a);
-  assert.strictEqual(a.kind, "failed");
-  assert.match(
-    a.restText,
-    /· ended: the app stopped during this turn; a message continues the session$/,
-  );
 });

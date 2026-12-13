@@ -15,7 +15,8 @@ import { Transcript } from "../reveal/transcript";
 import { settings } from "../surface/viewer_settings";
 import { LOOK, transcriptVars } from "../surface/appearance/look";
 import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
-import { ActivityLine, TaskRows } from "./ActivityLine";
+import { SessionBarLine } from "../views/SessionBarLine";
+import { BackgroundTaskRows } from "../views/BackgroundTaskRows";
 import { FindBar } from "../surface/FindBar";
 import { InputBar } from "../surface/input/InputBar";
 import { PanePicker } from "./PanePicker";
@@ -60,10 +61,10 @@ export function PaneSession({
         </div>
       </div>
       <div data-view="panes" data-pane-id={String(paneId)} style={{ flex: "none" }}>
-        <ActivityLine paneId={paneId} view="panes" />
+        <SessionBarLine paneId={paneId} view="panes" />
       </div>
       <div data-view="panes" data-pane-id={String(paneId)} style={{ flex: "none" }}>
-        <TaskRows paneId={paneId} view="panes" />
+        <BackgroundTaskRows paneId={paneId} view="panes" />
       </div>
       <div
         data-view="panes"
