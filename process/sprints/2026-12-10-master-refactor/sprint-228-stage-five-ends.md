@@ -20,6 +20,7 @@ Run once, on one commit of each repository:
 - `npm run pack:dev`, then `packaged_app_smoke`. Then, in the packaged app with a temporary state folder, one session with a bundle, a role, a skill and a review run, a language view over the size that starts a child, and the trace sprint 200 owes.
 - Owed with a real model: the tool tests of sprint 197, `handoff_live` (198), `tool_delegate_many` (214).
 - The Rubber Duck Pass sprint 204 closed without: over the packaged session's trace, for the records list, a record's views, an attachment and the list of sessions by status. It goes in `sprint-204-CLOSEOUT-ADDENDUM.md`.
+- A session whose record has a damaged byte near its end answers `POST .../end` with 200, `ended` and `seq` -1 (sprint 222, the same before and after). Read whether the person is told the record is damaged; if not, write the defect's card.
 - `chat` with piped input that ends at once: sprint 198 could not confirm that it prints its reply. Confirm it or write the defect's card.
 
 Then `python3 scripts/fold_entries.py`, the checks again with the same result, and `scripts/baselines/entries/` left empty.

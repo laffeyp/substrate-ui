@@ -21,6 +21,8 @@ What sprint 222 found, with stand-in drivers that sleep and `SIGTERM` to a serve
 | an application run in the background | running, its parent process `init` | 0.5 s |
 | an application run a caller awaits | running, its parent process `init` | 0.5 s |
 
+The cause is one. A driver starts in a process session of its own and is killed only when its run's loop is cancelled (`responder.py`, in `finally`); the threads that hold those loops are daemon threads, so the process exits before they unwind. The record of each run left so stops in the middle of a step, with no `RunFinalised`, and a caller that awaits an application run gets a dropped connection. No turn sent through the daemon held its lock past the wait: a hard interrupt ended every one tried, so the second row was made by a wrapper that takes the lock (`wrapper.py`). Keep that row's test, with the lock taken in the same way.
+
 Its script is `observe.py` in `/private/tmp/claude-501/s/562307510800/scratchpad/background-work-and-stopping/`, with `before.json` and `after.json`.
 
 - The run table and the one-shot runs each get one call that cancels every run in flight and waits for it, up to a limit. A cancelled run's producer kills its own driver's process group, as a hard interrupt does today; no second way to kill a process is written.
