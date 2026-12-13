@@ -4,13 +4,16 @@
     "orchestration/session/registry.py::_SessionManifestStore.set_driver_params": null,
     "orchestration/registry/manifest_edits.py::ManifestEdits.set_driver_params": 18,
     "orchestration/session/registry.py::_SessionManifestStore.append_event": null,
-    "orchestration/inputs/append.py::EventAppender.append_event": 13
+    "orchestration/inputs/append.py::EventAppender.append_event": 13,
+    "orchestration/session/registry.py::SessionRegistry.interrupt": null,
+    "orchestration/inputs/interrupt.py::Interrupter.interrupt": 12
   },
   "file_size": {
     "substrate-ui/orchestration/session/registry.py": null
   },
   "names": {
-    "substrate-ui/orchestration/session/registry.py": 5,
-    "substrate-ui/orchestration/registry/manifest_edits.py": 3
+    "substrate-ui/orchestration/session/registry.py": 3,
+    "substrate-ui/orchestration/registry/manifest_edits.py": 3,
+    "substrate-ui/orchestration/inputs/interrupt.py": 2
   }
 }
