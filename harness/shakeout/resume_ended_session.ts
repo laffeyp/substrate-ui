@@ -22,27 +22,18 @@
 //   5. assert: same session id, the old reply still on screen, a new model
 //      reply, the turn parks, server status "parked".
 //
-// It runs `electron .`; SHAKEOUT_APP names a bundle to run instead, and
-// SMOKE_TARGET=packaged runs dist-electron/mac-arm64/Substrate.app. HOME is a temp dir, so the run
-// never touches ~/.substrate. UV_CACHE_DIR and UV_PYTHON_INSTALL_DIR stay on
-// the real home in source mode: uv's content-addressed package and
-// interpreter caches are build inputs, not app state, and an empty cache
-// would download a Python per run.
+// It runs `electron .`; SHAKEOUT_APP names a bundle to run instead. SUBSTRATE_HOME is a scratch
+// folder (library/launch.ts), so the run never touches ~/.substrate, and HOME stays the real one,
+// so uv's package and interpreter caches, which are build inputs and not app state, are the real
+// ones.
 
 import { _electron as electron } from "playwright";
-import { join, resolve } from "node:path";
-import { scratchDir } from "../library/scratch_folders";
+import { launchArgs } from "../library/launch";
 import { bindPaneAsUser } from "../library/binding";
 import { SessionStatus } from "../../web/vocabulary/statuses.gen";
 import { daemonOf } from "../library/daemon_client";
 
-const REPO_ROOT = resolve(__dirname, "..", "..");
-// Source unless a packaged app is named, as launch.ts launchArgs does: in gates:electron this
-// gate tested whatever bundle sat in dist-electron (2026-11-08: a clean build left none, ENOENT).
-const TARGET =
-  process.env.SMOKE_TARGET === "packaged" || process.env.SHAKEOUT_APP ? "packaged" : "source";
-const APP_ROOT =
-  process.env.SHAKEOUT_APP || join(REPO_ROOT, "dist-electron", "mac-arm64", "Substrate.app");
+const TARGET = process.env.SHAKEOUT_APP ? "packaged" : "source";
 const FIRST = "reply with the single word ok and use no tools";
 const SECOND = "reply with the single word yes and use no tools";
 
@@ -71,27 +62,8 @@ function die(msg: string): never {
 }
 
 async function main(): Promise<void> {
-  const home = scratchDir("resume-home-");
-  const userData = scratchDir("resume-ud-");
-  const env = {
-    ...process.env,
-    HOME: home,
-    UV_CACHE_DIR: join(process.env.HOME || "", ".cache/uv"),
-    UV_PYTHON_INSTALL_DIR: join(process.env.HOME || "", ".local/share/uv/python"),
-  } as Record<string, string>;
-  const app =
-    TARGET === "source"
-      ? await electron.launch({
-          args: [REPO_ROOT, "--user-data-dir=" + userData],
-          env,
-          timeout: 60_000,
-        })
-      : await electron.launch({
-          executablePath: join(APP_ROOT, "Contents", "MacOS", "Substrate"),
-          args: ["--user-data-dir=" + userData],
-          env,
-          timeout: 60_000,
-        });
+  const launch = launchArgs({ roster: "live" });
+  const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   const stderr: string[] = [];
   app.process().stderr?.on("data", (b) => stderr.push(b.toString()));
   let code = 1;
@@ -221,6 +193,7 @@ async function main(): Promise<void> {
     );
   } finally {
     await app.close().catch(() => undefined);
+    launch.cleanup({ keep: code !== 0 });
   }
   process.exit(code);
 }
