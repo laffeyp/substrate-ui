@@ -471,7 +471,8 @@ confirm in the card's read).
 reading `ctx.event.payload`); `_write_by_name_index` (`registry.py` 688–689, 1562–1563; no caller,
 and it writes `by-name.json` without the flock); `producer_kind_from_lifecycle_payload`
 (`views.py` 40–48; no caller, a copy of `turn.py` 112–122); `substrate_home = substrate_home`
-(`bundles.py` 69). Gate: `grep` finds no caller; the suites.
+(`bundles.py` 69); `resolve_driver_context_tokens` (`drivers/context_window.py`), which only tests call
+since sprint 212: the tests call `resolve_driver_context`. Gate: `grep` finds no caller; the suites.
 
 **O-21. Defect: the seed warning ignores the session's headroom.** The warning fires above
 `driver_context_tokens * 0.6` (`topology.py` 1502); the history budget uses
