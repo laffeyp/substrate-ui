@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from orchestration.registry import record_status
-from orchestration.turns import queue
+from topologies.session.registry import record_status
+from topologies.session.turns import queue
 from support.registry_build import make_registry
 
 
@@ -50,8 +50,8 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
     import json
 
     from substrate import BLOB_THRESHOLD_BYTES, BlobStore
-    from substrate.testing import frame
-    from orchestration.vocabulary.events import UserMessage
+    from substrate.testing_support.assertions import frame
+    from topologies.session.events import UserMessage
 
     root = tmp_path / "record"
     root.mkdir()

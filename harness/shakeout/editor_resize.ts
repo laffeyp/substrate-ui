@@ -106,12 +106,17 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    const focus = await app.evaluate(({ BrowserWindow }) => ({
-      focused: BrowserWindow.getFocusedWindow() !== null,
-      any: BrowserWindow.getAllWindows().some((w) => w.isFocused()),
-      visible: BrowserWindow.getAllWindows().every((w) => w.isVisible()),
-    }));
-    if (focus.focused || focus.any || !focus.visible)
+    const isolated = launch.options.env.SUBSTRATE_GATE_ISOLATE === "1";
+    const expectedVisible = !isolated || launch.options.env.SUBSTRATE_TEST_SHOW_WINDOWS === "1";
+    const focus = await app.evaluate(
+      ({ BrowserWindow }, visible) => ({
+        focused: BrowserWindow.getFocusedWindow() !== null,
+        any: BrowserWindow.getAllWindows().some((w) => w.isFocused()),
+        visibilityMatches: BrowserWindow.getAllWindows().every((w) => w.isVisible() === visible),
+      }),
+      expectedVisible,
+    );
+    if ((isolated && (focus.focused || focus.any)) || !focus.visibilityMatches)
       throw new Error(`the gate's window: ${JSON.stringify(focus)}`);
     await setContentSize(app);
     await win.waitForFunction(() => window.innerWidth === 1512, undefined, { timeout: 10_000 });

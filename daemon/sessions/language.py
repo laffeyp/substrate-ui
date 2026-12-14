@@ -9,9 +9,9 @@ from pathlib import Path
 from substrate import CRCMismatchError, RecordGapError
 
 from daemon.exchange import Exchange
-from orchestration.language.child_process import ChildAbandoned
-from orchestration.records.damage import damage_words
-from orchestration.language.views_cache import empty_language_view
+from topologies.session.language.child_process import ChildAbandoned
+from topologies.session.records.damage import damage_words
+from topologies.session.language.views_cache import empty_language_view
 
 LANGUAGE_WAIT_S = 0.25
 

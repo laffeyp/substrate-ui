@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from orchestration import state_folders
-from orchestration.records import catalog as record_catalog
-from orchestration.records.catalog import RecordCatalog
+from topologies.session import state_folders
+from topologies.session.records import catalog as record_catalog
+from topologies.session.records.catalog import RecordCatalog
 from substrate import Initial, Producer, Runtime, Topology, threshold_count
 
 

@@ -43,6 +43,10 @@ function quitRequestedAt(state: string): number | null {
 }
 
 async function main(): Promise<void> {
+  if (process.env.SUBSTRATE_TEST_DESKTOP !== "1") {
+    console.log("SKIP: native focus test requires SUBSTRATE_TEST_DESKTOP=1");
+    return;
+  }
   const launch = launchArgs();
   delete launch.options.env.SUBSTRATE_GATE_ISOLATE;
   const ws = join(launch.state, "ws");

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.turns.handles import RunningTurns, TurnHandle, record_root_key
+from topologies.session.turns.handles import RunningTurns, TurnHandle, record_root_key
 
 
 def handle_at(root: Path) -> TurnHandle:

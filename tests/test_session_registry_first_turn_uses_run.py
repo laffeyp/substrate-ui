@@ -32,9 +32,9 @@ from pathlib import Path
 
 import pytest
 from substrate_boundary import api  # noqa: E402
-from orchestration.sessions import Sessions
-from orchestration.registry.record_status import record_state  # noqa: E402
-from orchestration.turns.dispatcher import FreshSessionRequiresUserMessage, TornRecordOnResume  # noqa: E402
+from topologies.session.service import Sessions
+from topologies.session.registry.record_status import record_state  # noqa: E402
+from topologies.session.turns.dispatcher import FreshSessionRequiresUserMessage, TornRecordOnResume  # noqa: E402
 from substrate_boundary import SessionEndRequested, UserMessage  # noqa: E402
 
 import server  # noqa: E402

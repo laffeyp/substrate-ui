@@ -15,3 +15,10 @@ export function withoutDaemonSettings(source: NodeJS.ProcessEnv): NodeJS.Process
   DAEMON_SETTINGS.forEach((name) => delete kept[name]);
   return kept;
 }
+
+export function testAppEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return {
+    ...withoutDaemonSettings(source),
+    SUBSTRATE_GATE_ISOLATE: source.SUBSTRATE_TEST_DESKTOP === "1" ? "0" : "1",
+  };
+}

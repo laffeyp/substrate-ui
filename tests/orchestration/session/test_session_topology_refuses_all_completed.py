@@ -16,9 +16,10 @@ from unittest.mock import patch
 import pytest
 
 from substrate import RegistrationError, TerminationPolicy, Topology, quiescence
-from substrate.termination import all_completed, all_of, any_of, threshold_count
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.topology import refuse_all_completed, session_topology
+from substrate.termination.recipes import all_completed, all_of, any_of, threshold_count
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.definition import session_topology
+from topologies.session.termination import refuse_all_completed
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
@@ -77,7 +78,7 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
     poisoned = all_completed()
 
-    import orchestration.session.topology as session_topology_mod
+    import topologies.session.termination as session_topology_mod
 
     with patch.object(session_topology_mod, "any_of", lambda *args: poisoned):
         with pytest.raises(RegistrationError) as info:

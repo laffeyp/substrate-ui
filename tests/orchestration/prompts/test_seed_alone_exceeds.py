@@ -18,13 +18,13 @@ from typing import Any
 import pytest
 
 from substrate import Initial, Producer, Runtime, Topology, read_record, Registration
-from substrate.replay import assert_replayable
-from substrate.termination import threshold_count
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.testing import assert_event
-from orchestration.vocabulary.events import SessionWarning
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.kinds import SessionProducerKind
+from substrate.record.replay import assert_replayable
+from substrate.termination.recipes import threshold_count
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.testing_support.assertions import assert_event
+from topologies.session.events import SessionWarning
+from topologies.session.definition import session_topology
+from topologies.session.vocabulary.kinds import SessionProducerKind
 
 from support.text import varied_text
 from support.session_build import session_config

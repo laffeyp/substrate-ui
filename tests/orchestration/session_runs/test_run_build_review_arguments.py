@@ -19,18 +19,18 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-from orchestration.runs.run_record import ParentLink
-from orchestration.session_runs import build as new_build
-from orchestration.session_runs import review as new_review
-from orchestration.session_runs.build import BuildArgs, Card
-from orchestration.session_runs.run_tool import RunArgs, make_run_tool
-from orchestration.session_runs.review import ReviewArgs
-from substrate.agents.tools.tool import Tool
-from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
-from substrate.agents.testing.tool_arguments import mask_root
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_runs import build as new_build
+from topologies.session.session_runs import review as new_review
+from topologies.session.session_runs.build import BuildArgs, Card
+from topologies.session.session_runs.run_tool import RunArgs, make_run_tool
+from topologies.session.session_runs.review import ReviewArgs
+from substrate.tools.tool import Tool
+from substrate.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
+from substrate.testing_support.tool_arguments import mask_root
 
 from support.tool_argument_calls import decoded_outcome, recorded_arguments
-from substrate.agents.testing.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_argument_tables import pair, table_rows
 
 
 @pytest.mark.parametrize(

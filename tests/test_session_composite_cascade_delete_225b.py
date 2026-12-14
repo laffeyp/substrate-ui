@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call_raw, serving  # noqa: E402
-from orchestration.runs.run_record import ParentLink
-from orchestration.sessions import Sessions  # noqa: E402
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.service import Sessions  # noqa: E402
 
 import server  # noqa: E402
 

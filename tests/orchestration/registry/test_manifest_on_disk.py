@@ -12,16 +12,16 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.registry.catalog import SessionCatalog
-from orchestration.registry.manifest import (
+from topologies.session.registry.catalog import SessionCatalog
+from topologies.session.registry.manifest import (
     SessionStatus,
     manifest_from_dict,
     manifest_to_dict,
 )
-from orchestration.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
-from orchestration.registry.name_index import NameIndex
-from orchestration.runs import parent_links
-from orchestration.runs.run_record import ParentLink
+from topologies.session.registry.manifest_file import MANIFEST_FILENAME, atomic_write_json
+from topologies.session.registry.name_index import NameIndex
+from topologies.session.runs import parent_links
+from topologies.session.runs.run_record import ParentLink
 
 COMMITTED = Path(__file__).parent.parent / "fixtures" / "sessions"
 IDS = ("s_tree_root", "s_tree_middle", "s_tree_leaf_a", "s_tree_leaf_b")

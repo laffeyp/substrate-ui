@@ -23,9 +23,9 @@ from substrate_boundary import api
 from substrate_boundary import CommandLineResponder, ModelRequest
 
 import server
-from orchestration.drivers import cli_catalog
-from orchestration.drivers import cli_versions
-from orchestration.drivers.responders import Responders
+from topologies.session.drivers import cli_catalog
+from topologies.session.drivers import cli_versions
+from topologies.session.drivers.responders import Responders
 
 ROOT = Path(__file__).resolve().parents[3]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"
@@ -35,7 +35,8 @@ _ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|nore
 
 _SCANNED = {
     KERNEL: 60,
-    ROOT / "orchestration": 100,
+    ROOT / "topologies": 100,
+    ROOT / "launch": 1,
     ROOT / "daemon": 25,
     ROOT / "command_line": 8,
     ROOT / "electron": 20,

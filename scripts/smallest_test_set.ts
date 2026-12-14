@@ -12,7 +12,8 @@ const PRODUCT_ROOTS = [
   "web/",
   "electron/",
   "daemon/",
-  "orchestration/",
+  "topologies/",
+  "launch/",
   "command_line/",
   "harness/",
   "scripts/",
@@ -187,10 +188,19 @@ function isTest(path: string): boolean {
 function testsOfChangedData(changed: string[]): string[] {
   const folders = new Set(
     changed
-      .filter((path) => path.startsWith("orchestration/") && !path.endsWith(".py"))
-      .map((path) => path.split("/")[1].replace(/^shipped_/, "")),
+      .filter(
+        (path) =>
+          (path.startsWith("topologies/session/") || path.startsWith("launch/")) &&
+          !path.endsWith(".py"),
+      )
+      .map((path) =>
+        path.startsWith("launch/") ? "applications" : path.split("/")[2].replace(/^shipped_/, ""),
+      ),
   );
-  return [...folders].flatMap((folder) => walk(`tests/orchestration/${folder}`, isTest));
+  return [...folders].flatMap((folder) => [
+    ...walk(`tests/orchestration/${folder}`, isTest),
+    ...(folder === "language" ? walk("tests/language", isTest) : []),
+  ]);
 }
 
 function testsOfChangedFixtures(changed: string[]): string[] {
@@ -276,7 +286,7 @@ function main(): number {
     ok = run("npx", ["tsx", "--test", ...tsSpecs]) && ok;
   }
   if (pyTests.length > 0) {
-    const project = ["run", "--project", "../substrate", "python", "-m", "pytest"];
+    const project = ["run", "--project", ".", "python", "-m", "pytest"];
     ok = run("uv", [...project, ...pyTests, "-q"]) && ok;
   }
   if (gates.length > 0) {

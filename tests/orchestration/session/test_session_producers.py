@@ -16,12 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import PRODUCER_COMPLETED, Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
 from support.ci_session import calculator_ci_session
-from orchestration.vocabulary.kinds import SessionProducerKind
-from substrate.agents.testing.calculator import CALCULATOR
+from topologies.session.vocabulary.kinds import SessionProducerKind
+from substrate.testing_support.calculator import CALCULATOR
 
 from support.text import varied_text
 from support.session_build import session_config

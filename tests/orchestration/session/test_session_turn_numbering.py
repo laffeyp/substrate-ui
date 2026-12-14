@@ -14,12 +14,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.testing import frame
+from substrate.testing_support.assertions import frame
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import SessionEndRequested, UserMessage
-from orchestration.registry import record_status
-from orchestration.vocabulary.kinds import CONTINUED_SLASH_SOURCE
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import SessionEndRequested, UserMessage
+from topologies.session.registry import record_status
+from topologies.session.vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from support.registry_build import build_registry, run_turn
 
 

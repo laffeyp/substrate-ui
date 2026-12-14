@@ -9,9 +9,9 @@ import socket
 import time
 from pathlib import Path
 
-from substrate.agents.testing.tool_arguments import positional
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.shell_tool import (
+from substrate.testing_support.tool_arguments import positional
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.shell_tool import (
     Bash,
     BashOutput,
     BashStop,
@@ -19,7 +19,7 @@ from substrate.agents.tools.shell_tool import (
     bash_output,
     bash_stop,
 )
-from substrate.home import substrate_home
+from substrate.installation.home import substrate_home
 
 OWNER = "s_scripted_bg_103"
 WAIT_SECONDS = 15

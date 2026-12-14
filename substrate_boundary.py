@@ -8,13 +8,13 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 
 from typing import Final
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.agents.ollama.connection import ollama_base_url
-from substrate.agents.ollama.responder import OllamaResponder
-from substrate.kernel.envelope import Subscription
-from substrate.kernel.trigger import PerEvent, Ctx
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.ollama.connection import ollama_base_url
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.event import Subscription
+from substrate.trigger import PerEvent, Ctx
 from substrate import (
     RecordGapError,
     Runtime,
@@ -29,14 +29,17 @@ from substrate import (
     Trigger,
     View,
 )
-from orchestration.registry.manifest import SessionStatus
+from topologies.session.registry.manifest import SessionStatus
 from command_line import daemon_client
-from substrate.language import catalog as language_catalog, drift as language_drift
-from orchestration.workspace import git_rules as workspace
-from orchestration.language import settings as language_settings
-from orchestration.language.view import language_view
+from topologies.session.language.analysis import (
+    catalog as language_catalog,
+    drift as language_drift,
+)
+from topologies.session.workspace import git_rules as workspace
+from topologies.session.language import settings as language_settings
+from topologies.session.language.view import language_view
 from substrate.cli.interpreter import release_python_home
-from substrate.assay_format import (
+from substrate.evaluation.assay_format import (
     ReportFile,
     read_meta,
     read_report,
@@ -44,15 +47,15 @@ from substrate.assay_format import (
     report_path,
     write_report,
 )
-from substrate.kernel.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED
-from substrate.kernel.names import ViewName
-from substrate.kernel.topology import Initial
-from substrate.kernel.lifecycle import ProducerCancelled
-from substrate.testing import assert_event, assert_no_event
+from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED
+from substrate import ViewName
+from substrate.topology.definition import Initial
+from substrate.runtime.lifecycle_events import ProducerCancelled
+from substrate.testing_support.assertions import assert_event, assert_no_event
 
-from substrate.agents.patterns.code_review import DEFAULT_ROLES
-from orchestration.session.run_report import RunSpec
-from orchestration.vocabulary.events import (
+from substrate.topologies.code_review import DEFAULT_ROLES
+from topologies.session.run_report import RunSpec
+from topologies.session.events import (
     FileWritten,
     ModelReply,
     Park,
@@ -65,23 +68,23 @@ from orchestration.vocabulary.events import (
     LEGACY_SESSION_KINDS,
     TURN_END_KINDS,
 )
-from substrate.agents.tool_loop.events import (
+from substrate.topologies.tool_loop.events import (
     FinalAnswer,
     ToolCall,
     ToolResult,
     INJECTED_EVENT_KINDS,
 )
-from orchestration.session.topology import session_topology as _session_topology
-from orchestration.session.config import SessionConfig
-from orchestration.bundles.guidance_level import (
+from topologies.session.definition import session_topology as _session_topology
+from topologies.session.config import SessionConfig
+from topologies.session.bundles.guidance_level import (
     GuidanceLevel,
     LEVEL_BUNDLES,
     guidance_bundle,
     guidance_level,
 )
-from orchestration.drivers.model_class import classify
-from orchestration.prompts.roles import resolve_role_prompt
-from orchestration.vocabulary.controls import (
+from topologies.session.drivers.model_class import classify
+from topologies.session.prompts.roles import resolve_role_prompt
+from topologies.session.vocabulary.controls import (
     Control,
     HANDOFF_DEFAULT,
     HANDOFF_TEXTS,
@@ -92,15 +95,15 @@ from orchestration.vocabulary.controls import (
     TONE_DEFAULT,
     TonePosition,
 )
-from substrate.agents.tool_loop.model_step import model_step
-from substrate.agents.tool_loop.topology import tool_loop_topology
-from substrate.agents.tools.background_tasks import TaskStatus, TaskTable
-from orchestration.delegation.delegate_tool import (
+from substrate.topologies.tool_loop.model_step import model_step
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.background_tasks import TaskStatus, TaskTable
+from topologies.session.delegation.delegate_tool import (
     SESSION_ENDED_MID_DELEGATE,
     prefix_context_slice,
 )
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.agents.tools.tool import Tool
+from substrate.tools.suite import file_and_shell_suite
+from substrate.tools.tool import Tool
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
@@ -127,7 +130,7 @@ from substrate import (  # noqa: E402
     topology_graph as _topology_graph,
     trace_ancestry as _trace_ancestry,
 )
-from substrate.kernel.kinds import (  # noqa: E402
+from substrate import (  # noqa: E402
     LIFECYCLE_KINDS as _LIFECYCLE_KINDS,
     PRODUCER_CANCELLED as _PRODUCER_CANCELLED,
     RUN_FINALISED as _RUN_FINALISED,
@@ -135,11 +138,11 @@ from substrate.kernel.kinds import (  # noqa: E402
     TRIGGER_FIRED as _TRIGGER_FIRED,
     RunStatus as _RunStatus,
 )
-from substrate.kernel.errors import describe_error as _describe_error  # noqa: E402
-from substrate.kernel.log.record_reader import (  # noqa: E402
+from substrate import describe_error as _describe_error  # noqa: E402
+from substrate.record.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
 )
-from orchestration.bundles.bundles import (  # noqa: E402
+from topologies.session.bundles.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
 )
 

@@ -13,10 +13,10 @@ import asyncio
 from pathlib import Path
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 
-from orchestration.applications.research_sweep import gather, research_sweep_topology
+from substrate.examples.research_sweep import gather, research_sweep_topology
 
 
 def test_gather_is_readonly_and_bounded(tmp_path: Path) -> None:

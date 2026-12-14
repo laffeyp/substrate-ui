@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from substrate.agents.testing.tool_arguments import outcome, run_decoded
-from substrate.agents.tools.tool import Tool
-from substrate.agents.tools.tool_arguments import parse_tool_call
+from substrate.testing_support.tool_arguments import outcome, run_decoded
+from substrate.tools.tool import Tool
+from substrate.tools.tool_arguments import parse_tool_call
 
 
 def recorded_arguments(name: str, named: dict[str, Any], suite: dict[str, Tool]) -> list[Any]:

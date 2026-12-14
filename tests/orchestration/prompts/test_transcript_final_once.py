@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from orchestration.prompts import model_prompt as t
+from topologies.session.prompts import model_prompt as t
 
 
 def _turn(*events: tuple[str, dict[str, Any]]) -> list[dict[str, Any]]:

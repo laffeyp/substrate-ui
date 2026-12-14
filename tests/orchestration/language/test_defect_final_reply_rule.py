@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from orchestration.language import view
-from orchestration.language.lines import language_lines
-from orchestration.records.session_record import turn_pairings
+from topologies.session.language import view
+from topologies.session.language.lines import language_lines
+from topologies.session.records.session_record import turn_pairings
 
 
 def _envelope(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:

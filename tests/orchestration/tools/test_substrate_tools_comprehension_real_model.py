@@ -10,12 +10,12 @@ from typing import Any
 import httpx
 import pytest
 
-from orchestration.records.session_record import turn_replies
+from topologies.session.records.session_record import turn_replies
 from substrate import Runtime, read_record
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.tools.tool import Tool
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.tools.tool import Tool
 from support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel
@@ -84,8 +84,8 @@ def _last_answer(envs: list[dict[str, Any]]) -> str:
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
-    from orchestration.applications.catalog import load_manifests
-    from orchestration.tools.listings import make_list_topologies
+    from launch.catalog import load_manifests
+    from topologies.session.tools.listings import make_list_topologies
 
     tools = {"list_topologies": make_list_topologies(sorted(load_manifests()))}
     record_root, _ws, factory = _open_session(
@@ -123,7 +123,7 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     from types import SimpleNamespace
 
-    from orchestration.tools.listings import make_list_applications
+    from topologies.session.tools.listings import make_list_applications
 
     app_registry = {
         "code_review": SimpleNamespace(
@@ -170,7 +170,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     import msgspec
 
-    from orchestration.tools.listings import make_list_records
+    from topologies.session.tools.listings import make_list_records
 
     records_root = tmp_path / "records"
     for sid in ("s_aaaa", "s_bbbb"):
@@ -231,7 +231,7 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     from types import SimpleNamespace
 
-    from orchestration.tools.listings import make_list_sessions
+    from topologies.session.tools.listings import make_list_sessions
 
     registry = _FakeRegistry(
         [
@@ -285,7 +285,7 @@ async def test_inspect_record_summary_read_back_by_model(
 ) -> None:
     _require_model()
     from fixtures.session_ci_topology import ci_session_topology
-    from substrate.agents.tools.record_tools import make_inspect_record
+    from substrate.tools.record_tools import make_inspect_record
 
     seeded_root = tmp_path / "seeded"
     await Runtime(seeded_root, persistent=True).run(

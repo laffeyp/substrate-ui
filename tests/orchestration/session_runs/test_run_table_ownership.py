@@ -17,22 +17,22 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.runs.run_record import ParentLink
-from orchestration.session_runs import run_table, run_tool
-from orchestration.session.run_report import RunSpec
-from orchestration.vocabulary.events import SessionEndRequested, UserMessage, RunSession
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.kinds import RunRole
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
-from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from orchestration.workspace.git_rules import ensure_repository
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_runs import run_table, run_tool
+from topologies.session.run_report import RunSpec
+from topologies.session.events import SessionEndRequested, UserMessage, RunSession
+from topologies.session.definition import session_topology
+from topologies.session.vocabulary.kinds import RunRole
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
+from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.workspace.git_rules import ensure_repository
 from support.session_build import session_config
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

@@ -16,9 +16,9 @@ from command_line.chat_stream import sse_stream
 from command_line.console import EXIT_CONFIG, EXIT_OK, console
 from command_line.daemon import ensure_daemon_running
 from substrate import narrate, read_record
-from substrate.replay import assert_replayable
-from orchestration.applications.catalog import load_manifests
-from orchestration.registry.manifest import SessionStatus
+from substrate.record.replay import assert_replayable
+from launch.catalog import load_manifests
+from topologies.session.registry.manifest import SessionStatus
 
 
 STREAM_DRAIN_SECONDS = 5.0

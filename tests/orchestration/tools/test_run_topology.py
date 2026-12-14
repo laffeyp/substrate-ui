@@ -17,15 +17,15 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from orchestration.runs.run_record import ParentLink
-from orchestration.applications.catalog import load_manifests
-from orchestration import state_folders
-from orchestration.applications.builders import APP_BUILDERS
-from orchestration.applications.one_shot_runs import OneShotRuns, RunReport
-from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.ollama_probe import OllamaProbe
-from orchestration.drivers.responders import Responders
-from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
+from topologies.session.runs.run_record import ParentLink
+from launch.catalog import load_manifests
+from topologies.session import state_folders
+from launch.builders import APP_BUILDERS
+from launch.one_shot_runs import OneShotRuns, RunReport
+from topologies.session.drivers.cli_versions import CliVersions
+from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.drivers.responders import Responders
+from topologies.session.tools.run_topology import make_run_topology, make_run_topology_poll
 from substrate import (
     RUN_FINALISED,
     Initial,
@@ -38,7 +38,7 @@ from substrate import (
     read_record,
     terminal_output,
 )
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import make_registry
 
 

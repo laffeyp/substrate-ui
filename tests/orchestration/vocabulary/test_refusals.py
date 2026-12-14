@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from orchestration.vocabulary.refusals import (
+from topologies.session.vocabulary.refusals import (
     BuilderFailed,
     MissingInput,
     NoBuilder,

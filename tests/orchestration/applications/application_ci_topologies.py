@@ -9,12 +9,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 from substrate import Topology, substrate_home
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.patterns.code_review import DEFAULT_ROLES
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.topologies.code_review import DEFAULT_ROLES
 
-from orchestration.applications.best_of_n_verified import best_of_n_verified_topology
-from orchestration.applications.fanout_review import fanout_review_topology
-from orchestration.applications.research_sweep import research_sweep_topology
+from substrate.examples.best_of_n_verified import best_of_n_verified_topology
+from substrate.examples.fanout_review import fanout_review_topology
+from substrate.examples.research_sweep import research_sweep_topology
 
 RECORDS = Path(__file__).resolve().parent / "records"
 

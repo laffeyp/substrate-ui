@@ -23,11 +23,11 @@ from pathlib import Path
 import pytest
 
 from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.driver_stream import thinking_frames
-from orchestration.session.topology import session_topology
-from orchestration.prompts.model_prompt import TURN_EVENT_KINDS
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from topologies.session.events import UserMessage
+from topologies.session.driver_stream import thinking_frames
+from topologies.session.definition import session_topology
+from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS
 from support.session_build import session_config
 
 THINKING = "SECRET-REASONING-7f3a9c the model worked this out step by step before answering."

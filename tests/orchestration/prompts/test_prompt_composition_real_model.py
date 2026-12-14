@@ -28,9 +28,9 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.calculator import CALCULATOR
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.definition import session_topology
+from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
 _MODEL = "kimi-k2.6:cloud"
@@ -64,7 +64,7 @@ def _run_one_turn(
         record_root = tmp_path / "ci"
         record_root.mkdir(parents=True)
         driver = OllamaResponder(model=_MODEL, timeout=_TIMEOUT)
-        from orchestration.vocabulary.events import UserMessage as _UM
+        from topologies.session.events import UserMessage as _UM
 
         topology = session_topology(
             config=session_config(

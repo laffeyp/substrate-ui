@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.workspace.folder import (
+from topologies.session.workspace.folder import (
     WorkspaceEscapeError,
     resolve_workspace_argument,
     workspace_target,

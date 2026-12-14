@@ -51,3 +51,19 @@ export function showStartupFailed(failure: Error, logPath: string | null): void 
     "The backend server did not come up.\n\n" + failure.message + logHint,
   );
 }
+
+export function configureTestDialogs(): void {
+  dialog.showErrorBox = (title, content) => {
+    console.error(`[test dialog] ${title}: ${content}`);
+  };
+  dialog.showMessageBox = async (
+    ...args: [Electron.MessageBoxOptions] | [Electron.BaseWindow, Electron.MessageBoxOptions]
+  ) => {
+    const options = args[args.length - 1] as Electron.MessageBoxOptions;
+    console.error(
+      `[test dialog] ${options.title ?? ""}: ${options.message}\n${options.detail ?? ""}`,
+    );
+    return Promise.resolve({ response: options.cancelId ?? 0, checkboxChecked: false });
+  };
+  dialog.showOpenDialog = () => Promise.resolve({ canceled: true, filePaths: [] });
+}

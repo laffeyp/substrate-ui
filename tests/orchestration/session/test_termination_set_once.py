@@ -8,14 +8,14 @@ build (one set); a daemon-shaped session records `pause_await_input` inside its 
 
 from __future__ import annotations
 
-from substrate.termination import threshold_count
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.termination.recipes import threshold_count
+from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import TerminationPolicy
-from orchestration.vocabulary.events import SessionEnded
-from orchestration.session.topology import session_topology
+from topologies.session.events import SessionEnded
+from topologies.session.definition import session_topology
 from support.ci_session import calculator_ci_session
-from orchestration.session.config import SessionConfig
-from substrate.agents.testing.calculator import CALCULATOR
+from topologies.session.config import SessionConfig
+from substrate.testing_support.calculator import CALCULATOR
 
 
 def _config(**over: object) -> SessionConfig:

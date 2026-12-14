@@ -13,15 +13,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from orchestration.inputs import cancel_wait
-from orchestration.inputs.cancel_wait import cancel_and_wait
-from orchestration.inputs.interrupt import PENDING_INTERRUPT
-from orchestration.opening.claude_code_transcript import claude_code_continuation
-from orchestration.sessions import Sessions
-from orchestration.vocabulary.events import UserMessage
+from topologies.session.inputs import cancel_wait
+from topologies.session.inputs.cancel_wait import cancel_and_wait
+from topologies.session.inputs.interrupt import PENDING_INTERRUPT
+from topologies.session.opening.claude_code_transcript import claude_code_continuation
+from topologies.session.service import Sessions
+from topologies.session.events import UserMessage
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.testing import runtime_faults
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.testing_support import runtime_faults
 from support.registry_build import build_registry
 
 SESSION_ID = "s_00000000000000c1"

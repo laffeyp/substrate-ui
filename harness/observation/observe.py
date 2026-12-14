@@ -70,8 +70,7 @@ def play_all(checkout: Path, names: list[str], python: str, jobs: int) -> dict[s
 
 
 def default_python(checkout: Path) -> str:
-    own = checkout.parent / "substrate" / ".venv" / "bin" / "python3"
-    return str(own) if own.exists() else sys.executable
+    return str(checkout / ".venv" / "bin" / "python3")
 
 
 def write_recording(recording: dict[str, Any], folder: Path) -> None:

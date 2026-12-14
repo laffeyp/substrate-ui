@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import msgspec
 
-from orchestration.vocabulary.events import (
+from topologies.session.events import (
     PromptComposed,
     PromptFragment,
     BackgroundTaskEnded,
@@ -39,7 +39,7 @@ from orchestration.vocabulary.events import (
     SESSION_KINDS,
     is_session_kind,
 )
-from orchestration.vocabulary.prompt_sources import (
+from topologies.session.vocabulary.prompt_sources import (
     PROMPT_SOURCES,
     SESSION_OPEN_SOURCES,
     TURN_SCOPED_SOURCES,
@@ -138,7 +138,7 @@ def test_session_kinds_frozenset_includes_the_two_v02_names() -> None:
 def test_session_kinds_is_exactly_the_session_structs() -> None:
     import msgspec
 
-    from orchestration.vocabulary import events
+    from topologies.session import events
 
     payload_parts = {"Attachment", "RunSession"}
     structs = {

@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate.agents.testing.calculator import CALCULATOR
-from substrate.agents.command_line.stream_parsers import CURSOR_STREAM_JSON
+from substrate.testing_support.calculator import CALCULATOR
+from substrate.models.command_line.stream_parsers import CURSOR_STREAM_JSON
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.harness_stream_replay import replaying
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.harness_stream_replay import replaying
 from support.session_build import session_config
 
 

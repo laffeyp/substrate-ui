@@ -33,10 +33,10 @@ import httpx
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS, compose_model_prompt
 from support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel

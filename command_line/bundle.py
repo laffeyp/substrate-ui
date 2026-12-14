@@ -10,12 +10,12 @@ from pathlib import Path
 import click
 
 from command_line.console import EXIT_CONFIG, console
-from orchestration.bundles.template import parse_template_header
-from orchestration.bundles.template import render as render_template
+from topologies.session.bundles.template import parse_template_header
+from topologies.session.bundles.template import render as render_template
 
 
 def _bundles_root_cli() -> Path:
-    from substrate.home import substrate_home
+    from substrate.installation.home import substrate_home
 
     return substrate_home() / "bundles"
 
@@ -62,7 +62,7 @@ def bundle_group() -> None:
     is_flag=False,
     flag_value="default",
     help="Fill the bundle by walking a template. Bare --wizard uses `default`; "
-    "--wizard=<name> picks a specific template under orchestration/bundles/templates/.",
+    "--wizard=<name> picks a specific shipped template.",
 )
 def bundle_create(name: str, template: str | None) -> None:
     target = _bundles_root_cli() / name
@@ -85,12 +85,14 @@ def bundle_create(name: str, template: str | None) -> None:
 def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
     render = render_template
 
-    template_path = (
-        Path(str(files("orchestration.bundles").joinpath("templates"))) / f"{template_name}.tmpl.md"
-    )
+    filename = f"{template_name}.tmpl.md"
+    template_path = files("topologies.session.bundles").joinpath("templates", filename)
     if not template_path.is_file():
-        console.print(f"[bundle] no template at {template_path}")
-        raise SystemExit(EXIT_CONFIG)
+        fallback_path = files("substrate.examples").joinpath("templates", filename)
+        if not fallback_path.is_file():
+            console.print(f"[bundle] no template at {template_path}")
+            raise SystemExit(EXIT_CONFIG)
+        template_path = fallback_path
     source = template_path.read_text(encoding="utf-8")
     header, body = parse_template_header(source)
 

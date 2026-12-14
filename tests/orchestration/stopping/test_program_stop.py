@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from orchestration.background_work import BackgroundWork
-from orchestration.registry.manifest import SessionStatus
-from orchestration.stopping import RUNS_STOP_WAIT_S, ProgramStop
-from orchestration.turns.dispatcher import FreshSessionRequiresUserMessage, SessionBusy
-from orchestration.vocabulary.refusals import Stopping
+from topologies.session.background_work import BackgroundWork
+from topologies.session.registry.manifest import SessionStatus
+from topologies.session.stopping import RUNS_STOP_WAIT_S, ProgramStop
+from topologies.session.turns.dispatcher import FreshSessionRequiresUserMessage, SessionBusy
+from topologies.session.vocabulary.refusals import Stopping
 from support.registry_build import make_registry
 
 

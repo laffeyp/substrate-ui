@@ -23,8 +23,8 @@ from substrate_boundary import api
 from substrate_boundary import daemon_client
 
 import server  # noqa: E402
-from orchestration import state_folders  # noqa: E402
-from orchestration.drivers import cli_catalog  # noqa: E402
+from topologies.session import state_folders  # noqa: E402
+from topologies.session.drivers import cli_catalog  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 

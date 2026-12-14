@@ -14,15 +14,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from orchestration.records.session_record import turn_replies
+from topologies.session.records.session_record import turn_replies
 from substrate import Runtime, read_record
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
-from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
+from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 
 pytestmark = [pytest.mark.realmodel]

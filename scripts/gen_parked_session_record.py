@@ -33,15 +33,15 @@ from pathlib import Path
 from typing import Any
 
 from substrate import read_record, Runtime, PerEvent, Ctx, Trigger, Initial, Topology, Producer
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.models.deterministic_responder import DeterministicResponder
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from orchestration.vocabulary.events import Park, Returned, UserMessage  # noqa: E402
-from orchestration.session.topology import session_topology  # noqa: E402
-from orchestration.session.config import SessionConfig  # noqa: E402
-from orchestration.vocabulary.kinds import SessionProducerKind, SessionTriggerId  # noqa: E402
-from substrate.agents.testing.calculator import CALCULATOR  # noqa: E402
+from topologies.session.events import Park, Returned, UserMessage  # noqa: E402
+from topologies.session.definition import session_topology  # noqa: E402
+from topologies.session.config import SessionConfig  # noqa: E402
+from topologies.session.vocabulary.kinds import SessionProducerKind, SessionTriggerId  # noqa: E402
+from substrate.testing_support.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = (
     Path(__file__).resolve().parent.parent

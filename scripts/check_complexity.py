@@ -78,7 +78,8 @@ def run_ruff() -> list[dict]:
     files = [
         *MODULES,
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "daemon").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "orchestration").rglob("*.py")),
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "topologies").rglob("*.py")),
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "launch").rglob("*.py")),
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "command_line").rglob("*.py")),
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*.py")),
     ]

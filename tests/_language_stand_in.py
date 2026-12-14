@@ -21,7 +21,7 @@ _SCRIPT = """\
 import os, sys, time
 sys.path.insert(0, {repo!r})
 sys.path.insert(0, {tests!r})
-from orchestration.language import child_process
+from topologies.session.language import child_process
 from _language_stand_in import busy_work
 
 with open({log!r}, "a") as launches:

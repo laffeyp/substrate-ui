@@ -42,7 +42,7 @@ def test_session_ls_shows_a_created_session(daemon_base: str) -> None:
 
 
 def test_session_end_by_name(daemon_base: str, daemon_app: tuple[Any, str]) -> None:
-    from orchestration.registry.manifest import SessionStatus
+    from topologies.session.registry.manifest import SessionStatus
 
     sid = _create("end-me")
     result = CliRunner().invoke(main, ["session", "end", "end-me"])

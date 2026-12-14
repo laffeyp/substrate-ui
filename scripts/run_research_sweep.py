@@ -13,9 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from substrate.agents.ollama.responder import OllamaResponder  # noqa: E402
+from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
 
-from orchestration.applications.research_sweep import gather, research_sweep_topology  # noqa: E402
+from substrate.examples.research_sweep import gather, research_sweep_topology  # noqa: E402
 from substrate import RunStatus, Runtime, read_record  # noqa: E402
 
 

@@ -17,14 +17,14 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import RUN_FINALISED, RUN_STARTED, Topology, read_record
-from orchestration.vocabulary.events import SessionEndRequested
-from orchestration.session.topology import session_topology
-from orchestration.registry.manifest import SessionManifest
-from orchestration.delegation.delegate_tool import make_delegate
+from topologies.session.events import SessionEndRequested
+from topologies.session.definition import session_topology
+from topologies.session.registry.manifest import SessionManifest
+from topologies.session.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
 
 
@@ -58,7 +58,7 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     registry.removal.delete("s_dead")
     with pytest.raises(KeyError):
@@ -83,7 +83,7 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     )
     registry.catalog.update("s_dead2", status="ended")
 
-    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     registry.dispatcher.turn_sync(
         "s_dead2",
@@ -95,7 +95,7 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
 def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_record(
     tmp_path: Path,
 ) -> None:
-    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     base = tmp_path / "sessions"
     base.mkdir()
@@ -161,7 +161,7 @@ def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     with pytest.raises(RuntimeError, match="session_topology_factory"):
         registry.dispatcher.turn_sync(

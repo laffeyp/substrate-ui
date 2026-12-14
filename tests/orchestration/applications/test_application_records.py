@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from application_ci_topologies import APPLICATION_CI_TOPOLOGIES, RECORDS, record_path
 from substrate import all_divergences, first_divergence
-from substrate.agents.testing.time_budget import run_as_recorded
+from substrate.testing_support.time_budget import run_as_recorded
 
 _EXPECTED_3 = frozenset({"best_of_n_verified", "fanout_review", "research_sweep"})
 

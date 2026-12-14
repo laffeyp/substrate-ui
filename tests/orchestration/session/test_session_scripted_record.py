@@ -21,8 +21,8 @@ import pytest
 from substrate import read_record
 from substrate import Runtime
 from substrate import first_divergence
-from substrate.replay import assert_replayable
-from substrate.testing import assert_event, assert_sequence
+from substrate.record.replay import assert_replayable
+from substrate.testing_support.assertions import assert_event, assert_sequence
 from support.ci_session import calculator_ci_session
 
 _COMMITTED_RECORD = (

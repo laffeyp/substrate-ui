@@ -45,15 +45,15 @@ from substrate import (
     RUN_STARTED,
     read_record,
 )
-from orchestration.session.turn_state import (
+from topologies.session.turn_state import (
     INITIAL_TURN_STATE,
     Phase,
     TurnState,
     advance,
 )
-from orchestration.vocabulary.events import ModelReply, Returned, SessionEnded, UserMessage
-from orchestration.vocabulary.kinds import SessionProducerKind
-from substrate.agents.tool_loop.events import ToolCall, ToolResult
+from topologies.session.events import ModelReply, Returned, SessionEnded, UserMessage
+from topologies.session.vocabulary.kinds import SessionProducerKind
+from substrate.topologies.tool_loop.events import ToolCall, ToolResult
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {

@@ -15,7 +15,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
+from topologies.session.opening.tool_set import narrowed_suite  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 

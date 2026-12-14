@@ -5,19 +5,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.shell_tool import Bash, bash
-from substrate.home import substrate_home
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.shell_tool import Bash, bash
+from substrate.installation.home import substrate_home
 from support.session_build import session_config
-from substrate.agents.testing.tool_arguments import positional
+from substrate.testing_support.tool_arguments import positional
 
 
 def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> None:
-    from substrate.agents.deterministic_responder import DeterministicResponder
-    from orchestration.vocabulary.events import SessionEndRequested, UserMessage
-    from orchestration.session.topology import session_topology
+    from substrate.models.deterministic_responder import DeterministicResponder
+    from topologies.session.events import SessionEndRequested, UserMessage
+    from topologies.session.definition import session_topology
     from support.registry_build import make_registry
-    from orchestration.registry.manifest import SessionManifest
+    from topologies.session.registry.manifest import SessionManifest
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(

@@ -13,7 +13,7 @@ import time
 import traceback
 from typing import Any
 
-from orchestration.registry.manifest import SessionManifest
+from topologies.session.registry.manifest import SessionManifest
 from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
@@ -135,7 +135,8 @@ TRACE = _Trace()
 _DAEMON_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
 _PROGRAM_ROOT = os.path.dirname(os.path.dirname(_DAEMON_DIR))
 _SERVER_FILE = os.path.join(_PROGRAM_ROOT, "server.py")
-_ORCHESTRATION_DIR = os.path.join(_PROGRAM_ROOT, "orchestration") + os.sep
+_TOPOLOGIES_DIR = os.path.join(_PROGRAM_ROOT, "topologies") + os.sep
+_LAUNCH_DIR = os.path.join(_PROGRAM_ROOT, "launch") + os.sep
 
 
 def fault_where(exc: BaseException) -> str:
@@ -143,7 +144,9 @@ def fault_where(exc: BaseException) -> str:
     tb = exc.__traceback__
     while tb is not None:
         filename = tb.tb_frame.f_code.co_filename
-        if filename == _SERVER_FILE or filename.startswith((_DAEMON_DIR, _ORCHESTRATION_DIR)):
+        if filename == _SERVER_FILE or filename.startswith(
+            (_DAEMON_DIR, _TOPOLOGIES_DIR, _LAUNCH_DIR)
+        ):
             where = tb.tb_frame.f_code.co_name
         tb = tb.tb_next
     return where

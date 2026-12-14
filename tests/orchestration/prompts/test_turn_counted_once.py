@@ -16,10 +16,10 @@ from typing import Any
 import pytest
 from support.text import varied_text
 
-from orchestration.prompts import history_window
-from orchestration.prompts.history_window import output_savings, turn_cost
-from orchestration.prompts.model_prompt import TURN_EVENT_KINDS
-from orchestration.session.views import TurnHistory
+from topologies.session.prompts import history_window
+from topologies.session.prompts.history_window import output_savings, turn_cost
+from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS
+from topologies.session.views import TurnHistory
 from substrate import Event
 
 

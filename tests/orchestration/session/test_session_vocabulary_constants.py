@@ -13,7 +13,7 @@ Pins:
 
 from __future__ import annotations
 
-from orchestration.vocabulary.kinds import (
+from topologies.session.vocabulary.kinds import (
     SessionProducerKind,
     SessionTriggerId,
     SESSION_PRODUCER_KINDS,

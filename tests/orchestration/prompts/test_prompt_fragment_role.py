@@ -32,7 +32,7 @@ import pytest
 
 from substrate import RegistrationError, Runtime, read_record
 from support.ci_session import calculator_ci_session
-from orchestration.prompts.roles import (
+from topologies.session.prompts.roles import (
     resolve_role_prompt,
     resolve_role_prompt_with_source,
     shipped_prompts_dir,
@@ -110,7 +110,7 @@ def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
 
 
 def test_role_fragment_precedence_is_zero() -> None:
-    from orchestration.prompts.fragments import ROLE_PRECEDENCE
+    from topologies.session.prompts.fragments import ROLE_PRECEDENCE
 
     assert ROLE_PRECEDENCE == 0
 

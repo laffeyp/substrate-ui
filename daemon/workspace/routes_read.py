@@ -27,7 +27,7 @@ from daemon.workspace.read import (
     workspace_lines,
     workspace_read,
 )
-from orchestration.workspace.folder import WorkspaceEscapeError, resolve_workspace_argument
+from topologies.session.workspace.folder import WorkspaceEscapeError, resolve_workspace_argument
 
 
 WATCH_MAX_FILES = 20_000

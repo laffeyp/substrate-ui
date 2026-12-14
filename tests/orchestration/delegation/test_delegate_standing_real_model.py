@@ -44,12 +44,12 @@ from typing import Any
 import httpx
 import pytest
 
-from orchestration.records.session_record import turn_replies
+from topologies.session.records.session_record import turn_replies
 from substrate import Runtime, Topology, read_record
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.delegation.delegate_tool import make_delegate
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from support.registry_build import delegate_owners, make_registry
 

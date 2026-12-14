@@ -12,8 +12,8 @@ from click.testing import CliRunner
 
 from command_line.__main__ import main
 from session_records import run_turn
-from substrate.agents.testing.responders import plain_respond_to
-from orchestration.language.lines import language_lines, line_json
+from substrate.testing_support.responders import plain_respond_to
+from topologies.session.language.lines import language_lines, line_json
 
 REPLIES = [
     "The service listens on port 8080. The config file sets it.",

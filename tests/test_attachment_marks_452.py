@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from orchestration.inputs import attachments
+from topologies.session.inputs import attachments
 
 PAGE = (
     Path(__file__).resolve().parent.parent / "web" / "views" / "transcript" / "sent_attachments.ts"

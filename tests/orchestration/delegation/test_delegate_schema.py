@@ -27,9 +27,9 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.delegation.delegate_tool import make_delegate
-from substrate.agents.tools.tool_arguments import named_to_positional, ollama_tools
-from substrate.agents.testing.tool_arguments import run_decoded
+from topologies.session.delegation.delegate_tool import make_delegate
+from substrate.tools.tool_arguments import named_to_positional, ollama_tools
+from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
 
 

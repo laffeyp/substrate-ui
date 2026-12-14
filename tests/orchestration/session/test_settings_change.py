@@ -22,10 +22,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, all_divergences, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.testing import normalize, pin_frames
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.assertions import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

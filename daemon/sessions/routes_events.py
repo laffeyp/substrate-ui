@@ -11,7 +11,7 @@ import msgspec
 from substrate_boundary import api
 
 from daemon.exchange import Exchange
-from orchestration import state_folders
+from topologies.session import state_folders
 
 
 def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:

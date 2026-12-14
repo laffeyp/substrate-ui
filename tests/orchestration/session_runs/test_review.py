@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.runs.run_record import ParentLink
-from orchestration.session_runs.run_table import RunTable
-from orchestration.session_runs.review import (
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_runs.run_table import RunTable
+from topologies.session.session_runs.review import (
     REVIEW_STYLES,
     REVIEW_TOOLS,
     make_review_tool,
@@ -24,8 +24,8 @@ from orchestration.session_runs.review import (
     start_review,
     style_text,
 )
-from orchestration.vocabulary.kinds import RunOutcome
-from orchestration.workspace.git_rules import ensure_repository
+from topologies.session.vocabulary.kinds import RunOutcome
+from topologies.session.workspace.git_rules import ensure_repository
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
@@ -165,8 +165,8 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 ) -> None:
     import asyncio
 
-    from orchestration.vocabulary.events import UserMessage
-    from orchestration.session.topology import session_topology
+    from topologies.session.events import UserMessage
+    from topologies.session.definition import session_topology
 
     repo = _repo_with_branch(tmp_path)
     table = RunTable()
@@ -238,8 +238,8 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
 
 def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) -> None:
-    from orchestration.session_runs.run_tool import make_run_tool
-    from substrate.agents.tools.tool_arguments import named_to_positional
+    from topologies.session.session_runs.run_tool import make_run_tool
+    from substrate.tools.tool_arguments import named_to_positional
 
     seen: list[tuple[str, list[str], str]] = []
     review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])

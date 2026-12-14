@@ -16,8 +16,8 @@ from signals_gen import (
 )
 from daemon.exchange import Exchange
 from daemon.trace import TRACE
-from orchestration.inputs.cancel_wait import cancel_and_wait
-from orchestration.session_ending import EndKind
+from topologies.session.inputs.cancel_wait import cancel_and_wait
+from topologies.session.session_ending import EndKind
 
 
 def session_end(h: Exchange, session_id: str) -> None:

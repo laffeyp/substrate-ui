@@ -12,11 +12,11 @@ from typing import Any
 import pytest
 
 from substrate import Topology
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.testing.calculator import CALCULATOR
-from orchestration.session import triggers
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.events import UserMessage
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.testing_support.calculator import CALCULATOR
+from topologies.session import triggers
+from topologies.session.definition import session_topology
+from topologies.session.events import UserMessage
 
 from support.session_build import session_config
 

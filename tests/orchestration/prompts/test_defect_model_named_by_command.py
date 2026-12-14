@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.prompts.baseline import render_baseline, session_baseline
+from topologies.session.prompts.baseline import render_baseline, session_baseline
 
 DAY = dt.date(2026, 10, 10)
 

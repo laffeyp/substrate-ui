@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
 

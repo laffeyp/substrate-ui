@@ -10,7 +10,8 @@ root_packages =
     tests
     harness
     substrate
-    orchestration
+    launch
+    topologies
     command_line
 exclude_type_checking_imports = True
 include_external_packages = True
@@ -35,7 +36,8 @@ name = nothing imports server at run time
 type = forbidden
 source_modules =
     daemon
-    orchestration
+    launch
+    topologies
     command_line
 forbidden_modules =
     server
@@ -51,54 +53,97 @@ name = substrate-ui imports substrate through public names only
 type = forbidden
 source_modules =
     daemon
-    orchestration
+    launch
+    topologies
     command_line
     scripts
     tests
     harness
 forbidden_modules =
-    substrate.kernel
-    substrate.record_views
+    substrate._support
+    substrate.runtime
+    substrate.topology.definition
+    substrate.topology.registration
+    substrate.record.projections
     substrate.cli._common
 allow_indirect_imports = True
 
-[importlinter:contract:orchestration-below-daemon]
-name = orchestration imports no daemon, server or seam, and no substrate internals
+[importlinter:contract:session-below-daemon]
+name = session and product topologies import no daemon, server, seam or substrate internals
 type = forbidden
 allow_indirect_imports = true
 source_modules =
-    orchestration
+    launch
+    topologies
 forbidden_modules =
     daemon
     server
     substrate_boundary
     substrate.assay
     substrate.cli
-    substrate.testing
-    substrate.kernel
+    substrate.testing_support
+    substrate._support
+    substrate.runtime
+    substrate.topology.definition
+    substrate.topology.registration
 
-[importlinter:contract:orchestration-layers]
-name = orchestration: each part imports only the parts below it
+[importlinter:contract:session-layers]
+name = session: preserved host ordering and cohesive topology pieces
 type = layers
 exhaustive = true
+# language is enumerated exhaustively by session-language-layers below; its
+# integration modules and analysis package occupy different outer layers.
+exhaustive_ignores =
+    language
 containers =
-    orchestration
+    topologies.session
 layers =
-    sessions
-    applications | stopping
+    service
+    stopping
     session_ending | (run_listing)
     background_work
     session_removal
     opening
     delegation | session_runs | tools
-    session
+    definition : producers : predicates : termination : config : driver_stream : ending_message : lifecycle : model_step : run_report : trigger_inputs : triggers : turn_state : views
     inputs
     turns
-    registry | prompts | language | (skills) | (mcp_channel)
+    registry : prompts : language.producer : language.view : language.lines : language.settings : language.views_cache : language.child_process : (skills) : (mcp_channel)
     bundles | records | workspace
     drivers
     runs
-    vocabulary | (names) | (state_folders) | (predicate_budget)
+    bus : events : vocabulary : (names) : (state_folders)
+    language.analysis
+
+[importlinter:contract:topology-pieces-not-launchers]
+name = session graph declarations do not import product launch or transport adapters
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    topologies.session.definition
+    topologies.session.producers
+    topologies.session.views
+    topologies.session.predicates
+    topologies.session.triggers
+    topologies.session.termination
+    topologies.session.bus
+forbidden_modules =
+    launch
+    topologies.session.service
+    topologies.session.opening
+    daemon
+    server
+    substrate_boundary
+
+[importlinter:contract:launch-below-session-service]
+name = launch adapters do not import the session service or opening coordinator
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    launch
+forbidden_modules =
+    topologies.session.service
+    topologies.session.opening
 
 [importlinter:contract:nothing-imports-command-line]
 name = nothing but tests imports command_line
@@ -106,8 +151,75 @@ type = forbidden
 allow_indirect_imports = true
 source_modules =
     daemon
-    orchestration
+    launch
+    topologies
     scripts
     harness
 forbidden_modules =
     command_line
+
+[importlinter:contract:analysis-independent-of-session-runtime]
+name = language algorithms import no session graph, launch or host modules
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    topologies.session.language.analysis
+forbidden_modules =
+    topologies.session.definition
+    topologies.session.producers
+    topologies.session.triggers
+    topologies.session.views
+    topologies.session.vocabulary
+    launch
+    daemon
+
+[importlinter:contract:session-language-layers]
+name = every language child belongs to integration or analysis
+type = layers
+exhaustive = true
+containers =
+    topologies.session.language
+layers =
+    producer : view : lines : settings : views_cache : child_process
+    analysis
+
+[importlinter:contract:session-capability-peers]
+name = registry, prompts, skills and mcp retain their original peer independence
+type = independence
+modules =
+    topologies.session.registry
+    topologies.session.prompts
+    topologies.session.skills
+    topologies.session.mcp_channel
+
+[importlinter:contract:language-integration-not-peer-capabilities]
+name = language integration imports no registry, prompts, skills or mcp
+type = forbidden
+source_modules =
+    topologies.session.language.producer
+    topologies.session.language.view
+    topologies.session.language.lines
+    topologies.session.language.settings
+    topologies.session.language.views_cache
+    topologies.session.language.child_process
+forbidden_modules =
+    topologies.session.registry
+    topologies.session.prompts
+    topologies.session.skills
+    topologies.session.mcp_channel
+
+[importlinter:contract:peer-capabilities-not-language-integration]
+name = registry, prompts, skills and mcp import no language integration
+type = forbidden
+source_modules =
+    topologies.session.registry
+    topologies.session.prompts
+    topologies.session.skills
+    topologies.session.mcp_channel
+forbidden_modules =
+    topologies.session.language.producer
+    topologies.session.language.view
+    topologies.session.language.lines
+    topologies.session.language.settings
+    topologies.session.language.views_cache
+    topologies.session.language.child_process

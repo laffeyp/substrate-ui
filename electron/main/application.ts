@@ -12,7 +12,7 @@ import {
 } from "./daemon_readiness";
 import { registerNativeChannels } from "./channels/native_channels";
 import { registerDeepLinks } from "./deep_links";
-import { showStartupFailed } from "./dialogs";
+import { configureTestDialogs, showStartupFailed } from "./dialogs";
 import { keepStateUnderHome, nameInstall } from "./install_identity";
 import { log, setupLogFile } from "./log_file";
 import { forkServiceHost } from "./hosts/service_host";
@@ -293,6 +293,7 @@ function writeWatchOpened(windowId: number, sessionId: string, files: unknown, t
 }
 
 export function startApplication() {
+  if (GATE_ISOLATED) configureTestDialogs();
   startTrace();
   watchFaults();
   registerNativeChannels();

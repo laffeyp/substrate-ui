@@ -19,11 +19,11 @@ from typing import Any
 import pytest
 import server
 from daemon import process
-from orchestration import stopping
+from topologies.session import stopping
 from substrate_boundary import DeterministicResponder
-from orchestration.sessions import Sessions
+from topologies.session.service import Sessions
 from substrate_boundary import UserMessage, session_topology
-from orchestration.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
 
 MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main" / "daemon_process.ts"
 

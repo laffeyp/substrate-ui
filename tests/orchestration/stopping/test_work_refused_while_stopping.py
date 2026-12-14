@@ -11,12 +11,12 @@ from typing import Any, cast
 
 import pytest
 import server
-from orchestration import state_folders
-from orchestration.registry.manifest import SessionStatus
-from orchestration.runs.run_record import ParentLink
-from orchestration.sessions import Sessions
-from orchestration.vocabulary.events import UserMessage
-from orchestration.vocabulary.refusals import Stopping
+from topologies.session import state_folders
+from topologies.session.registry.manifest import SessionStatus
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.service import Sessions
+from topologies.session.events import UserMessage
+from topologies.session.vocabulary.refusals import Stopping
 
 SESSION_ID = "s_00000000000000c1"
 APPLICATION_INPUTS = {

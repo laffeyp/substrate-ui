@@ -64,11 +64,12 @@ export function createWindow(cause: WindowOpenedCause, around: HostSurroundings)
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      ...(GATE_ISOLATED ? { backgroundThrottling: false } : {}),
     },
   });
   if (GATE_ISOLATED) {
     win.setIgnoreMouseEvents(true);
-    win.showInactive();
+    if (process.env.SUBSTRATE_TEST_SHOW_WINDOWS === "1") win.showInactive();
   }
   const windowId = win.id;
   addWindow(win);
@@ -113,8 +114,11 @@ export function createWindow(cause: WindowOpenedCause, around: HostSurroundings)
   });
   watchNavigation(win);
   void win.loadURL(appPageUrl());
-  if (process.env.SUBSTRATE_UI_DEBUG === "1") {
-    win.webContents.openDevTools({ mode: "detach" });
+  if (
+    process.env.SUBSTRATE_UI_DEBUG === "1" &&
+    (!GATE_ISOLATED || process.env.SUBSTRATE_TEST_SHOW_WINDOWS === "1")
+  ) {
+    win.webContents.openDevTools({ mode: "detach", activate: !GATE_ISOLATED });
   }
   return win;
 }

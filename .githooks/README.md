@@ -16,9 +16,9 @@ Per-clone (git tracks the setting in `.git/config`, not in the tree).
 2. `signals` — `npm run signals`: every `emit(...)` names a tag in `web/vocabulary/signals/versions/current.json`.
 3. `status-literals` — `../substrate/scripts/check_status_literals.sh` on `*.py`, `scripts/`, `web/`: fails on a status compared against a bare string literal, and fails naming the script when the kernel checkout is missing.
 4. `eslint` — `npm run lint` (`eslint web/`).
-5. `ruff-check` — `uv run --project ../substrate ruff check` on the staged Python files.
-6. `ruff-format` — `uv run --project ../substrate ruff format --check` on the staged Python files.
-7. `gen-kinds` — `uv run --project ../substrate python scripts/gen_kinds.py --check`: the generated kernel names are current.
+5. `ruff-check` — `uv run --project . ruff check` on the staged Python files.
+6. `ruff-format` — `uv run --project . ruff format --check` on the staged Python files.
+7. `gen-kinds` — `uv run --project . python scripts/gen_kinds.py --check`: the generated kernel names are current.
 
 `pre-merge-commit` runs that same `pre-commit` hook before git records a merge commit (git runs it, not `pre-commit`, for a merge).
 

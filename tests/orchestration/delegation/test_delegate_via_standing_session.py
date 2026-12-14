@@ -29,15 +29,15 @@ from pathlib import Path
 import pytest
 
 from substrate import Initial, Producer, Runtime, Topology, read_record
-from substrate.termination import threshold_count
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.records.session_record import turn_replies
-from orchestration.registry.manifest import SessionManifest
-from orchestration.delegation.delegate_tool import make_delegate
+from substrate.termination.recipes import threshold_count
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.records.session_record import turn_replies
+from topologies.session.registry.manifest import SessionManifest
+from topologies.session.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
 
 
@@ -189,7 +189,7 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     )
     reviewer_record = base / "s_reviewer" / "record"
     await _open_reviewer(reviewer_record)
-    from orchestration.vocabulary.events import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     await Runtime(reviewer_record, persistent=True).resume(
         _reviewer_topology(reviewer_record),

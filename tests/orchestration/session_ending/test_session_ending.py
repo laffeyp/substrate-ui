@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from orchestration.runs.run_record import ParentLink
-from orchestration.registry.manifest import SessionManifest, SessionStatus
-from orchestration.session_ending import EndKind, SessionEnding
-from orchestration.turns.dispatcher import (
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.session_ending import EndKind, SessionEnding
+from topologies.session.turns.dispatcher import (
     FreshSessionRequiresUserMessage,
     SessionEndedMidTurn,
     TornRecordOnResume,

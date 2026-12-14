@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.registry.catalog import SessionCatalog
-from orchestration.registry.end_callbacks import EndCallbacks
-from orchestration.registry.name_index import NameIndex
-from orchestration.turns.dispatcher import SessionEndedMidTurn, TurnDispatcher
-from orchestration.turns.handles import RunningTurns
-from orchestration.turns.queue import TurnQueue
-from orchestration.vocabulary.events import UserMessage
+from topologies.session.registry.catalog import SessionCatalog
+from topologies.session.registry.end_callbacks import EndCallbacks
+from topologies.session.registry.name_index import NameIndex
+from topologies.session.turns.dispatcher import SessionEndedMidTurn, TurnDispatcher
+from topologies.session.turns.handles import RunningTurns
+from topologies.session.turns.queue import TurnQueue
+from topologies.session.events import UserMessage
 from support.registry_build import make_registry
 
 SESSION_ID = "s_00000000000000f2"

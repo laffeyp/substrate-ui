@@ -3,7 +3,7 @@
 
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { withoutDaemonSettings } from "./app_environment";
+import { testAppEnvironment } from "./app_environment";
 import { keepScratch, scratchDir } from "./scratch_folders";
 import { brokenRules } from "./trace_reading";
 
@@ -34,9 +34,8 @@ export function launchArgs(
   const dir = scratchDir("electron-shakeout-");
   const state = opts.home ?? scratchDir("electron-shakeout-state-");
   const env = {
-    ...withoutDaemonSettings(process.env),
+    ...testAppEnvironment(process.env),
     SUBSTRATE_HOME: state,
-    SUBSTRATE_GATE_ISOLATE: "1",
     ...opts.env,
   } as Record<string, string>;
   if ((opts.roster ?? "offline") === "offline") {
@@ -60,7 +59,7 @@ export function launchArgs(
       const keep = how.keep || broken.length > 0 || process.env.SHAKEOUT_KEEP_SCRATCH === "1";
       if (keep && process.env.SHAKEOUT_KEEP_SCRATCH !== "1")
         console.error(
-          `[scratch] kept ${state} (read it: uv run --project ../substrate python scripts/read_trace.py --home ${state})`,
+          `[scratch] kept ${state} (read it: uv run --project . python scripts/read_trace.py --home ${state})`,
         );
       if (keep) {
         keepScratch(dir);

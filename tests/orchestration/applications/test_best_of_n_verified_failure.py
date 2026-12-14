@@ -9,11 +9,11 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.agents.patterns.best_of_n import Candidate, Verdict
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.topologies.best_of_n import Candidate, Verdict
 
-from orchestration.applications.best_of_n_verified import best_of_n_verified_topology
+from substrate.examples.best_of_n_verified import best_of_n_verified_topology
 
 _USAGE = ModelUsage(model="stub", prompt_tokens=3, completion_tokens=2, wall_ms=0, estimated=True)
 

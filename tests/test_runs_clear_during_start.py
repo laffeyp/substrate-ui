@@ -16,8 +16,8 @@ from typing import Any
 import pytest
 import server
 from _serving import call, serving
-from orchestration import state_folders
-from orchestration.applications.one_shot_runs import OneShotRuns, StartedRun
+from topologies.session import state_folders
+from launch.one_shot_runs import OneShotRuns, StartedRun
 
 
 @pytest.mark.timeout(60)

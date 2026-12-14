@@ -18,10 +18,10 @@ from pathlib import Path
 import pytest
 
 from substrate import PRODUCER_CANCELLED, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.turns.dispatcher import TurnDispatcher
-from orchestration.registry.manifest import SessionStatus
-from substrate.agents.testing.responders import arespond_respond_to
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.turns.dispatcher import TurnDispatcher
+from topologies.session.registry.manifest import SessionStatus
+from substrate.testing_support.responders import arespond_respond_to
 from support.registry_build import build_registry, run_turn
 
 

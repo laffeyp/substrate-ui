@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.registry.name_index import BY_NAME_LOCK_FILENAME, NameCollision, NameIndex
+from topologies.session.registry.name_index import BY_NAME_LOCK_FILENAME, NameCollision, NameIndex
 
 HOLD_THE_LOCK = (
     "import fcntl, sys\n"

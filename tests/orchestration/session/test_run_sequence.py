@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 
 from substrate import RUN_FINALISED, RUN_STARTED, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import SessionEndRequested
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest, SessionStatus
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import SessionEndRequested
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
 

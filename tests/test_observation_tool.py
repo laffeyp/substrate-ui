@@ -21,7 +21,7 @@ from scene_list import SCENES  # noqa: E402
 from scene_report import differences, first_difference  # noqa: E402
 from stable_names import StableNames  # noqa: E402
 
-COPIED = ("daemon", "orchestration", "command_line")
+COPIED = ("daemon", "topologies", "launch", "command_line")
 COPIED_FILES = ("server.py", "substrate_boundary.py", "session_errors.py", "signals_gen.py")
 SCENE = "session_life"
 
@@ -155,7 +155,7 @@ PLANTED = {
         f"{SCENE} | trace",
     ),
     "a record's kinds": (
-        "orchestration/prompts/fragments.py",
+        "topologies/session/prompts/fragments.py",
         "    if not text:\n        return []\n    return [\n        PromptFragment(\n            source=PromptSource.ROLE",
         "    if text:\n        return []\n    return [\n        PromptFragment(\n            source=PromptSource.ROLE",
         f"{SCENE} | record kinds before the end",
@@ -184,7 +184,10 @@ def test_compare_exits_0_for_the_same_checkout_and_1_for_a_changed_one(
     monkeypatch.setattr(sys, "argv", [*arguments, str(REPOSITORY), str(REPOSITORY)])
     assert observe.main() == 0
     assert "no step differs" in capsys.readouterr().out
-    monkeypatch.setattr(sys, "argv", [*arguments, str(REPOSITORY), str(changed)])
+    python = observe.default_python(REPOSITORY)
+    monkeypatch.setattr(
+        sys, "argv", [*arguments, str(REPOSITORY), str(changed), "--python", python]
+    )
     assert observe.main() == 1
     assert named in capsys.readouterr().out
 

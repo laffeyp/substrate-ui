@@ -29,8 +29,8 @@ import pytest
 
 from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
-from orchestration.registry.record_status import scan_record_status
-from orchestration.registry.manifest import SessionManifest, manifest_to_dict
+from topologies.session.registry.record_status import scan_record_status
+from topologies.session.registry.manifest import SessionManifest, manifest_to_dict
 from support.registry_build import make_registry
 
 
@@ -102,7 +102,7 @@ def hot_segment(record_root: Path, data: bytes) -> None:
 
 
 def _parked_record_bytes() -> bytes:
-    from substrate.testing import frame as frame_envelope
+    from substrate.testing_support.assertions import frame as frame_envelope
 
     def frame(seq: int, kind: str, payload: dict) -> bytes:
         return frame_envelope(

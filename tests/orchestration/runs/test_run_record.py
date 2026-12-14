@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.registry.manifest import SessionManifest, SessionStatus
-from orchestration.runs.run_record import ParentLink, RunRecord
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.runs.run_record import ParentLink, RunRecord
 
 
 def manifest(session_id: str, parent: ParentLink | None) -> SessionManifest:

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from orchestration.drivers.ollama_probe import OllamaProbe
+from topologies.session.drivers.ollama_probe import OllamaProbe
 
 
 class _Ollama:

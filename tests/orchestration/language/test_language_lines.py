@@ -15,12 +15,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
-from orchestration.language.lines import language_lines, line_json, Pairing, Stream
-from substrate.language import profile
-from substrate.language.profile import LIBRARY_VERSION
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.responders import plain_respond_to
+from topologies.session.language.lines import language_lines, line_json, Pairing, Stream
+from topologies.session.language.analysis import profile
+from topologies.session.language.analysis.profile import LIBRARY_VERSION
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -82,107 +82,107 @@
       "complexity": 12
     },
     {
-      "path": "orchestration/bundles/bundles.py",
+      "path": "topologies/session/bundles/bundles.py",
       "function": "list_bundles",
       "complexity": 12
     },
     {
-      "path": "orchestration/bundles/bundles.py",
+      "path": "topologies/session/bundles/bundles.py",
       "function": "load_bundle",
       "complexity": 12
     },
     {
-      "path": "orchestration/delegation/delegate_tool.py",
+      "path": "topologies/session/delegation/delegate_tool.py",
       "function": "make_delegate",
       "complexity": 31
     },
     {
-      "path": "orchestration/drivers/cli_versions.py",
+      "path": "topologies/session/drivers/cli_versions.py",
       "function": "parse_cursor_agent_list_models",
       "complexity": 12
     },
     {
-      "path": "orchestration/inputs/attachments.py",
+      "path": "topologies/session/inputs/attachments.py",
       "function": "_attachment_text",
       "complexity": 14
     },
     {
-      "path": "orchestration/inputs/attachments.py",
+      "path": "topologies/session/inputs/attachments.py",
       "function": "resolve_attachments",
       "complexity": 14
     },
     {
-      "path": "orchestration/inputs/interrupt.py",
+      "path": "topologies/session/inputs/interrupt.py",
       "function": "Interrupter.interrupt",
       "complexity": 12
     },
     {
-      "path": "orchestration/language/lines.py",
+      "path": "topologies/session/language/lines.py",
       "function": "language_lines",
       "complexity": 16
     },
     {
-      "path": "orchestration/language/producer.py",
+      "path": "topologies/session/language/producer.py",
       "function": "language_producer_factory",
       "complexity": 11
     },
     {
-      "path": "orchestration/opening/claude_code_transcript.py",
+      "path": "topologies/session/opening/claude_code_transcript.py",
       "function": "claude_code_continuation",
       "complexity": 21
     },
     {
-      "path": "orchestration/prompts/model_prompt.py",
+      "path": "topologies/session/prompts/model_prompt.py",
       "function": "event_lines",
       "complexity": 12
     },
     {
-      "path": "orchestration/prompts/session_prompt_producer.py",
+      "path": "topologies/session/prompts/session_prompt_producer.py",
       "function": "session_prompt_producer_factory",
       "complexity": 12
     },
     {
-      "path": "orchestration/prompts/session_prompt_producer.py",
+      "path": "topologies/session/prompts/session_prompt_producer.py",
       "function": "session_prompt_producer_factory._session_prompt",
       "complexity": 11
     },
     {
-      "path": "orchestration/records/session_record.py",
+      "path": "topologies/session/records/session_record.py",
       "function": "SessionRecord.turns",
       "complexity": 12
     },
     {
-      "path": "orchestration/registry/manifest_edits.py",
+      "path": "topologies/session/registry/manifest_edits.py",
       "function": "ManifestEdits.set_driver_params",
       "complexity": 18
     },
     {
-      "path": "orchestration/session/driver_stream.py",
+      "path": "topologies/session/driver_stream.py",
       "function": "harness_stream",
       "complexity": 28
     },
     {
-      "path": "orchestration/session/views.py",
+      "path": "topologies/session/views.py",
       "function": "TurnHistory.update",
       "complexity": 11
     },
     {
-      "path": "orchestration/tools/listings.py",
+      "path": "topologies/session/tools/listings.py",
       "function": "_make_list_records_impl",
       "complexity": 15
     },
     {
-      "path": "orchestration/turns/dispatcher.py",
+      "path": "topologies/session/turns/dispatcher.py",
       "function": "TurnDispatcher.turn_sync",
       "complexity": 17
     },
     {
-      "path": "orchestration/workspace/recent_workspaces.py",
+      "path": "topologies/session/workspace/recent_workspaces.py",
       "function": "recent_workspaces",
       "complexity": 18
     },
     {
-      "path": "orchestration/workspace/recent_workspaces.py",
+      "path": "topologies/session/workspace/recent_workspaces.py",
       "function": "remember_workspace",
       "complexity": 11
     },
@@ -200,6 +200,11 @@
       "path": "server.py",
       "function": "main",
       "complexity": 11
+    },
+    {
+      "path": "topologies/session/language/analysis/text.py",
+      "function": "parse",
+      "complexity": 31
     }
   ]
 }

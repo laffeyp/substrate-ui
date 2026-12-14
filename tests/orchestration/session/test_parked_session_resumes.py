@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
+from topologies.session.events import UserMessage
 
 from scripts.gen_parked_session_record import parked_session_topology
 

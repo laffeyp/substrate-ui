@@ -10,7 +10,7 @@ import warnings
 from contextlib import AbstractContextManager
 from typing import Any
 
-from orchestration.mcp_channel import McpChannel, McpChannels
+from topologies.session.mcp_channel import McpChannel, McpChannels
 
 SESSION = "s_defect_closed_loop"
 

@@ -12,15 +12,15 @@ from typing import Any
 import httpx
 import pytest
 
-from orchestration.applications.one_shot_runs import RunReport
-from orchestration.records.session_record import turn_replies
+from launch.one_shot_runs import RunReport
+from topologies.session.records.session_record import turn_replies
 from substrate import Runtime, read_record
-from orchestration.tools.run_topology import make_run_topology, make_run_topology_poll
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.delegation.delegate_tool import make_delegate
+from topologies.session.tools.run_topology import make_run_topology, make_run_topology_poll
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from support.registry_build import delegate_owners
 
@@ -85,7 +85,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     from support.registry_build import make_registry
-    from orchestration.registry.manifest import SessionManifest
+    from topologies.session.registry.manifest import SessionManifest
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(

@@ -19,9 +19,9 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from orchestration.runs.run_record import ParentLink
-from orchestration import state_folders  # noqa: E402
-from orchestration.opening import run_starters  # noqa: E402
+from topologies.session.runs.run_record import ParentLink
+from topologies.session import state_folders  # noqa: E402
+from topologies.session.opening import run_starters  # noqa: E402
 
 _PWD = [
     sys.executable,
@@ -52,7 +52,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
     import time
     from types import SimpleNamespace
 
-    from orchestration.workspace import git_rules as workspace
+    from topologies.session.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
@@ -100,8 +100,8 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     import time
     from types import SimpleNamespace
 
-    from orchestration.session_runs import build
-    from orchestration.workspace import git_rules as workspace
+    from topologies.session.session_runs import build
+    from topologies.session.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)

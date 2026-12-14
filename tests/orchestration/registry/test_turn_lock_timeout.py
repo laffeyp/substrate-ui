@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.sessions import Sessions
-from orchestration.turns.dispatcher import SessionBusy
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.service import Sessions
+from topologies.session.turns.dispatcher import SessionBusy
 from support.registry_build import build_registry, run_turn
 
 SID = "s_00000000000000e3"

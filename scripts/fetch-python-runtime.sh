@@ -28,8 +28,8 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO/build/python"
 
-# The bundled interpreter matches the one source mode runs
-# (`uv run python` in ../substrate resolves CPython 3.14.4). Review
+# The bundled interpreter matches the UI's pinned source-mode interpreter
+# in .venv (CPython 3.14.4). Review
 # 2026-09-28 § F3: the packaged backend ran 3.13.7 while source ran
 # 3.14.4. Bump PY_VER together with the dev interpreter, never alone.
 PY_TAG="20260414"
@@ -41,15 +41,18 @@ FLAVOR="install_only_stripped"
 ASSET="cpython-${PY_VER}+${PY_TAG}-${ARCH}-${FLAVOR}.tar.gz"
 URL="https://github.com/astral-sh/python-build-standalone/releases/download/${PY_TAG}/${ASSET}"
 
-# The substrate checkout source mode runs against. Its uv.lock is the
-# dependency set the packaged runtime installs (review § F3).
-SUBSTRATE_REPO="$(cd "$REPO/../substrate" && pwd)"
-
-DEV_PY_VER="$(cd "$SUBSTRATE_REPO" && uv run --frozen python -c 'import platform; print(platform.python_version())')"
+UI_PY="$REPO/.venv/bin/python"
+if [ ! -x "$UI_PY" ]; then
+  echo "[fetch-python-runtime] UI interpreter missing: $UI_PY. Prepare the pinned UI environment first." >&2
+  exit 1
+fi
+DEV_PY_VER="$("$UI_PY" -I -c 'import platform; print(platform.python_version())')"
 if [ "$DEV_PY_VER" != "$PY_VER" ]; then
   echo "[fetch-python-runtime] source mode runs Python $DEV_PY_VER; this script bundles $PY_VER. Update PY_VER/PY_TAG to match." >&2
   exit 1
 fi
+
+SUBSTRATE_REPO="$(cd "$REPO/../substrate" && pwd)"
 
 # Sprint 100: the kernel comes from the ../substrate commit, not from PyPI. Sprint 089 pinned
 # substrate-kernel==<version> from PyPI, so the app could only be built, tested and installed
@@ -97,18 +100,14 @@ tar -xzf "$TARBALL" -C "$OUT" --strip-components=1
 PY="$OUT/bin/python3"
 [ -x "$PY" ] || { echo "[fetch-python-runtime] extracted tree missing bin/python3" >&2; exit 1; }
 
-# 3. Install the locked runtime dependencies, then the kernel, both
-#    with --no-deps so pip resolves nothing on its own. The lock export
-#    is substrate's runtime set plus the `openai-compat` extra: that
-#    extra carries httpx, which substrate/models/models.py:345
-#    imports unconditionally on the first live-driver turn (found by
-#    the packaged smoke 2026-09-28). Before this, `pip install
-#    substrate-kernel httpx` resolved whatever PyPI served on build
-#    day — python-ulid 4.0.1 against source mode's locked 3.1.0.
+# 3. Install the UI lock's runtime dependencies, then the local kernel wheel.
+#    The UI selects the kernel's openai-compat extra (including httpx).
+#    Omit the UI project, dev packages, and the kernel's local directory entry.
+#    Both installs use --no-deps so pip resolves nothing on its own.
 REQS="$(mktemp -t substrate-reqs-XXXXXX).txt"
-( cd "$SUBSTRATE_REPO" && uv export --frozen --no-dev --no-emit-project \
-    --extra openai-compat --no-hashes --format requirements-txt ) > "$REQS"
-echo "[fetch-python-runtime] locked requirements: $(grep -c '==' "$REQS") pins from $SUBSTRATE_REPO/uv.lock"
+( cd "$REPO" && uv export --frozen --no-dev --no-emit-project \
+    --no-emit-package substrate-kernel --no-hashes --format requirements-txt ) > "$REQS"
+echo "[fetch-python-runtime] locked requirements: $(grep -c '==' "$REQS") pins from $REPO/uv.lock"
 "$PY" -m pip install --no-cache-dir --no-deps -r "$REQS"
 "$PY" -m pip install --no-cache-dir --no-deps "$KERNEL_WHEEL"
 # Provenance travels inside the bundle (Contents/Resources/python/KERNEL_SOURCE);
@@ -208,37 +207,61 @@ fi
 SIZE="$(du -sh "$OUT" | awk '{print $1}')"
 COUNT="$(find "$OUT" -type f | wc -l | tr -d ' ')"
 echo "[fetch-python-runtime] ready — $SIZE, $COUNT files at $OUT"
-"$PY" -c "import substrate, msgspec, rich, click, pygments; import ulid; from markdown_it import MarkdownIt; import rfc8785; print('imports ok:', substrate.__file__)"
-"$PY" -c "from substrate.agents.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
+"$PY" -I -c "import substrate, msgspec, rich, click, pygments; import ulid; from markdown_it import MarkdownIt; import rfc8785; print('imports ok:', substrate.__file__)"
+"$PY" -I -c "from substrate.models.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
 
 # 8. Reachable-import gate. Every module of the bundled kernel package must import against the
 #    bundled site-packages: a module that cannot would fail the packaged app's first turn. The
-#    test helpers (`testing`) import pytest, which the app does not ship.
-PYTHONDONTWRITEBYTECODE=1 "$PY" -c "
-import importlib, pkgutil, substrate, sys
+#    test helpers (`testing_support`) import pytest, which the app does not ship.
+#    Classify entries before importing package initializers so excluded trees never execute.
+"$PY" -I -B - "$SP" <<'IMPORT_GATE'
+import importlib
+import pkgutil
+import sys
+from importlib.util import find_spec
+from pathlib import Path
+
+expected = Path(sys.argv[1]).resolve() / 'substrate'
+spec = find_spec('substrate')
+if spec is None or spec.origin is None or Path(spec.origin).resolve().parent != expected:
+    origin = spec.origin if spec is not None else None
+    sys.exit(f'[fetch-python-runtime] expected bundled substrate under {expected}, found {origin}')
+if find_spec('pytest') is not None:
+    sys.exit('[fetch-python-runtime] pytest is present in the bundled runtime')
+
+import substrate
+
 failed = []
-checked = 0
-for module in pkgutil.walk_packages(substrate.__path__, substrate.__name__ + '.', onerror=lambda name: None):
-    if {'testing', '__main__'} & set(module.name.split('.')):
-        continue
-    checked += 1
-    try:
-        importlib.import_module(module.name)
-    except Exception as error:
-        failed.append((module.name, type(error).__name__ + ': ' + str(error)))
+
+
+def check_package(package):
+    checked = 0
+    for member in pkgutil.iter_modules(package.__path__, package.__name__ + '.'):
+        if member.name.rsplit('.', 1)[-1] in {'testing_support', '__main__'}:
+            continue
+        checked += 1
+        try:
+            module = importlib.import_module(member.name)
+        except Exception as error:
+            failed.append((member.name, type(error).__name__ + ': ' + str(error)))
+        else:
+            if member.ispkg:
+                checked += check_package(module)
+    return checked
+
+
+checked = check_package(substrate)
 if failed:
     sys.stderr.write('[fetch-python-runtime] REACHABLE-IMPORT GATE FAILED:\n')
     for name, why in failed:
         sys.stderr.write('  ' + name + ' -> ' + why + '\n')
     sys.exit(1)
 print('[fetch-python-runtime] import gate ok (' + str(checked) + ' modules)')
-"
+IMPORT_GATE
 
 # 9. Final __pycache__ sweep. The earlier prune (step 4) ran before
-# the import-gate imports, which write .pyc files back into the tree
-# (unless PYTHONDONTWRITEBYTECODE is set at INTERPRETER LEVEL — the
-# smoke-import above sets it and does not write, but the initial pip
-# install + the metadata-only imports do). Second sweep guarantees
+# the smoke imports, which can write .pyc files back into the tree.
+# The reachable-import gate uses -B to avoid writes. Second sweep guarantees
 # the bundle ships without .pyc files, so the code signature covers
 # the exact bytes Python will read at first run. Review 2026-09-28
 # § F10 bundle hygiene.

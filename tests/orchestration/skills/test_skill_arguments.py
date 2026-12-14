@@ -18,9 +18,9 @@ from typing import Any
 import msgspec
 import pytest
 
-from orchestration import skills as new_skills
-from orchestration.skills import SkillArgs
-from substrate.agents.tools.tool_arguments import (
+from topologies.session import skills as new_skills
+from topologies.session.skills import SkillArgs
+from substrate.tools.tool_arguments import (
     arguments_schema,
     ollama_tools,
     required_parameters,
@@ -28,7 +28,7 @@ from substrate.agents.tools.tool_arguments import (
 )
 
 from support.tool_argument_calls import decoded_outcome, recorded_arguments
-from substrate.agents.testing.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_argument_tables import pair, table_rows
 
 
 @pytest.fixture(autouse=True)

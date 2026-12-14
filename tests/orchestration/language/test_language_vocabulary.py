@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import msgspec
 
-from substrate.language import drift, profile
-from substrate.language.profile import LIBRARY_VERSION
-from orchestration.vocabulary.events import LanguageDrift, LanguageProfile
-from orchestration.vocabulary.kinds import (
+from topologies.session.language.analysis import drift, profile
+from topologies.session.language.analysis.profile import LIBRARY_VERSION
+from topologies.session.events import LanguageDrift, LanguageProfile
+from topologies.session.vocabulary.kinds import (
     LanguagePairing,
     LanguageStream,
     SESSION_PRODUCER_KINDS,
@@ -17,7 +17,7 @@ from orchestration.vocabulary.kinds import (
     SessionProducerKind,
     SessionTriggerId,
 )
-from orchestration.vocabulary import kinds
+from topologies.session.vocabulary import kinds
 
 
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
@@ -83,7 +83,7 @@ def test_the_events_round_trip() -> None:
 def test_command_lines_carry_the_same_instrument_digest() -> None:
     from pathlib import Path
 
-    from orchestration.language.lines import language_lines
+    from topologies.session.language.lines import language_lines
 
     record = Path(__file__).resolve().parents[1] / "fixtures/records/daily/ci_mode.record"
     lines = list(language_lines(record))

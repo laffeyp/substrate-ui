@@ -13,22 +13,22 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import Topology
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
 from support.ci_session import calculator_ci_session
-from orchestration.vocabulary.kinds import (
+from topologies.session.vocabulary.kinds import (
     RUN_SESSION_TRIGGER_IDS,
     LEGACY_SESSION_END_REASONS,
     SESSION_TRIGGER_IDS,
     SessionEndReason,
 )
-from substrate.agents.testing.calculator import CALCULATOR
+from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
-_PACKAGE = Path(__file__).resolve().parents[3] / "orchestration"
+_PACKAGE = Path(__file__).resolve().parents[3] / "topologies" / "session"
 _NAMES = _PACKAGE / "vocabulary"
 
 
@@ -61,7 +61,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
             language=True,
         )
     )
-    from orchestration.session.run_report import RunSpec
+    from topologies.session.run_report import RunSpec
 
     run = session_topology(
         config=session_config(
@@ -89,7 +89,15 @@ def test_the_turn_cap_reason_names_turns_and_old_records_still_read() -> None:
 
 def test_the_scan_reads_every_folder_of_the_package() -> None:
     folders = {path.relative_to(_PACKAGE).parts[0] for path in _sources()}
-    assert {"session", "records", "language", "registry", "tools"} <= folders
+    assert {
+        "definition.py",
+        "producers.py",
+        "triggers.py",
+        "records",
+        "language",
+        "registry",
+        "tools",
+    } <= folders
 
 
 def test_no_raw_kind_literal_outside_the_vocabulary() -> None:

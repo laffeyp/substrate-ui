@@ -17,11 +17,11 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.bundles.bundles import Bundle
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.prompts import fragments as fragment_sources
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.bundles.bundles import Bundle
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.prompts import fragments as fragment_sources
 from support.session_build import session_config
 
 

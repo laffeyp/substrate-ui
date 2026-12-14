@@ -16,13 +16,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import orchestration
+import launch
+import topologies
 from _serving import call, serving
-from orchestration.applications import one_shot_runs
+from launch import one_shot_runs
 
 import server
 from daemon import trace
-from orchestration import state_folders
+from topologies.session import state_folders
 from daemon.trace import fault_where, install_fault_hooks
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -133,14 +134,15 @@ def test_fault_where_names_a_function_in_a_file_under_daemon(
 
 def test_the_folders_whose_frames_count_are_the_daemon_and_orchestration_packages() -> None:
     assert trace._DAEMON_DIR == str(Path(trace.__file__).resolve().parent) + os.sep
-    assert trace._ORCHESTRATION_DIR == str(Path(orchestration.__file__).resolve().parent) + os.sep
+    assert trace._TOPOLOGIES_DIR == str(Path(topologies.__file__).resolve().parent) + os.sep
+    assert trace._LAUNCH_DIR == str(Path(launch.__file__).resolve().parent) + os.sep
 
 
 def test_fault_where_names_a_function_in_a_file_under_orchestration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    orchestration_dir = str(tmp_path / "orchestration") + os.sep
-    monkeypatch.setattr(trace, "_ORCHESTRATION_DIR", orchestration_dir)
+    orchestration_dir = str(tmp_path / "topologies") + os.sep
+    monkeypatch.setattr(trace, "_TOPOLOGIES_DIR", orchestration_dir)
     exc = _raise_from(orchestration_dir + "probe.py")
     assert fault_where(exc) == "probe_function"
 
@@ -149,9 +151,9 @@ def test_fault_where_names_the_deepest_function_between_the_route_and_the_fault(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     daemon_dir = str(tmp_path / "daemon") + os.sep
-    orchestration_dir = str(tmp_path / "orchestration") + os.sep
+    orchestration_dir = str(tmp_path / "topologies") + os.sep
     monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
-    monkeypatch.setattr(trace, "_ORCHESTRATION_DIR", orchestration_dir)
+    monkeypatch.setattr(trace, "_TOPOLOGIES_DIR", orchestration_dir)
     inner: dict[str, Any] = {}
     exec(  # noqa: S102 - a fixed probe
         compile(

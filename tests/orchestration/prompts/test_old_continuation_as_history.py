@@ -17,15 +17,15 @@ from typing import Any
 import pytest
 from support.text import varied_text
 
-import orchestration.session.topology as session_pkg
+import topologies.session.producers as session_pkg
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import PromptFragment, UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.prompts.continued_session import continued_turns
-from orchestration.prompts.model_prompt import group_by_turn, render_turns
-from orchestration.vocabulary.prompt_sources import PromptSource
-from orchestration.registry.manifest import SessionManifest
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import PromptFragment, UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.prompts.continued_session import continued_turns
+from topologies.session.prompts.model_prompt import group_by_turn, render_turns
+from topologies.session.vocabulary.prompt_sources import PromptSource
+from topologies.session.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
 

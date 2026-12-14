@@ -75,7 +75,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     _write_ended_manifest(tmp_path / sid)
     (tmp_path / sid / "record").mkdir()
 
-    from orchestration.registry import record_status
+    from topologies.session.registry import record_status
 
     def _raise_read(*_a, **_kw):
         raise RecordGapError("simulated torn tail (test)")

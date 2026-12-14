@@ -17,14 +17,14 @@ from typing import Any
 import msgspec
 import pytest
 
-from orchestration.sessions import Sessions
-from orchestration.delegation import delegate_tool as new_mod
-from orchestration.delegation.child_session import ChildOutcome, register_nothing
-from orchestration.runs.run_record import ParentLink, RunRecord
-from orchestration.delegation.delegate_tool import DelegateArgs, make_delegate
-from substrate.agents.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
-from substrate.agents.testing.tool_arguments import mask_root
-from substrate.agents.testing.tool_arguments import observe
+from topologies.session.service import Sessions
+from topologies.session.delegation import delegate_tool as new_mod
+from topologies.session.delegation.child_session import ChildOutcome, register_nothing
+from topologies.session.runs.run_record import ParentLink, RunRecord
+from topologies.session.delegation.delegate_tool import DelegateArgs, make_delegate
+from substrate.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
+from substrate.testing_support.tool_arguments import mask_root
+from substrate.testing_support.tool_arguments import observe
 from support.registry_build import delegate_owners, make_registry
 
 _FIELDS = ("task", "model", "child_session_name", "context", "timeout_seconds", "children")

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 import msgspec
 
 from daemon import waits
-from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from topologies.session.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
     from daemon.app_state import App

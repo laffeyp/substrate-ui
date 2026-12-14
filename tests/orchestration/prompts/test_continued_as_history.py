@@ -15,17 +15,17 @@ from pathlib import Path
 from typing import Any
 
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import (
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import (
     HarnessToolCall,
     HarnessToolResult,
     ModelReply,
     UserMessage,
 )
-from orchestration.session.topology import session_topology
-from orchestration.prompts.continued_session import continued_session_events
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest
+from topologies.session.definition import session_topology
+from topologies.session.prompts.continued_session import continued_session_events
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
 

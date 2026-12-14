@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from orchestration.inputs.attachments import ATTACH_BINARY_SNIFF
+from topologies.session.inputs.attachments import ATTACH_BINARY_SNIFF
 from signals_gen import FileReadEncoding, FileWrittenEncoding
 
 

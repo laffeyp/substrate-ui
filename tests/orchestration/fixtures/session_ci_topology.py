@@ -29,7 +29,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate.agents.tools.tool import Tool
+from substrate.tools.tool import Tool
 from substrate import (
     Ctx,
     Initial,
@@ -40,11 +40,11 @@ from substrate import (
     Trigger,
     threshold_count,
 )
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.config import SessionConfig
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.events import Park, Returned, SessionEnded, UserMessage
-from orchestration.vocabulary.kinds import SessionProducerKind, SessionTriggerId
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.config import SessionConfig
+from topologies.session.definition import session_topology
+from topologies.session.events import Park, Returned, SessionEnded, UserMessage
+from topologies.session.vocabulary.kinds import SessionProducerKind, SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"
 _CI_SEED = "you are a companion in a terminal session"

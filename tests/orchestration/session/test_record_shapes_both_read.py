@@ -12,9 +12,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from orchestration.prompts import model_prompt as t
-from orchestration.vocabulary.events import TURN_END_KINDS
-from orchestration.records.session_record import turn_replies
+from topologies.session.prompts import model_prompt as t
+from topologies.session.events import TURN_END_KINDS
+from topologies.session.records.session_record import turn_replies
 
 
 def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:

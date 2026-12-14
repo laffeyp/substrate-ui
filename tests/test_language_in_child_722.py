@@ -27,12 +27,12 @@ import msgspec
 import pytest
 
 import server
-from orchestration.language import child_process, views_cache
+from topologies.session.language import child_process, views_cache
 from daemon import trace
 from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
 from signals_gen import Signal
-from orchestration.language.view import language_view
+from topologies.session.language.view import language_view
 from substrate.cli.interpreter import own_interpreter_env
 
 IDLE_SAMPLES = 40

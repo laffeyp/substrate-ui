@@ -10,11 +10,11 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from orchestration.runs.run_record import ParentLink, RunRecord
-from orchestration.background_work import BackgroundWork
-from orchestration.registry.end_callbacks import EndCallbacks
-from substrate.agents.testing.tool_arguments import positional
-from substrate.agents.tools.shell_tool import Bash, bash
+from topologies.session.runs.run_record import ParentLink, RunRecord
+from topologies.session.background_work import BackgroundWork
+from topologies.session.registry.end_callbacks import EndCallbacks
+from substrate.testing_support.tool_arguments import positional
+from substrate.tools.shell_tool import Bash, bash
 
 
 def _start_task(work: BackgroundWork, session_id: str, tmp_path: Path) -> str:

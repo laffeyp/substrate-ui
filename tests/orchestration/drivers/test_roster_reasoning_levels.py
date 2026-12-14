@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from orchestration.drivers import roster
-from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.ollama_probe import OllamaProbe, thinking_to_levels
+from topologies.session.drivers import roster
+from topologies.session.drivers.cli_versions import CliVersions
+from topologies.session.drivers.ollama_probe import OllamaProbe, thinking_to_levels
 
 
 def test_values_with_false_and_strings_maps_to_levels() -> None:

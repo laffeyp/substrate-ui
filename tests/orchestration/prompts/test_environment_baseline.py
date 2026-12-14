@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.responders import channel_respond_to
-from orchestration.prompts.baseline import (
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.responders import channel_respond_to
+from topologies.session.prompts.baseline import (
     GIT_DIFF_BYTES,
     render_baseline,
     session_baseline,

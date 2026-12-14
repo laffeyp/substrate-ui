@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.agents.command_line.responder import CommandLineResponder
-from orchestration.drivers.context_window import (
+from substrate.models.command_line.responder import CommandLineResponder
+from topologies.session.drivers.context_window import (
     CONTEXT_SOURCE_CLI_SETTINGS,
     CONTEXT_SOURCE_CONFIG,
     CONTEXT_SOURCE_DEFAULT,
@@ -23,8 +23,8 @@ from orchestration.drivers.context_window import (
     resolve_cli_context,
     resolve_driver_context,
 )
-from orchestration.prompts.model_prompt import TURN_EVENT_KINDS
-from orchestration.session.views import TurnHistory
+from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS
+from topologies.session.views import TurnHistory
 from substrate import Event
 
 

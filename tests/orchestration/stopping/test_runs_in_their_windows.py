@@ -16,17 +16,17 @@ from typing import Any
 
 import pytest
 from msgspec import Struct
-from orchestration import state_folders
-from orchestration.applications.builders import APP_BUILDERS
-from orchestration.applications.catalog import load_manifests
-from orchestration.applications.one_shot_runs import OneShotRuns
-from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.ollama_probe import OllamaProbe
-from orchestration.drivers.responders import Responders
-from orchestration.runs.run_record import ParentLink
-from orchestration.session_runs.run_table import RunTable
-from orchestration.vocabulary.events import RunSession
-from orchestration.vocabulary.refusals import Stopping, UnknownRun
+from topologies.session import state_folders
+from launch.builders import APP_BUILDERS
+from launch.catalog import load_manifests
+from launch.one_shot_runs import OneShotRuns
+from topologies.session.drivers.cli_versions import CliVersions
+from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.drivers.responders import Responders
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_runs.run_table import RunTable
+from topologies.session.events import RunSession
+from topologies.session.vocabulary.refusals import Stopping, UnknownRun
 from substrate_boundary import Initial, Producer, Topology, quiescence
 
 PARENT = ParentLink("s_00000000000000d1")

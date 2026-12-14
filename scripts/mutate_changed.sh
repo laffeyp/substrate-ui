@@ -15,7 +15,7 @@
 #
 # Python (sprint 636): the top-level modules and scripts/*.py changed the same way (not tests/, not the generated
 # signals_gen.py), mutated by mutmut 3 (setup.cfg) with the pytest suite, through
-# `uv run --project ../substrate --with mutmut==3.10.0`, so no kernel file changes. Prints `mutmut results`: the
+# `uv run --project . --with mutmut==3.10.0`, so no kernel file changes. Prints `mutmut results`: the
 # mutants no test killed. mutmut 3 mutates the bodies of functions only, so a file with no function (a module of
 # constants, such as session_errors.py) yields no mutants. server.py is not mutated (see setup.cfg).
 #
@@ -82,7 +82,7 @@ if [ "${#py_files[@]}" -gt 0 ]; then
   if [ "${#patterns[@]}" -gt 0 ]; then
     echo "[mutate] Python modules to mutate (${#patterns[@]}):"
     printf '  %s\n' "${patterns[@]}"
-    mutmut=(uv run --project ../substrate --with mutmut==3.10.0 mutmut)
+    mutmut=(uv run --project . --with mutmut==3.10.0 mutmut)
     # With no mutant matching, `mutmut run` stops with an assertion ("Filtered for specific mutants, but nothing
     # matches", mutmut/__main__.py, collect_source_file_mutation_data) and exit 1: the case of a module with no
     # function body to mutate. That case is reported and is not a failure of the script.

@@ -13,11 +13,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from substrate.agents.ollama.responder import OllamaResponder  # noqa: E402
+from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
 from substrate import RunStatus, Runtime, read_record  # noqa: E402
-from substrate.agents.patterns.code_review import DEFAULT_ROLES  # noqa: E402
+from substrate.topologies.code_review import DEFAULT_ROLES  # noqa: E402
 
-from orchestration.applications.fanout_review import changed_files, fanout_review_topology  # noqa: E402
+from substrate.examples.fanout_review import changed_files, fanout_review_topology  # noqa: E402
 
 
 async def _run(args: argparse.Namespace) -> int:

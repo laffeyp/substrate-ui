@@ -35,7 +35,8 @@ Every event lands on an append-only log at `~/.substrate/sessions/<id>/record/`.
 ## Install
 
 ```
-npm install
+bash scripts/install-local-substrate.sh
+npm ci
 npm run pack:dev
 ditto dist-electron/mac-arm64/Substrate.app /Applications/Substrate.app
 xattr -dr com.apple.quarantine /Applications/Substrate.app
@@ -47,6 +48,8 @@ The signed, notarized path is `scripts/release.sh --notarize --install`. `npm ru
 ## Dev
 
 ```
+bash scripts/install-local-substrate.sh
+npm run build
 npm run electron
 ```
 
@@ -54,7 +57,7 @@ Window title: "Substrate Dev". State at `~/.substrate-dev/`, separate from the i
 
 ## Command line
 
-`uv run --project ../substrate python -m command_line <verb>`, from this folder, runs `chat`, `daemon`, `session`, `bundle`, `builder`, `handoff` and `language`. The `substrate` command had these verbs until December 2026; it now runs, replays and reads topologies and their records.
+`uv run --project . python -m command_line <verb>`, from this folder, runs `chat`, `daemon`, `session`, `bundle`, `builder`, `handoff` and `language`. The `substrate` command had these verbs until December 2026; it now runs, replays and reads topologies and their records.
 
 ## Architecture
 
@@ -64,7 +67,8 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 |---|---|
 | `electron/main.ts`, `main/menu.ts`, `menu_commands.ts`, `preload.ts` | Spawns the backend, reads back the port, opens the window; the native menu; the bridge to the window. Compiled into `dist-main/`. |
 | `server.py`, `daemon/` | The HTTP backend: its listeners, its routes, the trace and the quit. `server.py` starts it. |
-| `orchestration/` | What a session is and does: its topology, turns, children and held runs, the applications, the records, the workspace's git rules. It knows nothing of HTTP. |
+| `topologies/session/` | The complete session graph, its turns, children, language analysis, records and workspace mechanisms, composed with the installed Substrate library. |
+| `launch/` | Product launch adapters and catalog/manifests; public examples remain in the installed library. |
 | `command_line/` | The verbs of `python -m command_line`. |
 | `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
 | `web/controller/` | Per-pane controller. Signal vocabulary at `web/vocabulary/signals/versions/current.json`. |
@@ -78,7 +82,12 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 
 Python stdlib + `msgspec` + the Substrate kernel as a library. React 18 and CodeMirror 6, bundled from `node_modules`. Vite builds the window.
 
-Substrate is imported by its public names only: `substrate`, `substrate.agents` and `substrate.language`. The `public-names-only` contract in `.importlinter` holds the Python packages to that, and `tests/test_substrate_import_boundary.py` the files at the root.
+Substrate is a non-editable local dependency in this repository's own `.venv`; refresh it after
+library edits with `scripts/install-local-substrate.sh`. Product code uses its public core shapes
+and named model/tool/topology packages. Language analysis belongs here under
+`topologies/session/language/analysis/`. Import contracts and root-boundary tests enforce that
+direction. [Session and Substrate](docs/architecture/session-and-substrate.md) names every layer,
+the topology's files, and the local package workflow.
 
 ## Tests
 
@@ -93,7 +102,7 @@ npm test                  # all of the above
 Gates against a built bundle set `SHAKEOUT_APP=$APP` and `*_APP=$APP`.
 
 ```
-uv run --project ../substrate python harness/observation/observe.py --compare A B   # before and after a change to a route
+uv run --project . python harness/observation/observe.py --compare A B   # before and after a change to a route
 ```
 
 ## Boundary
@@ -123,3 +132,11 @@ system is a derivative work and is subject to the PolyForm Noncommercial
 License in full — that is, no commercial use of the derivative work.
 
 See `LICENSE` Sections A and B for the full statement.
+
+### UI test visibility
+
+Electron tests render hidden by default, including input and screenshot checks.
+Use `SUBSTRATE_TEST_SHOW_WINDOWS=1 npm run gates:electron` to watch without taking focus.
+Native focus, OS keyboard, single-instance and installed-app coexistence checks are reported as skipped unless explicitly enabled with
+`SUBSTRATE_TEST_DESKTOP=1`; this mode can interrupt the desktop and should run in an isolated desktop when unattended.
+Normal app launches are unchanged. Rebuild an older packaged test app to get this behavior.

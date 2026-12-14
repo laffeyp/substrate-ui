@@ -12,10 +12,10 @@ from pathlib import Path
 import msgspec
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import Attachment, UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.prompts.model_prompt import attachment_lines
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import Attachment, UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.prompts.model_prompt import attachment_lines
 from support.session_build import session_config
 
 

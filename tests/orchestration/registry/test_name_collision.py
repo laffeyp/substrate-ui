@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.registry.name_index import NameCollision
+from topologies.session.registry.name_index import NameCollision
 from support.registry_build import make_registry
 
 

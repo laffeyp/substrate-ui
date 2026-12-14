@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.calculator import CALCULATOR
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
 THINKING = "The user wants 2 + 3. The calculator tool is the safe way to add them."

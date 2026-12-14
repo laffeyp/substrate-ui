@@ -15,12 +15,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.token_count import count_tokens
-from orchestration.prompts.history_window import plan_window, turn_cost
-from orchestration.prompts.model_prompt import compose_model_prompt, group_by_turn, head_block
-from substrate.agents.testing.responders import plain_respond_to
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.models.token_count import count_tokens
+from topologies.session.prompts.history_window import plan_window, turn_cost
+from topologies.session.prompts.model_prompt import compose_model_prompt, group_by_turn, head_block
+from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config
 
 

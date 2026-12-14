@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-from orchestration.workspace.folder import workspace_target
+from topologies.session.workspace.folder import workspace_target
 
 WRITE_TEMP_PREFIX = ".substrate-write-"
 

@@ -1,0 +1,37 @@
+[project]
+name = "substrate-ui"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "substrate-kernel[openai-compat]",
+  "click",
+  "msgspec>=0.21,<0.22",
+  "rich",
+]
+
+[dependency-groups]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+  "pytest-benchmark",
+  "pytest-timeout",
+  "mypy",
+  "ruff==0.15.17",
+  "hypothesis",
+  "coverage",
+  "import-linter",
+  # Published reference implementations used by the language tests and scripts. The textstat
+  # comparison script uses `uv run --with textstat==0.7.13` because its wheel installs a top-level
+  # `tests` package.
+  "lexicalrichness",
+  "nolds",
+  "powerlaw",
+  "cmudict",
+  "river",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+substrate-kernel = { path = "../substrate", editable = false }

@@ -13,7 +13,7 @@ import pytest
 
 HARNESS = Path(__file__).resolve().parent.parent / "harness"
 IMPORT = re.compile(
-    r"from ((?:daemon|orchestration|command_line|substrate_boundary)[\w.]*) import ([\w, ]+)"
+    r"from ((?:daemon|topologies|launch|command_line|substrate_boundary)[\w.]*) import ([\w, ]+)"
 )
 
 

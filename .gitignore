@@ -4,6 +4,7 @@ runs/*.record/
 runs/*.record
 
 # Python
+.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/

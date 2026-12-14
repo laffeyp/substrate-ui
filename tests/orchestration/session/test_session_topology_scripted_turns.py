@@ -23,11 +23,11 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.testing import assert_event, assert_no_event
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.calculator import CALCULATOR
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.testing_support.assertions import assert_event, assert_no_event
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

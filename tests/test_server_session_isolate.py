@@ -11,8 +11,8 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
-from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
-from orchestration import state_folders  # noqa: E402
+from topologies.session.opening.tool_set import narrowed_suite  # noqa: E402
+from topologies.session import state_folders  # noqa: E402
 
 
 @pytest.fixture

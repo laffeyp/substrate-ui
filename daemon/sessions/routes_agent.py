@@ -9,17 +9,17 @@ from pathlib import Path
 from typing import Any, cast
 
 from signals_gen import Signal
-from orchestration.registry.name_index import NameCollision
-from orchestration.turns.dispatcher import SessionEndedMidTurn
+from topologies.session.registry.name_index import NameCollision
+from topologies.session.turns.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
-from orchestration.vocabulary.refusals import Stopping
+from topologies.session.vocabulary.refusals import Stopping
 from daemon.sessions.routes_turn import answer_turn_refusal
 from daemon.trace import TRACE
-from orchestration import state_folders
-from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from orchestration.records.catalog import SAFE_RECORD_NAME
-from orchestration.sessions import Sessions
-from orchestration.workspace.folder import resolve_workspace_argument
+from topologies.session import state_folders
+from topologies.session.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from topologies.session.records.catalog import SAFE_RECORD_NAME
+from topologies.session.service import Sessions
+from topologies.session.workspace.folder import resolve_workspace_argument
 
 
 def _new_workspace(exchange: Exchange, session_name: str, named_workspace: str) -> str | None:

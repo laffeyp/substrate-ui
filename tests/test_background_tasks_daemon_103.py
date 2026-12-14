@@ -15,7 +15,7 @@ import pytest
 
 
 import server  # noqa: E402
-from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
+from topologies.session.opening.tool_set import narrowed_suite  # noqa: E402
 
 
 def _manifest(tmp_path: Path, sid: str, tools: tuple[str, ...] | None) -> SimpleNamespace:

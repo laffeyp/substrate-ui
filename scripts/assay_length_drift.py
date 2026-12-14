@@ -30,10 +30,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate import describe_error, read_record, Runtime
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.session.config import SessionConfig
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.config import SessionConfig
 
 QUESTIONS = [
     "Explain how a hash map handles collisions.",

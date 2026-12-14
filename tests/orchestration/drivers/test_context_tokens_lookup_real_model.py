@@ -25,8 +25,8 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.agents.ollama.responder import OllamaResponder
-from orchestration.drivers.context_window import (
+from substrate.models.ollama.responder import OllamaResponder
+from topologies.session.drivers.context_window import (
     DriverContextCache,
     resolve_driver_context,
 )

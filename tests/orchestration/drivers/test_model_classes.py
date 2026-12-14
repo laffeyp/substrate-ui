@@ -8,7 +8,7 @@ large otherwise. A small model also reads `default-small` and `dellm-small`.
 
 from __future__ import annotations
 
-from orchestration.drivers.model_class import (
+from topologies.session.drivers.model_class import (
     HARNESS_AGENT,
     LARGE,
     MEDIUM,

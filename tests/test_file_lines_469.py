@@ -17,7 +17,7 @@ import pytest
 import server
 from daemon.workspace import read
 from daemon.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, workspace_lines
-from orchestration.inputs.attachments import decode_any
+from topologies.session.inputs.attachments import decode_any
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"

@@ -19,9 +19,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The console consumes substrate as a LIBRARY, through its public surfaces only. CI mirrors the
-# documented local run model: check out both repos side by side, install substrate editable into a
-# venv, and run the console's checks against it. laffeyp/substrate is public, so the checkout needs
-# no token. (The workflow used to prefer a CROSS_REPO_TOKEN secret; that PAT expired and every
+# documented local run model: check out both repos side by side, sync the console's locked Python
+# environment, and install the sibling substrate into it as a noneditable dependency. laffeyp/substrate
+# is public, so the checkout needs no token. (The workflow used to prefer a CROSS_REPO_TOKEN secret; that PAT expired and every
 # checkout failed with "Bad credentials" while the default token would have worked.)
 #
 # UI sprint 106 (2026-10-07): every run had failed since at least 2026-09-28. The e2e job called
@@ -34,9 +34,8 @@ concurrency:
 # runs it as one step over the whole tree: typecheck, signals, status-literals, eslint, ruff-check,
 # ruff-format and gen-kinds. That replaced the `lint` job (a pinned ruff check and a format check,
 # run without the kernel) and the `web` job's separate generated-kinds and vocabulary-parity steps.
-# Ruff now runs through `uv run --project ../substrate`, so CI runs the ruff that ../substrate/uv.lock
-# pins (0.15.17), the same as the hook does. Jobs: `server-tests` (pytest under coverage against the
-# real kernel), `web` (the list, the measuring steps, the build, the client specs), `secrets` (gitleaks
+# The UI lock pins ruff (0.15.17) for both CI and the hook. Jobs: `server-tests` (pytest under coverage
+# against the real kernel), `web` (the list, the measuring steps, the build, the client specs), `secrets` (gitleaks
 # over the history, sprint 607) and `audit` (audit-ci over `npm audit`, sprints 628 and 634).
 #
 # Sprint 607: job `secrets` scans the whole history with gitleaks 8.30.1, the release the hook's `rev`
@@ -78,38 +77,36 @@ jobs:
           ref: ${{ steps.substrate-ref.outputs.ref }}
       - name: Install uv
         uses: astral-sh/setup-uv@v6
-      - name: Install substrate (locked environment, with dev extras)
-        working-directory: substrate
-        run: uv sync --locked --extra dev --python 3.14
+      - name: Install substrate-ui (locked Python environment)
+        working-directory: substrate-ui
+        run: uv sync --locked --python "$(cat .python-version)"
       # tests/conftest.py gives the run a fresh SUBSTRATE_HOME and generates the demo records.
       # Sprint 617: the suite runs under coverage.py with branch measurement. `.coveragerc` (in
-      # substrate-ui) names what is measured and holds `fail_under`; every coverage command reads it
-      # through --rcfile because each starts in the kernel checkout, whose own configuration is not
-      # this one. The data file (.coverage) and coverage.xml are written to the kernel checkout.
+      # substrate-ui) names what is measured and holds `fail_under`; each command reads it in the
+      # UI checkout. The data file (.coverage) and coverage.xml are written there too.
       - name: substrate-ui tests (under coverage, branch)
-        working-directory: substrate
-        run: uv run coverage run --rcfile=../substrate-ui/.coveragerc --branch -m pytest ../substrate-ui/tests -q
+        working-directory: substrate-ui
+        run: uv run coverage run --rcfile=.coveragerc --branch -m pytest tests -q
       # Exits 2 when total (line + branch) coverage is under `fail_under` in .coveragerc.
       - name: Coverage floor (coverage report)
-        working-directory: substrate
-        run: uv run coverage report --rcfile=../substrate-ui/.coveragerc
+        working-directory: substrate-ui
+        run: uv run coverage report --rcfile=.coveragerc
       - name: Coverage XML
-        working-directory: substrate
-        run: uv run coverage xml --rcfile=../substrate-ui/.coveragerc
+        working-directory: substrate-ui
+        run: uv run coverage xml --rcfile=.coveragerc
       # Changed lines: diff-cover reads coverage.xml and the git diff of origin/main...HEAD, and exits
       # non-zero when under 90% of the changed Python lines that the XML has data for ran in the suite.
       # 90% is Google's "good lower threshold" for per-commit coverage (Google Testing Blog, "Code
       # Coverage Best Practices", 2020: "per-commit coverage goals of 99% are reasonable, and 90% is a
       # good lower threshold"). diff-cover runs in substrate-ui, the git repository whose diff it
-      # reads, and finds each changed file through the XML's <sources> entries (absolute paths of the
-      # two source directories in .coveragerc); the XML itself sits in the kernel checkout. Staged and
-      # unstaged changes count by default (none exist in a CI checkout); untracked files do not.
+      # reads, and finds each changed file through the XML's <sources> entries. Staged and unstaged
+      # changes count by default (none exist in a CI checkout); untracked files do not.
       # Pull requests only: on a push to main, origin/main is the pushed commit, so the diff is empty and
       # the step measures nothing (run 47571149343: "No lines with coverage information in this diff").
       - name: Coverage of changed lines (diff-cover)
         if: github.event_name == 'pull_request'
         working-directory: substrate-ui
-        run: uvx diff-cover@12.0.0 ../substrate/coverage.xml --compare-branch=origin/main --fail-under=90
+        run: uvx diff-cover@12.0.0 coverage.xml --compare-branch=origin/main --fail-under=90
 
   web:
     name: web (the pre-commit list, build, client specs)
@@ -143,9 +140,9 @@ jobs:
           ref: ${{ steps.substrate-ref.outputs.ref }}
       - name: Install uv
         uses: astral-sh/setup-uv@v6
-      - name: Install substrate (locked environment, with dev extras)
-        working-directory: substrate
-        run: uv sync --locked --extra dev --python 3.14
+      - name: Install substrate-ui (locked Python environment)
+        working-directory: substrate-ui
+        run: uv sync --locked --python "$(cat .python-version)"
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from daemon.workspace.listing import SearchQueryError, workspace_files
-from orchestration.workspace.folder import workspace_target
+from topologies.session.workspace.folder import workspace_target
 
 
 WORKSPACE_SEARCH_MAX_LINES = 2000

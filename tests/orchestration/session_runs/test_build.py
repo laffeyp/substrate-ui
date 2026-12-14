@@ -13,19 +13,19 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session_runs.build import (
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.session_runs.build import (
     Card,
     card_from_form,
     make_build_tool,
     start_build,
 )
-from orchestration.runs.run_record import ParentLink
-from orchestration.session_runs.run_table import RunTable
-from orchestration.vocabulary.kinds import RunOutcome
-from orchestration.workspace.git_rules import ensure_repository
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_runs.run_table import RunTable
+from topologies.session.vocabulary.kinds import RunOutcome
+from topologies.session.workspace.git_rules import ensure_repository
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 

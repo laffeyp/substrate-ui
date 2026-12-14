@@ -17,11 +17,16 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.prompts.fragments import control_fragments
-from orchestration.vocabulary.controls import LENGTH_TEXTS, TONE_TEXTS, LengthPosition, TonePosition
-from orchestration.vocabulary.prompt_sources import (
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.prompts.fragments import control_fragments
+from topologies.session.vocabulary.controls import (
+    LENGTH_TEXTS,
+    TONE_TEXTS,
+    LengthPosition,
+    TonePosition,
+)
+from topologies.session.vocabulary.prompt_sources import (
     SESSION_OPEN_SOURCES,
     SYSTEM_SOURCES,
     PromptSource,

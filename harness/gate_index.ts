@@ -12,9 +12,16 @@ export interface GateEntry {
   env?: Record<string, string>;
   args?: string[];
   drives?: string[];
+  desktop?: boolean;
 }
 
 export const gateIndex: GateEntry[] = [
+  {
+    name: "hidden_window",
+    path: "harness/shakeout/hidden_window.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
   {
     name: "run_c_1",
     path: "harness/run_flows.ts",
@@ -144,6 +151,7 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "new_window",
+    desktop: true,
     path: "harness/shakeout/new_window.ts",
     kind: "gate",
     sets: ["electron"],
@@ -1123,6 +1131,7 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "quit_key_latency",
+    desktop: true,
     path: "harness/measurements/quit_key_latency.ts",
     kind: "measurement",
     sets: [],
@@ -1345,6 +1354,7 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "two_installs",
+    desktop: true,
     path: "harness/shakeout/two_installs.ts",
     kind: "gate",
     sets: [],
@@ -1357,6 +1367,7 @@ export const gateIndex: GateEntry[] = [
   },
   {
     name: "startup_timing",
+    desktop: true,
     path: "harness/startup_timing.ts",
     kind: "measurement",
     sets: [],

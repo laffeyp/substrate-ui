@@ -13,13 +13,13 @@ from typing import Any
 
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.registry.manifest import SessionManifest
-from orchestration.delegation.delegate_tool import make_delegate
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.registry.manifest import SessionManifest
+from topologies.session.delegation.delegate_tool import make_delegate
 from support.session_build import session_config
-from substrate.agents.testing.tool_arguments import run_decoded
+from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
 
 

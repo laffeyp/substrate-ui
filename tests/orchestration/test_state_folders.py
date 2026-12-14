@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from orchestration import state_folders
+from topologies.session import state_folders
 
 
 def test_each_folder_is_resolved_at_use(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

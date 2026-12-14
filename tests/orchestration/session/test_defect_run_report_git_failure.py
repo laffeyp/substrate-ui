@@ -13,14 +13,14 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.agents.tools.suite import file_and_shell_suite
-from substrate.home import substrate_home
-from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from orchestration.session.run_report import RunSpec, write_report
-from orchestration.session.topology import session_topology
-from orchestration.workspace.git_rules import ensure_repository
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.tools.background_tasks import TaskTable
+from substrate.tools.suite import file_and_shell_suite
+from substrate.installation.home import substrate_home
+from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.run_report import RunSpec, write_report
+from topologies.session.definition import session_topology
+from topologies.session.workspace.git_rules import ensure_repository
 
 from support.session_build import session_config
 

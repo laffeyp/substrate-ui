@@ -13,13 +13,13 @@ import pytest
 from msgspec.structs import replace
 
 from substrate import Runtime, all_of, quiescence, read_record, threshold_count
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse
-from orchestration.session.config import SessionConfig
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.controls import LengthPosition
-from orchestration.vocabulary.events import UserMessage
-from orchestration.vocabulary.kinds import (
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse
+from topologies.session.config import SessionConfig
+from topologies.session.definition import session_topology
+from topologies.session.vocabulary.controls import LengthPosition
+from topologies.session.events import UserMessage
+from topologies.session.vocabulary.kinds import (
     CONTINUED_SLASH_SOURCE,
     SessionEndReason,
     SessionProducerKind,

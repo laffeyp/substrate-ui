@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-from orchestration.bundles.bundles import Bundle, load_bundle
+from topologies.session.bundles import bundles
+from topologies.session.bundles.bundles import Bundle, list_bundles, load_bundle
 
 
 @pytest.mark.parametrize(
@@ -45,3 +48,34 @@ def test_research_sweep_bundle_names_three_roles() -> None:
     bundle = load_bundle("research_sweep")
     for role in ("reader", "critic", "synthesizer"):
         assert role in bundle.methodology.lower()
+
+
+@pytest.mark.parametrize(
+    "sources",
+    [
+        ("session", "launch", "substrate.examples"),
+        ("launch", "substrate.examples"),
+        ("substrate.examples",),
+    ],
+)
+def test_first_shipped_bundle_wins(
+    sources: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session_root = tmp_path / "shipped"
+    app_packages = {"launch": tmp_path / "launch", "substrate.examples": tmp_path / "examples"}
+    bundle_dirs = {
+        "session": session_root / "shared",
+        "launch": app_packages["launch"] / "manifests" / "shared.bundle",
+        "substrate.examples": app_packages["substrate.examples"] / "manifests" / "shared.bundle",
+    }
+    for source in sources:
+        bundle_dir = bundle_dirs[source]
+        bundle_dir.mkdir(parents=True)
+        (bundle_dir / "bundle.toml").write_text(f'description = "{source}"\n', encoding="utf-8")
+    monkeypatch.setattr(bundles, "_SHIPPED_SESSION_BUNDLES", session_root)
+    monkeypatch.setattr(bundles, "files", app_packages.__getitem__)
+    monkeypatch.setattr(bundles, "_default_bundles_root", lambda: tmp_path / "user")
+
+    bundle = load_bundle("shared")
+    assert bundle.description == sources[0]
+    assert list_bundles() == [bundle]

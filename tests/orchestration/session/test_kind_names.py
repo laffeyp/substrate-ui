@@ -13,7 +13,7 @@ import warnings
 from pathlib import Path
 
 from substrate_boundary import DeterministicResponder, RunSpec, session_topology
-from substrate.agents.tool_loop.events import (
+from substrate.topologies.tool_loop.events import (
     FINAL_ANSWER,
     TOOL_CALL,
     TOOL_RESULT,
@@ -21,7 +21,7 @@ from substrate.agents.tool_loop.events import (
     ToolCall,
     ToolResult,
 )
-from orchestration.vocabulary import events as s
+from topologies.session import events as s
 
 
 def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:

@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
-from orchestration.registry import catalog as catalog_module
-from orchestration.registry.manifest import SessionStatus
-from orchestration.sessions import Sessions
+from topologies.session.registry import catalog as catalog_module
+from topologies.session.registry.manifest import SessionStatus
+from topologies.session.service import Sessions
 from support.registry_build import make_registry
 
 

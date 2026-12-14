@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 from application_ci_topologies import research_sweep_ci
 from substrate import Topology
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.models.deterministic_responder import DeterministicResponder
 
-from orchestration.applications.research_sweep import research_sweep_topology
+from substrate.examples.research_sweep import research_sweep_topology
 
 
 def test_research_sweep_is_a_topology_built_from_primitives() -> None:

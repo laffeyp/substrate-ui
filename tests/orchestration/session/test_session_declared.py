@@ -24,13 +24,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate.agents.deterministic_responder import DeterministicResponder
+from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import Runtime, Topology, all_divergences, read_record
-from orchestration.session.topology import session_topology
+from topologies.session.definition import session_topology
 from support.ci_session import calculator_ci_session
-from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
-from substrate.agents.tool_loop.tool_runner import tool_runner
-from substrate.agents.testing.calculator import CALCULATOR
+from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from substrate.topologies.tool_loop.tool_runner import tool_runner
+from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
 _GOLDEN = Path(__file__).parent.parent / "fixtures"

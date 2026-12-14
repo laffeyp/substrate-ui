@@ -21,10 +21,10 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.session.topology import session_topology
-from orchestration.registry.name_index import NameCollision
-from orchestration.registry.manifest import SessionManifest, SessionStatus
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.definition import session_topology
+from topologies.session.registry.name_index import NameCollision
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
 from support.session_build import session_config
 from support.registry_build import make_registry
 

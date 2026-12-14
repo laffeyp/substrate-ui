@@ -14,9 +14,9 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from orchestration.runs.run_record import ParentLink
-from orchestration import state_folders  # noqa: E402
-from orchestration.opening import run_starters  # noqa: E402
+from topologies.session.runs.run_record import ParentLink
+from topologies.session import state_folders  # noqa: E402
+from topologies.session.opening import run_starters  # noqa: E402
 
 _SLEEPS = [
     sys.executable,
@@ -28,8 +28,8 @@ _SLEEPS = [
 def test_the_caller_lists_and_stops_a_running_build(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from orchestration.session_runs import build
-    from orchestration.workspace import git_rules as workspace
+    from topologies.session.session_runs import build
+    from topologies.session.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
     sb.mkdir()

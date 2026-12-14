@@ -21,7 +21,7 @@ from substrate_boundary import api
 from daemon import waits
 from daemon.paths import WEB
 from daemon.trace import TRACE, api_area, call_site, fault_where
-from orchestration.registry.manifest import SessionStatus
+from topologies.session.registry.manifest import SessionStatus
 
 if TYPE_CHECKING:
     from daemon.app_state import App

@@ -13,20 +13,20 @@ from typing import Any
 import pytest
 
 from substrate import Initial, Producer, Runtime, Topology, read_record
-from substrate.termination import threshold_count
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.runs.run_record import ParentLink
-from orchestration.session.topology import session_topology
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest
-from orchestration.delegation.delegate_tool import make_delegate
-from orchestration.runs import parent_links
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
-from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from substrate.termination.recipes import threshold_count
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.definition import session_topology
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest
+from topologies.session.delegation.delegate_tool import make_delegate
+from topologies.session.runs import parent_links
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
+from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
-from substrate.agents.testing.tool_arguments import cancel_ctx, run_decoded
+from substrate.testing_support.tool_arguments import cancel_ctx, run_decoded
 from support.registry_build import delegate_owners, make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

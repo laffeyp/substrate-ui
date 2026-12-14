@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 from substrate import read_record
-from orchestration.runs.run_record import ParentLink
-from orchestration.session_runs.run_table import RunTable
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_runs.run_table import RunTable
 
 from support.slow_predicate import (
     first_message,

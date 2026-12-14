@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from substrate.agents.tools.tool import Tool, ToolContext
-from substrate.agents.tools.file_tools import (
+from substrate.tools.tool import Tool, ToolContext
+from substrate.tools.file_tools import (
     EditFile,
     Glob,
     Grep,
@@ -31,10 +31,10 @@ from substrate.agents.tools.file_tools import (
     read_file,
     write_file,
 )
-from substrate.agents.tools.shell_tool import Bash
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
+from substrate.tools.shell_tool import Bash
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
 
 __all__ = [
     "PathEscapeError",

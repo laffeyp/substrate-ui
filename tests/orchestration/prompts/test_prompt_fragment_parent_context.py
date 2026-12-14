@@ -21,7 +21,7 @@ from pathlib import Path
 
 from substrate import Runtime, read_record
 from support.ci_session import calculator_ci_session
-from orchestration.records.context_slice import (
+from topologies.session.records.context_slice import (
     extract_context_slice,
     format_context_event,
 )

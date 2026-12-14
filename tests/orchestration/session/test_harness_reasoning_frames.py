@@ -7,16 +7,16 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate.agents.testing.calculator import CALCULATOR
-from substrate.agents.command_line.stream_parsers import (
+from substrate.testing_support.calculator import CALCULATOR
+from substrate.models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     StreamReply,
     parser_for,
 )
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from substrate.agents.testing.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from substrate.testing_support.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from support.session_build import session_config
 
 

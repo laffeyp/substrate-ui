@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import re
 
-from substrate.language import profile
-from substrate.language.catalog import CATALOG
-from orchestration.language.settings import (
+from topologies.session.language.analysis import profile
+from topologies.session.language.analysis.catalog import CATALOG
+from topologies.session.language.settings import (
     GROUPS,
     RELATION_LANES,
     SETTING_SENTENCES,

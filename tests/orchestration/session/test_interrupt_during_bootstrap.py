@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from substrate.agents.testing import runtime_faults
+from substrate.testing_support import runtime_faults
 
 from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
 

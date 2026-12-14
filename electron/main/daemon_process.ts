@@ -22,9 +22,6 @@ const KILL_GRACE_MS = 45_000;
 const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
 const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
 
-const sourceSubstrateRoot = () => path.resolve(distMain(), "..", "..", "substrate");
-const sourceServerPath = () => path.resolve(distMain(), "..", "server.py");
-
 type Daemon = {
   process: ChildProcessByStdio<null, Readable, Readable> | null;
   port: number | null;
@@ -111,8 +108,8 @@ export function spawnDaemon(
     cwd = resourcesDirectory;
   } else {
     exe = "uv";
-    args = ["run", "python", sourceServerPath(), "--port", "0"];
-    cwd = sourceSubstrateRoot();
+    cwd = path.resolve(distMain(), "..");
+    args = ["run", "python", path.join(cwd, "server.py"), "--port", "0"];
   }
   log("spawning server: " + exe + " " + args.join(" ") + " (cwd=" + cwd + ")");
   noteServerSpawned();

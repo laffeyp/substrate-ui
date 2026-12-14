@@ -15,17 +15,17 @@ import pytest
 from msgspec import Struct
 from substrate import Initial, Producer, RunStatus, Subscription, Topology, View, ViewName
 
-from orchestration.applications import one_shot_runs
-from orchestration.applications.catalog import load_manifests
-from orchestration.applications.one_shot_runs import (
+from launch import one_shot_runs
+from launch.catalog import load_manifests
+from launch.one_shot_runs import (
     OneShotRuns,
     RunReport,
     StartedComposite,
 )
-from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.ollama_probe import OllamaProbe
-from orchestration.drivers.responders import Responders
-from orchestration.vocabulary.refusals import Stopping
+from topologies.session.drivers.cli_versions import CliVersions
+from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.drivers.responders import Responders
+from topologies.session.vocabulary.refusals import Stopping
 
 _INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
 

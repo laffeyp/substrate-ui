@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, joined_prompt
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionStatus
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, joined_prompt
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
 
@@ -117,9 +117,9 @@ def test_reasoning_effort_accepts_shape_valid_levels_and_rejects_malformed(tmp_p
 
 
 def test_the_session_owners_are_importable_from_their_modules() -> None:
-    from orchestration import session_removal, sessions
-    from orchestration.inputs import append, interrupt
-    from orchestration.registry import manifest_edits
+    from topologies.session import session_removal, service as sessions
+    from topologies.session.inputs import append, interrupt
+    from topologies.session.registry import manifest_edits
 
     for module, name in (
         (sessions, "Sessions"),

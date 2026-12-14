@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from substrate.agents.testing.responders import plain_respond_to
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.events import UserMessage
+from substrate.testing_support.responders import plain_respond_to
+from topologies.session.definition import session_topology
+from topologies.session.events import UserMessage
 
 from support.session_build import session_config
 from support.text import varied_text

@@ -13,10 +13,10 @@ from __future__ import annotations
 import asyncio
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 
-from orchestration.applications.best_of_n_verified import (
+from substrate.examples.best_of_n_verified import (
     best_of_n_verified_topology,
     verdict_passed,
 )

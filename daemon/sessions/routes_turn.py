@@ -10,14 +10,14 @@ from typing import Any, cast
 
 from signals_gen import Signal
 from session_errors import SESSION_DELETED, SESSION_ENDED_MID_TURN
-from orchestration.registry.manifest import SessionManifest, SessionStatus
-from orchestration.turns.dispatcher import SessionEndedMidTurn, TornRecordOnResume
-from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from orchestration.inputs.attachments import resolve_attachments
-from orchestration.sessions import Sessions
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.turns.dispatcher import SessionEndedMidTurn, TornRecordOnResume
+from topologies.session.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from topologies.session.inputs.attachments import resolve_attachments
+from topologies.session.service import Sessions
 from daemon.exchange import Exchange
-from orchestration.records.record_tail import tail_seq
-from orchestration.vocabulary.refusals import Stopping
+from topologies.session.records.record_tail import tail_seq
+from topologies.session.vocabulary.refusals import Stopping
 from daemon.trace import TRACE
 
 

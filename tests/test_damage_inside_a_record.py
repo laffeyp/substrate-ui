@@ -20,9 +20,9 @@ import server
 from _damaged_record import damage_middle_line
 from _serving import call, serving
 from fixtures.workspace_builder import build_repo_workspace
-from orchestration import state_folders
-from orchestration.opening.from_manifest import topology_from_manifest
-from orchestration.registry.manifest import SessionStatus
+from topologies.session import state_folders
+from topologies.session.opening.from_manifest import topology_from_manifest
+from topologies.session.registry.manifest import SessionStatus
 from session_errors import RECORD_TORN
 from support.registry_build import make_registry
 
@@ -233,7 +233,9 @@ def test_the_language_child_reports_damage_as_damage(
     two_records: tuple[str, Damaged], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, damaged = two_records
-    monkeypatch.setattr("orchestration.language.child_process.LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
+    monkeypatch.setattr(
+        "topologies.session.language.child_process.LANGUAGE_IN_PROCESS_MAX_BYTES", 0
+    )
     status, body = call("GET", damaged.url("language"), timeout=60)
     assert (status, body["error"]) == (410, RECORD_TORN), body
     assert f"damaged at seq {damaged.line}." in body["detail"]

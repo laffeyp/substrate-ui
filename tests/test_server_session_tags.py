@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
-from orchestration import state_folders
-from orchestration.drivers.ollama_probe import OllamaProbe
-from orchestration.registry.manifest import SessionStatus
+from topologies.session import state_folders
+from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.registry.manifest import SessionStatus
 
 import server
 

@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.prompts.model_prompt import session_changed_line
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.prompts.model_prompt import session_changed_line
 from support.session_build import session_config
 
 

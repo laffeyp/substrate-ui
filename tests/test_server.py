@@ -21,7 +21,7 @@ from _serving import call, serving  # noqa: E402
 from substrate_boundary import api  # noqa: E402
 
 import server  # noqa: E402  the module under test
-from orchestration import state_folders  # noqa: E402
+from topologies.session import state_folders  # noqa: E402
 
 
 CODE_REVIEW_RECORD = (

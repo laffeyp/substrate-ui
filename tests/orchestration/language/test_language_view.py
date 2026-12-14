@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.language.view import language_view
-from substrate.language.drift import DEFAULT_DRIFT
-from orchestration.vocabulary.events import LanguageDrift, UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.controls import Control
-from substrate.agents.testing.responders import plain_respond_to
+from topologies.session.language.view import language_view
+from topologies.session.language.analysis.drift import DEFAULT_DRIFT
+from topologies.session.events import LanguageDrift, UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.vocabulary.controls import Control
+from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]

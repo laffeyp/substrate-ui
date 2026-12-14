@@ -14,18 +14,18 @@ from typing import Any
 import pytest
 
 from substrate import PRODUCER_FAILED, Runtime, TRIGGER_FIRED, read_record
-from orchestration.language.lines import language_lines
-from orchestration.vocabulary.events import (
+from topologies.session.language.lines import language_lines
+from topologies.session.events import (
     LanguageDrift,
     LanguageProfile,
     ModelReply,
     Returned,
     UserMessage,
 )
-from orchestration.session.topology import session_topology
-from orchestration.vocabulary.kinds import SessionTriggerId
-from substrate.testing import normalize, pin_frames
-from substrate.agents.testing.responders import plain_respond_to
+from topologies.session.definition import session_topology
+from topologies.session.vocabulary.kinds import SessionTriggerId
+from substrate.testing_support.assertions import normalize, pin_frames
+from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
@@ -154,7 +154,7 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
 def test_a_failed_measurement_still_returns_the_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import orchestration.language.producer as lp
+    import topologies.session.language.producer as lp
 
     def broken(*_: Any, **__: Any) -> Any:
         raise RuntimeError("measure failed")

@@ -36,7 +36,7 @@ from signals_gen import (
 from substrate_boundary import api
 
 from substrate_boundary import release_python_home
-from orchestration.registry.manifest import SessionStatus
+from topologies.session.registry.manifest import SessionStatus
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB

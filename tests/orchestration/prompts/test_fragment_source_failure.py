@@ -18,10 +18,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from orchestration.vocabulary.events import SessionWarning
-from orchestration.prompts import session_prompt_producer as sp
+from topologies.session.events import SessionWarning
+from topologies.session.prompts import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
-from substrate.testing import normalize, pin_frames
+from substrate.testing_support.assertions import normalize, pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 

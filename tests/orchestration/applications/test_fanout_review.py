@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.agents.patterns.code_review import DEFAULT_ROLES
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.topologies.code_review import DEFAULT_ROLES
 
-from orchestration.applications.fanout_review import changed_files, fanout_review_topology
+from substrate.examples.fanout_review import changed_files, fanout_review_topology
 
 
 def _repo_with_change(root: Path) -> Path:

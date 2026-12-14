@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 
 from substrate import read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.testing.responders import arespond_respond_to
-from orchestration.registry.manifest import SessionStatus
-from orchestration.sessions import Sessions
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.testing_support.responders import arespond_respond_to
+from topologies.session.registry.manifest import SessionStatus
+from topologies.session.service import Sessions
 from support.registry_build import build_registry, run_turn
 
 SESSION_ID = "s_00000000000000f1"

@@ -13,13 +13,13 @@ from typing import Any
 import pytest
 
 from substrate import RecordNotAtRestError, read_record
-from substrate.agents.deterministic_responder import DeterministicResponder
-from orchestration.vocabulary.events import FileWritten, SessionEndRequested, UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.registry.record_status import scan_record_status
-from orchestration.sessions import Sessions
-from orchestration.registry.manifest import SessionManifest, SessionStatus
-from substrate.agents.testing.responders import arespond_respond_to
+from substrate.models.deterministic_responder import DeterministicResponder
+from topologies.session.events import FileWritten, SessionEndRequested, UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.registry.record_status import scan_record_status
+from topologies.session.service import Sessions
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from substrate.testing_support.responders import arespond_respond_to
 from support.session_build import session_config
 from support.registry_build import make_registry
 

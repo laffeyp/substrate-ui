@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 from daemon import trace
 from daemon.app_state import App
-from orchestration.opening import from_manifest
-from orchestration.registry.manifest import SessionStatus
-from orchestration.runs.run_record import ParentLink
-from orchestration.vocabulary.events import UserMessage
+from topologies.session.opening import from_manifest
+from topologies.session.registry.manifest import SessionStatus
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.events import UserMessage
 
 
 def test_installation_shares_every_owner_and_registers_the_daemon_callbacks(

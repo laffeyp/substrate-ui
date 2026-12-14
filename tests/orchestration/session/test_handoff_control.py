@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from orchestration.records.handoff_measure import handoff_calls
-from orchestration.prompts.fragments import control_fragments
-from orchestration.vocabulary.controls import HANDOFF_TEXTS, HandoffPosition
+from topologies.session.records.handoff_measure import handoff_calls
+from topologies.session.prompts.fragments import control_fragments
+from topologies.session.vocabulary.controls import HANDOFF_TEXTS, HandoffPosition
 
 from support.session_turns import Capture, record_events, run_turn, whole_prompt
 from support.registry_build import make_registry

@@ -7,11 +7,11 @@ yield sits after a successful `respond`; the failure is named by `type(exc).__na
 
 from __future__ import annotations
 
-from substrate.agents.deterministic_responder import DeterministicResponder
-from substrate.agents.model_call import ModelUsage
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 from support.model_call_stubs import USAGE, Raises, Says, drain
 
-from orchestration.applications.research_sweep import (
+from substrate.examples.research_sweep import (
     Finding,
     Gaps,
     Synthesis,

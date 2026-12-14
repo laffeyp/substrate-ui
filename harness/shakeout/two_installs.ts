@@ -74,6 +74,10 @@ const boots = (log: string) =>
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main(): Promise<void> {
+  if (process.env.SUBSTRATE_TEST_DESKTOP !== "1") {
+    console.log("SKIP: native OS probe requires SUBSTRATE_TEST_DESKTOP=1");
+    return;
+  }
   const report: string[] = [];
   let status = 1;
   const pid0 = workingPid();
@@ -100,7 +104,15 @@ async function main(): Promise<void> {
   );
   mkdirSync(shots, { recursive: true });
   const logLen0 = existsSync(nextLog) ? readFileSync(nextLog, "utf8").length : 0;
-  execFileSync("open", ["-g", "-n", "--env", "SUBSTRATE_GATE_ISOLATE=1", NEXT_APP]);
+  execFileSync("open", [
+    "-g",
+    "-n",
+    "--env",
+    "SUBSTRATE_GATE_ISOLATE=1",
+    "--env",
+    "SUBSTRATE_TEST_SHOW_WINDOWS=1",
+    NEXT_APP,
+  ]);
   try {
     let port = 0;
     for (let k = 0; k < 120 && !port; k++) {

@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
-from orchestration.drivers import cli_catalog, roster
-from orchestration.drivers.cli_versions import CliVersions
-from orchestration.drivers.ollama_probe import OllamaProbe
+from topologies.session.drivers import cli_catalog, roster
+from topologies.session.drivers.cli_versions import CliVersions
+from topologies.session.drivers.ollama_probe import OllamaProbe
 
 
 @pytest.fixture

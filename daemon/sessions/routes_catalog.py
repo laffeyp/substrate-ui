@@ -9,9 +9,13 @@ from urllib.parse import parse_qs, urlparse
 
 from substrate_boundary import Control
 from daemon.exchange import Exchange
-from orchestration.registry.manifest import SessionManifest
-from orchestration.registry.status_buckets import STATUS_ORDER, by_workspace, sessions_by_status
-from orchestration.workspace.recent_workspaces import recent_workspaces, remember_workspace
+from topologies.session.registry.manifest import SessionManifest
+from topologies.session.registry.status_buckets import (
+    STATUS_ORDER,
+    by_workspace,
+    sessions_by_status,
+)
+from topologies.session.workspace.recent_workspaces import recent_workspaces, remember_workspace
 
 if TYPE_CHECKING:
     from daemon.app_state import App

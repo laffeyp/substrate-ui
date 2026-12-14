@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from orchestration.drivers import cli_versions
-from orchestration.drivers.ollama_probe import OllamaProbe
-from orchestration.drivers.responders import Responders
+from topologies.session.drivers import cli_versions
+from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.drivers.responders import Responders
 
 
 def test_resolver_returns_distinct_responders_per_params(

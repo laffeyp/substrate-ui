@@ -20,8 +20,8 @@ from daemon.trace import TRACE
 from daemon.workspace.read import WorkspaceConflictError, file_sha256
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.listing import WRITE_TEMP_PREFIX
-from orchestration.turns.dispatcher import TornRecordOnResume
-from orchestration.workspace.folder import WorkspaceEscapeError, workspace_target
+from topologies.session.turns.dispatcher import TornRecordOnResume
+from topologies.session.workspace.folder import WorkspaceEscapeError, workspace_target
 
 
 def _current_text(

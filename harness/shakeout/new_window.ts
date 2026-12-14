@@ -127,6 +127,10 @@ function checkMenu(m: Record<string, Item[]>): void {
 }
 
 async function main(): Promise<void> {
+  if (process.env.SUBSTRATE_TEST_DESKTOP !== "1") {
+    console.log("SKIP: native focus test requires SUBSTRATE_TEST_DESKTOP=1");
+    return;
+  }
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let code = 1;

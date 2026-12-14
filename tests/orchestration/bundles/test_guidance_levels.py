@@ -8,13 +8,13 @@ medium, low for small. Each level is a bundle, and a small model reads `dellm-sm
 
 from __future__ import annotations
 
-from orchestration.bundles.guidance_level import GuidanceLevel, guidance_bundle, guidance_level
-from orchestration.drivers.model_class import HARNESS_AGENT, LARGE, MEDIUM, SMALL
-from orchestration.bundles.bundles import resolve_extends
-from orchestration.prompts.session_prompt_producer import session_prompt_sources
-from orchestration.skills import list_skills, resolve_skill
-from orchestration.prompts.model_prompt import head_block
-from substrate.agents.token_count import count_tokens
+from topologies.session.bundles.guidance_level import GuidanceLevel, guidance_bundle, guidance_level
+from topologies.session.drivers.model_class import HARNESS_AGENT, LARGE, MEDIUM, SMALL
+from topologies.session.bundles.bundles import resolve_extends
+from topologies.session.prompts.session_prompt_producer import session_prompt_sources
+from topologies.session.skills import list_skills, resolve_skill
+from topologies.session.prompts.model_prompt import head_block
+from substrate.models.token_count import count_tokens
 
 
 def test_each_class_has_a_default_level() -> None:

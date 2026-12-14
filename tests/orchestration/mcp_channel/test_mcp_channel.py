@@ -16,22 +16,22 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from substrate.agents.command_line.stream_parsers import (
+from substrate.models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     StreamReply,
     StreamToolCall,
     StreamToolResult,
     StreamUsage,
 )
-from orchestration.vocabulary.events import UserMessage
-from orchestration.session.topology import session_topology
-from orchestration.mcp_channel import McpChannels
-from substrate.agents.testing.calculator import CALCULATOR
-from substrate.agents.tools.background_tasks import TaskTable
-from substrate.home import substrate_home
-from substrate.agents.tools.suite import file_and_shell_suite
-from orchestration.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from substrate.testing import normalize, pin_frames
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.mcp_channel import McpChannels
+from substrate.testing_support.calculator import CALCULATOR
+from substrate.tools.background_tasks import TaskTable
+from substrate.installation.home import substrate_home
+from substrate.tools.suite import file_and_shell_suite
+from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from substrate.testing_support.assertions import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

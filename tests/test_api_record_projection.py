@@ -37,8 +37,8 @@ from substrate_boundary import (  # noqa: E402
 )
 
 import server  # noqa: E402  the module under test
-from orchestration import state_folders
-from orchestration.records import views
+from topologies.session import state_folders
+from topologies.session.records import views
 
 BIG = "x" * 100_000
 

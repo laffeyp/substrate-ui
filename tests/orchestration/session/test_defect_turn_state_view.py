@@ -10,11 +10,11 @@ from typing import Any
 import pytest
 
 from substrate import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED, Event
-from orchestration.session.turn_state import INITIAL_TURN_STATE, Phase, advance
-from orchestration.session.views import TurnStateView
-from orchestration.vocabulary.events import UserMessage
-from orchestration.vocabulary.kinds import SessionProducerKind
-from substrate.agents.tool_loop.events import ToolResult
+from topologies.session.turn_state import INITIAL_TURN_STATE, Phase, advance
+from topologies.session.views import TurnStateView
+from topologies.session.events import UserMessage
+from topologies.session.vocabulary.kinds import SessionProducerKind
+from substrate.topologies.tool_loop.events import ToolResult
 
 
 def _event(kind: str, **payload: Any) -> Event:

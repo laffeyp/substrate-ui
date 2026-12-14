@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from orchestration.bundles.template import (
+from topologies.session.bundles.template import (
     TemplateError,
     parse_template_header,
     render,

@@ -13,7 +13,7 @@ from _serving import call, serving
 from substrate_boundary import ModelRequest, ModelResponse, ModelUsage, api
 
 import server
-from orchestration.drivers import cli_catalog
+from topologies.session.drivers import cli_catalog
 
 
 class _Echo:

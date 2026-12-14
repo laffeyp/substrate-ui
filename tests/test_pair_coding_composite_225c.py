@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from orchestration.runs.run_record import ParentLink
-from orchestration.registry.manifest import SessionStatus  # noqa: E402
+from topologies.session.runs.run_record import ParentLink
+from topologies.session.registry.manifest import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
-from orchestration import state_folders  # noqa: E402
+from topologies.session import state_folders  # noqa: E402
 
 
 @pytest.fixture

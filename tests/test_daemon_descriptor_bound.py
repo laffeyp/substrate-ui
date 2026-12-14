@@ -43,7 +43,7 @@ import pytest
 
 import server
 from daemon import waits
-from orchestration.drivers import cli_catalog
+from topologies.session.drivers import cli_catalog
 from daemon.drivers import login
 from _serving import call, serving
 
