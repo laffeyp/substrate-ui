@@ -294,3 +294,10 @@ The builder ran all 36 focused tests. Normal hooks passed on commit 06c4865f and
 https://github.com/laffeyp/substrate-ui/actions/runs/49195941681 .
 The builder report above contains the observation evidence and Rubber Duck Pass.
 The real-store release proof and repeat after DM25 remain outstanding as planned.
+
+## verification supplement
+
+Supervisor ran `npx tsx scripts/smallest_test_set.ts --base 8e00fa3b --run` in the
+original card worktree after finding the omitted plan section 9 command. Exit 0:
+55 selected tests passed in 15.87 seconds. Log: /private/tmp/card-store-1-selected-tests.log .
+The earlier positive/negative runtime observations and CI result remain valid.

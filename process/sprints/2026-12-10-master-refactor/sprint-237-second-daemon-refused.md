@@ -1,7 +1,7 @@
 ---
 id: 237
 card: daemon DM30
-status: closed
+status: pending
 phase: 6
 pass_kind: functional
 ---
@@ -180,3 +180,9 @@ are retained. No full local suite ran; stage-end verification remains outstandin
 Closed 2026-12-13. Independent review and nine focused tests passed. Merge 911d2a42
 is pushed; CI passed all four jobs: https://github.com/laffeyp/substrate-ui/actions/runs/49197576667 .
 The report above records both contracts, runtime observation and Rubber Duck Pass.
+
+## verification supplement
+
+Reopened 2026-12-13 pending the omitted plan section 9 smallest-test selector. The
+prior focused checks and CI remain valid; closure will be restored only after the
+selected command completes successfully.
