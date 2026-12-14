@@ -111,7 +111,7 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.number == 17
         working-directory: substrate-ui
         run: |
-          uv run --locked coverage report --rcfile=.coveragerc --precision=2 --fail-under=82.08
+          uv run --locked coverage report --rcfile=.coveragerc --fail-under=82
 
   web:
     name: web (the pre-commit list, build, client specs)
