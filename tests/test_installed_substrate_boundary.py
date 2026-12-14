@@ -5,6 +5,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import csv
+import hashlib
 import importlib.util
 import json
 import os
@@ -164,6 +167,13 @@ def test_refresh_verifier_refuses_stale_package_content(tmp_path: Path) -> None:
     source = checkout / "src/substrate"
     source.mkdir(parents=True)
     (source / "__init__.py").write_text("value = 'old'\n")
+    (checkout / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n'
+        '[project]\nname = "substrate-kernel"\nversion = "2.0.0"\nreadme = "README.md"\n'
+        '[tool.hatch.build.targets.wheel]\npackages = ["src/substrate"]\n'
+    )
+    (checkout / "README.md").write_text("Fixture package\n")
+    (checkout / "LICENSE").write_text("Fixture license\n")
     script = ui / "scripts" / REFRESH.name
     script.parent.mkdir(parents=True)
     shutil.copyfile(REFRESH, script)
@@ -185,9 +195,35 @@ def test_refresh_verifier_refuses_stale_package_content(tmp_path: Path) -> None:
     info = site / "substrate_kernel-2.0.0.dist-info"
     info.mkdir()
     (info / "METADATA").write_text(f"Name: {DISTRIBUTION}\nVersion: 2.0.0\n")
-    (info / "RECORD").write_text(f"{info.name}/direct_url.json,,\n")
+    (info / "WHEEL").write_text(
+        "Wheel-Version: 1.0\nGenerator: fixture\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+    )
     (info / "direct_url.json").write_text(json.dumps({"url": checkout.as_uri(), "dir_info": {}}))
 
+    def write_record() -> None:
+        with (info / "RECORD").open("w", newline="") as record:
+            writer = csv.writer(record)
+            for path in sorted([site / "substrate/__init__.py", *info.iterdir()]):
+                if path.name == "RECORD":
+                    continue
+                data = path.read_bytes()
+                digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=")
+                writer.writerow(
+                    [path.relative_to(site).as_posix(), "sha256=" + digest.decode(), len(data)]
+                )
+            writer.writerow([f"{info.name}/RECORD", "", ""])
+
+    def expected_digest(files: dict[str, bytes]) -> str:
+        framed = b"".join(
+            len(name.encode()).to_bytes(8, "big")
+            + name.encode()
+            + len(data).to_bytes(8, "big")
+            + data
+            for name, data in sorted(files.items())
+        )
+        return hashlib.sha256(framed).hexdigest()
+
+    write_record()
     uv = venv_root / "bin/uv"
     uv.write_text("#!/bin/sh\nexit 0\n")
     uv.chmod(0o755)
@@ -196,8 +232,91 @@ def test_refresh_verifier_refuses_stale_package_content(tmp_path: Path) -> None:
         ["bash", script], env=environment, capture_output=True, text=True, timeout=10
     )
     assert fresh.returncode == 0, fresh.stderr
-    stamp = venv_root / "substrate-kernel-refresh.json"
+    stamp = venv_root / "substrate-install.json"
+    compatibility_stamp = venv_root / "substrate-kernel-refresh.json"
     fresh_stamp = stamp.read_bytes()
+    assert compatibility_stamp.read_bytes() == fresh_stamp
+    recorded = json.loads(fresh_stamp)
+    inputs = {
+        name: (checkout / name).read_bytes()
+        for name in ("pyproject.toml", "README.md", "LICENSE", "src/substrate/__init__.py")
+    }
+    metadata = _package_contents(info)
+    package = _package_contents(source)
+    assert recorded["source_git_revision"] == "unavailable"
+    assert recorded["source_input_files"] == sorted(inputs)
+    assert recorded["source_inputs_sha256"] == expected_digest(inputs)
+    assert recorded["source_content_sha256"] == expected_digest(package)
+    assert recorded["installed_content_sha256"] == expected_digest(package)
+    assert recorded["installed_metadata_files"] == sorted(metadata)
+    assert recorded["installed_metadata_sha256"] == expected_digest(metadata)
+    assert recorded["installed_distribution_content_sha256"] == expected_digest(
+        {
+            **{f"substrate/{name}": data for name, data in package.items()},
+            **{f"{info.name}/{name}": data for name, data in metadata.items()},
+        }
+    )
+
+    for args in (
+        ["init"],
+        [
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "ancestor",
+        ],
+    ):
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+    exported = subprocess.run(
+        ["bash", script], env=environment, capture_output=True, text=True, timeout=10
+    )
+    assert exported.returncode == 0, exported.stdout + exported.stderr
+    assert json.loads(stamp.read_bytes())["source_git_revision"] == "unavailable"
+    assert stamp.read_bytes() == compatibility_stamp.read_bytes() == fresh_stamp
+
+    for args in (
+        ["init"],
+        ["add", "."],
+        [
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-m",
+            "fixture",
+        ],
+    ):
+        subprocess.run(["git", "-C", str(checkout), *args], check=True, capture_output=True)
+    revision = subprocess.check_output(
+        ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
+    ).strip()
+    (checkout / "README.md").write_text("Updated fixture package metadata\n")
+    (info / "METADATA").write_text(f"Name: {DISTRIBUTION}\nVersion: 2.0.0\n\nUpdated description\n")
+    write_record()
+    refreshed = subprocess.run(
+        ["bash", script], env=environment, capture_output=True, text=True, timeout=10
+    )
+    assert refreshed.returncode == 0, refreshed.stdout + refreshed.stderr
+    fresh_stamp = stamp.read_bytes()
+    updated = json.loads(fresh_stamp)
+    assert updated["source_git_revision"] == revision
+    assert updated["source_content_sha256"] == recorded["source_content_sha256"]
+    assert updated["installed_content_sha256"] == recorded["installed_content_sha256"]
+    inputs["README.md"] = (checkout / "README.md").read_bytes()
+    assert updated["source_inputs_sha256"] == expected_digest(inputs)
+    assert updated["source_inputs_sha256"] != recorded["source_inputs_sha256"]
+    assert updated["installed_metadata_sha256"] == expected_digest(_package_contents(info))
+    assert updated["installed_metadata_sha256"] != recorded["installed_metadata_sha256"]
+    assert (
+        updated["installed_distribution_content_sha256"]
+        != recorded["installed_distribution_content_sha256"]
+    )
+    assert compatibility_stamp.read_bytes() == fresh_stamp
 
     (source / "__init__.py").write_text("value = 'new'\n")
     stale = subprocess.run(
@@ -207,6 +326,7 @@ def test_refresh_verifier_refuses_stale_package_content(tmp_path: Path) -> None:
     assert "installed substrate-kernel content is stale" in stale.stderr
     assert "changed=['__init__.py']" in stale.stderr
     assert stamp.read_bytes() == fresh_stamp
+    assert compatibility_stamp.read_bytes() == fresh_stamp
 
 
 if __name__ == "__main__":

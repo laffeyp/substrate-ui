@@ -24,10 +24,10 @@ writes every current finding, which is how the first baseline is made. A lower n
 check too, so a split that simplifies a function lowers its entry in the same change.
 
 Baselines follow code: a card that moves a function carries its entry to the new path in the same
-change. Run through the kernel's locked environment so ruff is the pinned version:
+change. Run through the UI's locked environment so ruff is the pinned version:
 
-  uv run --project ../substrate python scripts/check_complexity.py          # check
-  uv run --project ../substrate python scripts/check_complexity.py --prune  # rewrite the baseline
+  uv run --project . python scripts/check_complexity.py          # check
+  uv run --project . python scripts/check_complexity.py --prune  # rewrite the baseline
 """
 
 from __future__ import annotations

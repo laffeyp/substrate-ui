@@ -17,6 +17,7 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import json
+import subprocess
 import sys
 import sysconfig
 import tomllib
@@ -79,6 +80,38 @@ def content_digest(files: dict[str, bytes]) -> str:
 
 
 source_files = package_files(source_package)
+with (source_root / "pyproject.toml").open("rb") as source_project_file:
+    source_project = tomllib.load(source_project_file)
+source_inputs = {f"src/substrate/{name}": data for name, data in source_files.items()}
+input_names = {"pyproject.toml", "LICENSE"}
+project = source_project.get("project", {})
+readme = project.get("readme")
+if isinstance(readme, str):
+    input_names.add(readme)
+elif isinstance(readme, dict) and "file" in readme:
+    input_names.add(readme["file"])
+license_spec = project.get("license")
+if isinstance(license_spec, dict) and "file" in license_spec:
+    input_names.add(license_spec["file"])
+for pattern in project.get("license-files", ["LICEN[CS]E*", "COPYING*", "NOTICE*", "AUTHORS*"]):
+    input_names.update(path.relative_to(source_root).as_posix() for path in source_root.glob(pattern)
+                       if path.is_file())
+for name in sorted(input_names):
+    source_inputs[name] = (source_root / name).read_bytes()
+try:
+    git_root = subprocess.run(
+        ["git", "-C", str(source_root), "rev-parse", "--show-toplevel"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    revision = "unavailable"
+    if Path(git_root).resolve() == source_root:
+        revision = subprocess.run(
+            ["git", "-C", str(source_root), "rev-parse", "--verify", "HEAD"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+except (OSError, subprocess.CalledProcessError):
+    revision = "unavailable"
+
 distribution = importlib.metadata.distribution("substrate-kernel")
 metadata_files = distribution.files or ()
 direct_url_file = next(
@@ -129,21 +162,46 @@ if source_files != installed_files:
         f"missing={missing[:10]}, extra={extra[:10]}, changed={changed[:10]}"
     )
 
+dist_info = Path(distribution.locate_file(direct_url_file)).resolve().parent
+distribution_metadata = package_files(dist_info)
+for name in distribution_metadata:
+    require_under(dist_info / name, site_packages, "substrate-kernel distribution metadata")
+for required in ("METADATA", "WHEEL", "RECORD", "direct_url.json"):
+    if required not in distribution_metadata:
+        raise SystemExit(f"installed substrate-kernel is missing dist-info/{required}")
+distribution_contents = {f"substrate/{name}": data for name, data in installed_files.items()}
+distribution_contents.update(
+    {f"{dist_info.name}/{name}": data for name, data in distribution_metadata.items()}
+)
+for entry in metadata_files:
+    path = Path(distribution.locate_file(entry))
+    require_under(path, {venv_root}, "substrate-kernel distribution file")
+    distribution_contents[entry.as_posix()] = path.read_bytes()
+
 provenance = {
     "distribution": "substrate-kernel",
     "version": distribution.version,
     "selected_source": str(source_root),
     "source_package": str(source_package),
     "source_content_sha256": source_digest,
+    "source_git_revision": revision,
+    "source_input_files": sorted(source_inputs),
+    "source_inputs_sha256": content_digest(source_inputs),
     "installed_package": str(installed_package),
     "ui_venv": str(venv_root),
     "site_packages": sorted(str(path) for path in site_packages),
     "installed_content_sha256": installed_digest,
+    "installed_metadata_files": sorted(distribution_metadata),
+    "installed_metadata_sha256": content_digest(distribution_metadata),
+    "installed_distribution_files": sorted(distribution_contents),
+    "installed_distribution_content_sha256": content_digest(distribution_contents),
     "distribution_direct_url": source_record,
     "editable": editable,
 }
-provenance_path = ui_root / ".venv" / "substrate-kernel-refresh.json"
-provenance_path.write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n")
+provenance_path = ui_root / ".venv" / "substrate-install.json"
+serialized = json.dumps(provenance, indent=2, sort_keys=True) + "\n"
+provenance_path.write_text(serialized)
+(venv_root / "substrate-kernel-refresh.json").write_text(serialized)
 print(f"verified substrate-kernel {distribution.version}: {source_digest}")
 print(f"non-editable distribution provenance: {provenance_path}")
 PY

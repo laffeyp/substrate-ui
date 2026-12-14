@@ -30,13 +30,13 @@ the first baseline is made. An entry's `note` (why it is held) is kept as writte
 
 Baselines follow code: a card that moves a finding carries its entry to the new path in the same
 change. knip is the copy in node_modules (`npm ci`); vulture runs through `uvx` at the pinned
-version, as pre-commit does. Run through the kernel's locked environment, as the other scripts are:
+version, as pre-commit does. Run through the UI's locked environment, as the other scripts are:
 
-  uv run --project ../substrate python scripts/check_dead_code.py          # check
-  uv run --project ../substrate python scripts/check_dead_code.py --prune  # rewrite the baseline
+  uv run --project . python scripts/check_dead_code.py          # check
+  uv run --project . python scripts/check_dead_code.py --prune  # rewrite the baseline
 
 Scope: knip reads knip.jsonc (generated `*.gen.ts` files are excluded there); vulture reads
-`VULTURE_PATHS` at `--min-confidence 60`, with `vulture_whitelist.py` holding the names reached by
+`VULTURE` at `--min-confidence 60`, with `vulture_whitelist.py` holding the names reached by
 name or by string. `signals_gen.py` is generated (523 of the 539 findings of the first run) and is
 not scanned.
 """

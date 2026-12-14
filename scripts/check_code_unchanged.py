@@ -21,7 +21,7 @@ revision git does not know.
 
 Run from the repository root, which is also where `node` resolves `typescript`:
 
-  uv run --project ../substrate python scripts/check_code_unchanged.py <base>
+  uv run --project . python scripts/check_code_unchanged.py <base>
 """
 
 from __future__ import annotations

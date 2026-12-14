@@ -29,7 +29,7 @@ does not end with it either is still running or ended without closing, and when 
 the same folder it has ended, so S2 is broken. The INVARIANT_BROKEN records are counted by rule.
 
 Usage, from substrate-ui/:
-  uv run --project ../substrate python scripts/read_trace.py [--boot ID] [--home DIR]
+  uv run --project . python scripts/read_trace.py [--boot ID] [--home DIR]
       [--category C[,C]] [--window N] [--pane N] [--session ID]
 --boot defaults to the latest launch. --home is the app's state root: the logs are
 <home>/electron/logs/traces and the sessions <home>/sessions. Without --home: $SUBSTRATE_HOME the

@@ -55,9 +55,7 @@ async def _run(args: argparse.Namespace) -> int:
         elif k == "Synthesis":
             print(f"\n  ✓ synthesis:\n{p['text']}")
     print(f"\nfull replayable record: {record}")
-    print(
-        "view it: uv run --project ../substrate python server.py --port 8799  →  http://127.0.0.1:8799/"
-    )
+    print("view it: uv run --project . python server.py --port 8799  →  http://127.0.0.1:8799/")
     return 0 if result.status == RunStatus.FINALISED else 1
 
 

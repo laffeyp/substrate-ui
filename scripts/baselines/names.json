@@ -664,7 +664,7 @@
   "substrate/src/substrate/runtime/producer_supervisor.py": 3,
   "substrate/src/substrate/termination/policy.py": 3,
   "substrate/src/substrate/topology/definition.py": 1,
-  "substrate/src/substrate/trigger.py": 5,
+  "substrate/src/substrate/trigger/definition.py": 5,
   "substrate-ui/topologies/session/language/analysis/drift.py": 4,
   "substrate-ui/topologies/session/language/analysis/lexicon.py": 1,
   "substrate-ui/topologies/session/language/analysis/profile.py": 5,
@@ -733,5 +733,5 @@
   "substrate/tests/record/test_record_writer.py": 14,
   "substrate/tests/record/test_replay.py": 13,
   "substrate/tests/record/test_sidecar.py": 4,
-  "substrate/src/substrate/context.py": 1
+  "substrate/src/substrate/trigger/context.py": 1
 }

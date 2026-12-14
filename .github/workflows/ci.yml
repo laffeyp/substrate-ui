@@ -79,21 +79,21 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - name: Install substrate-ui (locked Python environment)
         working-directory: substrate-ui
-        run: uv sync --locked --python "$(cat .python-version)"
+        run: uv sync --locked --reinstall-package substrate-kernel --python "$(cat .python-version)"
       # tests/conftest.py gives the run a fresh SUBSTRATE_HOME and generates the demo records.
       # Sprint 617: the suite runs under coverage.py with branch measurement. `.coveragerc` (in
       # substrate-ui) names what is measured and holds `fail_under`; each command reads it in the
       # UI checkout. The data file (.coverage) and coverage.xml are written there too.
       - name: substrate-ui tests (under coverage, branch)
         working-directory: substrate-ui
-        run: uv run coverage run --rcfile=.coveragerc --branch -m pytest tests -q
+        run: uv run --locked coverage run --rcfile=.coveragerc --branch -m pytest tests -q
       # Exits 2 when total (line + branch) coverage is under `fail_under` in .coveragerc.
       - name: Coverage floor (coverage report)
         working-directory: substrate-ui
-        run: uv run coverage report --rcfile=.coveragerc
+        run: uv run --locked coverage report --rcfile=.coveragerc
       - name: Coverage XML
         working-directory: substrate-ui
-        run: uv run coverage xml --rcfile=.coveragerc
+        run: uv run --locked coverage xml --rcfile=.coveragerc
       # Changed lines: diff-cover reads coverage.xml and the git diff of origin/main...HEAD, and exits
       # non-zero when under 90% of the changed Python lines that the XML has data for ran in the suite.
       # 90% is Google's "good lower threshold" for per-commit coverage (Google Testing Blog, "Code
@@ -142,7 +142,7 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - name: Install substrate-ui (locked Python environment)
         working-directory: substrate-ui
-        run: uv sync --locked --python "$(cat .python-version)"
+        run: uv sync --locked --reinstall-package substrate-kernel --python "$(cat .python-version)"
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
