@@ -20,8 +20,7 @@
 //      there (409), and the bytes must read in the named encoding (409: a Latin-1 file saved as
 //      utf-8 is refused, a binary file saved as latin-1 is byte for byte);
 //   4. encodes the text (400 when the encoding cannot hold a character);
-//   5. writes the bytes to a temporary file beside the target (`.substrate-write-<8 random
-//      characters>`, mode 0600, as `tempfile.mkstemp` makes it), puts the edit on the record, and
+//   5. writes the bytes to a temporary file beside the target, puts the edit on the record, and
 //      only then renames the temporary file over the target. A record that cannot take the edit
 //      leaves the file as it was;
 //   6. answers 200, and traces FILE_WRITTEN.
@@ -47,20 +46,18 @@
 //     }`) leaves it unknown whether the edit is on the record: the temporary file is removed, the
 //     target is untouched, and the answer is `null`. The daemon is asked to do the write itself, as
 //     for a read; it is gone, so it fails the same way, or it is back and writes;
-//   - once the daemon has answered that the edit is on the record, the rename is made whatever the
-//     caller has done meanwhile: a cancel (the pane or window closed, a deadline passed) before
-//     that point removes the temporary file, one after it does not stop the write, which is
-//     reported and whose answer the caller no longer hears. A rename that fails then (the folder
-//     became read-only) is a 500 here, with the temporary file removed: the record holds the edit
-//     and the file does not, as when the daemon's `os.replace` raised.
+//   - once the daemon acknowledges the edit, the host can finish the write even if the caller
+//     has cancelled. A rename failure returns 500 and removes the temporary file.
 //
-// What a write changes on the file system is what the daemon's changes: the temporary file's mode
-// 0600 becomes the target's (the daemon's `mkstemp` and `os.replace` do this to a file saved from
-// the editor, an executable's permission bits included; WORKING_AGREEMENT.md, "Node 24.22.0: the
-// write (sprint 717)").
+// The host keeps an existing target's temporary file private through the append, then applies
+// the original permission bits before rename. A new file starts at 0666 filtered by the umask.
+// Immediately before rename the host checks the target against its prepared state. A stale
+// target returns 409 even if the edit reached the record. A change between the final check and
+// rename can still be overwritten.
 
 import { createHash, randomInt } from "node:crypto";
 import { isUtf8 } from "node:buffer";
+import { constants } from "node:fs";
 import {
   lstat,
   open,
@@ -241,7 +238,7 @@ function writtenEncoding(encoding: Codec, data: Buffer): FileWrittenEncoding {
 interface Place {
   target: string;
   folder: string;
-  exists: boolean;
+  mode: number | null;
 }
 
 async function placeOf(base: string, rel: string): Promise<Place | null> {
@@ -256,45 +253,51 @@ async function placeOf(base: string, rel: string): Promise<Place | null> {
   )
     return null;
   const info = await lstat(target).catch(() => null);
-  if (info === null) return { target, folder, exists: false };
+  if (info === null) return { target, folder, mode: null };
   if (!info.isFile() || (await realpath(target).catch(() => null)) !== target) return null;
-  return { target, folder, exists: true };
+  return { target, folder, mode: info.mode & 0o777 };
 }
 
 const TEMP_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789_";
 const tempSuffix = (): string =>
   Array.from({ length: 8 }, () => TEMP_ALPHABET[randomInt(TEMP_ALPHABET.length)]).join("");
 
-async function tempFileWith(folder: string, bytes: Buffer): Promise<string | null> {
+interface TemporaryFile {
+  path: string;
+  handle: FileHandle;
+}
+
+async function tempFileWith(place: Place, bytes: Buffer): Promise<TemporaryFile | null> {
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    const tmp = path.join(folder, `${WRITE_TEMP_PREFIX}${tempSuffix()}`);
+    const temporaryPath = path.join(place.folder, `${WRITE_TEMP_PREFIX}${tempSuffix()}`);
     let handle: FileHandle;
     try {
-      handle = await open(tmp, "wx", 0o600);
+      handle = await open(temporaryPath, "wx", place.mode === null ? 0o666 : 0o600);
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "EEXIST") continue;
       return null;
     }
     try {
       await handle.writeFile(bytes);
-      await handle.close();
-      return tmp;
+      return { path: temporaryPath, handle };
     } catch {
-      await handle.close().catch(() => undefined);
-      await unlink(tmp).catch(() => undefined);
+      await dropTemporaryFile({ path: temporaryPath, handle });
       return null;
     }
   }
   return null;
 }
 
-const dropTemp = (tmp: string): Promise<void> => unlink(tmp).catch(() => undefined);
+async function dropTemporaryFile(temporary: TemporaryFile): Promise<void> {
+  await temporary.handle.close().catch(() => undefined);
+  await unlink(temporary.path).catch(() => undefined);
+}
 
 async function oldFile(
   place: Place,
   save: Save,
 ): Promise<{ data: Buffer; text: string | null } | null> {
-  if (!place.exists) return { data: Buffer.alloc(0), text: null };
+  if (place.mode === null) return { data: Buffer.alloc(0), text: null };
   const data = await readFile(place.target).catch(() => null);
   if (data === null) return null;
   const { base } = save;
@@ -320,11 +323,37 @@ function failedRename(err: unknown): WriteAnswer {
   };
 }
 
+function staleWrite(written: FileWrittenWritten): WriteAnswer {
+  const error =
+    written === FileWrittenWritten.OFF_RECORD
+      ? "the file changed while the save was pending off the record"
+      : "the file changed while the save was pending. Its edit reached the record";
+  return { body: jsonText({ error }), report: null, status: 409, statusText: "Conflict" };
+}
+
 interface Prepared {
   place: Place;
   old: { data: Buffer; text: string | null };
   save: Save;
   bytes: Buffer;
+}
+
+async function targetUnchanged({ place, old }: Prepared): Promise<boolean> {
+  try {
+    if (place.mode === null) {
+      await lstat(place.target);
+      return false;
+    }
+    const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+    const target = await open(place.target, flags);
+    try {
+      return (await target.stat()).isFile() && (await target.readFile()).equals(old.data);
+    } finally {
+      await target.close();
+    }
+  } catch (error) {
+    return place.mode === null && (error as NodeJS.ErrnoException).code === "ENOENT";
+  }
 }
 
 async function prepare(base: string, rel: string, bodyText: string): Promise<Prepared | null> {
@@ -373,10 +402,10 @@ export async function writeInWorkspace(
 ): Promise<WriteAnswer | null> {
   const made = await prepare(base, rel, bodyText);
   if (made === null) return null;
-  const tmp = await tempFileWith(made.place.folder, made.bytes);
-  if (tmp === null) return null;
+  const temporary = await tempFileWith(made.place, made.bytes);
+  if (temporary === null) return null;
   if (signal.aborted) {
-    await dropTemp(tmp);
+    await dropTemporaryFile(temporary);
     return null;
   }
   const relPath = made.place.target.slice(base === "/" ? 1 : base.length + 1);
@@ -387,7 +416,7 @@ export async function writeInWorkspace(
     view: made.save.view,
   }).catch((): RecordAppend => ({ kind: "unknown" }));
   if (appended.kind !== "appended") {
-    await dropTemp(tmp);
+    await dropTemporaryFile(temporary);
     return appended.kind === "unknown"
       ? null
       : {
@@ -398,9 +427,15 @@ export async function writeInWorkspace(
         };
   }
   try {
-    await rename(tmp, made.place.target);
+    if (made.place.mode !== null) await temporary.handle.chmod(made.place.mode);
+    await temporary.handle.close();
+    if (!(await targetUnchanged(made))) {
+      await unlink(temporary.path).catch(() => undefined);
+      return staleWrite(appended.written);
+    }
+    await rename(temporary.path, made.place.target);
   } catch (err) {
-    await dropTemp(tmp);
+    await dropTemporaryFile(temporary);
     return failedRename(err);
   }
   return writeResult(made, relPath, session, appended);
