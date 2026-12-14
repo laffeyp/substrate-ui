@@ -96,14 +96,21 @@ def _interruptible_topology() -> object:
     )
 
 
-def _test_factory(manifest: object, first_turn_user_message: object = None) -> object:
-    del first_turn_user_message
+def _test_factory(
+    opening: object, manifest: object, first_turn_user_message: object = None
+) -> object:
+    del opening, manifest, first_turn_user_message
     return _interruptible_topology()
 
 
 @pytest.fixture
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> server.App:
+    monkeypatch.setattr("orchestration.sessions.topology_from_manifest", _test_factory)
+    return server.App(tmp_path)
+
+
+@pytest.fixture
 def base(app: server.App) -> str:
-    app.sessions.dispatcher._session_topology_factory = _test_factory
     with serving(app) as base:
         yield base
 

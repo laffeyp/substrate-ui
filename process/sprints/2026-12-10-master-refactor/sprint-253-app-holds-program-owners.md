@@ -193,8 +193,12 @@ remains pending supervisor review and integration.
   Tests seeding manifests create App after writing them. The lock holder in
   `tests/_quit_lock_holder.py` starts its watcher on the fully constructed server App.
 - `tests/test_end_interrupts_running_turn_107.py` and
-  `tests/test_server_session_interrupt.py` set only the test topology callable on
-  the constructed dispatcher before serving, as in the queued-turn tests.
+  `tests/test_server_session_interrupt.py` patch the public
+  `orchestration.sessions.topology_from_manifest` before constructing App.
+  The test adapters accept the opening, manifest and first turn. Construction binds
+  the opening once on the shared dispatcher. This addresses the review finding that
+  server tests must respect the dispatcher's private state. The two standalone
+  cases in the first file still use `make_registry` with their own factories.
   `tests/test_session_tasks_endpoints_105.py` uses the constructed sessions and
   their registered cleanups. None of these three fixtures replaces a registry.
 - A Python AST comparison of 1,406 base assertions in the touched test files
@@ -244,6 +248,17 @@ TRACE_PRINT=1 uv run --project ../substrate pytest -q \
   complexity hook corrections. The selected file count stayed at 128. The
   constructor command exited 0 with `3 passed in 1.31s` after the opening check
   changed. Uncached mypy and lint-imports also passed again.
+- After the selector, the supervisor requested the public topology patch described
+  above. The focused rerun below exited 0 with `12 passed in 5.80s`. Ruff check
+  also exited 0 for the two corrected test files.
+
+```bash
+uv run --project ../substrate pytest -q \
+  tests/test_end_interrupts_running_turn_107.py tests/test_server_session_interrupt.py \
+  tests/orchestration/session/test_session_owners.py \
+  tests/test_server_composition_111.py::test_two_apps_share_no_state
+```
+
 - `uv run --project ../substrate mypy --no-incremental server.py daemon orchestration command_line`
   exited 0 with `Success: no issues found in 166 source files`.
 - `uv run --project ../substrate lint-imports` exited 0 with `Contracts: 6 kept, 0 broken`.

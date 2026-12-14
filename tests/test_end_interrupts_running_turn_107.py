@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+import pytest
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import DeterministicResponder  # noqa: E402
 from orchestration.registry.manifest import SessionManifest, SessionStatus  # noqa: E402
@@ -39,11 +40,14 @@ class _Thinks(DeterministicResponder):
         return await super().respond(request)
 
 
-def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
+def test_end_interrupts_a_running_turn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _Thinks.calls = 0
     responder = _Thinks(seed=0)
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(
+        opening: object, manifest: SessionManifest, first_turn_user_message: Any = None
+    ) -> Any:
+        del opening
         return session_topology(
             driver=responder,
             driver_name="deterministic",
@@ -53,14 +57,15 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
             per_turn="",
             max_turns=200,
             turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
+            session_id=manifest.session_id,
+            workspace_path=manifest.workspace,
             script=None,
-            first_turn_user_message=first,
+            first_turn_user_message=first_turn_user_message,
         )
 
+    monkeypatch.setattr("orchestration.sessions.topology_from_manifest", factory)
+    app = server.App(tmp_path)
     reg = app.sessions
-    reg.dispatcher._session_topology_factory = factory
     with serving(app) as base:
         sid = reg.catalog.create(
             session_id="s_0123456789abcde7",
