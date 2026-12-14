@@ -17,6 +17,7 @@ from substrate.agents.deterministic_responder import DeterministicResponder
 from substrate.agents.model_call import ModelRequest, ModelResponse
 from orchestration.session.config import SessionConfig
 from orchestration.session.topology import session_topology
+from orchestration.vocabulary.controls import LengthPosition
 from orchestration.vocabulary.events import UserMessage
 from orchestration.vocabulary.kinds import (
     CONTINUED_SLASH_SOURCE,
@@ -43,7 +44,7 @@ def scripted_config(workspace: Path, driver: CountingResponder) -> SessionConfig
         session_id="ending-message",
         workspace_path=str(workspace),
         role_repo_root=workspace,
-        length="short",
+        length=LengthPosition.TERSE,
         first_turn_user_message=UserMessage(
             text="hello", turn_index=0, assembled_prompt="", slash_source="chat"
         ),
@@ -53,30 +54,44 @@ def scripted_config(workspace: Path, driver: CountingResponder) -> SessionConfig
 @pytest.mark.parametrize(
     "message, source, max_turns, length, reason, precursor",
     [
-        pytest.param("/exit", "chat", 2, "short", SessionEndReason.USER_EXIT, None, id="exit"),
+        pytest.param(
+            "/exit", "chat", 2, LengthPosition.TERSE, SessionEndReason.USER_EXIT, None, id="exit"
+        ),
         pytest.param(
             "/exit",
             "chat",
             2,
-            "long",
+            LengthPosition.FULL,
             SessionEndReason.USER_EXIT,
             SessionProducerKind.SESSION_PROMPT,
             id="settings-then-exit",
         ),
         pytest.param(
-            "one too many", "chat", 1, "short", SessionEndReason.TURN_CAP, None, id="turn-cap"
+            "one too many",
+            "chat",
+            1,
+            LengthPosition.TERSE,
+            SessionEndReason.TURN_CAP,
+            None,
+            id="turn-cap",
         ),
         pytest.param(
             "/probe",
             "skill:probe",
             1,
-            "short",
+            LengthPosition.TERSE,
             SessionEndReason.TURN_CAP,
             SessionProducerKind.SKILL_FRAGMENT,
             id="skill-cap",
         ),
         pytest.param(
-            " /exit ", "chat", 1, "short", SessionEndReason.USER_EXIT, None, id="exit-at-cap"
+            " /exit ",
+            "chat",
+            1,
+            LengthPosition.TERSE,
+            SessionEndReason.USER_EXIT,
+            None,
+            id="exit-at-cap",
         ),
     ],
 )
@@ -85,7 +100,7 @@ async def test_ending_message_never_calls_the_model(
     message: str,
     source: str,
     max_turns: int,
-    length: str,
+    length: LengthPosition,
     reason: SessionEndReason,
     precursor: SessionProducerKind | None,
 ) -> None:
@@ -121,6 +136,7 @@ async def test_ending_message_never_calls_the_model(
     assert events[ending_index]["payload"]["text"] == message
     following = events[ending_index + 1 :]
     assert result.status == "finalised"
+    assert all(event["kind"] != "SessionWarning" for event in events)
     assert following[-1]["kind"] == "substrate.RunFinalised"
     if precursor is not None:
         assert precursor in [
@@ -129,7 +145,7 @@ async def test_ending_message_never_calls_the_model(
             if event["kind"] == "substrate.ProducerCompleted"
         ]
     reasons = [event["payload"]["reason"] for event in following if event["kind"] == "SessionEnded"]
-    assert (driver.calls, reasons) == (1, [reason])
+    assert (driver.calls, reasons) == (1, [reason.value])
     assert not [
         event
         for event in following

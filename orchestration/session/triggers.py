@@ -18,6 +18,7 @@ from substrate import (
 )
 from substrate.agents.tool_loop.events import ToolCall, ToolResult
 from orchestration.language.producer import language_input
+from orchestration.session.ending_message import ending_reason, ends_session
 from orchestration.session.trigger_inputs import (
     SessionFacts,
     answers_reply,
@@ -44,7 +45,6 @@ from orchestration.vocabulary.events import (
     UserMessage,
 )
 from orchestration.vocabulary.kinds import (
-    END_ON_EXIT_SENTINEL,
     ReturnReason,
     SessionEndReason,
     SessionProducerKind,
@@ -125,6 +125,7 @@ def model_on_prompt_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any,
             phase_is(Phase.SESSION_PROMPT)(c)
             and int(c[USER_TURNS]) > 0
             and skill_of(turn_message(c)) is None
+            and not ends_session(c, facts.config.max_turns)
         ),
         input=lambda c: first_step_input(c, facts, **driver_command_of(turn_message(c))),
         name=SessionTriggerId.MODEL_ON_SESSION_PROMPT_CHANGE,
@@ -136,7 +137,9 @@ def model_on_skill_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any, 
     return Trigger(
         on=(ProducerCompleted, ProducerFailed),
         start=model,
-        when=phase_is(Phase.SKILL_FRAGMENT),
+        when=lambda c: (
+            phase_is(Phase.SKILL_FRAGMENT)(c) and not ends_session(c, facts.config.max_turns)
+        ),
         input=lambda c: first_step_input(c, facts),
         name=SessionTriggerId.MODEL_ON_SKILL_FRAGMENT,
         policy=PerEvent(),
@@ -255,6 +258,7 @@ def model_on_message_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any
             not is_continued(c.event)
             and skill_of(c.event) is None
             and not pending_changes(c, facts)
+            and not ends_session(c, facts.config.max_turns)
         ),
         input=lambda c: first_step_input(c, facts, **driver_command_of(c.event)),
         name=SessionTriggerId.MODEL_ON_USER_MESSAGE,
@@ -272,13 +276,11 @@ def interrupt_fragment_trigger(interrupt_fragment: Starter) -> Trigger[Any, Any]
     )
 
 
-def end_on_exit_trigger(session_end: Starter) -> Trigger[Any, Any]:
+def end_on_exit_trigger(session_end: Starter, facts: SessionFacts) -> Trigger[Any, Any]:
     return Trigger(
         on=UserMessage,
         start=session_end,
-        when=lambda c: (
-            not is_continued(c.event) and str(c.event.text).strip() == END_ON_EXIT_SENTINEL
-        ),
+        when=lambda c: ending_reason(c, facts.config.max_turns) is SessionEndReason.USER_EXIT,
         input=lambda c: {
             "reason": SessionEndReason.USER_EXIT,
             "total_turns": turn_index_of(c) + 1,
@@ -288,11 +290,11 @@ def end_on_exit_trigger(session_end: Starter) -> Trigger[Any, Any]:
     )
 
 
-def end_on_turn_cap_trigger(session_end: Starter, max_turns: int) -> Trigger[Any, Any]:
+def end_on_turn_cap_trigger(session_end: Starter, facts: SessionFacts) -> Trigger[Any, Any]:
     return Trigger(
         on=UserMessage,
         start=session_end,
-        when=lambda c: not is_continued(c.event) and int(c[USER_TURNS]) > max_turns,
+        when=lambda c: ending_reason(c, facts.config.max_turns) is SessionEndReason.TURN_CAP,
         input=lambda c: {
             "reason": SessionEndReason.TURN_CAP,
             "total_turns": int(c[USER_TURNS]) - 1,
