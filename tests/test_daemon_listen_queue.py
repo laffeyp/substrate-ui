@@ -2,12 +2,12 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 674: the daemon accepts every connection a host opens at once.
 
-`socketserver` gives a listening socket a backlog of `request_queue_size`, 5 by default. A client with
-no per-origin cap (a Node `http.Agent`, `maxSockets` Infinity) that opens more connections than the
-backlog holds before the accept loop drains it has the surplus refused. The prototype of card 661
-saw about 30 of 50 simultaneous connects to `daemon.sock` refused with ECONNREFUSED.
+`socketserver` gives a listening socket a backlog of `request_queue_size`, 5 by default. A client
+with no per-origin cap (a Node `http.Agent`, `maxSockets` Infinity) that opens more connections than
+the backlog holds before the accept loop drains it has the surplus refused. The prototype of card
+661 saw about 30 of 50 simultaneous connects to `daemon.sock` refused with ECONNREFUSED.
 
-Each test builds one of the two listeners the way `main()` builds it (`_UnixHTTPServer(path, app)`,
+Each test builds one of the two listeners the way `main()` builds it (`UnixHTTPServer(path, app)`,
 `AppHTTPServer((host, 0), app)`), with its serve loop not yet running. One asyncio loop starts 100
 connects with no await between the starts, so all 100 are in flight before the first is accepted.
 The loop then waits until each has connected, been refused, or run out its deadline. The serve loop
@@ -21,8 +21,8 @@ backlog whatever the accept loop's speed. The same burst against the same classe
 fail; against the classes as they are, none.
 
 On a Unix socket a full backlog turns a connect away at once, in a form that depends on the kernel:
-macOS refuses it (ECONNREFUSED); Linux returns EAGAIN for a nonblocking Unix socket (connect(2)), and
-the connection then fails at its first read (CI run 47966728146: 94 `read failed: OSError`, 6
+macOS refuses it (ECONNREFUSED); Linux returns EAGAIN for a nonblocking Unix socket (connect(2)),
+and the connection then fails at its first read (CI run 47966728146: 94 `read failed: OSError`, 6
 answered, none refused). On TCP the kernel drops the SYN and the connect hangs until it retransmits,
 a second or more later, so a TCP connection "not through" is one still unconnected at the deadline.
 """
@@ -42,8 +42,6 @@ from pathlib import Path
 import server  # noqa: E402
 
 CONNECTS = 100
-# Above one SYN retransmit (about 1 s), so a dropped SYN is still dropped when the wait ends; the
-# held-back accept loop means a retransmit cannot succeed in the meantime either.
 CONNECT_DEADLINE_S = 3.0
 ANSWER_DEADLINE_S = 20.0
 THROUGH = "answered 200"
@@ -70,8 +68,6 @@ async def _answer(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, ho
 async def _burst(
     kind: str, target: str, host: str, start_serving: threading.Thread
 ) -> Counter[str]:
-    """Open CONNECTS connections at once, wait for the connects to settle, start the accept loop,
-    then collect every answer."""
     tasks = [asyncio.ensure_future(_open(kind, target)) for _ in range(CONNECTS)]
     done, pending = await asyncio.wait(tasks, timeout=CONNECT_DEADLINE_S)
     outcomes: Counter[str] = Counter()
@@ -94,9 +90,8 @@ async def _burst(
 
 @contextmanager
 def _listening_unix(
-    app: server.App, cls: type[server._UnixHTTPServer]
+    app: server.App, cls: type[server.UnixHTTPServer]
 ) -> Iterator[tuple[str, threading.Thread]]:
-    # A short /tmp path: macOS caps an AF_UNIX path near 104 bytes and `tmp_path` is longer.
     path = Path(f"/tmp/substrate-test-{uuid.uuid4().hex[:8]}.sock")
     srv = cls(str(path), app)
     serve = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -123,7 +118,7 @@ def _listening_tcp(
         srv.server_close()
 
 
-def _unix_burst(app: server.App, cls: type[server._UnixHTTPServer]) -> Counter[str]:
+def _unix_burst(app: server.App, cls: type[server.UnixHTTPServer]) -> Counter[str]:
     with _listening_unix(app, cls) as (path, serve):
         outcomes = asyncio.run(_burst("unix", path, "localhost", serve))
     print(f"unix, queue {cls.request_queue_size}: {dict(outcomes)}")
@@ -137,8 +132,8 @@ def _tcp_burst(app: server.App, cls: type[server.AppHTTPServer]) -> Counter[str]
     return outcomes
 
 
-class _UnixQueueOf5(server._UnixHTTPServer):
-    request_queue_size = 5  # socketserver's default, which the class had before sprint 674
+class _UnixQueueOf5(server.UnixHTTPServer):
+    request_queue_size = 5
 
 
 class _TcpQueueOf5(server.AppHTTPServer):
@@ -146,7 +141,7 @@ class _TcpQueueOf5(server.AppHTTPServer):
 
 
 def test_listeners_ask_for_the_system_maximum_queue() -> None:
-    assert server._UnixHTTPServer.request_queue_size == socket.SOMAXCONN
+    assert server.UnixHTTPServer.request_queue_size == socket.SOMAXCONN
     assert server.AppHTTPServer.request_queue_size == socket.SOMAXCONN
     assert CONNECTS < socket.SOMAXCONN
 
@@ -163,7 +158,7 @@ def test_tcp_listener_queue_of_5_drops_a_burst(app: server.App) -> None:
 
 
 def test_unix_listener_answers_every_simultaneous_connect(app: server.App) -> None:
-    outcomes = _unix_burst(app, server._UnixHTTPServer)
+    outcomes = _unix_burst(app, server.UnixHTTPServer)
     assert outcomes == Counter({THROUGH: CONNECTS})
 
 

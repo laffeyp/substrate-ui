@@ -1,0 +1,10 @@
+{
+  "model_factory.<locals>.<lambda>": "model_factory.<locals>._model",
+  "return_factory.<locals>.<lambda>": "return_factory.<locals>._return",
+  "session_end_factory.<locals>.<lambda>": "session_end_factory.<locals>._session_end",
+  "session_started_factory.<locals>.<lambda>": "session_started_factory.<locals>._session_started",
+  "session_tool_factory.<locals>.factory": "session_tool_factory.<locals>.factory.<locals>.run_tool",
+  "interrupt_fragment_producer_factory.<locals>.<lambda>": "interrupt_fragment_producer_factory.<locals>._interrupt",
+  "session_prompt_producer_factory.<locals>.<lambda>": "session_prompt_producer_factory.<locals>._session_prompt",
+  "skill_fragment_producer_factory.<locals>.<lambda>": "skill_fragment_producer_factory.<locals>._skill_fragment"
+}

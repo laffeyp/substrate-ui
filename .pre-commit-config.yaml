@@ -2,8 +2,8 @@
 # through `uvx pre-commit@4.7.0 run`; `uvx pre-commit@4.7.0 run --all-files` runs it on the whole tree.
 #
 # Every hook but ShellCheck and gitleaks (the last two entries) is `repo: local`: the tools come from this repository's own
-# lockfiles (Node tools from package-lock.json, ruff from ../substrate/uv.lock through
-# `uv run --project ../substrate`), except vulture, which scripts/check_dead_code.py runs through `uvx` at a pinned version; so pre-commit
+# lockfiles (Node tools from package-lock.json, ruff from the UI uv.lock through
+# `uv run --project .`), except vulture, which scripts/check_dead_code.py runs through `uvx` at a pinned version; so pre-commit
 # installs no hook environment for them and fetches no hook repository at a floating version.
 # `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
 # command as found on the machine, in no environment of pre-commit's own.
@@ -11,7 +11,7 @@
 # pass_filenames is false for the whole-project commands (tsc, the vocabulary parity check, ESLint over
 # web/ and harness/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
 # staged Python file names; --force-exclude makes it honour ruff.toml's extend-exclude (_deprecated,
-# process) for files named on the command line, as it does for a directory walk.
+# process, runs/**) for files named on the command line, as it does for a directory walk.
 minimum_pre_commit_version: '4.7.0'
 repos:
   - repo: local
@@ -28,6 +28,13 @@ repos:
         entry: npm run --silent signals
         language: unsupported
         pass_filenames: false
+      - id: comments
+        name: comments
+        description: a file holds no comment below the one at its top
+        entry: uv run --project . python ../substrate/scripts/strip_comments.py --check
+        language: unsupported
+        pass_filenames: false
+        files: \.(py|ts|tsx|js|cjs|mjs|css)$
       # One copy of the gate, kept in the kernel repository beside this one. It fails, naming the
       # file, when the kernel checkout is missing (the old hook skipped the gate silently).
       - id: status-literals
@@ -36,7 +43,7 @@ repos:
         entry: >-
           bash -c 'gate=../substrate/scripts/check_status_literals.sh;
           [ -f "$gate" ] || { echo "status-literals: missing $gate (the kernel checkout beside this repository)" >&2; exit 1; };
-          bash "$gate" *.py scripts web'
+          bash "$gate" *.py daemon topologies launch command_line scripts web'
         language: unsupported
         pass_filenames: false
       - id: eslint
@@ -45,6 +52,12 @@ repos:
         entry: npm run --silent lint
         language: unsupported
         pass_filenames: false
+      - id: prettier
+        name: prettier
+        description: prettier --check (the hook formats the staged files first; this fails CI on an unformatted one)
+        entry: npx prettier --check --log-level warn
+        language: unsupported
+        types_or: [ts, tsx]
       # Sprint 613: an `eslint-disable`, `eslint-disable-line` or `eslint-disable-next-line` comment names
       # why the rule does not apply there: two or more `-` then text, on the same line (ESLint's comment
       # descriptions, https://eslint.org/docs/latest/use/configure/rules). The bulk suppressions file is the
@@ -73,19 +86,33 @@ repos:
       - id: ruff-check
         name: ruff-check
         description: ruff check
-        entry: uv run --project ../substrate ruff check --force-exclude
+        entry: uv run --project . ruff check --force-exclude
         language: unsupported
         types: [python]
       - id: ruff-format
         name: ruff-format
         description: ruff format --check
-        entry: uv run --project ../substrate ruff format --check --force-exclude
+        entry: uv run --project . ruff format --check --force-exclude
         language: unsupported
         types: [python]
+      - id: import-layers
+        name: import-layers
+        description: the daemon, topologies, launch and command_line packages' layers and substrate-ui's imports of substrate's public names only (import-linter 2.11, .importlinter)
+        entry: uv run --project . lint-imports
+        language: unsupported
+        pass_filenames: false
+        files: ^(server\.py|daemon/.*\.py|(?:topologies|launch)/.*\.py|command_line/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
+      - id: server-refs
+        name: server-refs
+        description: no comment places a name that lives under daemon/ in server.py
+        entry: uv run --project . python scripts/check_server_refs.py
+        language: unsupported
+        pass_filenames: false
+        files: \.(py|ts|tsx|md)$
       - id: gen-kinds
         name: gen-kinds
         description: generated kernel names are current
-        entry: uv run --project ../substrate python scripts/gen_kinds.py --check
+        entry: uv run --project . python scripts/gen_kinds.py --check
         language: unsupported
         pass_filenames: false
       # Sprint 610: McCabe complexity at most 10 for the top-level Python modules and scripts/*.py.
@@ -94,7 +121,31 @@ repos:
       - id: complexity-python
         name: complexity-python
         description: Python complexity limit (C901 at 10, with a baseline)
-        entry: uv run --project ../substrate python scripts/check_complexity.py
+        entry: uv run --project . python scripts/check_complexity.py
+        language: unsupported
+        pass_filenames: false
+      - id: file-size
+        name: file-size
+        description: no source file over 500 lines at 100 columns that the baseline does not hold
+        entry: uv run --project . python scripts/check_file_size.py
+        language: unsupported
+        pass_filenames: false
+      - id: names
+        name: names
+        description: no declared name with an abbreviation in a file the baseline does not hold
+        entry: uv run --project . python scripts/check_names.py
+        language: unsupported
+        pass_filenames: false
+      - id: private-imports
+        name: private-imports
+        description: no import of another module's private name that the baseline lacks
+        entry: uv run --project . python scripts/check_private_imports.py
+        language: unsupported
+        pass_filenames: false
+      - id: gate-index
+        name: gate-index
+        description: every gate file has an index entry and every entry has a tracked file
+        entry: uv run --project . python scripts/check_gate_index.py
         language: unsupported
         pass_filenames: false
       # Sprint 626 (replaces sprint 624's `vulture` hook and sprint 623's CI step for knip): one script,
@@ -111,7 +162,7 @@ repos:
       - id: dead-code
         name: dead-code
         description: unused TypeScript exports, files and dependencies (knip) and Python names (vulture), with a per-finding baseline
-        entry: uv run --project ../substrate python scripts/check_dead_code.py
+        entry: uv run --project . python scripts/check_dead_code.py
         language: unsupported
         pass_filenames: false
   # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no

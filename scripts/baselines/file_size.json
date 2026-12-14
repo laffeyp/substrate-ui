@@ -1,0 +1,22 @@
+{
+  "substrate-ui/electron/main/__tests__/invariants.spec.ts": 850,
+  "substrate-ui/electron/service_host/files.ts": 1198,
+  "substrate-ui/electron/service_host/search.ts": 895,
+  "substrate-ui/electron/window_host/main.ts": 1110,
+  "substrate-ui/electron/window_host/requests.ts": 663,
+  "substrate-ui/harness/file_service_parity.ts": 5370,
+  "substrate-ui/harness/request_deadlines.ts": 648,
+  "substrate-ui/harness/shakeout/editor_inspector.ts": 522,
+  "substrate-ui/harness/shakeout/editor_search.ts": 686,
+  "substrate-ui/harness/shakeout/fanout_and_polls.ts": 680,
+  "substrate-ui/harness/shakeout/four_windows_load.ts": 531,
+  "substrate-ui/harness/shakeout/language_load.ts": 590,
+  "substrate-ui/harness/shakeout/signin_load.ts": 603,
+  "substrate-ui/harness/shakeout/write_rate.ts": 539,
+  "substrate-ui/web/app/App.tsx": 2311,
+  "substrate-ui/web/editor/EditorArea.tsx": 809,
+  "substrate-ui/web/editor/FileTree.tsx": 559,
+  "substrate-ui/web/editor/WorkspaceSearch.tsx": 758,
+  "substrate-ui/web/window/Dialogs.tsx": 686,
+  "substrate-ui/web/window/pages/StudioPage.tsx": 719
+}

@@ -18,6 +18,7 @@ import pytest
 from _serving import call, serving
 
 import server
+from daemon.trace import api_area
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
@@ -67,7 +68,7 @@ def _since(mark: int) -> list[dict[str, Any]]:
     ],
 )
 def test_area_of_every_route(path: str, area: str) -> None:
-    assert server._api_area(path) == area
+    assert api_area(path) == area
 
 
 def test_create_turn_refusal_and_fault(
@@ -91,7 +92,7 @@ def test_create_turn_refusal_and_fault(
         def planted(*_a: Any, **_k: Any) -> Any:
             raise RuntimeError("planted by test_server_signals")
 
-        monkeypatch.setattr(app.registry, "turn_sync", planted)
+        monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", planted)
         status, _ = call("POST", f"{base}/api/session/{sid}/turn", {"text": "again"})
         assert status == 500
         recs = [(r["name"], r["payload"]) for r in _since(mark)]
@@ -102,7 +103,7 @@ def test_create_turn_refusal_and_fault(
             "session_id": sid,
             "driver": "deterministic",
             "workspace_shape": "isolate",
-            "continued_from": "none",  # v0.69, sprint 494
+            "continued_from": "none",
         }
     ]
     assert [p for n, p in recs if n == "TURN_ACCEPTED"] == [
@@ -115,11 +116,32 @@ def test_create_turn_refusal_and_fault(
         ("turn", 500),
     ]
     assert re.fullmatch(r"do_POST:\d+", refused[0]["cause"])
-    assert re.fullmatch(r"_session_turn:\d+", refused[1]["cause"])
-    assert re.fullmatch(r"_session_turn:\d+", refused[2]["cause"])
+    assert re.fullmatch(r"session_turn:\d+", refused[1]["cause"])
+    assert re.fullmatch(r"session_turn:\d+", refused[2]["cause"])
     faulted = [p for n, p in recs if n == "SERVER_FAULTED"]
-    assert faulted == [{"area": "turn", "error_type": "RuntimeError", "where": "_session_turn"}]
-    # The fault precedes its 500's refusal; nothing the client sent reaches the trace (E1).
+    assert faulted == [{"area": "turn", "error_type": "RuntimeError", "where": "session_turn"}]
     names = [n for n, _ in recs]
     assert names.index("SERVER_FAULTED") < len(names) - 1 and names[-1] == "API_REFUSED"
     assert "hello" not in json.dumps(recs) and "again" not in json.dumps(recs)
+
+
+def test_assay_refusal_names_its_route_function(app: server.App) -> None:
+    with serving(app) as base:
+        mark = _mark()
+        status, _ = call("GET", f"{base}/api/assay/no_such_assay")
+        assert status == 404
+        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+    refused = [p for n, p in recs if n == "API_REFUSED"]
+    assert [(p["area"], p["status"]) for p in refused] == [("assays", 404)]
+    assert re.fullmatch(r"assay_get:\d+", refused[0]["cause"])
+
+
+def test_session_events_refusal_names_its_answer_function(app: server.App) -> None:
+    with serving(app) as base:
+        mark = _mark()
+        status, _ = call("GET", f"{base}/api/session/s_1/events?since_seq=x")
+        assert status == 400
+        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+    refused = [p for n, p in recs if n == "API_REFUSED"]
+    assert [(p["area"], p["status"]) for p in refused] == [("session", 400)]
+    assert re.fullmatch(r"_session_events_query:\d+", refused[0]["cause"])

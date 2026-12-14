@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 214a — POST /api/session/<id>/turn runs one turn via turn_sync.
 
-The handler wraps SessionRegistry.turn_sync — the same seam the delegate wire
+The handler wraps TurnDispatcher.turn_sync — the same seam the delegate wire
 uses. Per-session threading.Lock serializes concurrent callers (finding 3 fix
 from the piece-C review). Body: {"text": "..."}; response: {"status",
 "final_seq", "record"}.
@@ -28,7 +28,6 @@ import pytest
 from _serving import call, serving  # noqa: E402
 from substrate_boundary import api  # noqa: E402
 
-# TECHNIQUE #38 — F-API-4 test primitives operate on the record path directly.
 from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
@@ -62,10 +61,6 @@ def test_first_turn_lands_a_user_message_with_slash_source_daemon(
     assert status == 200
     assert body["status"] == "parked"
     record_root = Path(body["record"])
-    # F-API-4 primitive per TECHNIQUE #38: `assert_event` reads the record path
-    # directly and matches on partial payload. A regression that changed the
-    # slash_source or turn_index fails at the specific assertion, not on a
-    # count of matching rows.
     assert_event(
         record_root,
         "UserMessage",
@@ -83,9 +78,6 @@ def test_second_turn_appends_with_incremented_turn_index(base: str, tmp_path: Pa
     status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "second"})
     assert status == 200
     record_root = Path(body["record"])
-    # Per-turn assertions via F-API-4 primitive: each expected pairing pins on
-    # its specific text + turn_index, so a regression that swapped ordering or
-    # mis-incremented turn_index fails at the exact violated pairing.
     assert_event(record_root, "UserMessage", text="first", turn_index=0)
     assert_event(record_root, "UserMessage", text="second", turn_index=1)
 
@@ -111,17 +103,11 @@ def test_two_concurrent_turns_on_same_session_serialize(
     assert len(outcomes) == 2
     for status, _body in outcomes:
         assert status == 200
-    # Reviewer's record: two UserMessages, in some order but each with a distinct
-    # turn_index — the per-session threading.Lock made them FIFO on the writer.
-    # F-API-4 primitive pins one specific (text, turn_index) pairing per turn.
-    # Either arrival order is legitimate; we look up each concurrent text under
-    # the turn_index it actually landed at and confirm it exists.
-    record_root = Path(app.registry.get(sid).record_root)
+    record_root = Path(app.sessions.catalog.get(sid).record_root)
     user_msgs = [e for e in api.read_record(record_root) if e["kind"] == "UserMessage"]
     turn_by_text = {u["payload"]["text"]: u["payload"]["turn_index"] for u in user_msgs}
     assert set(turn_by_text) == {"turn A", "turn B"}
     assert set(turn_by_text.values()) == {0, 1}
-    # Each concrete pairing exists at the seq lookup.
     for text, ti in turn_by_text.items():
         assert_event(record_root, "UserMessage", text=text, turn_index=ti)
     _assert_turns_serialized(list(api.read_record(record_root)), 2)
@@ -141,8 +127,6 @@ def test_missing_text_returns_400(base: str, tmp_path: Path) -> None:
 
 
 def _assert_turns_serialized(envs: list[dict], n_turns: int) -> None:
-    """In record order the turns do not interleave: UserMessage, Returned, UserMessage, …, and
-    turn_index rises by one per turn (lens audit F425/F449: only the count was checked)."""
     marks = [e for e in envs if e["kind"] in ("UserMessage", "Returned")]
     assert [e["kind"] for e in marks] == ["UserMessage", "Returned"] * n_turns, [
         e["kind"] for e in marks

@@ -1,0 +1,16 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "tests/test_installed_substrate_boundary.py",
+    "tests/test_sync_kernel.py",
+    "tests/test_store_compatibility.py",
+    "tests/test_language_in_child_722.py",
+    "tests/orchestration/session/test_session_topology_three_turns.py",
+    "-q"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 49.2380154132843
+}

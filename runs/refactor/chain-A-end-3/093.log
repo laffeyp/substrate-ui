@@ -1,0 +1,1 @@
+csp_holds: ok — policy set; a turn, five lenses, side and down, find, records, settings; no violation, no insecure-policy warning; planted fetch TypeError, EventSource error, XMLHttpRequest error, WebSocket error, sendBeacon queued each blocked with a connect-src violation, no response reached the page; a data: image and 1 scripts and 1 stylesheets of the page's own origin load

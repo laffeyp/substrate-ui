@@ -1,0 +1,9 @@
+{
+  "commits": {
+    "substrate": "4c71d490db845e95f2e96388a5fb9bafe34edf83",
+    "substrate-ui": "ffd7d1164534a4a3bacb5248333db708bc6600f0"
+  },
+  "branch": "refactor/topology-foundation-r5",
+  "hooks": "all configured hooks passed without bypass",
+  "candidate": "Signed audit candidate verified; real hidden packaged local-model smoke and backend teardown passed"
+}

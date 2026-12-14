@@ -16,6 +16,9 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.read import workspace_read
+from daemon.workspace.listing import workspace_list
+from topologies.session.workspace.folder import WorkspaceEscapeError
 from _serving import call, serving
 
 
@@ -34,7 +37,7 @@ def ws(tmp_path: Path) -> Path:
 
 
 def test_listing_orders_directories_first_and_does_not_follow_links(ws: Path) -> None:
-    out = server._workspace_list(ws, "")
+    out = workspace_list(ws, "")
     assert out["dir"] == ""
     assert [(e["name"], e["kind"]) for e in out["entries"]] == [
         ("src", "dir"),
@@ -43,21 +46,20 @@ def test_listing_orders_directories_first_and_does_not_follow_links(ws: Path) ->
         ("notes.md", "file"),
         ("out-link", "link"),
     ]
-    assert [e["name"] for e in server._workspace_list(ws, "src")["entries"]] == ["a.py"]
+    assert [e["name"] for e in workspace_list(ws, "src")["entries"]] == ["a.py"]
 
 
 def test_reading_text_binary_and_over_the_cap(ws: Path) -> None:
-    text = server._workspace_read(ws, "src/a.py")
+    text = workspace_read(ws, "src/a.py")
     assert (text["encoding"], text["line_endings"], text["text"], text["size"]) == (
         "utf-8",
         "lf",
         "x = 1\ny = 2\n",
         12,
     )
-    assert server._workspace_read(ws, "notes.md")["line_endings"] == "crlf"
-    binary = server._workspace_read(ws, "img.bin")
+    assert workspace_read(ws, "notes.md")["line_endings"] == "crlf"
+    binary = workspace_read(ws, "img.bin")
     assert (binary["encoding"], binary["text"]) == ("binary", None)
-    # Sprint 471: no size limit; the facts carry no `too_large`.
     assert "too_large" not in text
 
 
@@ -65,8 +67,8 @@ def test_reading_text_binary_and_over_the_cap(ws: Path) -> None:
     "rel", ["/etc/passwd", "../secret.txt", "src/../../secret.txt", "out-link"]
 )
 def test_paths_outside_the_workspace_are_refused(ws: Path, rel: str) -> None:
-    with pytest.raises(server.WorkspaceEscapeError):
-        server._workspace_read(ws, rel)
+    with pytest.raises(WorkspaceEscapeError):
+        workspace_read(ws, rel)
 
 
 def test_the_routes_serve_a_sessions_workspace(app: server.App, tmp_path: Path, ws: Path) -> None:
@@ -91,7 +93,6 @@ def test_the_routes_serve_a_sessions_workspace(app: server.App, tmp_path: Path, 
 
 
 def test_file_api_responses_are_not_cached(app: server.App, tmp_path: Path, ws: Path) -> None:
-    """Sprint 514: the browser must not serve a stale JSON listing after a workspace reorganization."""
     from urllib.request import urlopen
 
     app.install_registry(tmp_path / "sessions")

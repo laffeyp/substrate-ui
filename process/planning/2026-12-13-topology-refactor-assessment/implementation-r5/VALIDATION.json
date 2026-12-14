@@ -1,0 +1,12 @@
+{
+  "definition": "FINAL-2026-12-13-refactor-r6.md",
+  "breakdown": "BREAKDOWN-2026-12-13-refactor-r5.md",
+  "file_rows": 25864,
+  "baseline_paths": 25827,
+  "new_destinations": 37,
+  "cards": 38,
+  "specification_verifier": "pass: exact actions/resources, dependency order, historical blobs",
+  "actual_filesystem_verifier": "pass: 19688 library + 6173 UI files; no missing/extra/retired source paths; 24825 retain bytes unchanged",
+  "evidence": "../../../runs/refactor/definition-r3/FULL-AUDIT/",
+  "runtime_status": "Affected tests/build/hooks, fresh installed source, signed candidate verification and hidden real-model smoke passed; inherited editor/native limits explicit"
+}

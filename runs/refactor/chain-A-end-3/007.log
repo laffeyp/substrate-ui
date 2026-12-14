@@ -1,0 +1,2340 @@
+
+> substrate-ui-e2e@1.1.0 dup
+> jscpd --config .jscpd.json
+
+Clone found (python):
+ - scripts/check_complexity.py [156:61 - 165:15] (9 lines, 87 tokens)
+   scripts/check_dead_code.py [164:37 - 172:28]
+
+Clone found (python):
+ - daemon/workspace/routes_read.py [177:73 - 188:31] (11 lines, 97 tokens)
+   daemon/workspace/routes_read.py [151:75 - 162:31]
+
+Clone found (python):
+ - daemon/runs/routes_topology.py [248:5 - 261:13] (13 lines, 119 tokens)
+   daemon/runs/routes_topology.py [58:5 - 71:84]
+
+Clone found (python):
+ - daemon/runs/routes_topology.py [261:5 - 268:37] (7 lines, 97 tokens)
+   daemon/runs/routes_topology.py [72:5 - 79:27]
+
+Clone found (python):
+ - daemon/drivers/routes.py [78:27 - 84:18] (6 lines, 88 tokens)
+   daemon/drivers/routes.py [65:27 - 71:11]
+
+Clone found (python):
+ - daemon/drivers/resolver.py [203:40 - 214:13] (11 lines, 110 tokens)
+   daemon/drivers/resolver.py [178:34 - 189:13]
+
+Clone found (python):
+ - daemon/drivers/resolver.py [223:5 - 232:19] (9 lines, 87 tokens)
+   daemon/drivers/resolver.py [179:5 - 188:17]
+
+Clone found (typescript):
+ - harness/shakeout/lib/server.ts [145:7 - 152:12] (7 lines, 120 tokens)
+   harness/shakeout/lib/server.ts [123:5 - 130:10]
+
+Clone found (typescript):
+ - harness/shakeout/lib/electron.ts [158:35 - 165:99] (7 lines, 113 tokens)
+   harness/shakeout/probes/choose_folder_live.ts [84:219 - 91:12]
+
+Clone found (typescript):
+ - harness/shakeout/ws_column_opens_down.ts [48:3 - 54:8] (6 lines, 92 tokens)
+   harness/shakeout/ws_input_caret.ts [15:3 - 21:10]
+
+Clone found (typescript):
+ - harness/shakeout/write_rate.ts [223:38 - 229:20] (6 lines, 86 tokens)
+   harness/shakeout/lib/electron.ts [90:27 - 96:14]
+
+Clone found (typescript):
+ - harness/shakeout/workspace_files_signals.ts [25:1 - 32:10] (7 lines, 109 tokens)
+   harness/shakeout/ws_input_caret.ts [14:1 - 21:10]
+
+Clone found (typescript):
+ - harness/shakeout/workspace_card.ts [42:37 - 48:10] (6 lines, 117 tokens)
+   harness/shakeout/workspace_files_signals.ts [31:25 - 36:10]
+
+Clone found (typescript):
+ - harness/shakeout/view_signals.ts [38:40 - 46:18] (8 lines, 109 tokens)
+   harness/shakeout/ws_column_opens_down.ts [47:41 - 33:14]
+
+Clone found (typescript):
+ - harness/shakeout/view_signals.ts [84:41 - 93:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/type_metrics.ts [38:65 - 44:14] (6 lines, 88 tokens)
+   harness/shakeout/probes/vim_mode_probe.ts [14:56 - 20:25]
+
+Clone found (typescript):
+ - harness/shakeout/turn_attachments_signals.ts [14:10 - 27:9] (13 lines, 213 tokens)
+   harness/shakeout/workspace_files_signals.ts [12:22 - 25:6]
+
+Clone found (typescript):
+ - harness/shakeout/turn_attachments_signals.ts [29:111 - 46:15] (17 lines, 291 tokens)
+   harness/shakeout/workspace_files_signals.ts [22:48 - 39:17]
+
+Clone found (typescript):
+ - harness/shakeout/turn_attachments_signals.ts [83:53 - 91:8] (8 lines, 78 tokens)
+   harness/shakeout/workspace_files_signals.ts [90:52 - 98:8]
+
+Clone found (typescript):
+ - harness/shakeout/transcript_spacing.ts [92:17 - 97:14] (5 lines, 85 tokens)
+   harness/shakeout/type_metrics.ts [40:76 - 45:25]
+
+Clone found (typescript):
+ - harness/shakeout/transcript_root_kept.ts [39:25 - 44:15] (5 lines, 90 tokens)
+   harness/shakeout/view_signals.ts [31:20 - 36:15]
+
+Clone found (typescript):
+ - harness/shakeout/transcript_root_kept.ts [83:49 - 91:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/trace_reader.ts [17:95 - 31:10] (14 lines, 254 tokens)
+   harness/shakeout/ws_input_caret.ts [12:65 - 37:10]
+
+Clone found (typescript):
+ - harness/shakeout/topologies_live.ts [59:122 - 65:45] (6 lines, 90 tokens)
+   harness/shakeout/ws_input_caret.ts [15:30 - 32:46]
+
+Clone found (typescript):
+ - harness/shakeout/tool_summary_lines.ts [61:12 - 66:10] (5 lines, 86 tokens)
+   harness/shakeout/transcript_spacing.ts [92:14 - 45:10]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_toggle.ts [28:64 - 34:30] (6 lines, 88 tokens)
+   harness/shakeout/ws_input_caret.ts [15:30 - 32:30]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_text.ts [43:34 - 50:73] (7 lines, 163 tokens)
+   harness/shakeout/tool_summary_lines.ts [42:34 - 49:10]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_text.ts [79:39 - 87:10] (8 lines, 116 tokens)
+   harness/shakeout/turn_ack_after_attach.ts [22:29 - 30:10]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_text.ts [82:13 - 93:101] (11 lines, 321 tokens)
+   harness/shakeout/tool_summary_lines.ts [60:13 - 71:106]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_text.ts [196:45 - 204:8] (8 lines, 78 tokens)
+   harness/shakeout/workspace_files_signals.ts [90:52 - 98:8]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_raw.ts [52:60 - 67:108] (15 lines, 416 tokens)
+   harness/shakeout/tool_summary_lines.ts [57:60 - 71:106]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_raw.ts [75:33 - 81:10] (6 lines, 82 tokens)
+   harness/shakeout/tool_output_text.ts [100:72 - 106:78]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_raw.ts [140:55 - 149:11] (9 lines, 100 tokens)
+   harness/shakeout/tool_output_text.ts [177:56 - 186:13]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_raw.ts [159:44 - 167:8] (8 lines, 78 tokens)
+   harness/shakeout/workspace_files_signals.ts [90:52 - 98:8]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_formatted.ts [24:33 - 34:27] (10 lines, 151 tokens)
+   harness/shakeout/tool_output_text.ts [22:19 - 32:27]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_formatted.ts [45:28 - 52:6] (7 lines, 168 tokens)
+   harness/shakeout/tool_output_text.ts [43:27 - 49:10]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_formatted.ts [49:57 - 57:157] (8 lines, 154 tokens)
+   harness/shakeout/tool_output_text.ts [61:67 - 69:152]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_formatted.ts [80:60 - 95:103] (15 lines, 416 tokens)
+   harness/shakeout/tool_summary_lines.ts [57:60 - 71:106]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_claude.ts [19:1 - 25:24] (6 lines, 102 tokens)
+   harness/shakeout/tool_output_formatted.ts [23:1 - 29:20]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_claude.ts [35:42 - 42:34] (7 lines, 198 tokens)
+   harness/shakeout/tool_output_formatted.ts [38:52 - 42:34]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_claude.ts [42:34 - 51:12] (9 lines, 195 tokens)
+   harness/shakeout/tool_summary_lines.ts [42:34 - 54:11]
+
+Clone found (typescript):
+ - harness/shakeout/tool_output_claude.ts [70:60 - 80:39] (10 lines, 205 tokens)
+   harness/shakeout/tool_summary_lines.ts [57:60 - 45:46]
+
+Clone found (typescript):
+ - harness/shakeout/tool_delegate_many.ts [20:29 - 39:10] (19 lines, 199 tokens)
+   harness/shakeout/lib/tool_flow.ts [28:29 - 47:12]
+
+Clone found (typescript):
+ - harness/shakeout/tool_delegate_many.ts [124:67 - 133:3] (9 lines, 110 tokens)
+   harness/shakeout/lib/tool_flow.ts [112:67 - 121:5]
+
+Clone found (typescript):
+ - harness/shakeout/think_level.ts [57:4 - 64:25] (7 lines, 102 tokens)
+   harness/shakeout/workspace_card.ts [31:29 - 38:14]
+
+Clone found (typescript):
+ - harness/shakeout/terminal_type.ts [71:3 - 82:109] (11 lines, 298 tokens)
+   harness/shakeout/turn_ack_after_attach.ts [22:3 - 68:108]
+
+Clone found (typescript):
+ - harness/shakeout/terminal_type.ts [178:42 - 186:8] (8 lines, 78 tokens)
+   harness/shakeout/workspace_files_signals.ts [90:52 - 98:8]
+
+Clone found (typescript):
+ - harness/shakeout/tasks_gate.ts [24:55 - 31:6] (7 lines, 86 tokens)
+   harness/shakeout/transcript_follow.ts [33:53 - 40:91]
+
+Clone found (typescript):
+ - harness/shakeout/tasks_gate.ts [74:64 - 80:10] (6 lines, 74 tokens)
+   harness/shakeout/transcript_follow.ts [211:128 - 217:6]
+
+Clone found (typescript):
+ - harness/shakeout/studio_page.ts [17:1 - 25:10] (8 lines, 125 tokens)
+   harness/shakeout/workspace_card.ts [30:1 - 38:10]
+
+Clone found (typescript):
+ - harness/shakeout/studio_page.ts [63:40 - 71:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/structure_lists_producers.ts [32:2 - 43:14] (11 lines, 124 tokens)
+   harness/shakeout/ws_input_caret.ts [12:65 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/stream_reconnect.ts [35:29 - 41:39] (6 lines, 120 tokens)
+   harness/shakeout/lib/tool_flow.ts [36:15 - 42:42]
+
+Clone found (typescript):
+ - harness/shakeout/stream_follows_bottom.ts [49:112 - 59:14] (10 lines, 116 tokens)
+   harness/shakeout/workspace_files_signals.ts [22:48 - 32:25]
+
+Clone found (typescript):
+ - harness/shakeout/split_returns_to_panes.ts [18:4 - 29:10] (11 lines, 124 tokens)
+   harness/shakeout/turn_attachments_signals.ts [29:110 - 35:10]
+
+Clone found (typescript):
+ - harness/shakeout/slash_tab_complete.ts [28:43 - 39:15] (11 lines, 125 tokens)
+   harness/shakeout/workspace_files_signals.ts [22:48 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/slash_router.ts [19:45 - 25:18] (6 lines, 121 tokens)
+   harness/shakeout/lib/tool_flow.ts [35:5 - 42:19]
+
+Clone found (typescript):
+ - harness/shakeout/slash_menu.ts [23:20 - 34:14] (11 lines, 126 tokens)
+   harness/shakeout/turn_attachments_signals.ts [29:110 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/slash_inline_hint.ts [39:41 - 51:19] (12 lines, 127 tokens)
+   harness/shakeout/slash_tab_complete.ts [28:42 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/slash_choice_keys.ts [21:31 - 40:10] (19 lines, 228 tokens)
+   harness/shakeout/slash_tab_complete.ts [26:33 - 40:10]
+
+Clone found (typescript):
+ - harness/shakeout/signin_load.ts [80:22 - 87:102] (7 lines, 82 tokens)
+   harness/shakeout/write_rate.ts [66:16 - 73:102]
+
+Clone found (typescript):
+ - harness/shakeout/signin_load.ts [226:1 - 234:7] (8 lines, 144 tokens)
+   harness/shakeout/write_rate.ts [251:1 - 259:6]
+
+Clone found (typescript):
+ - harness/shakeout/signin_load.ts [425:165 - 431:9] (6 lines, 101 tokens)
+   harness/shakeout/write_rate.ts [353:110 - 359:111]
+
+Clone found (typescript):
+ - harness/shakeout/signin_load.ts [458:1 - 474:86] (16 lines, 266 tokens)
+   harness/shakeout/write_rate.ts [220:1 - 237:102]
+
+Clone found (typescript):
+ - harness/shakeout/side_graph_scroll.ts [45:40 - 56:14] (11 lines, 132 tokens)
+   harness/shakeout/workspace_card.ts [27:14 - 38:14]
+
+Clone found (typescript):
+ - harness/shakeout/side_graph_scroll.ts [80:46 - 88:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/session_start_line.ts [23:11 - 34:22] (11 lines, 128 tokens)
+   harness/shakeout/turn_attachments_signals.ts [29:110 - 29:23]
+
+Clone found (typescript):
+ - harness/shakeout/session_prompt_once_across_restart.ts [64:9 - 70:32] (6 lines, 122 tokens)
+   harness/shakeout/structure_lists_producers.ts [39:11 - 46:34]
+
+Clone found (typescript):
+ - harness/shakeout/session_hunks.ts [30:52 - 36:47] (6 lines, 92 tokens)
+   harness/shakeout/ws_input_caret.ts [15:29 - 32:47]
+
+Clone found (typescript):
+ - harness/shakeout/session_hunks.ts [32:15 - 40:10] (8 lines, 203 tokens)
+   harness/shakeout/probes/vim_mode_probe.ts [16:76 - 24:10]
+
+Clone found (typescript):
+ - harness/shakeout/session_action_signals.ts [53:61 - 59:14] (6 lines, 86 tokens)
+   harness/shakeout/ws_input_caret.ts [15:29 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/sent_message_chips.ts [30:11 - 36:65] (6 lines, 97 tokens)
+   harness/shakeout/transcript_spacing.ts [78:40 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/sent_message_chips.ts [41:71 - 52:97] (11 lines, 253 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 99:97]
+
+Clone found (typescript):
+ - harness/shakeout/sent_message_chips.ts [90:47 - 99:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/run_panes.ts [29:41 - 35:58] (6 lines, 98 tokens)
+   harness/shakeout/ws_input_caret.ts [15:29 - 36:57]
+
+Clone found (typescript):
+ - harness/shakeout/reveal_timing.ts [145:115 - 157:9] (12 lines, 139 tokens)
+   harness/shakeout/workspace_card.ts [27:14 - 65:10]
+
+Clone found (typescript):
+ - harness/shakeout/reveal_keys.ts [80:68 - 92:14] (12 lines, 141 tokens)
+   harness/shakeout/workspace_card.ts [27:14 - 65:15]
+
+Clone found (typescript):
+ - harness/shakeout/reveal_keys.ts [103:40 - 111:13] (8 lines, 93 tokens)
+   harness/shakeout/reveal_timing.ts [163:42 - 171:13]
+
+Clone found (typescript):
+ - harness/shakeout/resume_after_two_ends.ts [22:82 - 29:6] (7 lines, 88 tokens)
+   harness/shakeout/session_prompt_once_across_restart.ts [23:61 - 29:5]
+
+Clone found (typescript):
+ - harness/shakeout/resume_after_two_ends.ts [27:43 - 38:79] (11 lines, 122 tokens)
+   harness/shakeout/ws_input_caret.ts [12:65 - 35:10]
+
+Clone found (typescript):
+ - harness/shakeout/reply_interleave.ts [36:6 - 46:23] (10 lines, 126 tokens)
+   harness/shakeout/trace_reader.ts [17:94 - 29:23]
+
+Clone found (typescript):
+ - harness/shakeout/reply_code_claude.ts [20:39 - 26:48] (6 lines, 100 tokens)
+   harness/shakeout/ws_input_caret.ts [15:29 - 59:60]
+
+Clone found (typescript):
+ - harness/shakeout/reply_code_claude.ts [21:76 - 27:62] (6 lines, 108 tokens)
+   harness/shakeout/tool_summary_lines.ts [60:28 - 80:53]
+
+Clone found (typescript):
+ - harness/shakeout/reply_code_blocks.ts [24:20 - 30:21] (6 lines, 99 tokens)
+   harness/shakeout/tool_output_text.ts [22:35 - 28:22]
+
+Clone found (typescript):
+ - harness/shakeout/reply_code_blocks.ts [45:195 - 61:93] (16 lines, 381 tokens)
+   harness/shakeout/tool_output_claude.ts [33:139 - 49:10]
+
+Clone found (typescript):
+ - harness/shakeout/reply_code_blocks.ts [100:60 - 112:51] (12 lines, 224 tokens)
+   harness/shakeout/tool_summary_lines.ts [57:60 - 67:10]
+
+Clone found (typescript):
+ - harness/shakeout/reply_code_blocks.ts [150:101 - 159:10] (9 lines, 187 tokens)
+   harness/shakeout/tool_output_claude.ts [148:83 - 157:8]
+
+Clone found (typescript):
+ - harness/shakeout/renderer_crash_recovery.ts [27:46 - 35:30] (8 lines, 99 tokens)
+   harness/shakeout/reply_code_claude.ts [20:38 - 29:23]
+
+Clone found (typescript):
+ - harness/shakeout/refused_turn.ts [14:46 - 21:10] (7 lines, 124 tokens)
+   harness/shakeout/stream_reconnect.ts [34:54 - 42:12]
+
+Clone found (typescript):
+ - harness/shakeout/refused_open.ts [13:62 - 20:14] (7 lines, 126 tokens)
+   harness/shakeout/stream_reconnect.ts [34:54 - 21:21]
+
+Clone found (typescript):
+ - harness/shakeout/records_workspace_box.ts [36:61 - 46:19] (10 lines, 176 tokens)
+   harness/shakeout/view_signals.ts [36:62 - 60:25]
+
+Clone found (typescript):
+ - harness/shakeout/records_workspace_box.ts [60:50 - 69:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/records_keys.ts [10:1 - 17:78] (7 lines, 97 tokens)
+   harness/shakeout/ws_column_opens_down.ts [12:1 - 19:79]
+
+Clone found (typescript):
+ - harness/shakeout/records_keys.ts [28:85 - 36:15] (8 lines, 91 tokens)
+   harness/shakeout/slash_choice_keys.ts [19:39 - 27:15]
+
+Clone found (typescript):
+ - harness/shakeout/records_keys.ts [36:62 - 49:10] (13 lines, 218 tokens)
+   harness/shakeout/view_signals.ts [36:62 - 58:10]
+
+Clone found (typescript):
+ - harness/shakeout/records_keys.ts [78:41 - 87:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/records_box_width.ts [13:194 - 23:14] (10 lines, 150 tokens)
+   harness/shakeout/ws_input_caret.ts [12:65 - 60:25]
+
+Clone found (typescript):
+ - harness/shakeout/record_open_signals.ts [19:70 - 33:96] (14 lines, 255 tokens)
+   harness/shakeout/trace_reader.ts [17:94 - 37:10]
+
+Clone found (typescript):
+ - harness/shakeout/pane_grid.ts [50:358 - 60:92] (10 lines, 155 tokens)
+   harness/shakeout/studio_page.ts [15:98 - 56:91]
+
+Clone found (typescript):
+ - harness/shakeout/pane_grid.ts [110:38 - 118:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/page_signals.ts [20:62 - 29:19] (9 lines, 140 tokens)
+   harness/shakeout/view_signals.ts [36:62 - 32:25]
+
+Clone found (typescript):
+ - harness/shakeout/page_signals.ts [66:41 - 75:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/one_top_bar.ts [17:36 - 27:15] (10 lines, 132 tokens)
+   harness/shakeout/ws_input_caret.ts [12:29 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/no_default_model.ts [18:1 - 25:14] (7 lines, 119 tokens)
+   harness/shakeout/renderer_crash_recovery.ts [26:1 - 32:25]
+
+Clone found (typescript):
+ - harness/shakeout/new_window.ts [66:173 - 74:14] (8 lines, 83 tokens)
+   harness/shakeout/turn_attachments_signals.ts [29:110 - 37:14]
+
+Clone found (typescript):
+ - harness/shakeout/narrow_text.ts [20:127 - 29:118] (9 lines, 311 tokens)
+   harness/shakeout/type_metrics.ts [14:112 - 33:6]
+
+Clone found (typescript):
+ - harness/shakeout/narrow_text.ts [43:201 - 49:65] (6 lines, 97 tokens)
+   harness/shakeout/transcript_spacing.ts [78:40 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/narrow_text.ts [53:47 - 62:58] (9 lines, 187 tokens)
+   harness/shakeout/transcript_spacing.ts [89:210 - 98:57]
+
+Clone found (typescript):
+ - harness/shakeout/narrow_text.ts [62:57 - 67:49] (5 lines, 91 tokens)
+   harness/shakeout/sent_message_chips.ts [51:63 - 55:10]
+
+Clone found (typescript):
+ - harness/shakeout/narrow_text.ts [88:44 - 95:68] (7 lines, 195 tokens)
+   harness/shakeout/transcript_spacing.ts [161:27 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/naming_sessions.ts [25:113 - 35:17] (10 lines, 124 tokens)
+   harness/shakeout/trace_reader.ts [17:94 - 29:14]
+
+Clone found (typescript):
+ - harness/shakeout/naming_sessions.ts [37:112 - 43:14] (6 lines, 137 tokens)
+   harness/shakeout/session_start_line.ts [36:167 - 42:16]
+
+Clone found (typescript):
+ - harness/shakeout/model_half_starts_session.ts [34:60 - 39:8] (5 lines, 89 tokens)
+   harness/shakeout/view_signals.ts [36:62 - 41:6]
+
+Clone found (typescript):
+ - harness/shakeout/model_half_starts_session.ts [100:54 - 109:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/model_down_drills.ts [34:17 - 44:16] (10 lines, 125 tokens)
+   harness/shakeout/renderer_crash_recovery.ts [23:72 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/model_chip_indicator.ts [16:51 - 26:17] (10 lines, 124 tokens)
+   harness/shakeout/resume_after_two_ends.ts [27:42 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/missing_workspace_named.ts [20:3 - 26:14] (6 lines, 102 tokens)
+   harness/shakeout/renderer_crash_recovery.ts [27:3 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/missing_workspace_named.ts [38:52 - 47:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/meta_inspector_io_scene.ts [22:76 - 32:30] (10 lines, 133 tokens)
+   harness/shakeout/studio_page.ts [15:98 - 64:30]
+
+Clone found (typescript):
+ - harness/shakeout/meta_inspector_io_scene.ts [28:28 - 36:14] (8 lines, 141 tokens)
+   harness/shakeout/view_signals.ts [41:15 - 48:18]
+
+Clone found (typescript):
+ - harness/shakeout/meta_inspector_io_scene.ts [94:52 - 102:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/message_refused_order.ts [23:251 - 35:15] (12 lines, 350 tokens)
+   harness/shakeout/sent_message_chips.ts [23:302 - 35:14]
+
+Clone found (typescript):
+ - harness/shakeout/message_refused_order.ts [34:46 - 41:25] (7 lines, 97 tokens)
+   harness/shakeout/transcript_spacing.ts [89:211 - 96:14]
+
+Clone found (typescript):
+ - harness/shakeout/menu_commands.ts [36:134 - 46:23] (10 lines, 116 tokens)
+   harness/shakeout/new_window.ts [15:77 - 25:25]
+
+Clone found (typescript):
+ - harness/shakeout/menu_commands.ts [48:36 - 60:17] (12 lines, 131 tokens)
+   harness/shakeout/workspace_card.ts [27:14 - 38:10]
+
+Clone found (typescript):
+ - harness/shakeout/menu_commands.ts [114:42 - 122:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/lifecycle_gates.ts [33:67 - 40:9] (7 lines, 89 tokens)
+   harness/shakeout/tasks_gate.ts [24:50 - 40:91]
+
+Clone found (typescript):
+ - harness/shakeout/lifecycle_gates.ts [42:68 - 48:9] (6 lines, 95 tokens)
+   harness/shakeout/tasks_gate.ts [35:55 - 41:6]
+
+Clone found (typescript):
+ - harness/shakeout/lifecycle_gates.ts [214:56 - 225:8] (11 lines, 226 tokens)
+   harness/shakeout/lifecycle_gates.ts [173:33 - 164:8]
+
+Clone found (typescript):
+ - harness/shakeout/lens_signals.ts [11:115 - 28:18] (17 lines, 303 tokens)
+   harness/shakeout/trace_reader.ts [16:41 - 31:14]
+
+Clone found (typescript):
+ - harness/shakeout/length_tone_rows.ts [46:40 - 56:22] (10 lines, 117 tokens)
+   harness/shakeout/workspace_files_signals.ts [22:47 - 32:25]
+
+Clone found (typescript):
+ - harness/shakeout/left_folds_workspace.ts [9:1 - 17:12] (8 lines, 101 tokens)
+   harness/shakeout/ws_column_opens_down.ts [12:1 - 20:14]
+
+Clone found (typescript):
+ - harness/shakeout/left_folds_workspace.ts [26:65 - 34:56] (8 lines, 103 tokens)
+   harness/shakeout/slash_choice_keys.ts [19:39 - 36:61]
+
+Clone found (typescript):
+ - harness/shakeout/left_folds_workspace.ts [34:57 - 47:28] (13 lines, 220 tokens)
+   harness/shakeout/view_signals.ts [36:62 - 49:14]
+
+Clone found (typescript):
+ - harness/shakeout/left_folds_workspace.ts [65:49 - 74:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/left_folds_parent.ts [23:44 - 31:30] (8 lines, 101 tokens)
+   harness/shakeout/records_keys.ts [28:75 - 27:30]
+
+Clone found (typescript):
+ - harness/shakeout/left_folds_parent.ts [27:43 - 39:54] (12 lines, 172 tokens)
+   harness/shakeout/renderer_crash_recovery.ts [23:73 - 46:41]
+
+Clone found (typescript):
+ - harness/shakeout/late_answer.ts [153:20 - 158:48] (5 lines, 93 tokens)
+   harness/shakeout/write_rate.ts [222:20 - 228:12]
+
+Clone found (typescript):
+ - harness/shakeout/language_rule_ellipsis.ts [15:130 - 22:8] (7 lines, 83 tokens)
+   harness/shakeout/think_level.ts [24:70 - 31:2]
+
+Clone found (typescript):
+ - harness/shakeout/language_rule_ellipsis.ts [28:174 - 39:15] (11 lines, 127 tokens)
+   harness/shakeout/split_returns_to_panes.ts [18:3 - 29:14]
+
+Clone found (typescript):
+ - harness/shakeout/language_load.ts [430:3 - 437:15] (7 lines, 125 tokens)
+   harness/shakeout/write_rate.ts [254:3 - 261:10]
+
+Clone found (typescript):
+ - harness/shakeout/language_load.ts [463:16 - 469:55] (6 lines, 83 tokens)
+   harness/shakeout/write_rate.ts [400:28 - 406:52]
+
+Clone found (typescript):
+ - harness/shakeout/language_lens_views.ts [17:44 - 29:36] (12 lines, 132 tokens)
+   harness/shakeout/language_rule_ellipsis.ts [13:100 - 34:36]
+
+Clone found (typescript):
+ - harness/shakeout/language_lens_views.ts [25:35 - 34:6] (9 lines, 99 tokens)
+   harness/shakeout/language_rule_ellipsis.ts [22:20 - 31:6]
+
+Clone found (typescript):
+ - harness/shakeout/language_lens_views.ts [45:65 - 56:8] (11 lines, 124 tokens)
+   harness/shakeout/slash_tab_complete.ts [28:42 - 35:10]
+
+Clone found (typescript):
+ - harness/shakeout/language_lens_turns.ts [31:155 - 41:40] (10 lines, 128 tokens)
+   harness/shakeout/ws_input_caret.ts [12:65 - 39:26]
+
+Clone found (typescript):
+ - harness/shakeout/language_lens_bars.ts [14:14 - 35:6] (21 lines, 254 tokens)
+   harness/shakeout/language_lens_views.ts [15:43 - 36:6]
+
+Clone found (typescript):
+ - harness/shakeout/language_lens_bars.ts [29:23 - 44:15] (15 lines, 192 tokens)
+   harness/shakeout/language_lens_turns.ts [27:35 - 40:15]
+
+Clone found (typescript):
+ - harness/shakeout/language_bar_line.ts [24:48 - 36:20] (12 lines, 108 tokens)
+   harness/shakeout/language_rule_ellipsis.ts [13:100 - 25:20]
+
+Clone found (typescript):
+ - harness/shakeout/language_bar_line.ts [38:56 - 45:10] (7 lines, 93 tokens)
+   harness/shakeout/ws_input_caret.ts [15:29 - 35:10]
+
+Clone found (typescript):
+ - harness/shakeout/key_signals.ts [13:31 - 18:11] (5 lines, 102 tokens)
+   harness/shakeout/view_signals.ts [16:57 - 21:16]
+
+Clone found (typescript):
+ - harness/shakeout/key_signals.ts [26:61 - 35:18] (9 lines, 140 tokens)
+   harness/shakeout/view_signals.ts [36:62 - 32:25]
+
+Clone found (typescript):
+ - harness/shakeout/key_signals.ts [79:40 - 88:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/invariant_signals.ts [68:43 - 78:17] (10 lines, 188 tokens)
+   harness/shakeout/reply_code_claude.ts [20:31 - 36:14]
+
+Clone found (typescript):
+ - harness/shakeout/input_bar.ts [78:29 - 89:16] (11 lines, 126 tokens)
+   harness/shakeout/turn_attachments_signals.ts [29:110 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/image_chip_claude.ts [28:254 - 33:61] (5 lines, 175 tokens)
+   harness/shakeout/sent_message_chips.ts [24:246 - 29:61]
+
+Clone found (typescript):
+ - harness/shakeout/image_chip_claude.ts [49:173 - 55:65] (6 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/image_chip_claude.ts [63:47 - 71:39] (8 lines, 168 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 98:46]
+
+Clone found (typescript):
+ - harness/shakeout/image_chip_claude.ts [109:109 - 114:53] (5 lines, 189 tokens)
+   harness/shakeout/sent_message_chips.ts [79:164 - 84:53]
+
+Clone found (typescript):
+ - harness/shakeout/image_chip_claude.ts [120:46 - 129:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/health_nav_characterization.ts [111:15 - 118:9] (7 lines, 141 tokens)
+   harness/shakeout/window_host_isolation.ts [162:9 - 169:102]
+
+Clone found (typescript):
+ - harness/shakeout/handoff_live.ts [30:175 - 39:15] (9 lines, 122 tokens)
+   harness/shakeout/no_default_model.ts [16:108 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/graph_model_lane_on_resume.ts [17:83 - 24:17] (7 lines, 110 tokens)
+   harness/shakeout/structure_lists_producers.ts [17:49 - 24:2]
+
+Clone found (typescript):
+ - harness/shakeout/graph_model_lane_on_resume.ts [21:85 - 40:13] (19 lines, 285 tokens)
+   harness/shakeout/session_prompt_once_across_restart.ts [23:58 - 46:12]
+
+Clone found (typescript):
+ - harness/shakeout/graph_model_lane_on_resume.ts [37:5 - 51:10] (14 lines, 216 tokens)
+   harness/shakeout/resume_after_two_ends.ts [39:5 - 54:10]
+
+Clone found (typescript):
+ - harness/shakeout/graph_model_lane_on_resume.ts [51:5 - 56:40] (5 lines, 203 tokens)
+   harness/shakeout/resume_after_two_ends.ts [67:5 - 72:40]
+
+Clone found (typescript):
+ - harness/shakeout/git_workspace_label.ts [25:45 - 33:92] (8 lines, 141 tokens)
+   harness/shakeout/view_signals.ts [37:40 - 29:91]
+
+Clone found (typescript):
+ - harness/shakeout/git_workspace_label.ts [47:48 - 56:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/four_windows_load.ts [516:29 - 523:59] (7 lines, 95 tokens)
+   harness/shakeout/write_rate.ts [399:51 - 406:52]
+
+Clone found (typescript):
+ - harness/shakeout/fold_frame_profile.ts [189:55 - 197:13] (8 lines, 80 tokens)
+   harness/shakeout/window_host_isolation.ts [520:63 - 528:13]
+
+Clone found (typescript):
+ - harness/shakeout/first_run_footer.ts [33:74 - 40:8] (7 lines, 79 tokens)
+   harness/shakeout/new_window.ts [66:170 - 73:6]
+
+Clone found (typescript):
+ - harness/shakeout/first_run_footer.ts [33:77 - 44:18] (11 lines, 133 tokens)
+   harness/shakeout/menu_commands.ts [48:35 - 38:14]
+
+Clone found (typescript):
+ - harness/shakeout/first_run_footer.ts [47:51 - 53:16] (6 lines, 104 tokens)
+   harness/shakeout/view_signals.ts [44:25 - 36:14]
+
+Clone found (typescript):
+ - harness/shakeout/first_run_footer.ts [117:45 - 125:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/find_counts_transcript.ts [30:50 - 43:35] (13 lines, 158 tokens)
+   harness/shakeout/workspace_files_signals.ts [22:48 - 36:27]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [69:36 - 76:102] (7 lines, 82 tokens)
+   harness/shakeout/write_rate.ts [66:16 - 73:102]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [173:1 - 189:41] (16 lines, 241 tokens)
+   harness/shakeout/signin_load.ts [146:1 - 162:36]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [198:1 - 208:143] (10 lines, 207 tokens)
+   harness/shakeout/signin_load.ts [165:1 - 175:102]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [232:134 - 245:8] (13 lines, 190 tokens)
+   harness/shakeout/signin_load.ts [224:1 - 237:8]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [397:70 - 410:188] (13 lines, 241 tokens)
+   harness/shakeout/signin_load.ts [418:65 - 359:111]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [424:1 - 444:118] (20 lines, 293 tokens)
+   harness/shakeout/signin_load.ts [454:1 - 237:102]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [462:42 - 473:53] (11 lines, 253 tokens)
+   harness/shakeout/signin_load.ts [437:37 - 448:48]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [473:311 - 481:79] (8 lines, 89 tokens)
+   harness/shakeout/signin_load.ts [448:359 - 456:10]
+
+Clone found (typescript):
+ - harness/shakeout/fanout_and_polls.ts [513:110 - 520:6] (7 lines, 96 tokens)
+   harness/shakeout/write_rate.ts [396:101 - 403:6]
+
+Clone found (typescript):
+ - harness/shakeout/escape_order.ts [26:33 - 41:22] (15 lines, 232 tokens)
+   harness/shakeout/menu_commands.ts [48:35 - 36:23]
+
+Clone found (typescript):
+ - harness/shakeout/escape_order.ts [86:41 - 94:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/escape_interrupts_queued.ts [43:76 - 51:127] (8 lines, 206 tokens)
+   harness/shakeout/turn_ack_after_attach.ts [24:28 - 84:130]
+
+Clone found (typescript):
+ - harness/shakeout/escape_interrupts_queued.ts [90:90 - 98:8] (8 lines, 79 tokens)
+   harness/shakeout/turn_ack_after_attach.ts [58:108 - 66:8]
+
+Clone found (typescript):
+ - harness/shakeout/electron_security.ts [29:86 - 38:10] (9 lines, 112 tokens)
+   harness/shakeout/new_window.ts [67:1 - 76:14]
+
+Clone found (typescript):
+ - harness/shakeout/electron_menu.ts [32:5 - 38:12] (6 lines, 98 tokens)
+   harness/shakeout/electron_smoke.ts [25:5 - 31:86]
+
+Clone found (typescript):
+ - harness/shakeout/electron_deeplink.ts [16:56 - 22:14] (6 lines, 86 tokens)
+   harness/shakeout/stream_resume.ts [31:83 - 36:16]
+
+Clone found (typescript):
+ - harness/shakeout/electron_deeplink.ts [34:7 - 39:18] (5 lines, 84 tokens)
+   harness/shakeout/electron_smoke.ts [26:5 - 38:27]
+
+Clone found (typescript):
+ - harness/shakeout/editor_view.ts [33:20 - 39:65] (6 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_view.ts [165:62 - 174:5] (9 lines, 75 tokens)
+   harness/shakeout/think_level.ts [92:100 - 101:5]
+
+Clone found (typescript):
+ - harness/shakeout/editor_unsaved_per_pane.ts [36:27 - 44:59] (8 lines, 140 tokens)
+   harness/shakeout/turn_ack_after_attach.ts [23:76 - 45:62]
+
+Clone found (typescript):
+ - harness/shakeout/editor_unsaved_per_pane.ts [106:100 - 115:8] (9 lines, 78 tokens)
+   harness/shakeout/think_level.ts [92:100 - 174:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_undo.ts [26:39 - 32:6] (6 lines, 104 tokens)
+   harness/shakeout/sent_message_chips.ts [26:35 - 33:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_undo.ts [39:88 - 47:47] (8 lines, 135 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 41:47]
+
+Clone found (typescript):
+ - harness/shakeout/editor_undo.ts [100:40 - 109:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_type_digits.ts [39:155 - 51:65] (12 lines, 282 tokens)
+   harness/shakeout/sent_message_chips.ts [24:245 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_type_digits.ts [60:63 - 74:10] (14 lines, 293 tokens)
+   harness/shakeout/transcript_spacing.ts [89:210 - 56:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_type_digits.ts [151:47 - 160:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_two_panes.ts [36:1 - 42:6] (6 lines, 79 tokens)
+   harness/shakeout/lib/multipane.ts [49:8 - 55:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_two_panes.ts [42:1 - 48:6] (6 lines, 79 tokens)
+   harness/shakeout/lib/multipane.ts [55:8 - 61:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_two_panes.ts [66:3 - 73:10] (7 lines, 108 tokens)
+   harness/shakeout/escape_interrupts_queued.ts [42:3 - 49:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_two_panes.ts [67:76 - 74:63] (7 lines, 124 tokens)
+   harness/shakeout/tool_output_text.ts [81:28 - 45:62]
+
+Clone found (typescript):
+ - harness/shakeout/editor_two_panes.ts [79:38 - 84:63] (5 lines, 85 tokens)
+   harness/shakeout/editor_unsaved_per_pane.ts [52:132 - 57:59]
+
+Clone found (typescript):
+ - harness/shakeout/editor_tree_find.ts [25:76 - 32:11] (7 lines, 148 tokens)
+   harness/shakeout/editor_undo.ts [25:72 - 32:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_tree_find.ts [45:55 - 56:14] (11 lines, 227 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 65:16]
+
+Clone found (typescript):
+ - harness/shakeout/editor_tree_find.ts [53:57 - 58:46] (5 lines, 163 tokens)
+   harness/shakeout/probes/vim_mode_probe.ts [20:63 - 25:47]
+
+Clone found (typescript):
+ - harness/shakeout/editor_tree.ts [74:1 - 80:89] (6 lines, 144 tokens)
+   harness/shakeout/editor_view.ts [24:1 - 30:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_tree.ts [148:1 - 153:65] (5 lines, 95 tokens)
+   harness/shakeout/transcript_spacing.ts [79:1 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_status.ts [43:11 - 49:65] (6 lines, 97 tokens)
+   harness/shakeout/transcript_spacing.ts [78:40 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_status.ts [66:15 - 77:18] (11 lines, 364 tokens)
+   harness/shakeout/transcript_spacing.ts [92:14 - 53:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_status.ts [151:242 - 156:46] (5 lines, 184 tokens)
+   harness/shakeout/transcript_spacing.ts [162:21 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_matches.ts [16:69 - 23:15] (7 lines, 98 tokens)
+   harness/shakeout/transcript_spacing.ts [13:70 - 20:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_matches.ts [76:36 - 83:65] (7 lines, 107 tokens)
+   harness/shakeout/editor_view.ts [32:109 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_matches.ts [88:105 - 98:97] (10 lines, 217 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 46:140]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_matches.ts [144:68 - 151:49] (7 lines, 195 tokens)
+   harness/shakeout/transcript_spacing.ts [161:27 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_matches.ts [154:53 - 163:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [15:1 - 20:18] (5 lines, 102 tokens)
+   harness/shakeout/transcript_spacing.ts [12:1 - 18:23]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [20:44 - 25:11] (5 lines, 88 tokens)
+   harness/shakeout/sent_message_chips.ts [17:96 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [28:234 - 37:21] (9 lines, 316 tokens)
+   harness/shakeout/sent_message_chips.ts [23:304 - 33:20]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [37:134 - 42:65] (5 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [47:48 - 61:10] (14 lines, 311 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 55:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [98:57 - 105:10] (7 lines, 99 tokens)
+   harness/shakeout/sent_message_chips.ts [62:5 - 68:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [128:111 - 133:351] (5 lines, 184 tokens)
+   harness/shakeout/transcript_spacing.ts [162:21 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_selection_chips.ts [136:51 - 145:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_search.ts [26:1 - 34:28] (8 lines, 118 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 21:23]
+
+Clone found (typescript):
+ - harness/shakeout/editor_search.ts [35:50 - 40:6] (5 lines, 86 tokens)
+   harness/shakeout/editor_status.ts [21:111 - 27:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_search.ts [39:111 - 48:168] (9 lines, 243 tokens)
+   harness/shakeout/editor_tree_find.ts [24:45 - 33:162]
+
+Clone found (typescript):
+ - harness/shakeout/editor_search.ts [55:505 - 60:65] (5 lines, 105 tokens)
+   harness/shakeout/editor_tree_find.ts [33:162 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_search.ts [80:52 - 92:14] (12 lines, 324 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 40:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_search.ts [262:5 - 269:8] (7 lines, 80 tokens)
+   harness/shakeout/transcript_spacing.ts [172:5 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save_on_send.ts [21:1 - 29:41] (8 lines, 121 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 34:46]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save_on_send.ts [37:55 - 46:15] (9 lines, 228 tokens)
+   harness/shakeout/sent_message_chips.ts [24:246 - 33:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save_on_send.ts [107:160 - 113:65] (6 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save_on_send.ts [122:58 - 130:36] (8 lines, 168 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 98:46]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save_on_send.ts [184:107 - 189:28] (5 lines, 144 tokens)
+   harness/shakeout/editor_search.ts [215:83 - 114:30]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save_on_send.ts [228:48 - 233:16] (5 lines, 71 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 129:18]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [22:1 - 27:7] (5 lines, 106 tokens)
+   harness/shakeout/editor_undo.ts [14:1 - 20:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [28:61 - 35:21] (7 lines, 109 tokens)
+   harness/shakeout/editor_search.ts [34:60 - 40:21]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [38:119 - 50:14] (12 lines, 286 tokens)
+   harness/shakeout/editor_tree_find.ts [24:46 - 36:13]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [46:156 - 51:65] (5 lines, 95 tokens)
+   harness/shakeout/editor_tree_find.ts [33:184 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [62:50 - 77:15] (15 lines, 502 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 54:17]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [205:236 - 210:176] (5 lines, 181 tokens)
+   harness/shakeout/editor_save_on_send.ts [220:118 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_save.ts [213:40 - 223:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_resize.ts [82:212 - 88:65] (6 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_resize.ts [91:45 - 98:114] (7 lines, 96 tokens)
+   harness/shakeout/ws_column_opens_down.ts [47:40 - 21:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_resize.ts [100:116 - 109:10] (9 lines, 286 tokens)
+   harness/shakeout/transcript_spacing.ts [95:25 - 97:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_resize.ts [163:169 - 168:38] (5 lines, 187 tokens)
+   harness/shakeout/editor_selection_chips.ts [128:108 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [17:50 - 22:29] (5 lines, 97 tokens)
+   harness/shakeout/editor_type_digits.ts [20:41 - 25:30]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [20:57 - 26:6] (6 lines, 89 tokens)
+   harness/shakeout/editor_tree_find.ts [19:31 - 25:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [22:60 - 27:73] (5 lines, 124 tokens)
+   harness/shakeout/editor_type_digits.ts [25:29 - 40:74]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [27:1 - 35:25] (8 lines, 228 tokens)
+   harness/shakeout/editor_undo.ts [25:1 - 33:25]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [37:71 - 43:65] (6 lines, 161 tokens)
+   harness/shakeout/editor_type_digits.ts [38:245 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [58:56 - 71:14] (13 lines, 403 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 53:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [127:70 - 132:17] (5 lines, 95 tokens)
+   harness/shakeout/editor_tree_find.ts [106:121 - 111:16]
+
+Clone found (typescript):
+ - harness/shakeout/editor_quick_open.ts [139:46 - 149:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_speed.ts [20:1 - 26:6] (6 lines, 99 tokens)
+   harness/shakeout/transcript_spacing.ts [12:1 - 18:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_speed.ts [22:33 - 28:12] (6 lines, 122 tokens)
+   harness/shakeout/image_chip_claude.ts [18:47 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_speed.ts [36:104 - 47:65] (11 lines, 224 tokens)
+   harness/shakeout/sent_message_chips.ts [25:104 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_speed.ts [71:4 - 84:16] (13 lines, 282 tokens)
+   harness/shakeout/transcript_spacing.ts [90:30 - 56:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_speed.ts [124:46 - 133:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_frames.ts [10:1 - 16:16] (6 lines, 92 tokens)
+   harness/shakeout/type_metrics.ts [8:1 - 14:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_frames.ts [28:245 - 33:66] (5 lines, 96 tokens)
+   harness/shakeout/editor_save.ts [46:155 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_frames.ts [40:65 - 51:28] (11 lines, 241 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 100:28]
+
+Clone found (typescript):
+ - harness/shakeout/editor_open_frames.ts [70:37 - 78:8] (8 lines, 78 tokens)
+   harness/shakeout/type_metrics.ts [56:123 - 64:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_one_session_two_panes.ts [10:87 - 16:6] (6 lines, 118 tokens)
+   harness/shakeout/editor_unsaved_per_pane.ts [12:67 - 17:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_one_session_two_panes.ts [37:4 - 43:15] (6 lines, 95 tokens)
+   harness/shakeout/tool_summary_lines.ts [60:28 - 66:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [19:36 - 24:20] (5 lines, 98 tokens)
+   harness/shakeout/editor_selection_chips.ts [16:10 - 21:23]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [31:35 - 37:10] (6 lines, 105 tokens)
+   harness/shakeout/editor_undo.ts [26:35 - 33:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [48:8 - 54:65] (6 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [59:100 - 71:36] (12 lines, 263 tokens)
+   harness/shakeout/image_chip_claude.ts [61:63 - 131:139]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [71:189 - 76:7] (5 lines, 273 tokens)
+   harness/shakeout/probes/vim_mode_probe.ts [21:97 - 53:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [144:86 - 149:51] (5 lines, 218 tokens)
+   harness/shakeout/editor_status.ts [151:114 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_meta_pane.ts [152:45 - 161:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_markdown_links.ts [114:60 - 124:95] (10 lines, 198 tokens)
+   harness/shakeout/tool_summary_lines.ts [57:60 - 45:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [14:1 - 26:10] (12 lines, 165 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 28:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [22:49 - 28:6] (6 lines, 124 tokens)
+   harness/shakeout/editor_save_on_send.ts [31:56 - 37:5]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [27:74 - 37:20] (10 lines, 354 tokens)
+   harness/shakeout/editor_save_on_send.ts [37:54 - 25:21]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [47:121 - 52:65] (5 lines, 96 tokens)
+   harness/shakeout/editor_tree_find.ts [33:183 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [60:52 - 77:54] (17 lines, 536 tokens)
+   harness/shakeout/image_chip_claude.ts [61:63 - 53:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [140:177 - 145:132] (5 lines, 186 tokens)
+   harness/shakeout/editor_selection_chips.ts [128:109 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_left_tabs.ts [148:45 - 157:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_layout.ts [31:1 - 36:90] (5 lines, 129 tokens)
+   harness/shakeout/narrow_text.ts [37:1 - 41:9]
+
+Clone found (typescript):
+ - harness/shakeout/editor_layout.ts [73:42 - 79:65] (6 lines, 98 tokens)
+   harness/shakeout/transcript_spacing.ts [78:39 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_layout.ts [81:61 - 95:15] (14 lines, 350 tokens)
+   harness/shakeout/editor_resize.ts [90:61 - 24:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_layout.ts [147:42 - 156:8] (9 lines, 101 tokens)
+   harness/shakeout/editor_resize.ts [171:42 - 180:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_keys.ts [14:1 - 19:20] (5 lines, 105 tokens)
+   harness/shakeout/editor_resize.ts [18:1 - 23:19]
+
+Clone found (typescript):
+ - harness/shakeout/editor_keys.ts [22:162 - 27:65] (5 lines, 96 tokens)
+   harness/shakeout/editor_save.ts [46:155 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_keys.ts [29:59 - 47:8] (18 lines, 405 tokens)
+   harness/shakeout/editor_resize.ts [90:61 - 111:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_keys.ts [91:147 - 96:42] (5 lines, 186 tokens)
+   harness/shakeout/editor_selection_chips.ts [128:109 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_keys.ts [99:40 - 108:8] (9 lines, 101 tokens)
+   harness/shakeout/editor_resize.ts [171:42 - 180:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_inspector.ts [27:90 - 39:6] (12 lines, 195 tokens)
+   harness/shakeout/editor_meta_pane.ts [19:80 - 30:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_inspector.ts [95:39 - 107:96] (12 lines, 271 tokens)
+   harness/shakeout/image_chip_claude.ts [61:63 - 71:189]
+
+Clone found (typescript):
+ - harness/shakeout/editor_inspector.ts [107:169 - 112:14] (5 lines, 275 tokens)
+   harness/shakeout/probes/vim_mode_probe.ts [21:97 - 53:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_inspector.ts [125:262 - 130:52] (5 lines, 66 tokens)
+   harness/shakeout/editor_meta_pane.ts [81:85 - 86:45]
+
+Clone found (typescript):
+ - harness/shakeout/editor_inspector.ts [215:108 - 221:13] (6 lines, 80 tokens)
+   harness/shakeout/editor_status.ts [137:77 - 143:16]
+
+Clone found (typescript):
+ - harness/shakeout/editor_inspector.ts [237:45 - 246:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_history.ts [33:155 - 41:28] (8 lines, 190 tokens)
+   harness/shakeout/editor_tree_find.ts [24:45 - 33:20]
+
+Clone found (typescript):
+ - harness/shakeout/editor_history.ts [90:6 - 95:65] (5 lines, 95 tokens)
+   harness/shakeout/editor_tree_find.ts [33:184 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_history.ts [103:53 - 118:20] (15 lines, 507 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 77:20]
+
+Clone found (typescript):
+ - harness/shakeout/editor_history.ts [203:43 - 213:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight_seen.ts [15:1 - 21:7] (6 lines, 108 tokens)
+   harness/shakeout/transcript_spacing.ts [12:1 - 19:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight_seen.ts [67:164 - 80:65] (13 lines, 416 tokens)
+   harness/shakeout/editor_selection_chips.ts [28:208 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight_seen.ts [85:66 - 100:17] (15 lines, 326 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 74:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight_seen.ts [163:213 - 169:76] (6 lines, 194 tokens)
+   harness/shakeout/transcript_spacing.ts [161:27 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight_seen.ts [172:50 - 181:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight.ts [11:1 - 17:6] (6 lines, 96 tokens)
+   harness/shakeout/transcript_spacing.ts [12:1 - 17:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight.ts [12:46 - 19:88] (7 lines, 142 tokens)
+   harness/shakeout/editor_open_frames.ts [11:19 - 24:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight.ts [37:61 - 49:65] (12 lines, 281 tokens)
+   harness/shakeout/editor_open_speed.ts [35:246 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight.ts [55:73 - 70:15] (15 lines, 296 tokens)
+   harness/shakeout/transcript_spacing.ts [89:210 - 74:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight.ts [85:106 - 92:41] (7 lines, 198 tokens)
+   harness/shakeout/editor_highlight_seen.ts [163:210 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_highlight.ts [95:45 - 104:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_groups.ts [91:74 - 100:8] (9 lines, 199 tokens)
+   harness/shakeout/lib/multipane.ts [69:68 - 78:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_groups.ts [117:60 - 122:83] (5 lines, 108 tokens)
+   harness/shakeout/tool_summary_lines.ts [57:60 - 83:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_groups.ts [123:49 - 129:60] (6 lines, 115 tokens)
+   harness/shakeout/tool_summary_lines.ts [60:21 - 45:62]
+
+Clone found (typescript):
+ - harness/shakeout/editor_groups.ts [255:99 - 263:8] (8 lines, 80 tokens)
+   harness/shakeout/tool_output_formatted.ts [218:107 - 226:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_ground.ts [46:150 - 54:17] (8 lines, 172 tokens)
+   harness/shakeout/tool_output_text.ts [57:161 - 65:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_ground.ts [50:67 - 56:65] (6 lines, 97 tokens)
+   harness/shakeout/transcript_spacing.ts [78:40 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_ground.ts [69:30 - 77:38] (8 lines, 161 tokens)
+   harness/shakeout/type_metrics.ts [40:76 - 23:38]
+
+Clone found (typescript):
+ - harness/shakeout/editor_ground.ts [107:7 - 112:107] (5 lines, 93 tokens)
+   harness/shakeout/editor_ground.ts [98:7 - 102:75]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow_per_pane.ts [65:84 - 76:15] (11 lines, 224 tokens)
+   harness/shakeout/editor_unsaved_per_pane.ts [34:85 - 67:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow_per_pane.ts [124:62 - 132:8] (8 lines, 96 tokens)
+   harness/shakeout/tool_summary_lines.ts [155:47 - 163:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [19:1 - 26:18] (7 lines, 110 tokens)
+   harness/shakeout/editor_quick_open.ts [15:1 - 25:28]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [24:57 - 32:6] (8 lines, 152 tokens)
+   harness/shakeout/editor_meta_pane.ts [21:31 - 36:5]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [38:1 - 45:15] (7 lines, 188 tokens)
+   harness/shakeout/sent_message_chips.ts [25:1 - 32:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [45:1 - 56:6] (11 lines, 269 tokens)
+   harness/shakeout/type_metrics.ts [15:1 - 46:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [52:90 - 59:65] (7 lines, 107 tokens)
+   harness/shakeout/editor_view.ts [32:109 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [65:68 - 81:20] (16 lines, 542 tokens)
+   harness/shakeout/image_chip_claude.ts [61:63 - 94:22]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [163:78 - 168:38] (5 lines, 184 tokens)
+   harness/shakeout/transcript_spacing.ts [162:21 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_follow.ts [171:42 - 180:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [15:1 - 21:7] (6 lines, 114 tokens)
+   harness/shakeout/editor_resize.ts [18:1 - 21:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [18:31 - 26:110] (8 lines, 99 tokens)
+   harness/shakeout/editor_layout.ts [20:57 - 28:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [67:42 - 73:65] (6 lines, 98 tokens)
+   harness/shakeout/transcript_spacing.ts [78:39 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [75:60 - 81:18] (6 lines, 81 tokens)
+   harness/shakeout/editor_resize.ts [90:61 - 96:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [88:5 - 98:12] (10 lines, 318 tokens)
+   harness/shakeout/type_metrics.ts [42:5 - 97:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [123:5 - 128:58] (5 lines, 183 tokens)
+   harness/shakeout/editor_layout.ts [139:5 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_folds.ts [131:41 - 140:8] (9 lines, 101 tokens)
+   harness/shakeout/editor_resize.ts [171:42 - 180:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_focus_switches.ts [22:20 - 31:8] (9 lines, 145 tokens)
+   harness/shakeout/tool_summary_lines.ts [60:21 - 47:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_focus_switches.ts [32:47 - 37:25] (5 lines, 77 tokens)
+   harness/shakeout/editor_one_session_two_panes.ts [49:50 - 54:17]
+
+Clone found (typescript):
+ - harness/shakeout/editor_focus_switches.ts [32:58 - 40:8] (8 lines, 113 tokens)
+   harness/shakeout/editor_unsaved_per_pane.ts [52:134 - 60:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_focus_switches.ts [66:50 - 74:8] (8 lines, 78 tokens)
+   harness/shakeout/workspace_files_signals.ts [90:52 - 98:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find_and_close.ts [10:45 - 16:98] (6 lines, 130 tokens)
+   harness/shakeout/editor_one_session_two_panes.ts [10:36 - 17:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find_and_close.ts [45:88 - 58:38] (13 lines, 254 tokens)
+   harness/shakeout/editor_unsaved_per_pane.ts [34:85 - 47:38]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find_and_close.ts [62:59 - 70:14] (8 lines, 122 tokens)
+   harness/shakeout/editor_one_session_two_panes.ts [49:50 - 60:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find_and_close.ts [104:135 - 109:10] (5 lines, 71 tokens)
+   harness/shakeout/editor_two_panes.ts [79:37 - 84:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find_and_close.ts [126:52 - 134:8] (8 lines, 90 tokens)
+   harness/shakeout/editor_one_session_two_panes.ts [99:59 - 107:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [19:36 - 24:6] (5 lines, 87 tokens)
+   harness/shakeout/editor_type_digits.ts [21:10 - 25:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [21:57 - 26:15] (5 lines, 115 tokens)
+   harness/shakeout/image_chip_claude.ts [19:31 - 25:90]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [39:344 - 49:6] (10 lines, 249 tokens)
+   harness/shakeout/editor_undo.ts [23:207 - 34:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [49:74 - 54:65] (5 lines, 95 tokens)
+   harness/shakeout/editor_tree_find.ts [33:184 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [56:59 - 77:32] (21 lines, 597 tokens)
+   harness/shakeout/session_hunks.ts [24:61 - 66:37]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [156:153 - 162:18] (6 lines, 80 tokens)
+   harness/shakeout/editor_status.ts [137:77 - 143:16]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [171:71 - 176:39] (5 lines, 186 tokens)
+   harness/shakeout/editor_selection_chips.ts [128:109 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_find.ts [179:40 - 188:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [10:1 - 18:12] (8 lines, 104 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 26:16]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [16:96 - 21:6] (5 lines, 106 tokens)
+   harness/shakeout/editor_save_on_send.ts [33:46 - 37:5]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [32:71 - 37:30] (5 lines, 136 tokens)
+   harness/shakeout/session_hunks.ts [24:61 - 43:30]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [35:71 - 43:36] (8 lines, 142 tokens)
+   harness/shakeout/image_chip_claude.ts [61:63 - 41:46]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [42:25 - 48:10] (6 lines, 166 tokens)
+   harness/shakeout/editor_save_on_send.ts [129:95 - 134:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [78:111 - 83:177] (5 lines, 186 tokens)
+   harness/shakeout/editor_selection_chips.ts [128:109 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_escape_interrupt.ts [86:52 - 95:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_encodings.ts [13:1 - 20:26] (7 lines, 110 tokens)
+   harness/shakeout/editor_quick_open.ts [15:1 - 25:28]
+
+Clone found (typescript):
+ - harness/shakeout/editor_encodings.ts [28:279 - 42:65] (14 lines, 481 tokens)
+   harness/shakeout/editor_selection_chips.ts [28:208 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_encodings.ts [56:55 - 69:15] (13 lines, 283 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 74:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_encodings.ts [115:45 - 125:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_editing.ts [27:67 - 32:10] (5 lines, 88 tokens)
+   harness/shakeout/editor_status.ts [21:111 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_editing.ts [30:46 - 35:92] (5 lines, 112 tokens)
+   harness/shakeout/editor_undo.ts [18:111 - 23:9]
+
+Clone found (typescript):
+ - harness/shakeout/editor_editing.ts [40:95 - 51:65] (11 lines, 224 tokens)
+   harness/shakeout/editor_undo.ts [25:95 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_editing.ts [53:62 - 58:16] (5 lines, 154 tokens)
+   harness/shakeout/session_hunks.ts [24:61 - 56:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_editing.ts [62:53 - 78:10] (16 lines, 513 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 56:60]
+
+Clone found (typescript):
+ - harness/shakeout/editor_editing.ts [180:43 - 190:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_edit_any_file.ts [21:1 - 33:6] (12 lines, 222 tokens)
+   harness/shakeout/editor_type_digits.ts [19:1 - 25:84]
+
+Clone found (typescript):
+ - harness/shakeout/editor_edit_any_file.ts [44:154 - 58:65] (14 lines, 481 tokens)
+   harness/shakeout/editor_selection_chips.ts [28:208 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_edit_any_file.ts [77:96 - 91:20] (14 lines, 328 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 71:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_edit_any_file.ts [149:65 - 156:20] (7 lines, 153 tokens)
+   harness/shakeout/editor_keys.ts [72:166 - 101:20]
+
+Clone found (typescript):
+ - harness/shakeout/editor_edit_any_file.ts [169:49 - 178:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [30:1 - 39:110] (9 lines, 341 tokens)
+   harness/shakeout/editor_type_digits.ts [37:1 - 33:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [40:88 - 45:31] (5 lines, 168 tokens)
+   harness/shakeout/editor_groups.ts [62:89 - 67:31]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [47:22 - 53:65] (6 lines, 98 tokens)
+   harness/shakeout/narrow_text.ts [43:200 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [60:52 - 75:14] (15 lines, 394 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 47:21]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [120:83 - 128:14] (8 lines, 282 tokens)
+   harness/shakeout/editor_search.ts [215:83 - 117:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [136:165 - 141:101] (5 lines, 187 tokens)
+   harness/shakeout/editor_selection_chips.ts [128:108 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_drag_chips.ts [144:46 - 153:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots_repositories.ts [73:39 - 83:15] (10 lines, 240 tokens)
+   harness/shakeout/escape_interrupts_queued.ts [42:29 - 32:15]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots_repositories.ts [132:110 - 141:8] (9 lines, 78 tokens)
+   harness/shakeout/think_level.ts [92:100 - 174:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots.ts [23:1 - 28:28] (5 lines, 110 tokens)
+   harness/shakeout/editor_layout.ts [17:1 - 22:20]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots.ts [24:33 - 30:7] (6 lines, 99 tokens)
+   harness/shakeout/editor_quick_open.ts [18:86 - 25:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots.ts [30:34 - 35:9] (5 lines, 79 tokens)
+   harness/shakeout/editor_status.ts [22:21 - 27:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots.ts [105:24 - 110:128] (5 lines, 218 tokens)
+   harness/shakeout/narrow_text.ts [61:95 - 52:128]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots.ts [124:5 - 130:16] (6 lines, 183 tokens)
+   harness/shakeout/editor_tree.ts [132:5 - 138:17]
+
+Clone found (typescript):
+ - harness/shakeout/editor_dots.ts [136:341 - 147:14] (11 lines, 95 tokens)
+   harness/shakeout/editor_tree.ts [140:152 - 151:17]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu_escape.ts [12:1 - 31:6] (19 lines, 501 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 30:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu_escape.ts [35:74 - 53:10] (18 lines, 437 tokens)
+   harness/shakeout/session_hunks.ts [24:61 - 50:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu_escape.ts [54:70 - 65:122] (11 lines, 285 tokens)
+   harness/shakeout/editor_escape_interrupt.ts [49:98 - 60:124]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu_escape.ts [80:5 - 86:10] (6 lines, 192 tokens)
+   harness/shakeout/editor_escape_interrupt.ts [63:5 - 69:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu_escape.ts [94:93 - 99:250] (5 lines, 184 tokens)
+   harness/shakeout/transcript_spacing.ts [162:21 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu_escape.ts [102:55 - 111:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [16:1 - 25:6] (9 lines, 115 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 21:7]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [21:31 - 28:5] (7 lines, 157 tokens)
+   harness/shakeout/editor_drag_chips.ts [18:45 - 25:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [30:491 - 41:6] (11 lines, 416 tokens)
+   harness/shakeout/editor_selection_chips.ts [27:217 - 39:6]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [42:96 - 47:65] (5 lines, 96 tokens)
+   harness/shakeout/editor_save.ts [46:155 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [53:76 - 71:48] (18 lines, 425 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 77:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [126:5 - 140:15] (14 lines, 407 tokens)
+   harness/shakeout/sent_message_chips.ts [63:5 - 130:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [140:110 - 145:17] (5 lines, 83 tokens)
+   harness/shakeout/editor_drag_chips.ts [130:59 - 135:16]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [153:106 - 158:379] (5 lines, 184 tokens)
+   harness/shakeout/transcript_spacing.ts [162:21 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_context_menu.ts [161:48 - 170:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_colours_seen.ts [13:20 - 21:6] (8 lines, 158 tokens)
+   harness/shakeout/transcript_spacing.ts [14:10 - 20:5]
+
+Clone found (typescript):
+ - harness/shakeout/editor_colours_seen.ts [63:28 - 75:40] (12 lines, 245 tokens)
+   harness/shakeout/probes/vim_mode_probe.ts [14:56 - 102:52]
+
+Clone found (typescript):
+ - harness/shakeout/editor_colours_seen.ts [87:40 - 95:8] (8 lines, 78 tokens)
+   harness/shakeout/type_metrics.ts [56:123 - 64:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_chips.ts [12:1 - 23:96] (11 lines, 233 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 27:96]
+
+Clone found (typescript):
+ - harness/shakeout/editor_chips.ts [23:104 - 31:12] (8 lines, 171 tokens)
+   harness/shakeout/sent_message_chips.ts [25:104 - 33:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_chips.ts [33:41 - 38:65] (5 lines, 95 tokens)
+   harness/shakeout/editor_tree_find.ts [33:184 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_chips.ts [44:62 - 61:10] (17 lines, 478 tokens)
+   harness/shakeout/type_metrics.ts [37:79 - 77:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_chips.ts [88:93 - 93:16] (5 lines, 157 tokens)
+   harness/shakeout/editor_search.ts [215:83 - 220:18]
+
+Clone found (typescript):
+ - harness/shakeout/editor_chips.ts [114:41 - 123:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [13:1 - 23:10] (10 lines, 227 tokens)
+   harness/shakeout/editor_quick_open.ts [17:1 - 28:9]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [27:166 - 35:21] (8 lines, 193 tokens)
+   harness/shakeout/sent_message_chips.ts [24:245 - 33:20]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [41:22 - 48:65] (7 lines, 162 tokens)
+   harness/shakeout/editor_undo.ts [30:11 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [50:70 - 55:16] (5 lines, 128 tokens)
+   harness/shakeout/session_hunks.ts [24:61 - 49:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [57:61 - 71:71] (14 lines, 315 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 57:71]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [89:69 - 94:54] (5 lines, 184 tokens)
+   harness/shakeout/transcript_spacing.ts [162:21 - 167:43]
+
+Clone found (typescript):
+ - harness/shakeout/editor_changes_unsaved.ts [97:51 - 107:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_centre.ts [16:1 - 23:20] (7 lines, 105 tokens)
+   harness/shakeout/editor_selection_chips.ts [13:1 - 18:23]
+
+Clone found (typescript):
+ - harness/shakeout/editor_centre.ts [23:49 - 29:20] (6 lines, 91 tokens)
+   harness/shakeout/transcript_spacing.ts [16:81 - 40:21]
+
+Clone found (typescript):
+ - harness/shakeout/editor_centre.ts [53:11 - 59:65] (6 lines, 97 tokens)
+   harness/shakeout/transcript_spacing.ts [78:40 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_centre.ts [74:46 - 89:10] (15 lines, 440 tokens)
+   harness/shakeout/transcript_spacing.ts [89:210 - 78:95]
+
+Clone found (typescript):
+ - harness/shakeout/editor_centre.ts [143:42 - 152:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [18:1 - 23:26] (5 lines, 102 tokens)
+   harness/shakeout/transcript_spacing.ts [12:1 - 18:23]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [21:31 - 27:10] (6 lines, 127 tokens)
+   harness/shakeout/editor_encodings.ts [18:57 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [29:233 - 37:16] (8 lines, 191 tokens)
+   harness/shakeout/image_chip_claude.ts [28:253 - 32:11]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [38:60 - 43:65] (5 lines, 96 tokens)
+   harness/shakeout/editor_save.ts [46:155 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [56:51 - 70:35] (14 lines, 282 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 56:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [101:109 - 106:128] (5 lines, 117 tokens)
+   harness/shakeout/editor_type_digits.ts [131:83 - 136:132]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [106:205 - 111:25] (5 lines, 151 tokens)
+   harness/shakeout/editor_encodings.ts [101:65 - 106:22]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [112:101 - 117:58] (5 lines, 182 tokens)
+   harness/shakeout/sent_message_chips.ts [84:111 - 112:42]
+
+Clone found (typescript):
+ - harness/shakeout/editor_bytes.ts [120:41 - 130:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/editor_base_colours.ts [12:1 - 19:11] (7 lines, 116 tokens)
+   harness/shakeout/transcript_spacing.ts [12:1 - 17:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_base_colours.ts [28:17 - 39:40] (11 lines, 299 tokens)
+   harness/shakeout/type_metrics.ts [40:76 - 25:47]
+
+Clone found (typescript):
+ - harness/shakeout/editor_base_colours.ts [65:33 - 72:65] (7 lines, 101 tokens)
+   harness/shakeout/editor_tree.ts [146:16 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_any_size.ts [19:58 - 24:12] (5 lines, 96 tokens)
+   harness/shakeout/editor_encodings.ts [19:73 - 21:14]
+
+Clone found (typescript):
+ - harness/shakeout/editor_any_size.ts [43:185 - 48:65] (5 lines, 97 tokens)
+   harness/shakeout/editor_tree.ts [147:3 - 84:65]
+
+Clone found (typescript):
+ - harness/shakeout/editor_any_size.ts [60:54 - 74:59] (14 lines, 282 tokens)
+   harness/shakeout/transcript_spacing.ts [90:29 - 56:10]
+
+Clone found (typescript):
+ - harness/shakeout/editor_any_size.ts [125:21 - 131:62] (6 lines, 166 tokens)
+   harness/shakeout/editor_encodings.ts [101:67 - 111:68]
+
+Clone found (typescript):
+ - harness/shakeout/editor_any_size.ts [137:61 - 142:53] (5 lines, 200 tokens)
+   harness/shakeout/editor_type_digits.ts [145:53 - 112:42]
+
+Clone found (typescript):
+ - harness/shakeout/editor_any_size.ts [145:44 - 155:8] (10 lines, 109 tokens)
+   harness/shakeout/editor_tree_find.ts [124:45 - 238:8]
+
+Clone found (typescript):
+ - harness/shakeout/driver_chip_on_resume.ts [34:57 - 46:17] (12 lines, 135 tokens)
+   harness/shakeout/renderer_crash_recovery.ts [23:72 - 35:17]
+
+Clone found (typescript):
+ - harness/shakeout/drawing_thread_free.ts [106:100 - 113:11] (7 lines, 156 tokens)
+   harness/shakeout/main_free.ts [132:105 - 139:15]
+
+Clone found (typescript):
+ - harness/shakeout/drawing_thread_free.ts [155:45 - 160:16] (5 lines, 111 tokens)
+   harness/shakeout/fold_frame_profile.ts [39:80 - 44:14]
+
+Clone found (typescript):
+ - harness/shakeout/drawing_thread_free.ts [389:60 - 396:15] (7 lines, 122 tokens)
+   harness/shakeout/late_answer.ts [131:104 - 138:12]
+
+Clone found (typescript):
+ - harness/shakeout/drawing_thread_free.ts [393:3 - 400:127] (7 lines, 110 tokens)
+   harness/shakeout/write_rate.ts [255:3 - 261:8]
+
+Clone found (typescript):
+ - harness/shakeout/drawing_thread_free.ts [600:1 - 618:126] (18 lines, 266 tokens)
+   harness/shakeout/write_rate.ts [220:1 - 237:102]
+
+Clone found (typescript):
+ - harness/shakeout/dialogs.ts [27:65 - 43:104] (16 lines, 229 tokens)
+   harness/shakeout/menu_commands.ts [48:35 - 36:10]
+
+Clone found (typescript):
+ - harness/shakeout/delegate_pane.ts [15:36 - 20:85] (5 lines, 98 tokens)
+   harness/shakeout/run_panes.ts [16:45 - 21:84]
+
+Clone found (typescript):
+ - harness/shakeout/delegate_pane.ts [27:45 - 34:17] (7 lines, 105 tokens)
+   harness/shakeout/ws_input_caret.ts [15:29 - 36:15]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_fetch_probe.ts [31:76 - 39:17] (8 lines, 149 tokens)
+   harness/shakeout/editor_meta_pane.ts [30:72 - 32:11]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_fetch_probe.ts [48:66 - 53:6] (5 lines, 154 tokens)
+   harness/shakeout/session_hunks.ts [24:61 - 58:16]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_fetch_probe.ts [61:5 - 71:72] (10 lines, 345 tokens)
+   harness/shakeout/transcript_spacing.ts [95:5 - 54:10]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_events_probe.ts [44:111 - 52:21] (8 lines, 95 tokens)
+   harness/shakeout/daemon_fetch_probe.ts [39:251 - 47:20]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_events_probe.ts [53:38 - 60:134] (7 lines, 105 tokens)
+   harness/shakeout/sent_message_chips.ts [26:35 - 33:6]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_events_probe.ts [62:39 - 71:63] (9 lines, 140 tokens)
+   harness/shakeout/signin_load.ts [91:39 - 100:55]
+
+Clone found (typescript):
+ - harness/shakeout/daemon_events_probe.ts [152:24 - 162:98] (10 lines, 184 tokens)
+   harness/shakeout/daemon_fetch_probe.ts [55:26 - 98:10]
+
+Clone found (typescript):
+ - harness/shakeout/csp_holds.ts [56:103 - 63:10] (7 lines, 94 tokens)
+   harness/shakeout/health_nav_characterization.ts [391:5 - 398:10]
+
+Clone found (typescript):
+ - harness/shakeout/controls_mid_session.ts [21:54 - 36:99] (15 lines, 178 tokens)
+   harness/shakeout/think_level.ts [24:70 - 31:6]
+
+Clone found (typescript):
+ - harness/shakeout/controls_mid_session.ts [45:213 - 55:28] (10 lines, 128 tokens)
+   harness/shakeout/ws_input_caret.ts [12:65 - 39:26]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [94:29 - 99:15] (5 lines, 115 tokens)
+   harness/shakeout/signin_load.ts [153:41 - 158:20]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [245:1 - 269:99] (24 lines, 517 tokens)
+   harness/shakeout/signin_load.ts [202:1 - 226:6]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [272:1 - 283:136] (11 lines, 187 tokens)
+   harness/shakeout/write_rate.ts [251:1 - 237:8]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [604:266 - 610:127] (6 lines, 93 tokens)
+   harness/shakeout/signin_load.ts [419:157 - 425:152]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [610:131 - 618:115] (8 lines, 153 tokens)
+   harness/shakeout/write_rate.ts [353:110 - 433:214]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [622:39 - 633:50] (11 lines, 253 tokens)
+   harness/shakeout/signin_load.ts [437:37 - 448:48]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [633:321 - 664:63] (31 lines, 480 tokens)
+   harness/shakeout/signin_load.ts [448:345 - 479:61]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [664:63 - 672:116] (8 lines, 190 tokens)
+   harness/shakeout/signin_load.ts [479:61 - 487:114]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [684:14 - 694:55] (10 lines, 117 tokens)
+   harness/shakeout/signin_load.ts [510:16 - 520:53]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [694:55 - 705:55] (11 lines, 168 tokens)
+   harness/shakeout/signin_load.ts [520:53 - 531:53]
+
+Clone found (typescript):
+ - harness/shakeout/controls_load.ts [735:55 - 740:13] (5 lines, 95 tokens)
+   harness/shakeout/signin_load.ts [559:53 - 564:13]
+
+Clone found (typescript):
+ - harness/shakeout/connection_budget.ts [189:108 - 198:59] (9 lines, 126 tokens)
+   harness/shakeout/four_windows_load.ts [514:104 - 406:52]
+
+Clone found (typescript):
+ - harness/shakeout/connection_budget.ts [198:59 - 208:13] (10 lines, 95 tokens)
+   harness/shakeout/four_windows_load.ts [523:59 - 533:13]
+
+Clone found (typescript):
+ - harness/shakeout/connection_baselines.ts [138:91 - 144:41] (6 lines, 127 tokens)
+   harness/shakeout/main_free.ts [285:79 - 291:41]
+
+Clone found (typescript):
+ - harness/shakeout/connection_baselines.ts [266:39 - 273:15] (7 lines, 108 tokens)
+   harness/shakeout/drawing_thread_free.ts [124:36 - 131:14]
+
+Clone found (typescript):
+ - harness/shakeout/connection_baselines.ts [269:21 - 275:28] (6 lines, 147 tokens)
+   harness/shakeout/turn_ack_after_attach.ts [26:15 - 83:25]
+
+Clone found (typescript):
+ - harness/shakeout/connection_baselines.ts [284:94 - 291:8] (7 lines, 133 tokens)
+   harness/shakeout/drawing_thread_free.ts [141:106 - 148:123]
+
+Clone found (typescript):
+ - harness/shakeout/cold_boot.ts [17:27 - 25:18] (8 lines, 125 tokens)
+   harness/shakeout/lib/tool_flow.ts [34:20 - 21:21]
+
+Clone found (typescript):
+ - harness/shakeout/close_and_cancel.ts [476:26 - 484:102] (8 lines, 146 tokens)
+   harness/shakeout/window_host_isolation.ts [161:58 - 169:102]
+
+Clone found (typescript):
+ - harness/shakeout/close_and_cancel.ts [583:5 - 589:15] (6 lines, 143 tokens)
+   harness/shakeout/lib/electron.ts [91:3 - 230:10]
+
+Clone found (typescript):
+ - harness/shakeout/cli_login_signals.ts [108:46 - 117:8] (9 lines, 74 tokens)
+   harness/shakeout/language_bar_line.ts [92:46 - 101:8]
+
+Clone found (typescript):
+ - harness/shakeout/choose_folder_starts_session.ts [28:63 - 34:17] (6 lines, 86 tokens)
+   harness/shakeout/ws_column_opens_down.ts [46:59 - 52:14]
+
+Clone found (typescript):
+ - harness/shakeout/choose_folder_starts_session.ts [60:50 - 69:12] (9 lines, 181 tokens)
+   harness/shakeout/model_half_starts_session.ts [69:50 - 78:16]
+
+Clone found (typescript):
+ - harness/shakeout/choose_folder_starts_session.ts [82:57 - 91:8] (9 lines, 89 tokens)
+   harness/shakeout/ws_column_opens_down.ts [100:49 - 109:8]
+
+Clone found (typescript):
+ - harness/shakeout/chat_one_turn.ts [30:20 - 43:10] (13 lines, 173 tokens)
+   harness/shakeout/lib/tool_flow.ts [34:20 - 46:98]
+
+Clone found (typescript):
+ - harness/shakeout/chat_one_turn.ts [43:73 - 50:20] (7 lines, 84 tokens)
+   harness/shakeout/cli_discovery.ts [61:59 - 67:19]
+
+Clone found (typescript):
+ - harness/shakeout/chat_one_turn.ts [87:42 - 95:3] (8 lines, 91 tokens)
+   harness/shakeout/lib/tool_flow.ts [113:44 - 121:5]
+
+Clone found (typescript):
+ - harness/shakeout/bundle_picked.ts [15:53 - 22:38] (7 lines, 124 tokens)
+   harness/shakeout/lib/tool_flow.ts [35:5 - 21:38]
+
+Clone found (typescript):
+ - harness/shakeout/both_session_shapes.ts [24:70 - 42:10] (18 lines, 307 tokens)
+   harness/shakeout/tool_output_toggle.ts [19:57 - 30:10]
+
+Clone found (typescript):
+ - harness/shakeout/attachments_by_reference_live.ts [11:1 - 18:18] (7 lines, 94 tokens)
+   harness/shakeout/session_hunks.ts [10:1 - 17:26]
+
+Clone found (typescript):
+ - harness/shakeout/attachments_by_reference_live.ts [32:91 - 45:14] (13 lines, 379 tokens)
+   harness/shakeout/image_chip_claude.ts [61:63 - 62:13]
+
+Clone found (typescript):
+ - harness/shakeout/attachments_by_reference_live.ts [62:117 - 67:42] (5 lines, 190 tokens)
+   harness/shakeout/image_chip_claude.ts [109:108 - 84:53]
+
+Clone found (typescript):
+ - harness/shakeout/attachments_by_reference_live.ts [73:58 - 82:8] (9 lines, 101 tokens)
+   harness/shakeout/transcript_spacing.ts [170:47 - 179:8]
+
+Clone found (typescript):
+ - harness/shakeout/attach_existing.ts [7:1 - 16:26] (9 lines, 102 tokens)
+   harness/shakeout/chat_one_turn.ts [8:1 - 17:24]
+
+Clone found (typescript):
+ - harness/shakeout/attach_existing.ts [51:5 - 56:36] (5 lines, 88 tokens)
+   harness/shakeout/lib/tool_flow.ts [37:7 - 21:38]
+
+Clone found (typescript):
+ - harness/shakeout/assay_page.ts [12:159 - 22:20] (10 lines, 116 tokens)
+   harness/shakeout/new_window.ts [15:77 - 25:25]
+
+Clone found (typescript):
+ - harness/shakeout/assay_page.ts [18:9 - 26:13] (8 lines, 89 tokens)
+   harness/shakeout/transcript_root_kept.ts [40:97 - 47:15]
+
+Clone found (typescript):
+ - harness/shakeout/assay_page.ts [19:8 - 30:15] (11 lines, 133 tokens)
+   harness/shakeout/menu_commands.ts [48:35 - 25:17]
+
+Clone found (typescript):
+ - harness/shakeout/assay_page.ts [48:39 - 56:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/app_view_delegate_lane.ts [25:43 - 41:14] (16 lines, 204 tokens)
+   harness/shakeout/language_lens_views.ts [45:63 - 40:14]
+
+Clone found (typescript):
+ - harness/shakeout/activity_clock.ts [25:103 - 36:14] (11 lines, 142 tokens)
+   harness/shakeout/studio_page.ts [15:98 - 33:18]
+
+Clone found (typescript):
+ - harness/shakeout/activity_clock.ts [31:28 - 40:16] (9 lines, 165 tokens)
+   harness/shakeout/workspace_files_signals.ts [28:15 - 49:15]
+
+Clone found (typescript):
+ - harness/shakeout/activity_clock.ts [82:43 - 90:8] (8 lines, 79 tokens)
+   harness/shakeout/workspace_card.ts [59:43 - 67:8]
+
+Clone found (typescript):
+ - harness/shakeout/action_signals.ts [44:1 - 58:87] (14 lines, 312 tokens)
+   harness/shakeout/tool_output_toggle.ts [24:1 - 36:10]
+
+Clone found (typescript):
+ - harness/pixel/capture.ts [68:66 - 73:6] (5 lines, 78 tokens)
+   harness/shakeout/meta_inspector_io_scene.ts [18:49 - 21:3]
+
+Clone found (typescript):
+ - harness/pixel/capture.ts [81:32 - 88:16] (7 lines, 81 tokens)
+   harness/shakeout/key_signals.ts [30:75 - 36:15]
+
+Clone found (typescript):
+ - harness/pixel/capture.ts [93:50 - 99:18] (6 lines, 145 tokens)
+   harness/shakeout/editor_ground.ts [75:83 - 81:14]
+
+Clone found (typescript):
+ - harness/pixel/capture.ts [159:5 - 164:18] (5 lines, 93 tokens)
+   harness/shakeout/first_run_footer.ts [74:5 - 79:14]
+
+Clone found (typescript):
+ - harness/window_host_requests.ts [34:30 - 42:6] (8 lines, 90 tokens)
+   harness/shakeout/daemon_fetch_probe.ts [39:252 - 47:6]
+
+Clone found (typescript):
+ - harness/window_host_requests.ts [65:1 - 71:105] (6 lines, 120 tokens)
+   harness/shakeout/window_trace_characterization.ts [130:1 - 136:6]
+
+Clone found (typescript):
+ - harness/request_deadlines.ts [36:52 - 44:102] (8 lines, 90 tokens)
+   harness/shakeout/daemon_fetch_probe.ts [39:252 - 47:6]
+
+Clone found (typescript):
+ - harness/quit_key.ts [90:27 - 97:10] (7 lines, 162 tokens)
+   harness/quit_key.ts [75:33 - 82:109]
+
+Clone found (typescript):
+ - harness/quit_key.ts [110:5 - 115:65] (5 lines, 73 tokens)
+   harness/replay_memory.ts [229:5 - 234:65]
+
+Clone found (typescript):
+ - harness/pool_lanes.ts [22:126 - 31:20] (9 lines, 105 tokens)
+   harness/request_deadlines.ts [35:120 - 42:9]
+
+Clone found (typescript):
+ - harness/measure_window.ts [133:66 - 138:7] (5 lines, 70 tokens)
+   harness/quit_key.ts [56:182 - 60:12]
+
+Clone found (typescript):
+ - harness/measure_window.ts [211:3 - 217:65] (6 lines, 80 tokens)
+   harness/quit_key.ts [109:3 - 234:65]
+
+Clone found (typescript):
+ - harness/golden_master.ts [116:133 - 126:104] (10 lines, 124 tokens)
+   harness/window_host_requests.ts [55:126 - 65:6]
+
+Clone found (typescript):
+ - harness/golden_master.ts [291:208 - 300:12] (9 lines, 127 tokens)
+   harness/window_host_requests.ts [62:13 - 136:11]
+
+Clone found (typescript):
+ - harness/fetch_json_parity.ts [39:63 - 50:11] (11 lines, 104 tokens)
+   harness/window_host_requests.ts [32:27 - 42:9]
+
+Clone found (typescript):
+ - harness/fetch_json_parity.ts [61:1 - 76:15] (15 lines, 243 tokens)
+   harness/request_deadlines.ts [56:1 - 71:18]
+
+Clone found (typescript):
+ - harness/daemon_fetch_parity.ts [29:22 - 42:77] (13 lines, 193 tokens)
+   harness/fetch_json_parity.ts [36:36 - 50:77]
+
+Clone found (typescript):
+ - harness/daemon_fetch_parity.ts [58:1 - 73:97] (15 lines, 241 tokens)
+   harness/request_deadlines.ts [56:1 - 71:10]
+
+Clone found (typescript):
+ - harness/daemon_fetch_parity.ts [70:13 - 87:61] (17 lines, 231 tokens)
+   harness/fetch_json_parity.ts [87:32 - 104:6]
+
+Clone found (typescript):
+ - harness/daemon_fetch_parity.ts [111:125 - 116:10] (5 lines, 117 tokens)
+   harness/fetch_json_parity.ts [133:39 - 138:10]
+
+Clone found (typescript):
+ - harness/daemon_fetch_parity.ts [115:6 - 149:5] (34 lines, 699 tokens)
+   harness/fetch_json_parity.ts [139:25 - 176:10]
+
+Clone found (typescript):
+ - harness/daemon_fetch_parity.ts [316:31 - 326:97] (10 lines, 164 tokens)
+   harness/fetch_json_parity.ts [343:31 - 353:10]
+
+Clone found (typescript):
+ - harness/daemon_events_parity.ts [45:52 - 55:77] (10 lines, 132 tokens)
+   harness/window_host_requests.ts [32:27 - 50:77]
+
+Clone found (typescript):
+ - harness/daemon_events_parity.ts [57:165 - 68:76] (11 lines, 154 tokens)
+   harness/daemon_fetch_parity.ts [42:94 - 53:104]
+
+Clone found (typescript):
+ - harness/daemon_events_parity.ts [73:121 - 91:102] (18 lines, 260 tokens)
+   harness/daemon_fetch_parity.ts [55:99 - 71:10]
+
+Clone found (typescript):
+ - harness/daemon_events_parity.ts [238:55 - 251:102] (13 lines, 271 tokens)
+   harness/fetch_json_parity.ts [161:47 - 174:102]
+
+Clone found (typescript):
+ - electron/window_host/main.ts [426:128 - 434:34] (8 lines, 128 tokens)
+   electron/window_host/main.ts [358:124 - 366:33]
+
+Clone found (typescript):
+ - electron/service_host/files.ts [80:27 - 88:108] (8 lines, 95 tokens)
+   electron/window_host/main.ts [134:27 - 142:101]
+
+Clone found (javascript):
+ - web/reveal/transcript/ToolCard.tsx [276:63 - 288:44] (12 lines, 196 tokens)
+   web/reveal/transcript/ToolCard.tsx [256:23 - 273:65]
+
+Clone found (javascript):
+ - web/reveal/transcript/ToolCard.tsx [342:13 - 353:34] (11 lines, 281 tokens)
+   web/reveal/transcript/ToolCard.tsx [136:65 - 182:17]
+
+Clone found (tsx):
+ - web/reveal/transcript/ModelReply.tsx [94:10 - 100:11] (6 lines, 109 tokens)
+   web/reveal/transcript/ModelReply.tsx [83:10 - 89:11]
+
+Clone found (typescript):
+ - web/reveal/__tests__/think_switch.spec.ts [112:68 - 117:77] (5 lines, 77 tokens)
+   web/reveal/__tests__/think_switch.spec.ts [101:89 - 106:83]
+
+Clone found (typescript):
+ - web/reveal/__tests__/think_switch.spec.ts [156:38 - 161:65] (5 lines, 108 tokens)
+   web/reveal/__tests__/think_switch.spec.ts [47:27 - 52:54]
+
+Clone found (typescript):
+ - web/reveal/__tests__/scroll_follow_input.spec.ts [173:38 - 178:4] (5 lines, 81 tokens)
+   web/reveal/__tests__/scroll_follow_input.spec.ts [129:14 - 134:9]
+
+Clone found (typescript):
+ - web/reveal/__tests__/scroll_follow_input.spec.ts [205:10 - 211:5] (6 lines, 77 tokens)
+   web/reveal/__tests__/scroll_follow_input.spec.ts [130:15 - 179:2]
+
+Clone found (typescript):
+ - web/reveal/__tests__/reply_fragments.spec.ts [1:1 - 13:97] (12 lines, 181 tokens)
+   web/reveal/__tests__/reply_interleave.spec.ts [1:1 - 13:106]
+
+Clone found (typescript):
+ - web/reveal/__tests__/reply_fragments.spec.ts [36:105 - 42:7] (6 lines, 136 tokens)
+   web/reveal/__tests__/reply_interleave.spec.ts [13:106 - 18:8]
+
+Clone found (typescript):
+ - web/reveal/__tests__/harness_tool_rows.spec.ts [20:94 - 31:87] (11 lines, 138 tokens)
+   web/reveal/__tests__/turn_state.spec.ts [94:106 - 105:87]
+
+Clone found (typescript):
+ - web/reveal/__tests__/follow_bottom_jump.spec.ts [54:28 - 64:6] (10 lines, 172 tokens)
+   web/reveal/__tests__/scroll_follow_input.spec.ts [75:48 - 85:9]
+
+Clone found (typescript):
+ - web/reveal/__tests__/before_turn.spec.ts [23:6 - 33:5] (10 lines, 128 tokens)
+   web/reveal/__tests__/echo_identity.spec.ts [22:138 - 31:6]
+
+Clone found (javascript):
+ - web/app/editor/StatusLine.tsx [48:60 - 55:47] (7 lines, 150 tokens)
+   web/app/editor/StatusLine.tsx [34:60 - 36:34]
+
+Clone found (javascript):
+ - web/app/editor/StatusLine.tsx [48:220 - 56:63] (8 lines, 173 tokens)
+   web/app/editor/StatusLine.tsx [39:84 - 36:34]
+
+Clone found (tsx):
+ - web/app/editor/LinesView.tsx [166:58 - 172:78] (6 lines, 116 tokens)
+   web/app/editor/LinesView.tsx [71:36 - 77:117]
+
+Clone found (javascript):
+ - web/app/editor/LeftTabs.tsx [30:179 - 41:54] (11 lines, 188 tokens)
+   web/app/editor/Search.tsx [232:183 - 238:69]
+
+Clone found (javascript):
+ - web/app/editor/LeftTabs.tsx [45:223 - 66:20] (21 lines, 354 tokens)
+   web/app/editor/LeftTabs.tsx [32:107 - 44:22]
+
+Clone found (tsx):
+ - web/app/editor/Inspector.tsx [125:123 - 130:8] (5 lines, 93 tokens)
+   web/app/editor/LeftTabs.tsx [52:118 - 57:133]
+
+Clone found (tsx):
+ - web/app/editor/BytesView.tsx [93:66 - 105:12] (12 lines, 133 tokens)
+   web/app/editor/LinesView.tsx [55:22 - 67:13]
+
+Clone found (tsx):
+ - web/app/editor/BytesView.tsx [106:48 - 116:107] (10 lines, 188 tokens)
+   web/app/editor/LinesView.tsx [67:52 - 77:117]
+
+Clone found (typescript):
+ - web/app/derive/activity_fold.ts [116:3 - 121:45] (5 lines, 117 tokens)
+   web/app/derive/inspector_fold.ts [116:3 - 121:41]
+
+Clone found (typescript):
+ - web/app/__tests__/widgets.spec.ts [15:177 - 20:5] (5 lines, 78 tokens)
+   web/reveal/__tests__/scroll_follow_input.spec.ts [21:166 - 25:117]
+
+Clone found (typescript):
+ - web/app/__tests__/stream_index.spec.ts [17:1 - 22:6] (5 lines, 88 tokens)
+   web/reveal/__tests__/transcript_row_index.spec.ts [38:1 - 43:9]
+
+Clone found (typescript):
+ - web/app/__tests__/record_folds.spec.ts [23:25 - 30:12] (7 lines, 93 tokens)
+   web/app/__tests__/stream_index.spec.ts [15:51 - 22:12]
+
+Clone found (typescript):
+ - web/app/__tests__/language_lens_switch.spec.ts [10:1 - 28:7] (18 lines, 239 tokens)
+   web/reveal/__tests__/scroll_follow_input.spec.ts [11:1 - 23:7]
+
+Clone found (typescript):
+ - web/app/__tests__/app_inputs.spec.ts [19:83 - 26:6] (7 lines, 184 tokens)
+   web/reveal/transcript/useController.ts [46:25 - 76:7]
+
+Clone found (typescript):
+ - web/app/__tests__/activity_files.spec.ts [8:57 - 16:90] (8 lines, 101 tokens)
+   web/app/__tests__/follow.spec.ts [9:47 - 17:102]
+
+Clone found (typescript):
+ - web/vm/client.ts [89:5 - 94:34] (5 lines, 116 tokens)
+   web/vm/electron_client.ts [96:3 - 101:32]
+
+Clone found (tsx):
+ - web/app/MetaView.tsx [88:48 - 94:9] (6 lines, 75 tokens)
+   web/app/StudioPage.tsx [64:43 - 69:8]
+
+Clone found (javascript):
+ - web/app/FirstRun.tsx [47:90 - 52:26] (5 lines, 123 tokens)
+   web/app/PanePicker.tsx [62:63 - 68:35]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [71:210 - 79:27] (8 lines, 119 tokens)
+   web/app/Dialogs.tsx [66:63 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [79:237 - 87:27] (8 lines, 130 tokens)
+   web/app/Dialogs.tsx [71:181 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [87:247 - 96:27] (9 lines, 135 tokens)
+   web/app/Dialogs.tsx [71:181 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [119:124 - 127:27] (8 lines, 135 tokens)
+   web/app/Dialogs.tsx [71:208 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [134:101 - 141:32] (7 lines, 136 tokens)
+   web/app/Dialogs.tsx [64:78 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [154:144 - 159:30] (5 lines, 101 tokens)
+   web/app/Dialogs.tsx [66:63 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [159:313 - 168:27] (9 lines, 144 tokens)
+   web/app/Dialogs.tsx [64:78 - 71:27]
+
+Clone found (javascript):
+ - web/app/Dialogs.tsx [168:252 - 176:30] (8 lines, 156 tokens)
+   web/app/Dialogs.tsx [71:181 - 71:27]
+
+Clone found (tsx):
+ - web/app/ActivityLine.tsx [22:99 - 28:21] (6 lines, 111 tokens)
+   web/app/MetaView.tsx [35:92 - 41:18]
+
+Clone found (python):
+ - signals_gen.py [401:24 - 422:25] (21 lines, 135 tokens)
+   signals_gen.py [380:21 - 401:24]
+
+Clone found (python):
+ - signals_gen.py [941:34 - 962:29] (21 lines, 135 tokens)
+   signals_gen.py [920:33 - 941:34]
+
+┌────────────┬────────────────┬─────────────┬──────────────┬──────────────┬──────────────────┬───────────────────┐
+│ Format     │ Files analyzed │ Total lines │ Total tokens │ Clones found │ Duplicated lines │ Duplicated tokens │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ python     │ 61             │ 11776       │ 97200        │ 9            │ 108 (0.92%)      │ 955 (0.98%)       │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ typescript │ 415            │ 57510       │ 951515       │ 549          │ 4787 (8.32%)     │ 87085 (9.15%)     │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ javascript │ 39             │ 2811        │ 65715        │ 15           │ 137 (4.87%)      │ 2521 (3.84%)      │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ tsx        │ 39             │ 5559        │ 106255       │ 7            │ 51 (0.92%)       │ 825 (0.78%)       │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ Total:     │ 554            │ 77656       │ 1220685      │ 580          │ 5083 (6.55%)     │ 91386 (7.49%)     │
+└────────────┴────────────────┴─────────────┴──────────────┴──────────────┴──────────────────┴───────────────────┘
+Found 580 clones.
+JSON report saved to .jscpd-report/jscpd-report.json
+time: 3.509s

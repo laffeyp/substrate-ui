@@ -13,43 +13,45 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { SessionController } from "../../web/vm/session_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { scratchDir } from "./lib/scratch";
+import { RunController } from "../../web/controller/run_controller";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
+import { scratchDir } from "../library/scratch_folders";
 
 async function main(): Promise<void> {
   const traceDir = scratchDir("trace-inherit-");
   mkdirSync(traceDir, { recursive: true });
-  // As the running app's backend passes them to a session's bash (electron/main.ts, the spawn env).
   process.env.SUBSTRATE_TRACE_DIR = traceDir;
   process.env.SUBSTRATE_BOOT_ID = "running-app-boot";
   process.env.SUBSTRATE_PARENT_PID = String(process.pid);
-  // Imported after the environment is set, as a session's process would have it from the start.
-  const srv = await import("./lib/server");
+  const srv = await import("../flows/test_server");
   const server = new srv.ServerHandle();
   let status = 1;
   try {
     await server.start();
-    // BASE_URL is a live binding, set by start() (lib/server.ts).
-    const controller = new SessionController(new NodeSubstrateClient(srv.BASE_URL));
-    await controller.loadDriverRoster();
-    await controller.openSession({ driver: "deterministic" });
+    const controller = new RunController(new NodeSubstrateClient(server.baseUrl));
+    await controller.catalog.loadDriverRoster();
+    await controller.attach.openSession({ driver: "deterministic" });
     const sid = controller.snapshot().sessionId;
     if (!sid) throw new Error("no session opened");
-    await controller.sendTurn("hello from inside a session");
+    await controller.input.sendTurn("hello from inside a session");
     const deadline = Date.now() + 15_000;
-    while (Date.now() < deadline && !controller.snapshot().parkReason) await new Promise((r) => setTimeout(r, 100));
+    while (Date.now() < deadline && !controller.snapshot().parkReason)
+      await new Promise((r) => setTimeout(r, 100));
     if (!controller.snapshot().parkReason) throw new Error("the turn did not park within 15 s");
-    await controller.endSession("trace_inherit_done");
+    await controller.attach.endSession("trace_inherit_done");
     controller.disconnect();
     await server.stop();
     const leaked = join(traceDir, "server.jsonl");
     if (existsSync(leaked)) {
       const rows = readFileSync(leaked, "utf8").split("\n").filter(Boolean);
       const boots = new Set(rows.map((r) => (JSON.parse(r) as { boot_id?: string }).boot_id));
-      throw new Error(`${rows.length} records written into the inherited trace folder (boot ids ${[...boots].join(", ")})`);
+      throw new Error(
+        `${rows.length} records written into the inherited trace folder (boot ids ${[...boots].join(", ")})`,
+      );
     }
-    console.log(`trace_inherit: ok — session ${sid} ran one turn to its park; the inherited trace folder holds no server.jsonl; packaged=${String(!!process.env.SHAKEOUT_APP)}`);
+    console.log(
+      `trace_inherit: ok — session ${sid} ran one turn to its park; the inherited trace folder holds no server.jsonl; packaged=${String(!!process.env.SHAKEOUT_APP)}`,
+    );
     status = 0;
   } catch (e) {
     console.error(`trace_inherit: FAIL — ${(e as Error).message}`);

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "bash",
+    "scripts/install-local-substrate.sh"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 0.8355109691619873
+}

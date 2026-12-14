@@ -1,0 +1,11 @@
+{
+  "command": [
+    "npx",
+    "tsx",
+    "--test",
+    "web/editor/__tests__/shown_file_watch.spec.ts"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 2.4655838012695312
+}

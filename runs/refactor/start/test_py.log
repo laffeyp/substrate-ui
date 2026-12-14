@@ -1,0 +1,30 @@
+
+> substrate-ui-e2e@1.1.0 test:py
+> uv run --project ../substrate python -m pytest tests/ -q -p no:cacheprovider
+
+........................................................................ [ 11%]
+................................................ssss.s.................. [ 23%]
+........................................................................ [ 35%]
+................----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54886)
+Traceback (most recent call last):
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/server.py", line 7086, in do_GET
+    self._session_language(m_language.group(1))
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/server.py", line 6280, in _session_language
+    self._json(view)
+    ~~~~~~~~~~^^^^^^
+.  File "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/server.py", line 4511, in _json
+    self._send(code, msgspec.json.encode(obj), "application/json")
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+....................................................... [ 46%]
+........................................................................ [ 58%]
+........................................................................ [ 70%]
+........................................................................ [ 82%]
+........................................................................ [ 93%]
+.....................................                                    [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_driver_profile_120.py:143: a real Codex turn; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [3] tests/test_driver_profile_120.py:158: real driver turns; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+SKIPPED [1] tests/test_driver_profile_120.py:203: a real Claude turn and commit; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1
+608 passed, 5 skipped in 295.44s (0:04:55)

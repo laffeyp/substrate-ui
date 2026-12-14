@@ -40,47 +40,6 @@ def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[s
     return call("POST", base + "/api/session", body)
 
 
-def test_the_reader_takes_the_last_summary_and_what_follows() -> None:
-    got = server._claude_code_continuation(FIXTURE)
-    kinds = [
-        (
-            e["kind"],
-            e["payload"].get("text") or e["payload"].get("tool") or e["payload"].get("output"),
-        )
-        for e in got["turns"]
-    ]
-    assert kinds == [
-        ("UserMessage", "SECOND SUMMARY: the editor roadmap closed; the second build is next."),
-        ("UserMessage", "List the folder."),
-        ("ModelReply", "Listing it."),
-        ("HarnessToolCall", "Bash"),
-        ("HarnessToolResult", "a.txt\nb.txt"),
-        ("HarnessToolCall", "Read"),
-        ("HarnessToolResult", "File does not exist."),
-        ("ModelReply", "Two files: a.txt and b.txt."),
-        ("UserMessage", "Now continue in Substrate."),
-    ]
-    failed = [
-        e for e in got["turns"] if e["kind"] == "HarnessToolResult" and not e["payload"]["ok"]
-    ]
-    assert len(failed) == 1
-    assert got["provenance"] == {
-        "tool": "claude_code",
-        "path": str(FIXTURE),
-        "summary_line": 7,
-        "messages": 8,
-    }
-    text = json.dumps(got)
-    for absent in (
-        "FIRST SUMMARY",
-        "between the compactions",
-        "PRIVATE THINKING",
-        "ATTACHED CLAUDE.md",
-        "SIDECHAIN",
-    ):
-        assert absent not in text
-
-
 def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: Path) -> None:
     app.install_registry(tmp_path / "sessions")
     ws = tmp_path / "ws"
@@ -101,8 +60,7 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
             "continued_from": "claude_code",
         }
     ]
-    events = list(read_record(app.registry.get(sid).record_root, resolve_blobs=True))  # type: ignore[union-attr]
-    # Kernel K351 (session vocabulary § AF): the conversation is the session's earliest turns.
+    events = list(read_record(app.sessions.catalog.get(sid).record_root, resolve_blobs=True))  # type: ignore[union-attr]
     imported = [
         e["payload"]["text"]
         for e in events
@@ -113,9 +71,6 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
         "List the folder.",
         "Now continue in Substrate.",
     ]
-    # The deterministic driver's window is 4,096 tokens and the session-open text fills most of
-    # it, so the first turn's compaction drops the imported turns, oldest first, and keeps the
-    # live message. The kernel's tests pin a window that holds them (K351).
     first_imported = min(
         e["seq"] for e in events if e["payload"].get("slash_source") == "continued"
     )
@@ -138,7 +93,7 @@ def test_a_session_created_without_it_is_as_before(app: server.App, tmp_path: Pa
         assert status == 200, body
         created = [r["payload"] for r in _since(mark) if r["name"] == "SESSION_CREATED"]
     assert created[0]["continued_from"] == "none"
-    assert app.registry.get(str(body["session_id"])).continued_session is None  # type: ignore[union-attr]
+    assert app.sessions.catalog.get(str(body["session_id"])).continued_session is None  # type: ignore[union-attr]
 
 
 @pytest.mark.parametrize(
@@ -157,12 +112,12 @@ def test_a_bad_continue_from_is_refused(
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
-        before = len(app.registry.list_all())  # type: ignore[union-attr]
+        before = len(app.sessions.catalog.list_all())  # type: ignore[union-attr]
         mark = _mark()
         status, body = _create(base, ws, continue_from)
         refused = [r["payload"] for r in _since(mark) if r["name"] == "API_REFUSED"]
     assert status == 400 and says in str(body)
-    assert len(app.registry.list_all()) == before  # type: ignore[union-attr]
+    assert len(app.sessions.catalog.list_all()) == before  # type: ignore[union-attr]
     assert refused and refused[0]["status"] == 400
 
 

@@ -15,16 +15,22 @@
 //      not the default (UI sprint 136: panes carry no bar of their own).
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForReattached } from "../library/window_reading";
 
 const DRIVER = "deterministic";
 
 type Vm = {
   get(id: number): {
     snapshot(): { sessionId: string | null; driver: string | null; driverDefault: string | null };
-    loadDriverRoster(): Promise<void>;
-    openSession(o: { driver: string }): Promise<void>;
-    attachExisting(id: string): Promise<void>;
+    catalog: {
+      loadDriverRoster(): Promise<void>;
+    };
+    attach: {
+      openSession(o: { driver: string }): Promise<void>;
+      attachExisting(id: string): Promise<void>;
+    };
   } | null;
 };
 
@@ -45,28 +51,34 @@ async function main(): Promise<void> {
 
     const opened = await win.evaluate(async (driver) => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
-      await pane.loadDriverRoster();
-      await pane.openSession({ driver });
+      await pane.catalog.loadDriverRoster();
+      await pane.attach.openSession({ driver });
       const s = pane.snapshot();
       return { sessionId: s.sessionId, driverDefault: s.driverDefault };
     }, DRIVER);
     if (!opened.sessionId) throw new Error("no session opened");
     if (!opened.driverDefault || opened.driverDefault === DRIVER) {
-      throw new Error(`the roster default must differ from ${DRIVER} for this check; it is ${opened.driverDefault}`);
+      throw new Error(
+        `the roster default must differ from ${DRIVER} for this check; it is ${opened.driverDefault}`,
+      );
     }
 
     await win.reload();
     await waitForApp(win);
     await waitForReattached(win, opened.sessionId);
     await win.evaluate(async () => {
-      await (window as unknown as { __vm: Vm }).__vm.get(1)!.loadDriverRoster();
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.catalog.loadDriverRoster();
     });
 
     const shown = await chipText(win);
     if (shown !== DRIVER) {
-      throw new Error(`resumed session ${opened.sessionId} runs ${DRIVER}; the chip shows "${shown}" (roster default ${opened.driverDefault})`);
+      throw new Error(
+        `resumed session ${opened.sessionId} runs ${DRIVER}; the chip shows "${shown}" (roster default ${opened.driverDefault})`,
+      );
     }
-    console.log(`driver_chip_on_resume: ok — the chip shows ${shown} for resumed ${opened.sessionId} (roster default ${opened.driverDefault})`);
+    console.log(
+      `driver_chip_on_resume: ok — the chip shows ${shown} for resumed ${opened.sessionId} (roster default ${opened.driverDefault})`,
+    );
     code = 0;
   } catch (e) {
     console.error(`driver_chip_on_resume: FAIL — ${(e as Error).message}`);

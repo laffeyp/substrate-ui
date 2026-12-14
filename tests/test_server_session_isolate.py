@@ -11,12 +11,14 @@ import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.opening.tool_set import narrowed_suite  # noqa: E402
+from topologies.session import state_folders  # noqa: E402
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Path]:
     _sb = tmp_path
-    monkeypatch.setattr(server, "_sessions_base", lambda: _sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
     app.install_registry(base=tmp_path)
     with serving(app) as base:
         yield base, tmp_path
@@ -38,7 +40,7 @@ def test_isolate_true_creates_isolated_workspace_dir(
     assert status == 200, body
     assert body["workspace_shape"] == "isolate"
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     expected = base_path / sid / "workspace"
     assert Path(manifest.workspace) == expected
     assert expected.is_dir()
@@ -56,7 +58,7 @@ def test_isolate_false_preserves_caller_workspace(
     )
     assert status == 200, body
     assert body["workspace_shape"] == "flat"
-    manifest = app.registry.get(body["session_id"])
+    manifest = app.sessions.catalog.get(body["session_id"])
     assert Path(manifest.workspace) == caller_ws
 
 
@@ -70,14 +72,6 @@ def test_isolate_missing_defaults_to_false(base: tuple[str, Path]) -> None:
 def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     app: server.App, base: tuple[str, Path], tmp_path: Path
 ) -> None:
-    """Observation half of the dual contract for §9c Mode 3: fire a real
-    write_file tool call on the built session tool suite and verify the
-    file lands under the isolated workspace, not the caller-supplied
-    workspace. The 223c cards asserted only workspace_shape='isolate' —
-    a manifest-level claim. This test proves the runtime honors it.
-
-    Sprint 224c: adds the observation the 223c card was missing.
-    """
     url, base_path = base
     caller_ws = tmp_path / "caller"
     caller_ws.mkdir()
@@ -87,18 +81,12 @@ def test_isolate_write_lands_in_isolated_dir_not_caller_path(
     )
     assert status == 200, body
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     isolated_ws = Path(manifest.workspace)
     assert isolated_ws != caller_ws
-    # The tool suite the session would bind — same shape the session
-    # topology builds. write_file's `run` takes the `WriteFile`
-    # Struct `(path, text)` and returns a status string on success; a failure
-    # raises. See Tool.run signature at
-    # substrate/src/substrate/tools/tools.py:58.
-    session_tools = server._tools_for_manifest(manifest)
+    session_tools = narrowed_suite(manifest, app.background_work.tasks)
     write = session_tools["write_file"]
     write.run(write.args_type("foo.txt", "hi"))
-    # The file is under the isolated workspace, NOT the caller's.
     assert (isolated_ws / "foo.txt").is_file()
     assert (isolated_ws / "foo.txt").read_text() == "hi"
     assert not (caller_ws / "foo.txt").exists(), (

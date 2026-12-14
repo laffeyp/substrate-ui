@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Every file edits as text and saves as it is (UI sprint 465; roadmap r13 E14; the Architect, 2026-11-11: every file
-editable by hand, by default). A save names its encoding and the server writes the text in it: a Latin-1 file stays
-Latin-1, UTF-16 keeps its mark and byte order, UTF-8 keeps its mark, and a file that is not text, read as Latin-1 (every
-byte one character), saves byte for byte. FILE_WRITTEN names the encoding. The files are written here by hand."""
+"""Every file edits as text and saves as it is (UI sprint 465; roadmap r13 E14; the Architect,
+2026-11-11: every file editable by hand, by default). A save names its encoding and the server
+writes the text in it: a Latin-1 file stays Latin-1, UTF-16 keeps its mark and byte order, UTF-8
+keeps its mark, and a file that is not text, read as Latin-1 (every byte one character), saves byte
+for byte. FILE_WRITTEN names the encoding. The files are written here by hand."""
 
 from __future__ import annotations
 

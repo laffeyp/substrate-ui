@@ -1,25 +1,23 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Sprint 228 composition contract — every session's tool suite carries the eight substrate
-toolkit tools (seven plus delegate) alongside full_suite.
+toolkit tools (seven plus delegate) alongside the file and shell tools.
 
-The test captures the `tools` the daemon's `_build_session_topology_from_manifest` hands to
-`session_topology`, so a rename in substrate_tools that the daemon does not follow, or a tool the
-daemon stops passing, fails here (lens audit F462: the old test built the dict itself and asserted
-its own construction).
+The test captures the `tools` `topology_from_manifest` hands to
+`session_topology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
+the daemon stops passing, fails here (lens audit F462: the old test built the dict itself and
+asserted its own construction).
 """
 
 from __future__ import annotations
-
-import functools
 
 from pathlib import Path
 from typing import Any
 
 import pytest
 import server
-from substrate_boundary import SessionRegistry
-from substrate_boundary import load_manifests
+from topologies.session.opening import from_manifest
+from topologies.session.opening.from_manifest import topology_from_manifest
 
 TOOLKIT = {
     "run_topology",
@@ -30,7 +28,6 @@ TOOLKIT = {
     "list_applications",
     "list_sessions",
     "delegate",
-    # Kernel K330-K332: the runs a session holds, and the build and review it can start.
     "build",
     "review",
     "run",
@@ -40,15 +37,9 @@ TOOLKIT = {
 def test_the_daemon_hands_session_topology_the_full_toolkit(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    setattr(app, "applications", load_manifests())
-    reg = SessionRegistry(
-        base=tmp_path,
-        session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
-        ),
-    )
-    setattr(app, "registry", reg)
-    manifest = reg.create(
+    app.applications.load()
+    reg = app.install_registry(base=tmp_path)
+    manifest = reg.catalog.create(
         session_id="s_composition_test",
         name="composition",
         driver="deterministic",
@@ -59,16 +50,13 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     )
     captured: dict[str, Any] = {}
 
-    def capture(**kwargs: Any) -> Any:
-        captured.update(kwargs)
+    def capture(config: Any) -> Any:
+        captured["tools"] = config.tools
         return lambda b: None
 
-    import substrate_boundary
-
-    # the factory imports session_topology at call time, from substrate_boundary
-    monkeypatch.setattr(substrate_boundary, "session_topology", capture)
-    server._build_session_topology_from_manifest(app, manifest)
+    monkeypatch.setattr(from_manifest, "session_topology", capture)
+    topology_from_manifest(app.opening, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"
     for expected in ("read_file", "grep", "write_file", "bash"):
-        assert expected in tools, f"full_suite tool {expected!r} missing"
+        assert expected in tools, f"file or shell tool {expected!r} missing"

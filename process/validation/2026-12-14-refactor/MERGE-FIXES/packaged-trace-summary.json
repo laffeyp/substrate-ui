@@ -1,0 +1,20 @@
+{
+  "trace_root": "/tmp/sr3-nzuishfq/smoke-home/state/electron/logs/traces/20261214-225342-6dade5",
+  "rows": 87,
+  "selected": [
+    {
+      "boot_id": "20261214-225342-6dade5",
+      "process": "main",
+      "proc_seq": 20,
+      "wall": "2026-12-14T22:53:50.277Z",
+      "window_id": null,
+      "name": "APP_QUIT_COMPLETED",
+      "payload": {
+        "server_exit_code": 0,
+        "windows_opened": 1,
+        "signals_written": 75,
+        "signals_lost": 0
+      }
+    }
+  ]
+}

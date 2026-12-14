@@ -8,7 +8,9 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 const STATE = `(() => {
   const pane = document.querySelector('[data-pane="1"]');
@@ -37,14 +39,17 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await bindPaneAsUser(win);
     const guid = await tab(win, "/guid");
-    if (guid.value !== "/guidance " || guid.rows !== 5 || !guid.focused) throw new Error(`"/guid" Tab gave ${JSON.stringify(guid)}`);
+    if (guid.value !== "/guidance " || guid.rows !== 5 || !guid.focused)
+      throw new Error(`"/guid" Tab gave ${JSON.stringify(guid)}`);
     const unf = await tab(win, "/unf");
     if (unf.value !== "/unfold ") throw new Error(`"/unf" Tab gave ${JSON.stringify(unf)}`);
     const l = await tab(win, "/l");
     if (l.value !== "/l" || !l.focused) throw new Error(`"/l" Tab gave ${JSON.stringify(l)}`);
     const inn = await tab(win, "/in");
     if (inn.value !== "/interrupt ") throw new Error(`"/in" Tab gave ${JSON.stringify(inn)}`);
-    console.log(`slash_tab_complete: ok — /guid → "/guidance " (5 choices), /unf → "/unfold ", /l stays (focus kept), /in → "/interrupt "`);
+    console.log(
+      `slash_tab_complete: ok — /guid → "/guidance " (5 choices), /unf → "/unfold ", /l stays (focus kept), /in → "/interrupt "`,
+    );
     code = 0;
   } catch (e) {
     console.error(`slash_tab_complete: FAIL — ${(e as Error).message}`);

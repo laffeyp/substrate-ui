@@ -1,0 +1,225 @@
+# root_packages: grimp 3.14 builds a graph from packages only; a top-level module such as server.py or
+# substrate_boundary.py raises NotATopLevelModule (grimp/adaptors/packagefinder.py), so those files are
+# not in the graph and no contract here can name them as a source. `substrate` is a root package so
+# that `substrate.kernel` and the other forbidden names below are modules in the graph and not the one
+# squashed external node `substrate`.
+[importlinter]
+root_packages =
+    daemon
+    scripts
+    tests
+    harness
+    substrate
+    launch
+    topologies
+    command_line
+exclude_type_checking_imports = True
+include_external_packages = True
+
+[importlinter:contract:daemon-layers]
+name = daemon: each layer imports only the layers below it
+type = layers
+containers =
+    daemon
+layers =
+    (listeners) | (process)
+    (handler)
+    (app_state)
+    (sessions) | (runs)
+    (drivers)
+    (workspace)
+    (exchange)
+    (trace) | (paths) | (text_forms) | (waits)
+
+[importlinter:contract:daemon-not-server]
+name = nothing imports server at run time
+type = forbidden
+source_modules =
+    daemon
+    launch
+    topologies
+    command_line
+forbidden_modules =
+    server
+
+# The names forbidden below are modules, because import-linter forbids modules: `from
+# substrate.agents.tools.tool import _name` imports the public module and is checked by
+# scripts/check_private_imports.py. A wildcard replaces a whole module name only (`substrate.**._*`
+# is refused), so the three modules whose names start with `_` are listed one by one.
+# `allow_indirect_imports` keeps the contract to what a module writes in its own import lines; a chain
+# through a public substrate module that itself imports `substrate.kernel` is not a violation.
+[importlinter:contract:public-names-only]
+name = substrate-ui imports substrate through public names only
+type = forbidden
+source_modules =
+    daemon
+    launch
+    topologies
+    command_line
+    scripts
+    tests
+    harness
+forbidden_modules =
+    substrate._support
+    substrate.runtime
+    substrate.topology.definition
+    substrate.topology.registration
+    substrate.record.projections
+    substrate.cli._common
+allow_indirect_imports = True
+
+[importlinter:contract:session-below-daemon]
+name = session and product topologies import no daemon, server, seam or substrate internals
+type = forbidden
+allow_indirect_imports = true
+source_modules =
+    launch
+    topologies
+forbidden_modules =
+    daemon
+    server
+    substrate_boundary
+    substrate.assay
+    substrate.cli
+    substrate.testing_support
+    substrate._support
+    substrate.runtime
+    substrate.topology.definition
+    substrate.topology.registration
+
+[importlinter:contract:session-layers]
+name = session: preserved host ordering and cohesive topology pieces
+type = layers
+exhaustive = true
+# language is enumerated exhaustively by session-language-layers below; its
+# integration modules and analysis package occupy different outer layers.
+exhaustive_ignores =
+    language
+containers =
+    topologies.session
+layers =
+    service
+    stopping
+    session_ending | (run_listing)
+    background_work
+    session_removal
+    opening
+    delegation | session_runs | tools
+    definition : producers : predicates : termination : config : driver_stream : ending_message : lifecycle : model_step : run_report : trigger_inputs : triggers : turn_state : views
+    inputs
+    turns
+    registry : prompts : language.producer : language.view : language.lines : language.settings : language.views_cache : language.child_process : (skills) : (mcp_channel)
+    bundles | records | workspace
+    drivers
+    runs
+    bus : events : vocabulary : (names) : (state_folders)
+    language.analysis
+
+[importlinter:contract:topology-pieces-not-launchers]
+name = session graph declarations do not import product launch or transport adapters
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    topologies.session.definition
+    topologies.session.producers
+    topologies.session.views
+    topologies.session.predicates
+    topologies.session.triggers
+    topologies.session.termination
+    topologies.session.bus
+forbidden_modules =
+    launch
+    topologies.session.service
+    topologies.session.opening
+    daemon
+    server
+    substrate_boundary
+
+[importlinter:contract:launch-below-session-service]
+name = launch adapters do not import the session service or opening coordinator
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    launch
+forbidden_modules =
+    topologies.session.service
+    topologies.session.opening
+
+[importlinter:contract:nothing-imports-command-line]
+name = nothing but tests imports command_line
+type = forbidden
+allow_indirect_imports = true
+source_modules =
+    daemon
+    launch
+    topologies
+    scripts
+    harness
+forbidden_modules =
+    command_line
+
+[importlinter:contract:analysis-independent-of-session-runtime]
+name = language algorithms import no session graph, launch or host modules
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    topologies.session.language.analysis
+forbidden_modules =
+    topologies.session.definition
+    topologies.session.producers
+    topologies.session.triggers
+    topologies.session.views
+    topologies.session.vocabulary
+    launch
+    daemon
+
+[importlinter:contract:session-language-layers]
+name = every language child belongs to integration or analysis
+type = layers
+exhaustive = true
+containers =
+    topologies.session.language
+layers =
+    producer : view : lines : settings : views_cache : child_process
+    analysis
+
+[importlinter:contract:session-capability-peers]
+name = registry, prompts, skills and mcp retain their original peer independence
+type = independence
+modules =
+    topologies.session.registry
+    topologies.session.prompts
+    topologies.session.skills
+    topologies.session.mcp_channel
+
+[importlinter:contract:language-integration-not-peer-capabilities]
+name = language integration imports no registry, prompts, skills or mcp
+type = forbidden
+source_modules =
+    topologies.session.language.producer
+    topologies.session.language.view
+    topologies.session.language.lines
+    topologies.session.language.settings
+    topologies.session.language.views_cache
+    topologies.session.language.child_process
+forbidden_modules =
+    topologies.session.registry
+    topologies.session.prompts
+    topologies.session.skills
+    topologies.session.mcp_channel
+
+[importlinter:contract:peer-capabilities-not-language-integration]
+name = registry, prompts, skills and mcp import no language integration
+type = forbidden
+source_modules =
+    topologies.session.registry
+    topologies.session.prompts
+    topologies.session.skills
+    topologies.session.mcp_channel
+forbidden_modules =
+    topologies.session.language.producer
+    topologies.session.language.view
+    topologies.session.language.lines
+    topologies.session.language.settings
+    topologies.session.language.views_cache
+    topologies.session.language.child_process

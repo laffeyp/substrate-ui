@@ -1,0 +1,1 @@
+dialogs: ok — end confirm names pane-1; end cancel closes, no request; end confirm: SESSION_END_REQUESTED, SESSION_ENDED_LOCAL; settings 13px → 14px, Escape closes; after reload 14px; trace: 7 dialog records in order

@@ -11,7 +11,7 @@ function name (`Class.method`, `outer.inner`) with the complexity number.
 
 It exits 1 on:
   - a function over the limit that the baseline does not list ("not in baseline");
-  - a baselined function whose complexity rose ("baseline M");
+  - a baselined function whose complexity differs from its number, higher or lower ("baseline M");
   - a baselined function that is now at or under the limit, or no longer exists ("stale").
 
 Each failure prints as `path:line function complexity N (baseline M | not in baseline | stale)`.
@@ -20,13 +20,14 @@ A stale entry has no current line (ruff reports only functions over the limit), 
 The check never writes. `--prune` rewrites the baseline: it drops stale entries and lowers an entry
 whose function got simpler but is still over the limit (the same contract as ESLint's unused
 suppressions), and it never adds or raises one. When the baseline file does not exist, `--prune`
-writes every current finding, which is how the first baseline is made.
+writes every current finding, which is how the first baseline is made. A lower number fails the
+check too, so a split that simplifies a function lowers its entry in the same change.
 
 Baselines follow code: a card that moves a function carries its entry to the new path in the same
-change. Run through the kernel's locked environment so ruff is the pinned version:
+change. Run through the UI's locked environment so ruff is the pinned version:
 
-  uv run --project ../substrate python scripts/check_complexity.py          # check
-  uv run --project ../substrate python scripts/check_complexity.py --prune  # rewrite the baseline
+  uv run --project . python scripts/check_complexity.py          # check
+  uv run --project . python scripts/check_complexity.py --prune  # rewrite the baseline
 """
 
 from __future__ import annotations
@@ -38,12 +39,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+from baselines.entries import merged_keyed
+
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "complexity_baseline.json"
 LIMIT = 10
 MODULES = [
     "server.py",
-    "language_child.py",
     "session_errors.py",
     "demo_topologies.py",
     "substrate_boundary.py",
@@ -52,7 +54,7 @@ MODULES = [
 ]
 MESSAGE = re.compile(r"^`(?P<name>.+)` is too complex \((?P<complexity>\d+) > \d+\)$")
 
-Key = tuple[str, str]  # (path relative to the repository root, qualified function name)
+Key = tuple[str, str]
 
 
 def _collect_names(node: ast.AST, prefix: str, names: dict[int, str]) -> None:
@@ -67,16 +69,18 @@ def _collect_names(node: ast.AST, prefix: str, names: dict[int, str]) -> None:
 
 
 def qualified_names(path: Path) -> dict[int, str]:
-    """Map the line of each `def` in a file to its qualified name."""
     names: dict[int, str] = {}
     _collect_names(ast.parse(path.read_text(encoding="utf-8")), "", names)
     return names
 
 
 def run_ruff() -> list[dict]:
-    """Ruff's C901 findings as parsed JSON. `--exit-zero` so a nonzero exit means ruff itself failed."""
     files = [
         *MODULES,
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "daemon").rglob("*.py")),
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "topologies").rglob("*.py")),
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "launch").rglob("*.py")),
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "command_line").rglob("*.py")),
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*.py")),
     ]
     command = [
@@ -102,7 +106,6 @@ def run_ruff() -> list[dict]:
 
 
 def current_findings() -> dict[Key, tuple[int, int]]:
-    """(path, qualified name) -> (complexity, line) for every function over the limit."""
     found: dict[Key, tuple[int, int]] = {}
     cache: dict[str, dict[int, str]] = {}
     for item in run_ruff():
@@ -122,7 +125,10 @@ def load_baseline() -> dict[Key, int]:
     if not BASELINE.exists():
         return {}
     data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    return {(e["path"], e["function"]): int(e["complexity"]) for e in data["functions"]}
+    shared: dict[tuple[str, ...], int | str] = {
+        (e["path"], e["function"]): int(e["complexity"]) for e in data["functions"]
+    }
+    return {(k[0], k[1]): int(v) for k, v in merged_keyed("complexity", shared, 2).items()}
 
 
 def write_baseline(entries: dict[Key, int]) -> None:
@@ -139,7 +145,7 @@ def failures(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> lis
     for (path, name), (number, line) in sorted(found.items()):
         if (path, name) not in baseline:
             out.append(f"{path}:{line} {name} complexity {number} (not in baseline)")
-        elif number > baseline[(path, name)]:
+        elif number != baseline[(path, name)]:
             out.append(
                 f"{path}:{line} {name} complexity {number} (baseline {baseline[(path, name)]})"
             )
@@ -150,7 +156,6 @@ def failures(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> lis
 
 
 def pruned(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> dict[Key, int]:
-    """The baseline without stale entries, each entry lowered to today's number. Never adds."""
     return {key: min(number, found[key][0]) for key, number in baseline.items() if key in found}
 
 
@@ -158,7 +163,7 @@ def main(argv: list[str]) -> int:
     found = current_findings()
     baseline = load_baseline()
     if "--prune" in argv:
-        first_run = not BASELINE.exists()  # no baseline yet: today's findings become it
+        first_run = not BASELINE.exists()
         write_baseline(
             {k: n for k, (n, _line) in found.items()} if first_run else pruned(found, baseline)
         )

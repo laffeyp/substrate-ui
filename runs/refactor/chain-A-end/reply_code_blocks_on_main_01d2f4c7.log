@@ -1,0 +1,9 @@
+reply_code_blocks: FAIL — the open block's text is not the reply's 34 lines; closed blocks ["rust:1:Rust:tokens","python:1:Python:tokens","sh:1:Shell:tokens"]
+  open block: closed 0, label rust, ground rgb(26, 28, 32), tokens 0
+  closed blocks ["rust:1:Rust:tokens","python:1:Python:tokens","sh:1:Shell:tokens"]
+  place: 1 open lines, 0 moved over 1 px, worst 0.00 px; widths 788.0 and 788.0
+  Rust keyword ΔE 2.3
+  Python string ΔE 1.4
+  parses {"rust":1,"python":1,"sh":1,"open":0,"plain":0}
+  screenshots /private/tmp/claude-501/s/710460305572/scratchpad/m1/substrate-ui/runs/packaged/sprint-512-source-1796888226208
+[scratch] kept /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-WxhYi9 (read it: uv run --project ../substrate python scripts/read_trace.py --home /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-WxhYi9)

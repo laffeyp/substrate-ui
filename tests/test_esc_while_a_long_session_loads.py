@@ -39,8 +39,6 @@ def _text(i: int, n: int) -> str:
 
 
 def _session_file(path: Path, turns: int) -> None:
-    """A Claude Code session file in its JSONL form: after one compaction, `turns` exchanges,
-    each a message, a reply with a Bash call, the call's result and a closing reply."""
     lines: list[dict[str, Any]] = [
         {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"},
         {
@@ -121,11 +119,10 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         sid = str(body["session_id"])
         code, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "first"}, timeout=240)
         assert code == 200, body
-        record_root = Path(app.registry.get(sid).record_root)  # type: ignore[union-attr]
+        record_root = Path(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
         envelopes = sum(1 for _ in read_record(record_root))
         assert envelopes > 10_000
 
-        # The turn the Esc lands in.
         turn: dict[str, Any] = {}
 
         def second() -> None:
@@ -146,9 +143,6 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         assert code == 200 and turn["code"] == 200, (esc, turn)
         assert esc["interrupted"] is True and esc["landed"] is True, esc
 
-        # The Esc came before the model's first step — the case that used to strand the turn: the
-        # model's ProducerStarted is followed by its ProducerCancelled, with no PromptComposed
-        # (the model never ran), and the turn still ends interrupted.
         events = list(read_record(record_root))
         last_message = max(i for i, e in enumerate(events) if e["kind"] == "UserMessage")
         turn_events = events[last_message:]
@@ -169,12 +163,10 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         assert turn_events[-2]["payload"]["reason"] == "interrupted"
         assert _status(base, sid) == "parked"
 
-        # The session takes its next turn; nothing is left holding it.
         code, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "third"}, timeout=240)
         assert code == 200, body
         replies = [e for e in read_record(record_root) if e["kind"] == "ModelReply"]
         assert replies[-1]["payload"]["turn_index"] == 2
 
-    # And the quit ends it cleanly.
-    outcome = server._shutdown_all_sessions(app)
+    outcome = app.program_stop.end_all_runs()
     assert outcome["ended"] == 1 and outcome["busy"] == 0 and outcome["deferred"] == 0

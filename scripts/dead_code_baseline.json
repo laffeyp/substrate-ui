@@ -1,6 +1,54 @@
 {
   "findings": [
     {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_create",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_edit",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_ls",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/bundle.py",
+      "kind": "unused function",
+      "symbol": "bundle_show",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/daemon_client.py",
+      "kind": "unused attribute",
+      "symbol": "sock",
+      "note": "set for http.client, which reads self.sock when it sends"
+    },
+    {
+      "file": "command_line/session.py",
+      "kind": "unused function",
+      "symbol": "session_ls",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/session.py",
+      "kind": "unused function",
+      "symbol": "session_rm",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
+      "file": "command_line/session.py",
+      "kind": "unused function",
+      "symbol": "session_set_name",
+      "note": "a click command; the decorator registers it on its group and nothing names it"
+    },
+    {
       "file": "demo_topologies.py",
       "kind": "unused function",
       "symbol": "approval_event",
@@ -9,32 +57,224 @@
     {
       "file": "gen_demo_records.py",
       "kind": "unreachable code",
-      "symbol": "yield Ping(n=1)  # unreachable; makes this an async generator",
+      "symbol": "yield Ping(n=1)",
       "note": "the yield after the raise makes boomer an async generator; unreachable by construction"
     },
     {
-      "file": "harness/shakeout/lib/flow.ts",
+      "file": "harness/flows/flow.ts",
       "kind": "exports",
       "symbol": "withTiming",
       "note": "no caller and no importer in harness/"
     },
     {
-      "file": "harness/shakeout/lib/flow.ts",
+      "file": "harness/flows/flow.ts",
       "kind": "types",
       "symbol": "RunResult",
       "note": "re-exported here; report.ts defines it and every importer takes it from ./report"
     },
     {
-      "file": "harness/shakeout/lib/multipane.ts",
+      "file": "harness/library/code_fixture_workspace.ts",
       "kind": "exports",
       "symbol": "lineCount",
       "note": "no caller"
     },
     {
-      "file": "server.py",
-      "kind": "unused function",
-      "symbol": "_is_test_fixture_workspace",
-      "note": "no reference anywhere in the repository (first seen 2026-12-03, line 3556)"
+      "file": "harness/library/gate_runner.ts",
+      "kind": "files",
+      "symbol": "harness/library/gate_runner.ts",
+      "note": "no importer until a later card puts runGate in a gate (sprint 3, commit 2)"
+    },
+    {
+      "file": "harness/measurements/measure_window.ts",
+      "kind": "binaries",
+      "symbol": "footprint",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "harness/measurements/measure_window.ts",
+      "kind": "binaries",
+      "symbol": "sample",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "harness/measurements/replay_memory.ts",
+      "kind": "binaries",
+      "symbol": "footprint",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "harness/shakeout/two_installs.ts",
+      "kind": "binaries",
+      "symbol": "screencapture",
+      "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "BOOL",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "INT",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "LINE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "ONE_SHOT",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "PROSE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "SESSION_COMPOSITE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "launch/catalog.py",
+      "kind": "unused variable",
+      "symbol": "required",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/delegation/child_session.py",
+      "kind": "unused variable",
+      "symbol": "hook",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/drivers/context_window.py",
+      "kind": "unused variable",
+      "symbol": "CONTEXT_SOURCE_LIVE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/records/session_record.py",
+      "kind": "unused property",
+      "symbol": "pairings",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/registry/manifest.py",
+      "kind": "unused variable",
+      "symbol": "ISOLATE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/registry/name_index.py",
+      "kind": "unused variable",
+      "symbol": "exc_type",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/session_runs/run_table.py",
+      "kind": "unused method",
+      "symbol": "running",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "awaiting",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "cleared_through_seq",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "commits",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "driver_model",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "dropped_seq_range",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "eof",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "kept_seq_start",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "series_length",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "source_name",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "strategy",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "token_scale",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "tool_suite",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "total_tokens",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/vocabulary/kinds.py",
+      "kind": "unused variable",
+      "symbol": "BUNDLE_CHANGED",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "scripts/gen_parked_session_record.py",
+      "kind": "unused attribute",
+      "symbol": "__qualname__",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
       "file": "web/app/App.tsx",
@@ -43,118 +283,232 @@
       "note": "no reader"
     },
     {
-      "file": "web/app/derive/search.ts",
-      "kind": "types",
-      "symbol": "SearchSpec",
-      "note": "an interface no other file imports"
-    },
-    {
-      "file": "web/app/state/dialogs.ts",
-      "kind": "exports",
-      "symbol": "openExport",
-      "note": "no caller"
-    },
-    {
-      "file": "web/reveal/transcript/index.ts",
-      "kind": "types",
-      "symbol": "TranscriptProps",
-      "note": "barrel re-export; nothing imports it from the barrel"
-    },
-    {
-      "file": "web/vm/index.ts",
-      "kind": "exports",
-      "symbol": "SessionController",
-      "note": "barrel re-export of SessionController; no file imports it through the barrel"
-    },
-    {
-      "file": "web/vm/index.ts",
-      "kind": "types",
-      "symbol": "ConnectionState",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ControllerEvent",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "FetchOpts",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "FetchResult",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "OpenSessionRequest",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "PaneEvent",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "PaneRegistryDeps",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ProducerNode",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
-      "kind": "types",
-      "symbol": "SessionRow",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "StreamHandlers",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
-      "kind": "types",
-      "symbol": "TopologyGraph",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "TriggerEdge",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "Unsubscribe",
       "note": "barrel re-export; views import each name from its own file"
     },
     {
-      "file": "web/vm/index.ts",
+      "file": "web/editor/search_rows.ts",
       "kind": "types",
-      "symbol": "WorkspaceRow",
-      "note": "barrel re-export; views import each name from its own file"
+      "symbol": "SearchSpec",
+      "note": "an interface no other file imports"
     },
     {
-      "file": "web/vm/kinds.ts",
-      "kind": "types",
-      "symbol": "TranscriptRoleValue",
-      "note": "defined beside TranscriptRole and read nowhere"
+      "file": "web/window/dialog_state.ts",
+      "kind": "exports",
+      "symbol": "openExport",
+      "note": "no caller"
+    },
+    {
+      "file": "topologies/session/language/analysis/drift.py",
+      "kind": "unused function",
+      "symbol": "trajectory",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/profile.py",
+      "kind": "unused variable",
+      "symbol": "compressor",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/profile.py",
+      "kind": "unused variable",
+      "symbol": "lexicons",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/profile.py",
+      "kind": "unused variable",
+      "symbol": "minimums",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/relation.py",
+      "kind": "unused function",
+      "symbol": "lagged_correlation",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/relation.py",
+      "kind": "unused function",
+      "symbol": "profile_difference",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "block_quotes",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "bold_spans",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "code_blocks",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "em_dashes",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "exclamations",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "headings",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "list_items",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "questions",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "table_rows",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused attribute",
+      "symbol": "urls",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "block_quotes",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "bold_spans",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "code_blocks",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "em_dashes",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "exclamations",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "headings",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "list_items",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "questions",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "table_rows",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language/analysis/text.py",
+      "kind": "unused variable",
+      "symbol": "urls",
+      "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     }
   ]
 }

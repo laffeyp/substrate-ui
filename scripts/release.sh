@@ -82,7 +82,7 @@ if [ -n "$LEAKED" ]; then
 fi
 (cd "$REPO" && npm run build)
 (cd "$REPO" && npm run test:unit)  # UI sprint 101: the client specs had no gate
-(cd "$REPO" && npx tsx web/vm/tools/check-vocabulary-parity.ts)  # UI sprint 105: broken since sprint 087, ungated
+(cd "$REPO" && npx tsx scripts/check_vocabulary_parity.ts)  # UI sprint 105: broken since sprint 087, ungated
 # UI sprint 106: the controller against a live source server (harness/vm_smoke.ts), ungated before.
 # Sprint 108: vm_smoke starts and stops its own isolated server.
 (cd "$REPO" && npx tsx harness/vm_smoke.ts) | tee "$LOG_DIR/release-$STAMP-vmsmoke.log"
@@ -109,16 +109,16 @@ say "6/7 gates against the built bundle"
 # UI sprint 107: every gate gives the app its own SUBSTRATE_HOME, and electron/main.ts keeps the app's logs and
 # Chromium profile under it. Anything a gate writes to these real-HOME paths fails the release.
 GATE_MARK="$(mktemp)"
-(cd "$REPO" && SMOKE_APP="$APP" npx tsx harness/shakeout/packaged_app_smoke.ts) | tee "$LOG_DIR/release-$STAMP-smoke.log"
+(cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/packaged_app_smoke.ts) | tee "$LOG_DIR/release-$STAMP-smoke.log"
 PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
 (cd "$REPO" && SHAKEOUT_APP="$APP" SHAKEOUT_PORT="$PORT" SHAKEOUT_AXIS=ABC SHAKEOUT_DRIVER=default SHAKEOUT_RUNS="${SHAKEOUT_RUNS:-1}" \
   SHAKEOUT_OUT_DIR="$LOG_DIR/release-$STAMP-shakeout" \
-  npx tsx harness/shakeout/run.ts) > "$LOG_DIR/release-$STAMP-shakeout.log" 2>&1 \
+  npx tsx harness/run_flows.ts) > "$LOG_DIR/release-$STAMP-shakeout.log" 2>&1 \
   || { tail -30 "$LOG_DIR/release-$STAMP-shakeout.log" >&2; exit 1; }
-(cd "$REPO" && LIFECYCLE_APP="$APP" npx tsx harness/shakeout/lifecycle_gates.ts) | tee "$LOG_DIR/release-$STAMP-lifecycle.log"
+(cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/lifecycle_gates.ts) | tee "$LOG_DIR/release-$STAMP-lifecycle.log"
 (cd "$REPO" && SCROLL_APP="$APP" npx tsx harness/shakeout/transcript_follow.ts) | tee "$LOG_DIR/release-$STAMP-scroll.log"
-(cd "$REPO" && TASKS_APP="$APP" npx tsx harness/shakeout/tasks_gate.ts) | tee "$LOG_DIR/release-$STAMP-tasks.log"
-(cd "$REPO" && SMOKE_APP="$APP" npx tsx harness/shakeout/resume_ended_session.ts) | tee "$LOG_DIR/release-$STAMP-resume.log"
+(cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/tasks_gate.ts) | tee "$LOG_DIR/release-$STAMP-tasks.log"
+(cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/resume_ended_session.ts) | tee "$LOG_DIR/release-$STAMP-resume.log"
 codesign --verify --deep --strict "$APP"  # the gates must not have written into the bundle
 GATE_LEAKS="$(find "$HOME/Library/Logs/Substrate Dev" "$HOME/Library/Application Support/Substrate Dev" \
   "$HOME/Library/Application Support/substrate-ui-e2e" /tmp/shakeout -newer "$GATE_MARK" 2>/dev/null | head -20 || true)"

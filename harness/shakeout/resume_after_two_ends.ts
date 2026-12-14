@@ -14,15 +14,21 @@
 //   4. send "three" once; assert its reply arrives with no second send, after "three".
 
 import { _electron as electron } from "playwright";
-import { bindPaneAsUser, launchArgs, waitForApp, waitForReattached } from "./lib/electron";
-import { daemonOf } from "./lib/daemon_api";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForReattached } from "../library/window_reading";
+import { daemonOf } from "../library/daemon_client";
 
 type Row = { role: string; text: string; seq: number };
 type Pane = {
   snapshot(): { sessionId: string | null; transcript: Row[]; parkReason: unknown };
-  openSession(o: { driver: string }): Promise<void>;
-  sendTurn(t: string): Promise<void>;
-  attachExisting(id: string): Promise<void>;
+  attach: {
+    openSession(o: { driver: string }): Promise<void>;
+    attachExisting(id: string): Promise<void>;
+  };
+  input: {
+    sendTurn(t: string): Promise<void>;
+  };
 };
 type Vm = { get(id: number): Pane | null };
 
@@ -35,10 +41,9 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await bindPaneAsUser(win);
 
-    // Two turns, each followed by an end, through the server's own endpoints.
     const sid = await win.evaluate(async () => {
       const pane = (window as unknown as { __vm: Vm }).__vm.get(1)!;
-      await pane.openSession({ driver: "deterministic" });
+      await pane.attach.openSession({ driver: "deterministic" });
       return pane.snapshot().sessionId!;
     });
     const api = daemonOf(win);
@@ -49,33 +54,59 @@ async function main(): Promise<void> {
 
     await win.reload();
     await waitForApp(win);
-    await waitForReattached(win, sid);  // the reload reattaches the session from the URL
+    await waitForReattached(win, sid);
 
-    const shape = (rows: Row[]) => rows.filter((r) => r.role === "user" || r.role === "ended").map((r) => `${r.role}:${r.text}`);
+    const shape = (rows: Row[]) =>
+      rows.filter((r) => r.role === "user" || r.role === "ended").map((r) => `${r.role}:${r.text}`);
     await win.waitForFunction(
-      () => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript.filter((r) => r.role === "ended").length === 2,
+      () =>
+        (window as unknown as { __vm: Vm }).__vm
+          .get(1)!
+          .snapshot()
+          .transcript.filter((r) => r.role === "ended").length === 2,
       undefined,
       { timeout: 15_000 },
     );
-    const replayed = shape(await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript));
-    const expected = ["user:one", "ended:session ended (user_end)", "user:two", "ended:session ended (user_end)"];
+    const replayed = shape(
+      await win.evaluate(
+        () => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript,
+      ),
+    );
+    const expected = [
+      "user:one",
+      "ended:session ended (user_end)",
+      "user:two",
+      "ended:session ended (user_end)",
+    ];
     if (JSON.stringify(replayed) !== JSON.stringify(expected)) {
       throw new Error(`replayed transcript out of order: ${JSON.stringify(replayed)}`);
     }
 
-    // One send; the reply must arrive without a second send, below the message.
-    await win.evaluate(async () => { await (window as unknown as { __vm: Vm }).__vm.get(1)!.sendTurn("three"); });
-    await win.waitForFunction(() => {
-      const rows = (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript;
-      const at = rows.findIndex((r) => r.role === "user" && r.text === "three");
-      return at >= 0 && rows.slice(at + 1).some((r) => r.role === "model");
-    }, undefined, { timeout: 15_000 }).catch(() => {
-      throw new Error("no reply to the one message sent after resuming");
+    await win.evaluate(async () => {
+      await (window as unknown as { __vm: Vm }).__vm.get(1)!.input.sendTurn("three");
     });
-    const rows = await win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript);
+    await win
+      .waitForFunction(
+        () => {
+          const rows = (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript;
+          const at = rows.findIndex((r) => r.role === "user" && r.text === "three");
+          return at >= 0 && rows.slice(at + 1).some((r) => r.role === "model");
+        },
+        undefined,
+        { timeout: 15_000 },
+      )
+      .catch(() => {
+        throw new Error("no reply to the one message sent after resuming");
+      });
+    const rows = await win.evaluate(
+      () => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().transcript,
+    );
     const seqs = rows.filter((r) => r.seq >= 0).map((r) => r.seq);
-    if (seqs.some((s, i) => i > 0 && s < seqs[i - 1])) throw new Error(`transcript rows out of seq order: ${seqs.join(",")}`);
-    console.log(`resume_after_two_ends: ok — ${rows.length} rows in record order; "three" answered with one send (${sid})`);
+    if (seqs.some((s, i) => i > 0 && s < seqs[i - 1]))
+      throw new Error(`transcript rows out of seq order: ${seqs.join(",")}`);
+    console.log(
+      `resume_after_two_ends: ok — ${rows.length} rows in record order; "three" answered with one send (${sid})`,
+    );
     code = 0;
   } catch (e) {
     console.error(`resume_after_two_ends: FAIL — ${(e as Error).message}`);

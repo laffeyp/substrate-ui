@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Watching a session's workspace (UI sprint 349; editor shared work 0(c)).
 
-A snapshot maps each file to its modified time and size, links not followed, cut at a cap it reports;
-`.git` folders are left out; two snapshots give the files created, modified and deleted. The watch route streams a `ready` event,
-then one event per poll that found changes.
+A snapshot maps each file to its modified time and size, links not followed, cut at a cap it
+reports; `.git` folders are left out; two snapshots give the files created, modified and deleted.
+The watch route streams a `ready` event, then one event per poll that found changes.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 
 import server
 from _serving import call, serving
+from daemon.workspace import routes_read
 
 
 def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
@@ -24,22 +25,22 @@ def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
     (root / "src").mkdir(parents=True)
     (root / "src" / "a.py").write_text("x")
     (root / "b.txt").write_text("b")
-    os.symlink(tmp_path, root / "loop")  # a link to a folder above: a file here, not followed
+    os.symlink(tmp_path, root / "loop")
     (root / ".git" / "objects").mkdir(parents=True)
     (root / ".git" / "objects" / "ab").write_text("git's own")
-    before, cut = server._workspace_snapshot(root)
+    before, cut = routes_read._workspace_snapshot(root)
     assert (sorted(before), cut) == (["b.txt", "loop", "src/a.py"], False)
     (root / "src" / "a.py").write_text("x = 2")
     (root / "b.txt").unlink()
     (root / "src" / "c.py").write_text("c")
-    after, _ = server._workspace_snapshot(root)
-    assert server._workspace_changes(before, after) == [
+    after, _ = routes_read._workspace_snapshot(root)
+    assert routes_read._workspace_changes(before, after) == [
         {"path": "b.txt", "change": "deleted"},
         {"path": "src/a.py", "change": "modified"},
         {"path": "src/c.py", "change": "created"},
     ]
-    assert server._workspace_changes(after, after) == []
-    cut_files, cut = server._workspace_snapshot(root, max_files=1)
+    assert routes_read._workspace_changes(after, after) == []
+    cut_files, cut = routes_read._workspace_snapshot(root, max_files=1)
     assert (len(cut_files), cut) == (1, True)
 
 

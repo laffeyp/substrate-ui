@@ -1,0 +1,1 @@
+missing_workspace_named: ok — ! model_error: FileNotFoundError: [Errno 2] CliResponder(claude): working folder does not exist (the session's workspace): '/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/harness/shakeout/.scratch/gone-workspace-4567'

@@ -1,0 +1,15 @@
+tool_output_formatted: ok —
+  turn parked in the window after 65 ms
+  formats ["code:Python","shell:Shell","terminal:","terminal:","shell:Shell","json:JSON","code:TypeScript","text:","shell:Shell","code:Rust","shell:Shell","code:Go","shell:Shell","diff:","shell:Shell","grep:","shell:Shell","text:"]
+  read: 804 lines numbered in the gutter
+  terminal "failed and bold plain100% done"; JSON on 16 lines
+  shell string ΔE 1.4; 18 formatted blocks; no escape drawn as text: true
+  ΔE: keyword 2.3 (grey 10.7), string 1.4, red 3.0; ink pixels 262, 4394, 389
+  510 formats {"cat":1,"head":1,"diff":1,"grep":1,"ls":1}, ls as text
+  510 cat .rs keyword ΔE 2.3
+  510 diff + mark ΔE 3.1
+  510 diff removed line ΔE 3.0
+  510 grep path ΔE 0.6
+  510 grep hit keyword ΔE 2.3
+  ghost keyword ΔE 0.5
+  packaged=false; screenshots /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-505-source-1796886526227

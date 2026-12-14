@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 215d — SIGTERM graceful shutdown ends every session cleanly.
 
-`_shutdown_all_sessions()` walks the registered sessions and injects
+`end_all_runs()` walks the registered sessions and injects
 `SessionEndRequested(session_id, source="daemon_shutdown")` per session
-via `SessionRegistry.turn_sync`. The session topology's `end-on-user-end`
+via `TurnDispatcher.turn_sync`. The session topology's `end-on-user-end`
 trigger reads the source and yields `SessionEnded{reason: "daemon_shutdown"}`;
 `RunFinalised` follows; the manifest transitions to `"ended"`. The SIGTERM
 handler in `main()` calls this function then `srv.shutdown()` then
@@ -14,7 +14,7 @@ subprocess SIGTERM test belongs in the piece-B integration sprint).
 Behaviors under test:
   1. Two parked sessions both end with reason=daemon_shutdown and
      RunFinalised on their records.
-  2. Both manifests transition to "ended"; a fresh SessionRegistry
+  2. Both manifests transition to "ended"; a fresh Sessions
      boot_scan against the same base dir sees status="ended".
   3. An already-ended session is skipped (no second turn fired).
   4. A session whose turn_sync fails does not stop the loop; the other
@@ -31,10 +31,11 @@ from pathlib import Path
 import pytest
 from _serving import call, serving  # noqa: E402
 from substrate_boundary import api  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -46,7 +47,7 @@ def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
 
 def _post_json(url: str, body: dict) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
@@ -59,8 +60,6 @@ def _create(base: str, workspace: Path, name: str) -> str:
 
 
 def _park(base: str, sid: str) -> None:
-    """Fire one turn so the session's record has UserMessage +
-    ModelReply + Park (rather than being brand-new-empty)."""
     _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
 
 
@@ -74,10 +73,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     _park(url, sid_a)
     _park(url, sid_b)
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
-    # Sprint 217a: bucket set split from `skipped` into `skipped_fresh` and
-    # `skipped_ended` so an operator reading the SIGTERM exit log can tell
-    # a fresh session (no record on disk) from one that ended before the sweep.
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 2,
         "skipped_fresh": 0,
@@ -89,9 +85,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     }
 
     for sid in (sid_a, sid_b):
-        record_root = Path(app.registry.get(sid).record_root)
-        # The topology closed cleanly with the daemon-shutdown reason and
-        # a real RunFinalised envelope — not a manifest flip.
+        record_root = Path(app.sessions.catalog.get(sid).record_root)
         assert_event(record_root, "SessionEnded", reason="daemon_shutdown")
         envs = list(api.read_record(record_root))
         assert any(e["kind"] == "substrate.RunFinalised" for e in envs), (
@@ -107,19 +101,15 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
     sid = _create(url, tmp_path / "wsp", "reboot-me")
     _park(url, sid)
 
-    server._shutdown_all_sessions(app, per_session_timeout=10.0)
-    assert app.registry.get(sid).status == "ended"
+    app.program_stop.end_all_runs(per_session_timeout=10.0)
+    assert app.sessions.catalog.get(sid).status == "ended"
 
-    # A fresh registry against the same base dir reads the ended status
-    # from the on-disk manifest via boot_scan.
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.status == "ended"
 
@@ -130,13 +120,10 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
     sid_done = _create(url, tmp_path / "done", "done")
     _park(url, sid_live)
     _park(url, sid_done)
-    # End `done` via POST /end before shutdown fires.
     _post_json(url + f"/api/session/{sid_done}/end", {})
-    assert app.registry.get(sid_done).status == "ended"
+    assert app.sessions.catalog.get(sid_done).status == "ended"
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
-    # `done` was skipped (already ended); `live` was ended.
-    # Sprint 217a: the pre-ended session buckets under `skipped_ended`.
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 0,
@@ -146,9 +133,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
         "deferred": 0,
         "background_stopped": 0,
     }
-    # The already-ended session's record still shows the earlier reason,
-    # not the shutdown one.
-    done_root = Path(app.registry.get(sid_done).record_root)
+    done_root = Path(app.sessions.catalog.get(sid_done).record_root)
     envs = list(api.read_record(done_root))
     reasons = [e["payload"]["reason"] for e in envs if e["kind"] == "SessionEnded"]
     assert reasons == ["user_end"], reasons
@@ -157,25 +142,22 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
 def test_shutdown_continues_when_one_session_fails(
     app: server.App, base: tuple[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A turn_sync raise on one session must not stop the loop; the
-    other session still ends cleanly.
-    """
     url, tmp_path = base
     sid_good = _create(url, tmp_path / "good", "good")
     sid_bad = _create(url, tmp_path / "bad", "bad")
     _park(url, sid_good)
     _park(url, sid_bad)
 
-    real_turn_sync = app.registry.turn_sync
+    real_turn_sync = app.sessions.dispatcher.turn_sync
 
     def _flaky_turn_sync(session_id: str, *args, **kwargs):
         if session_id == sid_bad:
             raise RuntimeError("simulated per-session failure")
         return real_turn_sync(session_id, *args, **kwargs)
 
-    monkeypatch.setattr(app.registry, "turn_sync", _flaky_turn_sync)
+    monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _flaky_turn_sync)
 
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=10.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
     assert outcome == {
         "ended": 1,
         "skipped_fresh": 0,
@@ -185,6 +167,5 @@ def test_shutdown_continues_when_one_session_fails(
         "deferred": 0,
         "background_stopped": 0,
     }
-    # The good session ended cleanly.
-    good_root = Path(app.registry.get(sid_good).record_root)
+    good_root = Path(app.sessions.catalog.get(sid_good).record_root)
     assert_event(good_root, "SessionEnded", reason="daemon_shutdown")

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A text file in any encoding opens as text (UI sprint 462; roadmap r13 E14). The file API decodes by the
-attachments' rule (`_decode_any`, sprint 446) and names the encoding; anything but plain UTF-8 is read-only, since
-the write refuses it; a file with a NUL byte stays binary with no text. FILE_READ names the encoding. The files
-are written here by hand."""
+"""A text file in any encoding opens as text (UI sprint 462; roadmap r13 E14). The file API decodes
+by the attachments' rule (`decode_any`, sprint 446) and names the encoding; anything but plain UTF-8
+is read-only, since the write refuses it; a file with a NUL byte stays binary with no text.
+FILE_READ names the encoding. The files are written here by hand."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import server
+from daemon.workspace.read import workspace_read
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -44,7 +45,7 @@ def ws(tmp_path: Path) -> Path:
 def test_each_encoding_reads_as_its_text_and_is_named(
     ws: Path, name: str, encoding: str, read_only: bool, text: str | None, ends: str | None
 ) -> None:
-    got = server._workspace_read(ws, name)
+    got = workspace_read(ws, name)
     assert (got["encoding"], got["read_only"], got["text"]) == (encoding, read_only, text)
     if ends is not None:
         assert str(got["line_endings"]).lower() == ends

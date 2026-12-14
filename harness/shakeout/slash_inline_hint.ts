@@ -5,14 +5,15 @@
 //
 // Steps: bind pane 1; the hint's left edge is the same for "/g", "/guid", "/guidance ",
 // "/guidance hig" and "/tone bl", lies right of the width of "/guidance harness", and reads the
-// command's choices and description; "/l" (three matches) shows none and lists all three; "/name " with
-// text past the column shows none.
+// command's choices and description; "/l" (three matches) shows none and lists all three; "/name "
+// with text past the column shows none.
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { bindPaneAsUser, launchArgs, settled, waitForApp } from "./lib/electron";
+import { bindPaneAsUser } from "../library/binding";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
-// Plain-string evaluate: esbuild's __name helper does not exist in the page.
 const READ = `(() => {
   const pane = document.querySelector('[data-pane="1"]');
   const rows = Array.from(pane.querySelectorAll("[data-slash-row]")).filter((e) => e.offsetParent !== null).map((e) => e.getAttribute("data-slash-row"));
@@ -49,21 +50,39 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win);
 
     const guidance = "auto|harness|low|medium|high";
-    const cases: [string, string][] = [["/g", guidance], ["/guid", guidance], ["/guidance ", guidance], ["/guidance hig", guidance], ["/tone bl", "blunt|neutral|formal|dry"]];
+    const cases: [string, string][] = [
+      ["/g", guidance],
+      ["/guid", guidance],
+      ["/guidance ", guidance],
+      ["/guidance hig", guidance],
+      ["/tone bl", "blunt|neutral|formal|dry"],
+    ];
     const lefts: number[] = [];
     for (const [text, want] of cases) {
       const r = await fill(win, text);
-      if (!r.hint.includes(want)) throw new Error(`${JSON.stringify(text)} hint reads ${JSON.stringify(r.hint)}`);
-      if (r.left === null || r.left <= r.longest) throw new Error(`${JSON.stringify(text)} hint starts at ${r.left}px, inside "/guidance harness" (${r.longest.toFixed(1)}px)`);
+      if (!r.hint.includes(want))
+        throw new Error(`${JSON.stringify(text)} hint reads ${JSON.stringify(r.hint)}`);
+      if (r.left === null || r.left <= r.longest)
+        throw new Error(
+          `${JSON.stringify(text)} hint starts at ${r.left}px, inside "/guidance harness" (${r.longest.toFixed(1)}px)`,
+        );
       lefts.push(r.left);
     }
-    if (Math.max(...lefts) - Math.min(...lefts) > 1) throw new Error(`the hint moved: ${lefts.map((x) => x.toFixed(1)).join(", ")}px`);
+    if (Math.max(...lefts) - Math.min(...lefts) > 1)
+      throw new Error(`the hint moved: ${lefts.map((x) => x.toFixed(1)).join(", ")}px`);
 
     const many = await fill(win, "/l");
-    if (JSON.stringify(many.rows) !== JSON.stringify(["/length", "/list", "/language"]) || many.hint) throw new Error(`"/l" gave ${JSON.stringify(many)}`);
+    if (
+      JSON.stringify(many.rows) !== JSON.stringify(["/length", "/list", "/language"]) ||
+      many.hint
+    )
+      throw new Error(`"/l" gave ${JSON.stringify(many)}`);
     const long = await fill(win, "/name a much longer session name than the column");
-    if (long.hint) throw new Error(`text past the column still shows the hint: ${JSON.stringify(long.hint)}`);
-    console.log(`slash_inline_hint: ok — the hint holds at ${lefts[0].toFixed(1)}px for ${cases.map((c) => JSON.stringify(c[0])).join(", ")} (right of ${many.longest.toFixed(1)}px); "/l" lists three; long /name text hides it`);
+    if (long.hint)
+      throw new Error(`text past the column still shows the hint: ${JSON.stringify(long.hint)}`);
+    console.log(
+      `slash_inline_hint: ok — the hint holds at ${lefts[0].toFixed(1)}px for ${cases.map((c) => JSON.stringify(c[0])).join(", ")} (right of ${many.longest.toFixed(1)}px); "/l" lists three; long /name text hides it`,
+    );
     code = 0;
   } catch (e) {
     console.error(`slash_inline_hint: FAIL — ${(e as Error).message}`);

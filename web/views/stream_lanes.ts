@@ -1,0 +1,364 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Peter Laffey
+// Three lifelines, as in a UML sequence diagram: the model (one span per stretch the session was
+// open), the delegate (each producer from its start to its end, each tool call to its result), and
+// the external (the wait from the trigger that starts the return producer to the next message).
+
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
+import { describeEventTime, formatElapsed, type EventTime } from "./event_time";
+import {
+  findText,
+  isReturnProducer,
+  isTurnEnd,
+  KIND_COLOR,
+  PLUMBING,
+  str,
+  type StreamRow,
+} from "./stream_rows";
+
+export interface Span {
+  start: number;
+  end: number;
+  color: string;
+  bright: string;
+  kind?: string;
+}
+export type Lane = "model" | "delegation" | "external";
+export interface Spans {
+  model: Span[];
+  delegation: Span[];
+  external: Span[];
+  calls: Record<string, { start: number; tool: string }>;
+}
+
+export function streamSpans(rows: readonly StreamRow[]): Spans {
+  const spans: Spans = { model: [], delegation: [], external: [], calls: {} };
+  if (!rows.length) return spans;
+  const lastSeq = rows[rows.length - 1].seq;
+  let modelOpen: number | null = rows[0].seq;
+  for (const row of rows) {
+    if (modelOpen === null) modelOpen = row.seq;
+    if (row.rawKind === EnvelopeKind.SessionEnded) {
+      spans.model.push({ start: modelOpen, end: row.seq, color: "#3d5166", bright: "#82a5c8" });
+      modelOpen = null;
+    }
+  }
+  if (modelOpen !== null)
+    spans.model.push({ start: modelOpen, end: lastSeq, color: "#3d5166", bright: "#82a5c8" });
+  const starts: Record<string, { seq: number; kind: string }> = {};
+  let parkOpen: number | null = null;
+  for (const row of rows) {
+    const pkind = str(row.payload.kind);
+    if (
+      row.rawKind === EnvelopeKind.ProducerStarted &&
+      row.producerInstance &&
+      pkind &&
+      !isReturnProducer(pkind)
+    ) {
+      starts[row.producerInstance] = { seq: row.seq, kind: pkind };
+    }
+    if (
+      row.rawKind === EnvelopeKind.ProducerCompleted &&
+      row.producerInstance &&
+      starts[row.producerInstance]
+    ) {
+      const started = starts[row.producerInstance];
+      delete starts[row.producerInstance];
+      if (started.kind !== "model")
+        spans.delegation.push({
+          start: started.seq,
+          end: row.seq,
+          color: "#4d6b6e",
+          bright: "#7fb3b8",
+          kind: started.kind,
+        });
+      continue;
+    }
+    if (
+      row.rawKind === EnvelopeKind.TriggerFired &&
+      isReturnProducer(row.payload.starts) &&
+      parkOpen === null
+    )
+      parkOpen = row.seq;
+    if (row.rawKind === EnvelopeKind.UserMessage && parkOpen !== null) {
+      spans.external.push({
+        start: parkOpen,
+        end: row.seq,
+        color: "#3d5166",
+        bright: "#82a5c8",
+        kind: "park",
+      });
+      parkOpen = null;
+    }
+    if (row.rawKind === EnvelopeKind.ToolCall)
+      spans.calls[str(row.payload.call_id)] = { start: row.seq, tool: str(row.payload.tool) };
+    if (row.rawKind === EnvelopeKind.ToolResult) {
+      const call = spans.calls[str(row.payload.call_id)];
+      if (call)
+        spans.delegation.push({
+          start: call.start,
+          end: row.seq,
+          color: call.tool === "delegate" ? "#665f7d" : "#4d6b6e",
+          bright: call.tool === "delegate" ? "#a08fc9" : "#7fb3b8",
+          kind: call.tool || "tool",
+        });
+    }
+  }
+  for (const st of Object.values(starts)) {
+    if (st.kind !== "model")
+      spans.delegation.push({
+        start: st.seq,
+        end: lastSeq,
+        color: "#4d6b6e",
+        bright: "#7fb3b8",
+        kind: st.kind,
+      });
+  }
+  if (parkOpen !== null)
+    spans.external.push({
+      start: parkOpen,
+      end: parkOpen,
+      color: "#3d5166",
+      bright: "#82a5c8",
+      kind: "park",
+    });
+  for (const lane of ["model", "delegation", "external"] as const)
+    spans[lane].sort((a, b) => a.start - b.start);
+  return spans;
+}
+
+export const LANES: readonly { kind: Lane; label: string }[] = [
+  { kind: "model", label: "model" },
+  { kind: "delegation", label: "delegate" },
+  { kind: "external", label: "external" },
+];
+
+export function laneOf(row: StreamRow): Lane {
+  const pkind = str(row.payload.kind);
+  if (isReturnProducer(pkind) || isTurnEnd(row.rawKind) || row.rawKind === EnvelopeKind.UserMessage)
+    return "external";
+  if (row.rawKind === EnvelopeKind.ToolCall || row.rawKind === EnvelopeKind.ToolResult)
+    return "delegation";
+  if (pkind && pkind !== "model") return "delegation";
+  if (row.rawKind === EnvelopeKind.TriggerFired) {
+    const starts = row.payload.starts;
+    if (isReturnProducer(starts)) return "external";
+    if (starts && starts !== "model") return "delegation";
+  }
+  return "model";
+}
+
+export interface Connector {
+  c: string;
+  l: number;
+  w: number;
+  dot: number;
+}
+const cx = (lane: Lane) => LANES.findIndex((ld) => ld.kind === lane) * 12 + 4;
+
+export function connector(row: StreamRow, closesPark: ReadonlySet<number>): Connector | null {
+  const arrow = (from: Lane, to: Lane, c: string): Connector => {
+    const a = cx(from),
+      b = cx(to);
+    return { c, l: Math.min(a, b), w: Math.abs(b - a), dot: b };
+  };
+  const stub = (to: Lane, c: string): Connector => {
+    const b = cx(to);
+    return { c, l: 0, w: b, dot: b };
+  };
+  const dot = (on: Lane, c: string): Connector => {
+    const b = cx(on);
+    return { c, l: b, w: 0, dot: b };
+  };
+  const k = row.rawKind;
+  if (k === EnvelopeKind.ToolCall)
+    return arrow("model", "delegation", row.payload.tool === "delegate" ? "#a08fc9" : "#7fb3b8");
+  if (k === EnvelopeKind.ToolResult) return arrow("delegation", "model", "#7fb3b8");
+  if (k === EnvelopeKind.TriggerFired) {
+    const starts = row.payload.starts;
+    if (isReturnProducer(starts)) return arrow("model", "external", "#82a5c8");
+    return stub(starts && starts !== "model" ? "delegation" : "model", "#c9a0b8");
+  }
+  if (k === EnvelopeKind.UserMessage)
+    return closesPark.has(row.seq)
+      ? arrow("external", "model", "#82a5c8")
+      : stub("model", "#88b0d0");
+  if (k === EnvelopeKind.ProducerCompleted) {
+    const pkind = str(row.payload.kind);
+    return pkind && pkind !== "model" && !isReturnProducer(pkind)
+      ? arrow("delegation", "model", "#7fb3b8")
+      : dot("model", "#82a5c8");
+  }
+  if (k === EnvelopeKind.FinalAnswer || k === EnvelopeKind.SessionEnded)
+    return stub("model", "#82a5c8");
+  if (isTurnEnd(k)) return dot("external", "#82a5c8");
+  return null;
+}
+
+export function laneCells(row: StreamRow, spans: Spans): string[] {
+  const own = laneOf(row);
+  return LANES.map((ld) => {
+    const sp = spans[ld.kind].find((s) => s.start <= row.seq && row.seq <= s.end);
+    return sp ? (ld.kind === own ? sp.bright : sp.color) : "transparent";
+  });
+}
+
+export interface SideSeg {
+  from: number;
+  to: number;
+  base: string;
+  seq: number;
+}
+export interface SideLane {
+  label: string;
+  color: string;
+  segs: SideSeg[];
+}
+
+export function sideLanes(rows: readonly StreamRow[], spans: Spans): SideLane[] {
+  const lanes: SideLane[] = [];
+  if (spans.model.length)
+    lanes.push({
+      label: "model",
+      color: "#82a5c8",
+      segs: spans.model.map((sp) => ({
+        from: sp.start,
+        to: sp.end + 0.6,
+        base: sp.bright,
+        seq: sp.start,
+      })),
+    });
+  const byName = new Map<string, { start: number; end: number }[]>();
+  for (const row of rows) {
+    if (row.rawKind !== EnvelopeKind.ToolResult) continue;
+    const call = spans.calls[str(row.payload.call_id)];
+    if (!call) continue;
+    const name = call.tool || "tool";
+    byName.set(name, [...(byName.get(name) ?? []), { start: call.start, end: row.seq }]);
+  }
+  for (const [name, list] of byName) {
+    const delegate = name === "delegate";
+    lanes.push({
+      label: delegate ? "⑂ delegate" : name,
+      color: delegate ? "#a08fc9" : "#7fb3b8",
+      segs: list.map((sp) => ({
+        from: sp.start,
+        to: sp.end + 0.6,
+        base: delegate ? "#665f7d" : "#4d6b6e",
+        seq: sp.start,
+      })),
+    });
+  }
+  const ends = rows.filter((row) => isTurnEnd(row.rawKind)).map((row) => row.seq);
+  if (ends.length)
+    lanes.push({
+      label: "returned",
+      color: "#82a5c8",
+      segs: ends.map((seq) => ({
+        from: Math.max(0, seq - 0.5),
+        to: seq + 0.6,
+        base: "#82a5c8",
+        seq,
+      })),
+    });
+  return lanes;
+}
+
+export interface SideAxis {
+  first: number;
+  last: number;
+}
+
+export function sideAxis(rows: readonly StreamRow[]): SideAxis {
+  if (!rows.length) return { first: 0, last: 1 };
+  const first = rows[0].seq;
+  return { first, last: Math.max(rows[rows.length - 1].seq, first + 1) };
+}
+
+export function segBox(seg: SideSeg, axis: SideAxis): { l: string; w: string } {
+  const span = axis.last - axis.first;
+  return {
+    l: (((seg.from - axis.first) / span) * 100).toFixed(1) + "%",
+    w: (((seg.to - seg.from) / span) * 100).toFixed(1) + "%",
+  };
+}
+
+export interface LensRow {
+  seq: number;
+  t: string;
+  kind: string;
+  kindColor: string;
+  line: string;
+  sel: boolean;
+  bg: string;
+  opacity: number;
+  cells: string[];
+  conn: Connector | null;
+}
+
+export interface LensInput {
+  sel: number | null;
+  app: boolean;
+  query: string;
+}
+
+export function lensRow(
+  r: StreamRow,
+  time: EventTime | undefined,
+  cells: string[],
+  conn: Connector | null,
+  input: LensInput,
+): LensRow {
+  const hit = !!input.query && findText(r).includes(input.query);
+  const sel = r.seq === input.sel;
+  return {
+    seq: r.seq,
+    t: time ? formatElapsed(time.sinceStart) : "",
+    kind: r.kind,
+    kindColor: KIND_COLOR[r.rawKind] || "#9aa0a8",
+    line: r.prod + " · " + r.gist,
+    sel,
+    bg: sel ? "#2e3138" : hit ? "#26292e" : "transparent",
+    opacity: input.query && !hit ? 0.3 : 1,
+    cells,
+    conn,
+  };
+}
+
+export function lensRows(
+  rows: readonly StreamRow[],
+  spans: Spans,
+  times: ReadonlyMap<number, EventTime>,
+  input: LensInput,
+): LensRow[] {
+  const closesPark = new Set(spans.external.map((sp) => sp.end));
+  const shown = input.app ? rows.filter((r) => !PLUMBING.has(r.rawKind)) : rows;
+  return shown.map((r) =>
+    lensRow(r, times.get(r.seq), laneCells(r, spans), connector(r, closesPark), input),
+  );
+}
+
+export interface InspectorView {
+  kind: string;
+  seq: number;
+  color: string;
+  schema: string;
+  time: string;
+  producer: string;
+  payload: string;
+}
+
+export function inspectorView(
+  row: StreamRow,
+  times: ReadonlyMap<number, EventTime>,
+): InspectorView {
+  return {
+    kind: row.kind,
+    seq: row.seq,
+    color: KIND_COLOR[row.rawKind] || "#9aa0a8",
+    schema: row.schema,
+    time: describeEventTime(times.get(row.seq)),
+    producer: row.prod,
+    payload: JSON.stringify(row.record, null, 1),
+  };
+}

@@ -16,53 +16,43 @@ The dispatch shape sprint 217a introduced:
     both primitives; manifest transitions to `"interrupted"`.
 
 Before 217a, `Runtime.resume` fired on both the empty and the populated
-case. On an empty root, `_resume_bootstrap` saw `max_seq == -1`, injected
+case. On an empty root, the resume start saw `max_seq == -1`, injected
 the resume event as the first envelope, and the record opened at seq 0
 with `UserMessage` — no `substrate.RunStarted` at all. Finding 16 in the
 piece-B review named this.
 
 The compose is verified end-to-end elsewhere; this file locks the
-invariant so a regression that flips `_record_state` or reverts the
+invariant so a regression that flips `record_state` or reverts the
 branch fails a named test rather than a downstream one.
 """
 
 from __future__ import annotations
 
-import functools
-
 from pathlib import Path
 
 import pytest
 from substrate_boundary import api  # noqa: E402
-from substrate_boundary import (  # noqa: E402
-    FreshSessionRequiresUserMessage,
-    SessionRegistry,
-    TornRecordOnResume,
-    _record_state,
-)
+from topologies.session.service import Sessions
+from topologies.session.registry.record_status import record_state  # noqa: E402
+from topologies.session.turns.dispatcher import FreshSessionRequiresUserMessage, TornRecordOnResume  # noqa: E402
 from substrate_boundary import SessionEndRequested, UserMessage  # noqa: E402
 
 import server  # noqa: E402
 
 
 @pytest.fixture
-def registry(app: server.App, tmp_path: Path) -> SessionRegistry:
-    return SessionRegistry(
-        base=tmp_path,
-        session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
-        ),
-    )
+def registry(app: server.App, tmp_path: Path) -> Sessions:
+    return app.install_registry(base=tmp_path)
 
 
 _COUNTER = 0
 
 
-def _create_deterministic(registry: SessionRegistry, tmp_path: Path) -> str:
+def _create_deterministic(registry: Sessions, tmp_path: Path) -> str:
     global _COUNTER
     _COUNTER += 1
     sid = f"s_test_{_COUNTER:03d}"
-    m = registry.create(
+    m = registry.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -75,20 +65,15 @@ def _create_deterministic(registry: SessionRegistry, tmp_path: Path) -> str:
 
 
 def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
-    registry: SessionRegistry, tmp_path: Path
+    registry: Sessions, tmp_path: Path
 ) -> None:
-    """A fresh session (no record on disk) receives a UserMessage; the
-    record opens at `substrate.RunStarted@seq=0` and the UserMessage lands
-    at the next seq. The negative shape — record opens at UserMessage@0
-    with no RunStarted — is the pre-217a regression this test locks against.
-    """
     sid = _create_deterministic(registry, tmp_path)
-    manifest = registry.get(sid)
+    manifest = registry.catalog.get(sid)
     assert manifest is not None
     record_root = Path(manifest.record_root)
     assert not record_root.exists(), "fresh session must not have a record dir yet"
 
-    registry.turn_sync(
+    registry.dispatcher.turn_sync(
         sid,
         resume_event=UserMessage(
             text="hello", turn_index=0, assembled_prompt="hello", slash_source="user"
@@ -104,21 +89,15 @@ def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
         f"first envelope must be substrate.RunStarted, got {first['kind']!r}. "
         f"pre-217a regression: Runtime.resume on empty record wrote UserMessage@0."
     )
-    # UserMessage lands next (seq=1 or 2 depending on substrate.* header envelopes;
-    # what matters is: it is NOT the seq-0 envelope).
     um_seqs = [int(e["seq"]) for e in envs if "UserMessage" in str(e.get("kind", ""))]
     assert um_seqs, "first-turn UserMessage did not land on the record"
     assert min(um_seqs) > 0, "UserMessage must not be the seq-0 envelope"
 
 
-def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_path: Path) -> None:
-    """A `SessionEndRequested` on an empty record raises
-    `FreshSessionRequiresUserMessage` — the only kind the `session_open`
-    producer can emit first is a `UserMessage`. `_shutdown_all_sessions`
-    catches this and buckets under `skipped_fresh`."""
+def test_fresh_session_rejects_non_user_message(registry: Sessions, tmp_path: Path) -> None:
     sid = _create_deterministic(registry, tmp_path)
     with pytest.raises(FreshSessionRequiresUserMessage):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             sid,
             resume_event=SessionEndRequested(session_id=sid, source="daemon_shutdown"),
             timeout_seconds=10.0,
@@ -126,59 +105,45 @@ def test_fresh_session_rejects_non_user_message(registry: SessionRegistry, tmp_p
 
 
 def test_torn_record_raises_typed_and_flips_status_to_interrupted(
-    registry: SessionRegistry, tmp_path: Path
+    registry: Sessions, tmp_path: Path
 ) -> None:
-    """A record damaged past repair must NOT dispatch either primitive: `Runtime.run` would
-    double-head it with a fresh `RunStarted@0`; `Runtime.resume` would build on the damage. The
-    daemon halts in place: `TornRecordOnResume` raises and the manifest flips to "interrupted".
-    This is the fix for finding 1 in the piece-D fold review.
-
-    The damage is real: the hot segment becomes a SEALED segment with a cut final frame, which
-    `read_record` reports as data loss (a hot segment's cut tail is recovered instead). Since
-    lens audit F017 the registry reads only the first frame before dispatching, so this damage
-    surfaces from the resume's own read, and `turn_sync` maps it the same way.
-    """
     sid = _create_deterministic(registry, tmp_path)
-    registry.turn_sync(
+    registry.dispatcher.turn_sync(
         sid,
         resume_event=UserMessage(
             text="hello", turn_index=0, assembled_prompt="hello", slash_source="user"
         ),
         timeout_seconds=30.0,
     )
-    record_root = Path(registry.get(sid).record_root)
-    assert _record_state(record_root)[0] == "has_envelopes"
+    record_root = Path(registry.catalog.get(sid).record_root)
+    assert record_state(record_root)[0] == "has_envelopes"
     hot = next(record_root.glob("events-*.open.jsonl"))
     sealed = hot.with_name(hot.name.replace(".open", ""))
-    sealed.write_bytes(hot.read_bytes() + b'{"crc":"0000')  # a sealed segment cut mid-frame
+    sealed.write_bytes(hot.read_bytes() + b'{"crc":"0000')
     hot.unlink()
 
     with pytest.raises(TornRecordOnResume):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             sid,
             resume_event=UserMessage(
                 text="second", turn_index=1, assembled_prompt="second", slash_source="user"
             ),
             timeout_seconds=10.0,
         )
-    assert registry.get(sid).status == "interrupted"
+    assert registry.catalog.get(sid).status == "interrupted"
 
 
-def test_populated_record_uses_resume_not_run(registry: SessionRegistry, tmp_path: Path) -> None:
-    """The second turn on a session must go through `Runtime.resume`, not
-    `Runtime.run`. Observable signal: exactly one `substrate.RunStarted`
-    on the record after two turns. Two would mean `.run` fired a second
-    time (the pre-217a shape's inverse regression)."""
+def test_populated_record_uses_resume_not_run(registry: Sessions, tmp_path: Path) -> None:
     sid = _create_deterministic(registry, tmp_path)
     for i, text in enumerate(("hello", "again")):
-        registry.turn_sync(
+        registry.dispatcher.turn_sync(
             sid,
             resume_event=UserMessage(
                 text=text, turn_index=i, assembled_prompt=text, slash_source="user"
             ),
             timeout_seconds=30.0,
         )
-    envs = list(api.read_record(Path(registry.get(sid).record_root)))
+    envs = list(api.read_record(Path(registry.catalog.get(sid).record_root)))
     starts = [e for e in envs if e["kind"] == api.RUN_STARTED]
     assert len(starts) == 1, (
         f"expected exactly one RunStarted after two turns; got {len(starts)}. "

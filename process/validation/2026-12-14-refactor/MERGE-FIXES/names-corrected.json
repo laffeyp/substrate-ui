@@ -1,0 +1,13 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "--project",
+    ".",
+    "python",
+    "scripts/check_names.py"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 1.4255590438842773
+}

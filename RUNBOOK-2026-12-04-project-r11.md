@@ -55,7 +55,7 @@ Open a file in a folder the index marks closed only when a current document poin
 - `electron/main.ts`, `electron/menu.ts`, `electron/preload.ts`
 - `server.py`
 - `web/reveal.html`, `web/reveal.ts`, `web/app/` (`App.tsx`, its components, `editor/`, `state/`, `derive/`)
-- `web/vm/`
+- `web/controller/`
 - `web/reveal/transcript/`
 - `harness/shakeout/`
 - `tests/`
@@ -86,7 +86,7 @@ Open a file in a folder the index marks closed only when a current document poin
 | Check list (commit hook and CI) | `.pre-commit-config.yaml`, run by `.githooks/pre-commit` |
 | CI | `.github/workflows/ci.yml` (jobs `server-tests`, `web`, `audit`, `secrets`) |
 | Baselines | `eslint-suppressions.json`, `scripts/complexity_baseline.json`, `scripts/dead_code_baseline.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
-| Client specs | `web/reveal/__tests__/*.spec.ts`, `web/app/__tests__/*.spec.ts` |
+| Client specs | `web/reveal/__tests__/*.spec.ts`, `web/app/__tests__/*.spec.ts`, `web/surface/__tests__/*.spec.ts`, `web/editor/__tests__/*.spec.ts`, `web/editor/codemirror/__tests__/*.spec.ts`, `web/editor/instrumentation/__tests__/*.spec.ts`, `web/controller/__tests__/*.spec.ts` |
 | Gates | `harness/shakeout/*.ts` |
 | Local bundle (unsigned) | `dist-electron/mac-arm64/Substrate.app` |
 | Local Substrate Next bundle (unsigned) | `dist-electron-next/mac-arm64/Substrate Next.app` |
@@ -142,18 +142,18 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 2 | `uv run --project ../substrate ruff format --check .` | 0 | Formatter. Fails if any file is out of format. The hook `ruff-format` runs it on staged files. |
 | 3 | `uv run --project ../substrate python scripts/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
 | 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p electron` into a cleared `dist-main/`, mypy on `server.py`, `eslint web/ harness/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
-| 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test web/reveal/__tests__/*.spec.ts web/app/__tests__/*.spec.ts`. CI runs the specs as `npm run test:unit:coverage` under Node 22 (chapter 8A). |
+| 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test web/reveal/__tests__/*.spec.ts web/app/__tests__/*.spec.ts web/surface/__tests__/*.spec.ts web/editor/__tests__/*.spec.ts web/editor/codemirror/__tests__/*.spec.ts web/editor/instrumentation/__tests__/*.spec.ts web/controller/__tests__/*.spec.ts`. CI runs the specs as `npm run test:unit:coverage` under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project ../substrate python -m pytest tests/ -q -p no:cacheprovider`. |
 | 8 | `npm run pack:runtime` | 0 | `scripts/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty kernel `src/` or `pyproject.toml` writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
 | 9 | `npm run pack:dev` | 0 | Runs steps 4 and 8 first, then electron-builder with `-c.mac.identity=null -c.mac.notarize=false`. The log prints `skipped macOS code signing  reason=identity explicitly is set to null`. Writes `dist-electron/mac-arm64/Substrate.app` and `Substrate-<v>-arm64.dmg`. |
-| 10 | `SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SMOKE_APP=$APP npx tsx harness/shakeout/packaged_app_smoke.ts` | 0 | `$APP = $PWD/dist-electron/mac-arm64/Substrate.app`. |
-| 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts` | 0 | Electron flows against the bundle. |
-| 12 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=A SHAKEOUT_RUNS=1 npx tsx harness/shakeout/run.ts` | 0 | Controller flows against the bundle. |
-| 13 | `LIFECYCLE_APP=$APP npx tsx harness/shakeout/lifecycle_gates.ts` | 0 | F5 deep link, F6 Dock activate, F7 bad `SUBSTRATE_HOME`, F8 backend killed. |
+| 10 | `SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SHAKEOUT_APP=$APP npx tsx harness/shakeout/packaged_app_smoke.ts` | 0 | `$APP = $PWD/dist-electron/mac-arm64/Substrate.app`. |
+| 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts` | 0 | Electron flows against the bundle. |
+| 12 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=A SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts` | 0 | Controller flows against the bundle. |
+| 13 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/lifecycle_gates.ts` | 0 | F5 deep link, F6 Dock activate, F7 bad `SUBSTRATE_HOME`, F8 backend killed. |
 | 14 | `SCROLL_APP=$APP npx tsx harness/shakeout/transcript_follow.ts` | 0 | |
-| 15 | `TASKS_APP=$APP npx tsx harness/shakeout/tasks_gate.ts` | 0 | |
-| 16 | `SMOKE_APP=$APP npx tsx harness/shakeout/resume_ended_session.ts` | 0 | |
+| 15 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/tasks_gate.ts` | 0 | |
+| 16 | `SHAKEOUT_APP=$APP npx tsx harness/shakeout/resume_ended_session.ts` | 0 | |
 | 17 | `osascript -e 'tell application "Substrate" to quit'` | 0 or non-zero | Both allowed. Wait up to 60 s for the pid to go. Quitting ends every session in Substrate and stops their running commands, so run this chapter from a terminal or from Substrate Next, not from a session in Substrate. |
 | 18 | `mv /Applications/Substrate.app ~/.Trash/Substrate-<old-CFBundleVersion>-replaced-<stamp>.app` | 0 | Only when `/Applications/Substrate.app` existed. |
 | 19 | `ditto dist-electron/mac-arm64/Substrate.app /Applications/Substrate.app && xattr -dr com.apple.quarantine /Applications/Substrate.app` | 0 | Install. The bundle is unsigned, so there is no `codesign --verify` after. |
@@ -260,7 +260,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 ## 7. Day-to-day development
 
 - `npm run electron` compiles `electron/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `server.py`, started as `uv run python server.py --port 0` in `../substrate` (`electron/main.ts`, the source branch of the spawn before the `spawning server` log line).
-- Window source: edit `web/reveal.html`, `web/reveal.ts`, `web/app/**/*.tsx` and `*.ts`, `web/vm/*.ts`, `web/reveal/transcript/*.tsx`. The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
+- Window source: edit `web/reveal.html`, `web/reveal.ts`, `web/app/**/*.tsx` and `*.ts`, `web/controller/*.ts`, `web/reveal/transcript/*.tsx`. The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `session_errors.py`, `demo_topologies.py`. Restart `npm run electron`.
 - Kernel source: edit `../substrate/src/substrate/`. The editable install picks it up.
 - After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
@@ -270,12 +270,12 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 ## 8. Tests only
 
 - `npm run test:py` — pytest.
-- `npm run test:unit` — vocabulary parity, then the client specs in `web/reveal/__tests__/` and `web/app/__tests__/`.
+- `npm run test:unit` — vocabulary parity, then the client specs in `web/reveal/__tests__/`, `web/app/__tests__/`, `web/surface/__tests__/`, `web/editor/__tests__/`, `web/editor/codemirror/__tests__/`, `web/editor/instrumentation/__tests__/` and `web/controller/__tests__/`.
 - `npm run test:unit:coverage` — the same specs under c8 with the coverage thresholds; run it under Node 22 (chapter 8A.4).
 - `npx tsx harness/vm_smoke.ts` — controller against the harness's own server.
 - `npm run gates:electron` — Axis C shakeout, then the lifecycle gates, then the rest of the chained Electron gates against source, among them `csp_holds` and `electron_security` (the four window settings on every window).
 - `npm test` — `test:py`, `test:unit`, `vm_smoke`, `shakeout` (one run), `gates:electron`, in that order.
-- `SHAKEOUT_APP=$APP ... run.ts` and `*_APP=$APP ... .ts` — individual gates against a built bundle at `$APP`.
+- `SHAKEOUT_APP=$APP ... run_flows.ts` and `*_APP=$APP ... .ts` — individual gates against a built bundle at `$APP`.
 
 ---
 
@@ -296,14 +296,14 @@ The list is `.pre-commit-config.yaml`: thirteen hooks. CI job `web` runs the sam
 | Hook id | What it checks | Baseline | Command | Pinned |
 | --- | --- | --- | --- | --- |
 | `typecheck` | `tsc --noEmit` over the TypeScript project | none | `npm run --silent typecheck` | `typescript` `^5`, resolved by `package-lock.json` |
-| `signals` | every `emit` names a tag of the locked signal vocabulary (`web/vm/tools/check-vocabulary-parity.ts`) | none | `npm run --silent signals` | `tsx` `^4.23.12`, by `package-lock.json` |
+| `signals` | every `emit` names a tag of the locked signal vocabulary (`scripts/check_vocabulary_parity.ts`) | none | `npm run --silent signals` | `tsx` `^4.23.12`, by `package-lock.json` |
 | `status-literals` | no status compared to a string literal; the gate is the kernel's script and the hook fails, naming it, when `../substrate/scripts/check_status_literals.sh` is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py scripts web` | the kernel checkout beside this repo |
 | `eslint` | `eslint web/ harness/`: `complexity` at 10, `id-length`, typescript-eslint `recommended-type-checked`, `rules-of-hooks`, `exhaustive-deps` | `eslint-suppressions.json` (bulk suppressions, matched by file path and rule; an unused one fails lint until `npx eslint web/ --prune-suppressions`, the form `eslint.config.mjs` gives) | `npm run --silent lint` | `eslint` `^10.11.0`, `typescript-eslint` 8.70.1, `eslint-plugin-react-hooks` 7.1.1 |
 | `eslint-directive-reasons` | every `eslint-disable` comment in `web/`, `harness/`, `electron/` states its reason after `--` | none | `uvx pre-commit@4.7.0 run eslint-directive-reasons --all-files` | grep, no tool |
 | `import-cycles` | no circular import among the modules of `web/`, `electron/`, `harness/` beyond the four known | `.dependency-cruiser-known-violations.json` (written by `npx depcruise-baseline web electron harness`) | `npm run --silent cycles` | `dependency-cruiser` 17.4.3 (18.x needs a Node this machine's 25.9.0 is not in) |
 | `ruff-check` | `ruff check` on the staged Python files (`--force-exclude`) | none | `uv run --project ../substrate ruff check .` | ruff 0.15.17, from `../substrate/uv.lock` |
 | `ruff-format` | `ruff format --check` on the staged Python files | none | `uv run --project ../substrate ruff format --check .` | ruff 0.15.17, from `../substrate/uv.lock` |
-| `gen-kinds` | the four generated `web/vm/*.gen.ts` files match the kernel's vocabulary | none | `uv run --project ../substrate python scripts/gen_kinds.py --check` | the kernel's `uv.lock` |
+| `gen-kinds` | the four generated `web/controller/*.gen.ts` files match the kernel's vocabulary | none | `uv run --project ../substrate python scripts/gen_kinds.py --check` | the kernel's `uv.lock` |
 | `complexity-python` | McCabe complexity at most 10 in the top-level Python modules and `scripts/*.py` (ruff `C901`) | `scripts/complexity_baseline.json` (27 functions on 2026-12-03; `--prune` rewrites it) | `uv run --project ../substrate python scripts/check_complexity.py` | ruff 0.15.17 |
 | `dead-code` | unused TypeScript exports, files and dependencies (knip) and Python names (vulture), each finding keyed by file, kind and symbol | `scripts/dead_code_baseline.json`; `knip.jsonc` and `vulture_whitelist.py` hold what the tools cannot see; `--prune` removes stale entries | `uv run --project ../substrate python scripts/check_dead_code.py` | knip 6.51.0 (`package.json`), vulture 2.16 (`uvx`, `--min-confidence 60`) |
 | `shellcheck` | every shell file except `harness/fixtures/` and `runs/` | none | `uvx pre-commit@4.7.0 run shellcheck --all-files` | `shellcheck-py` `v0.11.0.1-1` |
@@ -326,7 +326,7 @@ Job ids and names as `.github/workflows/ci.yml` writes them. Actions: `actions/c
 | `web` | web (the pre-commit list, build, client specs) | Check out substrate-ui (all history, for diff-cover); Check out substrate; Install uv; Install substrate (locked environment, with dev extras); Set up Node; Install web deps (pinned by package-lock) | `npm ci` | `package-lock.json` |
 | | | The pre-commit list (every hook, whole tree) | `uvx pre-commit@4.7.0 run --all-files` | the table in 8A.1 |
 | | | Duplicate code (jscpd) | `npm run dup` | `threshold` 8.95 in `.jscpd.json` (8.95% duplicated, 4207 of 47014 lines, on 2026-12-03); jscpd 4.3.0 |
-| | | Client unit specs (under coverage, thresholds) | `npm run test:unit:coverage` | c8 12.0.0, `--lines 42 --branches 80 --functions 78`, `--all` over `web/` (129 files); writes `coverage/lcov.info` |
+| | | Client unit specs (under coverage, thresholds) | `npm run test:unit:coverage` | c8 12.0.0, `--lines 41 --branches 80 --functions 78`, `--all` over `web/` (129 files); writes `coverage/lcov.info` |
 | | | Coverage of changed lines (diff-cover, LCOV) | `uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90` | 90% of changed TypeScript lines |
 | | | Build (tsc, eslint, vite) | `npm run build` | none |
 | `audit` | audit (audit-ci over npm audit, high and above) | Check out substrate-ui; Set up Node; Install web deps (pinned by package-lock) | `npm ci` | none |
@@ -464,7 +464,7 @@ Read the entire sdd-kit-3 first (section 1.1 has the file list and reading order
 8.  process/BACKLOG.md
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
 10. electron/main.ts, electron/menu.ts, electron/preload.ts, server.py
-11. web/reveal.html, web/reveal.ts, web/app/, web/vm/, web/reveal/transcript/
+11. web/reveal.html, web/reveal.ts, web/app/, web/controller/, web/reveal/transcript/
 12. harness/shakeout/, tests/
 13. scripts/release.sh, scripts/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml
 ```

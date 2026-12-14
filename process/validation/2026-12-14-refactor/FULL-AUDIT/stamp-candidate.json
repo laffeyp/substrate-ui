@@ -1,0 +1,10 @@
+{
+  "command": [
+    "python3",
+    "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/refactor/definition-r3/FULL-AUDIT/candidate_audit.py",
+    "stamp"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 0.2144629955291748
+}

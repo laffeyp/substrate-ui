@@ -1139,3 +1139,48 @@ The clean build that followed was reported as "every suite has run". It had not:
 - When a card moves work across a process boundary, its observation contract should name every gate that observes that work at the old boundary.
 - A builder's numbers that set the next card's scope are re-measured by the Supervisor first.
 - A helper extracted for a complexity limit can change frame-derived signal fields; run the signal tests for any function the extraction touches.
+
+## 2026-12-08 — modular refactor, sprints 1–11: `server.py` from 7,724 lines to 3,437
+
+`server.py` split into 24 modules under `daemon/`, every one under 500 lines (the largest 313), in eleven sprints of moves and renames; every move proved exact by an AST comparison, the test names unchanged but for two added. An outside review of the eleven found the code sound and the record behind it.
+
+**What went wrong.**
+- The record lagged the work. The Architect's directions reached the plan's rounds but not the BLACKBOARD as `user` entries; the canonical home registry kept `server.py` as the home of code that had left it; every built entry closed on a boilerplate Rubber Duck Pass.
+- A tool list was missed and its check passed anyway. The package step added `daemon/` to ten lists that name files, not to the vocabulary linter's scan; the linter counts any `Signal.X` as an emission, so it passed for seven sprints on a reader's reference.
+- Stale comments recurred. A move left comments that named `server.py` for the moved name; a sweep fixed 24, and the next move left five more.
+- A gate raced. `naming_sessions` read the top bar once, with no wait, and failed 3 runs in 10 before any refactor change.
+
+**What this says about the next kit version.**
+- A card that moves code should assert its records in the same card: the registry row greps for the new module, and no comment pairs the old file with a moved name.
+- A check that counts references, not acts, passes vacuously when the act moves. A linter counts the act.
+- A boilerplate line in a close entry is a skipped step. The Rubber Duck Pass reads the gate traces the card named.
+
+## 2026-12-13 — master refactor, stages 1 to 5: the program's domain has one home
+
+259 of the plan's 383 cards, in 234 sprint cards. `server.py` went from 7,808 lines on `main` to 153. `orchestration/` holds what a session is and does, in about 14,000 lines that import nothing of the daemon; substrate lost its examples, its research and the program's own verbs. One supervisor read every change; builders worked two or three at a time, each in a worktree of its own.
+
+**What worked.**
+- The failing test in a commit of its own before the fix. It is the one proof that the test can fail.
+- The import contracts and the baselines that only shrink. They held two hundred merges together without a person comparing layers.
+- Reading a stage against the code before it starts. Sprint 230 found nine of stage 6's cards already built and one that needed a card from a later stage.
+- A before-and-after run through a served daemon. It found what no test asked: drivers that outlived the app (sprint 222), a run's two sessions and a delegate's child that no trace named (227).
+- Trying an open question instead of writing it down. "Is the person told that the record is damaged?" took ten minutes to try and showed that one bad byte erased every line after it (233).
+
+**What got in the way.**
+- The cards from 18 to 198 were written by a script that left out the signal contract, and no one compared one with the template. About 180 cards ran before that was seen.
+- Closes written before GitHub's run had ended. Four of them said the checks passed when they had not (201, 203, 210, 213). A close now waits for the run.
+- Picking tests by imports alone. Tests that read a file's text, or scan the tree, import nothing, and broke on GitHub after sprints 201 and 227. The picker now follows a file's name in quotes as well.
+- Cards that stated a guess as a fact. Cards 221, 223 and 227 each asked for something the code showed to be wrong, and the builder found it. A card names the line it rests on.
+- Evidence kept in a scratch folder. The before-and-after runs of stage 5 cannot be repeated from the repository; sprint 228 puts one script there.
+- A plan step that would have harmed. The first text of the way to `main` took a turn on a copy of the store, and a manifest holds the full path of its record, so the turn would have written to the real one. No one ran it; reading found it.
+
+**What this says about the next kit version.**
+- The unit "two files, one concept" does not fit a refactor. The unit that ran was one owner and its callers, in one commit. The kit should name it, with what replaces the count of files as a limit: one decision moved, and a diff one person can read whole.
+- The kit assumes one agent in sequence. With builders side by side, three things carried the work that the kit does not name: a worktree for each card, one person who merges, and a close that waits for a machine no builder controls.
+- The rule on drift needs its check in the same card. A rule that a person must remember failed within a day each time; a rule that a hook checks did not.
+- A card that ends with "not checked" gives the next card its first task.
+
+| Hypothesis | Status | Evidence |
+|---|---|---|
+| A change's own tests are enough for a card, with the whole suite once a stage | partially | Nine of the last 60 runs on GitHub failed, from five causes. Three were a test that reads or scans files and imports nothing, so the picker did not choose it; one was a check of the commit hook's list; one was the coverage step that follows the tests. One of the three was a fault a person would have met: `scripts/fetch-python-runtime.sh`, which builds the packaged app, named a module that was gone (`e0d1c607`). GitHub's whole run at each push found all five within the hour. |
+| The Rubber Duck Pass finds what the contracts miss | confirmed | Its notes in eleven closes became sprint 227's list of what the trace left out. |

@@ -1,0 +1,1 @@
+editor_escape_interrupt: ok — Escape in the editor's input bar during the bash sleep: KEY_ROUTED interrupt, TURN_INTERRUPTED hard, Returned interrupted at seq 49 184 ms after the key; the editor stayed open, no VIEW_CHANGED; packaged=false

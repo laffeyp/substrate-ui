@@ -1,0 +1,12 @@
+ok   transcript overflows (1361px content in a 414px view, 11 turns)
+FAIL following: the view stayed at the bottom after every turn (worst gap 36px)
+ok   layout move: with no input the view went back to the bottom (gap 0px)
+ok   reading: the new turn added content (1331 → 1523px)
+ok   reading: the row being read stayed put (-399 → -399)
+FAIL resume: following resumed at the bottom (gap 35.5px)
+ok   switch: scrolled-up position survived terminal → reveal → terminal (569 → 569)
+ok   switch: at the bottom before the switch, following after it (gap -0.5px; {"top":1307.5,"height":1721,"client":414,"dist":-0.5})
+ok   E8: following and not pinned implies at_bottom, in all 7 records
+ok   every record carries pane 1 in its context
+ok   trace: TRANSCRIPT_SCROLLED for each step in order (6 of 7 records)
+transcript_follow: 2 FAILED

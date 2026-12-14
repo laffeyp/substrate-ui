@@ -8,185 +8,142 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 
 from typing import Final
 
-from substrate.models import (
-    CliResponder,
-    DeterministicResponder,
-    DriverParamKey,
-    ModelRequest,
-    ModelResponse,
-    ModelUsage,
-)
-from substrate.models.harness_streams import SUBSTRATE_MCP_SERVER
-from substrate.models.models import OllamaResponder, ollama_base_url
-from substrate.kernel.event import Subscription
-from substrate.kernel.log.record import read_record
-from substrate.kernel.runtime import Runtime
-from substrate.kernel.trigger import PerEvent
-from substrate.termination import (
+from substrate.models.command_line.responder import CommandLineResponder
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate.models.ollama.connection import ollama_base_url
+from substrate.models.ollama.responder import OllamaResponder
+from substrate.event import Subscription
+from substrate.trigger import PerEvent, Ctx
+from substrate import (
+    RecordGapError,
+    Runtime,
     all_completed,
     any_of,
     pause_await_input,
     quiescence,
+    read_record,
     threshold_count,
+    Producer,
+    Topology,
+    Trigger,
+    View,
 )
-from substrate.session.registry import (
-    FreshSessionRequiresUserMessage,
-    NameCollision,
-    SessionEndedMidTurn,
-    SessionManifest,
-    SessionRegistry,
-    SessionStatus,
-    TornRecordOnResume,
+from topologies.session.registry.manifest import SessionStatus
+from command_line import daemon_client
+from topologies.session.language.analysis import (
+    catalog as language_catalog,
+    drift as language_drift,
 )
-from substrate.session.runs import build, hold as run_hold, review
-from substrate.cli import _daemon as daemon_client
-from substrate.language import catalog as language_catalog, drift as language_drift
-from substrate.session import workspace
-from substrate.session.language_view import language_view
-from substrate.cli.interpreter import own_interpreter_env, release_python_home
-from substrate.assay.cells import read_meta, read_rows, report_from_cells
-from substrate.kernel.constants import PRODUCER_CANCELLED, PRODUCER_STARTED
-from substrate.kernel.constants import ViewName
-from substrate.kernel.producer import Producer
-from substrate.kernel.topology import Initial, Topology
-from substrate.kernel.trigger import Ctx, Trigger
-from substrate.kernel.view import View
-from substrate.kernel.errors import RecordGapError
-from substrate.kernel.event import ProducerCancelled
-from substrate.testing import assert_event, assert_no_event
-from substrate import topologies as bundled
-from substrate import session as session_pkg
+from topologies.session.workspace import git_rules as workspace
+from topologies.session.language import settings as language_settings
+from topologies.session.language.view import language_view
+from substrate.cli.interpreter import release_python_home
+from substrate.evaluation.assay_format import (
+    ReportFile,
+    read_meta,
+    read_report,
+    read_rows,
+    report_path,
+    write_report,
+)
+from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED
+from substrate import ViewName
+from substrate.topology.definition import Initial
+from substrate.runtime.lifecycle_events import ProducerCancelled
+from substrate.testing_support.assertions import assert_event, assert_no_event
 
-from substrate.topologies.applications.best_of_n_verified import best_of_n_verified_topology
-from substrate.topologies.applications.fanout_review import fanout_review_topology
-from substrate.session.pair_coding_composite import pair_coding_application
-from substrate.session.application_registry import load_manifests, spec_to_wire
-from substrate.topologies.applications.research_sweep import research_sweep_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
-from substrate.session.run import RunSpec
-from substrate.session import registry as session_registry
-from substrate.session import (
+from topologies.session.run_report import RunSpec
+from topologies.session.events import (
     FileWritten,
-    FinalAnswer,
     ModelReply,
     Park,
     Returned,
     SessionEndRequested,
     SessionWarning,
-    ToolCall,
-    ToolResult,
     TopologyRunStarted,
     UserMessage,
-    session_topology as _session_topology,
+    Attachment,
+    LEGACY_SESSION_KINDS,
+    TURN_END_KINDS,
 )
-from substrate.session.config import SessionConfig
-from substrate.session.environment import session_baseline
-from substrate.session.model_class import (
+from substrate.topologies.tool_loop.events import (
+    FinalAnswer,
+    ToolCall,
+    ToolResult,
+    INJECTED_EVENT_KINDS,
+)
+from topologies.session.definition import session_topology as _session_topology
+from topologies.session.config import SessionConfig
+from topologies.session.bundles.guidance_level import (
     GuidanceLevel,
     LEVEL_BUNDLES,
-    class_variant,
-    classify,
     guidance_bundle,
     guidance_level,
 )
-from substrate.session.roles import resolve_role_prompt
-from substrate.session.skills import make_skill_tool
-from substrate.session.transcript import DriverContextCache, resolve_driver_context
-from substrate.session.vocabulary import (
-    Attachment,
+from topologies.session.drivers.model_class import classify
+from topologies.session.prompts.roles import resolve_role_prompt
+from topologies.session.vocabulary.controls import (
     Control,
     HANDOFF_DEFAULT,
     HANDOFF_TEXTS,
     HandoffPosition,
     LANGUAGE_INTENTS,
-    LEGACY_SESSION_KINDS,
     LENGTH_DEFAULT,
     LengthPosition,
     TONE_DEFAULT,
-    TURN_END_KINDS,
     TonePosition,
 )
-from substrate.session.registry import (
-    PENDING_INTERRUPT,
-    SessionBusy,
-    _record_state,
-    _scan_record_status,
-)
-from substrate.topologies.tool_loop import INJECTED_EVENT_KINDS, tool_loop_topology
-from substrate.tools.background import TaskStatus, TaskTable
-from substrate.session.delegate import (
+from substrate.topologies.tool_loop.model_step import model_step
+from substrate.topologies.tool_loop.topology import tool_loop_topology
+from substrate.tools.background_tasks import TaskStatus, TaskTable
+from topologies.session.delegation.delegate_tool import (
     SESSION_ENDED_MID_DELEGATE,
-    make_delegate,
     prefix_context_slice,
 )
-from substrate.topologies.tool_loop.substrate_tools import (
-    make_inspect_record,
-    make_list_applications,
-    make_list_records,
-    make_list_sessions,
-    make_list_topologies,
-    make_run_topology,
-    make_run_topology_poll,
-)
-from substrate.tools import Tool, full_suite
+from substrate.tools.suite import file_and_shell_suite
+from substrate.tools.tool import Tool
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__
 
 
 def session_topology(**settings):
-    """Build a session topology from today's keyword arguments.
-
-    substrate's `session_topology` takes one `SessionConfig`; this wrapper builds it from the
-    keyword arguments `server.py`, `scripts/gen_kinds.py` and the tests pass, so those callers
-    stay unchanged.
-    """
     return _session_topology(config=SessionConfig(**settings))
 
 
-# `api` — a namespace that stands in for the retired `substrate.api` facade. Substrate's
-# public types now live in their owning modules (kernel/, record, replay, termination,
-# etc.); substrate-ui's server.py reads them through this one handle so the rename stays
-# local to this file.
 import types as _types  # noqa: E402
 
-from substrate.kernel.constants import (  # noqa: E402
+from substrate import (  # noqa: E402
+    FsyncError as _FsyncError,
+    ProducerNotFound as _ProducerNotFound,
+    RecordNotAtRestError as _RecordNotAtRestError,
+    SequenceOutOfRange as _SequenceOutOfRange,
+    attach as _attach,
+    explain_producer as _explain_producer,
+    first_divergence as _first_divergence,
+    narrate as _narrate,
+    narration_summary as _narration_summary,
+    run_graph as _run_graph,
+    substrate_home as _substrate_home,
+    topology_graph as _topology_graph,
+    trace_ancestry as _trace_ancestry,
+)
+from substrate import (  # noqa: E402
     LIFECYCLE_KINDS as _LIFECYCLE_KINDS,
     PRODUCER_CANCELLED as _PRODUCER_CANCELLED,
     RUN_FINALISED as _RUN_FINALISED,
     RUN_STARTED as _RUN_STARTED,
     TRIGGER_FIRED as _TRIGGER_FIRED,
     RunStatus as _RunStatus,
-    substrate_home as _substrate_home,
 )
-from substrate.kernel.errors import (  # noqa: E402
-    FsyncError as _FsyncError,
-    ProducerNotFound as _ProducerNotFound,
-    RecordGapError as _RecordGapError,
-    SequenceOutOfRange as _SequenceOutOfRange,
-    describe_error as _describe_error,
-)
-from substrate.kernel.log.live import attach as _attach  # noqa: E402
-from substrate.kernel.log.record import (  # noqa: E402
+from substrate import describe_error as _describe_error  # noqa: E402
+from substrate.record.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
-    read_record as _read_record,
 )
-from substrate.kernel.runtime import (  # noqa: E402
-    RecordNotAtRestError as _RecordNotAtRestError,
-    Runtime as _Runtime,
-)
-from substrate.record import (  # noqa: E402
-    explain_producer as _explain_producer,
-    first_divergence as _first_divergence,
-    narrate as _narrate,
-    narration_summary as _narration_summary,
-    run_graph as _run_graph,
-    topology_graph as _topology_graph,
-    trace_ancestry as _trace_ancestry,
-)
-from substrate.session.bundles import (  # noqa: E402
+from topologies.session.bundles.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
-    list_bundles as _list_bundles,
 )
 
 api = _types.SimpleNamespace(
@@ -199,14 +156,14 @@ api = _types.SimpleNamespace(
     substrate_home=_substrate_home,
     FsyncError=_FsyncError,
     ProducerNotFound=_ProducerNotFound,
-    RecordGapError=_RecordGapError,
+    RecordGapError=RecordGapError,
     SequenceOutOfRange=_SequenceOutOfRange,
     describe_error=_describe_error,
     attach=_attach,
     read_last_envelope=_read_last_envelope,
-    read_record=_read_record,
+    read_record=read_record,
     RecordNotAtRestError=_RecordNotAtRestError,
-    Runtime=_Runtime,
+    Runtime=Runtime,
     explain_producer=_explain_producer,
     first_divergence=_first_divergence,
     narrate=_narrate,
@@ -215,7 +172,6 @@ api = _types.SimpleNamespace(
     topology_graph=_topology_graph,
     trace_ancestry=_trace_ancestry,
     BundleNotFoundError=_BundleNotFoundError,
-    list_bundles=_list_bundles,
 )
 
 __all__ = [
@@ -228,19 +184,16 @@ __all__ = [
     "View",
     "ViewName",
     "Attachment",
-    "CliResponder",
+    "CommandLineResponder",
     "ModelRequest",
     "ModelResponse",
     "ModelUsage",
     "Control",
     "DEFAULT_ROLES",
     "DeterministicResponder",
-    "DriverContextCache",
-    "DriverParamKey",
     "FILE_WRITTEN",
     "FileWritten",
     "FinalAnswer",
-    "FreshSessionRequiresUserMessage",
     "GuidanceLevel",
     "HANDOFF_DEFAULT",
     "HANDOFF_TEXTS",
@@ -252,9 +205,7 @@ __all__ = [
     "LEVEL_BUNDLES",
     "LengthPosition",
     "ModelReply",
-    "NameCollision",
     "OllamaResponder",
-    "PENDING_INTERRUPT",
     "PRODUCER_CANCELLED",
     "PRODUCER_STARTED",
     "Park",
@@ -264,12 +215,7 @@ __all__ = [
     "RunSpec",
     "Runtime",
     "SESSION_ENDED_MID_DELEGATE",
-    "SUBSTRATE_MCP_SERVER",
-    "SessionBusy",
     "SessionEndRequested",
-    "SessionEndedMidTurn",
-    "SessionManifest",
-    "SessionRegistry",
     "SessionStatus",
     "SessionWarning",
     "Subscription",
@@ -283,59 +229,36 @@ __all__ = [
     "ToolCall",
     "ToolResult",
     "TopologyRunStarted",
-    "TornRecordOnResume",
     "UserMessage",
-    "_record_state",
-    "_scan_record_status",
     "all_completed",
     "any_of",
     "api",
     "assert_event",
     "assert_no_event",
-    "best_of_n_verified_topology",
-    "build",
-    "bundled",
-    "class_variant",
     "classify",
     "daemon_client",
-    "fanout_review_topology",
-    "full_suite",
+    "file_and_shell_suite",
     "guidance_bundle",
     "guidance_level",
     "language_catalog",
     "language_drift",
+    "language_settings",
     "language_view",
-    "load_manifests",
-    "make_delegate",
-    "make_inspect_record",
-    "make_list_applications",
-    "make_list_records",
-    "make_list_sessions",
-    "make_list_topologies",
-    "make_run_topology",
-    "make_run_topology_poll",
-    "make_skill_tool",
+    "model_step",
     "ollama_base_url",
-    "own_interpreter_env",
-    "pair_coding_application",
     "pause_await_input",
     "prefix_context_slice",
     "quiescence",
     "read_meta",
     "read_record",
+    "read_report",
+    "ReportFile",
+    "write_report",
     "read_rows",
     "release_python_home",
-    "report_from_cells",
-    "research_sweep_topology",
-    "resolve_driver_context",
+    "report_path",
     "resolve_role_prompt",
-    "review",
-    "run_hold",
-    "session_baseline",
-    "session_pkg",
-    "session_registry",
     "session_topology",
-    "spec_to_wire",
     "threshold_count",
     "tool_loop_topology",
     "workspace",

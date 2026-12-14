@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A selection's attachment (UI sprint 453; roadmap r13 E10.3; ADD-TO-MESSAGE-2026-11-10-r3 rules 5 and 9). A `lines`
-attachment's span is [first, last] or [line, column, line, column] (columns from 1, both ends included); the page
-may send the selection's `text`, the buffer as shown, which the record keeps. The files are written here by hand."""
+"""A selection's attachment (UI sprint 453; roadmap r13 E10.3; ADD-TO-MESSAGE-2026-11-10-r3 rules 5
+and 9). A `lines` attachment's span is [first, last] or [line, column, line, column] (columns from
+1, both ends included); the page may send the selection's `text`, the buffer as shown, which the
+record keeps. The files are written here by hand."""
 
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ def _send(
         )
     if status != 200:
         return status, body
-    root = app.registry.get(sid).record_root  # type: ignore[union-attr]
+    root = app.sessions.catalog.get(sid).record_root  # type: ignore[union-attr]
     msgs = [
         e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "UserMessage"
     ]

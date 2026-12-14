@@ -1,0 +1,3 @@
+# Naming check correction
+Status active. Two independent one-file changes: rename new test-local ctx to context in UI shown_file_watch.spec.ts; remove redundant `as Ctx` on TYPE_CHECKING import in library src/substrate/trigger/__init__.py. `__all__` explicitly reexports Ctx; name, type and lazy runtime import remain unchanged. This corrects hook failures without new abbreviation allowances or public API renaming.
+Artifact: names check passes, fresh-process trigger/API tests and UI build/mypy pass with exported type; refreshed non-editable package provenance and rebuilt signed runtime before acceptance. Signal: no production emission change; existing mounted editor/session proof remains required. Preserve original hook failure receipt.

@@ -1,0 +1,2 @@
+editor_two_panes: ok — pane 1: models.py, tools.py; pane 2: none on opening, then bytes.ts; pane 1 again: models.py, tools.py; EDITOR_DRAWN tab counts: pane 1 [0,0,1,1,1,2,2,2,2,2,2,2], pane 2 [0,0,1,1,1]; packaged=false; screenshot /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-COhZAT/pane2-editor.png
+[scratch] kept /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-COhZAT (read it: uv run --project ../substrate python scripts/read_trace.py --home /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-COhZAT)

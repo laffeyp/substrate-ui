@@ -21,7 +21,6 @@ import server  # noqa: E402
 
 @contextmanager
 def serving(app: server.App) -> Iterator[str]:
-    """Serve `app` on 127.0.0.1:<ephemeral>; yield its base URL; stop and close it."""
     srv = server.AppHTTPServer(("127.0.0.1", 0), app)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
@@ -39,9 +38,6 @@ def call_raw(
     headers: dict[str, str] | None = None,
     timeout: float = 30,
 ) -> tuple[int, bytes]:
-    """One HTTP request; returns `(status, body bytes)` for any status, and closes the response
-    either way. UI sprint 107: 37 copies of five helpers did this nine ways, and every one that
-    caught `HTTPError` left the error's response open (ResourceWarning under `-W default`)."""
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
@@ -68,7 +64,6 @@ def call(
     headers: dict[str, str] | None = None,
     timeout: float = 30,
 ) -> tuple[int, Any]:
-    """`call_raw`, with the body parsed as JSON: `{}` when empty, `{"raw": text}` when not JSON."""
     status, raw = call_raw(method, url, body, headers=headers, timeout=timeout)
     if not raw:
         return status, {}
@@ -79,15 +74,12 @@ def call(
 
 
 def scratch_ws(name: str) -> str:
-    """A workspace path inside this run's temporary HOME (tests/conftest.py), removed with it.
-    Lens audit F426: tests named shared paths such as /tmp/w and /tmp/reviewer."""
     import os
 
     return os.path.join(os.environ["HOME"], "workspaces", name)
 
 
 def record_tail_seq(record_root: Path) -> int:
-    """The highest seq on a record, or -1 when it has none yet."""
     from substrate_boundary import api
 
     if not record_root.exists():
@@ -96,10 +88,6 @@ def record_tail_seq(record_root: Path) -> int:
 
 
 def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 10.0) -> None:
-    """Poll a session record until a model producer starts at a seq past `after_seq`: the turn
-    is then inside its model call, the step an interrupt cancels. Pass the record's tail from
-    before the turn, so an earlier turn's model start does not count. Stands in for the fixed
-    sleeps the tests used (lens audit F437)."""
     import time
 
     from substrate_boundary import PRODUCER_STARTED, api

@@ -1,0 +1,9 @@
+# Target correctness review: follow-up and final disposition
+
+2026-12-13. Supersedes REVIEW-2026-12-13-target-correctness-r1.md as the current disposition; earlier findings remain in its record. Reviewer /root/target_correctness_review reviewed TARGET r2 and its exact artifacts read-only.
+
+Result: no further verified blocker in inspected scope beyond the supervisor's additional tool-loop record locator. The reviewer verified all six previously omitted relative-import edit rows, all three moved-test locators, both UI package/unpack entries, Ctx/Predicate ownership, Bus-bound method changes, and preservation of Firing's callback field. Mapping existing imports to the target against the replacement forbidden-import rules found no newly forbidden necessary direct dependency. Fingerprint rules now require preservation rather than blanket normalization.
+
+Round 3 closes the remaining explicit corrections: tool-loop `_COMMITTED` resolves beneath installed examples; retained `_GOLDEN` stays; both session and product-topology code roots enter complexity/dead-code scans; fixture paths under tests/orchestration remain unchanged in gen_ci_records.py and gen_parked_session_record.py. Their exact transformations are in target-r3/RESOURCE-EDITS.tsv. The selected file destinations did not change in this final correction.
+
+The reviewer did not execute import-linter on a transformed tree, check indirect chains dynamically, build a wheel or Electron package, or run runtime compatibility tests. No review claim substitutes for those implementation gates. Supervisor checked inventory uniqueness, exact original-path coverage, parsing of proposed TOML/INI, coverage of the six relative-import findings and all 36 session configuration fields in the earlier map. Production code is untouched; this review concerns the proposed refactor's correctness, not SDD compliance.

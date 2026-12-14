@@ -1,0 +1,14 @@
+{
+  "command": [
+    "env",
+    "SUBSTRATE_TEST_SHOW_WINDOWS=0",
+    "SUBSTRATE_TEST_DESKTOP=0",
+    "SUBSTRATE_UI_DEBUG=0",
+    "python3",
+    "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/refactor/definition-r3/FULL-AUDIT/candidate_audit.py",
+    "smoke"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 8.852319240570068
+}

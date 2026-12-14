@@ -187,7 +187,7 @@ a file that comes out over 450 is split in its move card, by noun.
 | `window/window_signals.ts` | WindowSignals | when PANE_*, VIEW_CHANGED, EDITOR_* and PAGE_* are written | last-written memos | `window_state`, `editor/editor_drawn`, `views/session_bar_line`, `controller` | 230 |
 | `window/session_address.ts` | SessionAddress | the focused RunRecord in the URL, so a reload reopens it | `history` entry, last per pane | `controller` | 30 |
 | `window/top_bar.ts` | TopBar | the top bar's fields, cards and rename; the workspace card, a pane's title and driver (from `derive/workspace_card.ts`, App's `paneTitle`) | `.cards`, `.panes[i].rename` | `window_state`, `surface/use_pane_view`, `controller` | 230 |
-| `window/dialogs.ts` | Dialog | one dialog at a time, and which RunRecord an end-session ends | dialog store | `surface/store`, `surface/viewer_settings`, `controller` | 65 |
+| `window/dialog_state.ts` | Dialog | one dialog at a time, and which RunRecord an end-session ends | dialog store | `surface/store`, `surface/viewer_settings`, `controller` | 65 |
 | `window/first_run.ts` | FirstRun | the first-run rows and the pick | first-run store | `surface/store`, `controller` | 70 |
 | `window/tree_keys.ts` | TreeKeys | arrow, Enter and Alt keys over a flat tree | none | nothing | 35 |
 | `window/session_status_look.ts` | SessionStatusLook | a session status as label and dot | none | nothing | 20 |
@@ -197,7 +197,7 @@ a file that comes out over 450 is split in its move card, by noun.
 | `window/pages/studio_page.ts` | StudioPage | the inert topology form and its spec | studio store | `surface/store`, `controller` | 160 |
 | `window/Window.tsx` | Window | drawing the window from window state | none | `window/*`, `editor/EditorArea`, `views/*`, `surface/*` | 220 |
 | `window/PanesView.tsx`, `RunInitialsForm.tsx`, `TopBar.tsx`, `Footer.tsx` (with the footer's text from `derive/footer.ts`), `Dialogs.tsx`, `ContextMenu.tsx`, `FirstRun.tsx`, `ErrorBoundary.tsx` | — | one area's markup each | component state | their state module, `views/*`, `surface/*` | 90, 110, 95, 80, 400, 60, 75, 50 |
-| `window/pages/RecordsPage.tsx`, `AssayPage.tsx`, `StudioPage.tsx` | — | each page's markup | none | its page module, `controller` | 95, 50, 250 |
+| `window/pages/RecordsPage.tsx`, `AssayPage.tsx`, `StudioPage.tsx` | — | each page's markup | none | its page module, `controller` | 95, 50, 250 (719 today; W13 splits the file) |
 
 **Module count: 138** (surface 15, views 46, editor 45, window 32; each file in a multi-file row
 counts once). Today the part holds 139 non-test source files and 72 specs. The count rises because
@@ -221,7 +221,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/App.tsx` | `AppPane`, `AppState` (104-178), `newPaneFields` (183-186) → `window/window_state.ts`; `newPane`, `split`, `closePaneNow`, gutters (281-292, 393-405, 639-661, 790-797, 1256-1266) → `window/pane_tree.ts`; `bindPane`, `commitPane`, picker attach, records open, `openRunPanes`, `openSessionPane`, the `onEvent` wiring, `openKey` (297-303, 379-391, 473-479, 604-638, 727-737, 768-778, 331-344) → `window/binding.ts`; guidance, length and tone options and the form's actions and keys (81-102, 219-225, 305-378, 419-602) → `window/run_initials/run_initials_form.ts`; `pickerView` (1143-1232) → `window/run_initials/run_initials_view.ts`; `onKey`, `KEY_TARGET`, `MODIFIER_KEYS`, `REVEAL_RATE_STEP` (193-218, 808-916) → `window/window_keys.ts`; `notePanes`, `notePaneDrawn`, `noteEditor`, `drawnMode`, `TURN_OF_ACTIVITY`, `showsBinding`, `onBoundaryError`, VIEW_CHANGED (188-201, 226-229, 804-806, 962-1112) → `window/window_signals.ts`; the URL update (708-715) → `window/session_address.ts`; the `/language` tick (696-705), `toggleMeta`, `toggleEditor`, `toggleSurface` (1054-1065, 1114-1141) → `window/open_view.ts`; `topBarView`, `noteCards`, card actions, `finishEdit`, `paneTitle` (918-955, 1128-1131, 1268-1291, 1339-1382) → `window/top_bar.ts`; `TWEAK_PROPS`, `AppProps` (135-154) → `window/design_tool_props.ts`; `render` and the mount wiring (663-799, 1294-1337) → `window/Window.tsx`; `publish`, `computeViews`, the snapshot copy, `lastAppInputs` (272-276, 678-707, 933-949, 1234-1255) | rewrite (W1-W8): one class holding eleven owners, a copy of every snapshot (706-707), and five copy stores written after each render (936-948) |
 | `substrate-ui/web/app/AssayPage.tsx` | `window/pages/AssayPage.tsx` | move: a page of the window |
 | `substrate-ui/web/app/ContextMenu.tsx` | `window/ContextMenu.tsx` | move: drawn once by the window; its state is `surface/context_menu.ts` |
-| `substrate-ui/web/app/Dialogs.tsx` | `window/Dialogs.tsx` | move; `endSession` (216-227) takes its RunRecord from the dialog state after window-editor D6 |
+| `substrate-ui/web/app/Dialogs.tsx` | `window/Dialogs.tsx` | move; `endSession` (216-227) takes its RunRecord from the dialog state after window-editor D6; 686 lines, split by W13 |
 | `substrate-ui/web/app/ErrorBoundary.tsx` | `window/ErrorBoundary.tsx` | move |
 | `substrate-ui/web/app/FindBar.tsx` | `surface/FindBar.tsx` | move: drawn by the panes, meta and the editor's terminal (`EditorView.tsx:219`); reads `surface/use_pane_view` in place of `chrome` and `shell` (23-26) after W2 |
 | `substrate-ui/web/app/FirstRun.tsx` | `window/FirstRun.tsx` | move; reads the focused pane's `PaneView` through `surface/use_pane_view` after W2 |
@@ -237,7 +237,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/SideGraph.tsx` | `views/StreamSideGraph.tsx` | move |
 | `substrate-ui/web/app/StreamLens.tsx` | `views/StreamView.tsx` | move |
 | `substrate-ui/web/app/StructureLens.tsx` | `views/StructureView.tsx` | move |
-| `substrate-ui/web/app/StudioPage.tsx` | `window/pages/StudioPage.tsx` | move: inert page, kept (its header, 3-8, records that removing it was ruled a fault) |
+| `substrate-ui/web/app/StudioPage.tsx` | `window/pages/StudioPage.tsx` | move: inert page, kept (its header, 3-8, records that removing it was ruled a fault); 719 lines, split by W13 |
 | `substrate-ui/web/app/TopBar.tsx` | `window/TopBar.tsx` | move |
 | `substrate-ui/web/app/__tests__/activity_files.spec.ts` | `views/__tests__/activity_view.spec.ts` | merge with its module's target |
 | `substrate-ui/web/app/__tests__/anchor.spec.ts` | `editor/instrumentation/__tests__/pixel_anchor.spec.ts` | move |
@@ -351,7 +351,7 @@ plan's scope and that layer's plan maps it).
 | `substrate-ui/web/app/keymap.ts` | `window/window_keys.ts` | merge with App's `onKey` (W6) |
 | `substrate-ui/web/app/state/chrome.ts` | fields → `window/window_state.ts`; reads → `window/top_bar.ts` and `window/Footer.tsx` | delete as a store (W1): App writes it after each render as a copy of its own state (`App.tsx:942`) |
 | `substrate-ui/web/app/state/context_menu.ts` | `surface/context_menu.ts` | move: opened by the editor (`FileTree.tsx:34`, `Tab.tsx:9`, `Centre.tsx:28`, `Search.tsx:29`) |
-| `substrate-ui/web/app/state/dialogs.ts` | `window/dialogs.ts` | move; the end-session dialog gains its pane (window-editor D6) |
+| `substrate-ui/web/app/state/dialogs.ts` | `window/dialog_state.ts` | move (`dialogs.ts` beside `Dialogs.tsx` differs only in case, which `tsc` refuses); the end-session dialog gains its pane (window-editor D6) |
 | `substrate-ui/web/app/state/editor.ts` | `EditorState` pane fields, `initial`, `editorFor`, `showEditorFor`, `dropEditor`, `editor`, the gate global (13-146) → `editor/editor_pane_state.ts`; `GROUP_FIELDS` and the group stores (148-266) → `editor/editor_groups.ts`; `anchor`, `anchor2`, `anchor3`, `treeRows`, `modifiedDots`, `inspector` fields → `editor/editor_drawn.ts`; `unsaved`, `conflict` → `editor/document_registry.ts` (E1) | split: four owners in one store; checked as a move except the two fields E1 moves |
 | `substrate-ui/web/app/state/find.ts` | `surface/find.ts` | move: the stream View reads it (`StreamLens.tsx:23, 173`); `streamMatches` (18-19) is computed by the find bar from the focused RunRecord after W2 in place of App (`App.tsx:1253`) |
 | `substrate-ui/web/app/state/first_run.ts` | `window/first_run.ts` | merge |
@@ -664,14 +664,7 @@ EDITOR_SAVED_FOR_SEND, EDITOR_SAVE_CONFLICTED, EDITOR_SEARCH_REPLACED traces.
 state; the read-applies-only-if-no-write-began rule (`buffers.ts:33-37`, `use_shown_file.ts:92,
 100`) becomes `Document.writesInFlight`. Spec: `document.spec.ts`. Gate: editor pixel captures.
 
-**D1. Search's two PUTs send no codec and skip the write bookkeeping.** `Search.tsx:157` and `:173`
-PUT without `encoding`, where every other save sends `codecOf(k)` (`use_save.ts:29`,
-`buffers.ts:125`, `save_for_send.ts:39`); they do not bump `WRITES` (`buffers.ts:37`) and do not
-update `DISK` or `SHAS`. A Latin-1 or UTF-16 file replaced from the search is written in the
-server's default codec, and a clean open tab of a replaced file keeps the sha it read, so its next
-save is refused as stale until the file is read again. First a failing spec: replace in a Latin-1
-file through the search, then save its open tab. Fixed by E2. Confirm the server's default codec
-against the daemon's write route before the spec is written.
+**D1. Search's two PUTs send no codec and skip the write bookkeeping.** `WorkspaceSearch.tsx:287` and `:326` (the replace and its undo) PUT without `encoding`, where every other save sends `codecOf(k)` (`use_save.ts:46`, `buffers.ts:141`, `save_for_send.ts:62`); they do not bump `WRITES` and do not update `DISK` or `SHAS`. Both servers default a missing `encoding` to `utf-8` and refuse a file that does not read as it (`daemon/workspace/routes_write.py:40, 56-58`; `electron/service_host/write.ts:180`, header lines 20-21: 409). So a Latin-1 or UTF-16 file replaced from the search is not written in the wrong codec: the PUT is refused and counted in `refused` (`WorkspaceSearch.tsx:301, 332`), and the replacement the person saw is never saved. For a UTF-8 file the write lands, and a clean open tab of it keeps the sha it read, so its next save is refused as stale until the file is read again. First a failing spec: replace in a Latin-1 file through the search, then save its open tab; it fails on the 409 and, for a UTF-8 file, on the stale hash. Fixed by E2. Runs after hosts-workspace H-7, so the refusal the spec reads is the service host's, which answers it once daemon DM20 has removed the daemon's route.
 
 **D2. Defect 3: the editor does not re-read after a CLI driver's own edit.** `Centre.tsx:72` re-reads
 on `snapshot.writeCount`, which the controller raises for `ToolResult`. Master section 8 assigns
@@ -687,6 +680,7 @@ run with a CLI driver editing the open file.
 pane is ignored, pane 1's session is replaced, its pane fields stay as they were, and PANE_BOUND
 carries no `how` of its own. Fix: the three go through `bindPane(focusedPane, runRecord, how)` (W5).
 Spec: `binding.spec.ts`, with pane 2 focused. Gate: deep-link and open-record shakeout runs.
+Amended 2026-12-13 (sprint 234): the first half needs no window store. `App.tsx:527` attaches a picked record to `vmOf()?.get(1)` where `this.state.focused` (line 512, `openKey`) names the focused pane, and `App` already holds it. That half is the card **D3a** (stage 6, first wave): `get(1)` becomes `get(s.focused)`, with the gate `harness/shakeout/open_record_focused_pane.ts` (two panes, pane 2 focused, the native dialog answers a record root, pane 2 is bound; it fails before, binding pane 1) and `record_open_signals.ts`. The deep-link half (`reveal.ts:114` and `:148`) needs `bindPane` and stays with W5 here.
 
 **D4. A session already in a pane opens in a second.** `openRunPanes` and `openSessionPane` look for
 a pane already showing the record (`App.tsx:611, 628`); the workspace row's attach (473-479), the
@@ -694,20 +688,45 @@ records page (727-737) and the session deep link (`reveal.ts:130-143`) do not. M
 names the picker's case. Fix: `bindPane` focuses a pane already bound to the RunRecord. Spec:
 `binding.spec.ts`. Gate: `gate:budget` stream count. Lands with W5.
 
-**D5. Defect 1, the window's part.** After window-editor D3 and window-editor D4 every open goes through `bindPane` with a RunRecord
-resolved from its record root, so it gets the cursor and reconnect the controller's Follower gives.
-Specs: the controller's Follower specs. Gate: deep-link shakeout with a daemon restart.
+~~**D5. Defect 1, the window's part.** After window-editor D3 and window-editor D4 every open goes through `bindPane` with a RunRecord resolved from its record root, so it gets the cursor and reconnect the controller's Follower gives. Specs: the controller's Follower specs. Gate: deep-link shakeout with a daemon restart.~~ **Merged into W5.** D5 names no field or function of its own: D3 and D4 send every open through `bindPane`, and the cursor and reconnect come from controller card 15. The one check it adds, a deep-link shakeout with a daemon restart, is W5's, and W5 needs card 15.
 
 **D6. The end-session dialog ends the active pane's session, not its own.** `openEndSession(title)`
-(`state/input_bar.ts:132`, `state/dialogs.ts:45-47`) keeps the title only; `endSession`
+(`web/surface/input/input_draft.ts:177`, `web/window/dialog_state.ts:43`) keeps the title only; `endSession`
 (`Dialogs.tsx:217-227`) acts through the registry's back-compat calls, which go to whichever pane
 `computeViews` last made active (`App.tsx:1243-1244`). Fix: the dialog state carries the pane;
 `endSession` acts on that pane's controller. Spec: open the dialog from pane 2's bar, move focus,
 confirm; pane 2's session ends. Gate: the DIALOG_CLOSED and SESSION_ENDED_LOCAL trace.
+Amended 2026-12-13: stage 6, with no need. The dialog state carries the pane without the window store of W1, and a
+person can lose a running turn in the wrong pane until it does. The same card corrects the dialog's text
+(`web/window/Dialogs.tsx:648`): it says the session "cannot be resumed", and since ruling 6 a message to an ended
+session starts its next run. The spec is
+`web/window/__tests__/end_session_dialog.spec.ts`. W1 and W5 then move correct code. The card writes `web/window/dialog_state.ts`, the file as the tree holds it (`dialogs.ts` beside `Dialogs.tsx` is refused by `tsc`).
 
-**D7. Defect 7: a save into an ended session.** The editor draws the daemon's answer from
-`Document.save`'s result; nothing is invented here before the daemon decides (ruling 6, O-18).
-Depends on that card.
+**D8. Defect: unsaved edits are lost on quit, on closing a window and on reload (test, then fix; stage 6, first wave; added 2026-12-13).** The editor's unsaved text lives in the page's memory (`BUFFERS`, `web/app/editor/buffers.ts`), and `git grep -nE 'beforeunload|will-prevent-unload' -- web electron harness tests` prints nothing: no step asks before the page goes. On quit, `before-quit` (`electron/main/quit.ts:59-76`) stops the daemon before any window closes, so a guard in the page alone would ask when a save can no longer reach the record. Fix: Electron main asks each window for its unsaved paths before it notes the quit or stops the daemon, and before a window closes or reloads; with none it goes on at once; with some it names the files and offers Save, Discard and Cancel. A save that fails keeps the window open and says why. A window that does not answer within a bound does not hold the quit: main says that its edits could not be read and asks. A daemon that died has its own dialog (`onBackendDied`), which destroys the windows: it names the unsaved files first. Gate that fails before: `harness/shakeout/unsaved_on_quit.ts` types in a file and quits, closes the window, and reloads, each with Cancel (text still there), Save (bytes on disk) and Discard. Any new tag goes through the vocabulary card's rule. Found by reading, not yet reproduced: the gate does that first.
+
+D8 scope refinement (supervisor, sprint254): sprint252 reproduced all three Cancel
+losses; the guard follows controller16 because both touch EditorCentre. Main owns
+bounded document-bound requests and lifecycle coordination in windows/window_lifecycle
+and lifecycle_requests; the renderer owns enumeration and persistence through
+web/window/window_lifecycle and the editor buffer helpers. All mounted and parked
+copies count; late edits invalidate approval, failed saves preserve text, and Cancel
+releases earlier approvals. Native choices extend NATIVE_DIALOG_CLOSED in vocabulary
+0.88 (P-0.88-NATIVE-LIFECYCLE), without new tags or file content in traces. The exact
+planned write set is in CHANGES-surface; focused spec/helper additions must be listed
+before implementation. A type-only shared protocol may extend the preload import rule,
+with no runtime require in its sandboxed output. Red gate assertions remain intact.
+
+**D9. Defect: closing a pane ends a session that another pane or window still shows (test, then fix; stage 6, first wave; added 2026-12-13).** `closePaneNow` (`web/app/App.tsx:612-617`) calls `endSession("user_close")` for whatever session the pane holds and does not look for another holder, though the workspace row's attach opens a session a second time (D4). Fix: a pane whose session another pane of this window or another window shows is dropped and the session goes on; the last holder ends it, as today. Electron main answers for the other windows. The card reads what a delegate child's pane does on close and states the rule for it. D4, in stage 9, stops the second pane from opening and does not cover a second window. Gate that fails before: `harness/shakeout/close_shared_session.ts`, two panes and then two windows on one session with a turn running: closing one leaves the turn running, closing the last ends it. Found by reading, not yet reproduced.
+
+**D7. Defect 7: a save into an ended session.** The editor draws the daemon's answer from `Document.save`'s result; nothing is invented here before the daemon decides (ruling 6, O-18). Depends on that card.
+
+**W12. `EditorArea.tsx` and `FileTree.tsx` under 500 lines (move; stage 9, after M6; added 2026-12-13).** `scripts/baselines/file_size.json` allows `web/editor/EditorArea.tsx` 809 lines and `web/editor/FileTree.tsx` 559 (`wc -l`: 809 and 557), and no card before this one splits either: the mapping rows move both whole. Each splits along the areas it draws into modules of its own, each under 500 lines at 100 columns, fields first. Gate: `check_file_size.py` names neither file; `npx tsx harness/golden_master.ts --compare`; `editor_tree.ts`, `editor_two_panes.ts`; the baseline entries in `scripts/baselines/entries/window-editor-W12.json`.
+
+**W13. `StudioPage.tsx` and `Dialogs.tsx` under 500 lines (move; stage 9, after M7; added 2026-12-13).** `web/window/pages/StudioPage.tsx` is 719 lines and `web/window/Dialogs.tsx` 686, against the target table's 250 (with `studio_page.ts` 160) and 400, and the mapping moves each whole. Each splits by what it draws until each module is under 500 lines at 100 columns. Gate: `check_file_size.py` names neither file; `studio_page.ts` and the dialogs' shakeout runs; `scripts/baselines/entries/window-editor-W13.json`.
+
+**W14. `WorkspaceSearch.tsx` under 500 lines (move; stage 9, after E2; added 2026-12-13).** The file is 756 lines (baseline 758) and E2 rewrites only its two PUTs. It splits into the search's form, its result rows and its replace and undo, each under 500 lines at 100 columns. Gate: `check_file_size.py` names no file under `web/`; `editor_search.ts`; the `EDITOR_SEARCH_REPLACED` trace; `scripts/baselines/entries/window-editor-W14.json`.
+
+**W15. Every name in `web/views/`, `web/editor/`, `web/window/`, `web/surface/`, `web/workspace/` and `web/app/`, with their specs, is a full word (rename; stage 9, after W8, W12, W13 and W14; added 2026-12-13).** `names.json` allows 104 names under `web/views/`, 36 under `web/editor/`, 35 under `web/app/`, 24 under `web/window/`, 11 under `web/surface/` and 2 under `web/workspace/`. Each becomes a full word with its callers in the same commit; the entries leave `scripts/baselines/entries/window-editor-W15.json`. Gate: `check_names.py` names no file under those folders; `npx tsx harness/golden_master.ts --compare` identical.
 
 ## 5. What this layer needs from other layers
 

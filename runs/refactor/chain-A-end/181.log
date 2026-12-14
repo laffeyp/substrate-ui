@@ -1,0 +1,11 @@
+
+> substrate-ui-e2e@1.1.0 gate:late-answer
+> npx tsx harness/shakeout/late_answer.ts
+
+late_answer: daemon stopped 1561 ms after the requests were sent; before the continue pane 1 held [] and pane 2 []
+late_answer: after the continue pane 2 drew its row 29 ms later (["length set to terse; it applies from the next message"]); pane 1 drew its row 29 ms later (["tone set to blunt; it applies from the next message"])
+late_answer: the focus was pane 1 before the continue and pane 1 after the last answer
+late_answer: ok — each late answer landed in the pane that sent it, with the focus in pane 1 throughout
+late_answer: tracker — w1: pane clients wrapped; window link queue hooked; window link no request seen yet; 41 records, 19 requests read at the boundary
+late_answer: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+late_answer: INVARIANT_BROKEN in main.jsonl: []

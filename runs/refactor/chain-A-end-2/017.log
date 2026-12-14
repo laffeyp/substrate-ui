@@ -1,0 +1,57 @@
+
+> substrate-ui-e2e@1.1.0 test:daemon-events-parity
+> npx tsx --experimental-eventsource harness/daemon_events_parity.ts
+
+PASS  a stream opened before the port arrives waits: the stub saw no connection and the object is CONNECTING
+PASS  a stream opened before the port arrives opens and delivers when it does — ["open","message"]
+PASS  surface: readyState, the three constants, withCredentials and the three handler attributes read as the reference's do — {"ready":0,"constants":[0,1,2],"statics":[0,1,2],"credentials":false,"onopen":null,"onmessage":null,"onerror":null,"closeType":"function","add":"function"} / {"ready":0,"constants":[0,1,2],"statics":[0,1,2],"credentials":false,"onopen":null,"onmessage":null,"onerror":null,"closeType":"function","add":"function"}
+PASS  surface: url is the absolute URL, readyState is 0 before anything arrives
+(node:14284) [UNDICI-ES] Warning: EventSource is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  surface: two listeners both hear a named event, and onmessage hears the three unnamed ones only (not `ready` or `exit`) — heard 11, onmessage 3
+PASS  surface: close() sets readyState 2, and calling it again changes nothing
+PASS  surface: a URL on another origin is refused with a TypeError — "TypeError: http://elsewhere.invalid/x is not on the page's origin"
+PASS  named events: ready, a comment, a message, exit, a JSON change — 6 lines, 1 connection(s)
+PASS  the watch's own shape (daemon/workspace/routes_read.py session_files_watch) — 4 lines, 1 connection(s)
+PASS  the pty stream's own shape (daemon/drivers/routes.py cli_pty_stream_endpoint): frames, then exit, and the connection closes — 5 lines, 1 connection(s)
+PASS  pty: both saw the exit event before the close
+PASS  multi-line data, an empty data line, a field with no colon, one space stripped, an event with no data, an unknown field — 10 lines, 1 connection(s)
+PASS  line ends: CR, CRLF, a CRLF split between two writes, mixed — 6 lines, 1 connection(s)
+PASS  UTF-8 split inside a character between writes, and a byte-order mark — 4 lines, 1 connection(s)
+PASS  a content type with a charset is an event stream — 3 lines, 1 connection(s)
+INFO  /ids: undici departs from Chrome here
+PASS  ids: persist across events, move with no event, a NUL is ignored, an empty id resets; the reconnect sends Last-Event-ID — 13 lines, 3 connection(s)
+PASS  ids: the second connection sent Last-Event-ID 9 (moved by a blank line with no event) and the third none (an empty id reset it), in Chrome and ours — [null,"9",null]
+PASS  an error end: `error` at readyState 0, a reconnect after the server's retry (80 ms), a second open — 6 lines, 2 connection(s)
+PASS  retry 80 ms: both reconnect no sooner than the retry and within 350 ms of it — reference 81 ms, ours 81 ms
+PASS  retry: readyState was 0 (CONNECTING) at the error, in both — [[0],[0]]
+PASS  retry: an invalid or negative retry is ignored; the valid one stands (60 ms) — 6 lines, 2 connection(s)
+PASS  retry-invalid: both reconnect near 60 ms — reference 61 ms, ours 62 ms
+PASS  no retry: the default wait before the reconnect — 6 lines, 2 connection(s)
+PASS  retry default: both wait about 3000 ms — reference 3002 ms, ours 3003 ms
+PASS  fails for good: a 404 fires error at readyState 2 and does not reconnect — 1 lines, 1 connection(s)
+PASS  /status404: one connection only, readyState 2 (CLOSED) at the error, in both — [[2],[2]]
+PASS  fails for good: a 500 fires error at readyState 2 and does not reconnect — 1 lines, 1 connection(s)
+PASS  /status500: one connection only, readyState 2 (CLOSED) at the error, in both — [[2],[2]]
+PASS  fails for good: a 204 fires error at readyState 2 and does not reconnect — 1 lines, 1 connection(s)
+PASS  /status204: one connection only, readyState 2 (CLOSED) at the error, in both — [[2],[2]]
+PASS  fails for good: a 200 with text/plain fires error at readyState 2 and does not reconnect — 1 lines, 1 connection(s)
+PASS  /textplain: one connection only, readyState 2 (CLOSED) at the error, in both — [[2],[2]]
+INFO  /batch: undici departs from Chrome here
+PASS  close() inside onmessage: the rest of that read's events are not dispatched — 2 lines, 1 connection(s)
+PASS  close in a handler: only the first event was seen, in Chrome and ours — [["open readyState=1","message data=\"1\" id=\"\""],["open readyState=1","message data=\"1\" id=\"\""]]
+PASS  close() in the error handler: no reconnect — 3 lines, 1 connection(s)
+PASS  close at the error: one connection only, readyState 2, in both — [1,1]
+PASS  close() on a live stream: the stub's connection is cut and no later event arrives — 5 lines, 1 connection(s)
+PASS  live close: the stub saw its connection cut, and nothing arrived after the close, in both — [[true],[true]]
+PASS  a burst of 5000 events in one write arrives whole and in order — 5002 lines, 1 connection(s)
+PASS  burst: 5001 messages — 5002
+PASS  a 1 MiB event arrives whole — 3 lines, 1 connection(s)
+PASS  1 MiB: the data is 1 MiB of x — message data=<1048576 chars sha1 e37f4d5be56713044d62525e406d250a722647d6> id=""
+PASS  down: with no daemon the stream errors at readyState 0 (CONNECTING) and does not open — ["error 0"]
+PASS  down: the stream opens within one reconnect wait (3000 ms) of the daemon coming back — back at 12 ms, opened at 3004 ms, error 0, open
+PASS  port closed: the stream errors at readyState 0 and waits — ["open","message first","error 0"]
+PASS  port closed: with no port it opens no second connection — 1 connection(s)
+PASS  port closed: on the next port it reconnects, sending Last-Event-ID 42 — ["open","message first","error 0","open","message reconnect:42","message END"]
+PASS  outside Electron: daemonEvents is a real EventSource — EventSource
+daemon_events_parity: ok

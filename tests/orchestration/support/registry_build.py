@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Test construction of the session owners: one place that builds them."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from topologies.session.events import UserMessage
+from topologies.session.definition import session_topology
+from topologies.session.service import Sessions
+from topologies.session.turns.dispatcher import SessionTopologyFactory
+from topologies.session.registry.manifest import SessionManifest
+from support.session_build import session_config
+
+
+def make_registry(
+    base: Path,
+    session_topology_factory: SessionTopologyFactory | None = None,
+    **construction: Any,
+) -> Sessions:
+    return Sessions(
+        base=base,
+        session_topology_factory=session_topology_factory,
+        on_session_created=lambda manifest: None,
+        **construction,
+    )
+
+
+def delegate_owners(sessions: Sessions) -> dict[str, Any]:
+    return {
+        "catalog": sessions.catalog,
+        "names": sessions.names,
+        "dispatcher": sessions.dispatcher,
+        "interrupter": sessions.interrupter,
+    }
+
+
+def build_registry(tmp_path: Path, responder: Any, **config_overrides: Any) -> Sessions:
+    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+        continued = (
+            json.loads(Path(manifest.continued_session).read_text(encoding="utf-8"))
+            if manifest.continued_session
+            else None
+        )
+        return session_topology(
+            config=session_config(
+                driver=responder,
+                seed=manifest.seed,
+                tools={},
+                turn_max_steps=4,
+                session_id=manifest.session_id,
+                workspace_path=manifest.workspace,
+                first_turn_user_message=first_turn_user_message,
+                continued_session=continued,
+                **config_overrides,
+            )
+        )
+
+    return make_registry(tmp_path / "sessions", factory)
+
+
+def run_turn(
+    registry: Sessions,
+    session_id: str,
+    text: str,
+    timeout: float | None = None,
+    **turn_kwargs: Any,
+) -> Any:
+    def build(_m: SessionManifest, _root: Path) -> UserMessage:
+        return UserMessage(
+            text=text,
+            turn_index=registry.turn_queue.next_turn_index(session_id),
+            assembled_prompt=text,
+            slash_source="user",
+        )
+
+    return registry.dispatcher.turn_sync(
+        session_id, resume_event_builder=build, timeout_seconds=timeout, **turn_kwargs
+    )

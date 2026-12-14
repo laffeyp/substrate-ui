@@ -1,0 +1,1 @@
+stream_resume: PASS — id_frames: pass, last_event_id_honored: pass, malformed_id_full_stream: pass, second_stream_attached: pass, reconnecting_signalled: pass, resume_past_last: pass, no_duplicate_rows: pass; preDropLastSeq=374 recordSeqs=[0..732] rows=23 attaches=2 dupSeqSkips=0 sse(full first seq/id=0/0, resumed first seq=367 > mid 366, malformed first seq=0)

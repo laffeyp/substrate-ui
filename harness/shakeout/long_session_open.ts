@@ -8,20 +8,21 @@
 // to completion, then opens the session in a new window from a substrate://session/<id> link.
 //
 // Checks: the last row drawn, working set under 1.5 GB, no RENDERER_GONE, time under 60 s.
-// On today's tree the gate FAILS — the page dies or exceeds the budget on a record this large.
 
 import { _electron as electron } from "playwright";
 import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { launchArgs, waitForApp, forEachJsonlLine, waitForExpression } from "./lib/electron";
-import { writeSessionFile, buildToolScript } from "./lib/long_session";
-import { SessionStatus } from "../../web/vm/statuses.gen";
+import { launchArgs } from "../library/launch";
+import { waitForApp, waitForExpression } from "../library/window_reading";
+import { forEachJsonlLine } from "../library/trace_reading";
+import { writeSessionFile, buildToolScript } from "../library/long_session_fixture";
+import { SessionStatus } from "../../web/vocabulary/statuses.gen";
 
 const SESSION_TURNS = 2500;
 const MIN_ENVELOPES = 20_000;
 const MIN_STREAM_CHUNKS = 10_000;
 const MIN_STREAM_BYTES = 2 * 1024 * 1024;
-const WORKING_SET_BUDGET_KB = 1.5 * 1024 * 1024;  // 1.5 GB in KB
+const WORKING_SET_BUDGET_KB = 1.5 * 1024 * 1024;
 const TIME_BUDGET_S = 60;
 
 interface Verdict {
@@ -43,7 +44,7 @@ function traceSignals(state: string): { name: string; payload: Record<string, un
         try {
           const r = JSON.parse(line) as { name: string; payload: Record<string, unknown> };
           out.push(r);
-        } catch { /* skip malformed */ }
+        } catch {}
       });
     }
   }
@@ -51,15 +52,12 @@ function traceSignals(state: string): { name: string; payload: Record<string, un
 }
 
 function countEnvelopesAppended(state: string): number {
-  // Sprint 532: the window folds its stream per frame and writes one STREAM_BATCH_FOLDED per batch
-  // with the envelope count; the total is the sum of the counts.
   return traceSignals(state)
     .filter((s) => s.name === "STREAM_BATCH_FOLDED")
     .reduce((n, s) => n + (typeof s.payload.count === "number" ? s.payload.count : 0), 0);
 }
 
 async function main(): Promise<void> {
-  // Phase 1: create the session and run the turn to completion in a first launch.
   const launch1 = launchArgs();
   const sessionFile = join(launch1.state, "long-session.jsonl");
   writeSessionFile(sessionFile, SESSION_TURNS);
@@ -72,9 +70,12 @@ async function main(): Promise<void> {
     await waitForApp(win1);
     const base = `http://127.0.0.1:${new URL(win1.url()).port}`;
     const post = (path: string, body: unknown) =>
-      fetch(base + path, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      fetch(base + path, {
+        method: "POST",
+        headers: { Origin: base, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
 
-    // Create the session, continuing from the hand-written Claude Code file.
     const createResp = await post("/api/session", {
       driver: "deterministic",
       workspace,
@@ -82,43 +83,57 @@ async function main(): Promise<void> {
       continue_from: { tool: "claude_code", path: sessionFile },
       driver_params: { script },
     });
-    if (!createResp.ok) throw new Error(`POST /api/session: HTTP ${createResp.status} ${await createResp.text()}`);
-    const { session_id } = await createResp.json() as { session_id: string };
+    if (!createResp.ok)
+      throw new Error(`POST /api/session: HTTP ${createResp.status} ${await createResp.text()}`);
+    const { session_id } = (await createResp.json()) as { session_id: string };
     sessionId = session_id;
 
-    // Attach the pane so the SSE stream opens (the server needs a listener).
-    await win1.evaluate(`(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attachExisting(${JSON.stringify(sessionId)}); })()`);
-    await waitForExpression(win1, `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`, { timeout: 30_000 });
+    await win1.evaluate(
+      `(function () { var vm = window.__vm; return (vm.get(1) || vm.spawn(1)).attach.attachExisting(${JSON.stringify(sessionId)}); })()`,
+    );
+    await waitForExpression(
+      win1,
+      `window.__vm.get(1).snapshot().sessionId === ${JSON.stringify(sessionId)}`,
+      { timeout: 30_000 },
+    );
 
-    // Send the turn.  The POST blocks until the turn finishes (server's turn_sync), so fire it
-    // without awaiting — the page may freeze or die processing the ToolProgress flood, but the
-    // server and kernel keep running.  Poll the session's HTTP status instead.
     const turnDone = post(`/api/session/${sessionId}/turn`, { text: "run the script" })
       .then((r) => ({ ok: r.ok, status: r.status }))
       .catch((e: Error) => ({ ok: false, status: 0, error: e.message }));
 
-    // Poll the server's status endpoint until the session parks.
     const deadline = Date.now() + 300_000;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
-      const resp = await fetch(`${base}/api/session/${sessionId}`, { headers: { Origin: base } }).catch(() => null);
+      const resp = await fetch(`${base}/api/session/${sessionId}`, {
+        headers: { Origin: base },
+      }).catch(() => null);
       if (!resp) continue;
-      const body = await resp.json().catch(() => null) as { status?: string } | null;
+      const body = (await resp.json().catch(() => null)) as { status?: string } | null;
       if (body?.status === SessionStatus.PARKED || body?.status === SessionStatus.ENDED) break;
     }
-    const turnResult = await Promise.race([turnDone, new Promise<{ ok: false; status: number }>((r) => setTimeout(() => r({ ok: false, status: 0 }), 10_000))]);
-    if (!turnResult.ok) console.error(`turn POST: status ${turnResult.status} (the page may have died; the record is what matters)`);
+    const turnResult = await Promise.race([
+      turnDone,
+      new Promise<{ ok: false; status: number }>((r) =>
+        setTimeout(() => r({ ok: false, status: 0 }), 10_000),
+      ),
+    ]);
+    if (!turnResult.ok)
+      console.error(
+        `turn POST: status ${turnResult.status} (the page may have died; the record is what matters)`,
+      );
   } finally {
     await app1.close().catch(() => undefined);
   }
 
-  // Validate the record size from the actual session record on disk (the trace is from the
-  // window, which may have crashed before recording everything).
   const sessDir = join(launch1.state, "sessions");
   const sidDir = readdirSync(sessDir).find((d) => d.startsWith("s_"))!;
   const recordDir = join(sessDir, sidDir, "record");
-  const recordManifest = JSON.parse(readFileSync(join(recordDir, "manifest.json"), "utf8")) as { hot_segment: string };
-  const recordLines = readFileSync(join(recordDir, recordManifest.hot_segment), "utf8").split("\n").filter(Boolean);
+  const recordManifest = JSON.parse(readFileSync(join(recordDir, "manifest.json"), "utf8")) as {
+    hot_segment: string;
+  };
+  const recordLines = readFileSync(join(recordDir, recordManifest.hot_segment), "utf8")
+    .split("\n")
+    .filter(Boolean);
   const envelopes = recordLines.length;
   let progressChunks = 0;
   let streamBytes = 0;
@@ -129,24 +144,30 @@ async function main(): Promise<void> {
         progressChunks++;
         streamBytes += (env.payload?.chunk ?? "").length;
       }
-    } catch { /* skip malformed */ }
+    } catch {}
   }
 
-  console.log(JSON.stringify({
-    phase: "record_built",
-    session_id: sessionId!,
-    envelopes,
-    progress_chunks: progressChunks,
-    stream_bytes: streamBytes,
-  }));
+  console.log(
+    JSON.stringify({
+      phase: "record_built",
+      session_id: sessionId!,
+      envelopes,
+      progress_chunks: progressChunks,
+      stream_bytes: streamBytes,
+    }),
+  );
 
   if (envelopes < MIN_ENVELOPES) {
-    console.error(`FAIL — the record has only ${envelopes} envelopes, need at least ${MIN_ENVELOPES}; the gate refuses to judge the window on a smaller record`);
+    console.error(
+      `FAIL — the record has only ${envelopes} envelopes, need at least ${MIN_ENVELOPES}; the gate refuses to judge the window on a smaller record`,
+    );
     launch1.cleanup({ keep: true });
     process.exit(1);
   }
   if (progressChunks < MIN_STREAM_CHUNKS) {
-    console.error(`FAIL — only ${progressChunks} ToolProgress chunks, need at least ${MIN_STREAM_CHUNKS}`);
+    console.error(
+      `FAIL — only ${progressChunks} ToolProgress chunks, need at least ${MIN_STREAM_CHUNKS}`,
+    );
     launch1.cleanup({ keep: true });
     process.exit(1);
   }
@@ -156,8 +177,6 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Phase 2: open the session from a deep link in a fresh window.
-  // Reuse the same state root so the session's record is already there.
   const launch2 = launchArgs();
   const sessionsDir = join(launch1.state, "sessions");
   if (existsSync(sessionsDir)) {
@@ -171,22 +190,27 @@ async function main(): Promise<void> {
     no_renderer_gone: "fail",
     time_under_bound: "fail",
   };
-  let sample: { s: number; appended: number; working_set_kb: number | null; gone: string | null } | null = null;
+  let sample: {
+    s: number;
+    appended: number;
+    working_set_kb: number | null;
+    gone: string | null;
+  } | null = null;
 
   try {
     const win2 = await app2.firstWindow({ timeout: 30_000 });
     let gone: string | null = null;
-    win2.on("crash", () => { gone = "crash"; });
+    win2.on("crash", () => {
+      gone = "crash";
+    });
     await waitForApp(win2);
 
     const t0 = Date.now();
-    // Open the session via deep link, as the Architect does.
     await app2.evaluate(
       (m, u) => m.app.emit("open-url", { preventDefault: Boolean }, u),
       `substrate://session/${sessionId!}`,
     );
 
-    // Poll: wait for the last row to draw, the page to die, or the time budget to expire.
     const pollMs = 2000;
     let lastAppended = -1;
     let idleCount = 0;
@@ -194,11 +218,13 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, pollMs));
       if (gone) break;
 
-      const metrics = await app2.evaluate(({ app: a, BrowserWindow }) => {
-        const pid = BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId() ?? -1;
-        const m = a.getAppMetrics().find((p) => p.pid === pid);
-        return { pid, working_set_kb: m?.memory.workingSetSize ?? null };
-      }).catch(() => ({ pid: -1, working_set_kb: null }));
+      const metrics = await app2
+        .evaluate(({ app: a, BrowserWindow }) => {
+          const pid = BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId() ?? -1;
+          const m = a.getAppMetrics().find((p) => p.pid === pid);
+          return { pid, working_set_kb: m?.memory.workingSetSize ?? null };
+        })
+        .catch(() => ({ pid: -1, working_set_kb: null }));
 
       const appended = countEnvelopesAppended(launch2.state);
       const elapsed = Math.round((Date.now() - t0) / 1000);
@@ -206,64 +232,63 @@ async function main(): Promise<void> {
       sample = { s: elapsed, appended, working_set_kb: metrics.working_set_kb, gone };
       console.log(JSON.stringify(sample));
 
-      // Detect idle: appended count stopped growing and cpu is low.
       if (appended === lastAppended && appended > 0) idleCount++;
       else idleCount = 0;
       lastAppended = appended;
-      if (idleCount >= 3) break;  // the replay finished
+      if (idleCount >= 3) break;
 
-      // The page died.
       if (gone) break;
     }
 
-    // Check the trace for RENDERER_GONE.
     const trace2 = traceSignals(launch2.state);
     const rendererGone = trace2.filter((s) => s.name === "RENDERER_GONE");
     verdict.no_renderer_gone = rendererGone.length === 0 ? "pass" : "fail";
 
-    // Check working set.
-    if (sample && sample.working_set_kb !== null && sample.working_set_kb <= WORKING_SET_BUDGET_KB) {
+    if (
+      sample &&
+      sample.working_set_kb !== null &&
+      sample.working_set_kb <= WORKING_SET_BUDGET_KB
+    ) {
       verdict.working_set = "pass";
     }
 
-    // Check the last row drawn: look for a TRANSCRIPT_ROW_DRAWN with a seq near the record's last.
     const rowsDrawn = trace2
       .filter((s) => s.name === "TRANSCRIPT_ROW_DRAWN")
       .map((s) => s.payload.seq as number)
       .filter((s) => s != null);
     const lastDrawn = rowsDrawn.length > 0 ? Math.max(...rowsDrawn) : 0;
-    // The record's last seq is roughly the envelope count from phase 1.
-    // Accept if the last drawn row is within 100 of the total (some envelopes are skipped: hidden kinds).
     if (lastDrawn > 0 && lastDrawn >= envelopes - 500) {
       verdict.last_row_drawn = "pass";
     }
 
-    // Check time.
     const elapsed = sample ? sample.s : Math.round((Date.now() - t0) / 1000);
     if (elapsed <= TIME_BUDGET_S && verdict.last_row_drawn === "pass") {
       verdict.time_under_bound = "pass";
     }
 
-    console.log(JSON.stringify({
-      phase: "verdict",
-      last_drawn_seq: lastDrawn,
-      record_envelopes: envelopes,
-      renderer_gone: rendererGone.length,
-      renderer_gone_reasons: rendererGone.map((s) => s.payload.reason),
-      elapsed_s: elapsed,
-      working_set_kb: sample?.working_set_kb ?? null,
-      budget_kb: WORKING_SET_BUDGET_KB,
-      gone,
-      ...verdict,
-    }));
+    console.log(
+      JSON.stringify({
+        phase: "verdict",
+        last_drawn_seq: lastDrawn,
+        record_envelopes: envelopes,
+        renderer_gone: rendererGone.length,
+        renderer_gone_reasons: rendererGone.map((s) => s.payload.reason),
+        elapsed_s: elapsed,
+        working_set_kb: sample?.working_set_kb ?? null,
+        budget_kb: WORKING_SET_BUDGET_KB,
+        gone,
+        ...verdict,
+      }),
+    );
   } finally {
     await app2.close().catch(() => undefined);
     launch1.cleanup({ keep: Object.values(verdict).some((v) => v === "fail") });
     launch2.cleanup({ keep: Object.values(verdict).some((v) => v === "fail") });
   }
 
-  // Print the final verdict line.
-  const checks = Object.entries(verdict).map(([k, v]) => `${k}: ${v}`).join(", ");
+  const checks = Object.entries(verdict)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(", ");
   const allPass = Object.values(verdict).every((v) => v === "pass");
   if (allPass) {
     console.log(`long_session_open: PASS — ${checks}`);
@@ -274,4 +299,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

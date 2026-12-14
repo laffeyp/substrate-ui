@@ -1,34 +1,28 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture data. knip's
-JSON and vulture's lines are fixtures in the test, never a run of either tool: `subprocess.run` is
-replaced by a fake that returns canned output, or `current_findings` is replaced."""
+"""scripts/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture data.
+knip's JSON and vulture's lines are fixtures in the test, never a run of either tool:
+`subprocess.run` is replaced by a fake that returns canned output, or `current_findings` is
+replaced."""
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import check_dead_code as cdc
 import pytest
-
-SPEC = importlib.util.spec_from_file_location(
-    "check_dead_code",
-    Path(__file__).resolve().parent.parent / "scripts" / "check_dead_code.py",
-)
-assert SPEC and SPEC.loader
-cdc = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(cdc)
+from baselines import entries
 
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A repository root of its own: the script's ROOT and BASELINE point into tmp_path."""
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(cdc, "ROOT", tmp_path)
     monkeypatch.setattr(cdc, "BASELINE", tmp_path / "scripts" / "dead_code_baseline.json")
+    monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
     return tmp_path
 
 
@@ -39,7 +33,6 @@ def _fake_tools(
     knip_code: int = 0,
     vulture_code: int = 0,
 ) -> list[list[str]]:
-    """Replace subprocess.run: `uvx ...` answers as vulture, anything else as knip. Returns the commands run."""
     commands: list[list[str]] = []
 
     def run(command: list[str], **kwargs: object) -> SimpleNamespace:
@@ -78,7 +71,7 @@ def test_knip_findings_key_each_issue_by_file_kind_and_symbol(
         ("web/a.ts", "types", "Gone"): 4,
         ("web/a.ts", "enumMembers", "Mode.OFF"): 9,
         ("web/a.ts", "duplicates", "a|b"): 0,
-        ("web/b.ts", "files", "web/b.ts"): 0,  # no line in a `files` item
+        ("web/b.ts", "files", "web/b.ts"): 0,
     }
     command = commands[0]
     assert command[0] == "node_modules/.bin/knip"
@@ -114,7 +107,11 @@ def test_vulture_findings_parse_named_findings_and_unnamed_ones(
     assert command[:2] == ["uvx", "vulture@2.16"]
     assert command[command.index("--min-confidence") + 1] == "60"
     assert "gen_demo_records.py" in command
-    assert "signals_gen.py" not in command  # generated; its enums are 523 of the first run's 539
+    assert "daemon" in command
+    assert "topologies" in command
+    assert "launch" in command
+    assert "command_line" in command
+    assert "signals_gen.py" not in command
 
 
 def test_vulture_clean_run_has_no_findings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -184,8 +181,8 @@ def test_load_baseline_is_empty_without_a_file_and_round_trips_write(repo: Path)
     assert cdc.load_baseline() == entries
     text = cdc.BASELINE.read_text(encoding="utf-8")
     document = json.loads(text)
-    assert [e["file"] for e in document["findings"]] == ["a.py", "b.ts"]  # sorted
-    assert "note" not in document["findings"][0]  # an empty note is not written
+    assert [e["file"] for e in document["findings"]] == ["a.py", "b.ts"]
+    assert "note" not in document["findings"][0]
     assert text.endswith("}\n")
 
 
@@ -216,7 +213,7 @@ def test_main_exits_1_and_prints_each_failure(
 
 def test_main_without_prune_never_writes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cdc, "current_findings", lambda: {("a.ts", "exports", "e"): 2})
-    assert cdc.main([]) == 1  # not in baseline, and no baseline file
+    assert cdc.main([]) == 1
     assert not cdc.BASELINE.exists()
 
 
@@ -238,7 +235,7 @@ def test_main_prune_removes_a_stale_entry_and_then_passes(
 ) -> None:
     cdc.write_baseline({("a.ts", "exports", "e"): "kept", ("a.ts", "exports", "gone"): "x"})
     monkeypatch.setattr(cdc, "current_findings", lambda: {("a.ts", "exports", "e"): 2})
-    assert cdc.main([]) == 1  # stale
+    assert cdc.main([]) == 1
     capsys.readouterr()
     assert cdc.main(["--prune"]) == 0
     assert cdc.load_baseline() == {("a.ts", "exports", "e"): "kept"}

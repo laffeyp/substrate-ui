@@ -3,8 +3,9 @@
 """Sprint 115: a one-shot application's CLI roles run in the run's folder, not the server's.
 
 The CLI is a stand-in that prints its working directory. A reviewer (kernel K331) runs in its own
-worktree of the repository under review; best_of_n_verified's roles run in a folder the launcher makes for the run and removes when
-the run ends. Before the sprint every role ran in the server's directory.
+worktree of the repository under review; best_of_n_verified's roles run in a folder the launcher
+makes for the run and removes when the run ends. Before the sprint every role ran in the server's
+directory.
 """
 
 from __future__ import annotations
@@ -16,12 +17,12 @@ from typing import Any
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.runs.run_record import ParentLink
+from topologies.session import state_folders  # noqa: E402
+from topologies.session.opening import run_starters  # noqa: E402
 
-# Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
-# profile reads `--output-format stream-json`, whose closing `result` event is the reply).
 _PWD = [
     sys.executable,
     "-c",
@@ -30,35 +31,32 @@ _PWD = [
 
 
 @pytest.fixture
-def built(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
-    """Every (driver name, responder) the launcher builds, through the real resolver."""
-    monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_PWD))
-    real = server._daemon_driver_resolver
+def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
+    monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
+    real = app.responders.responder
     seen: list[tuple[str, Any]] = []
 
-    def spy(app: server.App, name: str, params: Any = None, **kw: Any) -> Any:
-        responder = real(app, name, params, **kw)
+    def spy(name: str, params: Any = None, **kw: Any) -> Any:
+        responder = real(name, params, **kw)
         seen.append((name, responder))
         return responder
 
-    monkeypatch.setattr(server, "_daemon_driver_resolver", spy)
+    monkeypatch.setattr(app.responders, "responder", spy)
     return seen
 
 
 def test_each_reviewer_runs_in_its_own_worktree(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Kernel K331: a session's reviewers each
-    run on the session's model in a worktree of the session's repository at the target."""
     import subprocess
     import time
     from types import SimpleNamespace
 
-    from substrate_boundary import workspace
+    from topologies.session.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(server, "_sessions_base", lambda: sb)
-    app.install_registry(base=sb)  # the App owns the run table the run and the drain share
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
+    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -71,17 +69,25 @@ def test_each_reviewer_runs_in_its_own_worktree(
     manifest = SimpleNamespace(
         driver="claude", driver_params=None, workspace=str(repo), session_id="s_rev_115"
     )
-    run_ids = server._start_review(app, manifest, "feature", ["defects", "design"], "")
+    run_ids = run_starters.start_review(
+        manifest,
+        "feature",
+        ["defects", "design"],
+        "",
+        runs=app.background_work.runs,
+        responders=app.responders,
+        context_cache=app.responders.context_cache,
+    )
     deadline = time.monotonic() + 60
-    while any(app.runs.running("s_rev_115", rid) for rid in run_ids):
+    while any(app.background_work.runs.running(ParentLink("s_rev_115"), rid) for rid in run_ids):
         assert time.monotonic() < deadline, "the reviews did not end"
         time.sleep(0.05)
-    ended = {e.run_id: e for e in app.runs.drain_ended("s_rev_115")}
+    ended = {e.run_id: e for e in app.background_work.runs.drain_ended(ParentLink("s_rev_115"))}
     for rid in run_ids:
         wt = (sb / "wt" / rid).resolve()
         report = ended[rid].report
         assert ended[rid].outcome.value == "done"
-        assert Path(report.reply.strip()).resolve() == wt  # the stand-in printed its cwd
+        assert Path(report.reply.strip()).resolve() == wt
     assert {Path(r._cwd).resolve() for _, r in built} >= {
         (sb / "wt" / rid).resolve() for rid in run_ids
     }
@@ -90,17 +96,16 @@ def test_each_reviewer_runs_in_its_own_worktree(
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Kernel K332: a session's build works its task on the session's model in a new worktree and
-    branch of the session's repository; the repository's own branch does not move."""
     import subprocess
     import time
     from types import SimpleNamespace
 
-    from substrate_boundary import build, workspace
+    from topologies.session.session_runs import build
+    from topologies.session.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(server, "_sessions_base", lambda: sb)
-    app.install_registry(base=sb)  # the App owns the run table the run and the drain share
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
+    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -113,15 +118,23 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
         bundle=None,
     )
     card = build.card_from_form({"task": "look at a.py"}, repo)
-    run_id, branch = server._start_build(app, manifest, card)
+    run_id, branch = run_starters.start_build(
+        manifest,
+        card,
+        runs=app.background_work.runs,
+        tasks=app.background_work.tasks,
+        responders=app.responders,
+        ollama_probe=app.ollama_probe,
+        context_cache=app.responders.context_cache,
+    )
     deadline = time.monotonic() + 60
-    while app.runs.running("s_build_115", run_id):
+    while app.background_work.runs.running(ParentLink("s_build_115"), run_id):
         assert time.monotonic() < deadline, "the build did not end"
         time.sleep(0.05)
-    (ended,) = app.runs.drain_ended("s_build_115")
+    (ended,) = app.background_work.runs.drain_ended(ParentLink("s_build_115"))
     wt = (sb / "wt" / run_id).resolve()
     assert ended.outcome.value == "done" and ended.report.branch == branch
-    assert Path(ended.report.reply.strip()).resolve() == wt  # the stand-in printed its cwd
+    assert Path(ended.report.reply.strip()).resolve() == wt
     assert wt in {Path(r._cwd).resolve() for _, r in built}
     git = ["git", "-C", str(repo)]
     branches = subprocess.run(
@@ -137,11 +150,10 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(server, "_sessions_base", lambda: sb)
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     sb.mkdir()
     app.install_registry(base=sb)
-    app.applications = load_manifests()
-    app.topology_runs = {}
+    app.applications.load()
     with serving(app) as base:
         status, body = call(
             "POST",

@@ -286,8 +286,10 @@ unchanged. Checks 1 (all but the rules cards 12 and 13 make pass) and 11.
 `activityOutstanding`, all six `RowState` fields and `Attach.endedEmittedFor`. `seenSeqs` goes to `RecordView`, beside the array it indexes. Into `Follower` go
 `lastSeq`, `reconnectTimer` and `unsubscribeStream`. Into `FrameBatch` go the queue,
 `queueHead`, `batchRafId`, `batchChunks`, the four dirty flags and the six batch counters. The
-functions stay where they are and reach the fields through the new owners. Checks 11;
+functions stay where they are and reach the fields through the new owners, until card 4a moves them. Checks 11;
 `gate:drawing-free`, `npx tsx harness/shakeout/fold_frame_profile.ts`.
+
+**Card 4a. Move: the functions follow the fields (stage 8, before card 15; added 2026-12-13, sprint 234).** Card 4 gave `RecordView`, `FrameBatch` and `SessionLifecycle` their fields and left every function in `web/controller/stream_fold.ts` (`wc -l`: 371) and `web/controller/attach.ts` (299); the owners hold `record_view.ts` 120 lines against an estimate of 300, `frame_batch.ts` 34 against 170, and `session_lifecycle.ts` 65 against 230. No later card moves them, and the plan's target has neither file: check 4 bans `StreamFold` and `attachRecordRoot`. Without this card the layer ends with two owners of one record's state, the complaint the goal makes. `StreamFold`'s fold, batch and count functions go to `RecordView` and `FrameBatch`; `Attach`'s `attachRun`, `attachRecordRoot`, `attachExisting`, `resetRecord` and the rest go to `SessionLifecycle` under the names they have, which card 21 renames. Moved lines pass `git diff --color-moved`. It follows card 16, which edits `stream_fold.ts:197` first. Gate that fails before: `test ! -e web/controller/stream_fold.ts && test ! -e web/controller/attach.ts` (both files exist); `npx tsx harness/golden_master.ts --compare`; `fold_cost_flat.spec.ts`; `reattach.spec.ts`; `run_panes.ts`.
 
 **Card 5. Defect: state that survives a re-attach.** This was found by reading and has not been
 observed. `resetRecord` (`attach.ts:343–351`) clears the open calls, the reply and thinking rows,
@@ -420,7 +422,7 @@ row files and their readers in `web/views/transcript/` (`TranscriptRow.tsx`, `te
 **Card 15. Defect and rewrite: one Follower, by record root.** This is synthesis 7, defect 1. A
 run's pane, a record opened from the dialog and a deep link are followed by path with no cursor:
 `attach.ts:181` passes `-1`. They do not reconnect: `onError` (`attach.ts:185`) sets
-`RECONNECTING` and stops. A drop is also recorded as `RECORD_OPENED` refused if it comes first.
+`RECONNECTING` and stops. A drop is also recorded as `RECORD_OPENED` refused if it comes first. Needs card 4a: the Follower is written in the owners that card 4a fills, not beside `stream_fold.ts`.
 
 `Follower.follow(recordRoot)` replaces `StreamFold.attachStream` and `attachRecordRoot`'s stream,
 with one cursor, one 1 s reconnect and one end. A session resolves to its record root before
@@ -430,20 +432,22 @@ ops become one `follow` op. `route_family.ts:115` loses its rule. `RECORD_OPENED
 one place.
 
 This card needs the daemon's one follow route and Electron main's `follow` op (section 5). Spec
-first: `stream_resume.ts` extended to a run's pane, which drops the host's socket mid-record and
-asserts the pane resumes past its last seq with no duplicate. Gates: `stream_resume.ts`,
+first: `stream_resume_controller.ts` (test harness 2e E4 split `stream_resume.ts` in two; the controller's half is this card's) extended to a run's pane, which drops the host's socket mid-record and
+asserts the pane resumes past its last seq with no duplicate. Gates: `stream_resume_controller.ts`, `stream_resume_daemon.ts`,
 `record_open_signals.ts`, `run_panes.ts`, `delegate_pane.ts`, `resume_ended_session.ts`,
 `resume_after_two_ends.ts`, `gate:close-cancel`, `gate:budget`. Check 6.
 
-**Card 16. Defect: the workspace change count counts the wrong events.** This is synthesis 7,
-defect 3. `isWrite` (`stream_fold.ts:281`) counts every `ToolResult`, reads and greps included, and
-every `FileWritten`. It never counts a `HarnessToolResult`. `Centre.tsx:72` (at `web/editor/EditorCentre.tsx` after window-editor M6, stage 2) re-reads open files when
+**Card 16. Defect: the workspace change count counts the wrong events (stage 6, second wave; moved from stage 8 because its needs landed: card 4, window-editor M6 and hosts and workspace H-17, which is itself in the first wave, sprint 234).** This is synthesis 7,
+defect 3. `isWrite` (`stream_fold.ts:197`; it counts at 209 and 258) counts every `ToolResult`, reads and greps included, and
+every `FileWritten`. It never counts a `HarnessToolResult`. `web/editor/EditorCentre.tsx:115-118` re-reads open files when
 `writeCount` moves, so a CLI driver's own edit leaves the editor stale.
 
 `RecordView.workspaceChangeCount` counts the Events that `changesWorkspaceFile` in `web/workspace/file_changes.ts`
 (the hosts-workspace plan's module, section 5) names as "a file changed". The field is renamed, and the editor's reader follows. Spec first:
-`web/controller/__tests__/workspace_change_count.spec.ts`, a vitest that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
+`web/controller/__tests__/workspace_change_count.spec.ts`, a node:test spec (current runner, amended 2026-12-13) that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
 count moves once. Gates: `editor_follow.ts`, `editor_follow_per_pane.ts`, `gate:write-rate`.
+
+Amended 2026-12-13 during sprint250: both write-rate modes proved that excluding bash results leaves the active editor stale even though disk, tree and search advance. Preserve the bash fixtures and the H-17 rule. `web/editor/centre/use_shown_file.ts` also invalidates its active file from the existing filesystem-watch events, with the subscription held in that same shown-file owner. Filter active paths, coalesce notifications, clean up on rebind/unmount and preserve dirty-buffer/in-flight-write protections. This filesystem input does not change `workspaceChangeCount`. The atomic field rename also updates the write_rate header; integrate its already-reviewed F17 split first, then this card, so the shared-file ordering preserves the first-wave move. Re-run both unchanged write-rate gates and focused dirty-buffer preservation coverage.
 
 **Card 17. Rewrite: one Catalog per window.** `Catalog` leaves `RunController`, and `PaneRegistry`
 holds one per window. Its nine fields leave `PaneView` for a `CatalogView` that the registry
@@ -453,14 +457,7 @@ publishes. Today each pane fetches `/api/models` and `/api/bundles` into its own
 `workspace_card.ts`, `records_workspace_box.ts`, `assay_page.ts`, `studio_page.ts`,
 `gate:fanout`, `gate:budget`.
 
-**Card 18. Rewrite: kernel projections requested by record root.** `KernelProjections` fetches the
-language view by record root instead of session id. Today `loadLanguage` returns early when
-`sessionId` is null (`language.ts:26–27`), so a pane opened by path never has one. It also requests
-the record's turns and run graph from the daemon's View route, and publishes them on `PaneView`, so
-the window-editor plan can delete `web/app/derive/record_index.ts` and `stream_index.ts`. Specs and
-gates: `web/views/__tests__/stream_index_view.spec.ts` and `web/views/__tests__/record_folds.spec.ts` (the window-editor plan's, moved by its M2; they test the Views this card makes deletable), `structure_lists_producers.ts`,
-`app_view_delegate_lane.ts`, `language_lens_turns.ts`, `language_lens_views.ts`,
-`gate:language-load`.
+**Card 18. Rewrite: the language view and the topology graph requested by record root.** `KernelProjections` fetches both by record root instead of session id. Today `loadLanguage` returns early when `sessionId` is null (`web/controller/projections/kernel_projections.ts:44-46`), so a pane opened by path never has a language view, and `loadTopologyGraph` is keyed by record name (line 58); both read daemon DM26's route by root. The card no longer fetches the record's turns or run graph and no longer makes `record_index_view.ts` and `stream_index_view.ts` deletable. `PaneView` has no field for either (`pane_view.ts:60` holds the topology graph and the language view only), no page code reads a run graph, DM26 serves neither, and the two Views hold what the daemon's Views do not: `record_index_view.ts:8-13` answers the turn of a seq and the result of a call over an array that grows in place, and `stream_index_view.ts:11-22` keeps rows, spans, lanes, the seq-to-row map and find's match count between frames. Ruling 12 keeps them, and the flat-cost gate at 193,605 envelopes holds. Specs and gates: `structure_lists_producers.ts`, `language_lens_views.ts`, `gate:language-load`; a pane opened by path has a language view and a topology graph. A review run's pane loads its topology graph, and no `API_REFUSED` is written: today `attach.ts:257` asks `/api/records/<run id>/topology_graph` by session id, the id of a review run (`r_<hex>-defects`) does not match the catalog's `^s_[0-9a-f]{8,32}$`, and the route answers 404 (found in the packaged trace of sprint 228).
 
 **Card 19. Defect and rewrite: the registry keyed by record root.** This is synthesis 7, defect 6.
 The registry's header says "one SessionController per session" (`pane_registry.ts:5`), but its map
@@ -483,7 +480,7 @@ go once the harness and the window call `registry.active()` (section 5). Gates: 
 window words (`attach.ts:130`); and `sessionName = recordRoot` (`attach.ts:146`). `attachRun`,
 `attachRecordRoot`, `attachExisting` and `openRecord` become `SessionLifecycle.bind(runRecord)` plus
 `open(request)`. `openRecord`, an alias kept for a parity harness (`attach.ts:189–191`), is
-deleted. This card needs orchestration's `RunRecord` on the wire. Gates: `run_panes.ts`,
+deleted. This card needs orchestration's `RunRecord` on the wire: daemon DM27 (with orchestration O-34), which makes `RunListing` read the one route, and so is its need (sprint 234). Gates: `run_panes.ts`,
 `delegate_pane.ts`, `record_open_signals.ts`, `both_session_shapes.ts`, `vm_smoke.ts`.
 
 **Card 22. Defect check: the four-windows stall (stage 2; master section 8's defect table).** The
@@ -508,9 +505,11 @@ comment older than the fix. The card: run `npm run gate:windows` at `WINDOWS=4 P
   the gate to `gates:electron`.
 - If it fails, the failing request it names is the finding. If that request is the page load
   behind long streams, the fix is the page's assets served by `app://` and not by the daemon's
-  origin. That is Electron main's card M16, reserved in stage 9 (Electron main plan, section 4):
-  it is written from this card's measured evidence and runs only if this card fails.
+  origin. That was Electron main's card M16, struck: this card passed in sprint 182 (`four_windows_load` at
+  4 x 3 in both turn modes, `e8765afb`).
 Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
+
+**Card 23. Every name in `web/controller/` and `web/transport/`, with their specs, is a full word (rename; stage 8, after card 21; added 2026-12-13).** `names.json` allows 48 names under `web/controller/` and 2 under `web/transport/`. Each becomes a full word with its callers in the same commit; the entries leave `scripts/baselines/entries/controller-23.json`. Gate: `check_names.py` names no file under either folder; `npx tsx harness/golden_master.ts --compare` identical.
 
 ## 5. What this layer needs from other layers
 
@@ -518,12 +517,12 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
   - Before card 15: one follow route keyed by record root, with the session route's resume cursor
     (`since_seq` and `Last-Event-ID`; see `client.ts:111–116`) and its `end` event.
   - The record root in the manifest and in the open's ack.
-  - Before card 18: a View route for the kernel's turns and run graph, and the language view and
-    topology graph served by record root.
+  - Before card 18: a View route that serves the language view and the topology graph by record
+    root (daemon DM26).
 - **Orchestration.**
   - Before card 21: the `RunRecord` and `ParentLink` wire shape (record root, starter, writable, parent
     root).
-  - One listing of the RunRecords under a RunRecord, so `RunListing`'s three polls can become one read.
+  - One listing of the RunRecords under a RunRecord (orchestration O-34, daemon DM27, stage 8): DM27 makes `RunListing` read it and deletes the `/children` and `/runs` routes in the same commit, so `RunListing`'s children and runs polls become one read; `/tasks` stays.
 - **Hosts and workspace.** Before card 16: `web/workspace/file_changes.ts`, whose
   `changesWorkspaceFile` says whether an Event changed a Workspace file (a `FileWritten`, or the
   result of a call that `harnessFiles` or the kernel's `edit_file`/`write_file` names; today those
@@ -541,7 +540,7 @@ Gate: `four_windows_load` at 4 x 3, alone. Needs no other layer.
   - After card 2, rename `useController.ts`'s snapshot copy and `app_inputs.spec.ts`'s literal
     snapshot (`app_inputs.spec.ts:23`, `useController.ts:64`), both of which repeat the field
     list.
-  - After card 18, delete `record_index.ts` and `stream_index.ts`.
+  - `record_index_view.ts` and `stream_index_view.ts` stay (ruling 12); card 18 does not delete them.
   - With card 16, rename the `writeCount` reader (`web/editor/EditorCentre.tsx`, today `Centre.tsx:72`).
   - With card 19, call `bind(paneId, recordRoot)`.
   - Register the before-send save through `Input.setBeforeSend`. Today

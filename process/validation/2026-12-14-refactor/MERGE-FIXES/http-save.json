@@ -1,0 +1,16 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "--project",
+    ".",
+    "python",
+    "-m",
+    "pytest",
+    "tests/test_workspace_write_387.py",
+    "-q"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 3.7169458866119385
+}

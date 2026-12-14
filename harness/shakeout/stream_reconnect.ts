@@ -14,11 +14,11 @@
 // browser EventSource fires onError under that shape. Killing the
 // process is the shape the reconnect code exists to handle.
 
-import { SessionController } from "../../web/vm/session_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL, ServerHandle } from "./lib/server";
-import { sessionDriver } from "./lib/driver";
-import type { Flow, EmittedRecord, Defect, FlowContext } from "./lib/flow";
+import { RunController } from "../../web/controller/run_controller";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
+import { ServerHandle } from "../flows/test_server";
+import { sessionDriver } from "../flows/driver_choice";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";
 
 const PARK_TIMEOUT_MS = 300_000;
 const REATTACH_TIMEOUT_MS = 20_000;
@@ -33,34 +33,26 @@ export const flow: Flow = {
   name: "stream_reconnect",
   declared: ["STREAM_RECONNECTING", "STREAM_ATTACHED"],
   async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    const driver = await sessionDriver(BASE_URL);
-    await controller.loadDriverRoster();
-    controller.pickDriver(driver);
-    await controller.openSession({ driver });
+    const driver = await sessionDriver(ctx.server.baseUrl);
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver(driver);
+    await controller.attach.openSession({ driver });
 
-    // One turn, so the stream has carried envelopes; the SSE stays open after the park, which is
-    // the connection the kill below breaks.
-    await controller.sendTurn("Please count from 1 to 5, one number per line.");
+    await controller.input.sendTurn("Please count from 1 to 5, one number per line.");
     await until(() => controller.snapshot().parkReason != null, PARK_TIMEOUT_MS);
 
-    // SIGKILL the server. A plain SIGTERM triggers the server's shutdown
-    // handler which emits SessionEnded on the SSE — the client sees that
-    // as a graceful end and forceClose fires, bypassing the reconnect
-    // path. SIGKILL denies the shutdown handler its turn; the socket
-    // RSTs; NodeSubstrateClient's response.on("error") fires;
-    // handleStreamError emits STREAM_RECONNECTING and schedules the 1s
-    // reconnect timer.
     await ctx.server.kill();
-    // Restart so the reconnect can succeed.
     await ctx.server.start();
     await ctx.server.waitHealthy(5000);
-    // The reconnect timer fires and the stream re-attaches: a second STREAM_ATTACHED.
-    await until(() => emitted.filter((e) => e.tag === "STREAM_ATTACHED").length >= 2, REATTACH_TIMEOUT_MS);
+    await until(
+      () => emitted.filter((e) => e.tag === "STREAM_ATTACHED").length >= 2,
+      REATTACH_TIMEOUT_MS,
+    );
 
     const defects: Defect[] = [];
     if (!emitted.some((e) => e.tag === "STREAM_RECONNECTING")) {
@@ -83,9 +75,9 @@ export const flow: Flow = {
       });
     }
 
-    // End the session; a stuck sendTurn should not block cleanup.
-    try { await controller.endSession("shakeout_reconnect_done"); }
-    catch { /* endSession refuses if the turn is still queued; that's fine */ }
+    try {
+      await controller.attach.endSession("shakeout_reconnect_done");
+    } catch {}
     const endDeadline = Date.now() + END_TIMEOUT_MS;
     while (Date.now() < endDeadline) {
       if (controller.snapshot().sessionId === null) break;

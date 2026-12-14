@@ -22,8 +22,6 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def _dead_pid() -> int:
-    """Return a pid that is not alive. Spawn a short-lived child and reap it,
-    so the number is certain to be dead and not reused within the test."""
     p = subprocess.Popen([sys.executable, "-c", "pass"])
     p.wait()
     return p.pid
@@ -58,8 +56,6 @@ def test_backend_exits_when_parent_pid_is_dead(tmp_path: Path) -> None:
                 port = int(m.group(1))
         assert port, "the server never reported its port"
 
-        # The watchdog polls once per second and must re-parent-detect the dead
-        # parent, then exit. No SIGTERM is sent.
         code = proc.wait(timeout=90)
         assert code == 0, f"exit code {code}"
     finally:

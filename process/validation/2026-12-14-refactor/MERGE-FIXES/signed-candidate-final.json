@@ -1,0 +1,19 @@
+{
+  "command": [
+    "npx",
+    "--no-install",
+    "electron-builder",
+    "--mac",
+    "--dir",
+    "--config",
+    "electron-builder.config.js",
+    "-c.mac.notarize=false",
+    "-c.forceCodeSigning=true",
+    "-c.directories.output=dist-electron-merge-fixes",
+    "--publish",
+    "never"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 269.2443492412567
+}

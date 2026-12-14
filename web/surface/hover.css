@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/* Copyright (C) 2026 Peter Laffey */
+/* Hover rules for the React areas (sprints 222, 229, 238; plan PLAN-2026-11-04-shell-to-react-r5.md, "Styles"). */
+/* One class per element. Each replaces a `style-hover` attribute of the dc-runtime template          */
+/* (`web/reveal.html` at `d4322e1`), which dc-runtime drew as                                         */
+/* a generated `:hover` rule with every declaration `!important` (support.js, createPseudoSheet), so  */
+/* the rule beats the element's inline background as it did there.                                   */
+
+.hover-first-run-row:hover { background: #2e3138 !important; }
+
+.hover-top-bar-model-chip:hover { color: #d7dade !important; }
+.hover-top-bar-ws-chip:hover { color: #9aa0a8 !important; }
+.hover-top-bar-records:hover { color: #d7dade !important; }
+.hover-top-bar-studio:hover { color: #d7dade !important; }
+
+.hover-records-add:hover { color: #a0c0e0 !important; }
+.hover-records-workspace:hover { color: #e2e5e9 !important; }
+.hover-records-session:hover { background: #26292e !important; }
+.hover-records-more:hover { background: #26292e !important; }
+
+.hover-assay-row:hover { background: #26292e !important; }
+
+.hover-slash-row:hover { background: #2e3138 !important; }
+
+.hover-picker-row:hover { background: #2e3138 !important; }
+.hover-choice-row:hover { background: #2e3138 !important; }
+
+.hover-stream-row:hover { background: #26292e !important; }
+
+.hover-side-seg:hover { outline: 1px solid #9db8d6 !important; }
+
+.hover-search-row .hover-search-act { visibility: hidden; }
+.hover-search-row:hover .hover-search-act { visibility: visible; }

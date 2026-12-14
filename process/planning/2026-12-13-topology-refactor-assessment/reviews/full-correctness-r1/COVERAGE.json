@@ -1,0 +1,10 @@
+{
+  "reviewers": 3,
+  "concrete_findings": 11,
+  "high_priority_findings": 6,
+  "medium_priority_findings": 5,
+  "additional_assurance_gaps": 2,
+  "source_changes": false,
+  "transformed_runtime_verified": false,
+  "verdict": "not-ready-for-execution"
+}

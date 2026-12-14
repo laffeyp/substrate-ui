@@ -1,0 +1,39 @@
+
+> substrate-ui-e2e@1.1.0 test:request-deadlines
+> npx tsx harness/request_deadlines.ts
+
+PASS  table: every route family the vocabulary names has an entry — 18 families
+PASS  table: the held turn POST and /language have no deadline
+PASS  table: every other family has a positive deadline
+PASS  table: each path classifies as the daemon routes it — 40 paths; wrong: none
+PASS  table: a request completes on close exactly when it can change state
+PASS  table: a caller's own timeoutMs replaces the family's
+PASS  deadline: a held request answers a typed timeout at its deadline — {"ok":false,"status":0,"failureClass":"timeout","detail":"timed out after 300 ms (GET /api/models)"} after 314 ms
+PASS  deadline: REQUEST_TIMED_OUT is written with the pane, the family and the deadline — [{"ts":320.004,"proc_seq":0,"pane_id":101,"name":"REQUEST_TIMED_OUT","category":"pane","stratum":"incident","payload":{"pane_id":101,"route_family":"models","deadline_ms":300}}]
+PASS  deadline: the host cut its socket to the daemon — {"method":"GET","path":"/api/models","at":1796893088490,"cutAt":1796893088799}
+PASS  close: a family with no deadline is still waiting after 1.2 s
+PASS  close: the held read answers `cancelled` at the close — {"ok":false,"status":0,"failureClass":"cancelled","detail":"cancelled: the pane closed"} after 2 ms
+PASS  close: the host cut its socket to the daemon for the read — {"method":"GET","path":"/api/session/s_close/language","at":1796893088907,"cutAt":1796893090107}
+PASS  close: REQUEST_CANCELLED (pane_closed, language) is written once, from the host's account — [{"ts":1626.928,"proc_seq":1,"pane_id":102,"name":"REQUEST_CANCELLED","category":"pane","stratum":"event","payload":{"pane_id":102,"route_family":"language","reason":"pane_closed"}}]
+PASS  close: the /end sent with the close is answered, not cancelled — {"ok":true,"data":{"ok":true}} after 409 ms
+PASS  close: nothing was written for the /end, and the port closed after its answer
+PASS  queued: a request made before the port arrives times out at its deadline from the call — {"ok":false,"status":0,"failureClass":"timeout","detail":"timed out after 300 ms (GET models, no link to the window host)"} after 301 ms
+PASS  queued: REQUEST_TIMED_OUT is written for it — [{"ts":2436.3023,"proc_seq":2,"pane_id":103,"name":"REQUEST_TIMED_OUT","category":"pane","stratum":"incident","payload":{"pane_id":103,"route_family":"models","deadline_ms":300}}]
+PASS  queued: the host never sees it
+PASS  queued: a request whose port arrives in time reaches the host with what is left — deadline handed to the daemon connection 400 ms
+PASS  queued: it times out 600 ms after the call, not 600 ms after the post — {"ok":false,"status":0,"failureClass":"timeout","detail":"timed out after 400 ms (GET /api/models)"} after 603 ms
+PASS  window: the observer is on window.__windowLinkObserver for a tracker to wrap
+PASS  window: a request queued before the port arrives rejects with a TimeoutError at its deadline from the call — TimeoutError: GET files timed out after 250 ms after 253 ms
+PASS  window: the observer was told it entered the queue and left it by timeout — queued fetch GET /api/session/s_w/file?path=a | dequeued timeout
+PASS  window: the queued timeout writes REQUEST_TIMED_OUT with window_id null, no pane_id, the family and the deadline — [{"ts":3454.0426,"proc_seq":4,"pane_id":null,"name":"REQUEST_TIMED_OUT","category":"pane","stratum":"incident","payload":{"window_id":null,"route_family":"files","deadline_ms":250}}]
+PASS  window: the host never sees the request that timed out in the queue
+PASS  window: with the port, a request the daemon holds rejects with a TimeoutError from the host at its deadline — TimeoutError: GET files timed out after 250 ms after 254 ms
+PASS  window: a request sent with the port is not in the queue
+PASS  window: the host's timeout writes REQUEST_TIMED_OUT with the window's id and no pane_id — [{"ts":3810.852,"proc_seq":5,"pane_id":null,"name":"REQUEST_TIMED_OUT","category":"pane","stratum":"incident","payload":{"window_id":1,"route_family":"files","deadline_ms":250}}]
+PASS  window: a caller's abort rejects with the reason it gave
+PASS  window: the abort writes REQUEST_CANCELLED (aborted) with the window's id and no pane_id — [{"ts":3872.7626,"proc_seq":6,"pane_id":null,"name":"REQUEST_CANCELLED","category":"pane","stratum":"event","payload":{"window_id":1,"route_family":"files","reason":"aborted"}}]
+PASS  window: a request that timed out or was aborted writes one tag, not two — 2 timeouts
+PASS  dead: a socket that is gone fails a request with no deadline at once — failed after 2 ms
+PASS  dead: a refusing daemon fails a request with no deadline after the retry bound, where it retried for ever — failed after 5109 ms, 24 retries
+PASS  dead: a request with a deadline passed ends at the deadline — timeout after 401 ms
+request_deadlines: ok

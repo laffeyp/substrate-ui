@@ -1,0 +1,1 @@
+trace_files: ok (planted server cap) — server.jsonl holds SERVER_STARTED only; main.jsonl has 2 TRACE_LOST (server) summing to 3; signals_lost 3

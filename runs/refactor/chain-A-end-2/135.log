@@ -1,0 +1,14 @@
+editor_focus_switches: step | pane | DOM tabs (active) | pixels tabs, folds | trace
+  pane 1 opened | 1 | 4 [Strings.java, adler32.c, long_two.txt, long_one.txt] (long_one.txt) | 4, --- | EDITOR_DRAWN pane 1 tabs 4
+  pane 2 opened, left folded | 2 | 3 [memchr.rs, models.py, long_two.txt] (long_two.txt) | 3, L-- | EDITOR_DRAWN pane 2 tabs 3
+  switch 1 to pane 1 | 1 | 4 [Strings.java, adler32.c, long_two.txt, long_one.txt] (long_one.txt) | 4, --- | EDITOR_DRAWN pane 1 tabs 4
+  switch 2 to pane 2 | 2 | 3 [memchr.rs, models.py, long_two.txt] (long_two.txt) | 3, L-- | EDITOR_DRAWN pane 2 tabs 3
+  switch 3 to pane 1 | 1 | 4 [Strings.java, adler32.c, long_two.txt, long_one.txt] (long_one.txt) | 4, --- | EDITOR_DRAWN pane 1 tabs 4
+  switch 4 to pane 2 | 2 | 3 [memchr.rs, models.py, long_two.txt] (long_two.txt) | 3, L-- | EDITOR_DRAWN pane 2 tabs 3
+  switch 5 to pane 1 | 1 | 4 [Strings.java, adler32.c, long_two.txt, long_one.txt] (long_one.txt) | 4, --- | EDITOR_DRAWN pane 1 tabs 4
+  switch 6 to pane 2 | 2 | 3 [memchr.rs, models.py, long_two.txt] (long_two.txt) | 3, L-- | EDITOR_DRAWN pane 2 tabs 3
+  switch 7 to pane 1 | 1 | 4 [Strings.java, adler32.c, long_two.txt, long_one.txt] (long_one.txt) | 4, --- | EDITOR_DRAWN pane 1 tabs 4
+  switch 8 to pane 2 | 2 | 3 [memchr.rs, models.py, long_two.txt] (long_two.txt) | 3, L-- | EDITOR_DRAWN pane 2 tabs 3
+  switch 9 to pane 1 | 1 | 4 [Strings.java, adler32.c, long_two.txt, long_one.txt] (long_one.txt) | 4, --- | EDITOR_DRAWN pane 1 tabs 4
+  switch 10 to pane 2 | 2 | 3 [memchr.rs, models.py, long_two.txt] (long_two.txt) | 3, L-- | EDITOR_DRAWN pane 2 tabs 3
+editor_focus_switches: ok — 10 switches, each pane kept its 4 and 3 tabs, shown file and folds; packaged=false; screenshots /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-500-focus-switches-source-1796891251914

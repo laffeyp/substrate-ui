@@ -6,18 +6,12 @@ are set before the server's, so a merge by wall time alone would put the window'
 
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location(
-    "read_trace", Path(__file__).resolve().parent.parent / "scripts" / "read_trace.py"
-)
-assert SPEC and SPEC.loader
-read_trace = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(read_trace)
+import read_trace
 
 
 def _rec(
@@ -186,7 +180,7 @@ def test_the_listing_joins_a_seq_to_the_kernel_record(
     assert out.startswith("## Signal Capture")
     assert "↳ kernel seq=1 ModelReply producer=model" in out
     assert "↳ kernel seq=7 not in the record of s1" in out
-    assert "SERVER_STARTED" not in out  # --pane 1 keeps pane 1's records only
+    assert "SERVER_STARTED" not in out
 
 
 def _records_of(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -202,7 +196,6 @@ def _records_of(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_line_cut_short_is_skipped_and_counted(
     home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A launch killed mid-write leaves its last line cut short; the reader reads the rest."""
     _records_of(monkeypatch)
     main = home / "electron" / "logs" / "traces" / "b1" / "main.jsonl"
     with main.open("a", encoding="utf-8") as f:
@@ -241,7 +234,6 @@ def test_each_join_failure_says_which(
 def test_the_header_says_whether_the_launch_closed(
     home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """S2: APP_QUIT_COMPLETED is main's last record; a later launch means an open one has ended."""
     _records_of(monkeypatch)
     assert read_trace.main(["--home", str(home)]) == 0
     out = capsys.readouterr().out

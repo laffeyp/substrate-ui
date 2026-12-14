@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import load_manifests  # noqa: E402
 
 import server  # noqa: E402
 
@@ -55,14 +54,12 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 def _get(url: str) -> tuple[int, object]:
     status, payload = call("GET", url, timeout=10)
-    assert status < 400, (status, payload)  # this helper used to raise on an error status
+    assert status < 400, (status, payload)
     return status, payload
 
 
-def test_empty_applications_returns_empty_list(app: server.App, base: str) -> None:
-    """A fresh daemon with no manifests loaded returns []. This is the
-    invariant that keeps a fresh install from 500-ing at the endpoint."""
-    app.applications = {}
+def test_empty_applications_returns_empty_list(app: server.App, base: str, tmp_path: Path) -> None:
+    app.applications.load(tmp_path / "no-applications")
     status, body = _get(base + "/api/applications")
     assert status == 200
     assert body == []
@@ -76,7 +73,7 @@ def test_three_fixture_manifests_return_three_entries(
     (fixture_root / "code_review.manifest.toml").write_text(_FIXTURE_A, encoding="utf-8")
     (fixture_root / "best_of_n.manifest.toml").write_text(_FIXTURE_B, encoding="utf-8")
     (fixture_root / "daily.manifest.toml").write_text(_FIXTURE_C, encoding="utf-8")
-    app.applications = load_manifests(root=fixture_root)
+    app.applications.load(fixture_root)
 
     status, body = _get(base + "/api/applications")
     assert status == 200
@@ -90,9 +87,6 @@ def test_three_fixture_manifests_return_three_entries(
 def test_wire_shape_excludes_slots_and_default_bundle(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    """§7.6 line 1044: wire response is 5 fields. `slots` + `default_bundle`
-    are internal to the piece-H binding step, NOT visible to a caller
-    browsing the app catalog."""
     fixture_root = tmp_path / "fixture-slots"
     fixture_root.mkdir()
     (fixture_root / "with_slots.manifest.toml").write_text(
@@ -100,7 +94,7 @@ def test_wire_shape_excludes_slots_and_default_bundle(
         'methodology = {default = "bundle:methodology"}\n',
         encoding="utf-8",
     )
-    app.applications = load_manifests(root=fixture_root)
+    app.applications.load(fixture_root)
     status, body = _get(base + "/api/applications")
     assert status == 200
     assert len(body) == 1

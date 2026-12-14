@@ -1,0 +1,39 @@
+
+> substrate-ui-e2e@1.1.0 gate:write-rate
+> npx tsx harness/shakeout/write_rate.ts
+
+write_rate: 6 streams open and 0 turn POSTs held before the writes (the pool is six)
+write_rate: 100 writes in 14.5 s (6.9 per second); editor requests by route family while they ran:
+  /files (tree folder reads): 396 requests, 27.39 per second, 3.96 per write, slowest answered in 120 ms
+  /diff (the tree's, whole workspace): 99 requests, 6.85 per second, 0.99 per write, slowest answered in 99 ms
+  /diff?path= (the open file's): 64 requests, 4.43 per second, 0.64 per write, slowest answered in 55 ms
+  /file (the open file's read): 64 requests, 4.43 per second, 0.64 per write, slowest answered in 44 ms
+  /search: 21 requests, 1.45 per second, 0.21 per write, slowest answered in 37 ms
+  total: 644 requests, 44.55 per second, 6.44 per write; peak 8 request(s) sent and not answered at once
+  beside it, not the editor's: /tasks (the controller, one per bash result): 99 requests, 6.85 per second, 0.99 per write
+write_rate: turn started from the window; first write 83 ms after it was sent; the second pane started at the quarter mark (write 25)
+write_rate: delays after the last write: tree 72 ms, file 317 ms, search 339 ms (bound 2000); second pane: reply 369 ms (bound 10000), file read 3 ms (bound 5000); the reply settled inside the writes; 644 editor requests
+write_rate: tracker — w1: pane clients wrapped; window link queue hooked; window link first request +724 ms; 1605 records, 801 requests read at the boundary
+write_rate: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+write_rate: step | bound ms | took ms | verdict
+  pane 1 stream attached | 10000 | 59 | ok
+  pane 2 stream attached | 10000 | 54 | ok
+  pane 3 stream attached | 10000 | 56 | ok
+  pane 4 stream attached | 10000 | 55 | ok
+  pane 2 receives its streaming turn | 10000 | 368 | ok
+  pane 3 receives its streaming turn | 10000 | 1 | ok
+  focus pane 1 | 5000 | 25 | ok
+  open the editor | 5000 | 16 | ok
+  the tree open over three folders, last.txt shown, the search tab holding the query | 15000 | 295 | ok
+  the tree shows the last file within 2 s of the last write | 2000 | 72 | ok
+  the open file shows the last step within 2 s of the last write | 2000 | 317 | ok
+  the search lists the last file within 2 s of the last write | 2000 | 339 | ok
+  the second pane's reply settles | 10000 | 369 | ok
+  the second pane's file read answers | 5000 | 3 | ok
+  w1: the tracker reads the pane clients | 0 | 0 | ok
+  w1: the tracker reads the window link's queue | 0 | 0 | ok
+  no request is held | 5000 | 0 | ok
+write_rate: quit took 1002 ms (bound 3000 ms)
+write_rate: trace — STREAM_ATTACHED 4; EDITOR_SEARCH_QUERIED 22; FILES_LISTED 404, FILE_READ 67, FILES_SEARCHED 22
+write_rate: ok — passes with 3 session panes (6 streams open + 0 turn POSTs held = 6 of the pool's six); 100 writes, final state within 2000 ms in the tree, the file and the search, the second pane replied and read. Raise PANES until the pool of six is full to find where it first fails.
+write_rate: INVARIANT_BROKEN in main.jsonl: 0 T4 for a pane behind the editor (panes 2 and up fold under it and draw nothing, by construction); 0 other

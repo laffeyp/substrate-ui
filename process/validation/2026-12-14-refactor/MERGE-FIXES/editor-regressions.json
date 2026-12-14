@@ -1,0 +1,16 @@
+{
+  "command": [
+    "env",
+    "SUBSTRATE_TEST_SHOW_WINDOWS=0",
+    "SUBSTRATE_TEST_DESKTOP=0",
+    "SUBSTRATE_UI_DEBUG=0",
+    "npx",
+    "tsx",
+    "harness/run_gates.ts",
+    "--names",
+    "editor_centre,editor_save,editor_changes_unsaved,editor_save_on_send,editor_focus_switches,editor_one_session_two_panes,editor_follow,action_signals,tool_output_toggle,both_session_shapes"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 50.22633075714111
+}

@@ -12,29 +12,31 @@ waits for each lock a bounded time (kernel K356).
 from __future__ import annotations
 
 import re
-import threading
 import time
 from pathlib import Path
 from typing import Any
 
 import pytest
 import server
+from daemon import process
+from topologies.session import stopping
 from substrate_boundary import DeterministicResponder
+from topologies.session.service import Sessions
 from substrate_boundary import UserMessage, session_topology
-from substrate_boundary import SessionManifest, SessionRegistry, SessionStatus
+from topologies.session.registry.manifest import SessionManifest, SessionStatus
 
-MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main.ts"
+MAIN_TS = Path(__file__).resolve().parent.parent / "electron" / "main" / "daemon_process.ts"
 
 
 def test_the_server_ends_itself_before_electron_kills_it() -> None:
     match = re.search(r"const KILL_GRACE_MS = ([\d_]+);", MAIN_TS.read_text(encoding="utf-8"))
     assert match is not None
     kill_grace_s = int(match.group(1).replace("_", "")) / 1000
-    assert server.SHUTDOWN_SWEEP_DEADLINE_S < server.SHUTDOWN_HARD_DEADLINE_S < kill_grace_s
+    assert stopping.SHUTDOWN_SWEEP_DEADLINE_S < process.SHUTDOWN_HARD_DEADLINE_S < kill_grace_s
 
 
-def _session(reg: SessionRegistry, sid: str, tmp_path: Path) -> None:
-    reg.create(
+def _session(reg: Sessions, sid: str, tmp_path: Path) -> None:
+    reg.catalog.create(
         session_id=sid,
         name=None,
         driver="deterministic",
@@ -44,7 +46,7 @@ def _session(reg: SessionRegistry, sid: str, tmp_path: Path) -> None:
         seed="",
         make_repository=False,
     )
-    reg.turn_sync(
+    reg.dispatcher.turn_sync(
         sid,
         UserMessage(text="hello", turn_index=0, assembled_prompt="hello", slash_source="user"),
     )
@@ -70,32 +72,32 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
             first_turn_user_message=first,
         )
 
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=factory)
-    app.registry = reg
+    reg = app.install_registry(base=tmp_path / "sessions")
+    reg.dispatcher._session_topology_factory = factory
     stuck, free = "s_00000000000000a5", "s_00000000000000a6"
     _session(reg, stuck, tmp_path)
     _session(reg, free, tmp_path)
-    lock = reg._turn_threading_locks.setdefault(stuck, threading.Lock())
-    lock.acquire()  # a turn that never returns holds it
+    lock = reg.turn_queue.lock_for(stuck)
+    lock.acquire()
     try:
         t0 = time.monotonic()
-        outcome = server._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=10.0)
+        outcome = app.program_stop.end_all_runs(per_session_timeout=1.0, deadline_s=10.0)
         elapsed = time.monotonic() - t0
     finally:
         lock.release()
     assert outcome["busy"] == 1 and outcome["ended"] == 1
     assert elapsed < 8.0
-    manifest = reg.get(free)
+    manifest = reg.catalog.get(free)
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 
 
 def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
     app: server.App, tmp_path: Path
 ) -> None:
-    reg = SessionRegistry(base=tmp_path / "sessions", session_topology_factory=lambda *_a: None)
-    app.registry = reg
+    reg = app.install_registry(base=tmp_path / "sessions")
+    reg.dispatcher._session_topology_factory = lambda *_a: None
     for sid in ("s_00000000000000b5", "s_00000000000000b6"):
-        reg.create(
+        reg.catalog.create(
             session_id=sid,
             name=None,
             driver="deterministic",
@@ -105,5 +107,5 @@ def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
             seed="",
             make_repository=False,
         )
-    outcome = server._shutdown_all_sessions(app, per_session_timeout=1.0, deadline_s=0.0)
+    outcome = app.program_stop.end_all_runs(per_session_timeout=1.0, deadline_s=0.0)
     assert outcome["deferred"] == 2 and outcome["ended"] == 0

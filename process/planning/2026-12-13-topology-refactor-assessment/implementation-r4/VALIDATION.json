@@ -1,0 +1,10 @@
+{
+  "status": "execution edition assembled; cross-checks below are current, historical review receipts retain their dates",
+  "definition": "FINAL-2026-12-13-refactor-r5.md",
+  "baseline_paths": 25827,
+  "new_destinations": 34,
+  "destination_collisions": 0,
+  "missing_changed_scope": [],
+  "execution_state": "../../../runs/refactor/definition-r3/EXECUTION-STATE.json",
+  "full_specification_verifier": "PASS:37cards,ordered shared writers,complete action/resource assignment,18historical blob matches"
+}

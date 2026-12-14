@@ -1,0 +1,1 @@
+pane_grid: ok — ⌘D then ⌘⇧D tile three panes: left half, right top, right bottom; a 120px gutter drag: pane 1 at 0.599 of the grid, the rule's 0.600; Close Pane on pane 3: pane 2 runs the full height; Close Pane again closes pane 1, the first left: pane 2 takes the grid, no gutter

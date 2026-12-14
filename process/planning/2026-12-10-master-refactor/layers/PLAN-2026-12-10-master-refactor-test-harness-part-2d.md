@@ -142,7 +142,7 @@ Owners of data first, then the code that uses them. Each runs alone against the 
 
 **D7. `run_flows.ts` (rewrite).** `run.ts` becomes part 1's `run_flows.ts`: the flow list comes from `gate_index.ts` by set (`flows`, `flows-tools`, `flows-electron`) in place of axes A, B, C; `SHAKEOUT_FLOWS`, `SHAKEOUT_RUNS`, `SHAKEOUT_FLOW_TIMEOUT_MS`, the server it owns, the report and exit code are kept. Spec: `run.ts:28-129`. Gates: `npm run shakeout` and `SHAKEOUT_AXIS=AC npm run shakeout` before and after, same flows and the same report shape; `package.json`'s `shakeout` script points at the new path.
 
-**D7a. Names.** Checks the renames of section 3 landed in D4 and D6. Gate: `check_names.py`.
+~~**D7a. Names.** Checks the renames of section 3 landed in D4 and D6.~~ **Merged into test harness part 1 T14**, which needs D4 and D6.
 
 ### The defects, each its own card
 

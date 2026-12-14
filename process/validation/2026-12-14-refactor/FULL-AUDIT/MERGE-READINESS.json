@@ -1,0 +1,20 @@
+{
+  "remote_main_checked": true,
+  "substrate": {
+    "main": "7bc985ca675abb1e247fcfcd3ded06195641f48d",
+    "fast_forward_possible": true
+  },
+  "substrate_ui": {
+    "main": "0d7962b00b8b80cc319f68f0dd22af5aa1ac8ec0",
+    "main_only_commits": 18,
+    "conflict_paths": 32,
+    "conflict_scope": "planning documents only; no main-only production-source changes"
+  },
+  "remaining_merge_preparation": [
+    "Integrate current complete specification, audit results and canonical blackboards into committed history; currently original planning worktree only.",
+    "Resolve planning-document conflicts preserving historical editions and current pointers.",
+    "Preserve main worktree uncommitted BLACKBOARD.md and untracked correctness review.",
+    "Verify resulting merged production source equals audited pair."
+  ],
+  "merged_or_pushed": false
+}

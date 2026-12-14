@@ -1,0 +1,1 @@
+ws_input_caret: ok — "abXc", caret at 3; the typed row reads "abXc typed — ↵ picks the folder ↵"

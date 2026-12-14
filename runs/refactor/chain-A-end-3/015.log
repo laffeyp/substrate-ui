@@ -1,0 +1,50 @@
+
+> substrate-ui-e2e@1.1.0 test:fetch-parity
+> npx tsx harness/fetch_json_parity.ts
+
+PASS  daemon: GET a route that answers 200 — {"ok":true,"data":[{"name":"best_of_n_verified","description":"Solver + verifier roles for the best-of-N app.","tools_enabled":[],"slot_count":2},{"name":"code_review","description":"Reviewer methodol
+PASS  daemon: that answer is a success
+PASS  daemon: GET a route that is not there (404) — {"ok":false,"status":404,"failureClass":"http_error","detail":"not found: /api/no-such-route"}
+PASS  daemon: GET the page (a 200 that is not JSON) — {"ok":false,"status":200,"failureClass":"json_parse","detail":"Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"}
+PASS  daemon: POST that the route refuses (400, empty body) — {"ok":false,"status":400,"failureClass":"http_error","detail":"workspace add: {path: string} required"}
+PASS  daemon: POST to a route that is not there (404 with a body) — {"ok":false,"status":404,"failureClass":"http_error","detail":"no control endpoint '/api/no-such-endpoint'"}
+PASS  daemon: PATCH on a session that is not there — {"ok":false,"status":404,"failureClass":"http_error","detail":"unknown session_id 's_nope'"}
+PASS  daemon: POST a turn to a session that is not there — {"ok":false,"status":404,"failureClass":"http_error","detail":"unknown session_id 's_nope'"}
+PASS  daemon: GET a session that is not there — {"ok":false,"status":404,"failureClass":"http_error","detail":"not found: /api/session/s_nope"}
+PASS  daemon: GET the sessions (200, JSON) — {"ok":true,"data":{"live":[],"parked":[],"ended":[],"interrupted":[]}}
+PASS  daemon: GET the models roster — {"ok":true,"data":{"models":["deepseek-r1:8b","deepseek-v4-flash:cloud","deepseek-v4-pro:cloud","deepseek-v4.1-flash:cloud","embeddinggemma-2:latest","glm-5.1:cloud","glm-5.3-flash:cloud","glm-5.3:clo
+PASS  daemon: DELETE (a verb the daemon may not route) — {"ok":false,"status":404,"failureClass":"http_error","detail":"unknown session_id 's_nope'"}
+PASS  stub: an empty 200 (data null) — {"ok":true,"data":null}
+PASS  stub: a 200 body with a leading byte-order mark — {"ok":true,"data":{"a":"é✓"}}
+PASS  stub: a 200 that is not JSON — {"ok":false,"status":200,"failureClass":"json_parse","detail":"Unexpected token 'o', \"not json at all\" is not valid JSON"}
+PASS  stub: a 201 with a body — {"ok":true,"data":{"ok":true,"id":7}}
+PASS  stub: a 422 with failure_class and detail (and an error it ignores) — {"ok":false,"status":422,"failureClass":"bad_input","detail":"x is wrong"}
+PASS  stub: a 400 with an error field — {"ok":false,"status":400,"failureClass":"http_error","detail":"nope"}
+PASS  stub: a 500 with a plain-text body — {"ok":false,"status":500,"failureClass":"http_error","detail":"boom"}
+PASS  stub: a 409 whose JSON has neither field — {"ok":false,"status":409,"failureClass":"http_error","detail":"{\"x\":1}"}
+PASS  stub: a 400 whose body is null — {"ok":false,"status":400,"failureClass":"http_error","detail":"null"}
+PASS  stub: a 503 with no body — {"ok":false,"status":503,"failureClass":"http_error","detail":""}
+PASS  stub: a 200 whose body is null — {"ok":true,"data":null}
+PASS  stub: a 2.9 MB body — {"ok":true,"data":{"rows":[{"index":0,"text":"row 0 é✓ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},{"index":1,"text":"row 1 é✓ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+PASS  stub: the 2.9 MB answer is whole — 2947809 characters of result, 2947790 sent
+PASS  stub: the request line: a space, a non-ASCII character, a fragment, dot segments — {"ok":true,"data":{"method":"GET","url":"/echo?q=a%20b%20%C3%A9&r=%41","contentType":null,"contentLength":null,"xTest":null,"body":""}}
+PASS  stub: a POST body with unicode — {"ok":true,"data":{"method":"POST","url":"/echo","contentType":"application/json","contentLength":"46","xTest":null,"body":"{\"text\":\"héllo ✓  \",\"n\":[1,2,{\"a\":null}]}"}}
+PASS  stub: a POST body that is null — {"ok":true,"data":{"method":"POST","url":"/echo","contentType":"application/json","contentLength":"4","xTest":null,"body":"null"}}
+PASS  stub: a POST body that is the empty string — {"ok":true,"data":{"method":"POST","url":"/echo","contentType":"application/json","contentLength":"2","xTest":null,"body":"\"\""}}
+PASS  stub: a POST body that is 0 — {"ok":true,"data":{"method":"POST","url":"/echo","contentType":"application/json","contentLength":"1","xTest":null,"body":"0"}}
+PASS  stub: a custom header and a PATCH — {"ok":true,"data":{"method":"PATCH","url":"/echo","contentType":"application/json","contentLength":"7","xTest":"yes","body":"{\"a\":1}"}}
+PASS  stub: a DELETE with no body — {"ok":true,"data":{"method":"DELETE","url":"/echo","contentType":null,"contentLength":null,"xTest":null,"body":""}}
+PASS  stub: a GET with a header and no body — {"ok":true,"data":{"method":"GET","url":"/echo","contentType":null,"contentLength":null,"xTest":"only","body":""}}
+PASS  the Content-Length is the bytes of the body, not its characters — {"ok":true,"data":{"method":"POST","url":"/echo","contentType":"application/json","contentLength":"16","xTest":null,"body":"{\"text\":\"é✓\"}"}}
+PASS  failure: a daemon that cannot be reached answers a network failure with Chromium's text — {"ok":false,"status":0,"failureClass":"network","detail":"Failed to fetch"}
+PASS  failure: the browser client's answer has the same status and class (its detail is its engine's text) — {"ok":false,"status":0,"failureClass":"network","detail":"fetch failed"}
+PASS  deadline: a request that names timeoutMs ends at it, as a typed timeout — {"ok":false,"status":0,"failureClass":"timeout","detail":"timed out after 300 ms (GET /hold)"} after 304 ms
+PASS  deadline: a request that names none waits for its answer (the turn POST, held until the turn parks) — family turn; {"ok":true,"data":{"who":"turn"}} after 1503 ms
+PASS  deadline: the host's deadline for a family with none is the longest a timer takes (about 24.8 days) — 2147483647
+PASS  panes: each answer lands in the pane that asked, the slow one after the fast one — pane one {"ok":true,"data":{"who":"pane-one"}} at 102 ms; pane two {"ok":true,"data":{"who":"pane-two"}} at 903 ms
+PASS  close: a request sent as its pane closes reaches the daemon whole and is answered — {"ok":true,"data":{"who":"end"}}; the stub saw {"url":"/slow?who=end&ms=300","method":"POST","cut":false}
+PASS  close: the pane's port closes once its answer has landed
+PASS  close: a port that closes under a request fails it as a dropped connection fails a fetch — {"ok":false,"status":0,"failureClass":"network","detail":"Failed to fetch"}
+PASS  malformed: thirteen messages the client never sends reach the daemon as no request and draw no reply, and the host still answers — 0 requests, 1 replies
+PASS  malformed: a good request after them is answered — {"id":"ok","ev":"response","status":200,"text":"{\"method\":\"GET\",\"url\":\"/echo?after=1\",\"contentType\":null,\"contentLength\":null,\"xTest\":null,\"body\":\"\"}"}
+fetch_json_parity: ok

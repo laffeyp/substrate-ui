@@ -1,26 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity gate on
-fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is replaced, or
-(for its own two branches) `subprocess.run` is replaced by a fake that returns canned output."""
+"""scripts/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity gate
+on fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is replaced,
+or (for its own two branches) `subprocess.run` is replaced by a fake that returns canned output."""
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import check_complexity as cc
 import pytest
-
-SPEC = importlib.util.spec_from_file_location(
-    "check_complexity",
-    Path(__file__).resolve().parent.parent / "scripts" / "check_complexity.py",
-)
-assert SPEC and SPEC.loader
-cc = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(cc)
+from baselines import entries
 
 
 def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901") -> dict:
@@ -34,33 +27,32 @@ def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A repository root of its own: the script's ROOT and BASELINE point into tmp_path."""
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(cc, "ROOT", tmp_path)
     monkeypatch.setattr(cc, "BASELINE", tmp_path / "scripts" / "complexity_baseline.json")
+    monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
     return tmp_path
 
 
 def _module(repo: Path) -> Path:
-    """a.py: `big` at line 2, `Box.method` at line 6, `outer.inner` at line 14."""
     path = repo / "a.py"
     path.write_text(
-        "import os\n"  # 1
-        "def big():\n"  # 2
-        "    return os\n"  # 3
-        "\n"  # 4
-        "class Box:\n"  # 5
-        "    def method(self):\n"  # 6
-        "        return 1\n"  # 7
-        "\n"  # 8
-        "    class Nested:\n"  # 9
-        "        async def far(self):\n"  # 10
-        "            return 2\n"  # 11
-        "\n"  # 12
-        "def outer():\n"  # 13
-        "    def inner():\n"  # 14
-        "        return 3\n"  # 15
-        "    return inner\n",  # 16
+        "import os\n"
+        "def big():\n"
+        "    return os\n"
+        "\n"
+        "class Box:\n"
+        "    def method(self):\n"
+        "        return 1\n"
+        "\n"
+        "    class Nested:\n"
+        "        async def far(self):\n"
+        "            return 2\n"
+        "\n"
+        "def outer():\n"
+        "    def inner():\n"
+        "        return 3\n"
+        "    return inner\n",
         encoding="utf-8",
     )
     return path
@@ -87,14 +79,18 @@ def test_a_baselined_function_whose_complexity_rose_fails() -> None:
     assert cc.failures(found, {("a.py", "big"): 12}) == ["a.py:2 big complexity 14 (baseline 12)"]
 
 
-def test_a_baselined_function_at_or_below_its_number_passes() -> None:
-    baseline = {("a.py", "big"): 12, ("a.py", "other"): 15}
-    found = {("a.py", "big"): (12, 2), ("a.py", "other"): (11, 30)}  # equal, and simpler
-    assert cc.failures(found, baseline) == []
+def test_a_baselined_function_at_its_number_passes() -> None:
+    assert cc.failures({("a.py", "big"): (12, 2)}, {("a.py", "big"): 12}) == []
+
+
+def test_a_baselined_function_below_its_number_fails() -> None:
+    found = {("a.py", "other"): (11, 30)}
+    assert cc.failures(found, {("a.py", "other"): 15}) == [
+        "a.py:30 other complexity 11 (baseline 15)"
+    ]
 
 
 def test_a_stale_entry_fails_with_line_zero() -> None:
-    """The function is gone, or is now at or under the limit so ruff no longer reports it."""
     out = cc.failures({}, {("a.py", "gone"): 13})
     assert out == ["a.py:0 gone complexity 13 (stale)"]
 
@@ -132,7 +128,7 @@ def test_load_baseline_is_empty_without_a_file_and_round_trips_write(repo: Path)
     assert cc.load_baseline() == entries
     document = json.loads(cc.BASELINE.read_text(encoding="utf-8"))
     assert document["limit"] == 10
-    assert [e["path"] for e in document["functions"]] == ["a.py", "b.py"]  # sorted
+    assert [e["path"] for e in document["functions"]] == ["a.py", "b.py"]
     assert cc.BASELINE.read_text(encoding="utf-8").endswith("}\n")
 
 
@@ -144,10 +140,10 @@ def test_current_findings_names_by_line_and_skips_other_codes(
         cc,
         "run_ruff",
         lambda: [
-            _finding(path, "method", 12, 6),  # ruff's own short name, replaced by the qualified one
+            _finding(path, "method", 12, 6),
             _finding(path, "inner", 11, 14),
-            _finding(path, "unknown", 13, 99),  # no def at that line: ruff's name is kept
-            _finding(path, "big", 40, 2, code="E501"),  # not C901: skipped
+            _finding(path, "unknown", 13, 99),
+            _finding(path, "big", 40, 2, code="E501"),
         ],
     )
     assert cc.current_findings() == {
@@ -195,6 +191,32 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     assert fake.kwargs["cwd"] == repo  # type: ignore[attr-defined]
 
 
+def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "daemon" / "sessions").mkdir(parents=True)
+    (repo / "daemon" / "sessions" / "turn.py").write_text("", encoding="utf-8")
+    (repo / "topologies" / "session" / "turns").mkdir(parents=True)
+    (repo / "topologies" / "session" / "turns" / "queue.py").write_text("", encoding="utf-8")
+    (repo / "topologies" / "session" / "__init__.py").write_text("", encoding="utf-8")
+    (repo / "launch").mkdir()
+    (repo / "launch" / "catalog.py").write_text("", encoding="utf-8")
+    (repo / "command_line").mkdir()
+    (repo / "command_line" / "chat.py").write_text("", encoding="utf-8")
+    fake = _fake_run(0, "[]")
+    monkeypatch.setattr(subprocess, "run", fake)
+    cc.run_ruff()
+    files = fake.command[fake.command.index("--force-exclude") + 2 :]  # type: ignore[attr-defined]
+    assert files == [
+        *cc.MODULES,
+        "daemon/sessions/turn.py",
+        "topologies/session/__init__.py",
+        "topologies/session/turns/queue.py",
+        "launch/catalog.py",
+        "command_line/chat.py",
+    ]
+
+
 def test_run_ruff_exits_when_ruff_itself_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(subprocess, "run", _fake_run(2, "", "boom\n"))
     with pytest.raises(SystemExit) as raised:
@@ -229,7 +251,7 @@ def test_main_exits_1_and_prints_each_failure(
     _ruff_reports(monkeypatch, repo, [("big", 13, 2), ("method", 11, 6)])
     assert cc.main([]) == 1
     assert capsys.readouterr().out.splitlines() == [
-        "a.py:6 Box.method complexity 11 (not in baseline)",  # keys sort: "Box" before "big"
+        "a.py:6 Box.method complexity 11 (not in baseline)",
         "a.py:2 big complexity 13 (baseline 12)",
         "a.py:0 gone complexity 11 (stale)",
     ]
@@ -238,7 +260,7 @@ def test_main_exits_1_and_prints_each_failure(
 def test_main_without_prune_never_writes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _module(repo)
     _ruff_reports(monkeypatch, repo, [("big", 12, 2)])
-    assert cc.main([]) == 1  # not in baseline, and no baseline file
+    assert cc.main([]) == 1
     assert not cc.BASELINE.exists()
 
 
@@ -258,7 +280,7 @@ def test_main_prune_lowers_and_drops_but_does_not_add_or_raise(
     _module(repo)
     cc.write_baseline({("a.py", "big"): 15, ("a.py", "gone"): 11})
     _ruff_reports(monkeypatch, repo, [("big", 12, 2), ("method", 14, 6)])
-    assert cc.main(["--prune"]) == 1  # Box.method is over the limit and still not in the baseline
+    assert cc.main(["--prune"]) == 1
     out = capsys.readouterr().out
     assert "a.py:6 Box.method complexity 14 (not in baseline)" in out
     assert cc.load_baseline() == {("a.py", "big"): 12}

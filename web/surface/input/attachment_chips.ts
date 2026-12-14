@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Peter Laffey
+// The editor's things as chips for the message (sprint 457; D94; ADD-TO-MESSAGE-2026-11-10-r3): one
+// place that names a file, a folder or a line as a chip, adds it to the pane's input bar, and
+// writes EDITOR_CHIP_ADDED with the gesture. The tree's ⌥-click, the code's ⌥A and every
+// right-click › Add to message come through here. Sprint 458 (BLACKBOARD 2026-11-11, what a drag
+// carries): a drag carries the chip as JSON under CHIP_TYPE and the path as text/plain, last (MDN,
+// "Recommended drag types"); the input bar takes a drop of CHIP_TYPE as the chip.
+
+import { addChip, type Chip } from "./input_draft";
+import type { MenuItem } from "../context_menu";
+import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { EditorChipAddedHow, EditorChipAddedKind, Signal } from "../../vocabulary/signals.gen";
+
+const nameOf = (rel: string) => rel.slice(rel.lastIndexOf("/") + 1);
+
+export const fileChip = (rel: string): Chip => ({ kind: "file", label: nameOf(rel), ref: rel });
+export const folderChip = (rel: string): Chip => ({
+  kind: "folder",
+  label: `${nameOf(rel)}/`,
+  ref: rel,
+});
+export const lineChip = (rel: string, line: number): Chip => ({
+  kind: "lines",
+  label: `${nameOf(rel)} ${line}`,
+  ref: rel,
+  span: [line, line],
+});
+
+export function addFrom(paneId: number, chip: Chip, how: EditorChipAddedHow): boolean {
+  if (!addChip(paneId, chip)) return false;
+  const kind =
+    chip.kind === "lines"
+      ? EditorChipAddedKind.RANGE
+      : chip.kind === "folder"
+        ? EditorChipAddedKind.FOLDER
+        : EditorChipAddedKind.FILE;
+  emitSignal(Signal.EDITOR_CHIP_ADDED, { kind, how }, { pane_id: paneId });
+  return true;
+}
+
+export const ADD_TO_MESSAGE = "Add to message";
+export const addItem = (paneId: number, chip: Chip): MenuItem => ({
+  label: ADD_TO_MESSAGE,
+  detail: chip.label,
+  run: () => {
+    addFrom(paneId, chip, EditorChipAddedHow.MENU);
+  },
+});
+
+export const CHIP_TYPE = "application/x-substrate-chip";
+export function dragChip(ev: { dataTransfer: DataTransfer | null }, chip: Chip): void {
+  if (!ev.dataTransfer) return;
+  ev.dataTransfer.setData(CHIP_TYPE, JSON.stringify(chip));
+  ev.dataTransfer.setData("text/plain", chip.ref);
+  ev.dataTransfer.effectAllowed = "copy";
+}
+export const carriesChip = (dt: DataTransfer | null): boolean =>
+  !!dt && Array.from(dt.types).includes(CHIP_TYPE);
+export function dropChip(paneId: number, dt: DataTransfer | null): boolean {
+  let chip: unknown;
+  try {
+    chip = JSON.parse(dt?.getData(CHIP_TYPE) || "null");
+  } catch {
+    return false;
+  }
+  const c = chip as Partial<Chip> | null;
+  const ok =
+    !!c &&
+    (c.kind === "file" || c.kind === "folder" || c.kind === "lines") &&
+    typeof c.label === "string" &&
+    typeof c.ref === "string" &&
+    (c.span === undefined || (Array.isArray(c.span) && c.span.every((n) => typeof n === "number")));
+  return ok ? addFrom(paneId, c as Chip, EditorChipAddedHow.DRAG) : false;
+}

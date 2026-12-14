@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Fail when a dead export, file, dependency or Python name is not one the baseline holds (Sprint 626).
+"""Fail when a dead export, file, dependency or Python name is not one the baseline holds (Sprint
+626).
 
 knip (TypeScript) and vulture (Python) each hold a finding in a coarser unit than the finding:
 knip's `ignoreIssues` turns an issue type off for a whole file, and vulture has no way to hold an
@@ -28,14 +29,14 @@ one. When the baseline file does not exist, `--prune` writes every current findi
 the first baseline is made. An entry's `note` (why it is held) is kept as written.
 
 Baselines follow code: a card that moves a finding carries its entry to the new path in the same
-change. knip is the copy in node_modules (`npm ci`); vulture runs through `uvx` at the pinned version,
-as pre-commit does. Run through the kernel's locked environment, as the other scripts are:
+change. knip is the copy in node_modules (`npm ci`); vulture runs through `uvx` at the pinned
+version, as pre-commit does. Run through the UI's locked environment, as the other scripts are:
 
-  uv run --project ../substrate python scripts/check_dead_code.py          # check
-  uv run --project ../substrate python scripts/check_dead_code.py --prune  # rewrite the baseline
+  uv run --project . python scripts/check_dead_code.py          # check
+  uv run --project . python scripts/check_dead_code.py --prune  # rewrite the baseline
 
 Scope: knip reads knip.jsonc (generated `*.gen.ts` files are excluded there); vulture reads
-`VULTURE_PATHS` at `--min-confidence 60`, with `vulture_whitelist.py` holding the names reached by
+`VULTURE` at `--min-confidence 60`, with `vulture_whitelist.py` holding the names reached by
 name or by string. `signals_gen.py` is generated (523 of the 539 findings of the first run) and is
 not scanned.
 """
@@ -48,6 +49,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from baselines.entries import merged_keyed
+
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "dead_code_baseline.json"
 KNIP = ["node_modules/.bin/knip", "--no-progress", "--reporter", "json", "--no-exit-code"]
@@ -57,6 +60,10 @@ VULTURE = [
     "--min-confidence",
     "60",
     "server.py",
+    "daemon",
+    "topologies",
+    "launch",
+    "command_line",
     "session_errors.py",
     "demo_topologies.py",
     "substrate_boundary.py",
@@ -64,15 +71,13 @@ VULTURE = [
     "scripts",
     "vulture_whitelist.py",
 ]
-# vulture's exit codes (its README, "Exit codes"): 0 no dead code, 3 dead code found; 1 invalid input
-# and 2 invalid command line arguments are failures of the tool.
 VULTURE_OK = {0, 3}
 REPORT = re.compile(
     r"^(?P<path>.+?):(?P<line>\d+): (?P<message>.+) \(\d+% confidence(?:, \d+ lines?)?\)$"
 )
 NAMED = re.compile(r"^(?P<kind>unused \w+) '(?P<name>.+)'$")
 
-Key = tuple[str, str, str]  # (path relative to the repository root, kind, symbol)
+Key = tuple[str, str, str]
 
 
 def _run(command: list[str], who: str, ok: set[int]) -> str:
@@ -83,15 +88,14 @@ def _run(command: list[str], who: str, ok: set[int]) -> str:
 
 
 def _knip_symbol(item: dict | list) -> str:
-    if isinstance(item, list):  # a duplicate export: the list of its names
+    if isinstance(item, list):
         return "|".join(sorted(entry["name"] for entry in item))
-    if item.get("namespace"):  # an enum member: the enum's name, then the member's
+    if item.get("namespace"):
         return f"{item['namespace']}.{item['name']}"
     return item["name"]
 
 
 def knip_findings() -> dict[Key, int]:
-    """(file, issue type, symbol) -> line for every finding in knip's JSON report."""
     found: dict[Key, int] = {}
     report = json.loads(_run(KNIP, "knip", {0}))
     for row in report["issues"]:
@@ -109,7 +113,6 @@ def _source_line(path: str, line: int) -> str:
 
 
 def vulture_findings() -> dict[Key, int]:
-    """(file, kind, symbol) -> line for every line vulture prints."""
     found: dict[Key, int] = {}
     for text in _run(VULTURE, "vulture", VULTURE_OK).splitlines():
         parsed = REPORT.match(text)
@@ -130,11 +133,13 @@ def current_findings() -> dict[Key, int]:
 
 
 def load_baseline() -> dict[Key, str]:
-    """Key -> the entry's note. No file: no held findings."""
     if not BASELINE.exists():
         return {}
     data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    return {(e["file"], e["kind"], e["symbol"]): e.get("note", "") for e in data["findings"]}
+    shared: dict[tuple[str, ...], int | str] = {
+        (e["file"], e["kind"], e["symbol"]): e.get("note", "") for e in data["findings"]
+    }
+    return {(k[0], k[1], k[2]): str(v) for k, v in merged_keyed("dead_code", shared, 3).items()}
 
 
 def write_baseline(entries: dict[Key, str]) -> None:
@@ -159,7 +164,6 @@ def failures(found: dict[Key, int], baseline: dict[Key, str]) -> list[str]:
 
 
 def pruned(found: dict[Key, int], baseline: dict[Key, str]) -> dict[Key, str]:
-    """The baseline without stale entries. Never adds."""
     return {key: note for key, note in baseline.items() if key in found}
 
 
@@ -167,7 +171,7 @@ def main(argv: list[str]) -> int:
     found = current_findings()
     baseline = load_baseline()
     if "--prune" in argv:
-        first_run = not BASELINE.exists()  # no baseline yet: today's findings become it
+        first_run = not BASELINE.exists()
         write_baseline({key: "" for key in found} if first_run else pruned(found, baseline))
         print(f"check_dead_code: wrote {BASELINE.relative_to(ROOT)}")
         baseline = load_baseline()

@@ -11,12 +11,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-SOURCE = (Path(__file__).resolve().parents[1] / "server.py").read_text()
+SOURCE = (
+    Path(__file__).resolve().parents[1] / "daemon" / "sessions" / "routes_edit.py"
+).read_text()
 
 
 def _patch_section() -> str:
     start = SOURCE.index("_PATCHABLE = {")
-    end = SOURCE.index("self._json(", SOURCE.index('if "driver_params" in body:', start))
+    end = SOURCE.index("exchange.json(", SOURCE.index('if "driver_params" in body:', start))
     return SOURCE[start:end]
 
 
@@ -28,5 +30,4 @@ def test_every_handled_field_is_patchable_and_every_patchable_field_is_handled()
     assert allowed == handled, (
         f"allow-list only: {allowed - handled}; handled only: {handled - allowed}"
     )
-    # The Length and Tone controls are both allowed and handled through the Control enum.
     assert "*Control," in allow_block and "control in body for control in Control" in section

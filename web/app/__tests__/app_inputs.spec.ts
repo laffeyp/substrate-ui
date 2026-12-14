@@ -8,24 +8,66 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { appInputs, sameAppInputs, type PaneRef } from "../derive/app_inputs";
-import type { Snapshot, RecordEnvelope } from "../../vm/types";
-import { PaneDrawnConnection } from "../../vm/signals.gen";
-import { EnvelopeKind } from "../../vm/kinds";
+import type { PaneView } from "../../controller/pane_view";
+import type { RecordEnvelope } from "../../controller/record_view/record_types";
+import { PaneDrawnConnection } from "../../vocabulary/signals.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
-const base: Snapshot = {
-  sessionId: null, sessionName: null, driver: null, bundleSlug: null, length: null, tone: null,
-  handoff: null, think: null, reasoningEffort: null, workspacePath: null, workspaceShape: null, turnIndex: 0, transcript: [],
-  parkReason: null, turnFailure: null, backgroundTasks: [], runs: [], viewOnly: null,
-  language: null, languageOff: false, languageEnabled: true, languageClearedSeq: 0, languageOpenTick: 0, endedReason: null,
-  driverRoster: [], driverDefault: null, driverGroups: [], cliVersions: null, reasoningLevels: {}, driverVersion: {},
-  liveSessions: [], recentWorkspaces: [], bundleRoster: [], connection: PaneDrawnConnection.IDLE,
-  lastError: null, topologyGraph: null, rawEnvelopes: [], progressByCallId: {}, envelopeCount: 0,
-  writeCount: 0, resultByCallId: {}, envelopesVersion: 0, transcriptVersion: 0, progressVersion: 0, resultsVersion: 0, lastUserMessage: null, lastTurnEnd: null, turnToolCount: 0,
+const base: PaneView = {
+  sessionId: null,
+  sessionName: null,
+  driver: null,
+  bundleSlug: null,
+  length: null,
+  tone: null,
+  handoff: null,
+  think: null,
+  reasoningEffort: null,
+  workspacePath: null,
+  workspaceShape: null,
+  turnIndex: 0,
+  nextTurnIndex: 0,
+  recordTurnIndex: 0,
+  transcript: [],
+  parkReason: null,
+  turnFailure: null,
+  backgroundTasks: [],
+  runs: [],
+  viewOnly: null,
+  language: null,
+  languageOff: false,
+  languageEnabled: true,
+  languageClearedSeq: 0,
+  languageOpenTick: 0,
+  endedReason: null,
+  driverRoster: [],
+  driverDefault: null,
+  driverGroups: [],
+  cliVersions: null,
+  reasoningLevels: {},
+  driverVersion: {},
+  liveSessions: [],
+  recentWorkspaces: [],
+  bundleRoster: [],
+  connection: PaneDrawnConnection.IDLE,
+  lastError: null,
+  topologyGraph: null,
+  rawEnvelopes: [],
+  progressByCallId: {},
+  envelopeCount: 0,
+  workspaceChangeCount: 0,
+  resultByCallId: {},
+  envelopesVersion: 0,
+  transcriptVersion: 0,
+  progressVersion: 0,
+  resultsVersion: 0,
+  lastUserMessage: null,
+  lastTurnEnd: null,
+  turnToolCount: 0,
   turnLiveToolName: "",
 };
-const mk = (p: Partial<Snapshot>): Snapshot => ({ ...base, ...p });
+const mk = (p: Partial<PaneView>): PaneView => ({ ...base, ...p });
 
-// Pane 1 is the focused, bound pane; pane 2 is a non-focused pane.
 const panes: PaneRef[] = [
   { id: 1, unbound: false, driver: null },
   { id: 2, unbound: true, driver: null },
@@ -34,29 +76,48 @@ const envs: RecordEnvelope[] = [{ seq: 1, kind: EnvelopeKind.UserMessage, payloa
 const focused1 = mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs });
 
 test("a non-focused pane's progressByCallId change leaves the projection equal", () => {
-  // The non-focused pane streams: its progressByCallId grows, nothing App draws changes.
-  const a = { 1: focused1, 2: mk({ progressByCallId: { c0: { text: "line 1\n", eof: false, droppedLines: 0 } } }) };
-  const b = { 1: focused1, 2: mk({ progressByCallId: { c0: { text: "line 1\nline 2\n", eof: false, droppedLines: 0 } } }) };
+  const a = {
+    1: focused1,
+    2: mk({ progressByCallId: { c0: { text: "line 1\n", eof: false, droppedLines: 0 } } }),
+  };
+  const b = {
+    1: focused1,
+    2: mk({ progressByCallId: { c0: { text: "line 1\nline 2\n", eof: false, droppedLines: 0 } } }),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(b, 1, panes)), true);
 });
 
 test("a change to the focused pane's rawEnvelopes makes the projection differ", () => {
-  // sprint 524: a batch replaces rawEnvelopes with a fresh array, compared by reference.
   const a = { 1: focused1, 2: mk({}) };
-  const b = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: [...envs, { seq: 2, kind: EnvelopeKind.ModelReply, payload: {} }] }), 2: mk({}) };
+  const b = {
+    1: mk({
+      sessionId: "s_focused",
+      driver: "claude",
+      rawEnvelopes: [...envs, { seq: 2, kind: EnvelopeKind.ModelReply, payload: {} }],
+    }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(b, 1, panes)), false);
 });
 
 void test("an append to the focused pane's rawEnvelopes in place makes the projection differ by its version", () => {
-  // sprint 723: a batch pushes onto the same array and raises envelopesVersion; the reference is unchanged.
   const grown: RecordEnvelope[] = [...envs];
-  const a = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 4 }), 2: mk({}) };
+  const a = {
+    1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 4 }),
+    2: mk({}),
+  };
   const before = appInputs(a, 1, panes);
   grown.push({ seq: 2, kind: EnvelopeKind.ModelReply, payload: {} });
-  const b = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 5 }), 2: mk({}) };
+  const b = {
+    1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 5 }),
+    2: mk({}),
+  };
   assert.strictEqual(a[1].rawEnvelopes, b[1].rawEnvelopes);
   assert.strictEqual(sameAppInputs(before, appInputs(b, 1, panes)), false);
-  const same = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 5 }), 2: mk({}) };
+  const same = {
+    1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: grown, envelopesVersion: 5 }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(b, 1, panes), appInputs(same, 1, panes)), true);
 });
 
@@ -73,32 +134,78 @@ test("identical snapshots give an equal projection", () => {
 
 test("the focused pane's turn-end, connection and roster each change the projection", () => {
   const a = { 1: focused1, 2: mk({}) };
-  // A turn ends on the focused pane: lastTurnEnd lands, the turn-state projection differs.
-  const ended = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, lastTurnEnd: { seq: 9, kind: EnvelopeKind.Returned, payload: {} } }), 2: mk({}) };
+  const ended = {
+    1: mk({
+      sessionId: "s_focused",
+      driver: "claude",
+      rawEnvelopes: envs,
+      lastTurnEnd: { seq: 9, kind: EnvelopeKind.Returned, payload: {} },
+    }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(ended, 1, panes)), false);
-  // The connection drops.
-  const closed = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, connection: PaneDrawnConnection.CLOSED }), 2: mk({}) };
+  const closed = {
+    1: mk({
+      sessionId: "s_focused",
+      driver: "claude",
+      rawEnvelopes: envs,
+      connection: PaneDrawnConnection.CLOSED,
+    }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(closed, 1, panes)), false);
-  // The focused pane's driver roster loads: the picker and top bar read it.
-  const rostered = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, driverGroups: [{ label: "cli", entries: ["claude"] }] }), 2: mk({}) };
+  const rostered = {
+    1: mk({
+      sessionId: "s_focused",
+      driver: "claude",
+      rawEnvelopes: envs,
+      driverGroups: [{ label: "cli", entries: ["claude"] }],
+    }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(rostered, 1, panes)), false);
 });
 
 test("a focus change makes the projection differ", () => {
-  const snaps = { 1: focused1, 2: mk({ sessionId: "s_child", driver: "codex", rawEnvelopes: [{ seq: 5, kind: EnvelopeKind.UserMessage, payload: {} }] }) };
+  const snaps = {
+    1: focused1,
+    2: mk({
+      sessionId: "s_child",
+      driver: "codex",
+      rawEnvelopes: [{ seq: 5, kind: EnvelopeKind.UserMessage, payload: {} }],
+    }),
+  };
   assert.strictEqual(sameAppInputs(appInputs(snaps, 1, panes), appInputs(snaps, 2, panes)), false);
 });
 
 test("the focused pane parking makes the projection differ (connection stays connected)", () => {
-  // topBarView's `running` reads !parkReason; a park with connection still CONNECTED and no turn-end
-  // in the snapshot must still drop the render, or the top bar reads "running" on a parked session.
-  const a = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, connection: PaneDrawnConnection.CONNECTED }), 2: mk({}) };
-  const parked = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, connection: PaneDrawnConnection.CONNECTED, parkReason: "awaiting input" }), 2: mk({}) };
+  const a = {
+    1: mk({
+      sessionId: "s_focused",
+      driver: "claude",
+      rawEnvelopes: envs,
+      connection: PaneDrawnConnection.CONNECTED,
+    }),
+    2: mk({}),
+  };
+  const parked = {
+    1: mk({
+      sessionId: "s_focused",
+      driver: "claude",
+      rawEnvelopes: envs,
+      connection: PaneDrawnConnection.CONNECTED,
+      parkReason: "awaiting input",
+    }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(parked, 1, panes)), false);
 });
 
 test("the focused pane's language-open tick makes the projection differ", () => {
   const a = { 1: focused1, 2: mk({}) };
-  const bumped = { 1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, languageOpenTick: 1 }), 2: mk({}) };
+  const bumped = {
+    1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, languageOpenTick: 1 }),
+    2: mk({}),
+  };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(bumped, 1, panes)), false);
 });

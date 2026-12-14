@@ -1,0 +1,16 @@
+{
+  "command": [
+    "env",
+    "SHAKEOUT_KEEP_SCRATCH=1",
+    "SUBSTRATE_TEST_DESKTOP=0",
+    "SUBSTRATE_TEST_SHOW_WINDOWS=0",
+    "SUBSTRATE_UI_DEBUG=0",
+    "TOPOLOGIES_LIVE_MODEL=codex",
+    "npx",
+    "tsx",
+    "harness/shakeout/topologies_live.ts"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 58.88644289970398
+}

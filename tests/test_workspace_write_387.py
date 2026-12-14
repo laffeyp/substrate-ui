@@ -56,7 +56,7 @@ def _session(base: str, ws: Path, turn: bool = True) -> str:
 
 
 def _file_entries(app: server.App, sid: str) -> list[dict[str, Any]]:
-    root = app.registry.get(sid).record_root  # type: ignore[union-attr]
+    root = app.sessions.catalog.get(sid).record_root  # type: ignore[union-attr]
     return [e for e in read_record(root) if e["kind"] == "FileWritten"]
 
 
@@ -123,7 +123,7 @@ def test_a_write_goes_on_the_record_and_then_changes_the_file(
             },
         ),
     ]
-    assert "x = 2" not in json.dumps(recs) and "a.py" not in json.dumps(recs)  # E1
+    assert "x = 2" not in json.dumps(recs) and "a.py" not in json.dumps(recs)
 
 
 def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
@@ -137,7 +137,7 @@ def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
             base + f"/api/session/{sid}/file?path=src/a.py",
             {"text": "z", "base_sha256": "0" * 64},
         )
-        assert status == 409, body  # changed since read
+        assert status == 409, body
         status, body = call(
             "PUT", base + f"/api/session/{sid}/file?path=../secret.txt", {"text": "z"}
         )
@@ -168,7 +168,7 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path
             assert chunk, got
             got += chunk
         conn.close()
-        (ws / "later.txt").write_text("x")  # the next poll writes a change to the closed stream
+        (ws / "later.txt").write_text("x")
         deadline = time.time() + 10
         while time.time() < deadline and not any(
             r["name"] == "FILES_WATCH_CLOSED" for r in _since(mark)
@@ -181,12 +181,9 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path
     assert tags[1][0] == "FILES_WATCH_CLOSED" and tags[1][1]["session_id"] == sid
 
 
-def test_a_session_that_is_off_still_has_its_file_written_off_the_record(
+def test_fresh_saves_are_off_record_and_ended_saves_continue_the_record(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
-    """UI sprint 427 (the Architect, 2026-11-09: the editor is an editor whether the session is on
-    or off): a session with no record yet, and an ended one, have the file written; the record
-    takes nothing, and FILE_WRITTEN says `off_record` with no seq."""
     app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         fresh = _session(base, ws, turn=False)
@@ -203,12 +200,16 @@ def test_a_session_that_is_off_still_has_its_file_written_off_the_record(
         status, out = call(
             "PUT", base + f"/api/session/{sid}/file?path=src/a.py", {"text": "y = 2\n"}
         )
-        assert status == 200 and out["written"] == "off_record", out
+        assert status == 200 and out["written"] == "at_rest", out
+        assert isinstance(out["seq"], int), out
         assert (ws / "src" / "a.py").read_text() == "y = 2\n"
-        assert len(_file_entries(app, sid)) == before, "the ended record takes nothing"
+        entries = _file_entries(app, sid)
+        assert len(entries) == before + 1
+        assert entries[-1]["seq"] == out["seq"]
+        assert entries[-1]["payload"]["new_text"] == "y = 2\n"
         recs = [r for r in _since(mark) if r["name"] == "FILE_WRITTEN"]
     assert [(r["payload"]["written"], r["payload"]["seq"]) for r in recs] == [
         ("off_record", None),
-        ("off_record", None),
+        ("at_rest", out["seq"]),
     ]
     assert not [p for p in (ws / "src").iterdir() if p.name.startswith(".substrate-write-")]

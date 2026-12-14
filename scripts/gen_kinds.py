@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate web/vm/envelope_kinds.gen.ts from the kernel (Sprint 096).
+"""Generate web/vocabulary/envelope_kinds.gen.ts from the kernel (Sprint 096).
 
-The client used to hand-copy envelope kind strings (`web/vm/kinds.ts`); the copy drifted
+The client used to hand-copy envelope kind strings (the client's `kinds.ts`); the copy drifted
 (`"RunFinalised"` for the kernel's `"substrate.RunFinalised"`, Sep 23 to Oct 1) and the client
 handled a kind no producer emits (`RateLimitedWaiting`). Hunt & Thomas, DRY: one authoritative
 representation. The authority is the kernel's own registration of the session topology, read
@@ -16,8 +16,8 @@ through `Topology.to_registration()`:
   - the turn-end kinds and the kinds older session records carry (vocabulary § K.3).
 
 Usage (source mode, from substrate-ui/):
-  uv run --project ../substrate python scripts/gen_kinds.py          # write the file
-  uv run --project ../substrate python scripts/gen_kinds.py --check  # exit 1 if stale
+  uv run --project . python scripts/gen_kinds.py          # write the file
+  uv run --project . python scripts/gen_kinds.py --check  # exit 1 if stale
 """
 
 from __future__ import annotations
@@ -25,17 +25,14 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# Run as `python scripts/gen_kinds.py` (runbook step 3): sys.path[0] is this folder, so the
-# repo root goes on the path for `substrate_boundary` (sprints 541-543 routed imports through it).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "envelope_kinds.gen.ts"
-# UI sprint 107: the kernel's status enums, which the client retyped as string-literal unions.
-STATUS_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "statuses.gen.ts"
-# Kernel K296 / UI sprint 143: the Length and Tone positions and their defaults (vocabulary § T).
-CONTROLS_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "controls.gen.ts"
-# Kernel K312 / UI sprint 168: the language measure catalog, the watched measures and the intents.
-LANGUAGE_OUT = Path(__file__).resolve().parent.parent / "web" / "vm" / "language_measures.gen.ts"
+OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "envelope_kinds.gen.ts"
+STATUS_OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "statuses.gen.ts"
+CONTROLS_OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "controls.gen.ts"
+LANGUAGE_OUT = (
+    Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "language_measures.gen.ts"
+)
 
 
 def session_kinds() -> set[str]:
@@ -50,13 +47,11 @@ def session_kinds() -> set[str]:
     from substrate_boundary import RunSpec
     from substrate_boundary import TOPOLOGY_RUN_STARTED
 
-    # Vocabulary v0.14 (§ Z): a run session registers the report a person's session does not; a
-    # pane shows both.
     run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
     kinds: set[str] = set()
     for run in (None, run_spec):
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # record_root=None warning: no run happens here
+            warnings.simplefilter("ignore")
             topo = session_topology(
                 driver=DeterministicResponder(0),
                 driver_name="deterministic",
@@ -66,7 +61,7 @@ def session_kinds() -> set[str]:
                 session_id="s_generator",
                 workspace_path="/nonexistent",
                 bundle="session",
-                language=True,  # vocabulary v0.11 (§ W): LanguageProfile, LanguageDrift
+                language=True,
                 run=run,
             )
         reg = topo.to_registration()
@@ -76,22 +71,16 @@ def session_kinds() -> set[str]:
             kinds.update(t.subscription.kinds)
         for v in reg.views.values():
             kinds.update(getattr(v.subscription, "kinds", ()) or ())
-    # The run table writes a run's start into its caller's record (K330); nothing registers it.
     kinds.add(TOPOLOGY_RUN_STARTED)
-    # UI sprint 420: a file a view wrote, appended by SessionRegistry.append_event (K340); nothing
-    # registers it either. The editor's HISTORY reads hand edits by this name.
     from substrate_boundary import FILE_WRITTEN
 
     kinds.add(FILE_WRITTEN)
     kinds.update(t.__name__ for t in INJECTED_EVENT_KINDS)
     kinds.update(api.LIFECYCLE_KINDS)
-    # K260/U119: what a session record can end a turn with, and what older records carry.
     kinds.update(TURN_END_KINDS | LEGACY_SESSION_KINDS)
     return kinds
 
 
-# Every generated file opens with the SPDX header every source file carries (sprint 191). The four
-# writers below put it first, so `--check` compares like with like (sprint 196).
 SPDX_HEADER = [
     "// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0",
     "// Copyright (C) 2026 Peter Laffey",
@@ -111,7 +100,7 @@ def render(kinds: set[str]) -> str:
     lines = [
         *SPDX_HEADER,
         "// GENERATED by scripts/gen_kinds.py from the kernel's session-topology registration.",
-        "// Do not edit. Regenerate: uv run --project ../substrate python scripts/gen_kinds.py",
+        "// Do not edit. Regenerate: uv run --project . python scripts/gen_kinds.py",
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
         "/* eslint-disable no-restricted-syntax -- this file defines the kind strings the rule bans; EnvelopeKind.* cannot name itself */",
@@ -126,15 +115,13 @@ def render(kinds: set[str]) -> str:
 
 
 def render_statuses() -> str:
-    """`SessionStatus` (a session manifest's status) and `TaskStatus` (a bash background task's),
-    as `const` objects plus their value types."""
     from substrate_boundary import SessionStatus
     from substrate_boundary import TaskStatus
 
     lines = [
         *SPDX_HEADER,
         "// GENERATED by scripts/gen_kinds.py from the kernel's status enums.",
-        "// Do not edit. Regenerate: uv run --project ../substrate python scripts/gen_kinds.py",
+        "// Do not edit. Regenerate: uv run --project . python scripts/gen_kinds.py",
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
     ]
@@ -152,10 +139,6 @@ def render_statuses() -> str:
 
 
 def render_controls() -> str:
-    """`LengthPosition`, `TonePosition` and `HandoffPosition` (session vocabulary § T, § Y) as
-    `const` objects, each
-    control's default, and the guidance levels with their bundles (§ R.1), so the workspace bar
-    and the slash commands offer exactly what the daemon accepts."""
     from substrate_boundary import LEVEL_BUNDLES
     from substrate_boundary import (
         HANDOFF_DEFAULT,
@@ -169,14 +152,14 @@ def render_controls() -> str:
     lines = [
         *SPDX_HEADER,
         "// GENERATED by scripts/gen_kinds.py from the kernel's session vocabulary (§ T).",
-        "// Do not edit. Regenerate: uv run --project ../substrate python scripts/gen_kinds.py",
+        "// Do not edit. Regenerate: uv run --project . python scripts/gen_kinds.py",
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
     ]
     for enum, default in (
         (LengthPosition, LENGTH_DEFAULT),
         (TonePosition, TONE_DEFAULT),
-        (HandoffPosition, HANDOFF_DEFAULT),  # § Y (K334)
+        (HandoffPosition, HANDOFF_DEFAULT),
     ):
         name = enum.__name__
         lines += [
@@ -192,7 +175,6 @@ def render_controls() -> str:
         f"export const TONE_DEFAULT = TonePosition.{TONE_DEFAULT.name};",
         f"export const HANDOFF_DEFAULT = HandoffPosition.{HANDOFF_DEFAULT.name};",
         "",
-        # UI sprint 161 (§ R.1, § U): each guidance level and the bundle that carries it.
         "export const GUIDANCE_LEVEL_BUNDLES = {",
         *[f'  "{level.value}": "{bundle}",' for level, bundle in LEVEL_BUNDLES.items()],
         "} as const;",
@@ -204,23 +186,20 @@ def render_controls() -> str:
 
 
 def render_language_measures() -> str:
-    """The kernel's language catalog (`substrate.app.language_catalog`): each measure's short name,
-    unit, family, group, display range and explanation; the 13 watched measures in the detector's
-    order; and the length and tone intents (`vocabulary.LANGUAGE_INTENTS`)."""
     import json
 
-    from substrate_boundary import language_catalog, language_drift
+    from substrate_boundary import language_catalog, language_drift, language_settings
     from substrate_boundary import LANGUAGE_INTENTS
 
     q = json.dumps
     lines = [
         *SPDX_HEADER,
         "// GENERATED by scripts/gen_kinds.py from the kernel's language catalog (K312).",
-        "// Do not edit. Regenerate: uv run --project ../substrate python scripts/gen_kinds.py",
+        "// Do not edit. Regenerate: uv run --project . python scripts/gen_kinds.py",
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
         "export const LanguageGroup = {",
-        *[f"  {g.name}: {q(g.value)}," for g in language_catalog.Group],
+        *[f"  {g.name}: {q(g.value)}," for g in language_settings.Group],
         "} as const;",
         "",
         "export type LanguageGroupValue = typeof LanguageGroup[keyof typeof LanguageGroup];",
@@ -235,17 +214,18 @@ def render_language_measures() -> str:
     for m in language_catalog.CATALOG.values():
         lines.append(
             f"  {q(m.name)}: {{ short: {q(m.short)}, unit: {q(m.unit)}, family: {q(m.family.value)}, "
-            f"group: {q(m.group.value)}, low: {m.low:g}, high: {m.high:g}, "
-            f"explanation: {q(m.explanation, ensure_ascii=False)}, count: {str(m.count).lower()} }},"
+            f"group: {q(language_settings.group_of(m.name).value)}, low: {m.low:g}, high: {m.high:g}, "
+            f"explanation: {q(language_settings.full_explanation(m.name, m.explanation), ensure_ascii=False)}, "
+            f"count: {str(m.count).lower()} }},"
         )
     lines += [
         "};",
         "",
         "// The measures the live drift detector watches, in its order.",
-        f"export const LANGUAGE_WATCHED = {q(list(language_drift.WATCHED))} as const;",
+        f"export const LANGUAGE_WATCHED = {q(list(language_settings.WATCHED))} as const;",
         f"export const LANGUAGE_WARMUP = {language_drift.DEFAULT_DRIFT.warmup};",
         "// The relation measures the turns stream shows, in order.",
-        f"export const LANGUAGE_RELATION_LANES = {q(list(language_catalog.RELATION_LANES))} as const;",
+        f"export const LANGUAGE_RELATION_LANES = {q(list(language_settings.RELATION_LANES))} as const;",
         "// The words each side's window needs before style match is measured.",
         f"export const LANGUAGE_LSM_MIN_WORDS = {language_catalog.LSM_MIN_WORDS};",
         "",

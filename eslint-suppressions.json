@@ -1,23 +1,153 @@
 {
-  "electron/invariants.ts": {
-    "complexity": {
+  "electron/main/__tests__/build_commits.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "electron/main/__tests__/invariants.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "electron/main/__tests__/invariants_s1.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "electron/main/__tests__/invariants_s10.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
       "count": 2
     }
   },
-  "electron/main.ts": {
-    "complexity": {
+  "electron/main/__tests__/invariants_s11.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "electron/main/__tests__/invariants_server_pairing.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 9
+    }
+  },
+  "electron/main/__tests__/invariants_support.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "electron/main/__tests__/invariants_t3.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "electron/main/__tests__/invariants_t4.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "electron/main/__tests__/invariants_timing.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "electron/main/application.ts": {
+    "id-length": {
+      "count": 13
+    }
+  },
+  "electron/preload.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "electron/service_host/daemon_forms.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "electron/service_host/files.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "electron/service_host/git.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "electron/service_host/main.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "electron/service_host/search.ts": {
+    "id-length": {
       "count": 2
     }
   },
   "electron/window_host/main.ts": {
     "complexity": {
       "count": 2
+    },
+    "id-length": {
+      "count": 9
     }
   },
-  "harness/measure_window.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
+  "electron/window_host/requests.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity.ts": {
+    "id-length": {
+      "count": 113
+    }
+  },
+  "harness/flows/attach_existing.ts": {
+    "complexity": {
       "count": 1
     },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/flows/bundle_picked.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/flows/chat_one_turn.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/flows/command_line_discovery.ts": {
     "complexity": {
       "count": 1
     },
@@ -25,30 +155,114 @@
       "count": 3
     }
   },
-  "harness/pixel/capture.ts": {
-    "@typescript-eslint/no-floating-promises": {
+  "harness/flows/command_line_version_picker.ts": {
+    "complexity": {
       "count": 1
     },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/flows/driver_choice.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/flows/electron_deeplink.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 9
+    }
+  },
+  "harness/flows/electron_menu.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "harness/flows/electron_smoke.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "harness/flows/flow_report.ts": {
+    "id-length": {
+      "count": 22
+    }
+  },
+  "harness/flows/node_substrate_client.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "harness/flows/refused_open.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "harness/flows/refused_turn.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/flows/test_server.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/flows/tool_coverage_flow.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "harness/library/binding.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/library/code_fixture_workspace.ts": {
     "id-length": {
       "count": 4
     }
   },
-  "harness/pixel/ciede2000.ts": {
-    "id-length": {
-      "count": 8
-    }
-  },
-  "harness/pixel/diff.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "harness/pixel/png.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "harness/quit_key.ts": {
+  "harness/library/daemon_client.ts": {
     "complexity": {
       "count": 1
     },
@@ -56,7 +270,105 @@
       "count": 1
     }
   },
-  "harness/replay_memory.ts": {
+  "harness/library/frame_sampler.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/library/launch.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/library/long_record_build.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/library/long_session_fixture.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/library/pane_driving.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/library/process_lookup.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "harness/library/trace_reading.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/library/window_reading.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/measurements/baseline_long_record_open.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/measurements/baseline_quit_run.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/measurements/connection_baselines.ts": {
+    "id-length": {
+      "count": 34
+    }
+  },
+  "harness/measurements/editor_colours_seen.ts": {
+    "id-length": {
+      "count": 23
+    }
+  },
+  "harness/measurements/editor_open_frames.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/measurements/measure_window.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 28
+    }
+  },
+  "harness/measurements/pool_table.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/measurements/quit_key_latency.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/measurements/replay_memory.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -64,7 +376,96 @@
       "count": 1
     },
     "id-length": {
+      "count": 40
+    }
+  },
+  "harness/pixel/colour_difference.ts": {
+    "id-length": {
+      "count": 18
+    }
+  },
+  "harness/pixel/editor_anchor_reading.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 19
+    }
+  },
+  "harness/pixel/png.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 13
+    }
+  },
+  "harness/pixel/screen_capture.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
+  "harness/pixel/screen_comparison.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/pixel/volatile_text.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/pool_lanes.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/probes/choose_folder_live.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
+    }
+  },
+  "harness/probes/edit_menu.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/probes/editor_vim_mode.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/request_deadlines_port_scenes.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/run_flows.ts": {
+    "id-length": {
       "count": 4
+    }
+  },
+  "harness/search_worker_pool.ts": {
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/action_signals.ts": {
@@ -85,6 +486,9 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 2
+    },
+    "id-length": {
+      "count": 37
     }
   },
   "harness/shakeout/activity_clock.ts": {
@@ -105,6 +509,9 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 14
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/app_view_delegate_lane.ts": {
@@ -113,18 +520,16 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/assay_page.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/attach_existing.ts": {
-    "complexity": {
+    "id-length": {
       "count": 1
     }
   },
@@ -137,29 +542,25 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 13
     }
   },
   "harness/shakeout/both_session_shapes.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
-    }
-  },
-  "harness/shakeout/chat_one_turn.ts": {
-    "complexity": {
-      "count": 1
+    },
+    "id-length": {
+      "count": 9
     }
   },
   "harness/shakeout/choose_folder_starts_session.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/cli_discovery.ts": {
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/cli_login_signals.ts": {
@@ -174,11 +575,19 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 3
+    },
+    "id-length": {
+      "count": 9
     }
   },
-  "harness/shakeout/cli_version_picker.ts": {
-    "complexity": {
-      "count": 1
+  "harness/shakeout/controls_load_bars.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "harness/shakeout/controls_load_pages.ts": {
+    "id-length": {
+      "count": 11
     }
   },
   "harness/shakeout/controls_mid_session.ts": {
@@ -193,6 +602,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/copy_key.ts": {
@@ -210,6 +622,9 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/csp_holds.ts": {
@@ -226,7 +641,17 @@
       "count": 3
     },
     "id-length": {
+      "count": 10
+    }
+  },
+  "harness/shakeout/daemon_events_probe.ts": {
+    "id-length": {
       "count": 1
+    }
+  },
+  "harness/shakeout/daemon_fetch_probe.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/delegate_pane.ts": {
@@ -240,7 +665,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 20
     }
   },
   "harness/shakeout/dialogs.ts": {
@@ -263,12 +688,30 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 13
+    }
+  },
+  "harness/shakeout/drawing_thread_free.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/shakeout/drawing_thread_free_pool.ts": {
+    "id-length": {
+      "count": 14
+    }
+  },
+  "harness/shakeout/drawing_thread_free_views.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/driver_chip_on_resume.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/editor_any_size.ts": {
@@ -283,6 +726,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 26
     }
   },
   "harness/shakeout/editor_base_colours.ts": {
@@ -294,6 +740,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 14
     }
   },
   "harness/shakeout/editor_bytes.ts": {
@@ -305,6 +754,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 19
     }
   },
   "harness/shakeout/editor_centre.ts": {
@@ -315,7 +767,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 14
     }
   },
   "harness/shakeout/editor_changes_unsaved.ts": {
@@ -324,6 +776,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 5
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/editor_chips.ts": {
@@ -335,11 +790,9 @@
     },
     "complexity": {
       "count": 1
-    }
-  },
-  "harness/shakeout/editor_colours_seen.ts": {
+    },
     "id-length": {
-      "count": 2
+      "count": 21
     }
   },
   "harness/shakeout/editor_context_menu.ts": {
@@ -351,6 +804,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 24
     }
   },
   "harness/shakeout/editor_context_menu_escape.ts": {
@@ -360,8 +816,8 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 14
     }
   },
   "harness/shakeout/editor_dots.ts": {
@@ -370,6 +826,9 @@
     },
     "complexity": {
       "count": 2
+    },
+    "id-length": {
+      "count": 19
     }
   },
   "harness/shakeout/editor_dots_repositories.ts": {
@@ -380,7 +839,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 26
     }
   },
   "harness/shakeout/editor_drag_chips.ts": {
@@ -390,8 +849,8 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 17
     }
   },
   "harness/shakeout/editor_edit_any_file.ts": {
@@ -404,25 +863,19 @@
     "@typescript-eslint/require-await": {
       "count": 3
     },
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 3
+      "count": 37
     }
   },
   "harness/shakeout/editor_editing.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 29
     }
   },
   "harness/shakeout/editor_encodings.ts": {
@@ -435,8 +888,8 @@
     "@typescript-eslint/require-await": {
       "count": 1
     },
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 18
     }
   },
   "harness/shakeout/editor_escape_interrupt.ts": {
@@ -448,13 +901,13 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 12
     }
   },
   "harness/shakeout/editor_find.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/require-await": {
@@ -462,6 +915,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 32
     }
   },
   "harness/shakeout/editor_find_and_close.ts": {
@@ -475,7 +931,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 9
     }
   },
   "harness/shakeout/editor_focus_switches.ts": {
@@ -486,7 +942,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 10
     }
   },
   "harness/shakeout/editor_folds.ts": {
@@ -500,7 +956,7 @@
       "count": 2
     },
     "id-length": {
-      "count": 1
+      "count": 11
     }
   },
   "harness/shakeout/editor_follow.ts": {
@@ -512,6 +968,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 28
     }
   },
   "harness/shakeout/editor_follow_per_pane.ts": {
@@ -525,7 +984,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 12
     }
   },
   "harness/shakeout/editor_ground.ts": {
@@ -536,7 +995,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 8
     }
   },
   "harness/shakeout/editor_groups.ts": {
@@ -550,7 +1009,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 28
+      "count": 50
     }
   },
   "harness/shakeout/editor_highlight.ts": {
@@ -560,8 +1019,8 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
     },
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 12
     }
   },
   "harness/shakeout/editor_highlight_seen.ts": {
@@ -572,10 +1031,10 @@
       "count": 2
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 5
+      "count": 30
     }
   },
   "harness/shakeout/editor_history.ts": {
@@ -586,30 +1045,35 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 17
     }
   },
   "harness/shakeout/editor_inspector.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 3
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 12
+      "count": 7
     },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 4
+      "count": 38
+    }
+  },
+  "harness/shakeout/editor_inspector_caret_scene.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/editor_keys.ts": {
@@ -618,6 +1082,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/editor_layout.ts": {
@@ -627,31 +1094,28 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
     "complexity": {
       "count": 2
     },
     "id-length": {
-      "count": 1
+      "count": 17
     }
   },
   "harness/shakeout/editor_left_tabs.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/require-await": {
       "count": 1
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 29
     }
   },
   "harness/shakeout/editor_markdown_links.ts": {
@@ -659,16 +1123,13 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
+      "count": 2
     },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 25
     }
   },
   "harness/shakeout/editor_meta_pane.ts": {
@@ -680,6 +1141,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 18
     }
   },
   "harness/shakeout/editor_one_session_two_panes.ts": {
@@ -690,15 +1154,7 @@
       "count": 4
     },
     "id-length": {
-      "count": 2
-    }
-  },
-  "harness/shakeout/editor_open_frames.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
+      "count": 12
     }
   },
   "harness/shakeout/editor_open_speed.ts": {
@@ -713,6 +1169,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 18
     }
   },
   "harness/shakeout/editor_quick_open.ts": {
@@ -720,10 +1179,13 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
+      "count": 3
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 22
     }
   },
   "harness/shakeout/editor_resize.ts": {
@@ -734,52 +1196,54 @@
       "count": 1
     },
     "id-length": {
-      "count": 6
+      "count": 22
     }
   },
   "harness/shakeout/editor_save.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 4
+      "count": 33
     }
   },
   "harness/shakeout/editor_save_on_send.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 5
+      "count": 3
     },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 6
+      "count": 46
     }
   },
   "harness/shakeout/editor_search.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 8
-    },
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 43
+    }
+  },
+  "harness/shakeout/editor_search_query_scene.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 27
     }
   },
   "harness/shakeout/editor_selection_chips.ts": {
@@ -789,8 +1253,8 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
     },
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 17
     }
   },
   "harness/shakeout/editor_selection_matches.ts": {
@@ -804,7 +1268,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 16
     }
   },
   "harness/shakeout/editor_status.ts": {
@@ -819,6 +1283,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/editor_tree.ts": {
@@ -829,7 +1296,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 5
+      "count": 25
     }
   },
   "harness/shakeout/editor_tree_find.ts": {
@@ -841,6 +1308,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 23
     }
   },
   "harness/shakeout/editor_two_panes.ts": {
@@ -848,7 +1318,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 17
     }
   },
   "harness/shakeout/editor_type_digits.ts": {
@@ -865,12 +1335,15 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 30
     }
   },
   "harness/shakeout/editor_undo.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 13
     }
   },
   "harness/shakeout/editor_unsaved_per_pane.ts": {
@@ -881,7 +1354,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 10
     }
   },
   "harness/shakeout/editor_view.ts": {
@@ -892,37 +1365,12 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 27
     }
   },
-  "harness/shakeout/electron_deeplink.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
+  "harness/shakeout/electron_security.ts": {
     "id-length": {
-      "count": 4
-    }
-  },
-  "harness/shakeout/electron_menu.ts": {
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/electron_smoke.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
+      "count": 5
     }
   },
   "harness/shakeout/escape_interrupts_queued.ts": {
@@ -934,6 +1382,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 5
     }
   },
   "harness/shakeout/escape_order.ts": {
@@ -959,7 +1410,17 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 3
+    }
+  },
+  "harness/shakeout/fan_out_timeline.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/shakeout/fanout_and_polls.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/fault_signals.ts": {
@@ -979,7 +1440,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 41
     }
   },
   "harness/shakeout/find_counts_transcript.ts": {
@@ -987,7 +1448,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 5
     }
   },
   "harness/shakeout/first_run_footer.ts": {
@@ -1014,6 +1475,19 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "harness/shakeout/fold_frame_profile.ts": {
+    "id-length": {
+      "count": 12
+    }
+  },
+  "harness/shakeout/four_windows_report.ts": {
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/git_workspace_label.ts": {
@@ -1022,6 +1496,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/graph_model_lane_on_resume.ts": {
@@ -1030,6 +1507,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 12
     }
   },
   "harness/shakeout/handoff_live.ts": {
@@ -1038,6 +1518,9 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/image_chip_claude.ts": {
@@ -1051,7 +1534,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 26
     }
   },
   "harness/shakeout/input_bar.ts": {
@@ -1063,6 +1546,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/invariant_signals.ts": {
@@ -1077,6 +1563,9 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 4
+    },
+    "id-length": {
+      "count": 9
     }
   },
   "harness/shakeout/key_signals.ts": {
@@ -1094,6 +1583,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/language_bar_line.ts": {
@@ -1108,6 +1600,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/language_lens_bars.ts": {
@@ -1119,6 +1614,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 10
     }
   },
   "harness/shakeout/language_lens_turns.ts": {
@@ -1129,7 +1627,7 @@
       "count": 5
     },
     "id-length": {
-      "count": 1
+      "count": 13
     }
   },
   "harness/shakeout/language_lens_views.ts": {
@@ -1141,6 +1639,9 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
+    },
+    "id-length": {
+      "count": 13
     }
   },
   "harness/shakeout/language_rule_ellipsis.ts": {
@@ -1148,6 +1649,9 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    },
+    "id-length": {
       "count": 2
     }
   },
@@ -1160,6 +1664,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/left_folds_workspace.ts": {
@@ -1168,6 +1675,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/length_tone_rows.ts": {
@@ -1176,6 +1686,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/lens_signals.ts": {
@@ -1190,57 +1703,9 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 6
-    }
-  },
-  "harness/shakeout/lib/client.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/lib/editor_pixels.ts": {
-    "complexity": {
-      "count": 1
     },
     "id-length": {
-      "count": 2
-    }
-  },
-  "harness/shakeout/lib/electron.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
-  "harness/shakeout/lib/multipane.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/lib/server.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    }
-  },
-  "harness/shakeout/lib/tool_flow.ts": {
-    "complexity": {
-      "count": 1
+      "count": 4
     }
   },
   "harness/shakeout/lifecycle_gates.ts": {
@@ -1263,7 +1728,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 33
     }
   },
   "harness/shakeout/long_session_open.ts": {
@@ -1271,7 +1736,17 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 26
+    }
+  },
+  "harness/shakeout/main_free.ts": {
+    "id-length": {
+      "count": 16
+    }
+  },
+  "harness/shakeout/main_free_probes.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/main_signals.ts": {
@@ -1285,7 +1760,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 30
     }
   },
   "harness/shakeout/menu_commands.ts": {
@@ -1312,6 +1787,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 9
     }
   },
   "harness/shakeout/message_refused_order.ts": {
@@ -1320,6 +1798,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 26
     }
   },
   "harness/shakeout/meta_inspector_io_scene.ts": {
@@ -1337,6 +1818,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 10
     }
   },
   "harness/shakeout/missing_workspace_named.ts": {
@@ -1348,10 +1832,16 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
+    },
+    "id-length": {
+      "count": 1
     }
   },
   "harness/shakeout/model_chip_indicator.ts": {
     "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
       "count": 1
     }
   },
@@ -1361,6 +1851,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/model_half_starts_session.ts": {
@@ -1369,11 +1862,25 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "harness/shakeout/multiple_pane_steps.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 8
     }
   },
   "harness/shakeout/naming_sessions.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/narrow_text.ts": {
@@ -1390,7 +1897,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 15
     }
   },
   "harness/shakeout/new_window.ts": {
@@ -1402,11 +1909,17 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 19
     }
   },
   "harness/shakeout/no_default_model.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/one_top_bar.ts": {
@@ -1415,6 +1928,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/packaged_app_smoke.ts": {
@@ -1437,7 +1953,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 15
     }
   },
   "harness/shakeout/page_signals.ts": {
@@ -1467,6 +1983,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 9
     }
   },
   "harness/shakeout/pane_grid.ts": {
@@ -1478,6 +1997,9 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/pane_signals.ts": {
@@ -1500,28 +2022,12 @@
       "count": 1
     },
     "id-length": {
+      "count": 51
+    }
+  },
+  "harness/shakeout/pool_occupancy.ts": {
+    "id-length": {
       "count": 2
-    }
-  },
-  "harness/shakeout/probes/choose_folder_live.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/probes/edit_menu_probe.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/probes/vim_mode_probe.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
     }
   },
   "harness/shakeout/record_open_signals.ts": {
@@ -1539,6 +2045,9 @@
     },
     "@typescript-eslint/require-await": {
       "count": 1
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/records_box_width.ts": {
@@ -1547,6 +2056,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    },
+    "id-length": {
+      "count": 1
     }
   },
   "harness/shakeout/records_keys.ts": {
@@ -1558,6 +2070,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/records_workspace_box.ts": {
@@ -1566,39 +2081,14 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    }
-  },
-  "harness/shakeout/refused_open.ts": {
-    "@typescript-eslint/no-base-to-string": {
+    },
+    "id-length": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
-  "harness/shakeout/refused_turn.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "harness/shakeout/renderer_crash_recovery.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
     },
     "@typescript-eslint/require-await": {
       "count": 3
@@ -1616,16 +2106,35 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 23
     }
   },
   "harness/shakeout/reply_code_claude.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/shakeout/reply_interleave.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/shakeout/request_rows.ts": {
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/resume_after_two_ends.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 10
     }
   },
   "harness/shakeout/resume_ended_session.ts": {
@@ -1643,11 +2152,19 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 13
     }
   },
-  "harness/shakeout/run.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
+  "harness/shakeout/reveal_keys.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/shakeout/reveal_timing.ts": {
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/run_panes.ts": {
@@ -1658,7 +2175,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 29
     }
   },
   "harness/shakeout/sent_message_chips.ts": {
@@ -1670,6 +2187,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/session_action_signals.ts": {
@@ -1687,6 +2207,9 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 2
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/session_hunks.ts": {
@@ -1697,7 +2220,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 14
     }
   },
   "harness/shakeout/session_prompt_once_across_restart.ts": {
@@ -1709,11 +2232,17 @@
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2
+    },
+    "id-length": {
+      "count": 17
     }
   },
   "harness/shakeout/session_start_line.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/side_graph_scroll.ts": {
@@ -1722,6 +2251,14 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "harness/shakeout/signin_load_scene.ts": {
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/slash_choice_keys.ts": {
@@ -1730,6 +2267,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/slash_inline_hint.ts": {
@@ -1738,6 +2278,9 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/slash_menu.ts": {
@@ -1751,12 +2294,15 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 6
     }
   },
   "harness/shakeout/slash_router.ts": {
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 5
     }
   },
   "harness/shakeout/slash_tab_complete.ts": {
@@ -1765,11 +2311,17 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/split_returns_to_panes.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
   "harness/shakeout/stream_follows_bottom.ts": {
@@ -1778,19 +2330,25 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 7
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/stream_reconnect.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
+    },
+    "id-length": {
+      "count": 5
     }
   },
-  "harness/shakeout/stream_resume.ts": {
+  "harness/shakeout/stream_resume_controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "complexity": {
-      "count": 2
+    "id-length": {
+      "count": 14
     }
   },
   "harness/shakeout/structure_lists_producers.ts": {
@@ -1801,12 +2359,15 @@
       "count": 1
     },
     "id-length": {
-      "count": 4
+      "count": 23
     }
   },
   "harness/shakeout/studio_page.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/tasks_gate.ts": {
@@ -1824,6 +2385,9 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 9
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "harness/shakeout/terminal_type.ts": {
@@ -1835,11 +2399,22 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 9
+    }
+  },
+  "harness/shakeout/think_level.ts": {
+    "id-length": {
+      "count": 1
     }
   },
   "harness/shakeout/tool_delegate_many.ts": {
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 5
     }
   },
   "harness/shakeout/tool_output_claude.ts": {
@@ -1851,6 +2426,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/tool_output_formatted.ts": {
@@ -1859,6 +2437,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 18
     }
   },
   "harness/shakeout/tool_output_raw.ts": {
@@ -1873,6 +2454,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 8
     }
   },
   "harness/shakeout/tool_output_text.ts": {
@@ -1883,7 +2467,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 8
     }
   },
   "harness/shakeout/tool_output_toggle.ts": {
@@ -1891,7 +2475,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 1
+      "count": 7
     }
   },
   "harness/shakeout/tool_summary_lines.ts": {
@@ -1903,6 +2487,9 @@
     },
     "complexity": {
       "count": 2
+    },
+    "id-length": {
+      "count": 22
     }
   },
   "harness/shakeout/topologies_live.ts": {
@@ -1911,6 +2498,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/trace_files.ts": {
@@ -1919,11 +2509,17 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 54
     }
   },
   "harness/shakeout/trace_inherit.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/trace_reader.ts": {
@@ -1938,6 +2534,9 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 6
+    },
+    "id-length": {
+      "count": 8
     }
   },
   "harness/shakeout/transcript_follow.ts": {
@@ -1945,9 +2544,6 @@
       "count": 3
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-assignment": {
@@ -1966,7 +2562,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 18
     }
   },
   "harness/shakeout/transcript_root_kept.ts": {
@@ -1990,6 +2586,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/transcript_spacing.ts": {
@@ -2006,7 +2605,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 2
+      "count": 18
     }
   },
   "harness/shakeout/turn_ack_after_attach.ts": {
@@ -2015,6 +2614,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 10
     }
   },
   "harness/shakeout/turn_attachments_signals.ts": {
@@ -2041,6 +2643,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 12
     }
   },
   "harness/shakeout/two_installs.ts": {
@@ -2049,6 +2654,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 10
     }
   },
   "harness/shakeout/type_metrics.ts": {
@@ -2060,6 +2668,9 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
+    },
+    "id-length": {
+      "count": 7
     }
   },
   "harness/shakeout/view_signals.ts": {
@@ -2074,6 +2685,14 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 3
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
+  "harness/shakeout/window_trace_characterization.ts": {
+    "id-length": {
+      "count": 2
     }
   },
   "harness/shakeout/workspace_card.ts": {
@@ -2093,6 +2712,9 @@
       "count": 6
     },
     "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "id-length": {
       "count": 1
     }
   },
@@ -2120,6 +2742,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 20
     }
   },
   "harness/shakeout/ws_column_opens_down.ts": {
@@ -2131,10 +2756,16 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
     }
   },
   "harness/shakeout/ws_input_caret.ts": {
     "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
       "count": 1
     }
   },
@@ -2153,6 +2784,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 12
     }
   },
   "harness/vm_smoke.ts": {
@@ -2164,14 +2798,22 @@
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 6
     }
   },
-  "web/app/ActivityLine.tsx": {
-    "@typescript-eslint/unbound-method": {
+  "harness/window_host_requests.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "scripts/check_vocabulary_parity.ts": {
+    "complexity": {
       "count": 3
     },
-    "complexity": {
-      "count": 1
+    "id-length": {
+      "count": 24
     }
   },
   "web/app/App.tsx": {
@@ -2192,409 +2834,334 @@
     },
     "complexity": {
       "count": 12
-    }
-  },
-  "web/app/ContextMenu.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    }
-  },
-  "web/app/Dialogs.tsx": {
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 1
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    }
-  },
-  "web/app/FindBar.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    }
-  },
-  "web/app/FirstRun.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    }
-  },
-  "web/app/Footer.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 12
-    }
-  },
-  "web/app/InputBar.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/IoLens.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    }
-  },
-  "web/app/LanguageLens.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    }
-  },
-  "web/app/MetaView.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    }
-  },
-  "web/app/PanePicker.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    }
-  },
-  "web/app/PanesView.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 4
-    }
-  },
-  "web/app/RecordsPage.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    }
-  },
-  "web/app/SceneLens.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    }
-  },
-  "web/app/SideGraph.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 5
-    }
-  },
-  "web/app/StreamLens.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    }
-  },
-  "web/app/StructureLens.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    }
-  },
-  "web/app/StudioPage.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    }
-  },
-  "web/app/TopBar.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/activity_files.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/anchor.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
+    "id-length": {
+      "count": 76
     }
   },
   "web/app/__tests__/app_inputs.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
-    }
-  },
-  "web/app/__tests__/build_commits.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/bytes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
-    }
-  },
-  "web/app/__tests__/driver_label.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    }
-  },
-  "web/app/__tests__/editor_groups.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/__tests__/editor_sizes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/__tests__/first_run.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    }
-  },
-  "web/app/__tests__/follow.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    }
-  },
-  "web/app/__tests__/footer.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 6
-    }
-  },
-  "web/app/__tests__/input_chips.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/inspector.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 10
-    }
-  },
-  "web/app/__tests__/invariants.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 19
-    }
-  },
-  "web/app/__tests__/io_scene.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/keymap.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 8
-    }
-  },
-  "web/app/__tests__/language_keys.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/md_links.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/__tests__/meta.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/__tests__/open_view.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 6
-    }
-  },
-  "web/app/__tests__/panes.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/__tests__/picker.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
-    }
-  },
-  "web/app/__tests__/preserve_case.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/quick_open.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/records.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/sdd_send_loss.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "web/app/__tests__/search.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/slash.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/__tests__/status_line.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/app/__tests__/store.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/stream.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 7
-    }
-  },
-  "web/app/__tests__/structure.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "web/app/__tests__/tree_find.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/tree_key.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/app/__tests__/widgets.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "web/app/__tests__/workspace_card.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/app/derive/activity_files.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/derive/anchor.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
+    "id-length": {
+      "count": 13
     }
   },
   "web/app/derive/app_inputs.ts": {
     "complexity": {
       "count": 3
+    },
+    "id-length": {
+      "count": 4
     }
   },
-  "web/app/derive/driver_label.ts": {
+  "web/app/editor/buffers.ts": {
+    "id-length": {
+      "count": 10
+    }
+  },
+  "web/app/editor/centre/use_save.ts": {
     "complexity": {
       "count": 2
+    },
+    "id-length": {
+      "count": 4
     }
   },
-  "web/app/derive/follow.ts": {
-    "@typescript-eslint/no-base-to-string": {
+  "web/app/editor/save_for_send.ts": {
+    "complexity": {
       "count": 1
     },
-    "complexity": {
-      "count": 2
-    }
-  },
-  "web/app/derive/footer.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/derive/inspector.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 13
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 3
-    }
-  },
-  "web/app/derive/io.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    }
-  },
-  "web/app/derive/look.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "web/app/derive/md_links.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/derive/panes.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/derive/picker.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
-  "web/app/derive/records.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/derive/scene.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/derive/stream.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
+    "id-length": {
       "count": 6
     }
   },
-  "web/app/derive/structure.ts": {
-    "@typescript-eslint/no-base-to-string": {
+  "web/controller/__tests__/assay_loads.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/controller/__tests__/batch_fold.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/controller/__tests__/before_turn.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 5
+    },
+    "@typescript-eslint/require-await": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "web/controller/__tests__/client_error.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "web/controller/__tests__/echo_identity.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/controller/__tests__/envelope_append.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/controller/__tests__/fold_cost_flat.spec.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/controller/__tests__/harness_tool_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/controller/__tests__/language_fetch_order.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "web/controller/__tests__/model_error.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "web/controller/__tests__/reply_fragments.spec.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/controller/__tests__/reply_interleave.spec.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/controller/__tests__/sdd_send_loss.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/controller/__tests__/signal_cap.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/controller/__tests__/think_switch.spec.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/controller/__tests__/tool_output_mode.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/controller/__tests__/turn_state.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/require-await": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 12
+    }
+  },
+  "web/controller/attach.ts": {
+    "@typescript-eslint/require-await": {
       "count": 1
     },
     "complexity": {
+      "count": 2
+    },
+    "id-length": {
       "count": 1
     }
   },
-  "web/app/derive/tree_key.ts": {
+  "web/controller/binding/pane_registry.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/controller/catalog/catalog.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/controller/catalog/catalog_wire.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 13
+    }
+  },
+  "web/controller/input/input.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/controller/input/manifest_edit.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/controller/input/slash_commands.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/controller/projections/projection_types.ts": {
+    "id-length": {
+      "count": 8
+    }
+  },
+  "web/controller/record_view/model_error_summary.ts": {
     "complexity": {
       "count": 1
     }
   },
-  "web/app/editor/BytesView.tsx": {
+  "web/controller/record_view/notice_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 24
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/controller/record_view/tool_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 9
+    },
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/controller/record_view/turn_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 11
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/controller/run_record/run_listing.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/controller/run_record/session_form.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "web/controller/run_record/session_lifecycle.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/controller/stream_fold.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/editor/BytesView.tsx": {
     "@typescript-eslint/no-unused-expressions": {
       "count": 1
     },
@@ -2604,125 +3171,145 @@
     "complexity": {
       "count": 3
     },
+    "id-length": {
+      "count": 18
+    },
     "react-hooks/exhaustive-deps": {
       "count": 3
     }
   },
-  "web/app/editor/Centre.tsx": {
+  "web/editor/EditFollow.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 4
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "web/editor/EditorArea.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 4
+    "@typescript-eslint/unbound-method": {
+      "count": 15
     },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
+    "complexity": {
+      "count": 3
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/editor/EditorCentre.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 10
     },
     "complexity": {
-      "count": 13
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 5
-    }
-  },
-  "web/app/editor/EditorView.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 18
-    },
-    "complexity": {
-      "count": 3
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 2
-    }
-  },
-  "web/app/editor/FileTree.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 5
-    },
-    "complexity": {
-      "count": 2
+    "id-length": {
+      "count": 11
     },
     "react-hooks/exhaustive-deps": {
       "count": 4
     }
   },
-  "web/app/editor/Inspector.tsx": {
+  "web/editor/FileTree.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 5
+    },
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 32
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
+  "web/editor/Inspector.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 9
+      "count": 6
     },
     "complexity": {
-      "count": 2
+      "count": 1
+    },
+    "id-length": {
+      "count": 19
     },
     "react-hooks/exhaustive-deps": {
       "count": 3
     }
   },
-  "web/app/editor/LeftTabs.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    }
-  },
-  "web/app/editor/LinesView.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/editor/MarkdownView.tsx": {
+  "web/editor/InspectorFind.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 3
     }
   },
-  "web/app/editor/QuickOpen.tsx": {
+  "web/editor/LinesView.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 17
+    }
+  },
+  "web/editor/MarkdownView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 13
+    }
+  },
+  "web/editor/OpenAndActivityTabs.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/editor/QuickOpen.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
+    "id-length": {
+      "count": 19
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "web/app/editor/Search.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 3
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 2
-    }
-  },
-  "web/app/editor/StatusLine.tsx": {
+  "web/editor/StatusLine.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
@@ -2731,216 +3318,554 @@
     },
     "complexity": {
       "count": 1
-    }
-  },
-  "web/app/editor/chips.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/editor/links.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/keymap.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "web/app/state/editor.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
     },
-    "@typescript-eslint/no-unsafe-return": {
+    "id-length": {
       "count": 1
     }
   },
-  "web/app/state/input_bar.ts": {
-    "complexity": {
-      "count": 1
+  "web/editor/Tab.tsx": {
+    "id-length": {
+      "count": 4
     }
   },
-  "web/app/state/records.ts": {
+  "web/editor/WorkspaceSearch.tsx": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
     "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 38
+    },
+    "react-hooks/exhaustive-deps": {
       "count": 2
     }
   },
-  "web/app/state/settings.ts": {
-    "complexity": {
+  "web/editor/__tests__/bytes_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/editor/__tests__/column_sizes.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/editor/__tests__/editor_groups.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/editor/__tests__/markdown_links.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    }
+  },
+  "web/editor/__tests__/quick_open_match.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/editor/__tests__/search_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
       "count": 1
     }
   },
-  "web/app/state/studio.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "complexity": {
+  "web/editor/__tests__/status_line_text.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "web/app/widgets.ts": {
+  "web/editor/__tests__/tree_find.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/editor/bytes_rows.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "web/editor/centre/centre_extensions.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/editor/centre/use_find.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/editor/centre/use_shown_file.ts": {
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "web/reveal.ts": {
+  "web/editor/codemirror/__tests__/preserve_case.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/editor/codemirror/change_marks.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 12
+    }
+  },
+  "web/editor/codemirror/code_look.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/editor/codemirror/find.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/editor/codemirror/follow_marks.ts": {
+    "id-length": {
+      "count": 12
+    }
+  },
+  "web/editor/codemirror/outline.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "web/reveal/__tests__/activity_harness_tools.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    }
-  },
-  "web/reveal/__tests__/ansi_color.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/reveal/__tests__/assay_loads.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/reveal/__tests__/attachments.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    }
-  },
-  "web/reveal/__tests__/batch_fold.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "@typescript-eslint/require-await": {
+    "id-length": {
       "count": 1
     }
   },
-  "web/reveal/__tests__/before_turn.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
+  "web/editor/codemirror/preserve_case.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/editor/column_sizes.ts": {
+    "id-length": {
       "count": 5
-    },
-    "@typescript-eslint/require-await": {
-      "count": 4
     }
   },
-  "web/reveal/__tests__/client_error.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
+  "web/editor/editor_groups.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
+  "web/editor/editor_layout.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/editor/editor_pane_state.ts": {
+    "id-length": {
       "count": 3
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
     }
   },
-  "web/reveal/__tests__/echo_identity.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/envelope_append.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/harness_tool_rows.spec.ts": {
+  "web/editor/instrumentation/__tests__/pixel_anchor.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
-    "@typescript-eslint/require-await": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/editor/instrumentation/pixel_anchor.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 41
+    }
+  },
+  "web/editor/link_follow.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
       "count": 1
     }
   },
-  "web/reveal/__tests__/language_fetch_order.spec.ts": {
+  "web/editor/markdown_links.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/editor/quick_open_match.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "web/editor/search_rows.ts": {
+    "id-length": {
+      "count": 9
+    }
+  },
+  "web/editor/selection_chip.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/editor/status_line_text.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/editor/tabs.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/editor/tree_find.ts": {
+    "id-length": {
+      "count": 10
+    }
+  },
+  "web/instrumentation/signal_emitter.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/instrumentation/vocabulary_loader.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/FindBar.tsx": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/__tests__/store.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/__tests__/tiling.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
       "count": 1
     }
   },
-  "web/reveal/__tests__/language_lens.spec.ts": {
+  "web/surface/appearance/look.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/appearance/terminal_typography.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/context_menu.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/find.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/input/InputBar.tsx": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 6
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/input/__tests__/input_chips.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/input/__tests__/slash.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/surface/input/attachment_chips.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/surface/input/input_draft.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/surface/input/slash_menu.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/surface/store.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/surface/tiling.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 15
+    }
+  },
+  "web/surface/viewer_settings.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/transport/pane_port_client.ts": {
+    "id-length": {
+      "count": 10
+    }
+  },
+  "web/transport/window_link.ts": {
+    "id-length": {
+      "count": 10
+    }
+  },
+  "web/views/InputOutputView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    }
+  },
+  "web/views/LanguageView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 6
+    }
+  },
+  "web/views/MetaView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    }
+  },
+  "web/views/SceneView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    }
+  },
+  "web/views/SessionBarLine.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/StreamSideGraph.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 5
+    }
+  },
+  "web/views/StreamView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/views/StructureView.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "web/views/__tests__/activity_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/__tests__/ansi_terminal.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/views/__tests__/event_time.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/__tests__/file_history_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 10
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/__tests__/follow_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/views/__tests__/input_output_and_scene_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/views/__tests__/language_keys.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/views/__tests__/language_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 20
+    },
+    "id-length": {
+      "count": 50
     }
   },
-  "web/reveal/__tests__/markdown.spec.ts": {
+  "web/views/__tests__/language_view_switch.spec.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/views/__tests__/markdown.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 18
     }
   },
-  "web/reveal/__tests__/model_error.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/settings_tail.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
-  "web/reveal/__tests__/signal_cap.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/think_switch.spec.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "web/reveal/__tests__/timeline.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "web/reveal/__tests__/tool_format.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 12
-    }
-  },
-  "web/reveal/__tests__/tool_output_mode.spec.ts": {
+  "web/views/__tests__/meta_state.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
+    "id-length": {
       "count": 1
     }
   },
-  "web/reveal/__tests__/turn_state.spec.ts": {
+  "web/views/__tests__/record_folds.spec.ts": {
+    "id-length": {
+      "count": 14
+    }
+  },
+  "web/views/__tests__/scroll_follow.spec.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/__tests__/session_bar_line.spec.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -2948,19 +3873,172 @@
       "count": 1
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 11
+      "count": 13
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
     },
     "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
+    }
+  },
+  "web/views/__tests__/stream_index_view.spec.ts": {
+    "id-length": {
+      "count": 13
+    }
+  },
+  "web/views/__tests__/stream_lanes.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "web/views/__tests__/structure_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/activity_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 28
+    }
+  },
+  "web/views/ansi_terminal.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 20
+    }
+  },
+  "web/views/event_time.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/views/file_activity_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 7
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/file_history_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
     },
     "complexity": {
       "count": 1
+    },
+    "id-length": {
+      "count": 22
     }
   },
-  "web/reveal/activity.ts": {
+  "web/views/follow_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
+    }
+  },
+  "web/views/input_output_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/views/language_keys.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/language_series.ts": {
+    "id-length": {
+      "count": 34
+    }
+  },
+  "web/views/language_view.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 21
+    }
+  },
+  "web/views/line_diff.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 18
+    }
+  },
+  "web/views/markdown.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/meta_state.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/views/record_index_view.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/views/scene_view.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/session_bar_line.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
     },
@@ -2975,24 +4053,55 @@
     },
     "complexity": {
       "count": 2
+    },
+    "id-length": {
+      "count": 1
     }
   },
-  "web/reveal/language_lens.ts": {
-    "complexity": {
-      "count": 4
-    }
-  },
-  "web/reveal/markdown.ts": {
-    "complexity": {
-      "count": 3
-    }
-  },
-  "web/reveal/tool_format.ts": {
-    "complexity": {
+  "web/views/stream_index_view.ts": {
+    "id-length": {
       "count": 6
     }
   },
-  "web/reveal/transcript/AuthPromptCard.tsx": {
+  "web/views/stream_lanes.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "web/views/stream_rows.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/views/structure_view.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 19
+    }
+  },
+  "web/views/transcript/ModelReply.tsx": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/views/transcript/SignInTerminal.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3001,17 +4110,12 @@
     },
     "complexity": {
       "count": 1
-    }
-  },
-  "web/reveal/transcript/Row.tsx": {
-    "complexity": {
-      "count": 2
     },
-    "react-hooks/exhaustive-deps": {
-      "count": 2
+    "id-length": {
+      "count": 14
     }
   },
-  "web/reveal/transcript/ToolCard.tsx": {
+  "web/views/transcript/ToolCard.tsx": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2
     },
@@ -3025,25 +4129,88 @@
       "count": 1
     }
   },
-  "web/reveal/transcript/ToolText.tsx": {
+  "web/views/transcript/ToolCardBody.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/views/transcript/ToolText.tsx": {
     "complexity": {
       "count": 3
     },
+    "id-length": {
+      "count": 21
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "web/reveal/transcript/Transcript.tsx": {
+  "web/views/transcript/TranscriptRow.tsx": {
     "complexity": {
+      "count": 2
+    },
+    "id-length": {
       "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
     }
   },
-  "web/reveal/transcript/ansi.ts": {
+  "web/views/transcript/TranscriptView.tsx": {
     "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/views/transcript/__tests__/sent_attachments.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "web/views/transcript/__tests__/text_reveal.spec.ts": {
+    "id-length": {
       "count": 4
     }
   },
-  "web/reveal/transcript/useScrollAnchor.ts": {
+  "web/views/transcript/__tests__/tool_text_format.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 12
+    }
+  },
+  "web/views/transcript/__tests__/transcript_row_index.spec.ts": {
+    "id-length": {
+      "count": 39
+    }
+  },
+  "web/views/transcript/__tests__/use_scroll_anchor.spec.ts": {
+    "id-length": {
+      "count": 31
+    }
+  },
+  "web/views/transcript/sent_attachments.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/views/transcript/tool_text_format.ts": {
+    "complexity": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 21
+    }
+  },
+  "web/views/transcript/transcript_row_index.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "web/views/transcript/use_scroll_anchor.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3054,47 +4221,214 @@
       "count": 1
     }
   },
-  "web/vm/client.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
+  "web/views/workspace_calls.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/window/ContextMenu.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "web/window/Dialogs.tsx": {
+    "@typescript-eslint/no-unsafe-enum-comparison": {
       "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "web/window/FirstRun.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 9
+    }
+  },
+  "web/window/Footer.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 12
     },
     "complexity": {
       "count": 1
     }
   },
-  "web/vm/instrumentation/sdd.ts": {
+  "web/window/PanesView.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "complexity": {
+    "@typescript-eslint/unbound-method": {
+      "count": 4
+    }
+  },
+  "web/window/RunInitialsForm.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    },
+    "id-length": {
       "count": 1
     }
   },
-  "web/vm/session_controller.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 46
-    },
+  "web/window/TopBar.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    }
+  },
+  "web/window/__tests__/first_run.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
+      "count": 5
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/window/__tests__/footer.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 6
+    }
+  },
+  "web/window/__tests__/open_view.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 6
+    }
+  },
+  "web/window/__tests__/top_bar.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    }
+  },
+  "web/window/__tests__/tree_keys.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
     },
-    "@typescript-eslint/no-unused-vars": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/window/__tests__/window_keys.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/window/boot.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "web/window/first_run.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/window/open_view.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/window/pages/RecordsPage.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "web/window/pages/StudioPage.tsx": {
+    "@typescript-eslint/unbound-method": {
       "count": 2
     },
-    "@typescript-eslint/require-await": {
-      "count": 1
+    "id-length": {
+      "count": 36
+    }
+  },
+  "web/window/pages/__tests__/records_page.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/window/pages/records_page.ts": {
     "complexity": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
+    "id-length": {
       "count": 12
     }
   },
-  "web/vm/tools/check-vocabulary-parity.ts": {
+  "web/window/pages/studio_page.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    },
     "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 32
+    }
+  },
+  "web/window/run_initials/__tests__/model_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "web/window/run_initials/__tests__/workspace_rows.spec.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "web/window/run_initials/model_rows.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "web/window/run_initials/workspace_rows.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "web/window/tree_keys.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/window/window_keys.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "web/workspace/file_changes.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
       "count": 3
     }
   }

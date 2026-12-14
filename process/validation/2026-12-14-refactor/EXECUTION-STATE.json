@@ -1,0 +1,275 @@
+{
+  "authorization": "Architect go, 2026-12-14; supersedes planning pause",
+  "definition": "FINAL-2026-12-13-refactor-r6.md",
+  "breakdown": "BREAKDOWN-2026-12-13-refactor-r5.md",
+  "cards": "implementation-r5",
+  "baseline_pair": "worktrees/modular-refactor/refactor-baseline",
+  "staging_pair": "worktrees/modular-refactor/refactor-staging",
+  "sprints": {
+    "R3-001": {
+      "status": "closed",
+      "evidence": "R3-001/",
+      "live_checks": "Original full run reached live-model checks: library interrupted after 148 passed/3 skipped; UI timed out and was terminated after interrupt did not stop it. Logs retained. Re-running with repository-declared live markers deselected.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-002": {
+      "status": "closed",
+      "result": "18/18 matches; supervisor accepted after baseline close",
+      "model": "gpt-6-luna",
+      "report": "R3-002-report.json",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-010": {
+      "status": "closed",
+      "model": "gpt-6.2-sol",
+      "reasoning": "high",
+      "prerequisites": "R3-002 artifact passed; R3-001 formal close pending",
+      "result": "independent matching preflight, guarded disposable apply/verify and import-preservation audit passed",
+      "followup": "Corrected facade callable/module binding guard; regression, plan audit and disposable verification pass. Corrected transaction 707 import edits/1312 paths; original receipts retained.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-011": {
+      "status": "closed",
+      "mechanical_verification": "passed; exact paths/hashes/modes/allowlist match",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-020": {
+      "status": "closed",
+      "model": "gpt-6-luna",
+      "scope": "bound execution card",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-021": {
+      "status": "closed",
+      "model": "gpt-6.2-sol",
+      "scope": "bound execution card",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-023": {
+      "status": "closed",
+      "model": "gpt-6.2-sol",
+      "scope": "bound execution card",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-022": {
+      "status": "closed",
+      "report": "R3-022-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-024": {
+      "status": "closed",
+      "report": "R3-024-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-030": {
+      "status": "closed",
+      "report": "R3-030-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-031": {
+      "status": "closed",
+      "report": "R3-031-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-032": {
+      "status": "closed",
+      "report": "R3-032-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-040": {
+      "status": "closed",
+      "report": "R3-040-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-042": {
+      "status": "closed",
+      "report": "R3-042-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-033": {
+      "status": "closed",
+      "report": "R3-033-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-043": {
+      "status": "closed",
+      "report": "R3-043-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-034": {
+      "status": "closed",
+      "report": "R3-034-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-041": {
+      "status": "closed",
+      "report": "R3-041-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-044": {
+      "status": "closed",
+      "report": "R3-044-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-050": {
+      "status": "closed",
+      "result": "library 45 distributions; UI 75 distributions; baseline versions retained; UI imports non-editable site-packages; Python3.14.4 parity",
+      "report": "R3-050-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-051": {
+      "status": "closed",
+      "report": "R3-051-report.md",
+      "proof": "isolated verifier; prefix/package/distribution own-site-packages checks; disposable origin/prefix negatives pass; lock unchanged",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-055": {
+      "status": "closed",
+      "report": "R3-055-report.md",
+      "proof": "8 library + 13 UI contracts pass; 8 forbidden-edge probes rejected",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-052": {
+      "status": "closed",
+      "proof": "39 focused tests and actual paired shared-store sequence pass; exact new-root mypy passes after supervisor replay binding correction",
+      "report": "R3-052-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-053": {
+      "status": "closed",
+      "report": "R3-053-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-054": {
+      "status": "closed",
+      "report": "R3-054-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-056": {
+      "status": "closed",
+      "proof": "79 library tests, 168 UI checks plus corrected 5 trigger checks; build/typecheck/lint pass; full tracked-source quality checks finishing.",
+      "report": "R3-056-report.md",
+      "followup": "Misclassified executable test corrected imports-only; new language test package marker avoids collision; two explicit scope corrections recorded.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-058": {
+      "status": "closed",
+      "proof": "44 tests pass; real codesign inline requirement defect corrected and negative regression proves fix; actual signed candidate helper check passes.",
+      "report": "R3-058-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-057": {
+      "status": "closed",
+      "proof": "Final committed candidate: runtime package, signature/origin/dependency verification and real hidden packaged model smoke pass; R3-071 receipts supersede pre-harness candidate.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-060": {
+      "status": "closed",
+      "proof": "Full offline suite1456passed/5skipped/19deselected; mypy163,Ruff,8contracts pass; final facade targeted tests and fresh wheel proof pass.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-061": {
+      "status": "closed",
+      "proof": "Full offline suite2295passed/11skipped/28deselected/1xfail;482UIunit tests pass; added installed-boundary tests separately validated.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-062": {
+      "status": "closed",
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "proof": "fresh locked isolated wheel installs;3scoped tests;27packages consistent;CLI Level2 replay27frames/6decisions;final public facade verified",
+      "report": "R3-062-report.md",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-063": {
+      "status": "closed",
+      "model": "gpt-6.2-sol",
+      "reasoning": "medium",
+      "scope": "test-only installed library/session proof",
+      "report": "R3-063-report.md",
+      "proof": "2new installed boundary tests and55adjacent tests pass; shared Runtime/public topology/session/language with unavailable source fallback",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-064": {
+      "status": "closed-partial",
+      "proof": "ACCEPTANCE.md: raw failure preserved, two baseline-equivalent editor failures and native desktop skip explicit.",
+      "paired_observation": "21scenes each; raw exit1;17 exact source-path deltas/19439compared leaves;0unexpected; captures unmodified",
+      "hidden_suite": {
+        "exit_code": 1,
+        "passed": 169,
+        "failed": [
+          "editor_centre",
+          "drawing_thread_free_33700",
+          "topologies_live"
+        ],
+        "known_failing": [
+          "editor_save"
+        ],
+        "desktop_skipped": [
+          "new_window"
+        ]
+      },
+      "after_wake": "Large-record gate passes unchanged; cloud model failed real commit assertion; unchanged Codex live topology gate passes with actual commit and both commands.",
+      "corrective_acceptance": "MERGE-FIXES/REPORT.md supersedes inherited editor/model failure disposition; native desktop checks remain explicitly excluded"
+    },
+    "UI-HIDDEN": {
+      "status": "closed",
+      "report": "UI-HIDDEN/SIGNAL_REPORT.md",
+      "proof": "Real hidden input/screenshot/native visibility+focus checks,3unit checks,tsc and lint pass; desktop mode not exercised.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-070": {
+      "status": "closed",
+      "proof": "Complete current definition verified; runnable example and 5 guide/API tests pass; three architecture documents independently reference-reviewed.",
+      "supervisor_acceptance": "ACCEPTANCE.md; original scoped report plus integrated final evidence"
+    },
+    "R3-065": {
+      "status": "closed",
+      "report": "ACCEPTANCE.md",
+      "proof": "24825 retained files byte-identical; zero missing/unlisted paths; vocabulary hashes unchanged; shared-store and installed runtime proofs pass."
+    },
+    "R3-071": {
+      "status": "closed-partial",
+      "report": "FULL-AUDIT/REPORT.md",
+      "paired_commits": "FULL-AUDIT/paired-commits.json",
+      "limits": "R3-064 baseline failures and explicit native desktop deferrals; no merge/push/release or installed-app replacement.",
+      "corrective_acceptance": "MERGE-FIXES/REPORT.md; source clean, no merge/push"
+    },
+    "AUDIT-FULL": {
+      "status": "closed",
+      "report": "FULL-AUDIT/REPORT.md",
+      "proof": "Exact target set, no retired source paths, 24825 retained hashes, concept/resource/symbol review, corrected grouping, provenance/CI/docs, affected tests/build/hooks and current signed hidden real-model smoke pass."
+    }
+  },
+  "builder_context": [
+    "original sdd-kit-3/AGENTS.md",
+    "one bound execution card"
+  ],
+  "sdd_close": "Evidence-based artifact/signal grading and Rubber Duck pass; pending observations never labeled passed",
+  "early_target_checks": {
+    "public_api": "2 passed",
+    "builder_equivalence": "3 passed; three 12-frame records, zero D-8 differences",
+    "core_suite": "201 passed; 2 stale-path failures assigned to R3-056; not a clean gate",
+    "installed_session_smoke": "15 passed through UI own non-editable environment"
+  },
+  "initial_definition": "FINAL-2026-12-13-refactor-r4.md",
+  "status": "identified merge-blocking correctness failures fixed; final Python, UI, mounted and packaged acceptance passed; not merged",
+  "acceptance": "MERGE-FIXES/REPORT.md",
+  "full_audit": "FULL-AUDIT/CARD.md",
+  "current_commits": {
+    "substrate": "d79d0e6547e5518310fac5ff39c17d71b837089e",
+    "substrate-ui": "63601e162aa97d1648f58b4e2b35e38c9dd70e2d"
+  },
+  "merge_corrections": {
+    "status": "closed",
+    "report": "MERGE-FIXES/REPORT.md",
+    "commits": {
+      "substrate": "d79d0e6547e5518310fac5ff39c17d71b837089e",
+      "substrate-ui": "63601e162aa97d1648f58b4e2b35e38c9dd70e2d"
+    },
+    "python": "2316 passed, 11 skipped, 28 deselected; zero xfail",
+    "ui_unit": "483 passed",
+    "mounted": "10 source gates, 2 packaged editor gates, live Codex build/review and packaged qwen smoke passed",
+    "hooks": "both repositories pass without bypass"
+  }
+}

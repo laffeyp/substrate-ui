@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace search without git (UI sprint 435; research RESEARCH-2026-11-10-editor-search-r2). Plain
-folders written here: the server's own walk applies .gitignore and .ignore with no repository, skips VS
-Code's names and folders, searches hidden files, skips binary files and searches a file of any size (sprint 471); Python's re takes \\d, \\b,
-\\s and lookaround; whole word; include and exclude globs; ranges in UTF-16 units; the replace works out new
-texts line by line ($1, ^ per line), for all, one file or one match, and writes nothing.
+"""The workspace search without git (UI sprint 435; research RESEARCH-2026-11-10-editor-search-r2).
+Plain folders written here: the server's own walk applies .gitignore and .ignore with no repository,
+skips VS Code's names and folders, searches hidden files, skips binary files and searches a file of
+any size (sprint 471); Python's re takes \\d, \\b, \\s and lookaround; whole word; include and
+exclude globs; ranges in UTF-16 units; the replace works out new texts line by line ($1, ^ per
+line), for all, one file or one match, and writes nothing.
 """
 
 from __future__ import annotations
@@ -14,7 +15,9 @@ from pathlib import Path
 
 import pytest
 
-import server
+from daemon.workspace.search import workspace_replace, workspace_search
+from daemon.workspace.listing import SearchQueryError, _Glob, workspace_files
+from topologies.session.workspace.folder import WorkspaceEscapeError
 
 
 @pytest.fixture
@@ -26,9 +29,7 @@ def ws(tmp_path: Path) -> Path:
     (root / "src" / ".ignore").write_text("generated.ts\n")
     (root / "src/lib/cart.ts").write_text("const total = 12;\nlet subtotal = 3;\n  total += tax;\n")
     (root / "src/generated.ts").write_text("total\n")
-    (root / "src/lib/generated.ts").write_text(
-        "total\n"
-    )  # .ignore's pattern has no slash: any depth below src
+    (root / "src/lib/generated.ts").write_text("total\n")
     (root / "build/out.js").write_text("total\n")
     (root / "node_modules/pkg/index.js").write_text("total\n")
     (root / ".git/config").write_text("total\n")
@@ -36,7 +37,7 @@ def ws(tmp_path: Path) -> Path:
     (root / "logs/keep.log").write_text("total\n")
     (root / "docs/draft.md").write_text("total\n")
     (root / "docs/guide.md").write_text("Total cost\n")
-    (root / ".env").write_text("TOTAL=1\n")  # hidden: searched
+    (root / ".env").write_text("TOTAL=1\n")
     (root / "blob.bin").write_bytes(b"total\x00")
     (root / "big.txt").write_text("total\n" + ("x" * 99 + "\n") * 21_000)
     return root
@@ -53,7 +54,7 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
         raise AssertionError(f"git was run: {a}")
 
     monkeypatch.setattr(subprocess, "run", no_git)
-    files, cut = server._workspace_files(ws)
+    files, cut = workspace_files(ws)
     assert files == [
         ".env",
         ".gitignore",
@@ -65,7 +66,7 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
         "src/lib/cart.ts",
     ]
     assert cut is False
-    out = server._workspace_search(ws, "total", regex=False, case=False)
+    out = workspace_search(ws, "total", regex=False, case=False)
     assert rows(out) == [
         ".env:1",
         "big.txt:1",
@@ -78,28 +79,28 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
 
 
 def test_the_regex_editors_write(ws: Path) -> None:
-    assert rows(server._workspace_search(ws, r"\btotal\s=\s\d+", regex=True, case=True)) == [
+    assert rows(workspace_search(ws, r"\btotal\s=\s\d+", regex=True, case=True)) == [
         "src/lib/cart.ts:1"
     ]
-    assert rows(server._workspace_search(ws, r"total\s=\s\d+", regex=True, case=True)) == [
+    assert rows(workspace_search(ws, r"total\s=\s\d+", regex=True, case=True)) == [
         "src/lib/cart.ts:1",
         "src/lib/cart.ts:2",
     ]
-    assert rows(server._workspace_search(ws, r"\btotal\b", regex=True, case=True)) == [
+    assert rows(workspace_search(ws, r"\btotal\b", regex=True, case=True)) == [
         "big.txt:1",
         "logs/keep.log:1",
         "src/lib/cart.ts:1",
         "src/lib/cart.ts:3",
     ]
-    assert rows(server._workspace_search(ws, r"(?<=const )total", regex=True, case=True)) == [
+    assert rows(workspace_search(ws, r"(?<=const )total", regex=True, case=True)) == [
         "src/lib/cart.ts:1"
     ]
-    with pytest.raises(server.SearchQueryError):
-        server._workspace_search(ws, "(", regex=True, case=True)
+    with pytest.raises(SearchQueryError):
+        workspace_search(ws, "(", regex=True, case=True)
 
 
 def test_whole_word_and_the_ranges(ws: Path) -> None:
-    out = server._workspace_search(ws, "total", regex=False, case=True, word=True)
+    out = workspace_search(ws, "total", regex=False, case=True, word=True)
     assert rows(out) == ["big.txt:1", "logs/keep.log:1", "src/lib/cart.ts:1", "src/lib/cart.ts:3"]
     cart = next(f for f in out["files"] if f["path"] == "src/lib/cart.ts")  # type: ignore[union-attr, index]
     assert [ln["ranges"] for ln in cart["lines"]] == [[[6, 11]], [[2, 7]]]  # type: ignore[index]
@@ -108,30 +109,33 @@ def test_whole_word_and_the_ranges(ws: Path) -> None:
 
 def test_ranges_count_utf16_units(tmp_path: Path) -> None:
     (tmp_path / "e.txt").write_text("😀 total\n")
-    out = server._workspace_search(tmp_path, "total", regex=False, case=True)
+    out = workspace_search(tmp_path, "total", regex=False, case=True)
     assert out["files"][0]["lines"][0]["ranges"] == [[3, 8]]  # type: ignore[index]
 
 
 def test_include_and_exclude_globs(ws: Path) -> None:
-    assert rows(server._workspace_search(ws, "total", regex=False, case=False, include="src")) == [
+    assert rows(workspace_search(ws, "total", regex=False, case=False, include="src")) == [
         "src/lib/cart.ts:1",
         "src/lib/cart.ts:2",
         "src/lib/cart.ts:3",
     ]
-    assert rows(
-        server._workspace_search(ws, "total", regex=False, case=False, include="*.md, .env")
-    ) == [".env:1", "docs/guide.md:1"]
-    assert rows(
-        server._workspace_search(ws, "total", regex=False, case=False, exclude="src/**, logs")
-    ) == [".env:1", "big.txt:1", "docs/guide.md:1"]
-    assert rows(
-        server._workspace_search(ws, "total", regex=False, case=False, include="./docs")
-    ) == ["docs/guide.md:1"]
+    assert rows(workspace_search(ws, "total", regex=False, case=False, include="*.md, .env")) == [
+        ".env:1",
+        "docs/guide.md:1",
+    ]
+    assert rows(workspace_search(ws, "total", regex=False, case=False, exclude="src/**, logs")) == [
+        ".env:1",
+        "big.txt:1",
+        "docs/guide.md:1",
+    ]
+    assert rows(workspace_search(ws, "total", regex=False, case=False, include="./docs")) == [
+        "docs/guide.md:1"
+    ]
 
 
 def test_replace_works_out_new_texts_and_writes_nothing(ws: Path) -> None:
     before = (ws / "src/lib/cart.ts").read_text()
-    out = server._workspace_replace(ws, r"(\w+) = (\d+)", "$2 = $1", regex=True, case=True)
+    out = workspace_replace(ws, r"(\w+) = (\d+)", "$2 = $1", regex=True, case=True)
     assert [(f["path"], f["replaced"]) for f in out["files"]] == [("src/lib/cart.ts", 2)]  # type: ignore[index]
     cart = next(f for f in out["files"] if f["path"] == "src/lib/cart.ts")  # type: ignore[union-attr, index]
     assert cart["text"] == "const 12 = total;\nlet 3 = subtotal;\n  total += tax;\n"
@@ -141,18 +145,16 @@ def test_replace_works_out_new_texts_and_writes_nothing(ws: Path) -> None:
 
 def test_caret_is_each_lines_start(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("import a\nimport b\r\nimport c")
-    out = server._workspace_replace(tmp_path, "^import", "from", regex=True, case=True)
+    out = workspace_replace(tmp_path, "^import", "from", regex=True, case=True)
     assert out["files"][0]["text"] == "from a\nfrom b\r\nfrom c"  # type: ignore[index]
     assert out["replaced"] == 3
 
 
 def test_replace_in_one_file_and_one_match(ws: Path) -> None:
-    one_file = server._workspace_replace(
-        ws, "total", "sum", regex=False, case=True, path="src/lib/cart.ts"
-    )
+    one_file = workspace_replace(ws, "total", "sum", regex=False, case=True, path="src/lib/cart.ts")
     assert [f["path"] for f in one_file["files"]] == ["src/lib/cart.ts"]  # type: ignore[index]
     assert one_file["replaced"] == 3
-    one = server._workspace_replace(
+    one = workspace_replace(
         ws,
         "total",
         "sum",
@@ -164,30 +166,30 @@ def test_replace_in_one_file_and_one_match(ws: Path) -> None:
         index=0,
     )
     assert one["files"][0]["text"] == "const total = 12;\nlet subtotal = 3;\n  sum += tax;\n"  # type: ignore[index]
-    with pytest.raises(server.WorkspaceEscapeError):
-        server._workspace_replace(ws, "total", "sum", regex=False, case=True, path="../outside.txt")
+    with pytest.raises(WorkspaceEscapeError):
+        workspace_replace(ws, "total", "sum", regex=False, case=True, path="../outside.txt")
 
 
 def test_a_fixed_replacement_is_taken_as_written(tmp_path: Path) -> None:
     (tmp_path / "a.txt").write_text("a.b\n")
-    out = server._workspace_replace(tmp_path, "a.b", "$& \\n", regex=False, case=True)
+    out = workspace_replace(tmp_path, "a.b", "$& \\n", regex=False, case=True)
     assert out["files"][0]["text"] == "$& \\n\n"  # type: ignore[index]
 
 
 def test_gitignore_globs() -> None:
-    g = server._Glob("**/gen/*.ts", "")
+    g = _Glob("**/gen/*.ts", "")
     assert (
         g.matches("gen/a.ts", False)
         and g.matches("x/y/gen/a.ts", False)
         and not g.matches("gen/sub/a.ts", False)
     )
-    d = server._Glob("out/", "pkg")
+    d = _Glob("out/", "pkg")
     assert (
         d.matches("pkg/out", True)
         and d.matches("pkg/x/out", True)
         and not d.matches("pkg/out", False)
         and not d.matches("out", True)
     )
-    assert server._Glob("[!a]bc", "").matches("xbc", False) and not server._Glob(
-        "[!a]bc", ""
-    ).matches("abc", False)
+    assert _Glob("[!a]bc", "").matches("xbc", False) and not _Glob("[!a]bc", "").matches(
+        "abc", False
+    )

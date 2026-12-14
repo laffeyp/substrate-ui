@@ -1,0 +1,36 @@
+{
+  "status": "complete corrected specification; implementation not executed",
+  "definition": "FINAL-2026-12-13-refactor-r4.md",
+  "breakdown": "BREAKDOWN-2026-12-13-refactor-r3.md",
+  "review_findings_integrated": 11,
+  "assurance_gaps_integrated": 2,
+  "targeted_rechecks": "Core contract schema/projected dependency checks; UI corrections and operation-method recheck; package/environment corrections and library-lock/spelling recheck. No remaining issue in those inspected scopes.",
+  "verified": [
+    "25827 baseline paths accounted for",
+    "32 new destinations and 61 cross-repository moves",
+    "zero destination collisions",
+    "all 1021 changed/new rows assigned",
+    "all resource edits have exact sprint scope",
+    "36-card acyclic dependency graph",
+    "zero unordered shared file writers",
+    "18 historical resource hashes match",
+    "all 13 review IDs mapped to integrated requirements",
+    "both executable fixtures explicitly editable by imports only",
+    "no changed operation mislabeled keep",
+    "library lock regeneration precedes locked gates",
+    "all required source/test gates precede final integration"
+  ],
+  "not_claimed": [
+    "transformed package imports",
+    "runtime behavioral equivalence",
+    "new environment installation",
+    "actual wheel/app build",
+    "signing/notarization/deployment",
+    "mounted UI observations"
+  ],
+  "document_sha256": {
+    "FINAL-2026-12-13-refactor-r4.md": "1f34ce562bf3fee4dec59a9a22fc87b1ed497c27149ce27c4fa831e566856d85",
+    "BREAKDOWN-2026-12-13-refactor-r3.md": "942c5059dbad6dec298ae5441bd868f6256e73c2fe2a8c8a08f6bb7b5abab7c1"
+  },
+  "revision": "Handoff-only: compact self-contained execution cards; prior architecture review results carried forward, not rerun."
+}

@@ -1,0 +1,1 @@
+reveal_keys: ok — ⌘]/⌘[ moved revealRate 40→50→40; ⌘⇧]/⌘⇧[ moved revealRateThinking 40→50→40, revealRate held at 40; ⌘[ clamps revealRate at 0; the editor owns the brackets (revealRate inert); ⌘T toggles thinkingOpen and the thinking row's <details>

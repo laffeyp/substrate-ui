@@ -1,0 +1,37 @@
+{
+  "specification": "final-state-r5/FILE-STATE.tsv",
+  "repositories": {
+    "substrate": {
+      "expected_files": 19688,
+      "actual_git_visible_files": 19688,
+      "missing": [],
+      "unlisted": [],
+      "retired_paths_still_exist": [],
+      "changed_retained": [],
+      "empty_directories": [],
+      "directories_without_target_files": [],
+      "git_status": ""
+    },
+    "substrate-ui": {
+      "expected_files": 6173,
+      "actual_git_visible_files": 6173,
+      "missing": [],
+      "unlisted": [],
+      "retired_paths_still_exist": [],
+      "changed_retained": [],
+      "empty_directories": [
+        "harness/.scratch"
+      ],
+      "directories_without_target_files": [
+        "harness/shakeout/.scratch",
+        "harness/shakeout/.scratch/editor-status-truth-71119",
+        "harness/fixtures/code/.ruff_cache",
+        "harness/fixtures/code/.ruff_cache/0.15.17",
+        "harness/.scratch"
+      ],
+      "git_status": ""
+    }
+  },
+  "retained_bytes": 24825,
+  "findings": []
+}

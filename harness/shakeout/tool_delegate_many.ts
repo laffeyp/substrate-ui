@@ -8,11 +8,10 @@
 // Verifies the sprint 245 substrate-side change end-to-end through the
 // daily driver.
 
-import { SessionController } from "../../web/vm/session_controller";
-import { NodeSubstrateClient } from "./lib/client";
-import { BASE_URL } from "./lib/server";
-import { pickRealDriver } from "./lib/driver";
-import type { Flow, EmittedRecord, Defect } from "./lib/flow";
+import { RunController } from "../../web/controller/run_controller";
+import { NodeSubstrateClient } from "../flows/node_substrate_client";
+import { pickRealDriver } from "../flows/driver_choice";
+import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";
 
 const TURN_TIMEOUT_MS = 600_000;
 
@@ -25,24 +24,23 @@ export const flow: Flow = {
     "STREAM_BATCH_FOLDED",
     "TURN_PARKED",
   ],
-  async run(): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
-    const client = new NodeSubstrateClient(BASE_URL);
-    const controller = new SessionController(client);
+  async run(ctx: FlowContext): Promise<{ emitted: EmittedRecord[]; defects: Defect[] }> {
+    const client = new NodeSubstrateClient(ctx.server.baseUrl);
+    const controller = new RunController(client);
     const emitted: EmittedRecord[] = [];
     controller.onEvent((ev) => emitted.push({ tag: ev.tag, payload: ev.payload }));
 
-    const driver = await pickRealDriver(BASE_URL);
-    await controller.loadDriverRoster();
-    controller.pickDriver(driver);
-    await controller.openSession({ driver });
+    const driver = await pickRealDriver(ctx.server.baseUrl);
+    await controller.catalog.loadDriverRoster();
+    controller.form.pickDriver(driver);
+    await controller.attach.openSession({ driver });
 
-    const prompt = (
+    const prompt =
       "Use the delegate tool ONCE with a `children` list of three entries. " +
       "Each entry should have a small task like 'compute 6 * 7' or 'say hello' " +
       `and the driver ${driver}. Wait for the ToolResult and report what ` +
-      "came back. Do not call delegate more than once."
-    );
-    await controller.sendTurn(prompt);
+      "came back. Do not call delegate more than once.";
+    await controller.input.sendTurn(prompt);
 
     const deadline = Date.now() + TURN_TIMEOUT_MS;
     while (Date.now() < deadline) {
@@ -61,10 +59,10 @@ export const flow: Flow = {
       });
     }
 
-    // Assert ONE ToolCall(tool="delegate") with children on the transcript.
     const delegateCalls = snap.transcript.filter(
-      (r) => (r as unknown as { kind?: string }).kind === "ToolCall"
-        && (r as unknown as { toolName?: string }).toolName === "delegate"
+      (r) =>
+        (r as unknown as { kind?: string }).kind === "ToolCall" &&
+        (r as unknown as { toolName?: string }).toolName === "delegate",
     );
     if (delegateCalls.length === 0) {
       defects.push({
@@ -78,9 +76,6 @@ export const flow: Flow = {
     let sawChildren = 0;
     for (const call of delegateCalls) {
       const args = (call as unknown as { args?: string[] }).args ?? [];
-      // args is a JSON-stringified positional list from the runtime; the
-      // fan-out branch marks the presence of `children` by including it in
-      // the arg payload.
       for (const a of args) {
         if (typeof a === "string" && a.includes("children")) {
           sawChildren += 1;
@@ -106,10 +101,10 @@ export const flow: Flow = {
       });
     }
 
-    // Assert a paired ToolResult exists.
     const results = snap.transcript.filter(
-      (r) => (r as unknown as { kind?: string }).kind === "ToolResult"
-        && (r as unknown as { toolName?: string }).toolName === "delegate"
+      (r) =>
+        (r as unknown as { kind?: string }).kind === "ToolResult" &&
+        (r as unknown as { toolName?: string }).toolName === "delegate",
     );
     if (results.length === 0) {
       defects.push({
@@ -121,7 +116,7 @@ export const flow: Flow = {
       });
     }
 
-    await controller.endSession(`shakeout_tool_delegate_many_done`);
+    await controller.attach.endSession(`shakeout_tool_delegate_many_done`);
     const endDeadline = Date.now() + 8000;
     while (Date.now() < endDeadline) {
       if (controller.snapshot().sessionId === null) break;

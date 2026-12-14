@@ -1,0 +1,19 @@
+{
+  "sprints": 36,
+  "epics": 8,
+  "baseline_paths": 25827,
+  "file_rows": 25859,
+  "changed_rows": 1021,
+  "scope_rows": 1750,
+  "historical_identical_blobs": 18,
+  "whole_commit_reverts_selected": 0,
+  "dependency_cycles": 0,
+  "unassigned_changes": 0,
+  "unordered_shared_writers": 0,
+  "checkpoint_pending_artifacts": {
+    "R3-057": 5,
+    "R3-065": 3,
+    "R3-071": 0
+  },
+  "review": "All 11 findings and two assurance gaps incorporated; targeted rechecks and operation/lock corrections verified. Static specification only; runtime gates remain required."
+}

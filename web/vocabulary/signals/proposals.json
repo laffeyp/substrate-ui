@@ -1,0 +1,1903 @@
+{
+  "_note": "Typed vocabulary proposals for substrate-ui's window, main and server vocabulary (grammar/PRINCIPLES.md taxonomy). Ratified proposals bump the version; open ones carry their reason.",
+  "proposals": [
+    {
+      "id": "P-0.7-MERGE-Workspace",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Workspace: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry workspace path and do not redeclare its kinds.",
+      "source": "kernel SessionManifest.workspace; server /api/workspaces; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Driver",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Driver: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry driver name and do not redeclare its kinds.",
+      "source": "kernel SessionManifest.driver; server /api/models; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Session",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Session: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry session_id and do not redeclare its kinds.",
+      "source": "substrate.topologies.session_registry; session vocabulary \u00a7 B; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Turn",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Turn: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry session_id + turn_index and do not redeclare its kinds.",
+      "source": "session vocabulary \u00a7 C (UserMessage.turn_index); WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-RecordEntry",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "RecordEntry: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry session_id + seq and do not redeclare its kinds.",
+      "source": "kernel vocabulary 0.4 Envelope; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Run",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Run: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry run_id and do not redeclare its kinds.",
+      "source": "session vocabulary \u00a7 Z; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Task",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Task: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry session_id + task id and do not redeclare its kinds.",
+      "source": "server /api/session/<id>/tasks; BackgroundTaskEnded; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Child",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Child: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry child session_id and do not redeclare its kinds.",
+      "source": "server /api/session/<id>/children; DELEGATE_CHILD_STARTED; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-MERGE-Record",
+      "kind": "ENTITY_MERGE_PROPOSED",
+      "layer": 0,
+      "element": "Record: the app's notion and the kernel's are one entity; the kernel is its home; app tags carry record path and do not redeclare its kinds.",
+      "source": "server /api/records; attachRecordRoot; WORKING_AGREEMENT.md (substrate-ui never redeclares kernel names)",
+      "rationale": "The app reads and shows the kernel's sessions; a second definition would split one thing in two and break the join to the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 1"
+    },
+    {
+      "id": "P-0.7-TAG-APP_BOOTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APP_BOOTED",
+      "source": "electron/main.js app.whenReady",
+      "rationale": "First signal of an app launch: which build and vocabulary is running and which store it uses. Opens the AppBoot session; every other tag of the launch carries its boot_id.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-APP_QUIT_REQUESTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APP_QUIT_REQUESTED",
+      "source": "electron/main.js before-quit",
+      "rationale": "Quit began. cause: menu, last_window, signal, update.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-APP_QUIT_COMPLETED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APP_QUIT_COMPLETED",
+      "source": "electron/main.js will-quit",
+      "rationale": "The launch ended; the server's exit and the trace's write and loss counts. Closes the AppBoot session.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SERVER_SPAWNED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_SPAWNED",
+      "source": "electron/main.js server spawn",
+      "rationale": "Main started the server process.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SERVER_BOUND",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_BOUND",
+      "source": "electron/main.js server bound",
+      "rationale": "The server reported its port; ms since spawn.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SERVER_EXITED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_EXITED",
+      "source": "electron/main.js server exit",
+      "rationale": "The server process ended. An incident when expected is false: the window has no backend.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-WINDOW_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WINDOW_OPENED",
+      "source": "electron/main.js createWindow",
+      "rationale": "Main created a window. cause: boot, menu, activate, second_instance, deep_link.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-WINDOW_CLOSED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WINDOW_CLOSED",
+      "source": "electron/main.js win closed",
+      "rationale": "A window closed.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-NAVIGATION_BLOCKED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "NAVIGATION_BLOCKED",
+      "source": "electron/main.js will-navigate",
+      "rationale": "The window tried to leave the app's page and main refused it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-DEEP_LINK_RECEIVED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "DEEP_LINK_RECEIVED",
+      "source": "electron/main.js open-url",
+      "rationale": "The OS passed a substrate:// link.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-MENU_COMMAND_SENT",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "MENU_COMMAND_SENT",
+      "source": "electron/menu.js send",
+      "rationale": "A native menu item fired and main sent its command to the window.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-NATIVE_DIALOG_CLOSED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "NATIVE_DIALOG_CLOSED",
+      "source": "electron/main.js native:pick-folder, native:open-record",
+      "rationale": "A native file dialog closed. dialog: pick_folder, open_record. outcome: picked, cancelled.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-WINDOW_BOOTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WINDOW_BOOTED",
+      "source": "web/reveal.ts boot",
+      "rationale": "The window's page ran its boot and mounted App. Opens the Window session in the window's own trace.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-VIEW_CHANGED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "VIEW_CHANGED",
+      "source": "web/app/App.tsx (setState of vs)",
+      "rationale": "The window's open view changed: panes, meta or a page. cause: key, button, menu, split, records_open, close.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-KEY_ROUTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "KEY_ROUTED",
+      "source": "web/app/App.tsx onKey",
+      "rationale": "A named key (never a typed character) was routed. action: the keymap action or none; target: picker, records, language, window, box.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-DIALOG_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "DIALOG_OPENED",
+      "source": "web/app/Dialogs.tsx",
+      "rationale": "The window opened one of its dialogs.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-DIALOG_CLOSED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "DIALOG_CLOSED",
+      "source": "web/app/Dialogs.tsx",
+      "rationale": "A window dialog closed. outcome: confirmed, cancelled, escape.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-PANE_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "PANE_OPENED",
+      "source": "web/app/App.tsx split, newPane",
+      "rationale": "A pane was created. cause: start, split, run, delegate, restore.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-PANE_CLOSED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "PANE_CLOSED",
+      "source": "web/app/App.tsx closePaneNow",
+      "rationale": "A pane was removed.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-PANE_FOCUSED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "PANE_FOCUSED",
+      "source": "web/app/App.tsx setState focused",
+      "rationale": "Focus moved to a pane. cause: click, key, split, open.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-PANE_BOUND",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "PANE_BOUND",
+      "source": "web/app/App.tsx bindPane, attach paths",
+      "rationale": "An unbound pane took a session or record. binding: session or record; how: picker, attach, run, child, restore.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-LENS_CHANGED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "LENS_CHANGED",
+      "source": "web/app/MetaView.tsx; state/meta.ts setMode",
+      "rationale": "Meta's lens changed: stream, graph, structure, language, scene, io.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-TRANSCRIPT_ROW_DRAWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRANSCRIPT_ROW_DRAWN",
+      "source": "web/reveal/transcript/ (row commit)",
+      "rationale": "A record entry of a session became a row on screen. The view pair of every kernel session kind the window shows (kernel session vocabulary \u00a7 G).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-TRANSCRIPT_ROW_SKIPPED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRANSCRIPT_ROW_SKIPPED",
+      "source": "web/vm/session_controller.ts (envelope to row)",
+      "rationale": "A record entry the pane received and chose not to draw, with why.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-WORKSPACE_ADDED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WORKSPACE_ADDED",
+      "source": "web/vm/session_controller.ts addWorkspace",
+      "rationale": "A folder was sent to the recent-workspace list. outcome: added, refused.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-CONTROLS_PICKED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "CONTROLS_PICKED",
+      "source": "web/vm/session_controller.ts pickControls",
+      "rationale": "The length and tone picks were recorded for the next session.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SESSION_RENAMED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_RENAMED",
+      "source": "web/vm/session_controller.ts renameSession",
+      "rationale": "A session's name changed. outcome: renamed, refused.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-TASK_STOP_REQUESTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TASK_STOP_REQUESTED",
+      "source": "web/vm/session_controller.ts stopTask",
+      "rationale": "The person asked a background task to stop.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-CLI_STATUS_CHECKED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "CLI_STATUS_CHECKED",
+      "source": "web/vm/session_controller.ts maybeOpenAuthPrompt",
+      "rationale": "The window asked whether a CLI driver is signed in.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-CLI_LOGIN_PROMPTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "CLI_LOGIN_PROMPTED",
+      "source": "web/vm/session_controller.ts openAuthPrompt",
+      "rationale": "The sign-in card was shown for a CLI driver.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-CLI_LOGIN_FINISHED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "CLI_LOGIN_FINISHED",
+      "source": "web/reveal/transcript/AuthPromptCard.tsx",
+      "rationale": "The sign-in card's flow ended. outcome: signed_in, failed, dismissed.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SERVER_STARTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_STARTED",
+      "source": "server.py main, boot_scan",
+      "rationale": "The server's boot scan finished and it serves; the store as found.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SESSION_CREATED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_CREATED",
+      "source": "server.py POST /api/session",
+      "rationale": "The server created a session for a window's open request.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-TURN_ACCEPTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TURN_ACCEPTED",
+      "source": "server.py turn route",
+      "rationale": "The server accepted a turn and handed it to the kernel.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-API_REFUSED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "API_REFUSED",
+      "source": "server.py every error response",
+      "rationale": "The server answered a request with an error. area: the domain (session, turn, workspace, files, records, cli, runs, tasks, assays, topology); cause: a short code, never the request's content.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SERVER_FAULTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_FAULTED",
+      "source": "server.py handler",
+      "rationale": "An exception escaped a handler; the request failed with 500.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SERVER_STOPPED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_STOPPED",
+      "source": "server.py SIGTERM path",
+      "rationale": "The server's shutdown ended its sessions and exited.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-TRACE_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRACE_OPENED",
+      "source": "the sink (plan item 2)",
+      "rationale": "A process opened its trace file for this launch.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-TRACE_LOST",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRACE_LOST",
+      "source": "the sink (plan item 2)",
+      "rationale": "Lines that could not be written since the last line that was.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-SIGNAL_REJECTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SIGNAL_REJECTED",
+      "source": "each process's emitter (plan item 3)",
+      "rationale": "An emit broke the vocabulary (unknown tag, missing field). Raised in source builds; emitted in the packaged app.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-INVARIANT_BROKEN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "INVARIANT_BROKEN",
+      "source": "the runtime checker (plan item 5)",
+      "rationale": "A Layer 4\u20135 rule failed at runtime; context holds the recent trace and the state involved.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-TAG-RECORD_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "RECORD_OPENED",
+      "source": "web/vm/session_controller.ts attachRecordRoot",
+      "rationale": "A pane attached a run record read-only. how: records_page, deep_link, open_record. outcome: attached, refused.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 2"
+    },
+    {
+      "id": "P-0.7-CONTEXT",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "record_context: boot_id, process, proc_seq, wall, window_id, pane_id on every trace record, stamped by the emitter outside the payload",
+      "source": "web/vm/signals/versions/0.6.json (no window tag carries a pane or window id); PLAN-2026-11-05-sdd-signals-r3.md item 2 (ordering by boot id and per-process sequence)",
+      "rationale": "With two panes open no v0.6 tag says which pane it belongs to, and records from three processes cannot be ordered; one context block joins and orders every tag without renaming any.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 3"
+    },
+    {
+      "id": "P-0.7-TAG-PANE_DRAWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "PANE_DRAWN",
+      "source": "web/app/App.tsx componentDidUpdate (publish)",
+      "rationale": "A pane's drawn state changed, emitted when React commits (componentDidUpdate), not when state is set. state: picker, session, record. The view pair of the picker, session-open, stream, turn, driver and workspace tags.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 9"
+    },
+    {
+      "id": "P-0.7-TAG-PAGE_DRAWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "PAGE_DRAWN",
+      "source": "web/app/RecordsPage.tsx, AssayPage, StudioPage (commit)",
+      "rationale": "A page committed its rows: records, assays, studio, settings. inert is true for a page with no endpoint behind it (studio). The view pair of the *_LOADED tags.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 9"
+    },
+    {
+      "id": "P-0.7-TAG-TRANSCRIPT_SCROLLED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRANSCRIPT_SCROLLED",
+      "source": "web/reveal/transcript/ (scroll owner)",
+      "rationale": "Where a pane's transcript sits after a change. cause: row_arrived, user, view_switch. Answers the follow-bottom question the 2026-10-02 postmortem found no gate could.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-05, sprint 350 Step 9"
+    },
+    {
+      "id": "P-0.7-OPEN-LENS-DRAWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "LENS_DRAWN (pane_id, lens, rows): what meta's stream, graph, structure, language, scene and i/o lenses drew",
+      "source": "web/app/MetaView.tsx, StreamLens.tsx, SideGraph.tsx, LanguageLens.tsx",
+      "rationale": "The lenses draw record data; v0.7 records only which lens is open (LENS_CHANGED), not what it drew.",
+      "ratified": false,
+      "reason_open": "Each lens's draw unit differs (rows, nodes, bars); typed per lens when plan item 4 reaches meta."
+    },
+    {
+      "id": "P-0.7-OPEN-S1-SERVER",
+      "kind": "SEQUENCE_RULE_PROPOSED",
+      "layer": 5,
+      "element": "Restate S1's server clause: SERVER_STARTED is the server's first record after its boot scan; records of requests served while the scan runs may precede it.",
+      "source": "server.py main (the boot scan runs on a background thread after serving starts; lens audit F319); sprint 353",
+      "rationale": "S1 says SERVER_STARTED is the server's first record, but its counts come from a scan that runs while the server already serves; once plan item 4 adds request records, S1 as written can fail on a correct run.",
+      "ratified": false,
+      "reason_open": "Holds today (nothing in the server emits before the scan ends); settled in plan item 4 when the first request record lands.",
+      "withdrawn": true,
+      "withdrawn_by": "P-0.8-SPLIT-SERVER_STARTED (agent-resolved 2026-11-06, sprint 354): SERVER_STARTED moves to the port bind, before serving, so S1 holds as written and needs no restating"
+    },
+    {
+      "id": "P-0.8-SPLIT-SERVER_STARTED",
+      "kind": "TAG_SPLIT_PROPOSED",
+      "layer": 1,
+      "element": "SERVER_STARTED (port, sessions_found, parked, interrupted, ended) -> SERVER_STARTED (port), written at the port bind, and STORE_SCANNED (sessions_found, parked, interrupted, ended, skipped, duration_ms), written when the boot scan ends",
+      "source": "server.py main: the boot scan runs on a background thread after the listeners start (F319); sprint 353 Rubber Duck",
+      "rationale": "One tag named two events: the server starting and the store scan ending, seconds apart on a large store with requests served between them. As one tag, S1 (SERVER_STARTED first) and server_run (opened by SERVER_STARTED) fail on a correct run once requests emit. Split, each tag names one event and S1 holds unchanged in meaning; T2 (SERVER_BOUND to SERVER_STARTED within HEALTH_TIMEOUT_MS) now measures the bind, as its source does. skipped and duration_ms come from the scan's own print line.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 354"
+    },
+    {
+      "id": "P-0.9-FIELD-SIGNAL_REJECTED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "SIGNAL_REJECTED gains optional field (the payload field at fault); problem gains wrong_type and out_of_range",
+      "source": "plan item 3 (validation where the signal is spoken); evidence rules E5 (ranges) and field_types (Layer 2)",
+      "rationale": "The checkers enforce field_types and E5, so a rejection must be able to say so; and a rejection that does not name the field leaves the reader to guess which of a tag's fields broke.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 355"
+    },
+    {
+      "id": "P-0.9-E4-STORE_SCANNED",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "E4 names STORE_SCANNED where it named SERVER_STARTED; E5's target names its fields exactly",
+      "source": "v0.8 split (P-0.8-SPLIT-SERVER_STARTED) moved the counts to STORE_SCANNED; E4 was not updated",
+      "rationale": "Since v0.8, SERVER_STARTED carries only port; E4 as written asked it for outcome counts it no longer has. E5's 'ms' meant fields ending in _ms (duration_ms); the checkers need the exact rule.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 355"
+    },
+    {
+      "id": "P-0.9-TYPE-RUN_FOCUS_REQUESTED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "RUN_FOCUS_REQUESTED.sessions typed 'list of {session_id, role, record_root, driven}' where v0.7 wrote 'int or list'",
+      "source": "web/vm/session_controller.ts /run focus: sessions is the RunRow's RunSessionRow[] (web/vm/types.ts); found by the sprint 355 linter",
+      "rationale": "The code sends a list on every path; 'int or list' named two types, which no checker reads, so every emit of the tag would have been rejected.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 355"
+    },
+    {
+      "id": "P-0.9-TYPE-TURN_INTERRUPTED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TURN_INTERRUPTED.signal typed bool where v0.7 wrote 'string or null'",
+      "source": "web/vm/session_controller.ts interruptTurn: signal is result.data?.signal === true; the tag's own note says true for Ctrl+C, false for /interrupt; found by harness/shakeout/copy_key.ts under the sprint 355 rejection check",
+      "rationale": "Sprint 350 Step 3 (e6d72a4) typed the field against its name, not its emit site; every interrupt would have been rejected.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 355"
+    },
+    {
+      "id": "P-0.9-TYPE-SPEC_BUILT",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "SPEC_BUILT.status typed string where v0.7 wrote 'int (HTTP status)'",
+      "source": "web/vm/session_controller.ts buildSpec: status is String(run.status ?? \"unknown\"); the tag's note: 'status is the Run's terminal or in-flight state'; found by the sprint 355 audit of every emit site against its declared types",
+      "rationale": "Sprint 350 Step 3 typed status as an HTTP status by its name; every successful build would have been rejected.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 355"
+    },
+    {
+      "id": "P-0.10-QUIT-CAUSE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "APP_QUIT_REQUESTED.cause: enum app | last_window | startup_failed | backend_died, where v0.7 had menu | last_window | signal | update",
+      "source": "electron/main.js: before-quit (app.quit from the app menu's quit role, the Dock, logout, Playwright), window-all-closed, the startup-failure path, onBackendDied (app.exit, which skips before-quit)",
+      "rationale": "Electron's before-quit does not say who asked, so main cannot tell menu from the Dock or a test driver; 'app' names what it can know. Nothing in the app updates itself or traps a signal, so update and signal named events that cannot happen. startup_failed and backend_died are the two quits main starts itself and had no value.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 356"
+    },
+    {
+      "id": "P-0.10-WINDOW-CAUSE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "WINDOW_OPENED.cause: enum boot | menu | activate, without second_instance and deep_link",
+      "source": "electron/main.js: createWindow is called at boot, from File \u25b8 New Window and on activate; second-instance and open-url focus the current window",
+      "rationale": "No code path opens a window for a second instance or a deep link; the two values named events that cannot happen.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 356"
+    },
+    {
+      "id": "P-0.11-SHAPE-KERNEL",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "SESSION_CREATED.workspace_shape: enum flat | worktree | isolate, where v0.7 had flat | worktree | sandbox | path",
+      "source": "../substrate/src/substrate/topologies/session_registry.py WorkspaceShape (FLAT, WORKTREE, ISOLATE); server.py _session_create sets isolate",
+      "rationale": "Workspace is kernel-homed (ENTITY_MERGE_PROPOSED in v0.7); its shape values are the kernel's. sandbox and path are not kernel shapes, and isolate was missing, so every isolated session would have been rejected.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 357"
+    },
+    {
+      "id": "P-0.11-AREA-UNROUTED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "API_REFUSED.area and SERVER_FAULTED.area gain unrouted: an /api/ path no route serves",
+      "source": "server.py do_GET/do_POST fall-through 404s; the window still calls /api/validate and /api/build, deleted from the server in 1e326db (2026-10-08)",
+      "rationale": "A request to a path no route serves is a domain event (the window and the server disagree on the API); without a value it could not be written.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 357"
+    },
+    {
+      "id": "P-0.11-CAUSE-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "API_REFUSED.cause is the refusing handler and line (function:line)",
+      "source": "server.py: 133 _error call sites and the direct 409/410 answers, each with free text",
+      "rationale": "E1 forbids the response text (it can carry request content); a code per site names the line that decided, which is what a reader needs to find it. The text reaches the trace through the window's SESSION_OPEN_REFUSED and TURN_REFUSED detail, bounded by E2.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 357"
+    },
+    {
+      "id": "P-0.12-ROW-SESSION",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TRANSCRIPT_ROW_DRAWN.session_id and TRANSCRIPT_ROW_SKIPPED.session_id admit null",
+      "source": "web/vm/session_controller.ts attachRecordRoot: a pane showing an attached record streams it with no session id (STREAM_ATTACHED carries record_root)",
+      "rationale": "T4 asks every received entry to be drawn or skipped, in record panes too; a non-null session_id made those records unwritable.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 358"
+    },
+    {
+      "id": "P-0.12-SKIP-REASONS",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "TRANSCRIPT_ROW_SKIPPED.reason defined against the code: hidden_kind from KIND_DISPOSITION ignored, folded inside another row, duplicate_seq a replay, other a rendered kind with no row this time; emit sites named",
+      "source": "web/vm/session_controller.ts KIND_DISPOSITION (every kernel kind rendered or ignored, exhaustive by type) and handleEnvelope; web/reveal/transcript/Transcript.tsx (tool results folded into their call's card)",
+      "rationale": "v0.7 named the four reasons without saying which code decides each; a reader of a skip needs to know what the reason commits to.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-06, sprint 358"
+    },
+    {
+      "id": "P-0.13-SCROLL-CAUSE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TRANSCRIPT_SCROLLED.cause gains resized",
+      "source": "web/reveal/transcript/useScrollAnchor.ts: a ResizeObserver on the scroller and the mount settles the view when content grows outside a React commit (a card opened, a font loaded) or the scroller changes size",
+      "rationale": "v0.7 named three causes; the scroll owner moves the view for a fourth, and calling it row_arrived would say a record entry arrived when none did.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 359"
+    },
+    {
+      "id": "P-0.13-SCROLL-PINNED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TRANSCRIPT_SCROLLED.pinned (bool, required)",
+      "source": "web/reveal/transcript/useScrollAnchor.ts pinRef: a clicked <summary> is held at its viewport offset in either mode until the user scrolls (sprint 075's caret pin)",
+      "rationale": "While a header is pinned a following transcript is legitimately not at the bottom; without the field a reader cannot tell that from the follow-bottom regression of 2026-10-02.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 359"
+    },
+    {
+      "id": "P-0.13-E8-FOLLOW",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "E8: in TRANSCRIPT_SCROLLED, following and not pinned implies at_bottom",
+      "source": "process/planning/POSTMORTEM-2026-10-02-transcript-follow-bottom-regression.md (no gate measured follow-bottom); useScrollAnchor.ts settle writes the bottom whenever following and not pinned",
+      "rationale": "The postmortem's failure is exactly a pane that follows and is not at the bottom; stated as a rule, any trace shows it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 359"
+    },
+    {
+      "id": "P-0.14-PANE-OPENED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_OPENED.cause loses restore",
+      "source": "web/app/App.tsx: panes are made at start (state, the tweak sync), by split, openRunPanes and openSessionPane; nothing reopens panes on a reload, which restores pane 1's session only",
+      "rationale": "A value names an event that can happen at its emit site (v0.10); a reload's restore is a binding, PANE_BOUND how restore.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 360"
+    },
+    {
+      "id": "P-0.14-PANE-FOCUSED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_FOCUSED.cause loses key, gains close",
+      "source": "web/app/keymap.ts has no key that moves focus between panes; App.tsx closePaneNow gives focus to the closed pane's neighbour",
+      "rationale": "key could not happen; close happens on every \u2318W with more than one pane and had no value.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 360"
+    },
+    {
+      "id": "P-0.14-PANE-BOUND",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_BOUND.how gains direct; bound defined as the pane no longer showing its picker",
+      "source": "App.tsx computeViews session(p): a pane shows its transcript when the window marked it bound or its controller holds a session; reveal.ts attaches the ?session= of a reload and the gates open sessions through window.__vm, neither through the window's controls",
+      "rationale": "Ten gates and the registry's calls bind panes without a window path; naming them direct keeps the record true about how.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 360"
+    },
+    {
+      "id": "P-0.14-PANE-CLOSED",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "PANE_CLOSED.had_session: the pane showed a session or record",
+      "source": "App.tsx closePaneNow; session(p) as above",
+      "rationale": "v0.7 left had_session undefined for a run's record pane, which has no session id.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 360"
+    },
+    {
+      "id": "P-0.14-WINDOW-BOOTED",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "WINDOW_BOOTED written at the start of boot, before the registry",
+      "source": "web/reveal.ts boot: registry.spawn(1) and the roster loads run before App mounts; S1 requires WINDOW_BOOTED first",
+      "rationale": "v0.7's note said after App mounted, which records of pane 1 could precede, breaking S1.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 360"
+    },
+    {
+      "id": "P-0.14-CONTEXT-PANE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "record_context.pane_id: the pane the record is about, not only the controller that emitted it",
+      "source": "web/app/App.tsx: the eight PICKER_* emits wrote pane_id null in the context while their payload named the pane; Row.tsx, Transcript.tsx and useScrollAnchor.ts already pass their pane",
+      "rationale": "A reader that filters a pane's records by context missed its picker steps; the definition now says what the window's components already do.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 360"
+    },
+    {
+      "id": "P-0.15-DRAWN-CONNECTION",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_DRAWN.connection gains idle",
+      "source": "web/vm/types.ts ConnectionState: idle | connecting | connected | reconnecting | closed; a bound pane before its session opens is idle",
+      "rationale": "The v0.7 enum would have rejected every record of a bound pane whose session had not opened.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 362"
+    },
+    {
+      "id": "P-0.15-DRAWN-TURN",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_DRAWN.turn_state gains failed; each value defined by the activity line",
+      "source": "web/reveal/activity.ts liveActivity: no strip, live, failed (the turn request failed, drawn in red), recap; recap reads ended when the session ended",
+      "rationale": "turn_state is the strip's state; a failed turn is drawn differently from a returned one and had no value.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 362"
+    },
+    {
+      "id": "P-0.15-DRAWN-FIELDS",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "PANE_DRAWN: which optional fields each state carries; written on change",
+      "source": "web/app/App.tsx computeViews (pickerViews, session(p)); web/app/PanesView.tsx draws PanePicker or PaneSession",
+      "rationale": "A reader comparing two records of a pane needs the same fields each time for the same state.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 362"
+    },
+    {
+      "id": "P-0.16-TYPED-NAMES",
+      "kind": "TAG_DEPRECATION_PROPOSED",
+      "layer": 10,
+      "element": "SIGNAL_REJECTED retired; E2, E5, E6 removed; the vocabulary's names and payload types are generated for the code (web/vm/signals.gen.ts, electron/signals.gen.ts, signals_gen.py)",
+      "source": "scripts/gen_signals.py; sprint 363",
+      "rationale": "Every tag name and enum value was a raw string at its call site, checked only at runtime by three hand-written checkers. Generated types make the compiler the check; the runtime checkers, their rules and their rejection record go.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 363"
+    },
+    {
+      "id": "P-0.17-VIEW-CAUSES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "VIEW_CHANGED.cause gains language and tweak",
+      "source": "web/app/App.tsx: the shell subscription opens meta on the language lens when the focused pane's languageOpenTick rises, which /language bumps (UI sprint 172); componentDidUpdate sets the view from the design tool's view prop (TWEAK_PROPS.view)",
+      "rationale": "Two paths change the open view with none of the six causes; without a value for each, those changes would go unwritten.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 366"
+    },
+    {
+      "id": "P-0.18-LENS-SET",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "LENS_CHANGED.lens drops graph: the values are the meta view's five lenses",
+      "source": "web/app/MetaView.tsx LENSES: stream+graph (GraphMode.Stream), i/o, structure, language, scene; web/vm/kinds.ts GraphMode has no graph",
+      "rationale": "The stream lens draws the stream and its graph as one lens; no lens change could carry graph, so the value named nothing the app does.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 368"
+    },
+    {
+      "id": "P-0.19-RECORD-HOW",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "RECORD_OPENED.how: open_record | deep_link | run (records_page dropped, run added); outcome decided by the record stream's first open or error",
+      "source": "callers of web/vm/session_controller.ts attachRecordRoot: web/reveal.ts (menu open-record; substrate://record/ deep link), web/app/App.tsx openKey (\u2318O), attachRun (UI sprint 182 run panes); the records page opens sessions through attachExisting, not records",
+      "rationale": "No path attaches a record from the records page, and the run pane, which does, had no value.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 371"
+    },
+    {
+      "id": "P-0.19-PAGE-SET",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PAGE_DRAWN.page drops settings",
+      "source": "web/app/Dialogs.tsx: settings is a dialog (DIALOG_OPENED settings), not a page; web/vm/kinds.ts Surface: records, assay, studio",
+      "rationale": "Settings draws as a dialog, which DIALOG_OPENED writes; no page draws it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-07, sprint 371"
+    },
+    {
+      "id": "P-0.20-INVARIANT-RULE-IDS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "INVARIANT_BROKEN.rule names an evidence constraint as well as a Layer 4-5 rule",
+      "source": "versions/0.19.json evidence_constraints E8: enforceability names 'the runtime checker of plan item 5'; INVARIANT_BROKEN.field_types.rule allowed only state_transitions and temporal_invariants ids",
+      "rationale": "E8 is assigned to the runtime checker, so the checker's incident must be able to name it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 373"
+    },
+    {
+      "id": "P-0.21-S5-REPLACES",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "S5 restated: a pane's ack or attach replaces its session; the pane's later row records name the session it holds",
+      "source": "web/app/RecordsPage.tsx and web/vm/session_controller.ts attachExisting: the records page attaches another session into a pane that holds one; the runtime checker (sprint 373) broke the v0.20 statement on view_signals.ts, tool_output_toggle.ts and both_session_shapes.ts, all normal runs",
+      "rationale": "The v0.20 statement forbade a second ack or attach before SESSION_ENDED_LOCAL or PANE_CLOSED, which the app does by design; one session at a time is what a pane's rows can show, so the rule checks that they name the session the pane holds.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 373"
+    },
+    {
+      "id": "P-0.22-S7-WINDOW-SIDE",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "S7 pairs each window SESSION_OPEN_ACKED with one server SESSION_CREATED, not each server creation with a window ack",
+      "source": "server.py: /api/session serves any client, and API_REFUSED.area names mcp and agent routes; harness/shakeout/page_signals.ts creates a session with a plain fetch; SESSION_CREATED is written before the response (server.py, the POST /api/session handler)",
+      "rationale": "A session another client opens has no window ack, by design; every window ack answers a server creation.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 376"
+    },
+    {
+      "id": "P-0.22-S8-SESSION-COUNT",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "S8's server half counts a session's window TURN_ACKs against its server TURN_ACCEPTEDs",
+      "source": "versions/0.21.json TURN_ACK payload is [session_id] (no turn_index); TURN_ACCEPTED is written before the kernel takes the turn (server.py turn route); turns posted by other clients have no window ack",
+      "rationale": "The window's ack carries no turn_index to pair on, and other clients' turns have no window ack, so the rule is that a session's window acks never outnumber the server's accepted turns.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 376"
+    },
+    {
+      "id": "P-0.23-PANE-ONE-OPENED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 6,
+      "element": "PANE_OPENED for pane 1 is emitted where pane 1 is created, web/reveal.ts",
+      "source": "web/reveal.ts spawns pane 1's controller and, on a reload, attaches its session before the App mounts; the App's mount wrote pane 1's PANE_OPENED after that SESSION_ATTACH_STARTED (found by the runtime checker, sprint 373)",
+      "rationale": "PANE_OPENED means a pane was created; pane 1 is created in reveal.ts, and a session tag must not come before its pane's open tag (Layer 3: pane_session's parent is pane).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 377"
+    },
+    {
+      "id": "P-0.24-FAULTS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WINDOW_FAULTED, MAIN_FAULTED, RENDERER_GONE, WINDOW_UNRESPONSIVE, WINDOW_RESPONSIVE, CHILD_PROCESS_GONE, RUN_FAULTED, SERVER_UNCAUGHT",
+      "source": "BLACKBOARD 2026-11-08 surfaced review: the window has no error or unhandledrejection hook; main has no render-process-gone, unresponsive or uncaught-exception handler; server.py _run_background prints its exception to stderr only",
+      "rationale": "A crash or hang is the event an agent most needs to read and the one the trace did not hold: each process now writes the fault it already reported to stderr or to nobody. Each hook observes only (Node's uncaughtExceptionMonitor and warning events, DOM error events, Electron's events, Python's excepthooks chained to the defaults), so the app behaves as before.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprints 382-386"
+    },
+    {
+      "id": "P-0.24-SERVER-EXITED-CAUSE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 7,
+      "element": "SERVER_EXITED.error_type (optional)",
+      "source": "launch 20261108-060110-406b03: SERVER_EXITED code 1, its cause (ModuleNotFoundError, no signals_gen.py in the bundle) in substrate.log only",
+      "rationale": "A server that dies before its trace opens leaves main's SERVER_EXITED as the only record; the exception class from its stderr traceback names the cause without its text (E1).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprints 382-386"
+    },
+    {
+      "id": "P-0.24-ACTIONS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "STREAM_DIRECTION_SET, STREAM_LEVEL_SET, SEQ_SELECTED, LANGUAGE_STREAM_SET, LANGUAGE_VIEW_SET, LANGUAGE_LANE_SET, FIND_OPENED, FIND_CLOSED, FIND_QUERY_CHANGED, FIND_SCOPE_SET, TOP_BAR_CARD_SET, TOOL_CARD_TOGGLED, TOOL_OUTPUT_MODE_SET",
+      "source": "BLACKBOARD 2026-11-08 surfaced review: web/app/state/meta.ts setDir, setLevel, pickSeq, selectSeq; web/app/state/language.ts; web/app/state/find.ts; App.tsx toggleModelCard, toggleWsCard; ToolCard.tsx; tool_output_mode.ts",
+      "rationale": "Plan r3 item 1's audit covers every user action; these changed what the window shows and wrote nothing. The find query is written as its length only (E1).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprints 382-386"
+    },
+    {
+      "id": "P-0.24-S2-NEXT-BOOT",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "S2 is checked by the next boot",
+      "source": "S2 was checked nowhere (BLACKBOARD 2026-11-08 surfaced review); main's own writer refuses records after APP_QUIT_COMPLETED, so the rule breaks only when a boot ends without its closing record, which that boot cannot report",
+      "rationale": "The single-instance lock means a new boot's start proves the earlier boot has ended; the new boot reads the earlier boot's main.jsonl and reports a missing closing record as INVARIANT_BROKEN S2. The reader reports it too.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprints 382-386"
+    },
+    {
+      "id": "P-0.24-S1-SERVER-CRASH",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "S1's server half admits SERVER_UNCAUGHT as the first record of a server that dies before it binds",
+      "source": "server.py run with <home>/sessions a file (2026-11-08): install_registry raises FileExistsError before the port is bound; the excepthook writes SERVER_UNCAUGHT as server.jsonl's only record",
+      "rationale": "A server that never started has no SERVER_STARTED to come first; the record of its death is its first and only one, and reporting that as a broken S1 would name the wrong fault.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprints 382-386"
+    },
+    {
+      "id": "P-0.24-T1-T2-END-AT-EXIT",
+      "kind": "SEQUENCE_RULE_PROPOSED",
+      "layer": 4,
+      "element": "T1 and T2 waits end at main's SERVER_EXITED",
+      "source": "fault_signals launch 3 (2026-11-08): the server died at startup (FileExistsError); main wrote SERVER_EXITED expected false at once, and 5 s later the checker wrote INVARIANT_BROKEN T1 for the same fault",
+      "rationale": "A server that has exited can bind and start nothing; its SERVER_EXITED already names the fault, so the timing rules about its start end there, as a pane's waits end at PANE_CLOSED.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprints 382-386"
+    },
+    {
+      "id": "P-0.25-EMIT-SITES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 6,
+      "element": "emit sites, entity and rule sources, and operator homes name the files and functions the code has",
+      "source": "comment audit 2026-11-08: twenty entries named electron/main.js, menu.js or preload.js, which are .ts since sprint 363; TOP_BAR_CARD_SET named App.tsx setCards, whose method is noteCards (v0.24); the Server operator cited server.py lines 2466 and 270 for Handler and _daemon_driver_resolver, now at 2646 and 273; LENS_CHANGED and PAGE_DRAWN gave short paths",
+      "rationale": "An emit site is how an agent reading the trace finds the line that decided a record (foundation 01). A site that names a file the tree does not have, or a function under another name, sends the reader to nothing. Tags, payloads, enums and rules are unchanged; line numbers are dropped, since they move with every edit.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, comment audit"
+    },
+    {
+      "id": "P-0.26-WORKSPACE-FILES",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILES_LISTED, FILE_READ, FILE_WRITTEN, FILES_WATCH_OPENED, FILES_WATCH_CLOSED",
+      "source": "the workspace file API (editor plan round 2, item 0(c)): sprints 348 and 349 built list, read and watch with no tags, before the trace rule; sprint 387 adds the write",
+      "rationale": "Each call of the workspace file API is a server domain event the trace did not hold. FILE_WRITTEN carries the kernel seq of the FileWritten entry, which joins the trace to the record. Paths and text stay out (E1); refusals stay API_REFUSED with area files.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 387"
+    },
+    {
+      "id": "P-0.27-TURN-ATTACHMENTS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TURN_ACCEPTED.attachments",
+      "source": "editor plan round 2, item 0(e): kernel K344 gives UserMessage attachments; sprint 388 has the turn route accept and resolve them",
+      "rationale": "A turn sent with chips and one sent without read the same in the trace. The count tells a reader of server.jsonl that the record's UserMessage at this turn carries attachments; kinds, refs and text stay on the record (E1).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-08, sprint 388"
+    },
+    {
+      "id": "P-0.28-EDITOR",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_OPENED, EDITOR_CLOSED, EDITOR_FILE_OPENED, EDITOR_FILE_SAVED, EDITOR_FILE_CLOSED, EDITOR_COLUMN_FOLDED, EDITOR_FOLLOW_MARKED, EDITOR_FOLLOW_CONFIRMED, EDITOR_FOLLOW_WITHDRAWN, EDITOR_HUNK_DRAWN, EDITOR_CHIP_ADDED, EDITOR_SEARCH_QUERIED, EDITOR_QUICK_OPENED, EDITOR_INSPECTOR_SWAPPED, EDITOR_KEY_REFUSED, EDITOR_DRAWN",
+      "source": "the code editor view (design spec section 24; ROADMAP-2026-11-09-code-editor-r4.md): 16 tags for the editor's lifecycle, files, columns, follow marks, hunks, chips, search, quick open, inspector swap, refused keys, and the structural view",
+      "rationale": "The code editor is the first mode beyond terminal and meta. Each interaction the roadmap names (file opened, column folded, follow mark, hunk drawn, chip added, search, quick open, key refused) is one or more tags. EDITOR_DRAWN is the view-category tag that pairs with the behavior tags in the dual contract. EDITOR_HUNK_DRAWN is the view tag for the diff computation. EDITOR_KEY_REFUSED is the incident tag for blocked actions. No path or text in any payload (E1). The file is identified by following session_id and seq to the kernel record. New entity (EditorView), new session stratum (editor_run under pane), new operator (EditorController), two state-transition rules (S10 follow pairing, S11 editor_run terminal), one evidence constraint (E9 diagnostic-required on EDITOR_KEY_REFUSED).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, vocabulary session"
+    },
+    {
+      "id": "P-0.28-PANE-DRAWN-EDITOR",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_DRAWN.state gains enum value editor",
+      "source": "the code editor view: PANE_DRAWN's state enum (picker | session | record) has no value for a pane showing the editor",
+      "rationale": "The editor is a distinct visual state of the pane, not a sub-state of session. A trace reader filtering PANE_DRAWN by state=editor finds every commit where the pane showed the code editor. The existing values (picker, session, record) stay; editor is added.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, vocabulary session"
+    },
+    {
+      "id": "P-0.28-KEY-ROUTED-EDITOR",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "KEY_ROUTED.target gains enum value editor",
+      "source": "the code editor view: keys routed to the editor (\u2318P, \u2318F when CM focused, \u2318\u21e7F) need a target value",
+      "rationale": "KEY_ROUTED.target distinguishes where a named key was dispatched. Menu keys like \u2318P that route to the editor when it is open have a different target from the same key when the editor is closed. The existing values stay; editor is added.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, vocabulary session"
+    },
+    {
+      "id": "P-0.29-VIEW-EDITOR",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "VIEW_CHANGED from and to take the value editor",
+      "source": "spec r6 \u00a74; D86; frames 24a, 24h; web/app/derive/open_view.ts header",
+      "rationale": "The editor is an open view beside panes and meta, so a change into or out of it is a VIEW_CHANGED like any other.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 spec r6 \u00a74, D86, 24h; SDD \u2014 PRINCIPLES commitment 1; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.29-PANE-DRAWN-EDITOR-RETIRED",
+      "kind": "TAG_DEPRECATION_PROPOSED",
+      "layer": 2,
+      "element": "PANE_DRAWN.state loses the value editor (added in v0.28 by P-0.28-PANE-DRAWN-EDITOR)",
+      "source": "BLACKBOARD 2026-11-09 agent-resolved: the editor is a window view",
+      "rationale": "Panes are not drawn while the editor view shows, as while meta shows; the value was emitted only by the build sprints 389\u2013402 made, set aside in _deprecated/editor-phase-1-2026-11-09/.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 spec r6 \u00a74, D35, frame 24a; SDD \u2014 PRINCIPLES commitment 1 (retire explicitly); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.29-KEY-REFUSED-NO-SESSION",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_KEY_REFUSED.reason gains no_session",
+      "source": "roadmap r6 R1",
+      "rationale": "\u2318\u21e7E at a picker with no session does nothing; the refusal must be in the trace so a key that 'does nothing' says why.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 roadmap r6 R1; App.toggleMeta refuses the same case; SDD \u2014 BOOTSTRAP step 8 (incident tags carry a diagnostic); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.29-COLUMN-FOLDED-CAUSE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_COLUMN_FOLDED gains required cause: key | menu | rail | focus",
+      "source": "spec r6 \u00a75.1 (1), (4); D51; frame 16c",
+      "rationale": "A fold comes from a key, the View menu, a click on the rail, or focus; a reader needs to tell focus's folds from a person's.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 spec r6 \u00a75.1; SDD \u2014 BOOTSTRAP step 3 (payload carries what a consumer acts on differently); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.29-BINDING-OPTIONAL",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_OPENED.binding and EDITOR_DRAWN.binding move from required to optional",
+      "source": "D6; roadmap r6 (no binding setting before Phase 2)",
+      "rationale": "No vim/nano setting exists in Phase 1; a required field would force an invented value.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 D6; SDD \u2014 PRINCIPLES commitment 2 (validated at the mouth: a required field must be true); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.29-EDITOR-DRAWN-LAYOUT",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_DRAWN gains dock, sides_swapped, focus, tree_rows, modified_dots",
+      "source": "roadmap r6 R4\u2013R9; frames 24a, 16c",
+      "rationale": "Each behaviour Phase 1 adds needs its drawn counterpart in the view tag (dual contract).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 spec r6 \u00a75.1; SDD \u2014 BOOTSTRAP step 9 (dual-contract audit); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.29-EDITOR-LAYOUT-TAGS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_DOCK_SET, EDITOR_SIDES_SWAPPED, EDITOR_FOCUS_SET, EDITOR_COLUMN_RESIZED (editor); DIFF_READ (server)",
+      "source": "spec r6 \u00a75.1 (2)\u2013(5); D48 (dots from the real diff); roadmap r6 R5, R7\u2013R10",
+      "rationale": "Each is a distinct change a person makes or the server computes; none had a tag, so sprints 398\u2013400 closed with no signal at all.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 404; grounds: project \u2014 spec r6 \u00a75.1, D48; SDD \u2014 BOOTSTRAP step 2 (one tag per observability point); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.30-KEY-REFUSED-NO-SPLIT",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_KEY_REFUSED.reason gains no_split",
+      "source": "roadmap r8 E1; D49 (c); spec r6 \u00a74 (\"no splitting in this view\")",
+      "rationale": "\u2318D and \u2318\u21e7D split the window outside the editor; inside it they are refused, and the refusal must say why in the trace, as \u2318\u21e7E's at a picker does.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 417; grounds: project \u2014 D49 (c), spec r6 \u00a74; SDD \u2014 BOOTSTRAP step 8 (an incident carries its diagnostic); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.31-DIFF-READ-HUNKS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "DIFF_READ gains optional hunks",
+      "source": "roadmap r8 E2; review of r7, finding 2; spec r6 \u00a75 (\"each hunk vs main\"; \"+2 \u22121 vs main\"); frame 24a",
+      "rationale": "The editor draws each hunk inline, counts +N \u2212M in the status line and lists hunks in CHANGES IN THIS FILE; the server's per-file read must say how many it found.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 418; grounds: project \u2014 roadmap r8 E2, 24a; SDD \u2014 BOOTSTRAP step 3 (payload carries what a consumer acts on); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.32-EDITOR-DRAWN-INSPECTOR",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_DRAWN gains outline_rows, hunks, activity_rows, history_rows",
+      "source": "roadmap r8 E6; spec r6 \u00a75.0; frame 24a",
+      "rationale": "Each inspector section the editor draws needs its drawn counterpart in the view tag and the pixel anchor, so the trace and the screen can be checked against the record (dual contract).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 422; grounds: project \u2014 24a's inspector; SDD \u2014 BOOTSTRAP step 9 (dual-contract audit); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.33-EDITOR-DRAWN-BUFFER",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_DRAWN gains mode, read_only, unsaved",
+      "source": "roadmap r8 E4; spec r6 \u00a75 \"Code\" (the status line); frame 24a",
+      "rationale": "The status line's mode and the buffer's editable and unsaved states are drawn; each needs its counterpart in the view tag and the pixel anchor so the screen can be checked against the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 424; grounds: project \u2014 24a's status line, roadmap r8 E4; SDD \u2014 BOOTSTRAP step 9 (dual-contract audit); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.33-BINDING-REQUIRED",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 2,
+      "element": "binding is present on every EDITOR_OPENED and EDITOR_DRAWN",
+      "source": "v0.29 note (optional until the binding setting exists); sprint 423 (the setting)",
+      "rationale": "The setting exists and every record carries the binding; required, the checker refuses a record without it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 424; grounds: project \u2014 sprint 423; SDD \u2014 vocabulary as contract (a field always written is required); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.34-KEY-REFUSED-SAVE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_KEY_REFUSED.reason gains not_editor and no_file; EDITOR_DRAWN gains conflict",
+      "source": "roadmap r8, the key table (\u2318S outside the editor: refused, written; \u2318W with no tab open: refused and written); roadmap r8 E4 (the 409 offer)",
+      "rationale": "Each refusal the key table names needs a reason a reader can act on; the drawn offer needs its view-tag field.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 425; grounds: project \u2014 roadmap r8 key table and E4; SDD \u2014 BOOTSTRAP step 2 (payload carries what a consumer acts on), step 9 (dual contract); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.34-SAVE-CONFLICT",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_SAVE_CONFLICTED; EDITOR_CONFLICT_RESOLVED (choice reload | overwrite)",
+      "source": "roadmap r8 E4: a stale save (409) offers to reload the file or overwrite it",
+      "rationale": "The server's API_REFUSED 409 says a write was refused; nothing said the editor drew the offer or which answer the reader gave.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 425; grounds: project \u2014 roadmap r8 E4; SDD \u2014 vocabulary as contract (a real event with no tag is a vocabulary gap); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.35-UNDO-ROUTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "UNDO_ROUTED (direction undo | redo; to buffer | history | page | none)",
+      "source": "roadmap r8 key table (\u2318Z, \u2318\u21e7Z: menu-owned, window-routed); BLACKBOARD 2026-11-09 the undo boundary",
+      "rationale": "The menu's MENU_COMMAND_SENT says Undo was chosen; nothing said whether the buffer, HISTORY or the page took it, which is the boundary the decision defines.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 426; grounds: project \u2014 roadmap r8 key table, the undo boundary decision; SDD \u2014 a real event with no tag is a vocabulary gap; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.36-JUST-AN-EDITOR",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILE_WRITTEN.written gains off_record; EDITOR_OPENED.binding and EDITOR_DRAWN.binding gain standard; EDITOR_DRAWN.read_only removed",
+      "source": "the Architect, 2026-11-09 (BLACKBOARD user entries): the editor is an editor whether the session is on or off; a normal editor by default, vim and nano optional",
+      "rationale": "A save into a session that is off writes the file without a record entry, and the trace must say so; the default binding is standard; nothing is read-only, so the field would be false forever.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 427; grounds: project \u2014 the Architect's rulings; SDD \u2014 vocabulary as contract (a field that cannot vary is removed, a new state is named); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.37-FIND-IN-FILE",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_FIND_QUERIED (regex, case_sensitive, match_count); EDITOR_REPLACED (scope one | all, count)",
+      "source": "roadmap r10 E6 (FIND / REPLACE: \u2318F, \u2325\u2318F; Aa, .*; 1 of N; \u21b5 all); frame 24a",
+      "rationale": "EDITOR_SEARCH_QUERIED is the workspace search (\u2318\u21e7F) with file counts; a find in the open file and a replace in its buffer had no tags.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 428; grounds: project \u2014 roadmap r10 E6, 24a; SDD \u2014 a real event with no tag is a vocabulary gap; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.38-RECORD-COLUMN",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "SEQ_SELECTED.how gains editor_activity",
+      "source": "roadmap r10 E5 and E6 (ACTIVITY's \u25c2 opens the seq in the record column); frame 24b",
+      "rationale": "A seq lit from the editor's ACTIVITY is a distinct way in; consumers of SEQ_SELECTED tell the editor's jump from meta's clicks.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-09, sprint 430; grounds: project \u2014 roadmap r10 E5; SDD \u2014 BOOTSTRAP step 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.40-FOLLOW-PAIRS",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "EDITOR_FOLLOW_CONFIRMED and EDITOR_FOLLOW_WITHDRAWN carry the call's seq as seq and the result's as result_seq; S10 pairs by pane and the call's seq; a mark open at the run's end is dropped with it",
+      "source": "roadmap r10 E7 (\"the three follow tags carry the call's seq (and the result's where there is one), and rule S10 gets its checker\")",
+      "rationale": "S10 named the same seq for a mark and its resolution while the tags carried different seqs, so no checker could pair them.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 431; grounds: project \u2014 roadmap r10 E7; SDD \u2014 an invariant a checker cannot evaluate is not a contract; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.40-FOLLOW-DRAWN",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_DRAWN gains follow_marks",
+      "source": "roadmap r10 E7; D93",
+      "rationale": "The marks the editor draws for session edits in flight need their counterpart in the view tag and the pixel anchor.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 431; grounds: project \u2014 D93; SDD \u2014 BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.41-FILES-SEARCHED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILES_SEARCHED (server)",
+      "source": "roadmap r10 E8; frame 24j",
+      "rationale": "The workspace search is a server read like FILES_LISTED, FILE_READ and DIFF_READ; the editor's EDITOR_SEARCH_QUERIED needs its server-side counterpart.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 434; grounds: project \u2014 roadmap r10 E8; SDD \u2014 BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.41-LEFT-TAB-ANCHOR",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_DRAWN.left_tab live; the anchor's third row gains left_tab",
+      "source": "roadmap r10 E8",
+      "rationale": "left_tab was written as files always; with the search tab it follows the drawn tab, and the pixel anchor carries it as it carries every live drawn field.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 434; grounds: project \u2014 roadmap r10 E8; SDD \u2014 BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.42-SEARCH-STANDARD",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_SEARCHED and EDITOR_SEARCH_QUERIED gain word; FILES_SEARCHED gains matches; its note names the server's own walk",
+      "source": "RESEARCH-2026-11-10-editor-search-r2",
+      "rationale": "The search moves off git grep to the server's own walk and Python's re, with whole word, as editors search.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 435; grounds: project \u2014 the research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 VS Code's ripgrepTextSearchEngine.ts"
+    },
+    {
+      "id": "P-0.42-SEARCH-REPLACE",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILES_REPLACE_PREPARED (server), EDITOR_SEARCH_REPLACED (editor)",
+      "source": "RESEARCH-2026-11-10-editor-search-r2",
+      "rationale": "Replace one match, in one file, or all, worked out on the server with the search's own engine and written by the page through the file API; each side of it needs its tag.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 435; grounds: project \u2014 the research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 VS Code's replaceService.ts"
+    },
+    {
+      "id": "P-0.43-SEARCH-BUFFERS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_SEARCHED and EDITOR_SEARCH_REPLACED gain buffers",
+      "source": "RESEARCH-2026-11-10-editor-search-r2",
+      "rationale": "The search reads the editor's unsaved text in place of the disk, and a replace changes and saves those buffers, as VS Code's searchService.ts and replaceService.ts do; the count says how many.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 436; grounds: project \u2014 the research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 VS Code getOpenEditorResults"
+    },
+    {
+      "id": "P-0.43-REPLACE-UNDONE",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_SEARCH_REPLACE_UNDONE (editor)",
+      "source": "RESEARCH-2026-11-10-editor-search-r2",
+      "rationale": "A replace across files is undone in one step, as VS Code's bulk edit records one undo element over every file.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 436; grounds: project \u2014 the research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 VS Code bulkTextEdits.ts MultiModelEditStackElement"
+    },
+    {
+      "id": "P-0.44-TREE-FIND",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILES_FOUND (server), EDITOR_TREE_FOUND (editor)",
+      "source": "RESEARCH-2026-11-10-editor-search-r2",
+      "rationale": "The tree's find by name, as VS Code's ExplorerFindProvider: the server finds names over the whole workspace and the tree filters or highlights; each side has its tag.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 437; grounds: project \u2014 the research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 VS Code explorerViewer.ts"
+    },
+    {
+      "id": "P-0.45-FIND-OPTIONS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_FIND_QUERIED gains whole_word, in_selection; EDITOR_REPLACED gains preserve_case; FILES_FOUND and FILES_SEARCHED gain unreadable",
+      "source": "RESEARCH-2026-11-10-editor-search-r2",
+      "rationale": "The open file's find gains VS Code's Match Whole Word, Find in Selection and Preserve Case. The walk's skipped folders are counted, not dropped in silence.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 438; grounds: project \u2014 the research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 VS Code codebasics and src/vs/base/common/search.ts"
+    },
+    {
+      "id": "P-0.46-OPEN-HOW",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_FILE_OPENED.how gains open_tab and activity",
+      "source": "roadmap r10 E8",
+      "rationale": "The roadmap's E8 names the two; the activity tab opens files.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 440; grounds: project \u2014 roadmap r10 E8; SDD \u2014 BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.47-FILES-LISTED-ALL",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILES_LISTED_ALL (server)",
+      "source": "roadmap r10 E9; research r2",
+      "rationale": "Quick open's file list is a server read like FILES_LISTED and FILES_FOUND, from the search's walk in place of git ls-files.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 441; grounds: project \u2014 roadmap r10 E9, research r2; SDD \u2014 BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.48-SEARCH-NAMES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_SEARCHED gains names, EDITOR_SEARCH_QUERIED gains name_count",
+      "source": "SEARCH-BAR-2026-11-10; BLACKBOARD 2026-11-10 user",
+      "rationale": "One search bar finds names, folders, paths and text (SEARCH-BAR-2026-11-10).",
+      "ratified": true,
+      "ratified_by": "the Architect, 2026-11-10 (one search bar); recorded in sprint 442"
+    },
+    {
+      "id": "P-0.49-CHIPS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "INPUT_CHIP_REMOVED (editor); TURN_SUBMITTED gains attachments; EDITOR_CHIP_ADDED emitted",
+      "source": "roadmap r11 E10; D94",
+      "rationale": "Chips are added, removed and sent with the message; each step has its tag.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 443; grounds: project \u2014 D94, roadmap r11 E10; SDD \u2014 BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.50-SAVE-FOR-SEND",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_SAVED_FOR_SEND (editor) {files, refused}; TURN_SUBMITTED gains saved",
+      "source": "BLACKBOARD 2026-11-10 user (save before send); SAVE-BEFORE-SEND-2026-11-10; roadmap r13 E10.0",
+      "rationale": "A turn now saves the session's unsaved buffers before it is posted; the saves and their refusals need a tag, and the turn the count it waited for.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 444; grounds: project \u2014 the Architect's ruling of 2026-11-10, roadmap r13 E10.0; SDD \u2014 hard rule 2, BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.51-BY-REFERENCE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TURN_ACCEPTED gains by_reference",
+      "source": "ADD-TO-MESSAGE-2026-11-10-r3 rules 2-8; roadmap r13 E10.1; BLACKBOARD 2026-11-10 user (never refuse)",
+      "rationale": "An attachment now goes as content or as its reference; the turn's record of acceptance says how many went by reference.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 446; grounds: project \u2014 round 3 rules 2-8, roadmap r13 E10.1; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.52-RESIZE-ENDED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_COLUMN_RESIZED gains ended (pointerup | cancelled | blurred | capture_lost)",
+      "source": "BLACKBOARD 2026-11-10 open question (editor_resize on the bundle: a drag whose pointerup never reached the handle)",
+      "rationale": "A drag now ends on lostpointercapture too; the record says which way it ended, so a lost pointerup is visible in the trace.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 448; grounds: project \u2014 the open question of this date; SDD \u2014 hard rule 2; practice \u2014 MDN, lostpointercapture"
+    },
+    {
+      "id": "P-0.53-GATE-ISOLATED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "APP_BOOTED gains gate_isolated",
+      "source": "BLACKBOARD 2026-11-10 user (the machine in active use) and surfaced (a buttonless move ends a drag); sprint 449",
+      "rationale": "A launch whose windows are isolated for a gate says so in its first record, as a mock path must say it is one.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 449; grounds: project \u2014 the user entry of this date; SDD \u2014 hard rule 2, PRINCIPLES (runtime grammar: a test path must be able to say it is one); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.54-DIFF-BASE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "DIFF_READ.base gains head and no_commit; first_commit retired",
+      "source": "BLACKBOARD 2026-11-10 user (the editor's text blue) and agent-resolved (the base without main); sprint 450",
+      "rationale": "The base is now HEAD when there is no main or default branch, and absent in a repository with no commit; the trace names which.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 450; grounds: project \u2014 design spec r6 \u00a75, D6; SDD \u2014 PRINCIPLES commitment 1; practice \u2014 git-diff(1)"
+    },
+    {
+      "id": "P-0.55-DRAFT-RESTORED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "INPUT_DRAFT_RESTORED (editor) {chips}",
+      "source": "ADD-TO-MESSAGE-2026-11-10-r3 (what you see); roadmap r13 E10.2; sprint 451",
+      "rationale": "A refused message's draft and chips go back into the bar; the trace records it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 451; grounds: project \u2014 round 3, roadmap r13 E10.2; SDD \u2014 hard rule 2, BOOTSTRAP step 9; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.56-CHIPS-DRAWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRANSCRIPT_CHIPS_DRAWN (transcript) {pane_id, seq, chips, by_reference}",
+      "source": "ADD-TO-MESSAGE-2026-11-10-r3 (what you see); roadmap r13 E10.2; sprint 452",
+      "rationale": "The sent message draws its chips and marks the ones sent by reference; the view side of TURN_ACCEPTED's counts.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 452; grounds: project \u2014 round 3, D94, roadmap r13 E10.2; SDD \u2014 BOOTSTRAP step 9 (dual-contract pairing); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.57-CHIP-HOW",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_CHIP_ADDED gains how (alt_click | key)",
+      "source": "roadmap r13 E10.3; BLACKBOARD 2026-11-10 (\u2318\u21e7A); sprint 454",
+      "rationale": "Chips now come from two gestures; the trace says which.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 454; grounds: project \u2014 roadmap r13 E10.3; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.58-OPTION-A",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "notes: EDITOR_CHIP_ADDED.how key is \u2325A; KEY_ROUTED names an acting \u2325 chord by its physical letter",
+      "source": "BLACKBOARD 2026-11-10 user (\u2325, not \u2318\u21e7); sprint 456",
+      "rationale": "The selection's key changes, and an \u2325 chord's key would otherwise be a typed character in the trace.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-10, sprint 456; grounds: project \u2014 the user entry of this date, KEY_ROUTED's field note; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.59-CONTEXT-MENU",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "CONTEXT_MENU_OPENED (window) {source, items}; CONTEXT_MENU_CLOSED (window) {outcome}; EDITOR_CHIP_ADDED.how gains menu",
+      "source": "D94 (right-click \u203a Add to message); roadmap r13 E10.4; BLACKBOARD 2026-11-11 (the menu drawn in the page); sprint 457",
+      "rationale": "The window gains its first right-click menu; its opening and its end are events the trace otherwise lacks (a menu closed with Escape adds nothing), and the chip it adds names its gesture.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 457; grounds: project \u2014 D94, roadmap r13 E10.4, the BLACKBOARD entries of this date; SDD \u2014 hard rule 2, BOOTSTRAP step 9 (the menu's open and close pair); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.60-CHIP-DRAG",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_CHIP_ADDED.how gains drag",
+      "source": "D94 (drag a thing into the prompt); roadmap r13 E10.4; BLACKBOARD 2026-11-11 (what a drag carries); sprint 458",
+      "rationale": "Chips now come by drag as well; the trace says which gesture added each.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 458; grounds: project \u2014 D94, roadmap r13 E10.4; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.61-ENCODINGS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILE_READ.encoding gains utf8_bom, utf16, latin1; EDITOR_KEY_REFUSED.reason gains not_utf8",
+      "source": "roadmap r13 E14; RESEARCH-2026-11-11-binary-files-and-highlighting; BLACKBOARD 2026-11-11; sprint 462",
+      "rationale": "The file API now reads text in any encoding and names it; the editor refuses to save such a file, and the trace says why.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 462; grounds: project \u2014 roadmap r13 E14, the user entries of 2026-11-10 and 2026-11-11; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.62-BYTES",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILE_BYTES_READ (server) {session_id, offset, length}; EDITOR_BYTES_VIEWED (editor) {form, how, bytes}",
+      "source": "roadmap r13 E14 (corrected 2026-11-11); BLACKBOARD 2026-11-11 user; sprint 463",
+      "rationale": "Every file that is not text opens as its bytes, read in pieces; the server's reads and the view's forms are events the trace otherwise lacks.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 463; grounds: project \u2014 roadmap r13 E14, the user entries of 2026-11-11; SDD \u2014 hard rule 2, BOOTSTRAP step 9 (the read and the view pair); practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.63-WRITE-ENCODING",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILE_WRITTEN gains encoding (utf8 | utf8_bom | utf16 | latin1 | bytes); EDITOR_KEY_REFUSED.reason not_utf8 no longer written",
+      "source": "BLACKBOARD 2026-11-11 user (every file editable by hand, by default); roadmap r13 E14; sprint 465",
+      "rationale": "A save now writes a file in its own encoding or byte for byte; the trace says which.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 465; grounds: project \u2014 the user entry of this date, roadmap r13 E14; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.64-LINES",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FILE_LINES_READ (server): session_id, from, count",
+      "source": "BLACKBOARD 2026-11-11 user (every file opens, at any size); roadmap r13 E14; sprint 469",
+      "rationale": "A text file over the read limit is read by line range; the trace counts each range read, as FILE_BYTES_READ counts each slice of bytes.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 469; grounds: project \u2014 the user entries of this date, roadmap r13 E14; SDD \u2014 hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.65-FILE-SHOWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_FILE_SHOWN (window): ms",
+      "source": "BLACKBOARD 2026-11-11 user (files no longer open quickly; the tab switches before the text) and surfaced (no signal records the time to show a file); sprint 473",
+      "rationale": "An open that took two seconds left no trace a gate could check; the time to show a file becomes a signal.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 473; grounds: project \u2014 the user and surfaced entries of this date; SDD \u2014 hard rule 2, foundation 01 performance timelines; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.66-BASE-HEAD",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 7,
+      "element": "DIFF_READ.base (server): head on any branch; main and default_branch no longer written",
+      "source": "BLACKBOARD 2026-11-11 user (the marks represent git, against the branch the workspace is on); sprint 483",
+      "rationale": "A branch's committed work stayed marked against main until merged; git's own diff of a branch is against its HEAD, and a commit clears it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 483; grounds: project \u2014 the user entry of this date; SDD \u2014 hard rule 2; practice \u2014 git-diff(1), `git diff HEAD`"
+    },
+    {
+      "id": "P-0.67-TURN-ACK",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 4,
+      "element": "TURN_ACK (window): written when the turn's UserMessage reaches the stream, or the POST returns, whichever first",
+      "source": "editor_follow on build 1794460484 (2026-11-11): T6 broken on a 13 s turn; TURN_ACCEPTED 1 ms after TURN_SUBMITTED, TURN_ACK at the turn's end; sprint 483",
+      "rationale": "The POST returns at the turn's end, and turns have no time limit; the acknowledgement T6 times must be the kernel's acceptance, which the turn's UserMessage on the stream shows.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 483; grounds: project \u2014 server.py `_session_turn` (`turn_sync`), the trace; SDD \u2014 hard rule 2, grammar Layer 4; practice \u2014 Nielsen 1993 (response time limits)"
+    },
+    {
+      "id": "P-0.68-APP-NAME",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "APP_BOOTED.app_name (string): the name the app runs under",
+      "source": "roadmap 2026-11-11-second-build r1 E4; PAPER-2026-11-11-second-build-r2.md section 6: two packaged installs (Substrate, Substrate Next) write the same APP_BOOTED but for its version fields; sprint 490",
+      "rationale": "With a working install and a test install on one machine, a reader and the Rubber Duck Pass must tell from the trace which app spoke; the name main.ts sets is the install's identity.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-11, sprint 490; grounds: project \u2014 electron/identity.json, the user entries of 2026-11-11 on the second build; SDD \u2014 hard rule 2, grammar Layer 2; practice \u2014 microsoft/vscode product.json (one identity record per build)"
+    },
+    {
+      "id": "P-0.69-CONTINUED-FROM",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "SESSION_CREATED.continued_from (enum claude_code | none)",
+      "source": "roadmap 2026-11-12-continue-a-session r1 E5; sprint 494: a session created to continue a Claude Code session",
+      "rationale": "The server trace says, at creation, whether a session continues another tool's session; the record's continued_session fragment holds what it continued.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-12, sprint 494; grounds: project \u2014 kernel session vocabulary v0.19 \u00a7 AD, the user entries of 2026-11-12; SDD \u2014 hard rule 2, grammar Layer 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.70-S11-SEND",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "S11: EDITOR_SAVED_FOR_SEND may come outside the pane's editor run",
+      "source": "sprint 500, gate editor_unsaved_per_pane: a turn sent from pane 1 with its editor closed wrote EDITOR_SAVED_FOR_SEND and broke S11",
+      "rationale": "Save-before-send runs on every turn of a session with unsaved buffers, wherever the turn is sent from (the tag's note, the Architect 2026-11-10); S11 bounded editor tags to an open run and so forbade it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-14, sprint 500; grounds: project \u2014 EDITOR_SAVED_FOR_SEND's note, SAVE-BEFORE-SEND-2026-11-10; SDD \u2014 grammar Layer 5, hard rule 2; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.71-DIFF-REPOSITORIES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "DIFF_READ.base value repositories; DIFF_READ.repositories (int, optional)",
+      "source": "sprint 502: Agent Orchestration, a plain folder holding substrate/ and substrate-ui/, showed no change marks",
+      "rationale": "A plain workspace's changes are its repositories' changes; the trace says it read them and how many.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-14, sprint 502; grounds: project \u2014 the user entries of 2026-11-14 on change marks; SDD \u2014 hard rule 2, grammar Layer 2; practice \u2014 VS Code's Source Control lists each repository found in a multi-repository folder"
+    },
+    {
+      "id": "P-0.72-MARKDOWN-SHOWN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_MARKDOWN_SHOWN (form rendered | source)",
+      "source": "roadmap 2026-11-14-editor-features r4 E5, sprint 503; the Architect, 2026-11-14: \u2318-click a Markdown link; a rendered view from the tab's menu",
+      "rationale": "The trace says when a Markdown file is shown rendered and when as source, so a gate can pair the switch with what the screen draws.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-14, sprint 503; grounds: project \u2014 the user entries of 2026-11-14, E1 (no addresses in the trace); SDD \u2014 hard rule 2, grammar Layers 1\u20132; practice \u2014 VS Code: \u2318-click follows a link in the editor, a click in the Markdown preview"
+    },
+    {
+      "id": "P-0.72-LINK-FOLLOWED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_LINK_FOLLOWED (kind, view, found); EDITOR_FILE_OPENED.how link",
+      "source": "roadmap 2026-11-14-editor-features r4 E5, sprint 503; the Architect, 2026-11-14: \u2318-click a Markdown link; a rendered view from the tab's menu",
+      "rationale": "A followed link is a person's act with three outcomes the screen alone cannot tell apart from a missed click; the kind and whether its target was found reconstruct it without its address.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-14, sprint 503; grounds: project \u2014 the user entries of 2026-11-14, E1 (no addresses in the trace); SDD \u2014 hard rule 2, grammar Layers 1\u20132; practice \u2014 VS Code: \u2318-click follows a link in the editor, a click in the Markdown preview"
+    },
+    {
+      "id": "P-0.73-EDITOR-GROUPS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "EDITOR_GROUP_OPENED, EDITOR_GROUP_CLOSED, EDITOR_TAB_MOVED; EDITOR_DRAWN.groups",
+      "source": "roadmap 2026-11-14-editor-features r4 E6, sprint 504; the Architect, 2026-11-14: \u2318D and \u2318\u21e7D split the editor, up to three by three",
+      "rationale": "The editor splits into groups; the trace says when a group opens, closes and takes a tab, and every draw counts them, so a gate pairs the screen's groups with the record.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-14, sprint 504; grounds: project \u2014 the user entry of 2026-11-14 on splits, superseding D49 (c); SDD \u2014 hard rule 2, grammar Layers 1\u20132; practice \u2014 VS Code editor groups (split, move a tab, close the last tab closes the group)"
+    },
+    {
+      "id": "P-0.73-SPLIT-LIMIT",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "EDITOR_KEY_REFUSED.reason split_limit; no_split no longer written",
+      "source": "roadmap 2026-11-14-editor-features r4 E6, sprint 504; the Architect, 2026-11-14: \u2318D and \u2318\u21e7D split the editor, up to three by three",
+      "rationale": "\u2318D and \u2318\u21e7D split the editor now (the Architect, 2026-11-14, superseding D49 (c)); a split past three across or three down is the one refusal left.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-14, sprint 504; grounds: project \u2014 the user entry of 2026-11-14 on splits, superseding D49 (c); SDD \u2014 hard rule 2, grammar Layers 1\u20132; practice \u2014 VS Code editor groups (split, move a tab, close the last tab closes the group)"
+    },
+    {
+      "id": "P-0.76-SIGNAL-PATH-BATCHES",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "STREAM_BATCH_FOLDED (count, first_seq, last_seq); TRANSCRIPT_ROWS_SKIPPED (count, reasons, last_seq)",
+      "source": "roadmap 2026-11-18-window-productionizing r1 W10, sprint 532; the controller folds a pane's stream per animation frame (sprint 524) and the trace carried one STREAM_ENVELOPE_APPENDED + per-skip TRANSCRIPT_ROW_SKIPPED per envelope",
+      "rationale": "A long session folds tens of thousands of envelopes per frame; one STREAM_BATCH_FOLDED summarises the frame's fold and one TRANSCRIPT_ROWS_SKIPPED the frame's skipped rows, so the trace carries one summary per frame, not one record per envelope. last_seq on each lets the T4 progress watchdog (electron/invariants.ts) read the pane's appended and answered high-water as before.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-20, sprint 532; grounds: project \u2014 W10 scope and the T4 watchdog (sprint 535) reads the appended/answered high-water seqs, so each batch summary carries last_seq; SDD \u2014 hard rule 2 (vocabulary is the contract), grammar Layers 1-2; practice \u2014 requestAnimationFrame batching of a streaming UI, the W2 envelope fold (sprint 524)"
+    },
+    {
+      "id": "P-0.76-DEPRECATE-PER-ENVELOPE",
+      "kind": "TAG_DEPRECATION_PROPOSED",
+      "layer": 1,
+      "element": "STREAM_ENVELOPE_APPENDED retired, replaced_by STREAM_BATCH_FOLDED; TRANSCRIPT_ROW_SKIPPED retired, replaced_by TRANSCRIPT_ROWS_SKIPPED; both kept with deprecated_at 0.76",
+      "source": "roadmap 2026-11-18-window-productionizing r1 W10, sprint 532; P-0.76-SIGNAL-PATH-BATCHES replaces them",
+      "rationale": "The per-envelope tags name an event the system no longer admits: the window never folds one envelope at a time, so no code emits them. They stay in the vocabulary (retired, with deprecated_at and replaced_by) so a trace from before 0.76 still reads; the parity linter fails any code that emits a retired tag.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-11-20, sprint 532; grounds: project \u2014 W10 scope; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md TAG_DEPRECATION_PROPOSED (old names retired explicitly, never silently); practice \u2014 deprecate-then-remove, old names retired with a deprecation entry (TECHNIQUES.md #45)"
+    },
+    {
+      "id": "P-0.77-HOSTS",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "WINDOW_HOST_STARTED, WINDOW_HOST_STOPPED (window_id, pid, reason); SERVICE_HOST_STARTED, SERVICE_HOST_STOPPED (pid, reason); PORT_OPENED, PORT_CLOSED (host, reason; pane_id or window_id); REQUEST_TIMED_OUT (pane_id, route_family, deadline_ms); REQUEST_CANCELLED (pane_id, route_family, reason)",
+      "source": "process/planning/2026-12-04-connection-architecture-refactor/ RESEARCH-2026-12-05 design paper r3 and SEQUENCE r4 stage 2; sprint 659; the Architect, 2026-12-05: no request, stream or computation stalls the app because of how the work is placed",
+      "rationale": "Each state transition the hosts add has a name before the hosts exist: a window host and the service host start and stop, a port opens and closes, a request passes its deadline or is cancelled. The trace then says which host a pane's work ran in, when a host restarted, and why a request ended, so stage 3's gates read the isolation and deadline claims from the trace rather than from the screen. route_family reuses API_REFUSED's area names (less agent and unrouted, plus stream); a family the inventory (card 665) adds is a later PAYLOAD_FIELD_PROPOSED.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 659; grounds: project \u2014 design paper r3 \"Two kinds of host process\" and \"Tests that prove the rule\", sequence r4 stage 2, the user entry of 2026-12-05 (\"No limit is left\"); SDD \u2014 hard rule 2, grammar Layers 1\u20132, TECHNIQUES.md #53 (the spec enumerates state transitions, boring ones included); practice \u2014 VS Code runs one extension host per window and a shared process for terminals and file watching (code.visualstudio.com/blogs/2022/11/28/vscode-sandbox); Electron utilityProcess and MessageChannelMain (electronjs.org/docs/latest/tutorial/message-ports)"
+    },
+    {
+      "id": "P-0.77-HOSTS-SEQUENCE",
+      "kind": "SEQUENCE_RULE_PROPOSED",
+      "layer": 4,
+      "element": "A WINDOW_HOST_STARTED is followed by a WINDOW_HOST_STOPPED with the same window_id and pid; SERVICE_HOST_STARTED by SERVICE_HOST_STOPPED with the same pid; every PORT_OPENED by a PORT_CLOSED for the same pane_id or window_id; every REQUEST_TIMED_OUT and REQUEST_CANCELLED lies inside its pane's PORT_OPENED to PORT_CLOSED",
+      "source": "process/planning/2026-12-04-connection-architecture-refactor/ RESEARCH-2026-12-05 design paper r3 and SEQUENCE r4 stage 2; sprint 659; the Architect, 2026-12-05: no request, stream or computation stalls the app because of how the work is placed",
+      "rationale": "The pairings the hosts' lifecycle implies. They need emit sites to be checked by electron/invariants.ts, and none exists until stage 3 lands the hosts; a rule with no emitter would be unverifiable.",
+      "ratified": false,
+      "reason_open": "No emit site exists before stage 3 (sequence r4); ratify with the card that lands the hosts' tags and the checker rules together."
+    },
+    {
+      "id": "P-0.78-REQUEST-TAGS",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "REQUEST_TIMED_OUT and REQUEST_CANCELLED: pane_id optional, window_id (int or null) added, exactly one of the two present; route_family gains other; REQUEST_CANCELLED reason gains aborted and loses superseded; both tags' emit_site names web/vm/electron_client.ts and web/vm/window_link.ts; PORT_OPENED and PORT_CLOSED notes name the window-level link's window_id",
+      "source": "sprint 696; sprint 692's report (BLACKBOARD 2026-12-05, agent-resolved entry on card 692's open items)",
+      "rationale": "A window-level request (the editor's, the sign-in card's, the bars') belongs to no pane, so the tags that required pane_id could not name it and it timed out or was cancelled with no trace. window_id names the window. A path the closed route set has no name for was filed under session; other names it. superseded had no writer and nothing in the app supersedes a request; aborted is what a window-level caller's AbortSignal does. Both tags' emit_site said electron/window_host/requests.ts (planned stage 3); the page writes them.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 696; grounds: project \u2014 card 696, web/vm/window_link.ts and web/vm/electron_client.ts, the 2026-12-05 no-limit direction (every request that times out or is cancelled leaves a tag); SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.79-WINDOW-CLOSED-WRITER",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "REQUEST_CANCELLED reason window_closed gets a writer: electron/main.ts, from the window host's report (held_unheard when a port closes with no pane close handshake, held_at_stop when main stops the host); emit_site and the WindowHost and AppMain operator entries name it; no tag, field or enum value changes shape",
+      "source": "sprint 697; BLACKBOARD 2026-12-05 (card 696's entry: window_closed has no writer)",
+      "rationale": "0.78 left window_closed reserved because no page can write that its requests were cancelled when its window closes. The host holds the requests and is stopped by main, so the host reports what it cancelled and main writes the tag. A reload closes the old page's ports as a closed window's do and the window lives, so main writes only for a window that closes.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 697; grounds: project \u2014 card 697, 0.78-rationale.md, the 2026-12-05 no-limit direction (every request that ends leaves a tag); SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice \u2014 Electron MessagePortMain 'close' event (electron.d.ts)"
+    },
+    {
+      "id": "P-0.80-HOST-LINK",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PORT_OPENED.host and PORT_CLOSED.host gain the value host_link: the link between a window's window host and the service host, carrying window_id",
+      "source": "sprint 712; sequence r8 stage 5 (a port between each window host and the service host that main creates per window)",
+      "rationale": "Main now makes a third kind of channel: one per window, with one end posted to the window's host and the other to the service host, and no page end. host named the host end of a link that has a page end (window_host, service_host); neither value names a channel between two hosts, and reusing service_host would make a page's service port and a window host's file link the same record. host_link says which channel opened or closed; window_id names the window.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project \u2014 card 712, electron/main.ts openHostLink, the 0.77 rationale's port tags; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md PAYLOAD_FIELD_PROPOSED; practice \u2014 Electron MessageChannelMain (electron.d.ts, as mapped in WORKING_AGREEMENT.md)"
+    },
+    {
+      "id": "P-0.80-FILES-WATCH-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_WATCH_OPENED and FILES_WATCH_CLOSED: emit_site gains electron/service_host/files.ts through electron/main.ts; the AppMain operator lists both tags; no field, enum value or rule changes",
+      "source": "sprint 712; sequence r8 stage 5 (the watch moves to the service host's file service)",
+      "rationale": "The watch is answered by the service host for a window host's stream, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, files, truncated; session_id, change_events). The daemon's route still emits them for a client that reaches it, until stage 9 removes the route.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 712; grounds: project \u2014 card 712 'an emit_site change is a typed proposal and a vocabulary patch bump', design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.81-FILE-READ-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILE_READ, FILE_LINES_READ and FILE_BYTES_READ: emit_site gains electron/service_host/files.ts through electron/main.ts; the AppMain operator lists the three tags; no field, enum value or rule changes",
+      "source": "sprint 713; sequence r8 stage 5 (the read group moves to the service host's file service)",
+      "rationale": "The window host's reads of /file, /lines and /bytes are answered by the service host, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (session_id, bytes, encoding; session_id, from, count; session_id, offset, length). The daemon's routes still write them for a read the service host does not answer, until stage 9 removes the routes.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 713; grounds: project \u2014 card 713 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.80-FILES-WATCH-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.82-LISTING-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_LISTED, FILES_LISTED_ALL and FILES_FOUND: emit_site gains electron/service_host/listing.ts through electron/service_host/files.ts and electron/main.ts; the AppMain operator lists the three tags; no field, enum value or rule changes",
+      "source": "sprint 714; sequence r8 stage 5 (list and find move to the service host's file service)",
+      "rationale": "The window host's reads of /files, /files/list and /files/find are answered by the service host, which cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (session_id, entries; session_id, files, truncated, unreadable; session_id, fuzzy, name_length, files, folders, truncated, unreadable). The daemon's routes still write them for a request the service host does not answer, until stage 9 removes the routes.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 714; grounds: project \u2014 card 714 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.81-FILE-READ-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.83-DIFF-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "DIFF_READ: emit_site gains electron/service_host/git.ts through electron/service_host/files.ts and electron/main.ts; the AppMain operator lists the tag; no field, enum value or rule changes",
+      "source": "sprint 715; sequence r8 stage 5 (the diff moves to the service host's file service)",
+      "rationale": "The window host's reads of /diff (the workspace's changes, and with ?path= one file's hunks) are answered by the service host, which runs git as the daemon does and cannot write the trace (main does, until stage 8). The service host reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, base, files, and hunks for a one-file read or repositories for a plain workspace's whole read). The daemon's route still writes it for a request the service host does not answer, until stage 9 removes the route.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 715; grounds: project \u2014 card 715 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.82-LISTING-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.84-SEARCH-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILES_SEARCHED and FILES_REPLACE_PREPARED: emit_site gains electron/service_host/search.ts through electron/service_host/files.ts and electron/main.ts; the AppMain operator lists both tags; no field, enum value or rule changes",
+      "source": "sprint 716; sequence r8 stage 5 (search and replace move to the service host's file service)",
+      "rationale": "The window host's search (GET and POST /search, the POST carrying the editor's unsaved buffers) and replace (POST /search/replace) are answered by the service host, which walks the workspace, reads each file and matches as the daemon does (Python's re read as V8 reads it only where shown equal, otherwise the daemon's), and cannot write the trace (main does, until stage 8). The service host reports each tag to main and main writes it as its own record, with the window's id in the record context; the payloads are the daemon's (FILES_SEARCHED: session_id, regex, word, files, lines, matches, truncated, buffers, unreadable, names; FILES_REPLACE_PREPARED: session_id, scope, files, replaced). The daemon's routes still write them for a request the service host does not answer, until stage 9 removes them.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 716; grounds: project \u2014 card 716 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.83-DIFF-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.85-WRITE-SITE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FILE_WRITTEN: emit_site gains electron/service_host/write.ts through electron/service_host/files.ts and electron/main.ts; the AppMain operator lists the tag; no field, enum value or rule changes",
+      "source": "sprint 717; sequence r8 stage 5 (the write moves to the service host's file service)",
+      "rationale": "The window host's save (PUT /api/session/<id>/file) is answered by the service host, which writes the file whole or not at all (a temporary file beside it, then a rename) and asks the daemon, which owns the record, to put the edit on it (POST /api/session/<id>/file/written, the daemon's own function for a save). The service host cannot write the trace (main does, until stage 8): it reports the tag to main and main writes it as its own record, with the window's id in the record context; the payload is the daemon's (session_id, bytes, created, written, seq, encoding). The daemon's own route still writes it for a save the service host does not answer (a stale base_sha256, a file that is not in the encoding named, a path outside the workspace, a body the host does not read as Python does), until stage 9 removes the route. The new daemon route writes no tag.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-05, sprint 717; grounds: project \u2014 card 717 'an emit_site change is a typed proposal and a vocabulary patch bump', P-0.84-SEARCH-SITE, design paper r6 'The trace off main'; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.86-DAEMON-SITES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "emit_site of SESSION_CREATED, TURN_ACCEPTED, API_REFUSED, SERVER_FAULTED, SERVER_STOPPED, RUN_FAULTED, SERVER_UNCAUGHT, FILES_LISTED, FILE_READ, FILE_BYTES_READ, FILE_LINES_READ, FILES_WATCH_OPENED, FILES_WATCH_CLOSED, DIFF_READ, FILE_WRITTEN, FILES_LISTED_ALL, FILES_FOUND, FILES_SEARCHED, FILES_REPLACE_PREPARED names the file and function under daemon/ that emits it; field_types notes API_REFUSED.cause, RUN_FAULTED.where and SERVER_UNCAUGHT.where name daemon/ beside server.py; the operator Server's home names daemon/handler.py and daemon/drivers/resolver.py; no field, enum value or rule changes",
+      "source": "modular refactor sprint 37; plan r4 section 3.1 (server.py split into daemon/)",
+      "rationale": "Chain A moved the daemon's emitting code out of server.py into daemon/. The vocabulary's emit_site notes still named server.py for 19 tags, and three field notes named server.py as the only place a refusal or fault is located; fault_where counts frames in server.py and every file under daemon/, and API_REFUSED.cause names a function in daemon/. The notes now name each tag's file and function. SERVER_STARTED and STORE_SCANNED stay at server.py main. No record changes: every record written under 0.85 validates under 0.86.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-09, sprint 37; grounds: project \u2014 the 2026-12-08 deferred entry; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-SESSION-ENDED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_ENDED (session_id, outcome, seq): the server answered a request to end a session",
+      "source": "sprints 198, 201 and 205 closes: the daemon fires no tag when a session is ended by request",
+      "rationale": "Reader: the Rubber Duck Pass over a window's SESSION_END_REQUESTED, which had no server answer, and the gates that assert an end. The route holds the outcome in EndResult already. Pair: SESSION_END_REQUESTED when a window asked; none for the CLI, which has no window.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-SESSION-DELETED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_DELETED (session_id, descendant): the server deleted a session, one tag per session removed",
+      "source": "sprint 217 close: a delete leaves no tag",
+      "rationale": "Reader: the same pass; a delete removes a session and its descendants from the catalog, and no other record says which went. delete_with_descendants returns the ids it removed. No pair: nothing follows a delete.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-SESSION-EDITED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "SESSION_EDITED (session_id, fields): the server applied a PATCH to a session's manifest",
+      "source": "sprint 217 close: a settings change leaves no tag",
+      "rationale": "Reader: someone asking why the model or driver changed at turn N; a PATCH swaps driver, tools, bundle or controls and the kernel record holds none of it. fields carries names, not values, since name and per_turn are a person's text. Pair: CONTROLS_PICKED or SESSION_RENAMED from a window; none for a PATCH from the CLI or an agent.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-INTERRUPT-ANSWERED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "INTERRUPT_ANSWERED (session_id, interrupted, landed, tier, scope): the server answered an interrupt request",
+      "source": "sprint 217 close: an interrupt leaves no tag; the interrupt gates",
+      "rationale": "Reader: the interrupt gates and anyone chasing an interrupt that did not land; the CLI chat and a delegate interrupt with no window, so TURN_INTERRUPTED never exists for them. Pair: TURN_INTERRUPTED from a window reads the same answer.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-APPLICATION-RUN-STARTED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APPLICATION_RUN_STARTED (run_id, application, awaited): the server started a one-shot application run",
+      "source": "sprints 197 and 206 closes: no tag says a one-shot run started or finished",
+      "rationale": "Reader: the pass over any application run; RUN_FAULTED said a failure and nothing said a start. OneShotRuns takes a callback beside on_fault and hands the fact to the daemon, which emits. Pair: APPLICATION_RUN_FINISHED, RUN_FAULTED (background) or SERVER_FAULTED (awaited), once each.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-APPLICATION-RUN-FINISHED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "APPLICATION_RUN_FINISHED (run_id, application, status, elapsed_ms): a one-shot application run ended with the kernel's status",
+      "source": "sprints 197 and 206 closes",
+      "rationale": "Reader: the same pass, and anyone asking how long a run took; the status poll was the only other way and it keeps a run an hour. Pair: APPLICATION_RUN_STARTED.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-MODEL-PROBE-FAILED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "MODEL_PROBE_FAILED (driver, error_type): the probe of a local model got no answer from Ollama",
+      "source": "sprint 203 close: no server tag says a model probe failed",
+      "rationale": "Reader: a person whose local model gets the default guidance level because Ollama did not answer within 3 s; GET /api/models answered 200 with defaults and nothing said why. Fires on the change to not answering, since the probe caches no failure on purpose and a tag per attempt would write one per model per roster request. No pair: recovery is the next probe that works.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-TRIGGER-QUARANTINED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "TRIGGER_QUARANTINED (session_id, trigger_id, reason, seq): the kernel quarantined a Trigger during a turn",
+      "source": "sprint 225 close: a quarantined Trigger is named by the record alone",
+      "rationale": "Reader considered: the person whose session stays alive and does nothing.",
+      "ratified": false,
+      "refused": true,
+      "reason_refused": "The record holds PredicateQuarantined and the page renders it (web/controller/record_view/notice_rows.ts). A tag would copy that fact, at the price of reading the record again after every turn. The session's predicate budget is now 50,000 microseconds (orchestration/predicate_budget.py), so a quarantine for time should not happen.",
+      "refused_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-TURN-ACCEPTED-REFERENCES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "TURN_ACCEPTED.references (a list of kind:reason, one per attachment sent as its reference line)",
+      "source": "sprint 218 close: TURN_ACCEPTED counts the attachments sent by reference and does not say which or why",
+      "rationale": "Reader considered: the pass that finds by_reference above zero.",
+      "ratified": false,
+      "refused": true,
+      "reason_refused": "The record's message already names each attachment sent by reference and why, for the model and for a person; the trace's count tells a reader to look there. Packing kind:reason into strings would make a second form of the same fact.",
+      "refused_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-COMPOSITE-SESSION-CREATED",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "emit_site of SESSION_CREATED names daemon/trace.py report_session_created, handed each manifest by SessionCatalog.create, so the two sessions of a composite application (by the route or the run_topology tool) and a delegate's child write it; no field, enum value or rule changes",
+      "source": "sprint 209 close: the pair-coding route makes two sessions and fires no SESSION_CREATED; sprint 221: a model starts the pair through the run_topology tool, with no route; a delegate's child is made through the catalog with no route",
+      "rationale": "SESSION_CREATED is a session's first record in a trace; a pair run's builder and reviewer appeared in no trace. SessionCatalog.create is the one place every session is made, so it hands the manifest over and the daemon writes the tag once, for the open and agent routes, the pair run however it starts, and a delegate's child; the routes no longer write it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-FAULT-NOTES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "field notes of SERVER_FAULTED.where and SERVER_UNCAUGHT.where read 'the deepest function in server.py, under daemon/ or under orchestration/ the exception passed through'; RUN_FAULTED.where reads the function of the run's worker that caught the failure; RUN_FAULTED's emit_site names daemon/trace.py report_run_faulted and OneShotRuns; FILE_WRITTEN's note names sessions.appender.append_event; no field, enum value or rule changes",
+      "source": "daemon DM8 brought forward: fault_where counted frames of daemon/ and server.py alone; sprint 217 removed SessionRegistry",
+      "rationale": "fault_where now reads frames under orchestration/ (tests/test_server_faults.py, failing test first), so a fault in code moved out of the daemon is named by its own function and not the route's. RUN_FAULTED.where was never computed by fault_where: the caller hands it a fixed function name, so its note, which claimed the traceback's depth, is corrected to what it holds. The three notes that named a gone class or a moved file are corrected.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-FILE-WRITTEN-POST",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "a server tag for a save reported through POST /api/session/<id>/file/written",
+      "source": "sprint 217 close: a save through POST .../file/written leaves no tag in the server's trace",
+      "rationale": "Reader considered: the pass over a save.",
+      "ratified": false,
+      "refused": true,
+      "reason_refused": "The service host writes the file and reports FILE_WRITTEN to main, which writes it as its own record with the same payload (FILE_WRITTEN's emit_site, sprint 717). The POST route only appends FileWritten to the kernel record. A second FILE_WRITTEN from the daemon would count one save twice, and the server's trace is not where saves are read. The route's refusals are API_REFUSED.",
+      "refused_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.87-RECORD-KINDS-DECLARED",
+      "kind": "INVARIANT_PROPOSED",
+      "layer": 5,
+      "element": "every kind a session Producer writes is in SESSION_KINDS (but the tool loop's ToolCall and ToolResult) and every kind injected is declared in SESSION_EXTERNAL; a test compares them with session_topology's registration",
+      "source": "sprint 219 close: the tool Producer writes ToolProgress and declares ToolResult alone, and SESSION_KINDS holds neither ToolProgress nor ModelReplyFragment",
+      "rationale": "On the record, not the trace: no tag changes. ModelReplyFragment is declared by the model Producer; ToolProgress is injected through Runtime.inject_event, which refuses only reserved names and non-canonical payloads and so admits any kind by design, the topology's external= being where such a kind is declared. The fault is the declaration: SESSION_KINDS was a hand-written set that nothing derived from the registration, and test_kind_names compared it with a hand-written copy of itself, so it could not fail. SESSION_KINDS gains ModelReplyFragment, SESSION_EXTERNAL gains ToolProgress, and a test now compares SESSION_KINDS with what session_topology registers; the test that compared it with a copy of itself is gone. The kernel's inject_event is not changed here (substrate).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    }
+  ]
+}

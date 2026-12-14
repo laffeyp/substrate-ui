@@ -1,0 +1,59 @@
+
+> substrate-ui-e2e@1.1.0 gate:close-cancel
+> npx tsx harness/shakeout/close_and_cancel.ts
+
+close_and_cancel: record — calibration 4 x 250000 characters answered in 5421 ms (5.421 us per sent character); the large session s_8be695392b314ca7aedbbd88: 4 turns of 1000000 characters written in 16124 ms, sized for a 15 s answer
+close_and_cancel: part 3 — GET /api/session/s_8be695392b314ca7aedbbd88/language held 1099 ms at the reload; the old page's 2 connection(s) ended 6 ms after it; Chromium connections: 2 before the window attached, 2 holding them, 2 after (the reloaded page restores its pane and asks again)
+close_and_cancel: daemon side, part 3 — GET /api/session/s_8be695392b314ca7aedbbd88/events | connection 9 | open 1685 ms at the reload | cut 5 ms after the reload | answered 1 ms after it was sent, status 200
+close_and_cancel: daemon side, part 3 — GET /api/session/s_8be695392b314ca7aedbbd88/language | connection 10 | open 1098 ms at the reload | cut 5 ms after the reload | unanswered
+close_and_cancel: daemon side, part 4 — GET /api/session/s_8be695392b314ca7aedbbd88/events | connection 12 | open 1247 ms at the window close | cut 106 ms after the window close | answered 1 ms after it was sent, status 200
+close_and_cancel: daemon side, part 4 — GET /api/session/s_8be695392b314ca7aedbbd88/language | connection 13 | open 1021 ms at the window close | cut 106 ms after the window close | unanswered
+close_and_cancel: daemon side, part 4 — GET /api/session/s_8be695392b314ca7aedbbd88/language | connection 14 | open 578 ms at the window close | cut 106 ms after the window close | unanswered
+close_and_cancel: part 4 — the daemon held 3 request(s) open at the window close (language, language, stream); main.jsonl holds 3 REQUEST_CANCELLED (window_closed) for window 2 (language, language, stream), each with window_id 2 and no pane_id
+close_and_cancel: pool — 4 streaming pane(s), turns from the node: 4 stream(s) open in the window, 0 other request(s) pending, 2 Chromium connection(s) to the daemon
+close_and_cancel: daemon side, part 1 — GET /api/session/s_8be695392b314ca7aedbbd88/events | connection 20 | open 1373 ms at the pane close | cut 2 ms after the pane close | answered 0 ms after it was sent, status 200
+close_and_cancel: daemon side, part 1 — GET /api/session/s_8be695392b314ca7aedbbd88/language | connection 19 | open 1152 ms at the pane close | cut 3 ms after the pane close | unanswered
+close_and_cancel: daemon side, part 1 — GET /api/session/s_8be695392b314ca7aedbbd88/language | connection 21 | open 826 ms at the pane close | cut 3 ms after the pane close | unanswered
+close_and_cancel: daemon side, part 1 — GET /api/session/s_8be695392b314ca7aedbbd88/language | connection 22 | open 622 ms at the pane close | cut 3 ms after the pane close | unanswered
+close_and_cancel: daemon side, part 1 — POST /api/session/s_8be695392b314ca7aedbbd88/end | connection 4 | open -1 ms at the pane close | NOT cut | answered 163 ms after it was sent, status 200
+close_and_cancel: part 1 — GET /api/session/s_8be695392b314ca7aedbbd88/language: age at the close 1152 ms; occupancy before the close: 5 stream(s) open in the window, 3 other request(s) pending, 2 Chromium connection(s) to the daemon; 2000 ms after: 4 stream(s) open in the window, 0 other request(s) pending, 2 Chromium connection(s) to the daemon
+close_and_cancel: deadline part skipped (DEADLINE_MS is unset: the value stage 4's deadline card names)
+close_and_cancel: tracker — w1: pane clients wrapped; window link queue hooked; window link no request seen yet; 100 records, 48 requests read at the boundary
+close_and_cancel: tracker — 0 held request(s) (no answer 0 ms after the last step, or ended by their deadline)
+close_and_cancel: daemon relay at /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-XvNDqo/daemon.sock: 67 request(s) over 22 connection(s), peak 12 connections and 9 requests open at once, 4 open now
+close_and_cancel: trace — PANE_CLOSED for pane 5 1; STREAM_CLOSED for its session 0 (reported, not judged: closePaneNow drops the controller, whose stream closes without closeStreamOnEnd, so the tag is not written for a closed pane today); REQUEST_CANCELLED for pane 5 3 (language, language, language)
+close_and_cancel: step | bound ms | took ms | verdict
+  premise: w2 pane 1 attaches the large session | 10000 | 157 | ok
+  premise: w2 pane 1's /language request is held 1000 ms | 11000 | 1000 | ok
+  part 3: reloading the window that holds GET /api/session/s_8be695392b314ca7aedbbd88/language ends the old page's 2 connection(s) within 2000 ms | 2000 | 125 | ok
+  part 3: the daemon saw the connection of each of its 2 open request(s) close within 2000 ms of the reload | 2000 | 0 | ok
+  part 4: the reloaded page of window 2 asks the daemon again (its stream and its /language request) | 10000 | 1151 | ok
+  part 4: the reload wrote no REQUEST_CANCELLED (window_closed) for window 2 | 0 | 0 | ok
+  part 4: the daemon saw the connection of each of its 3 open request(s) close within 2000 ms of the window close | 2000 | 0 | ok
+  part 4: main wrote one REQUEST_CANCELLED (window_closed) for each of the 3 request(s) the window held, by route family, within 2000 ms | 2000 | 2 | ok
+  pane 1 stream attached | 10000 | 53 | ok
+  pane 2 stream attached | 10000 | 53 | ok
+  pane 3 stream attached | 10000 | 52 | ok
+  pane 4 stream attached | 10000 | 52 | ok
+  pane 1 receives its streaming turn | 10000 | 208 | ok
+  pane 2 receives its streaming turn | 10000 | 52 | ok
+  pane 3 receives its streaming turn | 10000 | 1 | ok
+  pane 4 receives its streaming turn | 10000 | 0 | ok
+  premise: w1 pane 5 attaches the large session | 10000 | 55 | ok
+  premise: w1 pane 5's /language request is held 1000 ms | 11000 | 1001 | ok
+  premise: ⌘W closes pane 5 | 2000 | 2 | ok
+  part 1: closing pane 5 ends its held /language request within 2000 ms | 2000 | 50 | ok
+  part 1: closing pane 5 frees its stream and its request within 2000 ms | 2000 | 110 | ok
+  part 1: the daemon saw the connection of each of its 4 open request(s) close within 2000 ms of the pane close | 2000 | 0 | ok
+  part 1: the daemon answered the /end of pane 5 (status 200) and its connection was not cut | 4000 | 51 | ok
+  part 1: the /end sent as pane 5 closed is answered, not cancelled | 4000 | 0 | ok
+  w1: the tracker reads the pane clients | 0 | 0 | ok
+  w1: the tracker reads the window link's queue | 0 | 0 | ok
+  no request is held | 5000 | 0 | ok
+  the trace holds PANE_CLOSED for pane 5 | 0 | 0 | ok
+  the trace holds one REQUEST_CANCELLED (pane_closed, language) for each of pane 5's 3 held /language request(s) | 0 | 0 | ok
+  the trace holds no REQUEST_CANCELLED for the /end of pane 5 | 0 | 0 | ok
+close_and_cancel: ok — closing a pane cancelled its held request (REQUEST_CANCELLED from the host) and left its /end answered, within 2000 ms, a reloaded window freed its connections within 2000 ms, deadline part skipped; 4 streaming pane(s), turns from the node.
+close_and_cancel: INVARIANT_BROKEN in main.jsonl: 0 T4; 0 other
+close_and_cancel: sweep — PANES=5: exit 0; close_and_cancel: ok — closing a pane cancelled its held request (REQUEST_CANCELLED from the host) and left its /end answered, within 2000 ms, a reloaded window freed its connections within 2000 ms, deadline part skipped; 5 streaming pane(s), turns from the node.
+close_and_cancel: passes today at PANES=4; it also passes at every larger PANES up to 5

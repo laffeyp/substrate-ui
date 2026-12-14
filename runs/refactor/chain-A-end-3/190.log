@@ -1,0 +1,16 @@
+topologies_live: runs [{"run_id":"r_a8b032c5d311-defects","topology":"review","sessions":[{"session_id":"s_r_a8b032c5d311-defects","role":"reviewer","record_root":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-VfdA32/sessions/runs/r_a8b032c5d311-defects"}],"running":false,"outcome":"done"},{"run_id":"r_c6516b7919c3","topology":"build","sessions":[{"session_id":"s_r_c6516b7919c3","role":"worker","record_root":"/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-VfdA32/sessions/runs/r_c6516b7919c3"}],"running":false,"outcome":"done"}]
+topologies_live: ends ["run r_a8b032c5d311-defects · review ended done · [confirmed] [major] `mean()` does not handle an empty input sequence and raises the wrong error class.  ","run r_c6516b7919c3 · build ended done · The work is complete and committed on `build/r_c6516b7919c3`."]
+topologies_live: the model's reply: The defects review on `feature` found two confirmed major issues in `stats.py:2`.
+
+First, `mean()` does not guard against an empty sequence, so `mean([])` crashes with `ZeroDivisionError` instead of a domain-appropriate error. The fix is to check for emptiness and raise `ValueError` or `statistics.StatisticsError` before dividing.
+
+Second, `mean()` calls `len(xs)`, which rejects arbitrary iterables and consumes generators before failing. Passing `mean(x for x in [1, 2, 3])` raises `TypeError` after `sum` has already exhausted the generator. The fix is to convert `xs` to a list first and use th
+topologies_live: the review: [confirmed] [major] `mean()` does not handle an empty input sequence and raises the wrong error class.  
+Passing `mean([])` crashes with `ZeroDivisionError` at `return sum(xs) / len(xs)` in `stats.py:2`.  
+Add an explicit empty check and raise `ValueError` (or `statistics.StatisticsError`) before dividing.
+
+[confirmed] [major] `mean()` calls `len(xs)`, so it rejects arbitrary iterables and consumes generators before failing.  
+Passing `mean(x for x in [1, 2, 3])` raises `TypeError` at `stats.py:2` because generators have no length, and `sum` has already exhausted the generator.  
+Convert `xs` to a list first (`xs = list(xs)`) and then use that list for both `sum` and `len`.
+
+topologies_live: ok — kimi-k2.7-code:cloud started r_a8b032c5d311-defects (review) and r_c6516b7919c3 (build); 2 run panes opened; both ended done; build/r_c6516b7919c3 has 1 commit(s) and passes the card's 2 commands (s_f354e4108c0b4be7a23ae8d4, /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/topologies-live-kLZ6U1/textlib)

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 123: `//<command>` passes `/<command>` to a driver that takes slash commands, as written,
-with no prompt around it; the model's history leaves the turn out (session vocabulary § P.11)."""
+"""UI sprint 123: `//<command>` passes `/<command>` to a driver that takes slash commands, as
+written, with no prompt around it; the model's history leaves the turn out (session vocabulary §
+P.11)."""
 
 from __future__ import annotations
 
@@ -12,11 +13,10 @@ from _serving import call, serving
 from substrate_boundary import ModelRequest, ModelResponse, ModelUsage, api
 
 import server
+from topologies.session.drivers import cli_catalog
 
 
 class _Echo:
-    """Stands in for a CLI with slash commands: replies with what it received."""
-
     name = "echo"
 
     def __init__(self) -> None:
@@ -53,8 +53,8 @@ def test_the_command_goes_out_as_written_and_stays_out_of_history(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     echo = _Echo()
-    monkeypatch.setitem(server.KNOWN_CLI_ADAPTERS["claude"], "slash_commands", True)
-    monkeypatch.setattr(server, "_daemon_driver_resolver", lambda *a, **k: echo)
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS["claude"], "slash_commands", True)
+    monkeypatch.setattr(app.responders, "responder", lambda *a, **k: echo)
     _s, body = call("POST", base + "/api/session", {"driver": "claude", "bundle": "harness"})
     sid = body["session_id"]
     status, body = call(
@@ -67,7 +67,9 @@ def test_the_command_goes_out_as_written_and_stays_out_of_history(
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=60)
     assert echo.prompts[0] == "/context"
     assert "/context" not in echo.prompts[1] and "ran /context" not in echo.prompts[1]
-    events = list(api.read_record(Path(app.registry.get(sid).record_root), resolve_blobs=True))
+    events = list(
+        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
+    )
     first = next(e["payload"] for e in events if e["kind"] == "PromptComposed")
     assert first["text"] == "/context" and first["system"] == ""
     replies = [e["payload"]["text"] for e in events if e["kind"] == "ModelReply"]

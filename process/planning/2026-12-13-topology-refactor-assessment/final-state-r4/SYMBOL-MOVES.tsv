@@ -1,0 +1,25 @@
+old_owner	old_symbol	new_owner	new_symbol	rule
+substrate.kernel.trigger	Ctx	substrate.context	Ctx	Move unchanged; imports containing Trigger/Predicate split by symbol.
+substrate.kernel.trigger	Predicate	substrate.predicate.definition	Predicate	Move alias; import Ctx from substrate.context.
+substrate.kernel.bus.Bus	_submit_emission	substrate.bus.Bus	submit_emission	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_writer_loop	substrate.bus.Bus	run_writer_loop	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	cycle	substrate.bus.Bus	process_event	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_emit	substrate.bus.Bus	append_event	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_append	substrate.bus.Bus	append_envelope	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_stage_routes	substrate.bus.Bus	stage_routes	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_evaluate_firing	substrate.bus.Bus	evaluate_triggers	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_append_control	substrate.bus.Bus	enqueue_control_event	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+orchestration.session.topology	SessionProducers	topologies.session.producers	SessionProducers	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	seed_warning_of	topologies.session.producers	seed_warning_of	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	core_producers	topologies.session.producers	core_producers	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	prompt_producer	topologies.session.producers	prompt_producer	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	fragment_producers	topologies.session.producers	fragment_producers	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	session_producers	topologies.session.producers	session_producers	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	session_termination	topologies.session.termination	session_termination	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	refuse_all_completed	topologies.session.termination	refuse_all_completed	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.topology	SESSION_EXTERNAL	topologies.session.bus	SESSION_EXTERNAL	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.predicate_budget	SESSION_PREDICATE_BUDGET_US	topologies.session.bus	SESSION_PREDICATE_BUDGET_US	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.views	phase_is	topologies.session.predicates	phase_is	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.trigger_inputs	answers_reply	topologies.session.predicates	answers_reply	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.trigger_inputs	turn_open	topologies.session.predicates	turn_open	Move unchanged; update importing consumers by symbol, preserving serialized identities.
+orchestration.session.trigger_inputs	final_reply	topologies.session.predicates	final_reply	Move unchanged; update importing consumers by symbol, preserving serialized identities.

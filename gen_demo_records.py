@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Generate REAL non-clean run records for the UI's §7.2 surfaces (review #32 finding 2).
 
-The 9 bundled records are all clean/finalised, so the console's red-FAILED / cyan-PAUSED /
-NOT-CLEAN branches never fire against real data. This produces three REAL records — by actually
+A clean, finalised record never fires the console's red-FAILED / cyan-PAUSED / NOT-CLEAN
+branches against real data. This produces three REAL records — by actually
 running topologies, not hand-authoring — so §7.2 is demonstrable end-to-end and the failure-status
 serialization is exercised over the wire:
 
@@ -17,7 +17,8 @@ Written to the runs directory named on the command line; nothing has a default, 
 record of the same name there is deleted first and the user's own `~/.substrate/runs` is the
 server's live store (lens audit F341). The test suite generates them into its own temp state root
 (tests/conftest.py). To preview them in a running console, point it at a scratch home:
-    SUBSTRATE_HOME=/tmp/demo-home uv run python ../substrate-ui/gen_demo_records.py /tmp/demo-home/runs
+    SUBSTRATE_HOME=/tmp/demo-home uv run python ../substrate-ui/gen_demo_records.py
+    /tmp/demo-home/runs
 """
 
 from __future__ import annotations
@@ -40,10 +41,10 @@ from substrate_boundary import (
     quiescence,
     threshold_count,
 )
-from substrate_boundary import tool_loop_topology
-from substrate_boundary import Tool
+from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from substrate_boundary import TaskTable, Tool, file_and_shell_suite
 
-from demo_topologies import resumable_topology
+from demo_topologies import resumable_topology, scripted_calls_topology
 
 
 class Ping(Struct, frozen=True):
@@ -65,20 +66,15 @@ async def assistant(inp: Any) -> Any:
 
 _assistant: Producer[Any, Any] = Producer(assistant, (Message,))
 
-# The base case: one Producer, a real INPUT seed in -> one Message out. Gives the I/O surface
-# a record with a non-empty resolved_input to render as the input document.
 topo_solo = Topology(
     producers=(_assistant,),
     initial=(Initial(_assistant, {"prompt": "Summarize the Q3 incident report"}),),
-    # the known-baseline channel (fixtures/seeds)
     baseline={"dataset": "q3_incidents", "seed": 42},
     termination=threshold_count("Message", 1),
 )
 
 
 def topo_seq(values: list[int]) -> Topology:
-    """A tiny deterministic topology emitting a fixed sequence — two runs with different sequences
-    diverge at the first differing event (a real mid-run D-8 divergence for the diff surface)."""
 
     async def emitter(_inp: Any) -> Any:
         for v in values:
@@ -98,12 +94,10 @@ async def pinger(_inp: Any) -> Any:
 
 async def boomer(_inp: Any) -> Any:
     raise RuntimeError("ResponderUnavailable: connection refused")
-    yield Ping(n=1)  # unreachable; makes this an async generator
+    yield Ping(n=1)
 
 
 class BoomView:
-    """A View whose update() raises — the run dies with reason=view_failure (a run-level failure)."""
-
     subscription = Subscription(kinds=frozenset({"Ping"}))
     deterministic = False
 
@@ -141,21 +135,20 @@ async def main(runs: Path) -> None:
     RUNS = runs
     specs = [
         ("demo_failed", topo_failed, False),
-        ("demo_paused", topo_paused, True),  # pause is a persistent-bus operation
+        ("demo_paused", topo_paused, True),
         ("demo_broken", topo_broken, False),
-        # a diverging pair for the diff surface: same topology, sequences differ at the 3rd event.
         ("demo_diff_a", topo_seq([1, 2, 3]), False),
         ("demo_diff_b", topo_seq([1, 2, 9]), False),
         (
             "demo_solo_chat",
             topo_solo,
             False,
-        ),  # a real input seed -> one Message out (for the I/O surface)
+        ),
         (
             "demo_resumable",
             resumable_topology(),
             True,
-        ),  # pauses awaiting approval -> resumable (control)
+        ),
     ]
     for name, topo, persistent in specs:
         root = RUNS / f"{name}.record"
@@ -167,9 +160,6 @@ async def main(runs: Path) -> None:
             lock.unlink()
         print(f"  {name:14} -> status={result.status}")
 
-    # a deliberately TORN record (no terminal RunFinalised) — so the static-incomplete / torn
-    # rendering is testable (amber "INCOMPLETE", never "LIVE" since it isn't being written). Built
-    # by running a clean topology, then dropping its terminal frame (review #36).
     src, torn = RUNS / "demo_solo_chat.record", RUNS / "demo_torn.record"
     if torn.exists():
         shutil.rmtree(torn)
@@ -177,21 +167,23 @@ async def main(runs: Path) -> None:
     seg = next(torn.glob("events-*.jsonl"))
     lines = [ln for ln in seg.read_text().splitlines() if ln.strip()]
     while lines and "RunFinalised" in lines[-1]:
-        lines.pop()  # drop the terminal -> a record with no RunFinalised = torn/incomplete
+        lines.pop()
     seg.write_text("\n".join(lines) + "\n")
     print(f"  demo_torn      -> truncated to {len(lines)} frames (no terminal)")
 
-    # W2.2: a delegate PARENT that splits its task across TWO children (the plan's scenario), each a real
-    # calculator tool_loop run. The scripted `delegate` tool's ToolResult carries each child's ABSOLUTE
-    # record path as `child_root` — the shape a real delegate emits. Both children live under runs/ (served),
-    # so the server's _resolve_child_name matches each child_root -> a name and the UI renders TWO navigable
-    # child branches, one per delegation.
     children = []
     for cn in ("demo_delegate_child", "demo_delegate_child2"):
         c = RUNS / f"{cn}.record"
         if c.exists():
             shutil.rmtree(c)
-        await Runtime(c).run(tool_loop_topology(max_steps=4))  # a calculator child ((2+3)*4 = 20)
+        suite = file_and_shell_suite(
+            RUNS,
+            owner="demo",
+            tasks=TaskTable(RUNS / "bash"),
+            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+        )
+        listing = {"list_dir": suite["list_dir"]}
+        await Runtime(c).run(scripted_calls_topology([("list_dir", {"path": "."})], listing))
         for lock in c.rglob(".lock"):
             lock.unlink()
         children.append(c)
@@ -214,10 +206,9 @@ async def main(runs: Path) -> None:
     if parent.exists():
         shutil.rmtree(parent)
     await Runtime(parent).run(
-        tool_loop_topology(
-            script=[("delegate", ["compute (2+3)*4"]), ("delegate", ["compute (4+1)*4"])],
-            tools={"delegate": delegate_tool},
-            max_steps=4,
+        scripted_calls_topology(
+            [("delegate", {"task": "compute (2+3)*4"}), ("delegate", {"task": "compute (4+1)*4"})],
+            {"delegate": delegate_tool},
         )
     )
     for lock in parent.rglob(".lock"):

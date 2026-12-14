@@ -1,0 +1,1 @@
+terminal_type: ok — default: no --term-* set, 13px/400/left, paragraph 10px, body rgb(185, 190, 197), emphasis rgb(205, 209, 215); set: 18px/700/center, tracking 2.16px, paragraph 20px, body oklch(0.92 0.012 255), emphasis oklch(0.96 0.012 255); reset: no --term-* set, back to 13px/400/left; dense: leading 1.2, tracking -0.02em; packaged=false

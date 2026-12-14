@@ -1,0 +1,8 @@
+editor_one_session_two_panes: step | pane | DOM tabs (active) | pixels tabs, folds | trace
+  S2 pane 1 opened | 1 | 3 [Strings.java, tools.py, long_one.txt] (long_one.txt) | 3, --- | EDITOR_DRAWN pane 1 tabs 3
+  S2 pane 2 on the same session, first open | 2 | 0 [] (none) | 0, --- | EDITOR_DRAWN pane 2 tabs 0
+  S2 pane 2 opened | 2 | 2 [reveal.html, fetch-python-runtime.sh] (fetch-python-runtime.sh) | 2, --- | EDITOR_DRAWN pane 2 tabs 2
+  S2 pane 1 again | 1 | 3 [Strings.java, tools.py, long_one.txt] (long_one.txt) | 3, --- | EDITOR_DRAWN pane 1 tabs 3
+  S9 pane 2 rebound, first open | 2 | 0 [] (none) | 0, --- | EDITOR_DRAWN pane 2 tabs 0
+  S9 pane 2 rebound, opened | 2 | 2 [pyproject.toml, long_two.txt] (long_two.txt) | 2, --- | EDITOR_DRAWN pane 2 tabs 2
+editor_one_session_two_panes: ok — S2 one session, pane 1 3 tabs and pane 2 2, each its own; S9 pane 2 rebound shows only the new session's files; packaged=false; screenshots /Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/substrate-ui/runs/packaged/sprint-500-one-session-source-1796938556395

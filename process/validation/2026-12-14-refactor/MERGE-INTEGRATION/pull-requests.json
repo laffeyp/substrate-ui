@@ -1,0 +1,12 @@
+{
+  "substrate": {
+    "number": 1,
+    "url": "https://github.com/laffeyp/substrate/pull/1"
+  },
+  "substrate-ui": {
+    "number": 17,
+    "url": "https://github.com/laffeyp/substrate-ui/pull/17"
+  },
+  "merge_method": "merge commit after green current PR checks",
+  "status": "CI pending; neither main changed"
+}

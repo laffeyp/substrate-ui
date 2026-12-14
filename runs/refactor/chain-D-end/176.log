@@ -1,0 +1,7 @@
+
+> substrate-ui-e2e@1.1.0 gate:main-free
+> npx tsx harness/shakeout/main_free.ts
+
+main_free: Apple M5 Max, node v25.9.0, commit d4e8982691bb (modular-refactor), 2026-12-10T21:42:40.662Z
+main_free: 4 windows x 3 panes, 5 lines/s per pane, 8 workers until server.jsonl passes 50 MB, then 15 s
+main_free: 12 of 12 panes connected; 0 of 24 load steps missed (the page's own stall; not judged here)

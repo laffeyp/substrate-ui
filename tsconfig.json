@@ -17,5 +17,5 @@
     "forceConsistentCasingInFileNames": true,
     "jsx": "react-jsx"
   },
-  "include": ["web", "tools"]
+  "include": ["web", "tools", "electron/main/__tests__"]
 }

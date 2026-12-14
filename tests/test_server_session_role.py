@@ -11,9 +11,10 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -34,7 +35,7 @@ def test_default_role_when_absent(app: server.App, base: tuple[str, Path]) -> No
     assert status == 200, body
     assert body["role"] == "default"
     sid = body["session_id"]
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest.role == "default"
 
 
@@ -65,13 +66,11 @@ def test_role_survives_boot_scan(app: server.App, base: tuple[str, Path], tmp_pa
     assert status == 200
     sid = body["session_id"]
 
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=base_path,
-        session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.role == "default"

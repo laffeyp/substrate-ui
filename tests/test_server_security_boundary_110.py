@@ -18,12 +18,15 @@ import pytest
 from _serving import call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
+from daemon import exchange  # noqa: E402
+from topologies.session import state_folders  # noqa: E402
+from daemon.drivers import login  # noqa: E402
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     app.install_registry(tmp_path / "sessions")
-    monkeypatch.setattr(server, "_sessions_base", lambda: tmp_path / "sessions")
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: tmp_path / "sessions")
     with serving(app) as url:
         yield url
 
@@ -54,7 +57,7 @@ def test_the_dns_rebinding_shape_creates_no_session(app: server.App, base: str) 
         headers={"Host": f"evil.test:{port}", "Origin": f"http://evil.test:{port}"},
     )
     assert status == 403
-    assert app.registry.list_all() == []
+    assert app.sessions.catalog.list_all() == []
 
 
 def test_loopback_hosts_on_the_bound_port_pass(base: str) -> None:
@@ -88,9 +91,18 @@ def test_a_body_over_the_cap_is_413(base: str) -> None:
         "POST",
         base + "/api/session",
         None,
-        headers={"Content-Length": str(server._MAX_BODY_BYTES + 1)},
+        headers={"Content-Length": str(exchange._MAX_BODY_BYTES + 1)},
     )
     assert status == 413
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/session", "/api/cli/claude/pty/stdin/" + "0" * 32], ids=["session", "pty-stdin"]
+)
+def test_a_content_length_that_is_not_an_integer_is_400(base: str, path: str) -> None:
+    status, payload = call_raw("POST", base + path, None, headers={"Content-Length": "abc"})
+    assert status == 400, payload
+    assert b"Content-Length" in payload
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -125,14 +137,16 @@ def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_
     repo = _repo(tmp_path / "repo")
     from substrate_boundary import workspace
 
-    wt = workspace.make_worktree(repo, "substrate/s_sec", server._sessions_base() / "wt" / "s_sec")
+    wt = workspace.make_worktree(
+        repo, "substrate/s_sec", state_folders.sessions_base() / "wt" / "s_sec"
+    )
     (wt / "new.py").write_text("print('hi')\n")
     (wt / "a.txt").write_text("changed\n")
     before = _git(wt, "status", "--porcelain")
     status, body = call("GET", base + f"/api/worktree_diff?path={wt}")
     assert status == 200
     assert "new.py" in body["diff"] and "a.txt" in body["diff"]
-    assert _git(wt, "status", "--porcelain") == before  # ?? new.py stays untracked
+    assert _git(wt, "status", "--porcelain") == before
 
 
 def test_bundle_and_role_names_are_one_path_component(base: str) -> None:
@@ -171,9 +185,9 @@ def test_a_closed_login_pty_leaves_the_table(app: server.App) -> None:
     with app.cli_pty_lock:
         app.cli_pty_sessions[sid] = {"proc": proc, "cli": "claude"}
     try:
-        assert server._cli_pty_close(app, sid) is True
+        assert login.cli_pty_close(app, sid) is True
         assert sid not in app.cli_pty_sessions
-        assert server._cli_pty_close(app, sid) is False
+        assert login.cli_pty_close(app, sid) is False
         proc.wait(timeout=5)
     finally:
         if proc.poll() is None:

@@ -18,8 +18,6 @@ from substrate_boundary import api
 
 import server  # noqa: E402
 
-# Prints its working directory as a Claude Code stream would end (UI sprint 129: the claude
-# profile reads `--output-format stream-json`, whose closing `result` event is the reply).
 _PWD = [
     sys.executable,
     "-c",
@@ -29,7 +27,7 @@ _PWD = [
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr(server, "_cli_command", lambda app, name, version=None: list(_PWD))
+    monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     app.install_registry(tmp_path / "sessions")
     with serving(app) as url:
         yield url
@@ -38,7 +36,7 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> st
 def _reply(app: server.App, sid: str) -> str:
     replies = [
         e["payload"]["text"]
-        for e in api.read_record(Path(app.registry.get(sid).record_root))
+        for e in api.read_record(Path(app.sessions.catalog.get(sid).record_root))
         if e["kind"] == "ModelReply"
     ]
     assert replies, "no ModelReply on the record"

@@ -1,0 +1,2 @@
+think_level: FAIL — after /think high the snapshot reads {"think":null,"reasoningEffort":null}, wanted s.reasoningEffort === "high" && s.think === null; passed: none
+[scratch] kept /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-Hjolo9 (read it: uv run --project ../substrate python scripts/read_trace.py --home /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/electron-shakeout-state-Hjolo9)

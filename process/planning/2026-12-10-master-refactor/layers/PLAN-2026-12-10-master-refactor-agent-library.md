@@ -169,9 +169,10 @@ each argument Struct to the module that owns its body. Move.
 
 **A5. MCP naming leaves (master stage 5, with the orchestration card that creates the MCP channel
 module).** In stage 4 A4 leaves `:73–88` in `models/harness_streams.py`, which nothing in
-`substrate.agents` imports. `SUBSTRATE_MCP_SERVER`, `calls_substrate_mcp` to orchestration's MCP
-channel module, `substrate-ui/orchestration/mcp_channel.py`; importers `session/topology.py`, `session/mcp_channel.py`,
-`daemon/drivers/resolver.py`, `substrate_boundary.py`, `tests/substrate_ui_boundary_names.py`
+`substrate.agents` imports. `calls_substrate_mcp` to orchestration's MCP
+channel module, `substrate-ui/orchestration/mcp_channel.py`, and `SUBSTRATE_MCP_SERVER` to
+`orchestration/vocabulary/kinds.py`: `drivers/responders.py` reads the name and sits below the channel
+(amended 2026-12-13); importers `session/topology.py`, `drivers/responders.py`, `substrate_boundary.py`, `tests/substrate_ui_boundary_names.py`
 follow. Gate: `tests/session/test_mcp_channel_284.py`.
 
 **A6. Tools split.** `tools.py` and `background.py` to `agents/tools/`. Move. Gates:
@@ -316,6 +317,8 @@ and `full_suite` (A7). `run_tool_agent.py` drops `--delegate` (`:50-66, 119-123`
 `substrate.session.delegate.make_delegate` (`:32`), the program's delegation, which no substrate file
 may import after stage 5. `Dockerfile.arena` keeps running the script. Gate: `--help` on both exits 0;
 building blocks C11's script grep.
+
+**A27. Every name in the agent library is a full word (rename; stage 6, after building blocks B20; added 2026-12-13).** `python3 scripts/check_names.py --count substrate/src/substrate/agents` prints the names `names.json` allows. Each becomes a full word with its callers, in `substrate-ui` too, in the same commit; the entries leave `scripts/baselines/entries/agent-library-A27.json`. Gate: `check_names.py` names no file under `substrate/src/substrate/agents`; `uv run pytest tests/agents`.
 
 **A25. The old packages go.** `substrate/models/`, `substrate/tools/`,
 `substrate/topologies/tool_loop/` are deleted once nothing imports them;

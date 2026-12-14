@@ -1,0 +1,114 @@
+{
+  "specification": "final-state-r4/FILE-STATE.tsv",
+  "repositories": {
+    "substrate": {
+      "expected_files": 19687,
+      "actual_git_visible_files": 19687,
+      "missing": [],
+      "unlisted": [],
+      "retired_paths_still_exist": [],
+      "changed_retained": [],
+      "empty_directories": [
+        "examples/pair_coding/records/ci_mode.record",
+        "examples/recursive_decomposition/records/ci_mode.record",
+        "examples/natural_conversation/records/ci_mode.record",
+        "examples/natural_conversation_bare/records/ci_mode.record",
+        "examples/adversarial_pair/records/ci_mode.record",
+        "examples/tests/spec_references",
+        "examples/tests/code_evolution",
+        "examples/tests/conversation",
+        "examples/tool_loop/records/ci_mode.record",
+        "examples/debate/records/ci_mode.record",
+        "examples/spec_references",
+        "examples/prisoners_dilemma/records/ci_mode.record",
+        "examples/game_of_life/records/ci_mode.record",
+        "examples/game_of_life_glider/records/ci_mode.record",
+        "examples/intel_asymmetry/records/ci_mode.record",
+        "examples/conversation/instruments",
+        "tests/language",
+        "tests/fixtures/language"
+      ],
+      "directories_without_target_files": [
+        "examples",
+        "examples/pair_coding",
+        "examples/pair_coding/records",
+        "examples/pair_coding/records/ci_mode.record",
+        "examples/recursive_decomposition",
+        "examples/recursive_decomposition/records",
+        "examples/recursive_decomposition/records/ci_mode.record",
+        "examples/natural_conversation",
+        "examples/natural_conversation/records",
+        "examples/natural_conversation/records/ci_mode.record",
+        "examples/natural_conversation_bare",
+        "examples/natural_conversation_bare/records",
+        "examples/natural_conversation_bare/records/ci_mode.record",
+        "examples/adversarial_pair",
+        "examples/adversarial_pair/records",
+        "examples/adversarial_pair/records/ci_mode.record",
+        "examples/tests",
+        "examples/tests/spec_references",
+        "examples/tests/code_evolution",
+        "examples/tests/conversation",
+        "examples/tool_loop",
+        "examples/tool_loop/records",
+        "examples/tool_loop/records/ci_mode.record",
+        "examples/debate",
+        "examples/debate/records",
+        "examples/debate/records/ci_mode.record",
+        "examples/spec_references",
+        "examples/prisoners_dilemma",
+        "examples/prisoners_dilemma/records",
+        "examples/prisoners_dilemma/records/ci_mode.record",
+        "examples/game_of_life",
+        "examples/game_of_life/records",
+        "examples/game_of_life/records/ci_mode.record",
+        "examples/game_of_life_glider",
+        "examples/game_of_life_glider/records",
+        "examples/game_of_life_glider/records/ci_mode.record",
+        "examples/intel_asymmetry",
+        "examples/intel_asymmetry/records",
+        "examples/intel_asymmetry/records/ci_mode.record",
+        "examples/conversation",
+        "examples/conversation/instruments",
+        "tests/language",
+        "tests/fixtures/language"
+      ],
+      "git_status": ""
+    },
+    "substrate-ui": {
+      "expected_files": 6171,
+      "actual_git_visible_files": 6173,
+      "missing": [],
+      "unlisted": [
+        "process/refactor/apply_manifest.py",
+        "process/refactor/verify_transform.py"
+      ],
+      "retired_paths_still_exist": [],
+      "changed_retained": [],
+      "empty_directories": [
+        "harness/.scratch"
+      ],
+      "directories_without_target_files": [
+        "harness/shakeout/.scratch",
+        "harness/shakeout/.scratch/editor-status-truth-71119",
+        "harness/fixtures/code/.ruff_cache",
+        "harness/fixtures/code/.ruff_cache/0.15.17",
+        "harness/.scratch"
+      ],
+      "git_status": ""
+    }
+  },
+  "retained_bytes": 24825,
+  "findings": [
+    [
+      "substrate-ui",
+      "unlisted",
+      "process/refactor/apply_manifest.py"
+    ],
+    [
+      "substrate-ui",
+      "unlisted",
+      "process/refactor/verify_transform.py"
+    ]
+  ]
+}

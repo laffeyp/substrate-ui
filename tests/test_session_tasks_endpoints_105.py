@@ -13,17 +13,18 @@ from types import SimpleNamespace
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.opening.tool_set import narrowed_suite  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path) -> str:
-    app.registry = SessionRegistry(base=tmp_path / "sessions")
-    app.register_session_end_cleanups(app.registry)
+    app.sessions = make_registry(base=tmp_path / "sessions")
+    app.background_work.register_end_cleanups(app.sessions.end_callbacks)
     for sid in ("s_00000000000105aa", "s_00000000000105bb"):
-        app.registry.create(
+        app.sessions.catalog.create(
             session_id=sid,
             name=None,
             driver="deterministic",
@@ -35,7 +36,7 @@ def base(app: server.App, tmp_path: Path) -> str:
     with serving(app) as base:
         yield base
     for sid in ("s_00000000000105aa", "s_00000000000105bb"):
-        app.tasks.stop_owner(sid, "test teardown")
+        app.background_work.tasks.stop_owner(sid, "test teardown")
 
 
 def _get(url: str) -> tuple[int, dict]:
@@ -49,14 +50,14 @@ def _post(url: str, origin: str) -> tuple[int, dict]:
 
 
 def test_list_and_stop_a_sessions_task(base: str, app: server.App, tmp_path: Path) -> None:
-    tools = server._tools_for_manifest(
+    tools = narrowed_suite(
         SimpleNamespace(session_id="s_00000000000105aa", workspace=str(tmp_path), tools=None),
-        app.tasks,
+        app.background_work.tasks,
     )
     r = tools["bash"].run(tools["bash"].args_type("sleep 60", run_in_background=True))
-    other = server._tools_for_manifest(
+    other = narrowed_suite(
         SimpleNamespace(session_id="s_00000000000105bb", workspace=str(tmp_path), tools=None),
-        app.tasks,
+        app.background_work.tasks,
     )
     other["bash"].run(other["bash"].args_type("sleep 60", run_in_background=True))
 
@@ -68,7 +69,7 @@ def test_list_and_stop_a_sessions_task(base: str, app: server.App, tmp_path: Pat
     code, stopped = _post(f"{base}/api/session/s_00000000000105aa/tasks/{r['task_id']}/stop", base)
     assert code == 200 and stopped["status"] == "stopped"
     assert stopped["stopped_because"] == "stopped from the app"
-    told = app.tasks.drain_ended("s_00000000000105aa")
+    told = app.background_work.tasks.drain_ended("s_00000000000105aa")
     assert [t["task_id"] for t in told] == [r["task_id"]], (
         "the model hears about a stop from the app"
     )

@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate.kernel.constants import RUN_FINALISED, TERMINATION_MATCHED
+from substrate.kernel.kinds import RUN_FINALISED, TERMINATION_MATCHED
 from substrate.kernel.log.record import read_record
 from substrate.adapters import DeterministicResponder
 from substrate.topologies.session import SessionEndRequested

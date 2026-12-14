@@ -10,7 +10,7 @@ not PATCH-able; a body carrying them returns 400 naming the field.
 
 Behaviors under test:
   1. PATCH driver updates the in-memory catalog AND the on-disk
-     manifest.json; boot_scan from a fresh SessionRegistry pointing at
+     manifest.json; boot_scan from a fresh Sessions pointing at
      the same base dir sees the new value.
   2. PATCH name updates by-name index; old name resolves to None; new
      name resolves to session_id.
@@ -30,9 +30,10 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import SessionRegistry  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
@@ -70,31 +71,23 @@ def test_patch_driver_updates_catalog_and_manifest_json(
     status, body = _patch_json(url + f"/api/session/{sid}", {"driver": "claude"})
     assert status == 200
     assert body["driver"] == "claude"
-    # In-memory catalog updated.
-    manifest = app.registry.get(sid)
+    manifest = app.sessions.catalog.get(sid)
     assert manifest is not None
     assert manifest.driver == "claude"
-    # On-disk manifest.json updated too.
     on_disk = json.loads((tmp_path / sid / "manifest.json").read_text())
     assert on_disk["driver"] == "claude"
 
 
 def test_patch_driver_survives_registry_reboot(app: server.App, base: tuple[str, Path]) -> None:
-    """boot_scan reads manifest.json on daemon restart. A PATCHed driver
-    must land in the new in-memory catalog.
-    """
     url, tmp_path = base
     sid = _create(url, tmp_path / "wsp", name="rebooter", driver="deterministic")
     _s, _b = _patch_json(url + f"/api/session/{sid}", {"driver": "kimi-k2.6:cloud"})
-    # Fresh registry pointing at the same base dir.
-    fresh = SessionRegistry(
+    fresh = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(
-            server._build_session_topology_from_manifest, app
-        ),
+        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
-    fresh.boot_scan()
-    reloaded = fresh.get(sid)
+    fresh.catalog.boot_scan()
+    reloaded = fresh.catalog.get(sid)
     assert reloaded is not None
     assert reloaded.driver == "kimi-k2.6:cloud"
 
@@ -105,8 +98,8 @@ def test_patch_name_updates_by_name_index(app: server.App, base: tuple[str, Path
     status, body = _patch_json(url + f"/api/session/{sid}", {"name": "renamed"})
     assert status == 200
     assert body["name"] == "renamed"
-    assert app.registry.by_name("renamed") == sid
-    assert app.registry.by_name("original") is None
+    assert app.sessions.names.by_name("renamed") == sid
+    assert app.sessions.names.by_name("original") is None
 
 
 def test_patch_name_collision_returns_409(base: tuple[str, Path]) -> None:
@@ -137,8 +130,6 @@ def test_patch_empty_body_returns_400(base: tuple[str, Path]) -> None:
 def test_patch_deferred_field_returns_400_naming_the_field(base: tuple[str, Path]) -> None:
     url, tmp_path = base
     sid = _create(url, tmp_path / "wsp", name="wanting-tools")
-    # Sprint 223d moved `per_turn`, and a later sprint `bundle`, to _PATCHABLE. `seed`
-    # is still in _NOT_YET (Sprint 097 update).
     status, body = _patch_json(url + f"/api/session/{sid}", {"seed": "other"})
     assert status == 400
     assert "seed" in body["error"]
@@ -148,9 +139,6 @@ def test_patch_deferred_field_returns_400_naming_the_field(base: tuple[str, Path
 def test_patch_driver_composes_with_next_turn_topology_build(
     app: server.App, base: tuple[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """PATCH driver → the next turn's topology is built on the new driver. The factory resolves
-    `manifest.driver` at build time, so a PATCHed value lands in the NEXT build. Lens audit F443:
-    the old test patched deterministic to deterministic and asserted only `callable(topo)`."""
     from substrate_boundary import DeterministicResponder
 
     url, tmp_path = base
@@ -159,8 +147,7 @@ def test_patch_driver_composes_with_next_turn_topology_build(
     assert status == 200
     resolved: list[str] = []
 
-    def resolver(
-        app: server.App,
+    def stand_in_resolver(
         name: str,
         params: object = None,
         *,
@@ -170,6 +157,6 @@ def test_patch_driver_composes_with_next_turn_topology_build(
         resolved.append(name)
         return DeterministicResponder(seed=0)
 
-    monkeypatch.setattr(server, "_daemon_driver_resolver", resolver)
-    server._build_session_topology_from_manifest(app, app.registry.get(sid))
+    monkeypatch.setattr(app.responders, "responder", stand_in_resolver)
+    topology_from_manifest(app.opening, app.sessions.catalog.get(sid))
     assert resolved[0] == "kimi-k2.6:cloud", resolved

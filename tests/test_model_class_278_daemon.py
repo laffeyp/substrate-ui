@@ -24,7 +24,9 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 
 def _started(app: server.App, sid: str) -> tuple[dict, list[dict]]:
-    events = list(api.read_record(Path(app.registry.get(sid).record_root), resolve_blobs=True))
+    events = list(
+        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
+    )
     return next(e["payload"] for e in events if e["kind"] == "SessionStarted"), events
 
 
@@ -35,10 +37,10 @@ def _started(app: server.App, sid: str) -> tuple[dict, list[dict]]:
 def test_no_bundle_named_gets_the_models_level(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch, model_class: str, bundle: str
 ) -> None:
-    monkeypatch.setattr(server, "_model_class", lambda name: model_class)
+    monkeypatch.setattr(app.ollama_probe, "model_class", lambda name: model_class)
     _s, body = call("POST", base + "/api/session", {"driver": "deterministic"})
     sid = body["session_id"]
-    assert app.registry.get(sid).bundle == bundle  # resolved once, on the manifest
+    assert app.sessions.catalog.get(sid).bundle == bundle
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hi"}, timeout=60)
     started, events = _started(app, sid)
     assert started["bundle"] == bundle and started["model_class"] == model_class
@@ -55,15 +57,14 @@ def test_no_bundle_named_gets_the_models_level(
 def test_a_named_level_wins_over_the_model(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The operator chose high for a small model: no remap by class, at creation or on a turn."""
-    monkeypatch.setattr(server, "_model_class", lambda name: "small")
+    monkeypatch.setattr(app.ollama_probe, "model_class", lambda name: "small")
     _s, body = call(
         "POST", base + "/api/session", {"driver": "deterministic", "bundle": "standard"}
     )
     sid = body["session_id"]
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hi"}, timeout=60)
     started, _events = _started(app, sid)
-    assert app.registry.get(sid).bundle == "standard" and started["bundle"] == "standard"
+    assert app.sessions.catalog.get(sid).bundle == "standard" and started["bundle"] == "standard"
 
 
 def test_the_old_low_name_still_opens(app: server.App, base: str) -> None:

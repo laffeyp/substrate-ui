@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The pane picker's typed path keeps its caret (sprint 287; plan PLAN-2026-11-04-shell-to-react-r5.md,
-// C5). The box is a React input whose value App also holds; a controlled input given its value a
-// render late puts the caret at the end, so the box keeps its own copy of the text
-// (web/app/PanePicker.tsx, WsInput).
+// The pane picker's typed path keeps its caret (sprint 287; plan
+// PLAN-2026-11-04-shell-to-react-r5.md, C5). The box is a React input whose value App also holds; a
+// controlled input given its value a render late puts the caret at the end, so the box keeps its
+// own copy of the text (web/window/RunInitialsForm.tsx, WsInput).
 //
-// Steps: in the unbound pane's box type "abc", press ← once, type "X": the box reads "abXc", the caret
-// sits after the X, and the typed row at the top of the workspace column names "abXc".
+// Steps: in the unbound pane's box type "abc", press ← once, type "X": the box reads "abXc", the
+// caret sits after the X, and the typed row at the top of the workspace column names "abXc".
 
 import { _electron as electron } from "playwright";
-import { launchArgs, settled, waitForApp } from "./lib/electron";
+import { launchArgs } from "../library/launch";
+import { settled, waitForApp } from "../library/window_reading";
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -25,9 +26,15 @@ async function main(): Promise<void> {
     await win.keyboard.press("ArrowLeft");
     await win.keyboard.type("X");
     await settled(win);
-    const got = await box.evaluate((el: HTMLInputElement) => ({ value: el.value, caret: el.selectionStart }));
-    if (got.value !== "abXc" || got.caret !== 3) throw new Error(`the box reads ${JSON.stringify(got)}; expected "abXc" with the caret at 3`);
-    const typedRow = (await win.locator('[data-ws-scroll] [data-ws-lit]').first().innerText()).replace(/\s+/g, " ").trim();
+    const got = await box.evaluate((el: HTMLInputElement) => ({
+      value: el.value,
+      caret: el.selectionStart,
+    }));
+    if (got.value !== "abXc" || got.caret !== 3)
+      throw new Error(`the box reads ${JSON.stringify(got)}; expected "abXc" with the caret at 3`);
+    const typedRow = (await win.locator("[data-ws-scroll] [data-ws-lit]").first().innerText())
+      .replace(/\s+/g, " ")
+      .trim();
     if (!typedRow.includes("abXc")) throw new Error(`the column's first row reads "${typedRow}"`);
     console.log(`ws_input_caret: ok — "abXc", caret at 3; the typed row reads "${typedRow}"`);
     code = 0;
