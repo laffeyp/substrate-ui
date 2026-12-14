@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
-import * as fileChanges from "../file_changes";
+import { changesWorkspaceFile } from "../file_changes";
 
 interface RecordedEnvelope {
   seq: number;
@@ -13,12 +13,12 @@ interface RecordedEnvelope {
   payload: Record<string, unknown>;
 }
 
-const { changesWorkspaceFile } = fileChanges as typeof fileChanges & {
-  changesWorkspaceFile: (call: RecordedEnvelope | undefined, result: RecordedEnvelope) => boolean;
-};
-
-function envelope(seq: number, kind: string, payload: Record<string, unknown>): RecordedEnvelope {
-  return { seq, kind, payload };
+function envelope(
+  sequence: number,
+  kind: string,
+  payload: Record<string, unknown>,
+): RecordedEnvelope {
+  return { seq: sequence, kind, payload };
 }
 
 void test("harness Edit and kernel edit_file results count, and read_file does not", () => {
@@ -95,8 +95,12 @@ void test("recognized edit tools count even when the recorded attempt failed", (
     ["file_change", { changes: [{ kind: "update", path: "src/cart.ts" }] }],
   ] as const;
 
-  for (const [tool, args] of harnessEdits) {
-    const call = envelope(3, EnvelopeKind.HarnessToolCall, { call_id: tool, tool, args });
+  for (const [tool, argumentsByName] of harnessEdits) {
+    const call = envelope(3, EnvelopeKind.HarnessToolCall, {
+      call_id: tool,
+      tool,
+      args: argumentsByName,
+    });
     const result = envelope(4, EnvelopeKind.HarnessToolResult, { call_id: tool, ok: false });
     assert.equal(changesWorkspaceFile(call, result), true, tool);
   }
