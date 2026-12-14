@@ -163,3 +163,139 @@ Only the paired supervisor-assigned worktree. Explicit staging, normal hooks, pu
 commits, no merges or bypasses. Report red/green evidence, commands/exits, owner/state
 changes and six-category Rubber Duck Pass in this card. Leave pending, one-shot report
 then stop. Supervisor owns registry/blackboard, reviews and integrates.
+
+## Signal Report — O-36
+
+The builder used UI `05e46a55` and substrate `1479ab11` after the supervisor reported
+four green O-36a jobs in CI run `49207882547`. Only the UI worktree changed. The card
+remains pending supervisor review and integration.
+
+### Ownership and callers
+
+- `daemon/application.py` replaces `daemon/app_state.py`. App requires the selected
+  sessions folder and passes it with the cap, boot choice, interpreter and daemon
+  callbacks to one ProgramOwners. App keeps those owners by reference. The CLI
+  lock, pty sessions and assay cache still belong to each App.
+- `orchestration/sessions.py` constructs Sessions with that same set of owners,
+  passes its catalog and ending to ProgramStop and registers the two background
+  cleanups once. OneShotRuns looks up the same catalog when a composite starts.
+  Standalone Sessions still accepts a topology factory.
+- `server.py` still claims the store, checks the default and selected sockets and
+  reclaims a stale selected socket before creating App. It supplies the configured
+  queue cap and `auto_boot=False`. The scan thread starts after the Unix
+  socket attempt, TCP listener construction and the server's startup signals.
+- The imports and layer contract follow the move. Session and workspace routes
+  use the catalog directly. This also removes the conditional lookup in
+  `daemon/workspace/routes_read.py`. Missing manifests keep their original
+  answers. Stopping still refuses work.
+- Across 90 test files, the shared App fixture uses the test's `tmp_path`. Callers
+  using a subfolder, a different cap or manual boot construct with those choices.
+  Tests seeding manifests create App after writing them. The lock holder in
+  `tests/_quit_lock_holder.py` starts its watcher on the fully constructed server App.
+- `tests/test_end_interrupts_running_turn_107.py` and
+  `tests/test_server_session_interrupt.py` set only the test topology callable on
+  the constructed dispatcher before serving, as in the queued-turn tests.
+  `tests/test_session_tasks_endpoints_105.py` uses the constructed sessions and
+  their registered cleanups. None of these three fixtures replaces a registry.
+- A Python AST comparison of 1,406 base assertions in the touched test files
+  found 1,403 unchanged. The prior pre-installation assertion now requires complete
+  sessions. The absent-registry language 503 and its trace row were retired.
+  The unknown-session 404 and its exact one-row refusal trace remain.
+
+### Command results
+
+- `uv run --project ../substrate pytest -q tests/orchestration/session/test_session_owners.py tests/test_server_composition_111.py::test_two_apps_share_no_state`
+  exited 1 before implementation. All three failed with constructor TypeErrors
+  for the folder or queue cap. Red commit `51c8959d` passed normal hooks and pushed.
+  The same command exited 0 after implementation with `3 passed in 1.28s`.
+- The first source commit attempt exited 1. Ruff rejected a production assertion
+  (S101), and the complexity hook required all six reductions listed in the scope.
+  ProgramOwners now raises RuntimeError if its own Sessions lacks an opening.
+  The supervisor approved the per-card reductions, with no shared baseline change
+  or increased allowance. `uv run --project ../substrate python scripts/check_complexity.py`
+  exited 0 with no output. The corrected source commit `b9718726` passed all
+  applicable normal hooks and pushed with exit 0.
+- The following focused run exited 0 with `91 passed in 32.20s`. The trace counted
+  30 SESSION_CREATED, 22 TURN_ACCEPTED, 11 API_REFUSED, one SESSION_ENDED, one
+  MODEL_PROBE_FAILED and one SERVER_FAULTED. The shutdown fixture deliberately
+  raised its per-session failure and still ended the other session.
+
+```bash
+TRACE_PRINT=1 uv run --project ../substrate pytest -q \
+  tests/orchestration/session/test_session_owners.py \
+  tests/orchestration/registry/test_boot_scan_{concurrent,restart}.py \
+  tests/orchestration/stopping/test_work_refused_while_stopping.py \
+  tests/test_{server_composition_111,second_daemon_refused}.py \
+  tests/test_{session_registry_boot_scan_preserves_ended,server_daemon_shutdown}.py \
+  tests/test_{server_shutdown_skips_fresh_sessions,shutdown_interrupts_running_turn_101}.py \
+  tests/test_{quit_queued_turn_699,quit_clocks_519,quit_stops_runs}.py \
+  tests/test_{server_session_queue_cap,server_signals}.py \
+  tests/test_reread_language_characterization.py::test_language_of_an_unknown_session
+```
+
+- `uv run --project ../substrate pytest -q tests/orchestration/command_line/test_chat_signals.py`
+  exited 0 with `5 passed in 7.86s`, including the served-daemon helper.
+- `PYTEST_ADDOPTS='-m "not realmodel"' npx tsx scripts/smallest_test_set.ts --base 05e46a55 --run`
+  exited 0 for 128 Python test files, with no TypeScript specs or gates selected.
+  The summary was `673 passed, 5 skipped, 1 xfailed in 353.72s`, zero deselections.
+  The five opt-in live-driver tests were skipped. The strict expected failure
+  covers editing an ended session in `tests/orchestration/registry/test_append_event.py`.
+  The selector started after the caller migration and before the S101 and
+  complexity hook corrections. The selected file count stayed at 128. The
+  constructor command exited 0 with `3 passed in 1.31s` after the opening check
+  changed. Uncached mypy and lint-imports also passed again.
+- `uv run --project ../substrate mypy --no-incremental server.py daemon orchestration command_line`
+  exited 0 with `Success: no issues found in 166 source files`.
+- `uv run --project ../substrate lint-imports` exited 0 with `Contracts: 6 kept, 0 broken`.
+- `git grep install_registry -- '*.py'`, `git grep 'sessions is None' -- daemon` and
+  `grep -nE 'lambda|cast\(' daemon/application.py` each exited 1 with no matches.
+  `git diff --check 05e46a55` exited 0 with no output.
+- No local full suite, packaging or Electron gate run. Live-model verification
+  remains a stage-end obligation.
+
+### Runtime observations
+
+The second process exited 1 with the store named in its refusal, no port banner
+and no STORE_SCANNED. The first process kept the socket inode, unchanged running
+manifest, live turn and driver. Its socket answered both the applications and
+session reads. A different unlocked store pointing at the live socket acquired
+no sessions folder. A replacement daemon reclaimed the killed owner's stale socket.
+
+The deterministic turn used the responder context cache by identity. The stop
+ended one session with no failures. Task and run cleanup each fired once for that
+session. The manually booted catalog was empty until its explicit scan restored
+the ended manifest. Automatic boot restored it at construction. Under a held
+lock a queued turn built no event, and a queued POST got HTTP 503 with
+`the daemon is shutting down` and exactly one UserMessage left on the record.
+Both awaited and background application quits produced APPLICATION_RUN_STARTED
+followed by APPLICATION_RUN_FINISHED with status `finalised`. The lock-holder
+subprocess exited within the hard deadline, left no stand-in alive and kept the
+held run's record whole through RUN_FINALISED.
+
+### signal_trace and Rubber Duck Pass
+
+An isolated `uv run --project ../substrate python` probe using `tests/_quit_daemon.py`
+exited 0. It waited for the scan, created a deterministic flat session, posted
+one turn, read an unknown session's language, sent SIGTERM and verified the ended
+manifest. Its complete server JSONL sequence was as follows.
+
+1. SERVER_STARTED reported port 63686.
+2. TRACE_OPENED named the server process.
+3. STORE_SCANNED found zero sessions with zero parked, interrupted, ended or
+   skipped entries in 0 ms.
+4. SESSION_CREATED named `s_4f89e05d0b9247a6a17360da`, driver `deterministic`,
+   workspace shape `flat` and continued_from `none`.
+5. TURN_ACCEPTED named that session, index 0, zero attachments and zero by reference.
+6. API_REFUSED named area `language`, status 404 and cause `session_language:22`.
+7. SERVER_STOPPED reported one ended, zero skipped and zero failed.
+
+| Category | Observation and disposition |
+| --- | --- |
+| Missing pair | None. Startup and stop were present, and both run tests paired start and finish. |
+| Order violation | None. One scan followed startup. The refused second process never scanned. |
+| Vocabulary gap | None. Existing signals covered the observed behavior. |
+| Payload anomaly | None. The turn used the created ID and shutdown matched the ended manifest. |
+| Timing surprise | None. Manual boot waited for the scan and the queued turn never began. |
+| Tone trace | None. The unknown-session and stopping responses kept their tested wording. |
+
+No signal changes or unresolved observations.
