@@ -11,19 +11,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-FIXTURE = (
-    Path(__file__).resolve().parent.parent
-    / "harness"
-    / "shakeout"
-    / "fixtures"
-    / "write_session_shapes.py"
-)
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_the_fixture_writes_an_old_and_a_new_session(tmp_path: Path) -> None:
     environment = {**os.environ, "SUBSTRATE_HOME": str(tmp_path), "HOME": str(tmp_path)}
     done = subprocess.run(
-        [sys.executable, str(FIXTURE)], env=environment, capture_output=True, text=True
+        [sys.executable, "-m", "harness.library.session_shapes"],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
     )
     assert done.returncode == 0, done.stderr[-600:]
     ids = json.loads(done.stdout)

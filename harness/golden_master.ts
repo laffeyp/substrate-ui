@@ -125,13 +125,7 @@ function writeShapes(state: string, dir: string): void {
   const ids = JSON.parse(
     execFileSync(
       "uv",
-      [
-        "run",
-        "--project",
-        "../substrate",
-        "python",
-        "harness/shakeout/fixtures/write_session_shapes.py",
-      ],
+      ["run", "--project", "../substrate", "python", "-m", "harness.library.session_shapes"],
       {
         cwd: REPO,
         env: { ...process.env, SUBSTRATE_HOME: state },

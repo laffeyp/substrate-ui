@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import sys
 import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -22,23 +21,11 @@ from typing import Any
 
 from msgspec import Struct
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from substrate import Initial, Producer, Runtime, Topology, all_completed
+from substrate.agents.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 
-from substrate_boundary import all_completed, api
-from substrate_boundary import (
-    FinalAnswer,
-    Initial,
-    ModelReply,
-    Park,
-    Producer,
-    Returned,
-    SessionWarning,
-    ToolCall,
-    ToolResult,
-    Topology,
-    UserMessage,
-)
 from orchestration.sessions import Sessions
+from orchestration.vocabulary.events import ModelReply, Park, Returned, SessionWarning, UserMessage
 
 
 class _V2:
@@ -131,7 +118,7 @@ def main() -> None:
             seed="",
         )
         asyncio.run(
-            api.Runtime(Path(manifest.record_root), persistent=True).run(
+            Runtime(Path(manifest.record_root), persistent=True).run(
                 _topology(events), name="session"
             )
         )

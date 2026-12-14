@@ -97,9 +97,9 @@ HARNESS_CHECKS = [
     ),
     Check(
         "session_shapes_callers",
-        re.compile(r"shakeout/fixtures/write_session_shapes"),
+        re.compile(r"harness\.library\.session_shapes"),
         None,
-        ("harness/shakeout/fixtures/write_session_shapes.py",),
+        ("harness/library/session_shapes.py",),
     ),
     Check("shakeout_lib_files", re.compile(""), None, (), ("harness/shakeout/lib/",)),
     Check(

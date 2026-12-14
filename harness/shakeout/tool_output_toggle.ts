@@ -4,7 +4,7 @@
 // No control on screen: the Architect's call.
 //
 // Steps, on two recorded sessions with one finished `add` call each
-// (fixtures/write_session_shapes.py, written into the launch's own SUBSTRATE_HOME):
+// (seeded by the session shapes module into the launch's own SUBSTRATE_HOME):
 //   1. bind pane 1; attach the first session (its card's state before any flip is the per-card
 //      rule, which on a replayed record opens it: the call draws before its result is paired);
 //   2. ⌘E: the card is open; ⌘E again: it closes; /fold: open; /fold: closed; /unfold: open;
@@ -33,13 +33,7 @@ async function main(): Promise<void> {
   const ids = JSON.parse(
     execFileSync(
       "uv",
-      [
-        "run",
-        "--project",
-        "../substrate",
-        "python",
-        "harness/shakeout/fixtures/write_session_shapes.py",
-      ],
+      ["run", "--project", "../substrate", "python", "-m", "harness.library.session_shapes"],
       {
         cwd: REPO,
         env: { ...process.env, SUBSTRATE_HOME: launch.state },

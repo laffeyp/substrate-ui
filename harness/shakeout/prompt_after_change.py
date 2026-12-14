@@ -14,15 +14,12 @@ from __future__ import annotations
 
 import json
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
-from substrate_boundary import api
+from substrate import read_record
 
 
 def main(root: str) -> None:
-    events = list(api.read_record(root, resolve_blobs=True))
+    events = list(read_record(root, resolve_blobs=True))
     out = []
     for i, e in enumerate(events):
         if e["kind"] != "SessionChanged":

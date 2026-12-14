@@ -12,7 +12,7 @@ through `Topology.to_registration()`:
   - every kind a Trigger or View subscribes to (what can be injected: UserMessage, ...),
   - every kind a topology injects without registering it (`tool_loop.INJECTED_EVENT_KINDS`),
   - the same for a run session, and the run start written into a caller's record,
-  - every `substrate.*` lifecycle kind in `substrate.api.LIFECYCLE_KINDS`,
+  - every `substrate.*` lifecycle kind in `substrate.LIFECYCLE_KINDS`,
   - the turn-end kinds and the kinds older session records carry (vocabulary § K.3).
 
 Usage (source mode, from substrate-ui/):
@@ -38,14 +38,19 @@ LANGUAGE_OUT = (
 def session_kinds() -> set[str]:
     import warnings
 
-    from substrate_boundary import api
-    from substrate_boundary import DeterministicResponder
-    from substrate_boundary import session_topology
-    from substrate_boundary import LEGACY_SESSION_KINDS, TURN_END_KINDS
-    from substrate_boundary import INJECTED_EVENT_KINDS
+    from substrate import LIFECYCLE_KINDS
+    from substrate.agents.deterministic_responder import DeterministicResponder
+    from substrate.agents.tool_loop.events import INJECTED_EVENT_KINDS
 
-    from substrate_boundary import RunSpec
-    from substrate_boundary import TOPOLOGY_RUN_STARTED
+    from orchestration.session.config import SessionConfig
+    from orchestration.session.run_report import RunSpec
+    from orchestration.session.topology import session_topology
+    from orchestration.vocabulary.events import (
+        LEGACY_SESSION_KINDS,
+        TURN_END_KINDS,
+        FileWritten,
+        TopologyRunStarted,
+    )
 
     run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
     kinds: set[str] = set()
@@ -53,16 +58,18 @@ def session_kinds() -> set[str]:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             topo = session_topology(
-                driver=DeterministicResponder(0),
-                driver_name="deterministic",
-                driver_context_tokens=32768,
-                seed="",
-                tools={},
-                session_id="s_generator",
-                workspace_path="/nonexistent",
-                bundle="session",
-                language=True,
-                run=run,
+                SessionConfig(
+                    driver=DeterministicResponder(0),
+                    driver_name="deterministic",
+                    driver_context_tokens=32768,
+                    seed="",
+                    tools={},
+                    session_id="s_generator",
+                    workspace_path="/nonexistent",
+                    bundle="session",
+                    language=True,
+                    run=run,
+                )
             )
         reg = topo.to_registration()
         for pk in reg.producer_kinds.values():
@@ -71,12 +78,10 @@ def session_kinds() -> set[str]:
             kinds.update(t.subscription.kinds)
         for v in reg.views.values():
             kinds.update(getattr(v.subscription, "kinds", ()) or ())
-    kinds.add(TOPOLOGY_RUN_STARTED)
-    from substrate_boundary import FILE_WRITTEN
-
-    kinds.add(FILE_WRITTEN)
+    kinds.add(TopologyRunStarted.__name__)
+    kinds.add(FileWritten.__name__)
     kinds.update(t.__name__ for t in INJECTED_EVENT_KINDS)
-    kinds.update(api.LIFECYCLE_KINDS)
+    kinds.update(LIFECYCLE_KINDS)
     kinds.update(TURN_END_KINDS | LEGACY_SESSION_KINDS)
     return kinds
 
@@ -115,8 +120,9 @@ def render(kinds: set[str]) -> str:
 
 
 def render_statuses() -> str:
-    from substrate_boundary import SessionStatus
-    from substrate_boundary import TaskStatus
+    from substrate.agents.tools.background_tasks import TaskStatus
+
+    from orchestration.registry.manifest import SessionStatus
 
     lines = [
         *SPDX_HEADER,
@@ -139,8 +145,8 @@ def render_statuses() -> str:
 
 
 def render_controls() -> str:
-    from substrate_boundary import LEVEL_BUNDLES
-    from substrate_boundary import (
+    from orchestration.bundles.guidance_level import LEVEL_BUNDLES
+    from orchestration.vocabulary.controls import (
         HANDOFF_DEFAULT,
         LENGTH_DEFAULT,
         TONE_DEFAULT,
@@ -188,8 +194,10 @@ def render_controls() -> str:
 def render_language_measures() -> str:
     import json
 
-    from substrate_boundary import language_catalog, language_drift, language_settings
-    from substrate_boundary import LANGUAGE_INTENTS
+    from substrate.language import catalog as language_catalog, drift as language_drift
+
+    from orchestration.language import settings as language_settings
+    from orchestration.vocabulary.controls import LANGUAGE_INTENTS
 
     q = json.dumps
     lines = [

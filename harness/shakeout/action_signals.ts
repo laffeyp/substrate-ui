@@ -21,7 +21,7 @@
 //            twice;
 //                                                     LANGUAGE_LANE_SET 1, 0
 // (SEQ_SELECTED language_open, /language at a shift's turn, is checked by language_bar_line.ts.)
-// then a recorded session with one finished tool call (fixtures/write_session_shapes.py):
+// then a recorded session with one finished tool call from the session shapes module:
 //   tools:   its card's summary clicked twice; ⌘E;    TOOL_CARD_TOGGLED twice, open flipping;
 //            /fold; /unfold                           TOOL_OUTPUT_MODE_SET key, slash, slash, and
 //            no
@@ -60,13 +60,7 @@ async function main(): Promise<void> {
   const ids = JSON.parse(
     execFileSync(
       "uv",
-      [
-        "run",
-        "--project",
-        "../substrate",
-        "python",
-        "harness/shakeout/fixtures/write_session_shapes.py",
-      ],
+      ["run", "--project", "../substrate", "python", "-m", "harness.library.session_shapes"],
       {
         cwd: REPO,
         env: { ...process.env, SUBSTRATE_HOME: launch.state },

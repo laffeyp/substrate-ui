@@ -4,7 +4,7 @@
 //
 // Old records end a turn with ModelReply → FinalAnswer (same text) → Park; v0.3 records write a
 // ModelReply per model call (a tool-only one has no text) and end the turn with Returned. Both
-// fixture sessions hold the same two turns (fixtures/write_session_shapes.py writes them into the
+// fixture sessions hold the same two turns (the session shapes module writes them into the
 // launch's own SUBSTRATE_HOME before the app starts).
 //
 // Steps (run against the installed app with SHAKEOUT_APP=/Applications/Substrate.app):
@@ -38,13 +38,7 @@ async function main(): Promise<void> {
   const ids = JSON.parse(
     execFileSync(
       "uv",
-      [
-        "run",
-        "--project",
-        "../substrate",
-        "python",
-        "harness/shakeout/fixtures/write_session_shapes.py",
-      ],
+      ["run", "--project", "../substrate", "python", "-m", "harness.library.session_shapes"],
       {
         cwd: REPO,
         env: { ...process.env, SUBSTRATE_HOME: launch.state },
