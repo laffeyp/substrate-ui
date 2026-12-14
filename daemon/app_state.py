@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
-from orchestration.records.record_tail import tail_seq
 from daemon.trace import (
     report_model_probe_failed,
     report_run_faulted,
@@ -62,7 +61,6 @@ class App:
             applications=self.applications.specs,
             responders=self.responders,
             catalog=lambda: None if self.sessions is None else self.sessions.catalog,
-            tail_seq=tail_seq,
             on_fault=report_run_faulted,
             on_started=report_run_started,
             on_finished=report_run_finished,
@@ -78,7 +76,6 @@ class App:
             runs=self.background_work.runs,
             applications=self.applications.specs,
             one_shot_runs=self.one_shot_runs,
-            context_cache=self.responders.context_cache,
             sessions=lambda: cast(Sessions, self.sessions),
         )
 

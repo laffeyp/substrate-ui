@@ -23,6 +23,7 @@ from orchestration import state_folders
 from orchestration.applications.builders import APP_BUILDERS, validate_topology_inputs
 from orchestration.applications.pair_coding import COMPOSITE_APP_BUILDERS
 from orchestration.drivers.responders import Responders
+from orchestration.records import record_tail
 from orchestration.turns.threads import QUIT_CALLER, QUIT_CAUSE, RunInFlight, stop_in_flight
 from orchestration.vocabulary.refusals import (
     BuilderFailed,
@@ -100,7 +101,6 @@ class OneShotRuns:
         applications: Callable[[], Mapping[str, Any]],
         responders: Responders,
         catalog: Callable[[], Any],
-        tail_seq: Callable[[Path], int],
         on_fault: Callable[[str, BaseException, str], None],
         on_started: Callable[[str, str, bool], None],
         on_finished: Callable[[str, str, str, int], None],
@@ -109,7 +109,6 @@ class OneShotRuns:
         self._applications = applications
         self._responders = responders
         self._catalog = catalog
-        self._tail_seq = tail_seq
         self._on_fault = on_fault
         self._on_started = on_started
         self._on_finished = on_finished
@@ -295,7 +294,7 @@ class OneShotRuns:
         if "error" in box:
             raise box["error"]
         return StartedRun(
-            run_id, record_root, box["result"].status, name, self._tail_seq(record_root)
+            run_id, record_root, box["result"].status, name, record_tail.tail_seq(record_root)
         )
 
     def _run_in_background(
