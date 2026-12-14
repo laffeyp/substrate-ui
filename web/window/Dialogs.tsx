@@ -8,6 +8,7 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
+import type { PaneRegistry } from "../controller";
 import { closeDialog, dialogs } from "./dialog_state";
 import {
   BINDINGS as EDITOR_BINDINGS,
@@ -38,17 +39,6 @@ import { LOOKS, SCHEMES } from "../surface/appearance/look";
 import { TERM_ALIGNS, TERM_SLIDERS } from "../surface/appearance/terminal_typography";
 import { TOOL_VIEWS } from "../display_settings/tool_view";
 import { DialogClosedOutcome, PaneDrawnConnection } from "../vocabulary/signals.gen";
-
-interface VmLike {
-  snapshot?(): {
-    sessionId: string | null;
-    connection: string;
-    parkReason: unknown;
-    endedReason: unknown;
-  } | null;
-  interruptTurn?(): Promise<unknown>;
-  endSession(reason: string): unknown;
-}
 
 const backdrop: React.CSSProperties = {
   position: "fixed",
@@ -618,34 +608,39 @@ function ExportDialog(): React.ReactElement {
   );
 }
 
-async function endSession(): Promise<void> {
+async function endSession(paneId: number): Promise<void> {
   confirmDialog();
-  const vm = (window as unknown as { __vm?: VmLike }).__vm;
-  if (!vm) return;
-  const snap = vm.snapshot ? vm.snapshot() : null;
-  const isLive = !!(
-    snap &&
-    snap.sessionId &&
-    snap.connection === PaneDrawnConnection.CONNECTED &&
-    !snap.parkReason &&
-    !snap.endedReason
-  );
-  if (isLive && typeof vm.interruptTurn === "function") {
+  const registry = (window as unknown as { __vm?: PaneRegistry }).__vm;
+  const controller = registry?.get(paneId);
+  if (!controller) return;
+  const snapshot = controller.snapshot();
+  if (
+    snapshot.sessionId &&
+    snapshot.connection === PaneDrawnConnection.CONNECTED &&
+    !snapshot.parkReason &&
+    !snapshot.endedReason
+  ) {
     try {
-      await vm.interruptTurn();
+      await controller.input.interruptTurn();
     } catch {}
   }
-  vm.endSession("user_end");
+  await controller.attach.endSession("user_end");
 }
 
-function EndSessionDialog({ title }: { title: string }): React.ReactElement {
+function EndSessionDialog({
+  title,
+  paneId,
+}: {
+  title: string;
+  paneId: number;
+}): React.ReactElement {
   return (
     <div onClick={cancelDialog} style={backdrop}>
       <div onClick={swallow} style={{ ...panel, gap: 12 }}>
         <div style={{ color: "#e2e5e9", fontSize: 13 }}>End session {title}?</div>
         <div style={{ color: "#62676f", fontSize: 11.5, lineHeight: 1.7 }}>
-          Interrupts the running turn, emits SessionEnded and finalises the record. The record stays
-          in records; the session cannot be resumed.
+          Ending the session stops the current turn and keeps the record. Sending another message
+          starts a new run.
         </div>
         <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", fontSize: 11.5 }}>
           <span onClick={cancelDialog} style={cancel}>
@@ -653,7 +648,7 @@ function EndSessionDialog({ title }: { title: string }): React.ReactElement {
           </span>
           <span
             onClick={() => {
-              void endSession();
+              void endSession(paneId);
             }}
             style={{
               color: "#e2e5e9",
@@ -680,7 +675,7 @@ export function Dialogs({
 }): React.ReactElement | null {
   const d = useSyncExternalStore(dialogs.subscribe, dialogs.getSnapshot, dialogs.getSnapshot);
   if (d.open === "settings") return <SettingsDialog defaultFontSize={defaultFontSize} />;
-  if (d.open === "end-session") return <EndSessionDialog title={d.title} />;
+  if (d.open === "end-session") return <EndSessionDialog title={d.title} paneId={d.paneId} />;
   if (d.open === "export") return <ExportDialog />;
   return null;
 }

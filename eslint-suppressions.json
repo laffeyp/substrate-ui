@@ -4161,9 +4161,6 @@
     }
   },
   "web/window/Dialogs.tsx": {
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 6
     },

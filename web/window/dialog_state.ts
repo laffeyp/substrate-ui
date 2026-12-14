@@ -18,7 +18,7 @@ export type DialogState =
   | { open: null }
   | { open: "settings" }
   | { open: "export" }
-  | { open: "end-session"; title: string };
+  | { open: "end-session"; title: string; paneId: number };
 
 const KEY = "__substrateDialogs";
 const scope = globalThis as unknown as Record<
@@ -40,8 +40,8 @@ export function openExport(): void {
   open({ open: "export" });
 }
 
-export function openEndSession(title: string): void {
-  open({ open: "end-session", title });
+export function openEndSession(title: string, paneId: number): void {
+  open({ open: "end-session", title, paneId });
 }
 
 export function closeDialog(outcome: DialogClosedOutcome): void {

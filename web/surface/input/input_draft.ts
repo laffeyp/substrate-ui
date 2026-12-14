@@ -70,7 +70,7 @@ const vm = () => (window as unknown as { __vm?: Vm }).__vm;
 interface Shared {
   store: ReturnType<typeof createStore<{ panes: Record<number, PaneInput> }>>;
   titleOf: { current: (paneId: number) => string };
-  endSessionOpener: { current: (title: string) => void };
+  endSessionOpener: { current: (title: string, paneId: number) => void };
 }
 const KEY = "__substrateInputBar";
 const scope = globalThis as unknown as Record<string, Shared | undefined>;
@@ -91,7 +91,7 @@ export function setTitleOf(fn: (paneId: number) => string): () => void {
   };
 }
 
-export function setEndSessionOpener(fn: (title: string) => void): () => void {
+export function setEndSessionOpener(fn: (title: string, paneId: number) => void): () => void {
   shared.endSessionOpener.current = fn;
   return () => {
     if (shared.endSessionOpener.current === fn) shared.endSessionOpener.current = () => undefined;
@@ -174,7 +174,7 @@ export function pickRow(paneId: number, row: SlashRow): void {
   }
   patch(paneId, { text: "", slashSel: null });
   if (row.action.send === "/exit") {
-    shared.endSessionOpener.current(shared.titleOf.current(paneId));
+    shared.endSessionOpener.current(shared.titleOf.current(paneId), paneId);
     return;
   }
   submit(paneId, row.action.send);
