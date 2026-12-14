@@ -1,7 +1,7 @@
 ---
 id: 239
 card: orchestration O-40
-status: pending
+status: closed
 phase: 6
 pass_kind: functional
 ---
@@ -243,3 +243,14 @@ Checks:
 
 No other fixture, production source, baseline, or registry file changed. No broad suite
 or live-model test ran.
+
+## Supervisor closure — 2026-12-13
+
+Fixture correction 5f07bb4e merged as 34b0a069. CI 49203572947 passed all four
+jobs, including the real-substrate server suite. Supervisor independently reran
+the eleven fragment-source/O-40 tests (exit 0), compared normalized frames 0–24
+with the existing divergence comparator (no divergences), and inspected the
+retained warning, normal reply and user_exit termination suffix. The removed six
+frames are precisely the unwanted exit model path. Dual and observation contracts
+pass; the prior Rubber Duck findings are resolved. Full local stage checks remain
+for stage end.
