@@ -2467,3 +2467,7 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 
 - **2026-12-11 agent-resolved** — An edit to an ended session keeps today's behaviour (raises) until orchestration O-18; its test is a strict expected failure stating the ruling-6 target. A turn into an ended session already starts the next run (B9). Grounds: ruling 6, ruling 22, the 2026-11-09 user entry. Revisit at O-18.
 - **2026-12-11 built** — Stage 3 cards are all built: B9 (vocabulary 0.8, `knownFailing` empty) and `runtime.py` under 500 are merged locally; the push waits on `registry.py`'s 7-line baseline rise for B9's guard.
+
+- **2026-12-13 user** — Astra is now the supervisor for the master refactor, continuing the supervisor-builder workflow. Stage 5 and its review fixes are closed through sprint 235; Stage 6 is prepared, with `master store-1` first. The delegate model is being selected before builders start.
+
+- **2026-12-13 user** — The Architect reaffirmed the builder context: only the SDD kit AGENTS.md, the assigned sprint card and additional supervisor instructions; relevant source is read for the task. Tests remain minimal and targeted until the stage ends. Astra supervises execution beginning with master store-1 (sprint 236).
