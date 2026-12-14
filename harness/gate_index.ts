@@ -1290,6 +1290,12 @@ export const gateIndex: GateEntry[] = [
     sets: [],
   },
   {
+    name: "unsaved_on_quit",
+    path: "harness/shakeout/unsaved_on_quit.ts",
+    kind: "gate",
+    sets: [],
+  },
+  {
     name: "reply_code_claude",
     path: "harness/shakeout/reply_code_claude.ts",
     kind: "gate",
