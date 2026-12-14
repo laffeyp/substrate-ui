@@ -171,3 +171,11 @@ reply. Extra calls and competing end reasons on red are resolved here; no outsta
 missing-pair, ordering, vocabulary, payload, timing or tone anomaly was observed.
 
 Pending integration and CI. No full local suite ran.
+
+## selected verification supplement
+
+Supervisor interrupted the initially unfiltered selector (exit 130; not a pass).
+`PYTEST_ADDOPTS='-m "not realmodel"' npx tsx scripts/smallest_test_set.ts --base 0a5610a0 --run`
+then exited 0: 605 passed, five skipped, 25 deselected, one existing xfail, 85.51s.
+Log /private/tmp/card-ending-message-selected-tests-deterministic.log. Live local-model
+checks are excluded at card level and remain in stage-end verification.

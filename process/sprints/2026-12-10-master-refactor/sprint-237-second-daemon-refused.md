@@ -1,7 +1,7 @@
 ---
 id: 237
 card: daemon DM30
-status: pending
+status: closed
 phase: 6
 pass_kind: functional
 ---
@@ -186,3 +186,7 @@ The report above records both contracts, runtime observation and Rubber Duck Pas
 Reopened 2026-12-13 pending the omitted plan section 9 smallest-test selector. The
 prior focused checks and CI remain valid; closure will be restored only after the
 selected command completes successfully.
+
+Selector completed: `npx tsx scripts/smallest_test_set.ts --base 0a5610a0 --run`
+exited 0, 554 passed and five explicitly opt-in live-driver cases skipped in 327.64s.
+Log /private/tmp/card-second-daemon-selected-tests.log. Closure restored 2026-12-13.
