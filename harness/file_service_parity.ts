@@ -94,29 +94,11 @@
 // `workspace_search` and `workspace_replace` run in Python), a body just under the daemon's cap, a
 // cancelled search, and `caseSearchPatterns`, which runs the daemon's own `search_regex` and the
 // host's pattern over a generated set of patterns and lines and compares every match.
-// FILE_PARITY_ONLY=search runs this group alone. The write group (sprint 717), from 652's PUT /file
-// cases and the shapes the port itself must read as Python does: three worlds, each a copy of one
-// workspace with a session of its own that has had a turn (so its record is at rest): the daemon
-// over HTTP, the service host over a raw link, and the window host's routing of the page's PUT
-// (`routedDaemon.request`). The service host writes the file and asks the daemon, over its socket,
-// to put the edit on that world's record. Every case is sent to the three and compared: the answer
-// (status, reason phrase, headers, every byte, the `seq` among them), the files each world holds
-// afterwards (bytes and mode, the temporary file gone), the edit the service host put on the record
-// (the path, the old and the new text, the view), and, at the end, the FileWritten entries each
-// record holds (seq and payload). A save the daemon refuses (a stale hash, a file that is not in
-// the encoding named, a path outside the workspace, a body that is not a save) or reads in a way
-// the host does not (a `\ud800` escape, a `view` that is not text) is not answered by the service
-// host: it changes no file and asks nothing of the record, and the window host's answer is the
-// daemon's. Also: a session with no record (written off the record), a text of 7 MB (the daemon
-// reads a PUT body of any size), the window host's routing table for PUT, and a save the host
-// cannot finish: the record's own refusal (a busy record is its 503, answered as given, the file
-// untouched), a record that does not answer, a cancel before the record is asked (the temporary
-// file removed) and one after it (the write completes, is reported and is not answered), and a
-// rename that fails after the edit is on the record (a 500, the temporary file gone).
-// FILE_PARITY_ONLY=write runs this group alone. What only the service host does, counted: two
-// windows watching one workspace share one `fs.watch`; the last to leave closes it; a link that
-// closes ends its watches and reports the closing tag; the tags it reports (FILES_WATCH_OPENED,
-// FILES_WATCH_CLOSED).
+// FILE_PARITY_ONLY=search runs that group alone. Write parity compares replies, records and trees.
+// Hosts preserve modes (exec.sh stays 0755) or use 0666 filtered by the umask. Daemon writes
+// at 0600. FILE_PARITY_ONLY=write runs that group alone. The host also counts shared watches: two
+// windows share one `fs.watch`, the last to leave closes it, and a closing link ends its watches.
+// The reported tags are FILES_WATCH_OPENED and FILES_WATCH_CLOSED.
 //
 // The parity table at the end prints, for each route and case, the hash of the daemon's answer and
 // of the service host's. Exit 0: every check held. Exit 1: a check failed. Exit 2: the run itself
@@ -131,13 +113,14 @@ import { join } from "node:path";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
 import * as net from "node:net";
+import { isDeepStrictEqual } from "node:util";
 import {
   FileService,
   PING_FRAME,
   type TraceReport,
   type WatchFn,
 } from "../electron/service_host/files";
-import { Unsupported } from "../electron/service_host/daemon_forms";
+import { Unsupported, WRITE_TEMP_PREFIX } from "../electron/service_host/daemon_forms";
 import { compileQuery, spansOf } from "../electron/service_host/search";
 import {
   daemonAppender,
@@ -4409,6 +4392,7 @@ function writeCases(): WriteCase[] {
     ),
     served("empty text over a file", "README.md", { text: "" }, false),
     served("empty text over an empty file", "empty.txt", { text: "" }, false),
+    served("overwrite an executable", "exec.sh", { text: "#!/bin/sh\necho saved\n" }, false),
     served(
       "text with NUL, CRLF, a tab, U+2028, astral and non-Latin characters",
       "src/shapes.txt",
@@ -4715,6 +4699,7 @@ async function runWriteCaseTimed(trio: WriteTrio, c: WriteCase): Promise<void> {
   const label = `write, ${c.name}`;
   const text = asText(bodyFor(c, daemon.fixture.ws));
   const before = treeOf(service.fixture);
+  const expectedDaemon = treeOf(daemon.fixture);
   const direct = await daemonCall(saveTarget(daemon.session, c.rel, c.query), "PUT", text);
   const reportsBefore = side.reports.length;
   const editsBefore = side.edits.length;
@@ -4765,12 +4750,22 @@ async function runWriteCaseTimed(trio: WriteTrio, c: WriteCase): Promise<void> {
       edits: side.edits.length - editsBefore,
       text,
     });
+  let permissionDetail = "";
+  if (direct.status === 200) {
+    const { path, sha256 } = JSON.parse(String(direct.body)) as { path: string; sha256: string };
+    const digest = sha256.slice(0, 12);
+    const newMode = (0o666 & ~process.umask()).toString(8);
+    const mode = c.kind === "delegates" ? "600" : c.created ? newMode : before[path]?.split(" ")[0];
+    expectedDaemon[path] = `600 ${digest}`;
+    before[path] = `${mode} ${digest}`;
+    permissionDetail = `${path}, daemon 0600, host paths 0${mode}`;
+  }
+  const observed = [daemon, service, routed].map((world) => treeOf(world.fixture));
   check(
-    `${label}: the three workspaces hold the same files, modes and bytes afterwards, no temporary file among them`,
-    JSON.stringify(treeOf(service.fixture)) === JSON.stringify(treeOf(daemon.fixture)) &&
-      JSON.stringify(treeOf(routed.fixture)) === JSON.stringify(treeOf(daemon.fixture)) &&
-      !Object.keys(treeOf(service.fixture)).some((name) => name.includes(".substrate-write-")),
-    "",
+    `${label}: expected files, modes and bytes in all three worlds and no temporary files`,
+    isDeepStrictEqual(observed, [expectedDaemon, before, before]) &&
+      !Object.keys(observed[0]).some((name) => name.includes(WRITE_TEMP_PREFIX)),
+    permissionDetail,
   );
   row(
     "write",
@@ -4920,6 +4915,11 @@ async function newTrio(daemonSocket: string, tag: string, record = true): Promis
     await writeWorld("service", base, record),
     await writeWorld("routed", base, record),
   ];
+  const initial = treeOf(daemon.fixture);
+  check(
+    "write worlds start alike",
+    [service, routed].every((world) => isDeepStrictEqual(treeOf(world.fixture), initial)),
+  );
   return { daemon, service, routed, side: writeSide(daemonSocket) };
 }
 
