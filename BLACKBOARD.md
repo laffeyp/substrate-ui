@@ -2544,3 +2544,9 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-13 built** — Sprint242 O-36a closed: repaired merge05e46a55 passed CI49207882547, all four jobs green. Shared-owner/composition/stop observations pass; explicit ending type resolves the sole CI finding without runtime changes. Fresh Astra dispatched on sprint253 O-36 with only original kit AGENTS, assigned card and scoped source/context.
 
 - **2026-12-13 surfaced** — Sprint246 F17 reviewed and merged for CI. Eight phase owners registered, agreement archived;137 moved declarations and residual scene sequences preserved. Builder13 deterministic gates passed and supervisor independently passed request_deadlines/editor_search. Live inspector and full selector remain stage-end obligations. Controller16 follows this integration after CI.
+
+- **2026-12-13 built** — Sprint246 F17 closed: merge7862e7a3 passed CI49208953151, all four jobs green. Eight phase owners registered; source/assertion preservation and13 deterministic gates pass, two independently rerun by supervisor. Live inspector/full selector stay at stage end; no new anomaly.
+
+- **2026-12-13 surfaced** — Sprint250 controller16 reviewed and merged for CI after F17. Independent controller regressions12 passed; builder67 selected tests, four deterministic gates and unchanged golden streams passed. Active-file watch closes the observed bash-write refresh gap without broadening the record counter; dirty text preservation observed. Canonical owners updated and agreement archived. CI must pass before D8 implementation dispatch.
+
+- **2026-12-13 surfaced** — Fresh Sol assigned sprint255, a read-only D9 shared-session-close preflight, with original kit AGENTS, its card and source only. It investigates actual local/remote holders, explicit-close races, delegate semantics and deterministic red-gate scope. No implementation or new session-ending behavior on crashes is authorized by that preflight.

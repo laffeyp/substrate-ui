@@ -2,10 +2,9 @@
 // Copyright (C) 2026 Peter Laffey
 // The write-rate gate (sprint 669; connection-architecture refactor, stage 1; inventory rows D01,
 // D02, D06, D07, D09, E01, E02). Three triggers in the editor turn a session's writes into
-// requests, with no coalescing:
-//   - EditorCentre.tsx's read effect lists the pane's `writeCount` as a dependency, and that count
-//     rises on every ToolResult and FileWritten, so each write re-reads the open file and its diff
-//     (GET /file?as=latin-1, GET /diff?path=; D06, D07);
+// requests:
+//   - The editor rereads the open file and its diff (GET /file?as=latin-1, GET /diff?path=;
+//     D06, D07) on a watch message naming that file or a rise in `workspaceChangeCount`;
 //   - FileTree.tsx's watch handler re-reads every folder the tree has read and the diff on each
 //     watch message (D01, D02);
 //   - WorkspaceSearch.tsx's watch handler runs the search again 200 ms after each watch message

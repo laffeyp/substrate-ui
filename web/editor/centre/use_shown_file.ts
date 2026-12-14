@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The file the centre shows: placing it in the view, parking it for its tab, and reading it when
-// the tab, the session, a write or a reload asks.
+// the tab, session, recorded change, file watch or reload asks.
 
 import * as React from "react";
 import { EditorState, type Extension } from "@codemirror/state";
@@ -41,15 +41,26 @@ import {
   normal,
   type FileFacts,
 } from "../../app/editor/buffers";
-import { daemonFetch } from "../../transport/daemon_requests";
+import { daemonEvents, daemonFetch } from "../../transport/daemon_requests";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import { DiffReadBase, Signal } from "../../vocabulary/signals.gen";
 import type { CentreContext } from "./centre_context";
 
+const WATCH_COALESCE_MS = 100;
+
+function includesPath(data: string, path: string): boolean {
+  try {
+    const frame = JSON.parse(data) as { changes?: { path?: string }[] } | null;
+    return Array.isArray(frame?.changes) && frame.changes.some((change) => change?.path === path);
+  } catch {
+    return false;
+  }
+}
+
 export function useShownFile(
   ctx: CentreContext,
   st: EditorStoreState,
-  writes: number,
+  workspaceChangeCount: number,
   reloads: number,
   listener: Extension,
   configured: () => Extension[],
@@ -70,6 +81,30 @@ export function useShownFile(
   } = ctx;
   const shownLanded = React.useRef<number | null>(null);
   const [facts, setFacts] = React.useState<{ path: string; file: FileFacts } | null>(null);
+  const [fileWatchRevision, setFileWatchRevision] = React.useState(0);
+
+  React.useLayoutEffect(() => {
+    const activePath = st.active;
+    if (!activePath) return;
+    const watch = daemonEvents(`/api/session/${encodeURIComponent(sessionId)}/files/watch`);
+    let pending: number | undefined;
+    const queueRead = () => {
+      if (pending !== undefined) return;
+      pending = window.setTimeout(() => {
+        pending = undefined;
+        setFileWatchRevision((revision) => revision + 1);
+      }, WATCH_COALESCE_MS);
+    };
+    watch.onmessage = ({ data }: MessageEvent<string>) => {
+      if (includesPath(data, activePath)) queueRead();
+    };
+    watch.addEventListener("ready", queueRead);
+    return () => {
+      window.clearTimeout(pending);
+      watch.close();
+    };
+  }, [sessionId, st.active]);
+
   const placeView = (
     rel: string,
     placed: EditorState,
@@ -301,6 +336,6 @@ export function useShownFile(
     return () => {
       live = false;
     };
-  }, [st.active, sessionId, writes, reloads]);
+  }, [st.active, sessionId, workspaceChangeCount, fileWatchRevision, reloads]);
   return { facts, park };
 }

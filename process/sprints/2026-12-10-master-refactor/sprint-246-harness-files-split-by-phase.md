@@ -1,7 +1,7 @@
 ---
 id: 246
 card: test-harness 2f F17
-status: pending
+status: closed
 phase: 6
 pass_kind: move
 ---
@@ -207,3 +207,9 @@ and therefore the full selector remain explicit stage-end obligations, not passe
 Canonical ownership added for all eight modules after archiving the agreement.
 No size allowance remains for them, and suppression totals did not grow. Merge CI
 is required before closure or the dependent controller16 integration.
+
+## Supervisor close
+
+Merge7862e7a3 passed CI49208953151: all four jobs green. Static/move and
+deterministic observation contracts pass. Existing live inspector/full-selector
+obligations remain explicitly scheduled at stage end. No new Rubber Duck anomaly.

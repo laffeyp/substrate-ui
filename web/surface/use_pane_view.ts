@@ -63,7 +63,7 @@ const EMPTY_SNAPSHOT: PaneView = {
   rawEnvelopes: [],
   progressByCallId: {},
   envelopeCount: 0,
-  writeCount: 0,
+  workspaceChangeCount: 0,
   resultByCallId: {},
   envelopesVersion: 0,
   transcriptVersion: 0,
