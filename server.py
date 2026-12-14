@@ -37,13 +37,11 @@ from substrate_boundary import api
 
 from substrate_boundary import release_python_home
 from orchestration.registry.manifest import SessionStatus
+from orchestration.turns.queue_cap import load_daemon_config
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
 from daemon.process import raise_open_file_limit, install_sigterm_quit, start_parent_watchdog
-from daemon.sessions.lifecycle import (
-    load_daemon_config,
-)
 from daemon.trace import TRACE, install_fault_hooks
 from substrate_boundary import daemon_client as _substrate_daemon_client
 

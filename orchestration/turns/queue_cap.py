@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The daemon's config."""
+"""Read the configured cap for each session's turn queue."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-from substrate_boundary import api
+from substrate import describe_error, substrate_home
 
 
 def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
     import tomllib
 
-    path = config_path if config_path is not None else api.substrate_home() / "config.toml"
+    path = config_path if config_path is not None else substrate_home() / "config.toml"
     defaults: dict[str, Any] = {"turn_queue_cap": 4}
     if not path.exists():
         return defaults
@@ -21,7 +21,7 @@ def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
         with path.open("rb") as fp:
             data = tomllib.load(fp)
     except (OSError, tomllib.TOMLDecodeError) as exc:
-        print(f"daemon config at {path}: {api.describe_error(exc)}; using defaults", flush=True)
+        print(f"daemon config at {path}: {describe_error(exc)}; using defaults", flush=True)
         return defaults
     section = data.get("session")
     session_section = section if isinstance(section, dict) else {}
