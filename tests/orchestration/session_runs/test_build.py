@@ -25,6 +25,7 @@ from topologies.session.session_runs.build import (
 from topologies.session.runs.run_record import ParentLink
 from topologies.session.session_runs.run_table import RunTable
 from topologies.session.vocabulary.kinds import RunOutcome
+from topologies.session.prompts.notices import run_notice
 from topologies.session.workspace.git_rules import ensure_repository
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
@@ -51,7 +52,11 @@ def _repo(tmp_path: Path) -> Path:
 
 
 def _build(
-    tmp_path: Path, repo: Path, card: Card, model_class: str = "large"
+    tmp_path: Path,
+    repo: Path,
+    card: Card,
+    model_class: str = "large",
+    script: list[tuple[str, list[Any]]] | None = None,
 ) -> tuple[RunTable, str]:
     table = RunTable()
     run_id, branch = start_build(
@@ -67,7 +72,7 @@ def _build(
         bundle=None,
         worktrees=tmp_path / "wt",
         records=tmp_path / "records",
-        script=WRITE_AND_COMMIT,
+        script=WRITE_AND_COMMIT if script is None else script,
     )
     deadline = time.monotonic() + 60
     while table.running(CALLER, run_id):
@@ -99,6 +104,8 @@ def test_a_bare_task_builds_on_its_branch_and_reports(
     events = _events(tmp_path)
     first = next(e for e in events if e["kind"] == "UserMessage")["payload"]["text"]
     assert "build/r_b" in first and "Task: add b.txt" in first and "Files:" not in first
+    assert "Commit your work on this branch; the branch is what you hand back." in first
+    assert "Keep this branch checked out and leave the working tree clean" in first
     sources = {e["payload"]["source"] for e in events if e["kind"] == "PromptFragment"}
     assert "memory" not in sources
     roles = [
@@ -125,6 +132,57 @@ def test_every_field_given_reaches_the_builder(tmp_path: Path) -> None:
         e for e in events if e["kind"] == "PromptFragment" and e["payload"]["source"] == "role"
     ]
     assert roles[0]["payload"]["provenance"]["role_name"] == "default-small"
+
+
+@pytest.mark.parametrize(
+    "script,outcome,files,commits,branch",
+    [
+        ([("write_file", ["b.txt", "pending\n"])], "failed", ["b.txt"], 0, "build/r_b"),
+        (
+            WRITE_AND_COMMIT + [("write_file", ["b.txt", "pending\n"])],
+            "failed",
+            ["b.txt"],
+            1,
+            "build/r_b",
+        ),
+        (WRITE_AND_COMMIT, "done", ["b.txt"], 1, "build/r_b"),
+        ([], "done", [], 0, "build/r_b"),
+        ([("bash", ["git checkout -qb other"])], "failed", [], 0, "other"),
+        ([("bash", ["git checkout -q --detach"])], "failed", [], 0, None),
+    ],
+    ids=["uncommitted", "commit-plus-dirty", "committed", "noop", "wrong-branch", "detached"],
+)
+def test_build_handoff_outcome_reaches_the_caller(
+    tmp_path: Path,
+    script: list[tuple[str, list[Any]]],
+    outcome: str,
+    files: list[str],
+    commits: int,
+    branch: str | None,
+) -> None:
+    repo = _repo(tmp_path)
+    table, _ = _build(tmp_path, repo, Card(task="work the card"), script=script)
+    (ended,) = table.drain_ended(CALLER)
+    assert ended.report is not None
+    assert ended.outcome == ended.report.outcome == outcome
+    assert ended.report.files == files and len(ended.report.commits) == commits
+    assert ended.report.branch == branch
+    (row,) = table.listing(CALLER)
+    assert row["outcome"] == outcome and not row["running"]
+    events = _events(tmp_path)
+    (stored,) = [e for e in events if e["kind"] == "ReportWritten"]
+    assert stored["seq"] == ended.report_seq
+    assert stored["payload"]["outcome"] == outcome
+    assert stored["payload"]["files"] == files
+    assert stored["payload"]["commits"] == ended.report.commits
+    assert table.drain_ended(CALLER) == []
+    if outcome == "failed":
+        assert "build handoff failed" in ended.report.reply
+        assert "git merge" not in run_notice(ended)
+    if files and outcome == "failed":
+        worktree = tmp_path / "wt" / "r_b"
+        assert (worktree / "b.txt").read_text() == "pending\n"
+        assert _git(worktree, "status", "--porcelain")
 
 
 def test_the_tool_takes_a_task_alone_or_a_card(tmp_path: Path) -> None:

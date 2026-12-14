@@ -33,6 +33,7 @@ class RunSpec:
     worktree: Path
     base: str
     first_message: str
+    expected_branch: str | None = None
 
 
 def first_message(spec: RunSpec) -> UserMessage:
@@ -64,7 +65,12 @@ def _uncommitted(status: str) -> list[str]:
 
 
 def write_report(
-    reason: str, events: list[dict[str, Any]], *, worktree: Path, base: str
+    reason: str,
+    events: list[dict[str, Any]],
+    *,
+    worktree: Path,
+    base: str,
+    expected_branch: str | None = None,
 ) -> ReportWritten:
     replies = turn_replies(events)
     failures: list[str] = []
@@ -74,11 +80,24 @@ def write_report(
     uncommitted = _uncommitted(_git(worktree, failures, "status", "--porcelain", "-z"))
     commit_hashes = _git(worktree, failures, "log", "--format=%h", f"{base}..HEAD").splitlines()
     reply = replies[-1][1] if replies else ""
+    outcome = _OUTCOMES.get(ReturnReason(reason), RunOutcome.FAILED)
     if failures:
         note = f"[git could not read the worktree {worktree}: {'; '.join(failures)}]"
         reply = f"{reply}\n{note}" if reply else note
+        if outcome is RunOutcome.DONE:
+            outcome = RunOutcome.FAILED
+    if expected_branch is not None and reason == ReturnReason.REPLIED:
+        problems: list[str] = []
+        if branch != expected_branch:
+            problems.append(f"expected branch {expected_branch!r}, found {branch!r}")
+        if uncommitted:
+            problems.append(f"uncommitted files: {', '.join(uncommitted)}")
+        if problems:
+            note = f"[build handoff failed: {'; '.join(problems)}]"
+            reply = f"{reply}\n{note}" if reply else note
+            outcome = RunOutcome.FAILED
     return ReportWritten(
-        outcome=_OUTCOMES.get(ReturnReason(reason), RunOutcome.FAILED),
+        outcome=outcome,
         reply=reply,
         files=list(dict.fromkeys([*committed, *uncommitted])),
         branch=None if branch == "HEAD" else branch,
@@ -90,7 +109,13 @@ def compose_run(spec: RunSpec, *, own_record: Callable[[], Path]) -> Fragment:
 
     async def _report(inp: Any) -> AsyncIterator[ReportWritten]:
         events = list(read_record(own_record(), resolve_blobs=True))
-        yield write_report(str(inp["reason"]), events, worktree=spec.worktree, base=spec.base)
+        yield write_report(
+            str(inp["reason"]),
+            events,
+            worktree=spec.worktree,
+            base=spec.base,
+            expected_branch=spec.expected_branch,
+        )
 
     report: Producer[Any, Any] = Producer(_report, (ReportWritten,), deterministic=False)
     on_returned: Trigger[Returned, Any] = Trigger(

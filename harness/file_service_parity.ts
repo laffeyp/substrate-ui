@@ -4139,7 +4139,7 @@ function caseSearchPatterns(): void {
       [
         "run",
         "--project",
-        "../substrate",
+        ".",
         "python",
         "-W",
         "ignore",

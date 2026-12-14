@@ -44,6 +44,7 @@ def _repository(tmp_path: Path) -> tuple[Path, str]:
 def test_the_report_names_the_worktree_git_cannot_read(tmp_path: Path) -> None:
     removed = tmp_path / "removed-worktree"
     report = write_report("replied", [], worktree=removed, base="0" * 40)
+    assert report.outcome == "failed"
     assert report.files == [] and report.commits == []
     assert str(removed) in report.reply
 
@@ -79,6 +80,7 @@ def test_a_run_whose_worktree_is_gone_writes_the_failure_into_its_report(tmp_pat
     events: list[dict[str, Any]] = list(read_record(root, resolve_blobs=True))
     (report,) = [e["payload"] for e in events if e["kind"] == "ReportWritten"]
     assert report["files"] == [] and report["commits"] == []
+    assert report["outcome"] == "failed"
     assert str(removed) in report["reply"]
 
 
@@ -107,3 +109,83 @@ def test_the_report_names_a_file_with_a_space_and_an_accent_as_it_is(tmp_path: P
     _in(repository, "add", "-A")
     _in(repository, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
     assert write_report("replied", [], worktree=repository, base=base).files == [name]
+
+
+@pytest.mark.parametrize("state", ["unstaged", "staged", "untracked", "commit-plus-dirty"])
+def test_build_handoff_rejects_uncommitted_work(tmp_path: Path, state: str) -> None:
+    repository, base = _repository(tmp_path)
+    _in(repository, "checkout", "-qb", "build/test")
+    if state == "commit-plus-dirty":
+        (repository / "committed.txt").write_text("committed\n")
+        _in(repository, "add", "-A")
+        _in(repository, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "work")
+    name = "new.txt" if state == "untracked" else "a.txt"
+    (repository / name).write_text("pending\n")
+    if state == "staged":
+        _in(repository, "add", name)
+    events = [
+        {
+            "kind": "ModelReply",
+            "seq": 1,
+            "payload": {"text": "Committed the work.", "stop_reason": "stop"},
+        }
+    ]
+    report = write_report(
+        "replied", events, worktree=repository, base=base, expected_branch="build/test"
+    )
+    assert report.outcome == "failed"
+    assert report.reply.startswith("Committed the work.\n")
+    assert "uncommitted files:" in report.reply and name in report.files
+    assert len(report.commits) == (1 if state == "commit-plus-dirty" else 0)
+    assert (repository / name).read_text() == "pending\n"
+
+
+@pytest.mark.parametrize("detached", [False, True])
+def test_build_handoff_requires_its_named_branch(tmp_path: Path, detached: bool) -> None:
+    repository, base = _repository(tmp_path)
+    _in(repository, "checkout", "-qb", "other")
+    if detached:
+        _in(repository, "checkout", "-q", "--detach")
+    report = write_report(
+        "replied", [], worktree=repository, base=base, expected_branch="build/test"
+    )
+    assert report.outcome == "failed" and "expected branch 'build/test'" in report.reply
+    assert report.branch == (None if detached else "other")
+
+
+def test_clean_noop_build_and_detached_review_remain_done(tmp_path: Path) -> None:
+    repository, base = _repository(tmp_path)
+    _in(repository, "checkout", "-qb", "build/test")
+    report = write_report(
+        "replied", [], worktree=repository, base=base, expected_branch="build/test"
+    )
+    assert report.outcome == "done" and report.files == [] and report.commits == []
+    _in(repository, "checkout", "-q", "--detach")
+    report = write_report("replied", [], worktree=repository, base=base)
+    assert report.outcome == "done" and report.branch is None
+
+
+@pytest.mark.parametrize("reason,outcome", [("interrupted", "stopped"), ("model_error", "failed")])
+@pytest.mark.parametrize("missing", [False, True])
+def test_handoff_checks_preserve_stop_and_error(
+    tmp_path: Path, reason: str, outcome: str, missing: bool
+) -> None:
+    repository, base = _repository(tmp_path)
+    (repository / "a.txt").write_text("pending\n")
+    report = write_report(
+        reason,
+        [],
+        worktree=repository / "missing" if missing else repository,
+        base=base,
+        expected_branch="build/test",
+    )
+    assert report.outcome == outcome
+
+
+def test_git_failure_cannot_succeed_on_a_clean_expected_branch(tmp_path: Path) -> None:
+    repository, _ = _repository(tmp_path)
+    _in(repository, "checkout", "-qb", "build/test")
+    report = write_report(
+        "replied", [], worktree=repository, base="invalid-base", expected_branch="build/test"
+    )
+    assert report.outcome == "failed" and "git could not read" in report.reply

@@ -14,12 +14,10 @@ from typing import Any
 from substrate import (
     CRCMismatchError,
     RecordGapError,
-    RecordNotAtRestError,
     append_at_rest,
-    read_last_envelope,
 )
 from topologies.session.registry.catalog import SessionCatalog
-from topologies.session.runs.run_sequence import last_run_finalised
+from topologies.session.registry.manifest import SessionStatus
 from topologies.session.turns.dispatcher import refuse_torn_record
 from topologies.session.turns.handles import RunningTurns
 from topologies.session.turns.queue import TurnQueue
@@ -58,15 +56,12 @@ class EventAppender:
         self._running_turns = running_turns
 
     def _write_at_rest(self, session_id: str, record_root: Path, event: Any) -> dict[str, Any]:
-        if last_run_finalised(read_last_envelope(record_root)):
-            raise RecordNotAtRestError(
-                f"the session's record at {record_root} ended with RunFinalised; "
-                f"an edit does not start a new run"
-            )
         try:
-            return {"written": "at_rest", "seq": append_at_rest(record_root, event)}
+            seq = append_at_rest(record_root, event)
         except (RecordGapError, CRCMismatchError) as exc:
             raise refuse_torn_record(self._catalog, session_id, record_root, exc) from exc
+        self._catalog.update(session_id, status=SessionStatus.PARKED)
+        return {"written": "at_rest", "seq": seq}
 
     def append_event(
         self, session_id: str, event: Any, *, timeout_seconds: float = 30.0

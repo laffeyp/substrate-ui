@@ -59,7 +59,8 @@ def build_branch(run_id: str) -> str:
 def first_message(card: Card, branch: str) -> str:
     lines = [
         f"Work this card in the current directory, a git worktree on the branch `{branch}`. "
-        "Commit your work on this branch; the branch is what you hand back.",
+        "Commit your work on this branch; the branch is what you hand back. "
+        "Keep this branch checked out and leave the working tree clean before handing it back.",
         "",
         f"Task: {card.task}",
     ]
@@ -114,7 +115,12 @@ def start_build(
         role_repo_root=wt,
         model_class=model_class,
         script=script,
-        run=RunSpec(worktree=wt, base=base, first_message=first_message(card, branch)),
+        run=RunSpec(
+            worktree=wt,
+            base=base,
+            first_message=first_message(card, branch),
+            expected_branch=branch,
+        ),
         tasks=tasks,
     )
     factory = session_topology(config=cfg)

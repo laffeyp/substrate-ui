@@ -181,7 +181,7 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path
     assert tags[1][0] == "FILES_WATCH_CLOSED" and tags[1][1]["session_id"] == sid
 
 
-def test_a_session_that_is_off_still_has_its_file_written_off_the_record(
+def test_fresh_saves_are_off_record_and_ended_saves_continue_the_record(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
     app.install_registry(tmp_path / "sessions")
@@ -200,12 +200,16 @@ def test_a_session_that_is_off_still_has_its_file_written_off_the_record(
         status, out = call(
             "PUT", base + f"/api/session/{sid}/file?path=src/a.py", {"text": "y = 2\n"}
         )
-        assert status == 200 and out["written"] == "off_record", out
+        assert status == 200 and out["written"] == "at_rest", out
+        assert isinstance(out["seq"], int), out
         assert (ws / "src" / "a.py").read_text() == "y = 2\n"
-        assert len(_file_entries(app, sid)) == before, "the ended record takes nothing"
+        entries = _file_entries(app, sid)
+        assert len(entries) == before + 1
+        assert entries[-1]["seq"] == out["seq"]
+        assert entries[-1]["payload"]["new_text"] == "y = 2\n"
         recs = [r for r in _since(mark) if r["name"] == "FILE_WRITTEN"]
     assert [(r["payload"]["written"], r["payload"]["seq"]) for r in recs] == [
         ("off_record", None),
-        ("off_record", None),
+        ("at_rest", out["seq"]),
     ]
     assert not [p for p in (ws / "src").iterdir() if p.name.startswith(".substrate-write-")]

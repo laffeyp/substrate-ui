@@ -82,11 +82,20 @@ export function useShownFile(
   const shownLanded = React.useRef<number | null>(null);
   const [facts, setFacts] = React.useState<{ path: string; file: FileFacts } | null>(null);
   const [fileWatchRevision, setFileWatchRevision] = React.useState(0);
+  const watchStarted = React.useRef(Promise.resolve());
 
   React.useLayoutEffect(() => {
     const activePath = st.active;
     if (!activePath) return;
     const watch = daemonEvents(`/api/session/${encodeURIComponent(sessionId)}/files/watch`);
+    let startRead: (() => void) | undefined;
+    watchStarted.current = new Promise<void>((resolve) => {
+      startRead = resolve;
+    });
+    const releaseRead = () => {
+      startRead?.();
+      startRead = undefined;
+    };
     let pending: number | undefined;
     const queueRead = () => {
       if (pending !== undefined) return;
@@ -98,8 +107,13 @@ export function useShownFile(
     watch.onmessage = ({ data }: MessageEvent<string>) => {
       if (includesPath(data, activePath)) queueRead();
     };
-    watch.addEventListener("ready", queueRead);
+    watch.addEventListener("ready", () => {
+      if (startRead) releaseRead();
+      else queueRead();
+    });
+    watch.addEventListener("error", releaseRead);
     return () => {
+      releaseRead();
       window.clearTimeout(pending);
       watch.close();
     };
@@ -198,10 +212,15 @@ export function useShownFile(
       sid = encodeURIComponent(sessionId);
     const writesAtRead = WRITES.get(key(rel)) ?? 0;
     const asked = performance.now();
-    const fileRead = daemonFetch(`/api/session/${sid}/file?path=${q}&as=latin-1`).then(
+    const read = (path: string) =>
+      watchStarted.current.then(() => {
+        if (!live) throw new Error("The shown file changed before its watch opened");
+        return daemonFetch(path);
+      });
+    const fileRead = read(`/api/session/${sid}/file?path=${q}&as=latin-1`).then(
       (r) => r.json() as Promise<FileFacts>,
     );
-    const diffRead = daemonFetch(`/api/session/${sid}/diff?path=${q}`).then((r) =>
+    const diffRead = read(`/api/session/${sid}/diff?path=${q}`).then((r) =>
       r.ok ? (r.json() as Promise<{ hunks: Hunk[]; base: string }>) : NO_DIFF,
     );
     const stale = () => !live || (WRITES.get(key(rel)) ?? 0) !== writesAtRead;

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from substrate import RecordNotAtRestError, read_record
+from substrate import Decision, RecordNotAtRestError, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
 from topologies.session.events import FileWritten, SessionEndRequested, UserMessage
 from topologies.session.definition import session_topology
@@ -86,8 +86,10 @@ _EDIT = FileWritten(path="a.py", old_text="x = 1\n", new_text="x = 2\n", view="e
 def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_path: Path) -> None:
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     session_id = _create(reg, tmp_path)
+    fresh = reg.catalog.get(session_id)
     with pytest.raises(RecordNotAtRestError):
         reg.appender.append_event(session_id, _EDIT)
+    assert reg.catalog.get(session_id) == fresh
 
     _, root = _turn(reg, session_id, "first")
     out = reg.appender.append_event(session_id, _EDIT)
@@ -108,10 +110,6 @@ def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_pat
     assert indexes == [0, 1]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="ruling 6: a save into an ended session reaches the record; fixed by O-18",
-)
 def test_an_edit_on_an_ended_session_reaches_the_record_as_the_next_run(tmp_path: Path) -> None:
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     session_id = _create(reg, tmp_path)
@@ -121,13 +119,48 @@ def test_an_edit_on_an_ended_session_reaches_the_record_as_the_next_run(tmp_path
     )
     assert ended.status == SessionStatus.ENDED
     before = list(read_record(root))
+    original_bytes = {path: path.read_bytes() for path in root.glob("events-*.jsonl")}
+    assert original_bytes
+    assert before[-1]["kind"] == "substrate.RunFinalised"
+    previous_run = next(e for e in reversed(before) if e["kind"] == "substrate.RunStarted")
 
-    reg.appender.append_event(session_id, _EDIT)
+    out = reg.appender.append_event(session_id, _EDIT)
 
     after = list(read_record(root))
+    assert after[: len(before)] == before
+    for path, data in original_bytes.items():
+        assert path.read_bytes().startswith(data)
     added = after[len(before) :]
-    assert added and added[0]["kind"] == "substrate.RunStarted"
-    assert added[0]["payload"]["previous_run_id"] is not None
+    assert [e["kind"] for e in added] == [
+        "substrate.RunStarted",
+        "FileWritten",
+        "substrate.TerminationMatched",
+    ]
+    assert added[0]["payload"]["previous_run_id"] == previous_run["payload"]["run_id"]
+    assert added[0]["payload"]["run_id"] != previous_run["payload"]["run_id"]
+    assert out == {"written": "at_rest", "seq": added[1]["seq"]}
+    assert added[1]["payload"] == {
+        "path": "a.py",
+        "old_text": "x = 1\n",
+        "new_text": "x = 2\n",
+        "view": "editor",
+    }
+    assert added[2]["payload"]["decision"] == Decision.PAUSE_AWAIT_INPUT.value
+    assert scan_record_status(root) == SessionStatus.PARKED
+    assert reg.catalog.get(session_id).status == SessionStatus.PARKED
+    reg.catalog.boot_scan()
+    assert reg.catalog.get(session_id).status == SessionStatus.PARKED
+
+    resumed, resumed_root = _turn(reg, session_id, "second")
+    assert resumed_root == root
+    assert resumed.status == SessionStatus.PARKED
+    continued = list(read_record(root))
+    assert continued[: len(after)] == after
+    assert sum(e["kind"] == "FileWritten" for e in continued) == 1
+    assert sum(e["kind"] == "substrate.RunStarted" for e in continued) == sum(
+        e["kind"] == "substrate.RunStarted" for e in after
+    )
+    assert [e["payload"]["turn_index"] for e in continued if e["kind"] == "UserMessage"] == [0, 1]
 
 
 def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> None:

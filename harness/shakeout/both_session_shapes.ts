@@ -38,13 +38,7 @@ async function main(): Promise<void> {
   const ids = JSON.parse(
     execFileSync(
       "uv",
-      [
-        "run",
-        "--project",
-        "../substrate",
-        "python",
-        "harness/shakeout/fixtures/write_session_shapes.py",
-      ],
+      ["run", "--project", ".", "python", "harness/shakeout/fixtures/write_session_shapes.py"],
       {
         cwd: REPO,
         env: { ...process.env, SUBSTRATE_HOME: launch.state },
