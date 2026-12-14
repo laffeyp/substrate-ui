@@ -179,3 +179,67 @@ Supervisor interrupted the initially unfiltered selector (exit 130; not a pass).
 then exited 0: 605 passed, five skipped, 25 deselected, one existing xfail, 85.51s.
 Log /private/tmp/card-ending-message-selected-tests-deterministic.log. Live local-model
 checks are excluded at card level and remain in stage-end verification.
+
+## Supervisor correction assignment — 2026-12-13
+
+CI 49199856477 failed only
+`tests/orchestration/prompts/test_fragment_source_failure.py::test_fragment_failure_frame_stream_is_pinned`.
+The pinned `tests/orchestration/fixtures/characterization/fragment_source_failure.frames.json`
+still expects the model call after /exit that this card deliberately removes.
+This correction extends this card's fixture scope to that characterization file.
+
+Read the test, its support/ci_session helper, fixture normalization API and relevant
+session sources. Reproduce the failing pinned test before edits. Regenerate the
+fixture by running the same scenario, with the same failure injection and normalizer;
+do not hand-delete frames or weaken comparison. Verify that the normalized prefix
+before termination is unchanged, the only removed behavior is the unwanted exit model
+call, the warning and first normal reply remain, and SessionEnded(user_exit) plus
+RunFinalised remain. If the actual differences exceed this, report before expanding.
+
+Only the fixture and this card's correction report may change. No production changes,
+blackboard writes, shared registry/baseline edits, or commits in another worktree.
+Run the full fragment-source-failure test file and six O-40 regressions, then
+`npx tsx scripts/smallest_test_set.ts --base c43c0e49 --run`; explicitly run the pinned
+test even if the selector cannot map a JSON fixture to its test. No broad suite or live models.
+Record commands, exits, frame counts and event evidence in a correction report here.
+Commit explicit paths with normal hooks, push the card branch, report and stop.
+Supervisor independently reviews, integrates and closes after green CI.
+
+### Correction report — 2026-12-13
+
+Reproduced the pinned failure before regeneration using
+`test_fragment_failure_frame_stream_is_pinned`; the exact invocation was:
+
+```sh
+../substrate/.venv/bin/python -m pytest -q --tb=short \
+  tests/orchestration/prompts/test_fragment_source_failure.py::test_fragment_failure_frame_stream_is_pinned
+```
+
+It exited 1, with 37 frame diffs beginning at seq 25 (`model-on-user-message` after
+`/exit`). Regenerated only `fragment_source_failure.frames.json` by rerunning that same
+test with `SUBSTRATE_REGENERATE_FIXTURES=1`, its existing `tools_suite_fragments`
+failure injection, topology, and `normalize(..., workspace_paths=(str(tmp_path),))`;
+the generation command exited 0.
+
+The regenerated record has 31 frames versus 37. Normalized frames seq 0–24 have zero
+divergences from the prior fixture. The retained prefix includes the
+`fragment_source_failed` warning, the `hi` message, and its deterministic normal reply.
+After `/exit` at seq 24, the only removed behavior is the exit model path: its model
+trigger, producer start/completion, PromptComposed, ModelReply, and return trigger.
+`SessionEnded(reason=user_exit)` remains at seq 28, followed by
+`substrate.TerminationMatched` and `substrate.RunFinalised` at seq 30.
+
+Checks:
+
+- Pinned test reproduced red before regeneration: exit 1; rerun against the regenerated
+  fixture: exit 0, 1 passed.
+- `../substrate/.venv/bin/python -m pytest -q --tb=short` with both
+  `tests/orchestration/prompts/test_fragment_source_failure.py` and
+  `tests/orchestration/session/test_session_exit_no_model_call.py`: exit 0, 11 passed
+  (five fragment-source tests and six O-40 cases).
+- `npx tsx scripts/smallest_test_set.ts --base c43c0e49 --run`: exit 0, 45 passed;
+  selector included the full fragment-source-failure file.
+- `git diff --check`: exit 0.
+
+No other fixture, production source, baseline, or registry file changed. No broad suite
+or live-model test ran.
