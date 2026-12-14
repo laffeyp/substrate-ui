@@ -52,7 +52,7 @@ export interface RecordViewFields {
   rawEnvelopes: RecordEnvelope[];
   progressByCallId: Record<string, { text: string; eof: boolean; droppedLines: number }>;
   envelopeCount: number;
-  writeCount: number;
+  workspaceChangeCount: number;
   resultByCallId: Record<string, TranscriptRow>;
   envelopesVersion: number;
   transcriptVersion: number;

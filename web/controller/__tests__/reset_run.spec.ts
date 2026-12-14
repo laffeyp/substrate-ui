@@ -52,7 +52,7 @@ function dirty(controller: RunController): void {
     progressByCallId: { c0: { text: "x", eof: false, droppedLines: 0 } },
     resultByCallId: { c0: row(2) },
     envelopeCount: 3,
-    writeCount: 2,
+    workspaceChangeCount: 2,
     lastUserMessage: envelope,
     lastTurnEnd: envelope,
     turnToolCount: 2,
@@ -78,7 +78,7 @@ const cleared = (view: PaneView): void => {
   assert.deepStrictEqual(view.progressByCallId, {});
   assert.deepStrictEqual(view.resultByCallId, {});
   assert.strictEqual(view.envelopeCount, 0);
-  assert.strictEqual(view.writeCount, 0);
+  assert.strictEqual(view.workspaceChangeCount, 0);
   assert.strictEqual(view.lastUserMessage, null);
   assert.strictEqual(view.lastTurnEnd, null);
   assert.strictEqual(view.turnToolCount, 0);

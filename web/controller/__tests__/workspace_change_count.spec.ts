@@ -72,7 +72,7 @@ async function recording(context: TestContext, batching: boolean) {
     }
   }
 
-  return { controller, fold, attach, count: () => controller.snapshot().writeCount };
+  return { controller, fold, attach, count: () => controller.snapshot().workspaceChangeCount };
 }
 
 for (const batching of [false, true]) {

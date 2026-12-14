@@ -194,7 +194,7 @@ export class StreamFold implements TranscriptPort {
     }
     const recorded = env.kind === EnvelopeKind.UserMessage ? env.payload?.turn_index : undefined;
     if (typeof recorded === "number") this.view.noteRecordedTurn(recorded);
-    const isWrite = env.kind === EnvelopeKind.ToolResult || env.kind === EnvelopeKind.FileWritten;
+    const workspaceChangeCount = this.view.workspaceChangeCountAfter(env);
     const isCall = env.kind === EnvelopeKind.ToolCall || env.kind === EnvelopeKind.HarnessToolCall;
     const isResult =
       env.kind === EnvelopeKind.ToolResult || env.kind === EnvelopeKind.HarnessToolResult;
@@ -206,7 +206,8 @@ export class StreamFold implements TranscriptPort {
       this.store.snapshot().rawEnvelopes.push(env);
       this.frames.dirtyEnvelopes = true;
       this.store.snapshot().envelopeCount++;
-      if (isWrite) this.store.snapshot().writeCount++;
+      if (workspaceChangeCount !== null)
+        this.store.snapshot().workspaceChangeCount = workspaceChangeCount;
       if (env.kind === EnvelopeKind.UserMessage) {
         this.store.snapshot().lastUserMessage = env;
         this.store.snapshot().turnToolCount = 0;
@@ -255,7 +256,7 @@ export class StreamFold implements TranscriptPort {
       this.store.patch({
         rawEnvelopes: [...this.store.snapshot().rawEnvelopes, env],
         envelopeCount: this.store.snapshot().envelopeCount + 1,
-        ...(isWrite ? { writeCount: this.store.snapshot().writeCount + 1 } : {}),
+        ...(workspaceChangeCount !== null ? { workspaceChangeCount } : {}),
         ...activityPatch,
       });
     }

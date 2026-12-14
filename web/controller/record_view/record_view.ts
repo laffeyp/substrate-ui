@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import type { InputConfirmations, RecordViewFields, TranscriptPort } from "./record_types";
+import {
+  isToolCallRow,
+  isToolResultRow,
+  type InputConfirmations,
+  type RecordEnvelope,
+  type RecordViewFields,
+  type TranscriptPort,
+} from "./record_types";
 import type { ViewStore } from "../pane_view";
 import type { ManifestEdit } from "../input/manifest_edit";
 import type { KernelProjections } from "../projections/kernel_projections";
 import type { RunListing } from "../run_record/run_listing";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { changesWorkspaceFile } from "../../workspace/file_changes";
 
 export interface RowParts {
   store: ViewStore;
@@ -19,6 +28,7 @@ export interface RowParts {
 
 export class RecordView {
   private nextLocalSeq = -1;
+  private readonly pendingWorkspaceCalls = new Map<string, RecordEnvelope>();
 
   constructor(private readonly store: ViewStore) {}
 
@@ -64,6 +74,41 @@ export class RecordView {
     return true;
   }
 
+  workspaceChangeCountAfter(envelope: RecordEnvelope): number | null {
+    if (!this.changesWorkspace(envelope)) return null;
+    return this.store.snapshot().workspaceChangeCount + 1;
+  }
+
+  private changesWorkspace(envelope: RecordEnvelope): boolean {
+    if (envelope.kind === EnvelopeKind.FileWritten)
+      return changesWorkspaceFile(undefined, envelope);
+    const isCall = isToolCallRow(envelope);
+    if (!isCall && !isToolResultRow(envelope)) return false;
+    const callIdentifier = envelope.payload?.call_id;
+    if (typeof callIdentifier !== "string" || !callIdentifier) return false;
+    const call = this.pendingWorkspaceCalls.get(callIdentifier);
+    if (isCall) {
+      if (!call || envelope.seq > call.seq)
+        this.pendingWorkspaceCalls.set(callIdentifier, envelope);
+      return false;
+    }
+    return this.resolveWorkspaceCall(callIdentifier, call, envelope);
+  }
+
+  private resolveWorkspaceCall(
+    callIdentifier: string,
+    call: RecordEnvelope | undefined,
+    result: RecordEnvelope,
+  ): boolean {
+    const callKind =
+      result.kind === EnvelopeKind.ToolResult
+        ? EnvelopeKind.ToolCall
+        : EnvelopeKind.HarnessToolCall;
+    if (!call || call.kind !== callKind || result.seq <= call.seq) return false;
+    this.pendingWorkspaceCalls.delete(callIdentifier);
+    return changesWorkspaceFile(call, result);
+  }
+
   emptyDrawn(): Pick<
     RecordViewFields,
     | "transcript"
@@ -71,7 +116,7 @@ export class RecordView {
     | "progressByCallId"
     | "resultByCallId"
     | "envelopeCount"
-    | "writeCount"
+    | "workspaceChangeCount"
     | "lastUserMessage"
     | "lastTurnEnd"
     | "turnToolCount"
@@ -83,7 +128,7 @@ export class RecordView {
       progressByCallId: {},
       resultByCallId: {},
       envelopeCount: 0,
-      writeCount: 0,
+      workspaceChangeCount: 0,
       lastUserMessage: null,
       lastTurnEnd: null,
       turnToolCount: 0,
@@ -105,6 +150,7 @@ export class RecordView {
   }
 
   reset(): RecordViewFields {
+    this.pendingWorkspaceCalls.clear();
     this.seenSeqs.clear();
     this.rowSeqs.clear();
     this.activityOutstanding.clear();

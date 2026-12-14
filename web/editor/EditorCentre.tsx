@@ -113,10 +113,10 @@ export function EditorCentre({
       effects: EditorView.scrollIntoView(at, { y: "center" }),
     });
   };
-  const writes =
+  const workspaceChangeCount =
     React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot).snapshots[
       paneId
-    ]?.writeCount ?? 0;
+    ]?.workspaceChangeCount ?? 0;
 
   const unsaved = (rel: string | null) => !!rel && editor.getSnapshot().unsaved.includes(rel);
   const markUnsaved = (rel: string, on: boolean) => {
@@ -145,7 +145,14 @@ export function EditorCentre({
   const { configured, listener } = centreExtensions(ctx, recount, outlineTimer);
   const { save, resolve, undoRedo, reloads } = useSave(ctx);
 
-  const { facts, park } = useShownFile(ctx, st, writes, reloads, listener, configured);
+  const { facts, park } = useShownFile(
+    ctx,
+    st,
+    workspaceChangeCount,
+    reloads,
+    listener,
+    configured,
+  );
   const followHere = st.follow.filter((f) => f.path === st.active);
   const followKey = JSON.stringify(followHere.map((f) => f.seq));
   React.useEffect(() => {
