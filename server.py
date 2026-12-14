@@ -21,7 +21,10 @@ Then open http://127.0.0.1:8765/ .
 
 from __future__ import annotations
 
+import atexit
+import fcntl
 import os
+import socket
 import threading
 import time
 from pathlib import Path
@@ -48,6 +51,36 @@ from substrate_boundary import daemon_client as _substrate_daemon_client
 HOST, PORT = _substrate_daemon_client.tcp_host_port()
 
 
+def _claim_store(store: Path) -> None:
+    store.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(store, os.O_RDONLY | os.O_DIRECTORY)
+    atexit.register(os.close, descriptor)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit(f"another daemon already owns the store at {store}") from None
+
+
+def _check_socket(store: Path, path: Path, *, reclaim: bool) -> None:
+    if not path.exists():
+        return
+    if not path.is_socket():
+        raise SystemExit(f"cannot start daemon for {store}: {path} is not a socket")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(1)
+        try:
+            connection.connect(str(path))
+        except FileNotFoundError:
+            return
+        except ConnectionRefusedError:
+            if reclaim:
+                path.unlink(missing_ok=True)
+            return
+        except OSError as error:
+            raise SystemExit(f"cannot verify daemon socket {path} for {store}: {error}") from None
+    raise SystemExit(f"another daemon already answers on {path} for store {store}")
+
+
 def main() -> None:
     global HOST, PORT
     open_file_limit = raise_open_file_limit()
@@ -63,6 +96,13 @@ def main() -> None:
     args = parser.parse_args()
     HOST = args.host
     PORT = args.port
+    store = api.substrate_home()
+    _claim_store(store)
+    default_socket = store / "daemon.sock"
+    uds_path = Path(os.environ.get("SUBSTRATE_DAEMON_SOCK", str(default_socket)))
+    if uds_path != default_socket:
+        _check_socket(store, default_socket, reclaim=False)
+    _check_socket(store, uds_path, reclaim=True)
     try:
         WEB.mkdir(exist_ok=True)
     except OSError:
@@ -107,14 +147,7 @@ def main() -> None:
             },
         )
 
-    uds_path = Path(
-        os.environ.get("SUBSTRATE_DAEMON_SOCK", str(api.substrate_home() / "daemon.sock"))
-    )
     uds_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        uds_path.unlink()
-    except FileNotFoundError:
-        pass
     uds_srv: UnixHTTPServer | None
     try:
         uds_srv = UnixHTTPServer(str(uds_path), app)
@@ -143,10 +176,8 @@ def main() -> None:
         if uds_srv is not None:
             uds_srv.shutdown()
     finally:
-        try:
-            uds_path.unlink()
-        except FileNotFoundError:
-            pass
+        if uds_srv is not None:
+            uds_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
