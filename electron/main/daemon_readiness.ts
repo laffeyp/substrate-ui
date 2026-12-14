@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Waits for the backend port and health response within their deadlines.
+// An early daemon exit stops either probe and carries the daemon's failure reason.
 
 import * as http from "node:http";
 import { setTimeout as delay } from "node:timers/promises";

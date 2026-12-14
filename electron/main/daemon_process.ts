@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Owns the backend child process and its lifecycle signals.
+// Carries early exits and the bounded stderr tail into startup readiness.
 
 import { app, BrowserWindow } from "electron";
 import { spawn, type ChildProcessByStdio } from "node:child_process";

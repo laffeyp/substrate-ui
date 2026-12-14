@@ -179,3 +179,62 @@ exited as expected with code 0 and no terminating signal.
 | Payload anomaly | None observed. The refusal carried code 3, a null signal and `expected:false`. Both normal exits carried code 0 and `expected:true`. |
 | Timing surprise | **Resolved here.** The reproduced 5043.8 ms port delay and 15108.6 ms health delay became 20.8 ms and 5.1 ms, respectively. |
 | Tone trace | **Resolved here.** The observed startup error now carries the daemon's ownership reason verbatim. The silent exit names the exit code and readiness stage. |
+
+### Source Electron startup-refusal observation
+
+An isolated source launch on macOS 26.5.1 used the harness's `launchArgs` for a
+scratch store, scratch Electron profile and offline roster. A scratch Python process
+held an exclusive directory lock on `/tmp/sprint248-native.peeLTY/store` through
+shutdown. Electron ran the production `uv run python …/server.py --port 0` from the
+paired substrate checkout. The daemon wrote the store-ownership refusal to stderr
+and exited with code 1. Electron logged the same refusal as its startup failure.
+
+The native title was `Substrate could not start`. The alert body was exactly:
+
+```text
+The backend server did not come up.
+
+another daemon already owns the store at /tmp/sprint248-native.peeLTY/store
+
+See the terminal output for the server's error.
+```
+
+The sole button was `OK`. A temporary AppKit probe outside tracked source recorded the
+alert arguments and forwarded the original `NSAlert.runModal` call. While the alert
+was modal, AppKit reported it visible and WindowServer reported it onscreen. Review
+of an in-process bitmap of the alert content confirmed the title and refusal text.
+The bitmap captures the native view before desktop compositing. It provides no
+desktop screenshot. The probe clicked the alert's actual OK button after a 750 ms
+timer, and the existing application code performed the quit. The probe touched no
+daemon, readiness or trace logic. Electron exited with status 0 and no signal.
+
+Production Main trace from boot `20261214-031503-3fde4d`:
+
+| UTC on 2026-12-14 | Signal | Payload |
+| --- | --- | --- |
+| 03:15:03.234 | `SERVER_SPAWNED` | `{"pid":1764,"packaged":false}` |
+| 03:15:03.236 | `SERVICE_HOST_STARTED` | `{"pid":1747,"reason":"boot"}` |
+| 03:15:03.438 | `SERVER_EXITED` | `{"code":1,"signal":null,"expected":false}` |
+| 03:15:04.227 | `APP_QUIT_REQUESTED` | `{"cause":"startup_failed"}` |
+| 03:15:04.234 | `SERVICE_HOST_STOPPED` | `{"pid":1747,"reason":"app_quit"}` |
+| 03:15:04.235 | `APP_QUIT_COMPLETED` | `{"server_exit_code":1,"windows_opened":0,"signals_written":6,"signals_lost":0}` |
+
+The daemon exited 204 ms after spawn. The native modal call began at
+03:15:03.466 UTC, 232 ms after spawn and 28 ms after exit. The modal returned
+about 761 ms later. The quit request shared the modal return's millisecond, and quit
+completed 8 ms later. Times are rounded to the trace's millisecond resolution.
+
+The scratch driver exited 0 after verifying the refusal, native modal, quit cause,
+daemon exit code, absence of a bind or renderer window, and completion without lost
+signals or invariant breaks. Two earlier launches produced the same refusal and quit.
+Their drivers exited 1 because they first read the trace's `name` field as `tag` and
+then compared an Objective-C value encoded as `1` directly with a JavaScript boolean.
+Both checks were corrected in the scratch driver.
+
+**Rubber Duck Pass.** Main spawned the source daemon and started the service host at
+boot. The daemon exited unexpectedly with code 1 and no terminating signal. Main
+requested quit because startup failed. The service host stopped for app quit. Main
+completed shutdown with backend exit code 1, zero renderer windows and zero lost
+signals. The daemon never bound. The native alert carried the stderr reason, and
+the startup-refusal quit path ran after dismissal. This completes the direct
+observation left pending above. The card stays pending for supervisor integration.

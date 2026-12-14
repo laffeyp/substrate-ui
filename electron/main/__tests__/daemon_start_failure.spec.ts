@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Exercises production daemon readiness with real stand-in children.
+// Covers early exit, diagnostic text, the health-probe race and successful startup.
 
 import assert from "node:assert/strict";
 import type { SpawnOptions } from "node:child_process";
