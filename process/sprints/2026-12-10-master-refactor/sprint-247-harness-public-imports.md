@@ -228,3 +228,51 @@ result, and a reply and return for turn 0, followed by a reply and return for tu
 Both attach and translate into the same two visible replies and returns. Golden
 Master and the action gate showed no missing pairs, ordering violations, vocabulary
 gaps, payload anomalies, timing surprises or tone changes in the exercised paths.
+
+## Supervisor correction assignment — 2026-12-13
+
+The final handoff identified two omitted executable seam consumers. Extend this card
+to `harness/observation/scene.py` and `harness/observation/scenes_attachments.py`.
+Both must read records through public `substrate.read_record`, preserving Path arguments,
+record ordering and default blob-resolution behavior. Read the complete modules and
+the public reader before editing. No other production, harness or shared file changes.
+
+Run the existing observation tests plus an actual deterministic attachments scene before
+and after the import change. Save recordings outside tracked source and compare their
+steps using the existing differences function. Preserve warning/error events and refused
+attachment outcomes as well as accepted payloads. Do not normalize new differences away.
+Refresh smallest_test_set inventory against b388a82b; run the deterministic selected
+checks and keep previously recorded live/full-selector deferrals explicit. The earlier
+unchanged gates do not need repetition. No real stores, live models or installed app.
+
+Only these two modules and this card's appended report may change. No blackboard edits,
+merges, baseline growth or --no-verify. Node modules and paired Python environment already
+exist. Use normal hooks, commit explicit paths, push card/harness-public-imports, report
+exact evidence and stop. The supervisor owns plan and owner-registry amendments.
+
+### Supervisor correction report
+
+The two observation consumers now import `read_record` from public `substrate`.
+`Scene.kinds` still passes `Path(record_root)` and preserves record order;
+`recorded_attachments` still passes `Path(record)` and uses the reader's default
+`resolve_blobs=False` behavior.
+
+| Check | Result |
+| --- | --- |
+| `npx tsx scripts/smallest_test_set.ts --base b388a82b` | 0. Selected seven specs: `test_trigger_names`, `test_modules_import_alone`, `test_harness_embedded_python`, `test_harness_session_shapes_fixture`, `test_observation_tool`, `test_shell_scripts_name_real_modules` and `test_substrate_import_boundary`. No gates selected. |
+| `uv run --project ../substrate python -m pytest tests/orchestration/session/test_trigger_names.py tests/orchestration/test_modules_import_alone.py tests/test_harness_embedded_python.py tests/test_harness_session_shapes_fixture.py tests/test_observation_tool.py tests/test_shell_scripts_name_real_modules.py tests/test_substrate_import_boundary.py -q -m 'not realmodel' -p no:cacheprovider` | 0. 42 passed. Includes existing observation tests. |
+| Deterministic `attachments` scene before and after | Both completed with no failure and 29 steps. `scene_report.differences` returned 0 differences. Recordings are in `/tmp/harness-public-imports-before/attachments.json` and `/tmp/harness-public-imports-after/attachments.json`. |
+
+The pre-change run used the UI launcher with a temporary in-process compatibility
+shim mapping the retired `substrate_boundary.api.read_record` lookup to the same
+public `substrate.read_record` function. Without that shim, the sibling substrate
+package's current layout makes the old boundary import fail at
+`substrate.agents.command_line.responder`; this is the import this correction removes
+from these consumers. The post-change run used the paired substrate venv directly.
+Both recordings contain the same accepted attachment payloads in record order,
+the 10 refused attachment cases with their HTTP 400 errors, and the same record
+kinds. No new differences were normalized.
+
+Earlier live gates (`handoff_live`, `topologies_live`, `applications_live`) and
+the full selector remain deferred to stage end as reported above; no live provider,
+real store or installed app was used here.

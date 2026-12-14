@@ -12,6 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from substrate import read_record
+
 from _quit_daemon import QuitDaemon, make_repository, post_without_waiting, wait_for
 from stable_names import StableNames
 
@@ -108,9 +110,7 @@ class Scene:
         wait_for(lambda: self.status_of(session_id) == status, f"{session_id} is {status}")
 
     def kinds(self, label: str, record_root: str | Path) -> None:
-        from substrate_boundary import api
-
-        self.note(label, [envelope["kind"] for envelope in api.read_record(Path(record_root))])
+        self.note(label, [envelope["kind"] for envelope in read_record(Path(record_root))])
 
     def manifests_on_disk(self) -> dict[str, Any]:
         found = sorted((self.daemon.state_home / "sessions").glob("s_*/manifest.json"))

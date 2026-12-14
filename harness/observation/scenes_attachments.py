@@ -7,6 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from substrate import read_record
+
 from scene import Scene
 
 PNG_HEAD = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
@@ -71,11 +73,9 @@ def write_workspace(workspace: Path) -> None:
 
 
 def recorded_attachments(record: str) -> list[Any]:
-    from substrate_boundary import api
-
     return [
         envelope["payload"].get("attachments")
-        for envelope in api.read_record(Path(record))
+        for envelope in read_record(Path(record))
         if envelope["kind"] == "UserMessage"
     ]
 
