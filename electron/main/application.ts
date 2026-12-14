@@ -307,16 +307,21 @@ export function startApplication() {
     openTrace(GATE_ISOLATED);
     log(await restoreShellPath(shellPathProbe));
     forkServiceHost(ServiceHostStartedReason.BOOT, serviceHostWiring(hostSurroundings()));
-    spawnDaemon(STORE_ENV, waitingForDaemonExit, (code, signal) => {
+    const startupFailure = spawnDaemon(STORE_ENV, waitingForDaemonExit, (code, signal) => {
       void onBackendDied(code, signal, logPath);
     });
     try {
-      const port = await waitForPortReadback(daemonPort, Date.now() + READBACK_TIMEOUT_MS);
+      const port = await waitForPortReadback(
+        daemonPort,
+        Date.now() + READBACK_TIMEOUT_MS,
+        startupFailure,
+      );
       log("server bound port=" + port);
-      await pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS);
+      await pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS, startupFailure);
+      await markDaemonUp(startupFailure);
       log("server up on http://127.0.0.1:" + port);
-      markDaemonUp();
     } catch (err) {
+      if (waitingForDaemonExit()) return;
       log("startup failed: " + (err as Error).message);
       showStartupFailed(err as Error, logPath);
       stopDaemonGroup();

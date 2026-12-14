@@ -3,6 +3,7 @@
 
 import { app, BrowserWindow } from "electron";
 import { spawn, type ChildProcessByStdio } from "node:child_process";
+import { once } from "node:events";
 import type { Readable } from "node:stream";
 import * as path from "node:path";
 import { Signal } from "../signals.gen";
@@ -19,6 +20,7 @@ import {
 } from "./trace/trace";
 
 const KILL_GRACE_MS = 45_000;
+const STDERR_TAIL_BYTES = 4_096;
 const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
 const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
 
@@ -51,7 +53,9 @@ export const daemonPort = (): number | null => daemon.port;
 
 export const daemonUp = (): boolean => daemon.up;
 
-export function markDaemonUp(): void {
+export async function markDaemonUp(startupFailure: AbortSignal): Promise<void> {
+  if (daemon.exited && !startupFailure.aborted) await once(startupFailure, "abort");
+  startupFailure.throwIfAborted();
   daemon.up = true;
 }
 
@@ -96,11 +100,33 @@ export function stopDaemonGroup() {
   } catch {}
 }
 
+function lastStderrLine(tail: Buffer): string {
+  return (
+    tail
+      .toString("utf8")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .pop() ?? ""
+  );
+}
+
+function startupExitReason(
+  tail: Buffer,
+  code: number | null,
+  signal: NodeJS.Signals | null,
+): Error {
+  const status = signal ? "was killed by " + signal : "exited with code " + code;
+  return new Error(
+    lastStderrLine(tail) || "The backend server " + status + " before it was ready.",
+  );
+}
+
 export function spawnDaemon(
   storeEnvironment: Record<string, string>,
   quitting: () => boolean,
   onDiedInUse: (code: number | null, signal: NodeJS.Signals | null) => void,
-) {
+): AbortSignal {
   let exe, args, cwd;
   let pythonHome = null;
   if (app.isPackaged) {
@@ -118,6 +144,7 @@ export function spawnDaemon(
   noteServerSpawned();
   daemon.lineBuffer = "";
   const traceDir = traceFolder();
+  const startupFailure = new AbortController();
   const child = spawn(exe, args, {
     cwd,
     stdio: ["ignore", "pipe", "pipe"],
@@ -162,24 +189,23 @@ export function spawnDaemon(
       }
     }
   });
-  let stderrTail = "";
+  let stderrTail = Buffer.alloc(0);
   child.stderr.on("data", (chunk: Buffer) => {
     process.stderr.write("[server-stderr] " + chunk.toString("utf8"));
-    stderrTail = (stderrTail + chunk.toString()).slice(-4096);
+    const latest = chunk.subarray(-STDERR_TAIL_BYTES);
+    const offset = Math.max(0, stderrTail.length + latest.length - STDERR_TAIL_BYTES);
+    stderrTail = Buffer.concat([stderrTail.subarray(offset), latest]);
   });
   child.on("exit", (code, signal) => {
     daemon.exited = true;
     const diedInUse = daemon.up && !quitting();
+    if (!daemon.up) {
+      child.once("close", () => startupFailure.abort(startupExitReason(stderrTail, code, signal)));
+    }
     daemon.up = false;
     noteServerExit(code);
-    const lastLine =
-      stderrTail
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .pop() ?? "";
     const died = /^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Interrupt|Exit))(?::|$)/.exec(
-      lastLine,
+      lastStderrLine(stderrTail),
     );
     traceEmit(Signal.SERVER_EXITED, {
       code: code ?? null,
@@ -192,4 +218,5 @@ export function spawnDaemon(
       win.webContents.send("server:dead", { code, signal });
     if (diedInUse) onDiedInUse(code, signal);
   });
+  return startupFailure.signal;
 }

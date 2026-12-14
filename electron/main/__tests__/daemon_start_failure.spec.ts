@@ -6,6 +6,7 @@ import type { SpawnOptions } from "node:child_process";
 import { once } from "node:events";
 import { createRequire, Module } from "node:module";
 import { test, type TestContext } from "node:test";
+import { Signal } from "../../signals.gen";
 import {
   HEALTH_TIMEOUT_MS,
   pollHealth,
@@ -31,6 +32,17 @@ function launchStandIn(context: TestContext, source: string) {
     BrowserWindow: { getAllWindows: () => [] },
   };
   load.cache[electronPath] = electronShell;
+  const tracePath = load.resolve("../trace/trace");
+  const trace = load(tracePath) as typeof import("../trace/trace");
+  const traceModule = load.cache[tracePath];
+  const signals: Parameters<typeof trace.traceEmit>[] = [];
+  const traceEmit: typeof trace.traceEmit = (...record) => {
+    signals.push(record);
+    trace.traceEmit(...record);
+  };
+  const traceCapture = new Module(tracePath);
+  traceCapture.exports = { ...trace, traceEmit };
+  load.cache[tracePath] = traceCapture;
   const daemonPath = load.resolve("../daemon_process");
   const daemon = load(daemonPath) as typeof import("../daemon_process");
   const spawn = context.mock.method(
@@ -40,7 +52,7 @@ function launchStandIn(context: TestContext, source: string) {
       spawnChild(process.execPath, ["-e", source], { ...options, cwd: process.cwd() }),
   );
   const deaths: unknown[] = [];
-  daemon.spawnDaemon(
+  const startupFailure = daemon.spawnDaemon(
     {},
     () => false,
     (code, signal) => deaths.push([code, signal]),
@@ -52,6 +64,7 @@ function launchStandIn(context: TestContext, source: string) {
     child.kill();
     await closed;
     delete load.cache[daemonPath];
+    load.cache[tracePath] = traceModule;
     if (previousElectron) load.cache[electronPath] = previousElectron;
     else delete load.cache[electronPath];
   });
@@ -59,8 +72,12 @@ function launchStandIn(context: TestContext, source: string) {
     child,
     closed,
     deaths,
-    markDaemonUp: daemon.markDaemonUp,
-    waitForPort: () => waitForPortReadback(daemon.daemonPort, Date.now() + READBACK_TIMEOUT_MS),
+    signals,
+    markDaemonUp: () => daemon.markDaemonUp(startupFailure),
+    waitForHealth: (port: number) =>
+      pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS, startupFailure),
+    waitForPort: () =>
+      waitForPortReadback(daemon.daemonPort, Date.now() + READBACK_TIMEOUT_MS, startupFailure),
   };
 }
 
@@ -88,6 +105,12 @@ void test("a daemon refusal promptly reports the final nonempty stderr line", as
   const standIn = launchStandIn(context, refusal);
   await assertStartupFailure(context, standIn.waitForPort, standIn.closed, failureLine);
   assert.deepEqual(standIn.deaths, []);
+  const signals = standIn.signals;
+  assert.deepEqual(signals, [
+    [Signal.SERVER_SPAWNED, { pid: standIn.child.pid, packaged: false }],
+    [Signal.SERVER_EXITED, { code: 3, signal: null, expected: false }],
+  ]);
+  context.diagnostic(`startup refusal trace: ${JSON.stringify(signals)}`);
 });
 
 void test("readiness started after the child closes still receives the refusal", async (context) => {
@@ -112,7 +135,7 @@ void test("an exit during the health check still reports the daemon refusal", as
   `,
   );
   const port = await standIn.waitForPort();
-  const waitForHealth = () => pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS);
+  const waitForHealth = () => standIn.waitForHealth(port);
   await assertStartupFailure(context, waitForHealth, standIn.closed, failureLine);
   assert.deepEqual(standIn.deaths, []);
 });
@@ -127,8 +150,8 @@ void test("readiness succeeds and a later exit reaches died-in-use", async (cont
   );
   const port = await standIn.waitForPort();
   assert.ok(port > 0);
-  await pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS);
-  standIn.markDaemonUp();
+  await standIn.waitForHealth(port);
+  await standIn.markDaemonUp();
   standIn.child.kill();
   assert.deepEqual(await standIn.closed, [null, "SIGTERM"]);
   assert.deepEqual(standIn.deaths, [[null, "SIGTERM"]]);
