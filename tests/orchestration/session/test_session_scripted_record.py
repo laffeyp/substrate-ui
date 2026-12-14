@@ -4,8 +4,8 @@
 
 Two checks:
   1. The CI session factory runs to `finalised` in one `.run()` and produces the
-     expected event sequence: three UserMessage / ModelReply / Returned
-     turns plus one SessionEnded, with the last UserMessage carrying `/exit`.
+     expected event sequence: two UserMessage / ModelReply / Returned
+     turns, followed by an `/exit` UserMessage and SessionEnded.
   2. The committed CI record at `session/records/ci_mode.record/` matches
      what the factory produces on a fresh `.run()`. `first_divergence`
      against the committed record returns `None` — the record is a byte-stable
@@ -71,7 +71,7 @@ def test_committed_record_carries_the_expected_sequence() -> None:
     envs = list(read_record(_COMMITTED_RECORD))
     payload_kinds = [e["kind"] for e in envs if not e["kind"].startswith("substrate.")]
     assert payload_kinds.count("UserMessage") == 3
-    assert 2 <= payload_kinds.count("ModelReply") <= 3
+    assert payload_kinds.count("ModelReply") == 2
     assert "FinalAnswer" not in payload_kinds
     assert payload_kinds.count("SessionEnded") == 1
     assert 2 <= payload_kinds.count("Returned") <= 3

@@ -313,8 +313,8 @@ def session_triggers(
         return_on_interrupt_trigger(p.returned),
         model_on_message_trigger(p.model, facts),
         interrupt_fragment_trigger(p.interrupt_fragment),
-        end_on_exit_trigger(p.session_end),
-        end_on_turn_cap_trigger(p.session_end, config.max_turns),
+        end_on_exit_trigger(p.session_end, facts),
+        end_on_turn_cap_trigger(p.session_end, facts),
         end_on_request_trigger(p.session_end),
     ]
     return triggers
