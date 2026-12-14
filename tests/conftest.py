@@ -107,20 +107,21 @@ def _restore_server_state() -> object:
 
 
 @pytest.fixture
-def app() -> object:
+def app(tmp_path: Path) -> server.App:
     import server
 
-    return server.App()
+    return server.App(tmp_path)
 
 
 @pytest.fixture
-def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
+def daemon(tmp_path: Path) -> Iterator["Daemon"]:
+    import server
     from _file_routes import Daemon, open_session
     from _serving import serving
     from fixtures.workspace_builder import build_repo_workspace
 
     ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         yield Daemon(app, base, open_session(base, ws), ws)
 
@@ -136,8 +137,7 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
     ws = root / "ws"
     ws.mkdir()
     (ws / "a.py").write_text("x = 1\n")
-    app = server.App()
-    app.install_registry(base=root / "sessions")
+    app = server.App(root / "sessions")
     with serving(app) as base:
         status, made = call(
             "POST",

@@ -68,6 +68,13 @@ daemon/application.py (move plus composition change); a focused
 tests/orchestration/session/test_application_owners.py only if existing composition
 specs cannot express the construction contract. This card.
 
+Supervisor-approved downward-only complexity entry at
+`scripts/baselines/entries/orchestration-O36.json`. Removing the registry guards
+lowers `agent_turn` and `session_events` from 11 to 10 each, retiring their two
+exceptions. It lowers `session_patch` from 36 to 35, `session_create` from 29 to 28,
+`session_turn` from 23 to 22 and `session_file_write` from 15 to 14.
+The shared baseline stays unchanged.
+
 ### Files modified
 
 orchestration/sessions.py; remove redundant daemon/app_state.py after all callers move.

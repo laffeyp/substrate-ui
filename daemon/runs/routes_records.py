@@ -22,7 +22,7 @@ from orchestration.records.damage import PLAIN_RECORD, damage_words
 from orchestration.records.views import PROJECTIONS, RAW_PROJECTIONS
 
 if TYPE_CHECKING:
-    from daemon.app_state import App
+    from daemon.application import App
 
 
 def _assays_index() -> list[dict[str, object]]:

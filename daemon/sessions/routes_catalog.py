@@ -14,11 +14,11 @@ from orchestration.registry.status_buckets import STATUS_ORDER, by_workspace, se
 from orchestration.workspace.recent_workspaces import recent_workspaces, remember_workspace
 
 if TYPE_CHECKING:
-    from daemon.app_state import App
+    from daemon.application import App
 
 
 def listed_manifests(app: App) -> list[SessionManifest]:
-    return [] if app.sessions is None else app.sessions.catalog.list_all()
+    return app.sessions.catalog.list_all()
 
 
 def session_rows(app: App) -> list[dict[str, Any]]:
@@ -27,16 +27,10 @@ def session_rows(app: App) -> list[dict[str, Any]]:
 
 
 def session_list(h: Exchange) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     h.json(sessions_by_status(h.app.sessions.catalog.list_all()))
 
 
 def session_get(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"not found: /api/session/{session_id}")
@@ -67,9 +61,6 @@ def session_get(h: Exchange, session_id: str) -> None:
 
 
 def session_by_name(h: Exchange, name: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     session_id = h.app.sessions.names.by_name(name)
     if session_id is None:
         h.error(404, f"unknown session name: {name!r}")

@@ -95,11 +95,9 @@ def test_files_refuses_what_is_not_a_folder_inside_the_workspace(daemon: Daemon)
     assert traced_events(mark, daemon.sid, Signal.FILES_LISTED) == []
 
 
-def test_a_session_unknown_or_without_its_folder_has_no_files(
-    app: server.App, tmp_path: Path
-) -> None:
+def test_a_session_unknown_or_without_its_folder_has_no_files(tmp_path: Path) -> None:
     ws = build_plain_workspace(tmp_path / "gone")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = open_session(base, ws, make_repository=False)
         mark = trace_mark()

@@ -16,10 +16,14 @@ from orchestration import state_folders  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Path]:
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> server.App:
     _sb = tmp_path
     monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
-    app.install_registry(base=tmp_path)
+    return server.App(tmp_path)
+
+
+@pytest.fixture
+def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
     with serving(app) as base:
         yield base, tmp_path
 

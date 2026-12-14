@@ -40,9 +40,6 @@ def _report_edit(session_id: str, before: SessionManifest, after: SessionManifes
 
 
 def session_delete(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     try:
         removed = h.app.sessions.ending.delete_with_descendants(session_id)
     except KeyError:
@@ -60,19 +57,16 @@ def session_delete(h: Exchange, session_id: str) -> None:
 
 def session_patch_and_report(h: Exchange, session_id: str) -> None:
     sessions = h.app.sessions
-    before = None if sessions is None else sessions.catalog.get(session_id)
+    before = sessions.catalog.get(session_id)
     try:
         session_patch(h, session_id)
     finally:
-        after = None if sessions is None else sessions.catalog.get(session_id)
+        after = sessions.catalog.get(session_id)
         if before is not None and after is not None:
             _report_edit(session_id, before, after)
 
 
 def session_patch(exchange: Exchange, session_id: str) -> None:
-    if exchange.app.sessions is None:
-        exchange.error(503, "session registry not initialized (boot ordering)")
-        return
     manifest = exchange.app.sessions.catalog.get(session_id)
     if manifest is None:
         exchange.error(404, f"unknown session_id {session_id!r}")

@@ -31,8 +31,7 @@ def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> Iterator[str]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> Iterator[str]:
     with serving(app) as url:
         yield url
 

@@ -40,10 +40,6 @@ def _current_text(
 
 
 def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) -> None:
-    sessions = h.app.sessions
-    if sessions is None:
-        h.error(503, "no session registry: the daemon has not started")
-        return
     root = session_workspace_root(h, session_id)
     if root is None:
         return
@@ -126,8 +122,6 @@ def _append_file_written(
     from substrate_boundary import FileWritten
 
     sessions = h.app.sessions
-    if sessions is None:
-        raise RuntimeError("no session registry: the daemon has not started")
     try:
         written: dict[str, Any] = sessions.appender.append_event(
             session_id,
@@ -140,9 +134,6 @@ def _append_file_written(
 
 def session_file_written(h: Exchange, session_id: str) -> None:
     sessions = h.app.sessions
-    if sessions is None:
-        h.error(503, "no session registry: the daemon has not started")
-        return
     if sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return

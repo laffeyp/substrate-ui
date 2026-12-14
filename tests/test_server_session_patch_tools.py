@@ -22,8 +22,7 @@ from orchestration.opening.from_manifest import topology_from_manifest  # noqa: 
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> str:
     with serving(app) as base:
         yield base
 

@@ -75,10 +75,8 @@ def _last_attachments(app: server.App, sid: str) -> list[dict[str, Any]]:
     ][-1]["attachments"]
 
 
-def test_every_file_goes_as_content_or_its_reference(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_every_file_goes_as_content_or_its_reference(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     (ws / "gone.ts").write_text("soon gone\n")
     with serving(app) as base:
         sid = _session(base, ws)
@@ -130,8 +128,8 @@ def test_every_file_goes_as_content_or_its_reference(
     assert "cart.ts" not in json.dumps(recs) and "three" not in json.dumps(recs)
 
 
-def test_the_message_inlines_at_most_256_kb(app: server.App, tmp_path: Path, ws: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_the_message_inlines_at_most_256_kb(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         status, body = _send(
@@ -155,10 +153,8 @@ LIB_LISTING = (
 )
 
 
-def test_a_folder_goes_as_the_listing_the_page_sent(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_folder_goes_as_the_listing_the_page_sent(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         mark = _mark()
@@ -195,8 +191,8 @@ def test_a_folder_goes_as_the_listing_the_page_sent(
     assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 3, "by_reference": 1}]
 
 
-def test_the_daemon_lists_nothing_itself(app: server.App, tmp_path: Path, ws: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_the_daemon_lists_nothing_itself(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         status, body = _send(
@@ -221,10 +217,8 @@ def test_the_daemon_lists_nothing_itself(app: server.App, tmp_path: Path, ws: Pa
     ]
 
 
-def test_a_folder_sent_without_a_listing_goes_by_reference(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_folder_sent_without_a_listing_goes_by_reference(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         mark = _mark()
@@ -248,10 +242,8 @@ def test_a_folder_sent_without_a_listing_goes_by_reference(
     assert accepted == [{"session_id": sid, "turn_index": 0, "attachments": 3, "by_reference": 3}]
 
 
-def test_a_listing_past_the_room_left_goes_by_reference(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_listing_past_the_room_left_goes_by_reference(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         status, body = _send(
@@ -282,8 +274,8 @@ def test_a_listing_past_the_room_left_goes_by_reference(
     )
 
 
-def test_a_file_that_cannot_be_read_still_goes(app: server.App, tmp_path: Path, ws: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_file_that_cannot_be_read_still_goes(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     locked = ws / "locked.txt"
     locked.write_text("private\n")
     try:
@@ -323,9 +315,9 @@ def test_a_file_that_cannot_be_read_still_goes(app: server.App, tmp_path: Path, 
     ],
 )
 def test_only_a_path_outside_the_workspace_or_a_malformed_attachment_is_refused(
-    app: server.App, tmp_path: Path, ws: Path, attachment: dict[str, Any], says: str
+    tmp_path: Path, ws: Path, attachment: dict[str, Any], says: str
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         status, body = _send(base, sid, [attachment])

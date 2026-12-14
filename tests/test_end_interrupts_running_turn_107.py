@@ -59,8 +59,8 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
             first_turn_user_message=first,
         )
 
-    reg = make_registry(base=tmp_path, session_topology_factory=factory)
-    app.sessions = reg
+    reg = app.sessions
+    reg.dispatcher._session_topology_factory = factory
     with serving(app) as base:
         sid = reg.catalog.create(
             session_id="s_0123456789abcde7",

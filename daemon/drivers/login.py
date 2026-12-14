@@ -17,7 +17,7 @@ from daemon import waits
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 
 if TYPE_CHECKING:
-    from daemon.app_state import App
+    from daemon.application import App
 
 
 _CLI_PTY_MAX_BUFFER = 512 * 1024

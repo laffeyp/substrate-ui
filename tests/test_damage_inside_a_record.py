@@ -61,10 +61,10 @@ class Damaged:
 
 
 @pytest.fixture
-def damaged(app: server.App, tmp_path: Path) -> Iterator[Damaged]:
+def damaged(tmp_path: Path) -> Iterator[Damaged]:
     workspace = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
     sessions_folder = tmp_path / "sessions"
-    app.install_registry(sessions_folder)
+    app = server.App(sessions_folder)
     with serving(app) as base:
         status, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(workspace)}
@@ -152,7 +152,7 @@ def _flip_middle_line(hot: Path) -> int:
 
 
 @pytest.fixture
-def two_records(app: server.App, tmp_path: Path) -> Iterator[tuple[str, Damaged]]:
+def two_records(tmp_path: Path) -> Iterator[tuple[str, Damaged]]:
     runs = state_folders.runs_dir()
     runs.mkdir(parents=True, exist_ok=True)
     for name in ("healthy", "broken"):
@@ -160,7 +160,7 @@ def two_records(app: server.App, tmp_path: Path) -> Iterator[tuple[str, Damaged]
         shutil.copytree(FIXTURE_RECORD, runs / f"{name}.record")
     _flip_middle_line(next((runs / "broken.record").glob("events-*.open.jsonl")))
     workspace = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(workspace)}

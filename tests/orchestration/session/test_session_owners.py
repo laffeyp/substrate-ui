@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from daemon import trace
-from daemon.app_state import App
+from daemon.application import App
 from orchestration.opening import from_manifest
 from orchestration.registry.manifest import SessionStatus
 from orchestration.runs.run_record import ParentLink

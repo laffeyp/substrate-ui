@@ -116,11 +116,11 @@ def test_diff_reads_a_hunk_in_the_text_the_editor_shows_when_the_file_is_not_utf
     ]
 
 
-def test_diff_has_a_base_for_each_shape_of_workspace(app: server.App, tmp_path: Path) -> None:
+def test_diff_has_a_base_for_each_shape_of_workspace(tmp_path: Path) -> None:
     uncommitted = build_uncommitted_workspace(tmp_path / "uncommitted")
     plain = build_plain_workspace(tmp_path / "plain")
     several = build_workspace_of_repositories(tmp_path / "several")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         no_commit = open_session(base, uncommitted)
         loose = open_session(base, plain, make_repository=False)

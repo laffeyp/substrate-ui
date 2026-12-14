@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from signals_gen import Signal
 from orchestration.registry.name_index import NameCollision
@@ -18,7 +18,6 @@ from daemon.trace import TRACE
 from orchestration import state_folders
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.records.catalog import SAFE_RECORD_NAME
-from orchestration.sessions import Sessions
 from orchestration.workspace.folder import resolve_workspace_argument
 
 
@@ -49,10 +48,6 @@ def _driver_for(exchange: Exchange, q: dict[str, list[str]], model: str) -> str 
 
 
 def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
-
     session_name = q.get("session", [""])[0] or ""
     task = q.get("task", [""])[0] or "Use the available tools to help."
     model = (q.get("model", ["deterministic"])[0] or "deterministic").lower()
@@ -90,7 +85,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
     from substrate_boundary import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, _record_root: Path) -> Any:
-        next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
+        next_turn_index = h.app.sessions.turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,
             {"session_id": session_id, "turn_index": next_turn_index, "attachments": 0},

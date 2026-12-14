@@ -37,7 +37,8 @@ from substrate_boundary import api
 
 from substrate_boundary import release_python_home
 from orchestration.registry.manifest import SessionStatus
-from daemon.app_state import App
+from orchestration.state_folders import sessions_base
+from daemon.application import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
 from daemon.process import raise_open_file_limit, install_sigterm_quit, start_parent_watchdog
@@ -108,11 +109,12 @@ def main() -> None:
     except OSError:
         pass
     cfg = load_daemon_config()
-    app = App()
-    sessions = app.install_registry(
+    app = App(
+        sessions_base(),
         turn_queue_cap=int(cfg["turn_queue_cap"]),
         auto_boot=False,
     )
+    sessions = app.sessions
     app.applications.load(on_error="skip")
     summary = (
         f"substrate-ui read-API server on http://{HOST}:{PORT}  "

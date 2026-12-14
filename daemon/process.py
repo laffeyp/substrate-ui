@@ -18,7 +18,7 @@ from signals_gen import Signal
 from daemon.trace import TRACE
 
 if TYPE_CHECKING:
-    from daemon.app_state import App
+    from daemon.application import App
 
 
 OPEN_FILE_LIMIT_CAP = 10240

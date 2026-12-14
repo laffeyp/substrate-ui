@@ -53,9 +53,7 @@ def _session(reg: Sessions, sid: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.timeout(20)
-def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
-    app: server.App, tmp_path: Path
-) -> None:
+def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(tmp_path: Path) -> None:
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
             driver=DeterministicResponder(seed=0),
@@ -72,7 +70,8 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
             first_turn_user_message=first,
         )
 
-    reg = app.install_registry(base=tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
+    reg = app.sessions
     reg.dispatcher._session_topology_factory = factory
     stuck, free = "s_00000000000000a5", "s_00000000000000a6"
     _session(reg, stuck, tmp_path)
@@ -91,10 +90,9 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 
 
-def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
-    app: server.App, tmp_path: Path
-) -> None:
-    reg = app.install_registry(base=tmp_path / "sessions")
+def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
+    reg = app.sessions
     reg.dispatcher._session_topology_factory = lambda *_a: None
     for sid in ("s_00000000000000b5", "s_00000000000000b6"):
         reg.catalog.create(

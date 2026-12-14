@@ -26,7 +26,7 @@ _SLEEPS = [
 
 
 def test_the_caller_lists_and_stops_a_running_build(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from orchestration.session_runs import build
     from orchestration.workspace import git_rules as workspace
@@ -34,8 +34,8 @@ def test_the_caller_lists_and_stops_a_running_build(
     sb = tmp_path / "sessions"
     sb.mkdir()
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
+    app = server.App(sb)
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_SLEEPS))
-    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")

@@ -23,7 +23,7 @@ containers =
 layers =
     (listeners) | (process)
     (handler)
-    (app_state)
+    (application)
     (sessions) | (runs)
     (drivers)
     (workspace)

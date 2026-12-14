@@ -117,12 +117,12 @@ def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon
     ]
 
 
-def test_the_watch_walk_stops_at_20000_files_and_says_so(app: server.App, tmp_path: Path) -> None:
+def test_the_watch_walk_stops_at_20000_files_and_says_so(tmp_path: Path) -> None:
     many = tmp_path / "many"
     many.mkdir()
     for n in range(20_001):
         (many / f"f{n:05d}").touch()
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = open_session(base, many, make_repository=False)
         mark = trace_mark()
@@ -139,10 +139,10 @@ def test_the_watch_walk_stops_at_20000_files_and_says_so(app: server.App, tmp_pa
 
 
 def test_the_watch_of_a_session_without_its_folder_is_a_404_before_any_stream(
-    app: server.App, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
     ws = build_plain_workspace(tmp_path / "gone")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         sid = open_session(base, ws, make_repository=False)
         shutil.rmtree(ws)

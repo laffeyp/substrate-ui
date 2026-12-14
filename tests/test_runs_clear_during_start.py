@@ -22,9 +22,9 @@ from orchestration.applications.one_shot_runs import OneShotRuns, StartedRun
 
 @pytest.mark.timeout(60)
 def test_a_clear_keeps_the_record_of_a_run_held_between_its_folder_and_its_start(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     app.applications.load()
     reached, release = threading.Event(), threading.Event()
     forget_finished = OneShotRuns._forget_finished

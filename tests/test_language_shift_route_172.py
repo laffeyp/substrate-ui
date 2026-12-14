@@ -9,7 +9,6 @@ varying length for 22 turns, then long ones."""
 from __future__ import annotations
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 
@@ -39,8 +38,7 @@ class Scripted:
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> Iterator[str]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> Iterator[str]:
     with serving(app) as url:
         yield url
 

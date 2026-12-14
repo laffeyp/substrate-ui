@@ -71,8 +71,8 @@ def test_paths_outside_the_workspace_are_refused(ws: Path, rel: str) -> None:
         workspace_read(ws, rel)
 
 
-def test_the_routes_serve_a_sessions_workspace(app: server.App, tmp_path: Path, ws: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_the_routes_serve_a_sessions_workspace(tmp_path: Path, ws: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
@@ -92,10 +92,10 @@ def test_the_routes_serve_a_sessions_workspace(app: server.App, tmp_path: Path, 
         assert status == 404, unknown
 
 
-def test_file_api_responses_are_not_cached(app: server.App, tmp_path: Path, ws: Path) -> None:
+def test_file_api_responses_are_not_cached(tmp_path: Path, ws: Path) -> None:
     from urllib.request import urlopen
 
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

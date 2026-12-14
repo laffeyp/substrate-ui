@@ -1,0 +1,10 @@
+{
+  "complexity": {
+    "daemon/sessions/routes_agent.py::agent_turn": null,
+    "daemon/sessions/routes_edit.py::session_patch": 35,
+    "daemon/sessions/routes_events.py::session_events": null,
+    "daemon/sessions/routes_open.py::session_create": 28,
+    "daemon/sessions/routes_turn.py::session_turn": 22,
+    "daemon/workspace/routes_write.py::session_file_write": 14
+  }
+}

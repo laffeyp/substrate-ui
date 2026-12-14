@@ -44,10 +44,12 @@ def ws(tmp_path: Path) -> Path:
     return root
 
 
-def _send(
-    app: server.App, tmp_path: Path, ws: Path, attachments: list[dict[str, Any]]
-) -> list[str]:
-    app.install_registry(tmp_path / "sessions")
+@pytest.fixture
+def app(tmp_path: Path) -> server.App:
+    return server.App(tmp_path / "sessions")
+
+
+def _send(app: server.App, ws: Path, attachments: list[dict[str, Any]]) -> list[str]:
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
@@ -65,13 +67,9 @@ def _send(
     return [a.get("text", "") for a in msgs[-1]["attachments"]]
 
 
-def test_each_image_format_goes_as_an_image_by_its_bytes(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
+def test_each_image_format_goes_as_an_image_by_its_bytes(app: server.App, ws: Path) -> None:
     names = ["a.png", "b.jpg", "c.gif", "d.webp", "e.zip", "notes.png", "f.gif", "g.wav", "h.empty"]
-    texts = _send(
-        app, tmp_path, ws, [{"kind": "file", "label": n, "ref": f"img/{n}"} for n in names]
-    )
+    texts = _send(app, ws, [{"kind": "file", "label": n, "ref": f"img/{n}"} for n in names])
     follow = "read it with your file tools"
     assert texts == [
         f"(not inlined: an image, PNG, 108 B; img/a.png; {follow})",
@@ -87,11 +85,10 @@ def test_each_image_format_goes_as_an_image_by_its_bytes(
 
 
 def test_an_image_chip_names_its_format_and_one_without_a_signature_stays_an_image(
-    app: server.App, tmp_path: Path, ws: Path
+    app: server.App, ws: Path
 ) -> None:
     texts = _send(
         app,
-        tmp_path,
         ws,
         [
             {"kind": "image", "label": "a.png", "ref": "img/a.png"},

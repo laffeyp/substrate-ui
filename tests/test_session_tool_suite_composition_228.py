@@ -38,7 +38,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     app.applications.load()
-    reg = app.install_registry(base=tmp_path)
+    reg = app.sessions
     manifest = reg.catalog.create(
         session_id="s_composition_test",
         name="composition",

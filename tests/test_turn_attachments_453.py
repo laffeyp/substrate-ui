@@ -27,10 +27,12 @@ def ws(tmp_path: Path) -> Path:
     return root
 
 
-def _send(
-    app: server.App, tmp_path: Path, ws: Path, attachments: list[dict[str, Any]]
-) -> tuple[int, Any]:
-    app.install_registry(tmp_path / "sessions")
+@pytest.fixture
+def app(tmp_path: Path) -> server.App:
+    return server.App(tmp_path / "sessions")
+
+
+def _send(app: server.App, ws: Path, attachments: list[dict[str, Any]]) -> tuple[int, Any]:
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
@@ -50,11 +52,10 @@ def _send(
 
 
 def test_a_selection_s_text_from_the_page_is_what_the_record_keeps(
-    app: server.App, tmp_path: Path, ws: Path
+    app: server.App, ws: Path
 ) -> None:
     status, texts = _send(
         app,
-        tmp_path,
         ws,
         [
             {
@@ -80,12 +81,9 @@ def test_a_selection_s_text_from_the_page_is_what_the_record_keeps(
     ]
 
 
-def test_without_text_an_inline_span_slices_the_file(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
+def test_without_text_an_inline_span_slices_the_file(app: server.App, ws: Path) -> None:
     status, texts = _send(
         app,
-        tmp_path,
         ws,
         [
             {
@@ -111,13 +109,10 @@ def test_without_text_an_inline_span_slices_the_file(
     ]
 
 
-def test_a_selection_over_64_kb_goes_as_its_path_and_range(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
+def test_a_selection_over_64_kb_goes_as_its_path_and_range(app: server.App, ws: Path) -> None:
     big = ("y" * 99 + "\n") * 700
     status, texts = _send(
         app,
-        tmp_path,
         ws,
         [
             {
@@ -151,7 +146,7 @@ def test_a_selection_over_64_kb_goes_as_its_path_and_range(
     ],
 )
 def test_a_malformed_selection_is_refused(
-    app: server.App, tmp_path: Path, ws: Path, attachment: dict[str, Any], says: str
+    app: server.App, ws: Path, attachment: dict[str, Any], says: str
 ) -> None:
-    status, body = _send(app, tmp_path, ws, [attachment])
+    status, body = _send(app, ws, [attachment])
     assert status == 400 and says in body["error"], body

@@ -16,8 +16,7 @@ from _serving import serving
 
 @contextmanager
 def served_daemon(sessions_folder: Path) -> Iterator[tuple[server.App, str]]:
-    app = server.App()
-    app.install_registry(sessions_folder)
+    app = server.App(sessions_folder)
     with serving(app) as base:
         pointing_at_it = {
             "SUBSTRATE_DAEMON_HOST": "127.0.0.1",

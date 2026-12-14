@@ -14,7 +14,6 @@ from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.turns.dispatcher import SessionEndedMidTurn, TornRecordOnResume
 from orchestration.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from orchestration.inputs.attachments import resolve_attachments
-from orchestration.sessions import Sessions
 from daemon.exchange import Exchange
 from orchestration.records.record_tail import tail_seq
 from orchestration.vocabulary.refusals import Stopping
@@ -35,9 +34,6 @@ def answer_turn_refusal(h: Exchange, exc: Exception) -> None:
 
 
 def session_turn(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         if h.app.sessions.catalog.has_session_dir(session_id):
@@ -129,7 +125,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
     from substrate_boundary import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, record_root_locked: Path) -> Any:
-        next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
+        next_turn_index = h.app.sessions.turn_queue.next_turn_index(session_id)
         TRACE.emit(
             Signal.TURN_ACCEPTED,
             {
@@ -181,7 +177,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
 
 
 def session_mcp(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
+    if h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session_id {session_id!r}")
         return
     try:

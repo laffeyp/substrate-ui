@@ -46,12 +46,10 @@ def ws(tmp_path: Path) -> Path:
     return root
 
 
-def test_large_files_read_save_compare_and_search_as_small_ones(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
+def test_large_files_read_save_compare_and_search_as_small_ones(tmp_path: Path, ws: Path) -> None:
     for name in ("big.txt", "latin.txt", "blob.bin"):
         assert (ws / name).stat().st_size > exchange._MAX_BODY_BYTES
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

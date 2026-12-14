@@ -24,7 +24,7 @@ from daemon.trace import TRACE, api_area, call_site, fault_where
 from orchestration.registry.manifest import SessionStatus
 
 if TYPE_CHECKING:
-    from daemon.app_state import App
+    from daemon.application import App
 
 
 _MAX_BODY_BYTES = 4 * 1024 * 1024

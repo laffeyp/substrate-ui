@@ -8,14 +8,14 @@ from daemon.exchange import Exchange
 
 
 def session_tasks(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
+    if h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     h.json({"tasks": h.app.background_work.task_rows(session_id)})
 
 
 def session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
+    if h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     try:
@@ -27,7 +27,7 @@ def session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
 
 
 def session_children(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
+    if h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     h.json(
@@ -40,14 +40,14 @@ def session_children(h: Exchange, session_id: str) -> None:
 
 
 def session_runs(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
+    if h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     h.json({"runs": h.app.background_work.run_rows(session_id)})
 
 
 def session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
+    if h.app.sessions.catalog.get(session_id) is None:
         h.error(404, f"unknown session {session_id!r}")
         return
     try:

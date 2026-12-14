@@ -30,8 +30,13 @@ def message(text: str) -> UserMessage:
     return UserMessage(text=text, turn_index=0, assembled_prompt=text, slash_source="daemon")
 
 
+@pytest.fixture
+def app(tmp_path: Path) -> server.App:
+    return server.App(tmp_path / "sessions", auto_boot=False)
+
+
 def open_session(app: server.App, tmp_path: Path) -> Sessions:
-    sessions = app.install_registry(tmp_path / "sessions", auto_boot=False)
+    sessions = app.sessions
     sessions.catalog.create(
         session_id=SESSION_ID,
         name=None,

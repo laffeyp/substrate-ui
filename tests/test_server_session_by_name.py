@@ -10,7 +10,6 @@ Response: `{"session_id": "s_...", "name": "reviewer"}` on hit; 404 with
 
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
@@ -19,8 +18,7 @@ import server  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> str:
     with serving(app) as base:
         yield base
 

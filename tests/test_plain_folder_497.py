@@ -21,8 +21,8 @@ def _folder_of_repositories(tmp_path: Path) -> Path:
     return root
 
 
-def test_a_plain_folder_stays_plain(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_plain_folder_stays_plain(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     root = _folder_of_repositories(tmp_path)
     with serving(app) as base:
         status, body = call(
@@ -39,8 +39,8 @@ def test_a_plain_folder_stays_plain(app: server.App, tmp_path: Path) -> None:
     assert app.sessions.catalog.get(sid).workspace == str(root.resolve())  # type: ignore[union-attr]
 
 
-def test_the_default_still_makes_a_repository(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_the_default_still_makes_a_repository(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     root = tmp_path / "plain"
     root.mkdir()
     with serving(app) as base:
@@ -51,8 +51,8 @@ def test_the_default_still_makes_a_repository(app: server.App, tmp_path: Path) -
     assert (root / ".git").is_dir()
 
 
-def test_make_repository_must_be_a_bool(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_make_repository_must_be_a_bool(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     root = _folder_of_repositories(tmp_path)
     with serving(app) as base:
         status, body = call(

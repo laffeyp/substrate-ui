@@ -214,7 +214,7 @@ def test_claude_through_the_profile_loads_nothing_from_this_machine(
 )
 @_live
 def test_a_commit_through_the_claude_driver_has_no_trailer(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import pwd
 
@@ -231,7 +231,7 @@ def test_a_commit_through_the_claude_driver_has_no_trailer(
     ):
         subprocess.run(cmd, cwd=ws, check=True)
     (ws / "a.txt").write_text("a\n", encoding="utf-8")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST",

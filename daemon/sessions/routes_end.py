@@ -21,9 +21,6 @@ from orchestration.session_ending import EndKind
 
 
 def session_end(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")
@@ -67,9 +64,6 @@ def session_end(h: Exchange, session_id: str) -> None:
 
 
 def session_interrupt(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     manifest = h.app.sessions.catalog.get(session_id)
     if manifest is None:
         h.error(404, f"unknown session_id {session_id!r}")

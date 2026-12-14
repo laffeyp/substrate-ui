@@ -178,8 +178,8 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
     assert [p["value"] for p in points] == [float(x["values"]["text"]["words"]) for x in finals]
 
 
-def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_language_shifts_name_the_text_that_broke_a_series(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         _s, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(tmp_path)}
@@ -221,11 +221,9 @@ def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_
     assert view["lanes"]["user"]["rate_hedges_hyland"]["warmup_span"] is None
 
 
-def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(
-    app: server.App, tmp_path: Path
-) -> None:
+def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(tmp_path: Path) -> None:
     empty = {"lines": [], "lanes": {}, "shifts": [], "changes": [], "last_seq": -1}
-    app.install_registry(base=tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         sid = made["session_id"]
@@ -238,21 +236,10 @@ def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(
         assert call("GET", f"{base}/api/session/{sid}/language") == (200, empty)
 
 
-def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(
-    app: server.App, tmp_path: Path
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_language_of_an_unknown_session(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     mark = trace_mark()
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/language")
         assert (status, body) == (404, {"error": "unknown session_id 's_nope'"})
-    with serving(server.App()) as base:
-        status, body = call("GET", f"{base}/api/session/s_nope/language")
-        assert (status, body) == (
-            503,
-            {"error": "session registry not initialized (boot ordering)"},
-        )
-    assert traced_refusals(mark) == [
-        (ApiRefusedArea.LANGUAGE, 404),
-        (ApiRefusedArea.LANGUAGE, 503),
-    ]
+    assert traced_refusals(mark) == [(ApiRefusedArea.LANGUAGE, 404)]

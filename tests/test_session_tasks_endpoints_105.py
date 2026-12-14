@@ -16,13 +16,15 @@ from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
 from orchestration.opening.tool_set import narrowed_suite  # noqa: E402
-from support.registry_build import make_registry  # noqa: E402
+
+
+@pytest.fixture
+def app(tmp_path: Path) -> server.App:
+    return server.App(tmp_path / "sessions")
 
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path) -> str:
-    app.sessions = make_registry(base=tmp_path / "sessions")
-    app.background_work.register_end_cleanups(app.sessions.end_callbacks)
     for sid in ("s_00000000000105aa", "s_00000000000105bb"):
         app.sessions.catalog.create(
             session_id=sid,

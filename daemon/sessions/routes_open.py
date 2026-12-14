@@ -21,9 +21,6 @@ from orchestration.workspace.recent_workspaces import remember_workspace
 
 
 def session_create(h: Exchange) -> None:
-    if h.app.sessions is None:
-        h.error(503, "session registry not initialized (boot ordering)")
-        return
     try:
         body = h.read_json_body()
     except ValueError as exc:

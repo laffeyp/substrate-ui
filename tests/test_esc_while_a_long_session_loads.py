@@ -98,8 +98,8 @@ def _status(base: str, sid: str) -> str:
 
 
 @pytest.mark.timeout(300)
-def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_esc_while_a_long_session_loads(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     session_file = tmp_path / "long-session.jsonl"
     _session_file(session_file, turns=2500)
     ws = tmp_path / "ws"

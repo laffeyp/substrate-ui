@@ -44,11 +44,11 @@ def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
     assert (len(cut_files), cut) == (1, True)
 
 
-def test_the_watch_route_streams_ready_then_changes(app: server.App, tmp_path: Path) -> None:
+def test_the_watch_route_streams_ready_then_changes(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()
     (ws / "a.txt").write_text("a")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

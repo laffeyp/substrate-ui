@@ -41,8 +41,8 @@ import server  # noqa: E402
 
 
 @pytest.fixture
-def registry(app: server.App, tmp_path: Path) -> Sessions:
-    return app.install_registry(base=tmp_path)
+def registry(app: server.App) -> Sessions:
+    return app.sessions
 
 
 _COUNTER = 0

@@ -28,8 +28,12 @@ from daemon.sessions import lifecycle  # noqa: E402
 
 
 @pytest.fixture
-def base_cap3(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path, turn_queue_cap=3)
+def app(tmp_path: Path) -> server.App:
+    return server.App(tmp_path, turn_queue_cap=3)
+
+
+@pytest.fixture
+def base_cap3(app: server.App) -> str:
     with serving(app) as base:
         yield base
 

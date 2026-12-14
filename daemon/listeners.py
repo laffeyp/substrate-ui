@@ -11,7 +11,7 @@ import socketserver
 from http.server import ThreadingHTTPServer
 from typing import Any
 
-from daemon.app_state import App
+from daemon.application import App
 from daemon.handler import Handler
 
 

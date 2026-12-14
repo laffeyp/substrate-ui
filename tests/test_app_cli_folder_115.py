@@ -31,6 +31,13 @@ _PWD = [
 
 
 @pytest.fixture
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> server.App:
+    sessions = tmp_path / "sessions"
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
+    return server.App(sessions)
+
+
+@pytest.fixture
 def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     real = app.responders.responder
@@ -46,7 +53,7 @@ def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, A
 
 
 def test_each_reviewer_runs_in_its_own_worktree(
-    app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+    app: server.App, tmp_path: Path, built: list[tuple[str, Any]]
 ) -> None:
     import subprocess
     import time
@@ -55,8 +62,6 @@ def test_each_reviewer_runs_in_its_own_worktree(
     from orchestration.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -94,7 +99,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
 
 
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
-    app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+    app: server.App, tmp_path: Path, built: list[tuple[str, Any]]
 ) -> None:
     import subprocess
     import time
@@ -104,8 +109,6 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     from orchestration.workspace import git_rules as workspace
 
     sb = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -147,12 +150,8 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
 
 
 def test_best_of_n_roles_run_in_a_run_folder_removed_after(
-    app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+    app: server.App, built: list[tuple[str, Any]]
 ) -> None:
-    sb = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    sb.mkdir()
-    app.install_registry(base=sb)
     app.applications.load()
     with serving(app) as base:
         status, body = call(

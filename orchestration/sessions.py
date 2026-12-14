@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Build program owners once, then install the session owners for the selected store.
-The dispatcher first uses the opening when a turn arrives, after construction is complete."""
+"""Build the program and session owners together for one store. The one-shot runs consult
+the session catalog only when a composite starts, after construction is complete."""
 
 from __future__ import annotations
 
@@ -41,6 +41,9 @@ class ProgramOwners:
     def __init__(
         self,
         *,
+        sessions_folder: Path,
+        turn_queue_cap: int,
+        auto_boot: bool,
         child_environment: Callable[[], dict[str, str]],
         on_model_probe_failed: Callable[[str, BaseException], None],
         on_run_faulted: Callable[[str, BaseException, str], None],
@@ -49,10 +52,6 @@ class ProgramOwners:
         on_session_created: Callable[[SessionManifest], None],
         refuse_while_stopping: Callable[[], None],
     ) -> None:
-        self.sessions: Sessions | None = None
-        self.opening: SessionOpening | None = None
-        self._on_session_created = on_session_created
-        self._refuse_work = refuse_while_stopping
         self.applications = ApplicationCatalog()
         self.records = RecordCatalog()
         self.language_views = LanguageViews(LanguageChildren(child_environment))
@@ -69,30 +68,28 @@ class ProgramOwners:
             on_finished=on_run_finished,
             refuse_while_stopping=refuse_while_stopping,
         )
-        self.program_stop = ProgramStop(
-            self.language_views, self.background_work, self.one_shot_runs
-        )
-
-    def _session_catalog(self) -> SessionCatalog | None:
-        return self.sessions.catalog if self.sessions is not None else None
-
-    def install_registry(
-        self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
-    ) -> Sessions:
-        sessions = Sessions(
-            base=base,
+        self.sessions = Sessions(
+            base=sessions_folder,
             program=self,
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
-            on_session_created=self._on_session_created,
-            refuse_while_stopping=self._refuse_work,
+            on_session_created=on_session_created,
+            refuse_while_stopping=refuse_while_stopping,
         )
-        self.program_stop.catalog = sessions.catalog
-        self.program_stop.ending = sessions.ending
-        self.background_work.register_end_cleanups(sessions.end_callbacks)
-        self.opening = sessions.opening
-        self.sessions = sessions
-        return sessions
+        if self.sessions.opening is None:
+            raise RuntimeError("the program's sessions need a topology opening")
+        self.opening = self.sessions.opening
+        self.program_stop = ProgramStop(
+            self.language_views,
+            self.background_work,
+            self.one_shot_runs,
+            catalog=self.sessions.catalog,
+            ending=self.sessions.ending,
+        )
+        self.background_work.register_end_cleanups(self.sessions.end_callbacks)
+
+    def _session_catalog(self) -> SessionCatalog:
+        return self.sessions.catalog
 
 
 class Sessions:

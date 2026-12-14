@@ -37,12 +37,12 @@ def _since(mark: int) -> list[dict[str, Any]]:
 
 
 def test_a_background_run_that_raises_writes_run_faulted(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sessions = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
     sessions.mkdir(parents=True)
-    app.install_registry(base=sessions)
+    app = server.App(sessions)
     app.applications.load()
 
     class Planted:

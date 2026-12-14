@@ -40,8 +40,8 @@ def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[s
     return call("POST", base + "/api/session", body)
 
 
-def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_session_created_to_continue_opens_with_it(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
@@ -83,8 +83,8 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
     assert "PRIVATE THINKING" not in prompt and "FIRST SUMMARY" not in prompt
 
 
-def test_a_session_created_without_it_is_as_before(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_session_created_without_it_is_as_before(tmp_path: Path) -> None:
+    app = server.App(tmp_path / "sessions")
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
@@ -105,10 +105,8 @@ def test_a_session_created_without_it_is_as_before(app: server.App, tmp_path: Pa
         ({"tool": "claude_code", "path": "/no/such/session.jsonl"}, "No such file"),
     ],
 )
-def test_a_bad_continue_from_is_refused(
-    app: server.App, tmp_path: Path, continue_from: Any, says: str
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_bad_continue_from_is_refused(tmp_path: Path, continue_from: Any, says: str) -> None:
+    app = server.App(tmp_path / "sessions")
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
@@ -121,10 +119,10 @@ def test_a_bad_continue_from_is_refused(
     assert refused and refused[0]["status"] == 400
 
 
-def test_a_file_with_no_message_is_refused(app: server.App, tmp_path: Path) -> None:
+def test_a_file_with_no_message_is_refused(tmp_path: Path) -> None:
     empty = tmp_path / "empty.jsonl"
     empty.write_text(json.dumps({"type": "system", "subtype": "compact_boundary"}) + "\n")
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:

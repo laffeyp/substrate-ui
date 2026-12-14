@@ -50,11 +50,15 @@ class HeldVocabulary(StrEnum):
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> server.App:
     _sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
     state_folders.sessions_base().mkdir(parents=True)
-    app.install_registry(base=state_folders.sessions_base())
+    return server.App(state_folders.sessions_base())
+
+
+@pytest.fixture
+def base(app: server.App) -> str:
     app.applications.load()
     with serving(app) as base:
         yield base

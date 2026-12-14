@@ -33,8 +33,7 @@ class _Echo:
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    app.install_registry(base=tmp_path)
+def base(app: server.App, monkeypatch: pytest.MonkeyPatch) -> str:
     with serving(app) as url:
         yield url
 

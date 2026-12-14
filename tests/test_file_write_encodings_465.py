@@ -40,9 +40,9 @@ def _put(base: str, sid: str, path: str, body: dict[str, Any]) -> tuple[int, Any
 
 
 def test_each_file_saves_in_its_own_encoding_and_a_binary_file_byte_for_byte(
-    app: server.App, tmp_path: Path, ws: Path
+    tmp_path: Path, ws: Path
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
