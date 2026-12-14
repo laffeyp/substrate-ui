@@ -2471,3 +2471,5 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-13 user** — Astra is now the supervisor for the master refactor, continuing the supervisor-builder workflow. Stage 5 and its review fixes are closed through sprint 235; Stage 6 is prepared, with `master store-1` first. The delegate model is being selected before builders start.
 
 - **2026-12-13 user** — The Architect reaffirmed the builder context: only the SDD kit AGENTS.md, the assigned sprint card and additional supervisor instructions; relevant source is read for the task. Tests remain minimal and targeted until the stage ends. Astra supervises execution beginning with master store-1 (sprint 236).
+
+- **2026-12-13 user** — Builders are one-shot: one card, report, then termination. They are not retained in a pool or reused. Any subsequent assignment, including corrections after a builder has finished, goes to a fresh builder.
