@@ -141,7 +141,9 @@ class Sessions:
         self.removal = SessionRemoval(
             self.catalog, self.interrupter, self.turn_queue, self.end_callbacks
         )
-        self.ending = SessionEnding(self.catalog, self.interrupter, self.dispatcher, self.removal)
+        self.ending: SessionEnding = SessionEnding(
+            self.catalog, self.interrupter, self.dispatcher, self.removal
+        )
         self.base.mkdir(parents=True, exist_ok=True)
         if auto_boot:
             try:
