@@ -190,3 +190,14 @@ instruments native invocations. Visual observation belongs to implementation.
   The existing native dialog signal describes file pickers. The gate records
   message-box calls directly and emits no new product signals. The guard,
   the complete green matrix and visual observation remain for implementation.
+
+## Supervisor review
+
+Read the complete474-line gate and verified that only the native dialog boundary is
+instrumented, with actual app/close/reload actions, real editor typing and exact disk
+checks. Selector inventory against c7323761 exited0: zero specs and this one named
+gate. The intentional red gate belongs to no existing set; full green matrix remains
+required before enrollment. Independently ran reload:cancel (exit1), confirming a new
+document lifetime in the same window/session, no native prompt invocation, original
+disk bytes intact and dirty text gone. Exact output: /tmp/sprint252-supervisor-reload.log.
+This is a behavioral failure, not a driver timeout. No production code changed.
