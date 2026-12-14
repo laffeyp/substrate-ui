@@ -276,3 +276,80 @@ kinds. No new differences were normalized.
 Earlier live gates (`handoff_live`, `topologies_live`, `applications_live`) and
 the full selector remain deferred to stage end as reported above; no live provider,
 real store or installed app was used here.
+
+## Supervisor second correction assignment — 2026-12-13
+
+The shimmed before recording above is not accepted as parity evidence. The supervisor
+verified `../substrate/.venv/bin/python -c 'import substrate_boundary'` succeeds in this
+paired checkout. Use that interpreter and unchanged pre-correction modules from b388a82b
+to capture a real before observation; compare with current after using existing scene
+comparison. No shim, facade, monkeypatch or altered expected data. Use a scratch detached
+UI worktree with the correct sibling environment or load those exact old scene modules
+in a separate scratch process. Record cwd/interpreter/source hashes so the provenance is
+unambiguous. Keep the historical report, append the superseding evidence.
+
+Also extend T2A-3 to the remaining embedded public-reader import in
+`harness/file_service_parity.ts`: replace only its substrate_boundary read_record import
+with the public substrate import; preserve reader arguments, event filters and output.
+Read the complete relevant function and execute its deterministic file_service_parity
+gate, verifying the existing assertions unchanged. F17 separately splits other harness
+code; do not merge it or change its ownership here.
+
+Allowed writes: this card and harness/file_service_parity.ts. Observation modules
+should need no new changes; report any code defect before scope expansion. Refresh
+selector inventory against dfa5617e, execute deterministic selected checks only and keep
+prior live deferrals explicit. No full suite. Commit/push normal hooks, report and stop.
+
+### Supervisor second correction report
+
+The following attachments run supersedes the shimmed recording above. From each
+checkout's UI root, I ran `../substrate/.venv/bin/python
+harness/observation/observe.py --scene attachments --out <side> --python
+"$PWD/../substrate/.venv/bin/python"`. Both used the same paired substrate environment
+at commit `5deb606c8651cf5c1fce97faeeca0a950b82ae48` and Python 3.13.13, whose
+resolved executable was
+`/Users/peterlaffey/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/bin/python3.13`.
+The scratch checkout's sibling `substrate` linked to the paired substrate checkout.
+An import check in the scratch UI cwd loaded its own `substrate_boundary.py`.
+Both recordings used the checked-out source directly, with no shim, patch or extra
+normalization.
+
+| Run | UI commit | Working directory |
+| --- | --- | --- |
+| Before | `b388a82b4184e46f62317d5d10f15109dd7904fb` | `/private/tmp/t2a3-real-parity.f30fNe/substrate-ui` |
+| After | `dfa5617ea1ab395357fedf2f07ca6af4ee59f6b2` | `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/card-harness-public-imports/substrate-ui` |
+
+| Observation source | Before SHA-256 | After SHA-256 |
+| --- | --- | --- |
+| `harness/observation/scene.py` | `e3a964b59557d62587999f729078e2a1f27577a4910e7d5e214b4a38fd799344` | `be73749385a459a23df86fd1379a02ae1994a7e5cc9dbf56c3ee73508cf88069` |
+| `harness/observation/scenes_attachments.py` | `ee30bc0fa7d65609329f5373742eb7ab986714ed8e906fe608692a6c9c4afa92` | `8001901ae7f44d0936aa8f2c77467a42eee85bc820b3943e62570cae5a8dc98d` |
+
+Both scene commands exited 0. The original `scene_report.differences` returned
+`[]`, and the full `steps` arrays were equal. The 29 steps included 16 HTTP 200
+turns with identical recorded attachment lists, 10 HTTP 400 responses with
+identical error text, 305 record kinds in the same order, and 31 trace rows
+with identical tags and payloads, including all 10 `API_REFUSED` entries.
+The JSON recordings are under `/tmp/t2a3-real-parity.f30fNe`.
+
+| Recording | SHA-256 |
+| --- | --- |
+| `before/attachments.json` | `c7a28b29bcef1f44163789a531a61a9b80f05e994ae6ca1659b77eda2fe6095e` |
+| `after/attachments.json` | `6104b44b7e2081a5531e38f35da131f11f37975398be804915d4d3b14ddb35b3` |
+
+`harness/file_service_parity.ts` now imports the public `substrate.read_record`
+in its embedded Python. The existing call reads the supplied record with default
+blob resolution, filters for `FileWritten`, and emits the same `seq` and `payload`
+JSON. `npx tsx scripts/smallest_test_set.ts --base dfa5617e` exited 0 and
+selected zero specs and one deterministic gate, `file_service_parity`.
+
+`SHAKEOUT_APP= OLLAMA_BASE_URL=http://127.0.0.1:9 npx tsx harness/run_gates.ts
+--names file_service_parity` ran the full gate and exited 0 with one passed and
+zero failed. The unchanged assertions found 43 identical ordered `FileWritten`
+entries across the daemon, service host and window host, with 7,169 bytes of
+reader output per record. Off-record saves returned `off_record` with null
+sequence numbers and left all three records empty. The gate log is
+`/tmp/t2a3-real-parity.f30fNe/file_service_parity.log`.
+
+Stage-end checks remain pending for `handoff_live`, `topologies_live`,
+`applications_live`, and the full selector `--run`. This correction used
+scratch stores, the source daemon and no live provider.
