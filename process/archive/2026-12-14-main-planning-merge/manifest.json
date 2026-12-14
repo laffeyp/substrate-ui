@@ -1,0 +1,226 @@
+[
+  {
+    "path": "process/planning/2026-12-10-master-refactor/BREAKDOWN-2026-12-10-master-refactor.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/BREAKDOWN-2026-12-10-master-refactor.md",
+    "incoming_sha256": "f30c8c08d9892928f83f9c5cb8c1e144eedbfb6ed78e2fb4abde357885c7864b",
+    "execution_sha256": "6fa4bf91a890841520bbd4d48158d49602ef8fc94df740037b34f4948f431e2e"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/PLAN-2026-12-10-master-refactor.md",
+    "incoming_sha256": "669f5b67f4c5217eed310deec241735ff632e10aae0a360e91e7014dda93db28",
+    "execution_sha256": "38affbeaa8c1b70ce00f6c806df8d298124a740e310c7a442f2cfd8be838cab5"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/README.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/README.md",
+    "incoming_sha256": "8df7a4fc1a583456818ff2421b1f3f604840caf8805cd656324a10c1d5d75d66",
+    "execution_sha256": "69e8c74c791f9baba6914e035b6345fcd6cd9b9a57b04772be3fda7385d8e76d"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-harness.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-harness.tsv",
+    "incoming_sha256": "9a9b738ba82b1dfceaedcc305729716c2dd5f6bdf47248e6b4f905e38985e07b",
+    "execution_sha256": "dc22a2f22be0560c2143798bba4873d08c250ec114d9c94af04eb8382073d74f"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-program.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-program.tsv",
+    "incoming_sha256": "4ec5ac03ad933be12e34d40e122199e799d45118ff2484b9d9101dcfab5b57c1",
+    "execution_sha256": "021a2ac1b6bdb1ab37294e276f3c364087e8e8b5875357f6a0848e9c4719a53a"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-substrate.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-substrate.tsv",
+    "incoming_sha256": "cad767bc628c1ea9d6d682db2e7fd6c15b9b74cd75df0372851268f9e9424d91",
+    "execution_sha256": "44bdd6182ff384ad16c70dcd039228c85236a20f1b9f53187f439bf1fe736b48"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-surface.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/BREAKDOWN-2026-12-10-master-refactor-surface.tsv",
+    "incoming_sha256": "1f4e9562f77a1d9477cf3f399640e575b34e421d6318c20cc969a11ea8ef14de",
+    "execution_sha256": "2fe453ec011d415fa571285b2bac46549667cf0067ccc16638b41e8226fdbee9"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-harness.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-harness.tsv",
+    "incoming_sha256": "1152614fb5076692bb651dbed1880a5d4eb0e339817e7ce7b6c2026f456782a7",
+    "execution_sha256": "60ae00bbe75a60bc8801cacfba8f738a444f2f2c7f4b83302d472a8cfac22c53"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-program.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-program.tsv",
+    "incoming_sha256": "ef43a7cd473a9a482f19cec36b7e0f3c00dd7c90d4e7412adbaffe012e0ac196",
+    "execution_sha256": "3190bc32485949c2924c006eeb11f0a4a1ce10b713fdce318c4cf8c0c33ad5f8"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-substrate.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-substrate.tsv",
+    "incoming_sha256": "50b6023ab17e35b2c935400aebead3e50216a68704a57a76469ab09fc9e48ef2",
+    "execution_sha256": "f04777221e7e540bdccee8bc512faafba73d057ac7d9b74432a1b5b182169895"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-surface.tsv",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/CHANGES-2026-12-10-master-refactor-surface.tsv",
+    "incoming_sha256": "4557caf6b5dde7d770a63d76a386b05e61bb998719050a64e18f66b37b7cced9",
+    "execution_sha256": "db598b77b48756b9ed5a1e49f2c81fe4da253881bdf167277a790ba5fe0d7c48"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/GAPS-2026-12-10-master-refactor.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/GAPS-2026-12-10-master-refactor.md",
+    "incoming_sha256": "96ba5d9fb927f3e2dbd0ee25b8ea34ab7d30caa4f55cb42b735328a5420aa8ef",
+    "execution_sha256": "33efc2347cc43e21a672b4d90a8a1e1913104024b53f9b9cfb98e79934a0efcc"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/breakdown/build_breakdown.py",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/breakdown/build_breakdown.py",
+    "incoming_sha256": "5364afcf12c1ee23068f17463140cf67a90d1a111a93be42e561e725aa2b0b5e",
+    "execution_sha256": "a82b24fe8873058fc9eaeafc265f721c9b0fd490720ea238ea419522614b4056"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-agent-library.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-agent-library.md",
+    "incoming_sha256": "b4d1ee39905d1e0cd551bce5c744b8ad96f88eec36f684f078000a718b38ad5a",
+    "execution_sha256": "3a73c08b75cee2bdba21fbee87a74bf70b98fca12a93f9a528a5a228e858e06f"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-building-blocks.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-building-blocks.md",
+    "incoming_sha256": "e11384d95be9b203bf6a4f79776455294901e6001ef6149af1d362ba7e00a022",
+    "execution_sha256": "55af400b20ff8fc2400ae2b1dd28179402f55950842dc7e3730bb4b590434410"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-controller.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-controller.md",
+    "incoming_sha256": "1880982e61022e5277baa489b883206787c107b2a627b80e63287fe0d757250b",
+    "execution_sha256": "f06b23e88f25593dcec108c77d12cb6fa7427dc16a24f92183e151ff4da9ed70"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-daemon.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-daemon.md",
+    "incoming_sha256": "910f9f146381d86e91982593eba2d313af6b54f4155c292ee63c5cd46f31d2ec",
+    "execution_sha256": "b9fbcce6db6926321b2c7fe128a6163a977b86415d30e8197e6d83ba1cfaa033"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-electron-main.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-electron-main.md",
+    "incoming_sha256": "9fd7ae4aa08165b29aaaa3bf4c41c1aed0c24c12a575a94a947645c7c188d0ef",
+    "execution_sha256": "dd4feae5836b4b891d3770f0e88fe6486905981beedc33ddbcb88afdbe28f603"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-hosts-workspace.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-hosts-workspace.md",
+    "incoming_sha256": "cef15732f356e3a76b0669ce90b4004f284344e14c658f15cbc32384dcb84b7d",
+    "execution_sha256": "9c0d2dfdc78f21e08110ef7e2388be2e5a5b99d18877f8a9050834cf83f5c354"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-orchestration.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-orchestration.md",
+    "incoming_sha256": "572d2653412784e562a25688e53d88c940560d4bbd419a8d699b6992896a0e1d",
+    "execution_sha256": "4bc09b775e2041caf9fe6b1b7ac629740e412c3d82f35766e813364181ab5fb4"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-substrate-tests-part-1.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-substrate-tests-part-1.md",
+    "incoming_sha256": "7b0ed63c4864c8af33c68fcbbe70cd4113239be821f8a993c2c7ac972ecb8a3c",
+    "execution_sha256": "7f0a4de21e769300266a5b730f25b74a8b9d7b3b49661c509abddaa3dbb4ae6e"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-substrate-tests-part-2.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-substrate-tests-part-2.md",
+    "incoming_sha256": "06d70466431f78b5cd848c389b1568dd8f4f7bdb807b0821cc57409a50f1bec8",
+    "execution_sha256": "1c51d361b3f624855a3387508b34fb3092cf273c8734d293bdd51a6b6da21bcf"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-1.md",
+    "incoming_sha256": "628e211eafbbd4437595f883e173d0dae0aa122ecb19b45fc4efeb343a0021da",
+    "execution_sha256": "d7f97bbbf2460c2d2af41d4a6732ca7b26366ecbfc112f38f6e7258f7ede5b20"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2a.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2a.md",
+    "incoming_sha256": "2aabeae1698572d691bb10763f992ddc944b5bb865ac074761eb433e3d2ff587",
+    "execution_sha256": "b814f81cc2390011f43d4491d9492301d7eb32b9b2ead09341181ef14fa07aa6"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2b.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2b.md",
+    "incoming_sha256": "244a14b0bbe118bb292dd7f7ddf9913bd89a0e607183af393520284a16038f7d",
+    "execution_sha256": "016fda2d0d7a24d5feeb6fa9e30bed03dd8cb94087e09122df25e3a32d14c6e5"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2c.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2c.md",
+    "incoming_sha256": "ab5dc904acf062af733dde5aefdef84424eeb7f4ea8eb798113fd78f99df871d",
+    "execution_sha256": "e3c50aa7d1f72b79521e26e5de003e0d3699bea3988cc7bb093bd48fbb067cba"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2d.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2d.md",
+    "incoming_sha256": "d780c70236c9e3c74564c6fb2b09a79f5e834b85fc52a8f122fd5da456a06b3d",
+    "execution_sha256": "7aeef8d09e1907296abc42d1992925719cea04e2172ea1a6409e1a6611277b3f"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2f.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-test-harness-part-2f.md",
+    "incoming_sha256": "66be5ff243ebb62122fc9214d1bc4abd0387c5dca55e7d38d6b45eaf27ce2766",
+    "execution_sha256": "67d974a8a44cd3a18f343fca8d9e0c48b13adc96ac835287315c59e7ee5f284b"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-window-editor.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/layers/PLAN-2026-12-10-master-refactor-window-editor.md",
+    "incoming_sha256": "f34858192301a4fdc353f0115c21aeda90261cf99713b6a959cf28f1f00c3bcd",
+    "execution_sha256": "6d1d2d0b500e072305283e2e763a728fd488a05e1d6f17ea95d10579c0b235d6"
+  },
+  {
+    "path": "process/planning/2026-12-10-master-refactor/review/REVIEW-2026-12-10-master-refactor-correctness.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-master-refactor/review/REVIEW-2026-12-10-master-refactor-correctness.md",
+    "incoming_sha256": "9b662ba177999667276646b7226a297786d3a3c8bb2f8d2e1e51599a48129556",
+    "execution_sha256": "dbf876fe85c9925695876aaf9583105184698ecac6650d19f56f3fe2fa491da4"
+  },
+  {
+    "path": "process/planning/2026-12-10-what-substrate-ui-is/GLOSSARY-2026-12-10-kernel-nouns.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/2026-12-10-what-substrate-ui-is/GLOSSARY-2026-12-10-kernel-nouns.md",
+    "incoming_sha256": "5a1b036bb685458287e50d65b295fa6d5408b74510edb0096af02554c224a0b0",
+    "execution_sha256": "f2cbd9c7f922080a348b42519ba0a1c08d85deb5588ba9e91c5c21d47396cbbb"
+  },
+  {
+    "path": "process/planning/README.md",
+    "canonical": "refactor execution edition",
+    "incoming_archive": "process/archive/2026-12-14-main-planning-merge/process/planning/README.md",
+    "incoming_sha256": "b550bbb3a88c0e23dea09e69662503380594751087efe9e40e4ec597935682bb",
+    "execution_sha256": "4b78e382f06b903fdb9f4716d37e83ebf72c210a413e2315a87791ca8d48394b"
+  }
+]
