@@ -1,7 +1,7 @@
 ---
 id: 242
 card: orchestration O-36a
-status: pending
+status: closed
 phase: 6
 pass_kind: rewrite
 ---
@@ -265,3 +265,10 @@ Independently ran the uncached CI mypy input on the integration merge: exit 0,
 166 files passed. CI 49206839106 completed with server, audit and secrets passing;
 the sole failure was this now-reproduced type inference error in web Build. The
 card remains pending until the repaired integration CI passes.
+
+## Supervisor close
+
+Repaired integration05e46a55 passed CI49207882547: server, web, audit and secrets.
+Dual and observation contracts pass with the focused evidence above. The only
+Rubber Duck finding, owner-field type inference, is resolved by the explicit type;
+runtime construction and callback identities remain unchanged. Sprint242 closed.
