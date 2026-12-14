@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity gate
-on fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is replaced,
-or (for its own two branches) `subprocess.run` is replaced by a fake that returns canned output."""
+"""Complexity verdicts on fixture data and source discovery through Ruff on a scratch tree."""
 
 from __future__ import annotations
 
@@ -177,6 +175,7 @@ def _fake_run(returncode: int, stdout: str, stderr: str = "") -> object:
 def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    _module(repo)
     (repo / "scripts" / "b_tool.py").write_text("", encoding="utf-8")
     (repo / "scripts" / "a_tool.py").write_text("", encoding="utf-8")
     fake = _fake_run(0, '[{"code": "C901"}]')
@@ -186,31 +185,38 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     assert command[command.index("--select") + 1] == "C901"
     assert command[command.index("--config") + 1] == "lint.mccabe.max-complexity = 10"
     assert "--exit-zero" in command
-    files = command[command.index("--force-exclude") + 2 :]
-    assert files == [*cc.MODULES, "scripts/a_tool.py", "scripts/b_tool.py"]
+    files = command[command.index("--") + 1 :]
+    assert files == ["a.py", "scripts/a_tool.py", "scripts/b_tool.py"]
     assert fake.kwargs["cwd"] == repo  # type: ignore[attr-defined]
 
 
-def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
+def test_run_ruff_passes_nested_files_under_packages_and_scripts(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (repo / "daemon" / "sessions").mkdir(parents=True)
+    (repo / "daemon" / "__init__.py").touch()
     (repo / "daemon" / "sessions" / "turn.py").write_text("", encoding="utf-8")
     (repo / "orchestration" / "turns").mkdir(parents=True)
     (repo / "orchestration" / "turns" / "queue.py").write_text("", encoding="utf-8")
-    (repo / "orchestration" / "__init__.py").write_text("", encoding="utf-8")
+    (repo / "orchestration" / "__init__.py").touch()
     (repo / "command_line").mkdir()
+    (repo / "command_line" / "__init__.py").touch()
     (repo / "command_line" / "chat.py").write_text("", encoding="utf-8")
+    (repo / "scripts" / "nested").mkdir()
+    (repo / "scripts" / "nested" / "tool.py").touch()
     fake = _fake_run(0, "[]")
     monkeypatch.setattr(subprocess, "run", fake)
     cc.run_ruff()
-    files = fake.command[fake.command.index("--force-exclude") + 2 :]  # type: ignore[attr-defined]
+    command = fake.command  # type: ignore[attr-defined]
+    files = command[command.index("--") + 1 :]
     assert files == [
-        *cc.MODULES,
+        "command_line/__init__.py",
+        "command_line/chat.py",
+        "daemon/__init__.py",
         "daemon/sessions/turn.py",
         "orchestration/__init__.py",
         "orchestration/turns/queue.py",
-        "command_line/chat.py",
+        "scripts/nested/tool.py",
     ]
 
 
@@ -219,6 +225,51 @@ def test_run_ruff_exits_when_ruff_itself_fails(monkeypatch: pytest.MonkeyPatch) 
     with pytest.raises(SystemExit) as raised:
         cc.run_ruff()
     assert str(raised.value) == "check_complexity: ruff exited 2: boom"
+
+
+@pytest.mark.parametrize("report", ["{}", '[{"code": null}]'])
+def test_run_ruff_rejects_a_report_without_valid_diagnostics(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, report: str
+) -> None:
+    _module(repo)
+    monkeypatch.setattr(subprocess, "run", _fake_run(0, report))
+    with pytest.raises(SystemExit, match="expected a JSON list of diagnostics from ruff"):
+        cc.run_ruff()
+
+
+def test_ruff_reports_new_modules_and_stops_reporting_deleted_ones(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    violation = "def planted():\n" + "    if True:\n        pass\n" * 10
+    included = ["fresh_module.py", "fresh_package/nested/module.py"]
+    excluded = [
+        "signals_gen.py",
+        "harness/fixtures/module.py",
+        "build/module.py",
+        "fresh_package/node_modules/module.py",
+        "captures/module.py",
+    ]
+    for relative in included + excluded:
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(violation, encoding="utf-8")
+    for package in ("fresh_package", "fresh_package/nested", "harness", "build", "captures"):
+        (repo / package / "__init__.py").touch()
+
+    assert cc.main([]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        f"{relative}:1 planted complexity 11 (not in baseline)" for relative in included
+    ]
+
+    (repo / "fresh_module.py").unlink()
+    assert cc.main([]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "fresh_package/nested/module.py:1 planted complexity 11 (not in baseline)"
+    ]
+    (repo / "fresh_package" / "nested" / "module.py").unlink()
+    assert cc.main([]) == 0
+    assert capsys.readouterr().out == ""
+    assert not cc.BASELINE.exists()
 
 
 def _ruff_reports(

@@ -86,12 +86,29 @@ def test_knip_failing_exits_naming_it(monkeypatch: pytest.MonkeyPatch) -> None:
     assert str(raised.value) == "check_dead_code: knip exited 2: k-err"
 
 
+@pytest.mark.parametrize(
+    ("report", "message"),
+    [
+        ('{"issues": {}}', "expected a JSON issues list from knip"),
+        (_knip_json({}), "expected a file path for each knip issue row"),
+        (_knip_json({"file": "a.ts", "exports": {}}), "expected a knip findings list"),
+    ],
+)
+def test_knip_rejects_a_malformed_report(
+    monkeypatch: pytest.MonkeyPatch, report: str, message: str
+) -> None:
+    _fake_tools(monkeypatch, knip=report)
+    with pytest.raises(SystemExit, match=message):
+        cdc.knip_findings()
+
+
 def test_vulture_findings_parse_named_findings_and_unnamed_ones(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (repo / "m.py").write_text(
         "def f():\n    raise ValueError\n    yield 1  # never runs\n", encoding="utf-8"
     )
+    (repo / "scripts" / "t.py").touch()
     lines = (
         "m.py:1: unused function 'f' (60% confidence)\n"
         "scripts/t.py:7: unused variable 'x' (60% confidence, 2 lines)\n"
@@ -106,16 +123,46 @@ def test_vulture_findings_parse_named_findings_and_unnamed_ones(
     command = commands[0]
     assert command[:2] == ["uvx", "vulture@2.16"]
     assert command[command.index("--min-confidence") + 1] == "60"
-    assert "gen_demo_records.py" in command
-    assert "daemon" in command
-    assert "orchestration" in command
-    assert "command_line" in command
-    assert "signals_gen.py" not in command
+    assert command[command.index("--") + 1 :] == ["m.py", "scripts/t.py", "vulture_whitelist.py"]
 
 
-def test_vulture_clean_run_has_no_findings(monkeypatch: pytest.MonkeyPatch) -> None:
-    _fake_tools(monkeypatch, vulture="", vulture_code=0)
+def test_vulture_clean_run_passes_only_live_source_and_the_whitelist(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for relative in (
+        "fresh_module.py",
+        "fresh_package/__init__.py",
+        "fresh_package/nested/module.py",
+        "fresh_package/.venv/vendor.py",
+        "harness/__init__.py",
+        "harness/fixtures/__init__.py",
+        "harness/fixtures/sample.py",
+        "signals_gen.py",
+        "vulture_whitelist.py",
+    ):
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    commands = _fake_tools(monkeypatch, vulture="", vulture_code=0)
     assert cdc.vulture_findings() == {}
+    expected = [
+        "fresh_module.py",
+        "fresh_package/__init__.py",
+        "fresh_package/nested/module.py",
+        "harness/__init__.py",
+        "vulture_whitelist.py",
+    ]
+    assert commands[0][commands[0].index("--") + 1 :] == expected
+
+    (repo / "fresh_module.py").unlink()
+    assert cdc.vulture_findings() == {}
+    assert commands[1][commands[1].index("--") + 1 :] == expected[1:]
+
+
+def test_vulture_exit_3_without_findings_is_a_tool_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_tools(monkeypatch, vulture_code=3)
+    with pytest.raises(SystemExit, match="vulture output is inconsistent with exit 3"):
+        cdc.vulture_findings()
 
 
 def test_vulture_exit_1_and_2_are_failures_of_the_tool(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -5,7 +5,7 @@
 Ruff's `C901` (McCabe complexity) reports every function over `lint.mccabe.max-complexity`, but ruff
 has no baseline feature, so a limit of 10 over today's code would fail on the first run. This script
 supplies the baseline. It runs ruff with `--select C901` and the limit passed on the command line
-(ruff.toml is not changed) over the repository's top-level Python modules and `scripts/*.py`, then
+(ruff.toml is not changed) over the repository's Python modules, packages and scripts, then
 compares the findings with `scripts/complexity_baseline.json`, keyed by file path and qualified
 function name (`Class.method`, `outer.inner`) with the complexity number.
 
@@ -40,18 +40,11 @@ import sys
 from pathlib import Path
 
 from baselines.entries import merged_keyed
+from python_sources import python_sources
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "complexity_baseline.json"
 LIMIT = 10
-MODULES = [
-    "server.py",
-    "session_errors.py",
-    "demo_topologies.py",
-    "substrate_boundary.py",
-    "signals_gen.py",
-    "gen_demo_records.py",
-]
 MESSAGE = re.compile(r"^`(?P<name>.+)` is too complex \((?P<complexity>\d+) > \d+\)$")
 
 Key = tuple[str, str]
@@ -75,13 +68,9 @@ def qualified_names(path: Path) -> dict[int, str]:
 
 
 def run_ruff() -> list[dict]:
-    files = [
-        *MODULES,
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "daemon").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "orchestration").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "command_line").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*.py")),
-    ]
+    files = python_sources(ROOT)
+    if not files:
+        return []
     command = [
         sys.executable,
         "-m",
@@ -96,12 +85,18 @@ def run_ruff() -> list[dict]:
         "--no-cache",
         "--force-exclude",
         "--exit-zero",
+        "--",
         *files,
     ]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     if done.returncode != 0:
         sys.exit(f"check_complexity: ruff exited {done.returncode}: {done.stderr.strip()}")
-    return json.loads(done.stdout)
+    report = json.loads(done.stdout)
+    if not isinstance(report, list) or any(
+        not isinstance(item, dict) or not isinstance(item.get("code"), str) for item in report
+    ):
+        sys.exit("check_complexity: expected a JSON list of diagnostics from ruff")
+    return report
 
 
 def current_findings() -> dict[Key, tuple[int, int]]:

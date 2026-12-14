@@ -35,10 +35,10 @@ version, as pre-commit does. Run through the kernel's locked environment, as the
   uv run --project ../substrate python scripts/check_dead_code.py          # check
   uv run --project ../substrate python scripts/check_dead_code.py --prune  # rewrite the baseline
 
-Scope: knip reads knip.jsonc (generated `*.gen.ts` files are excluded there); vulture reads
-`VULTURE_PATHS` at `--min-confidence 60`, with `vulture_whitelist.py` holding the names reached by
-name or by string. `signals_gen.py` is generated (523 of the 539 findings of the first run) and is
-not scanned.
+Scope: knip reads knip.jsonc (generated `*.gen.ts` files are excluded there). Vulture reads the
+repository's Python modules, packages and scripts at `--min-confidence 60`, with
+`vulture_whitelist.py` holding the names reached by name or by string. Discovery excludes the
+generated `signals_gen.py`, which accounted for 523 of the 539 findings of the first run.
 """
 
 from __future__ import annotations
@@ -50,26 +50,12 @@ import sys
 from pathlib import Path
 
 from baselines.entries import merged_keyed
+from python_sources import VULTURE_WHITELIST, python_sources
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "dead_code_baseline.json"
 KNIP = ["node_modules/.bin/knip", "--no-progress", "--reporter", "json", "--no-exit-code"]
-VULTURE = [
-    "uvx",
-    "vulture@2.16",
-    "--min-confidence",
-    "60",
-    "server.py",
-    "daemon",
-    "orchestration",
-    "command_line",
-    "session_errors.py",
-    "demo_topologies.py",
-    "substrate_boundary.py",
-    "gen_demo_records.py",
-    "scripts",
-    "vulture_whitelist.py",
-]
+VULTURE = ["uvx", "vulture@2.16", "--min-confidence", "60"]
 VULTURE_OK = {0, 3}
 REPORT = re.compile(
     r"^(?P<path>.+?):(?P<line>\d+): (?P<message>.+) \(\d+% confidence(?:, \d+ lines?)?\)$"
@@ -79,11 +65,11 @@ NAMED = re.compile(r"^(?P<kind>unused \w+) '(?P<name>.+)'$")
 Key = tuple[str, str, str]
 
 
-def _run(command: list[str], who: str, ok: set[int]) -> str:
+def _run(command: list[str], who: str, ok: set[int]) -> subprocess.CompletedProcess[str]:
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     if done.returncode not in ok:
         sys.exit(f"check_dead_code: {who} exited {done.returncode}: {done.stderr.strip()}")
-    return done.stdout
+    return done
 
 
 def _knip_symbol(item: dict | list) -> str:
@@ -96,11 +82,17 @@ def _knip_symbol(item: dict | list) -> str:
 
 def knip_findings() -> dict[Key, int]:
     found: dict[Key, int] = {}
-    report = json.loads(_run(KNIP, "knip", {0}))
+    report = json.loads(_run(KNIP, "knip", {0}).stdout)
+    if not isinstance(report, dict) or not isinstance(report.get("issues"), list):
+        sys.exit("check_dead_code: expected a JSON issues list from knip")
     for row in report["issues"]:
+        if not isinstance(row, dict) or not isinstance(row.get("file"), str):
+            sys.exit("check_dead_code: expected a file path for each knip issue row")
         for kind, items in row.items():
             if kind in ("file", "owners"):
                 continue
+            if not isinstance(items, list):
+                sys.exit(f"check_dead_code: expected a knip findings list for {kind!r}")
             for item in items:
                 line = 0 if isinstance(item, list) else item.get("line", 0)
                 found[(row["file"], kind, _knip_symbol(item))] = line
@@ -113,7 +105,12 @@ def _source_line(path: str, line: int) -> str:
 
 def vulture_findings() -> dict[Key, int]:
     found: dict[Key, int] = {}
-    for text in _run(VULTURE, "vulture", VULTURE_OK).splitlines():
+    command = [*VULTURE, "--", *python_sources(ROOT), VULTURE_WHITELIST]
+    done = _run(command, "vulture", VULTURE_OK)
+    lines = done.stdout.splitlines()
+    if bool(lines) != (done.returncode == 3):
+        sys.exit(f"check_dead_code: vulture output is inconsistent with exit {done.returncode}")
+    for text in lines:
         parsed = REPORT.match(text)
         if parsed is None:
             sys.exit(f"check_dead_code: unrecognised vulture line: {text!r}")
