@@ -13,22 +13,25 @@ from daemon.app_state import App
 from orchestration.opening import from_manifest
 from orchestration.registry.manifest import SessionStatus
 from orchestration.runs.run_record import ParentLink
+from orchestration.sessions import ProgramOwners, Sessions
 from orchestration.vocabulary.events import UserMessage
 
 
-def test_installation_shares_every_owner_and_registers_the_daemon_callbacks(
-    app: App, tmp_path: Path
-) -> None:
+def test_construction_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: Path) -> None:
+    app = App(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
+    assert not isinstance(app, ProgramOwners)
     stop = app.program_stop
     background = app.background_work
     runs = app.one_shot_runs
     responders = app.responders
     cache = responders.context_cache
-    assert app.sessions is None
-    sessions = app.install_registry(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
+    assert app.sessions is not None
+    sessions = app.opening.sessions
+    assert isinstance(sessions, Sessions)
     assert sessions is app.sessions
     assert sessions.base == tmp_path / "custom"
     assert sessions.turn_queue.turn_queue_cap() == 7
+    assert sessions.dispatcher._turn_queue is sessions.turn_queue
     assert app.program_stop is stop
     assert stop.catalog is sessions.catalog is runs._catalog()
     assert stop.ending is sessions.ending
@@ -66,10 +69,11 @@ def test_installation_shares_every_owner_and_registers_the_daemon_callbacks(
 
 
 def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
-    app: App, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
     base = tmp_path / "sessions"
-    sessions = app.install_registry(base)
+    app = App(base)
+    sessions = app.sessions
     manifest = sessions.catalog.create(
         session_id="s_0000000000000242",
         name=None,
@@ -99,9 +103,9 @@ def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
         stop_tasks.assert_called_once_with(session_id, "its session ended")
         stop_runs.assert_called_once_with(ParentLink(session_id))
     assert sessions.catalog.get(session_id).status == SessionStatus.ENDED
-    manual = App().install_registry(base, auto_boot=False)
+    manual = App(base, auto_boot=False).sessions
     assert manual.catalog.get(session_id) is None
     assert manual.catalog.boot_scan() == []
     assert manual.catalog.get(session_id).status == SessionStatus.ENDED
-    automatic = App().install_registry(base)
+    automatic = App(base).sessions
     assert automatic.catalog.get(session_id).status == SessionStatus.ENDED
