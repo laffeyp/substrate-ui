@@ -11,8 +11,6 @@ asserted its own construction).
 
 from __future__ import annotations
 
-import functools
-
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +18,6 @@ import pytest
 import server
 from orchestration.opening import from_manifest
 from orchestration.opening.from_manifest import topology_from_manifest
-from orchestration.applications.catalog import load_manifests
-from support.registry_build import make_registry
 
 TOOLKIT = {
     "run_topology",
@@ -41,12 +37,8 @@ TOOLKIT = {
 def test_the_daemon_hands_session_topology_the_full_toolkit(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    setattr(app, "applications", load_manifests())
-    reg = make_registry(
-        base=tmp_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
-    )
-    setattr(app, "sessions", reg)
+    app.applications.load()
+    reg = app.install_registry(base=tmp_path)
     manifest = reg.catalog.create(
         session_id="s_composition_test",
         name="composition",

@@ -84,7 +84,8 @@ exhaustive = true
 containers =
     orchestration
 layers =
-    applications | sessions | stopping
+    sessions
+    applications | stopping
     session_ending | (run_listing)
     background_work
     session_removal

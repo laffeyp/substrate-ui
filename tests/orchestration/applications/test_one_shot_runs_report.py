@@ -48,7 +48,6 @@ def _runs(tmp_path: Path, faults: list[tuple[str, BaseException]]) -> OneShotRun
         applications=lambda: load_manifests(),
         responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
         catalog=lambda: None,
-        tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: faults.append((run_id, exc)),
         on_started=lambda run_id, name, awaited: None,
         on_finished=lambda run_id, name, status, elapsed_ms: None,
@@ -158,7 +157,6 @@ def _reporting_runs(
         applications=lambda: load_manifests(),
         responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
         catalog=lambda: None,
-        tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: None,
         on_started=lambda run_id, name, awaited: started.append((run_id, name, awaited)),
         on_finished=lambda run_id, name, status, elapsed_ms: finished.append(
@@ -217,7 +215,6 @@ def _closings(
         applications=lambda: load_manifests(),
         responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
         catalog=lambda: None,
-        tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: faulted.append(run_id),
         on_started=lambda run_id, name, awaited: started.append((run_id, name, awaited)),
         on_finished=lambda run_id, name, status, elapsed_ms: finished.append(
@@ -308,7 +305,6 @@ def test_a_run_the_stop_refuses_writes_no_start_tag(tmp_path: Path, finishing: N
         applications=lambda: load_manifests(),
         responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
         catalog=lambda: None,
-        tail_seq=lambda root: -1,
         on_fault=lambda run_id, exc, where: None,
         on_started=lambda run_id, name, awaited: started.append((run_id, name, awaited)),
         on_finished=lambda run_id, name, status, elapsed_ms: None,

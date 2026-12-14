@@ -24,7 +24,6 @@ from orchestration.registry.manifest import SessionManifest, SessionStatus  # no
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402
-from support.registry_build import make_registry  # noqa: E402
 
 
 class _Thinks(DeterministicResponder):
@@ -58,8 +57,8 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
             first_turn_user_message=first,
         )
 
-    reg = make_registry(base=tmp_path, session_topology_factory=factory)
-    app.sessions = reg
+    reg = app.install_registry(base=tmp_path)
+    reg.dispatcher._session_topology_factory = factory
     sid = reg.catalog.create(
         session_id="s_0123456789abcdef",
         name=None,

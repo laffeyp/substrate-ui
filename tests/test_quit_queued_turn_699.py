@@ -25,7 +25,6 @@ from substrate_boundary import DeterministicResponder
 from orchestration.registry.manifest import SessionManifest, SessionStatus
 from orchestration.sessions import Sessions
 from substrate_boundary import UserMessage, read_record, session_topology
-from support.registry_build import make_registry
 
 
 def _registry(tmp_path: Path, app: server.App) -> Sessions:
@@ -45,11 +44,9 @@ def _registry(tmp_path: Path, app: server.App) -> Sessions:
             first_turn_user_message=first,
         )
 
-    return make_registry(
-        base=tmp_path / "sessions",
-        session_topology_factory=factory,
-        refuse_while_stopping=app.program_stop.refuse_while_stopping,
-    )
+    sessions = app.install_registry(base=tmp_path / "sessions")
+    sessions.dispatcher._session_topology_factory = factory
+    return sessions
 
 
 @pytest.mark.timeout(30)
@@ -57,7 +54,6 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     app: server.App, tmp_path: Path
 ) -> None:
     reg = _registry(tmp_path, app)
-    app.sessions = reg
     sid = "s_00000000000000c7"
     reg.catalog.create(
         session_id=sid,

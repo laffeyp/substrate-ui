@@ -447,6 +447,8 @@ every `FileWritten`. It never counts a `HarnessToolResult`. `web/editor/EditorCe
 `web/controller/__tests__/workspace_change_count.spec.ts`, a node:test spec (current runner, amended 2026-12-13) that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
 count moves once. Gates: `editor_follow.ts`, `editor_follow_per_pane.ts`, `gate:write-rate`.
 
+Amended 2026-12-13 during sprint250: both write-rate modes proved that excluding bash results leaves the active editor stale even though disk, tree and search advance. Preserve the bash fixtures and the H-17 rule. `web/editor/centre/use_shown_file.ts` also invalidates its active file from the existing filesystem-watch events, with a focused `web/editor/centre/use_file_changes.ts` hook if needed. Filter active paths, coalesce notifications, clean up on rebind/unmount and preserve dirty-buffer/in-flight-write protections. This filesystem input does not change `workspaceChangeCount`. Re-run both unchanged write-rate gates and focused dirty-buffer preservation coverage.
+
 **Card 17. Rewrite: one Catalog per window.** `Catalog` leaves `RunController`, and `PaneRegistry`
 holds one per window. Its nine fields leave `PaneView` for a `CatalogView` that the registry
 publishes. Today each pane fetches `/api/models` and `/api/bundles` into its own snapshot

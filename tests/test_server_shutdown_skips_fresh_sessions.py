@@ -43,12 +43,7 @@ from support.registry_build import make_registry  # noqa: E402
 
 @pytest.fixture
 def registry(app: server.App, tmp_path: Path) -> Sessions:
-    reg = make_registry(
-        base=tmp_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
-    )
-    app.sessions = reg
-    return reg
+    return app.install_registry(base=tmp_path)
 
 
 _COUNTER = 0

@@ -1,7 +1,7 @@
 ---
 id: 240
 card: electron-main M19
-status: pending
+status: closed
 phase: 6
 pass_kind: move
 ---
@@ -159,3 +159,9 @@ No executable differences were introduced by that correction. Canonical ownershi
 now lists the rule groups and shared fixture owner, with the previous agreement
 archived. The 19 floating-promise and 48 short-name findings were redistributed,
 not increased. The prior signal/Rubber Duck evidence remains intact. CI pending.
+
+## Supervisor closure
+
+Merged and pushed as3427f1b9. CI49205687932 passed all four jobs. Signal and
+artifact contracts pass; the preserved normal/planted traces satisfy observation
+for this move. No unresolved Rubber Duck anomaly. Full stage checks remain at stageend.

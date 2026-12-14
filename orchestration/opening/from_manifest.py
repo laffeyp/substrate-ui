@@ -17,7 +17,7 @@ from substrate import Topology
 from substrate.agents.tools.background_tasks import TaskTable
 
 from orchestration.drivers.cli_versions import cache_layout_refusal
-from orchestration.drivers.context_window import DriverContextCache, resolve_driver_context
+from orchestration.drivers.context_window import resolve_driver_context
 from orchestration.drivers.model_class import class_variant
 from orchestration.drivers.ollama_probe import OllamaProbe
 from orchestration.drivers.responders import Responders
@@ -57,8 +57,7 @@ class SessionOpening:
     runs: RunTable
     applications: Callable[[], dict[str, Any]]
     one_shot_runs: ApplicationStarter
-    context_cache: DriverContextCache
-    sessions: Callable[[], SessionOwners]
+    sessions: SessionOwners
 
 
 def expanded_workspace(manifest: SessionManifest) -> SessionManifest:
@@ -96,7 +95,7 @@ def topology_from_manifest(
     mcp_on = bool(responders.mcp_flags(manifest.driver, manifest.session_id, manifest.workspace))
     if mcp_on:
         responders.write_mcp_config(manifest.driver, manifest.session_id, manifest.workspace)
-    sessions = opening.sessions()
+    sessions = opening.sessions
     model_class = opening.ollama_probe.model_class(manifest.driver)
     session_tools = session_tool_set(
         manifest,
@@ -116,18 +115,18 @@ def topology_from_manifest(
             tasks=opening.tasks,
             responders=responders,
             ollama_probe=opening.ollama_probe,
-            context_cache=opening.context_cache,
+            context_cache=responders.context_cache,
         ),
         start_review=functools.partial(
             run_starters.start_review,
             manifest,
             runs=opening.runs,
             responders=responders,
-            context_cache=opening.context_cache,
+            context_cache=responders.context_cache,
         ),
     )
     context_tokens, context_source = resolve_driver_context(
-        manifest.driver, responder, cache=opening.context_cache
+        manifest.driver, responder, cache=responders.context_cache
     )
     link = manifest.run_record.parent
     config = SessionConfig(
