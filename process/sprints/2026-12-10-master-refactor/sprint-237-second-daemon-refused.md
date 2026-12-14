@@ -1,7 +1,7 @@
 ---
 id: 237
 card: daemon DM30
-status: pending
+status: closed
 phase: 6
 pass_kind: functional
 ---
@@ -174,3 +174,9 @@ Rubber Duck Pass: missing pairs, vocabulary gaps, timing surprises and tone anom
 absent. The red startup's order violation and interrupted-session payload anomaly are
 resolved here: ownership is established before registry scan, and answering sockets
 are retained. No full local suite ran; stage-end verification remains outstanding.
+
+## close
+
+Closed 2026-12-13. Independent review and nine focused tests passed. Merge 911d2a42
+is pushed; CI passed all four jobs: https://github.com/laffeyp/substrate-ui/actions/runs/49197576667 .
+The report above records both contracts, runtime observation and Rubber Duck Pass.
