@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Regression coverage for end-session dialog pane ownership and confirmation behavior.
 
 import assert from "node:assert/strict";
 import { before, test, type TestContext } from "node:test";

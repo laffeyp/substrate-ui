@@ -169,3 +169,11 @@ origin the confirm emitted only the dialog close with outcome `confirmed` after 
   an interruption or end request.
 - **Tone** The copy describes the current turn, preserved record and next run in the
   same terms the user sees.
+
+### Supervisor correction report
+
+Added the missing descriptive module header to
+`web/window/__tests__/end_session_dialog.spec.ts`. Executable contents are unchanged.
+No tests were rerun for this comment-only correction. `git diff --check` passed; normal
+commit hooks passed. The correction was committed and pushed to
+`origin/card/end-session-pane`.
