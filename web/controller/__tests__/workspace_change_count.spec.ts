@@ -133,6 +133,24 @@ for (const batching of [false, true]) {
     assert.equal(count(), 1, "mismatched results leave the call available for its result");
   });
 
+  void test(`${mode}: the two tool families can have the same call ID in flight`, async (context) => {
+    const { fold, count } = await recording(context, batching);
+    fold(
+      envelope(1, EnvelopeKind.ToolCall, { call_id: "shared", tool: "edit_file" }),
+      envelope(2, EnvelopeKind.HarnessToolCall, { call_id: "shared", tool: "Read" }),
+      envelope(3, EnvelopeKind.ToolResult, { call_id: "shared" }),
+      envelope(4, EnvelopeKind.HarnessToolResult, { call_id: "shared" }),
+    );
+    assert.equal(count(), 1);
+    fold(
+      envelope(5, EnvelopeKind.HarnessToolCall, { call_id: "shared", tool: "Edit" }),
+      envelope(6, EnvelopeKind.ToolCall, { call_id: "shared", tool: "read_file" }),
+      envelope(7, EnvelopeKind.HarnessToolResult, { call_id: "shared" }),
+      envelope(8, EnvelopeKind.ToolResult, { call_id: "shared" }),
+    );
+    assert.equal(count(), 2);
+  });
+
   void test(`${mode}: later reuse replaces pending calls and rebinding clears them`, async (context) => {
     const { fold, count, attach } = await recording(context, batching);
     fold(

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Per-record view state for transcript folding, activity, and recorded workspace changes.
 
 import {
   isToolCallRow,
-  isToolResultRow,
   type InputConfirmations,
   type RecordEnvelope,
   type RecordViewFields,
@@ -28,7 +28,8 @@ export interface RowParts {
 
 export class RecordView {
   private nextLocalSeq = -1;
-  private readonly pendingWorkspaceCalls = new Map<string, RecordEnvelope>();
+  private readonly pendingNativeCalls = new Map<string, RecordEnvelope>();
+  private readonly pendingHarnessCalls = new Map<string, RecordEnvelope>();
 
   constructor(private readonly store: ViewStore) {}
 
@@ -82,30 +83,39 @@ export class RecordView {
   private changesWorkspace(envelope: RecordEnvelope): boolean {
     if (envelope.kind === EnvelopeKind.FileWritten)
       return changesWorkspaceFile(undefined, envelope);
-    const isCall = isToolCallRow(envelope);
-    if (!isCall && !isToolResultRow(envelope)) return false;
+    const pendingCalls = this.workspaceCallsFor(envelope.kind);
+    if (!pendingCalls) return false;
     const callIdentifier = envelope.payload?.call_id;
     if (typeof callIdentifier !== "string" || !callIdentifier) return false;
-    const call = this.pendingWorkspaceCalls.get(callIdentifier);
-    if (isCall) {
-      if (!call || envelope.seq > call.seq)
-        this.pendingWorkspaceCalls.set(callIdentifier, envelope);
+    const call = pendingCalls.get(callIdentifier);
+    if (isToolCallRow(envelope)) {
+      if (!call || envelope.seq > call.seq) pendingCalls.set(callIdentifier, envelope);
       return false;
     }
-    return this.resolveWorkspaceCall(callIdentifier, call, envelope);
+    return this.resolveWorkspaceCall(pendingCalls, callIdentifier, call, envelope);
+  }
+
+  private workspaceCallsFor(kind: string): Map<string, RecordEnvelope> | undefined {
+    switch (kind) {
+      case EnvelopeKind.ToolCall:
+      case EnvelopeKind.ToolResult:
+        return this.pendingNativeCalls;
+      case EnvelopeKind.HarnessToolCall:
+      case EnvelopeKind.HarnessToolResult:
+        return this.pendingHarnessCalls;
+      default:
+        return undefined;
+    }
   }
 
   private resolveWorkspaceCall(
+    pendingCalls: Map<string, RecordEnvelope>,
     callIdentifier: string,
     call: RecordEnvelope | undefined,
     result: RecordEnvelope,
   ): boolean {
-    const callKind =
-      result.kind === EnvelopeKind.ToolResult
-        ? EnvelopeKind.ToolCall
-        : EnvelopeKind.HarnessToolCall;
-    if (!call || call.kind !== callKind || result.seq <= call.seq) return false;
-    this.pendingWorkspaceCalls.delete(callIdentifier);
+    if (!call || result.seq <= call.seq) return false;
+    pendingCalls.delete(callIdentifier);
     return changesWorkspaceFile(call, result);
   }
 
@@ -150,7 +160,8 @@ export class RecordView {
   }
 
   reset(): RecordViewFields {
-    this.pendingWorkspaceCalls.clear();
+    this.pendingNativeCalls.clear();
+    this.pendingHarnessCalls.clear();
     this.seenSeqs.clear();
     this.rowSeqs.clear();
     this.activityOutstanding.clear();
