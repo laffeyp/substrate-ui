@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture data.
-knip's JSON and vulture's lines are fixtures in the test, never a run of either tool:
-`subprocess.run` is replaced by a fake that returns canned output, or `current_findings` is
-replaced."""
+"""Dead-code verdicts on fixture reports and source discovery through real Vulture."""
 
 from __future__ import annotations
 
@@ -14,11 +11,13 @@ from types import SimpleNamespace
 
 import check_dead_code as cdc
 import pytest
+from _gate_repositories import git
 from baselines import entries
 
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    git(tmp_path, "init", "-q")
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(cdc, "ROOT", tmp_path)
     monkeypatch.setattr(cdc, "BASELINE", tmp_path / "scripts" / "dead_code_baseline.json")
@@ -34,8 +33,13 @@ def _fake_tools(
     vulture_code: int = 0,
 ) -> list[list[str]]:
     commands: list[list[str]] = []
+    real_run = subprocess.run
 
-    def run(command: list[str], **kwargs: object) -> SimpleNamespace:
+    def run(
+        command: list[str], **kwargs: object
+    ) -> SimpleNamespace | subprocess.CompletedProcess[bytes]:
+        if command[0] == "git":
+            return real_run(command, **kwargs)
         commands.append(command)
         assert kwargs["cwd"] == cdc.ROOT
         if command[0] == "uvx":
@@ -109,6 +113,7 @@ def test_vulture_findings_parse_named_findings_and_unnamed_ones(
         "def f():\n    raise ValueError\n    yield 1  # never runs\n", encoding="utf-8"
     )
     (repo / "scripts" / "t.py").touch()
+    git(repo, "add", ".")
     lines = (
         "m.py:1: unused function 'f' (60% confidence)\n"
         "scripts/t.py:7: unused variable 'x' (60% confidence, 2 lines)\n"
@@ -143,6 +148,7 @@ def test_vulture_clean_run_passes_only_live_source_and_the_whitelist(
         path = repo / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
+    git(repo, "add", "-f", ".")
     commands = _fake_tools(monkeypatch, vulture="", vulture_code=0)
     assert cdc.vulture_findings() == {}
     expected = [
@@ -157,6 +163,47 @@ def test_vulture_clean_run_passes_only_live_source_and_the_whitelist(
     (repo / "fresh_module.py").unlink()
     assert cdc.vulture_findings() == {}
     assert commands[1][commands[1].index("--") + 1 :] == expected[1:]
+
+
+def test_vulture_reports_staged_modules_and_skips_deleted_and_untracked_sources(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cdc, "knip_findings", dict)
+    (repo / "vulture_whitelist.py").touch()
+    included = {
+        "fresh_module.py": "planted_root",
+        "fresh_package/nested/module.py": "planted_nested",
+    }
+    excluded = {
+        "signals_gen.py": "planted_generated",
+        "harness/fixtures/module.py": "planted_fixture",
+        "build/module.py": "planted_build",
+    }
+    for relative, name in (included | excluded).items():
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{name} = 1\n", encoding="utf-8")
+    for package in ("fresh_package", "harness", "build"):
+        (repo / package / "__init__.py").touch()
+    git(repo, "add", "-f", ".")
+    (repo / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    (repo / "ignored.py").write_text("planted_ignored = 1\n", encoding="utf-8")
+    (repo / "fresh_package" / "scratch.py").write_text("planted_scratch = 1\n", encoding="utf-8")
+
+    assert cdc.main([]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        f"{relative}:1 unused variable {name} (not in baseline)"
+        for relative, name in included.items()
+    ]
+    (repo / "fresh_module.py").unlink()
+    assert cdc.main([]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "fresh_package/nested/module.py:1 unused variable planted_nested (not in baseline)"
+    ]
+    (repo / "fresh_package" / "nested" / "module.py").unlink()
+    assert cdc.main([]) == 0
+    assert capsys.readouterr().out == ""
+    assert not cdc.BASELINE.exists()
 
 
 def test_vulture_exit_3_without_findings_is_a_tool_failure(monkeypatch: pytest.MonkeyPatch) -> None:

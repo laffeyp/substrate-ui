@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Discover the working tree's Python modules, regular packages and maintenance scripts."""
+"""Discover tracked Python modules, regular packages and maintenance scripts."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 VULTURE_WHITELIST = "vulture_whitelist.py"
@@ -28,37 +31,45 @@ def _source_directory(relative: Path) -> bool:
     )
 
 
-def _python_file(path: Path) -> bool:
+def _tracked_python_paths(root: Path) -> set[Path]:
+    try:
+        listing = subprocess.run(
+            ["git", "ls-files", "-z", "--", "*.py"],
+            cwd=root,
+            capture_output=True,
+            check=True,
+        ).stdout
+    except subprocess.CalledProcessError as error:
+        detail = os.fsdecode(error.stderr).strip()
+        sys.exit(f"python_sources: git ls-files exited {error.returncode}: {detail}")
+    except OSError as error:
+        sys.exit(f"python_sources: could not run git ls-files: {error}")
+    return {Path(os.fsdecode(name)) for name in listing.split(b"\0") if name}
+
+
+def _live_source(root: Path, relative: Path) -> bool:
+    path = root / relative
     return (
-        path.suffix == ".py"
-        and not path.name.startswith(".")
-        and path.is_file()
+        relative.suffix == ".py"
+        and not relative.name.startswith(".")
+        and all(
+            _source_directory(parent) and not (root / parent).is_symlink()
+            for parent in reversed(relative.parents[:-1])
+        )
         and not path.is_symlink()
+        and path.is_file()
     )
 
 
 def python_sources(root: Path) -> list[str]:
-    children = list(root.iterdir())
-    files = [
-        path.name
-        for path in children
-        if path.name not in EXCLUDED_ROOT_MODULES and _python_file(path)
-    ]
-    for package in children:
-        if (
-            not package.is_dir()
-            or package.is_symlink()
-            or not _source_directory(Path(package.name))
-        ):
-            continue
-        if package.name != "scripts" and not _python_file(package / "__init__.py"):
-            continue
-        for directory, subdirectories, filenames in package.walk():
-            relative = directory.relative_to(root)
-            subdirectories[:] = [
-                name for name in subdirectories if _source_directory(relative / name)
-            ]
-            files.extend(
-                (relative / name).as_posix() for name in filenames if _python_file(directory / name)
-            )
-    return sorted(files)
+    files = {path for path in _tracked_python_paths(root) if _live_source(root, path)}
+    return sorted(
+        path.as_posix()
+        for path in files
+        if path.as_posix() not in EXCLUDED_ROOT_MODULES
+        and (
+            len(path.parts) == 1
+            or path.parts[0] == "scripts"
+            or Path(path.parts[0], "__init__.py") in files
+        )
+    )

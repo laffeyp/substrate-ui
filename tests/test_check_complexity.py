@@ -11,7 +11,9 @@ from types import SimpleNamespace
 
 import check_complexity as cc
 import pytest
+from _gate_repositories import git
 from baselines import entries
+from python_sources import python_sources
 
 
 def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901") -> dict:
@@ -25,6 +27,7 @@ def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    git(tmp_path, "init", "-q")
     (tmp_path / "scripts").mkdir()
     monkeypatch.setattr(cc, "ROOT", tmp_path)
     monkeypatch.setattr(cc, "BASELINE", tmp_path / "scripts" / "complexity_baseline.json")
@@ -164,7 +167,13 @@ def test_an_unrecognised_c901_message_exits_naming_it(
 
 
 def _fake_run(returncode: int, stdout: str, stderr: str = "") -> object:
-    def run(command: list[str], **kwargs: object) -> SimpleNamespace:
+    real_run = subprocess.run
+
+    def run(
+        command: list[str], **kwargs: object
+    ) -> SimpleNamespace | subprocess.CompletedProcess[bytes]:
+        if command[0] == "git":
+            return real_run(command, **kwargs)
         run.command = command  # type: ignore[attr-defined]
         run.kwargs = kwargs  # type: ignore[attr-defined]
         return SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
@@ -178,6 +187,7 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     _module(repo)
     (repo / "scripts" / "b_tool.py").write_text("", encoding="utf-8")
     (repo / "scripts" / "a_tool.py").write_text("", encoding="utf-8")
+    git(repo, "add", ".")
     fake = _fake_run(0, '[{"code": "C901"}]')
     monkeypatch.setattr(subprocess, "run", fake)
     assert cc.run_ruff() == [{"code": "C901"}]
@@ -204,6 +214,7 @@ def test_run_ruff_passes_nested_files_under_packages_and_scripts(
     (repo / "command_line" / "chat.py").write_text("", encoding="utf-8")
     (repo / "scripts" / "nested").mkdir()
     (repo / "scripts" / "nested" / "tool.py").touch()
+    git(repo, "add", ".")
     fake = _fake_run(0, "[]")
     monkeypatch.setattr(subprocess, "run", fake)
     cc.run_ruff()
@@ -220,7 +231,9 @@ def test_run_ruff_passes_nested_files_under_packages_and_scripts(
     ]
 
 
-def test_run_ruff_exits_when_ruff_itself_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_ruff_exits_when_ruff_itself_fails(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _module(repo)
+    git(repo, "add", "a.py")
     monkeypatch.setattr(subprocess, "run", _fake_run(2, "", "boom\n"))
     with pytest.raises(SystemExit) as raised:
         cc.run_ruff()
@@ -232,6 +245,7 @@ def test_run_ruff_rejects_a_report_without_valid_diagnostics(
     repo: Path, monkeypatch: pytest.MonkeyPatch, report: str
 ) -> None:
     _module(repo)
+    git(repo, "add", "a.py")
     monkeypatch.setattr(subprocess, "run", _fake_run(0, report))
     with pytest.raises(SystemExit, match="expected a JSON list of diagnostics from ruff"):
         cc.run_ruff()
@@ -256,6 +270,11 @@ def test_ruff_reports_new_modules_and_stops_reporting_deleted_ones(
     for package in ("fresh_package", "fresh_package/nested", "harness", "build", "captures"):
         (repo / package / "__init__.py").touch()
 
+    git(repo, "add", "-f", ".")
+    (repo / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    (repo / "ignored.py").write_text(violation, encoding="utf-8")
+    (repo / "scratch.py").write_text(violation, encoding="utf-8")
+
     assert cc.main([]) == 1
     assert capsys.readouterr().out.splitlines() == [
         f"{relative}:1 planted complexity 11 (not in baseline)" for relative in included
@@ -270,6 +289,40 @@ def test_ruff_reports_new_modules_and_stops_reporting_deleted_ones(
     assert cc.main([]) == 0
     assert capsys.readouterr().out == ""
     assert not cc.BASELINE.exists()
+
+
+def test_python_sources_handles_git_path_delimiters_and_ignores_symlinks(repo: Path) -> None:
+    unusual = 'quoted "name"\nmodule.py'
+    (repo / unusual).touch()
+    (repo / "linked.py").symlink_to(repo / unusual)
+    nested = repo / "scripts" / "nested"
+    nested.mkdir()
+    (nested / "replacement.py").touch()
+    (nested / "live.py").touch()
+    (nested / "linked.py").touch()
+    orphan = repo / "orphan"
+    orphan.mkdir()
+    (orphan / "module.py").touch()
+    git(repo, "add", ".")
+    (orphan / "__init__.py").touch()
+    (nested / "linked.py").unlink()
+    (nested / "linked.py").symlink_to(nested / "live.py")
+    moved = repo / "moved"
+    nested.rename(moved)
+    nested.symlink_to(moved, target_is_directory=True)
+
+    assert python_sources(repo) == [unusual]
+
+    nested.unlink()
+    moved.rename(nested)
+    (nested / "replacement.py").unlink()
+    (nested / "replacement.py").mkdir()
+    assert python_sources(repo) == [unusual, "scripts/nested/live.py"]
+
+
+def test_python_sources_reports_git_failure(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="git ls-files exited .*not a git repository"):
+        python_sources(tmp_path)
 
 
 def _ruff_reports(

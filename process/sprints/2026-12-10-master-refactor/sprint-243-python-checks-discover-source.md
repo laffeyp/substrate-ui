@@ -183,3 +183,94 @@ zero per-card baseline entries.
 - Timing. Discovery picked up the added sources on the first run and reflected each
   deletion on the next invocation.
 - Tone. Tool and baseline diagnostics retain the existing terse style.
+
+## Supervisor correction assignment — 2026-12-13
+
+The original card omitted master section 7's explicit contract: every file-searching
+check uses `git ls-files`, never a recursive scan of working-tree output. This correction
+supersedes the earlier working-tree interpretation. `python_sources` must derive its
+candidates from checked git ls-files output (NUL-delimited for path safety), retain the
+existing module/package/scripts scope and exclusions, and omit tracked paths deleted
+from disk. Newly staged unknown modules/packages must be included without list edits;
+untracked or ignored scratch/output files must not affect checks. Git command failure
+must fail clearly, not silently yield an empty pass. Preserve regular-file/symlink safety.
+
+Use real scratch git repositories in discovery/checker tests, stage the intended source,
+prove unknown package inclusion, deletion omission, and untracked/ignored exclusion.
+Preserve real Ruff/Vulture planted-violation observations and baseline no-growth proof.
+Allowed files are the existing six implementation/report paths and, if useful, a focused
+tests/test_python_sources.py. No baseline, whitelist, product or shared-config changes.
+Read relevant sources fully first. Run only directly affected tests, actual two checker
+commands, and smallest_test_set against 54072592 with normal hooks. Commit/push explicit
+paths on card/python-check-scope, append exact evidence to this card, report and stop.
+No blackboard edits, other worktrees, merges or additional agents.
+
+### F11 tracked-source correction result
+
+The shared selector reads `git ls-files -z -- '*.py'` with exit checking. A live tracked
+or staged `__init__.py` qualifies its top-level package. Root modules and nested
+`scripts/` files retain their prior scope. The selector omits missing files, directories
+in place of files, symlink files and ancestors, hidden paths, and the existing
+fixture, generated, and output exclusions. It sends sorted worktree paths to the tools.
+
+The current checkout has the same paths before and after the correction. Ruff reads
+195 sources. Vulture reads 196 inputs with its whitelist. Both set differences are empty.
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| Regression command below, before the selector change | 1 | 4 failed, 44 deselected. The old selector reported untracked/ignored findings and treated an untracked initializer as a package marker. An invalid repository returned without failing. |
+| Regression command below, after the selector change | 0 | 4 passed, 44 deselected. |
+| Focused pytest command below | 0 | 73 passed. |
+| `npx tsx scripts/smallest_test_set.ts --base 54072592 --run` | 0 | 90 passed across nine Python test files. |
+| `uv run --project ../substrate python scripts/check_complexity.py` | 0 | Empty output. |
+| `uv run --project ../substrate python scripts/check_dead_code.py` | 0 | Empty output. |
+| Ruff and format commands below | 0 | All checks passed. All three files already formatted. |
+| `git diff --cached --check` | 0 | Empty output. |
+
+```sh
+uv run --project ../substrate python -m pytest -q \
+    tests/test_check_complexity.py tests/test_check_dead_code.py \
+    -k 'reports_new_modules or reports_staged_modules or handles_git_path_delimiters or reports_git_failure'
+uv run --project ../substrate python -m pytest -q tests/test_check_complexity.py \
+    tests/test_check_dead_code.py tests/test_check_baseline_gates.py
+uv run --project ../substrate ruff check \
+    scripts/python_sources.py tests/test_check_complexity.py tests/test_check_dead_code.py
+uv run --project ../substrate ruff format --check \
+    scripts/python_sources.py tests/test_check_complexity.py tests/test_check_dead_code.py
+```
+
+Both scratch Git repositories staged the root module and unknown package, then planted
+separate violations in untracked and ignored files. With real Ruff and real Vulture
+(Knip isolated to an empty finding set for the scratch test), each check initially
+returned `1` with exactly these two findings for its tool.
+
+```text
+fresh_module.py:1 planted complexity 11 (not in baseline)
+fresh_package/nested/module.py:1 planted complexity 11 (not in baseline)
+fresh_module.py:1 unused variable planted_root (not in baseline)
+fresh_package/nested/module.py:1 unused variable planted_nested (not in baseline)
+```
+
+Deleting the root module on disk left the staged nested finding and exit `1`.
+Deleting the nested module left empty diagnostics and exit `0`. The excluded
+violations remained present and neither scratch baseline was created. The path
+regression preserved a tracked filename containing quotes and a newline, skipped
+symlinks, and skipped a tracked module whose only package marker was untracked.
+
+A direct `PYTHONPATH=scripts uv run --project ../substrate python -` probe called
+`python_sources` in a temporary non-Git directory. Python exited `1` and printed
+`python_sources: git ls-files exited 128: fatal: not a git repository (or any of the parent directories): .git`.
+
+An inline `uv run --project ../substrate python -` probe called each checker's
+`main(["--prune"])` on copies under a temporary directory in `scripts/`.
+Both prune calls and the probe exited `0`. Both copies stayed byte-identical,
+with 40 complexity entries and 61 dead-code entries. Baseline diff is empty.
+
+#### Rubber Duck Pass
+
+- Result and ordering. The two real checks reported root and nested findings in
+  sorted path order, then the nested finding alone, then neither finding.
+- Vocabulary and payload. Finding identities, lines and wording remained stable.
+  Git's failed exit and stderr appeared in a single discovery diagnostic.
+- Timing and tone. The next invocation reflected each index or worktree change.
+  Diagnostics use the same concise form as the existing tool diagnostics.
