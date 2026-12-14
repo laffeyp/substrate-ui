@@ -460,6 +460,8 @@ substrate-ui/harness/measurements/measure_window.ts
 substrate-ui/harness/measurements/pool_table.ts
 substrate-ui/harness/measurements/quit_key_latency.ts
 substrate-ui/harness/measurements/replay_memory.ts
+substrate-ui/harness/observation/scene.py
+substrate-ui/harness/observation/scenes_attachments.py
 substrate-ui/harness/pixel/colour_difference.ts
 substrate-ui/harness/pixel/editor_anchor_reading.ts
 substrate-ui/harness/pixel/editor_screens.ts

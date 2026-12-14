@@ -444,7 +444,7 @@ every `FileWritten`. It never counts a `HarnessToolResult`. `web/editor/EditorCe
 
 `RecordView.workspaceChangeCount` counts the Events that `changesWorkspaceFile` in `web/workspace/file_changes.ts`
 (the hosts-workspace plan's module, section 5) names as "a file changed". The field is renamed, and the editor's reader follows. Spec first:
-`web/controller/__tests__/workspace_change_count.spec.ts`, a vitest that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
+`web/controller/__tests__/workspace_change_count.spec.ts`, a node:test spec (current runner, amended 2026-12-13) that feeds a `HarnessToolResult` of an edit and a `ToolResult` of `read_file`, and asserts the
 count moves once. Gates: `editor_follow.ts`, `editor_follow_per_pane.ts`, `gate:write-rate`.
 
 **Card 17. Rewrite: one Catalog per window.** `Catalog` leaves `RunController`, and `PaneRegistry`

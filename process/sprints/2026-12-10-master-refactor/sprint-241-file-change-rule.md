@@ -1,7 +1,7 @@
 ---
 id: 241
 card: hosts-workspace H-17
-status: pending
+status: closed
 phase: 6
 pass_kind: functional
 ---
@@ -156,3 +156,10 @@ counts failed edit results as required by the card. Canonical ownership is recor
 in WORKING_AGREEMENT.md with its prior version archived. No new signal, mutable
 state or unresolved Rubber Duck anomaly. Integration CI is pending; controller
 card 16 remains the next consumer.
+
+## Supervisor closure
+
+Merged as c7323761, pushed, CI 49204659333 passed all four jobs. Dual and
+observation contracts pass with the focused and selector evidence above. No new
+state, vocabulary or unresolved Rubber Duck finding. Controller16 dispatch is now
+unblocked; its sprint250 builder receives only kit AGENTS, card and focused context.
