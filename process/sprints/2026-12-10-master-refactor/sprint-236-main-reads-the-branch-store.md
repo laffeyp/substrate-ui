@@ -1,7 +1,7 @@
 ---
 id: 236
 card: master store-1
-status: pending
+status: closed
 phase: 6
 pass_kind: functional
 ---
@@ -283,3 +283,14 @@ failure with socket access; sandbox binding failures are environment evidence ab
 Tone: no product copy changes. The planted missing second run was detected as intended;
 no genuine main/branch incompatibility was observed. This is the synthetic prerequisite;
 the later real-store proof and rerun after DM25 remain outside this card.
+
+## close
+
+Closed 2026-12-13. Supervisor read every changed source and the positive recording,
+independently ran the 13 assertion tests, the actual shared-store comparison (exit 0)
+and the scratch branch-write incompatibility (exit 1, main read 41 of 70 events).
+The builder ran all 36 focused tests. Normal hooks passed on commit 06c4865f and merge
+0a5610a0. Both are pushed. GitHub CI on 0a5610a0 passed all four jobs:
+https://github.com/laffeyp/substrate-ui/actions/runs/49195941681 .
+The builder report above contains the observation evidence and Rubber Duck Pass.
+The real-store release proof and repeat after DM25 remain outstanding as planned.
