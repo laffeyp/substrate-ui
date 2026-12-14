@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// S10 invariant tests for editor follow marks and their resolution lifecycle.
 
 import { test } from "node:test";
 import assert from "node:assert";

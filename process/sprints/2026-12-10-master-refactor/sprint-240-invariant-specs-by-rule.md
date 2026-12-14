@@ -99,8 +99,12 @@ builder: report then stop; the supervisor grades, integrates and closes.
 | `git diff --cached --check` | 0 | No whitespace errors. |
 | `git commit -m "Split invariant specs by rule (sprint 240)"` (first attempt) | 1 | ESLint suppression paths still pointed at the original file. |
 
-The test runner output matched by test name and pass status. A TypeScript syntax-tree comparison
-against the original source verified that all 19 test declarations were byte-identical and that
+The test runner output matched by test name and pass status. The supervisor independently
+confirmed by AST comparison that all 19 test declarations were byte-identical, and confirmed 19
+passes using selector base `d3752688`. The supervisor first selected `--base modular-refactor`,
+which pointed at the advanced branch; that overbroad run was interrupted with exit 130 and is not
+a pass. The rerun against the actual merge base `d3752688` passed. The local TypeScript syntax-tree
+comparison against the original source also verified that all 19 test declarations were byte-identical and that
 all 45 assertion sites were retained, including three in the shared startup fixture. The existing
 table-driven bodies still execute nine cross-rule plants, ten timing expiry paths (five rules each
 by tick and record), four server pairing plants, and three plants each for S10 and S11.

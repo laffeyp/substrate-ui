@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// S1 invariant tests for the required boot record as a stream’s first record.
 
 import { test } from "node:test";
 import assert from "node:assert";

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Cross-process server, window, and main record-pairing invariant tests.
 
 import { test } from "node:test";
 import assert from "node:assert";

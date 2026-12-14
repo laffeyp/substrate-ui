@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// T3 and T4 invariant tests for wait behavior around application quit.
 
 import { test } from "node:test";
 import assert from "node:assert";

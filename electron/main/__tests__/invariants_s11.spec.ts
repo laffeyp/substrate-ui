@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// S11 invariant tests for editor run, draw, close, refusal, pane-close, and reload sequences.
 
 import { test } from "node:test";
 import assert from "node:assert";

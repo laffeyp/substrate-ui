@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// T4 invariant tests for draining transcript backlogs and delayed row draws.
 
 import { test } from "node:test";
 import assert from "node:assert";

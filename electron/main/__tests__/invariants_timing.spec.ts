@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// Timing invariant tests for responses that arrive inside their allowed windows.
 
 import { test } from "node:test";
 import assert from "node:assert";
