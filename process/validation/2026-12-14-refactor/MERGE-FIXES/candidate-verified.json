@@ -1,0 +1,15 @@
+{
+  "candidate": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui/dist-electron-merge-fixes/mac-arm64/Substrate.app",
+  "seal": "0a41e3f24ca1ce1e4247a89036f66c8478d81906",
+  "ui_revision": "63601e162aa97d1648f58b4e2b35e38c9dd70e2d",
+  "kernel": {
+    "commit": "d79d0e6547e5518310fac5ff39c17d71b837089e",
+    "version": "2.0.0",
+    "releasable": false,
+    "source_content_sha256": "1f870e65e4f417a56344225e37ea0daa648e35960e4c8de3936c79d5bbe7c5e5",
+    "wheel": "substrate_kernel-2.0.0-py3-none-any.whl",
+    "wheel_sha256": "386767daffd6d40696cef9a712774b3c52e294bae6f95b09d2f86f0332159003"
+  },
+  "signature": "Developer ID, hardened runtime, deep strict verification passed",
+  "runtime": "bundled origin and exact locked dependency closure passed"
+}

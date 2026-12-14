@@ -1,0 +1,26 @@
+[
+  {
+    "path": "runtime/execution.py",
+    "non_docstring_ast_identical": true
+  },
+  {
+    "path": "runtime/run_terminator.py",
+    "non_docstring_ast_identical": true
+  },
+  {
+    "path": "runtime/producer_supervisor.py",
+    "non_docstring_ast_identical": true
+  },
+  {
+    "path": "runtime/lifecycle_events.py",
+    "non_docstring_ast_identical": true
+  },
+  {
+    "path": "runtime/__init__.py",
+    "non_docstring_ast_identical": true
+  },
+  {
+    "path": "termination/recipes.py",
+    "non_docstring_ast_identical": true
+  }
+]

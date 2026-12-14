@@ -1,0 +1,17 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "--project",
+    ".",
+    "python",
+    "-m",
+    "pytest",
+    "tests/kernel/test_typed_topology.py",
+    "tests/test_public_api.py",
+    "-q"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate",
+  "exit_code": 0,
+  "seconds": 1.613166093826294
+}

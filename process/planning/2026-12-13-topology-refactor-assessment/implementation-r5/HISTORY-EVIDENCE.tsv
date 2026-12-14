@@ -1,0 +1,34 @@
+repository	commit	area	disposition	decision	whole_revert_risk
+substrate	58bb7b0efa469f91d561d7b057bdae36449f8cba	examples/	reverse_placement	Move current examples into installed examples; retain CLI removals and duplicate removal.	Whole revert restores obsolete registry and command behavior.
+substrate	311b06a9961ead31a3e1db26ad2c7f6d757f3ea1	former topologies/applications	restore_ownership	Return only selected current public example factories/resources.	Commit also removes UI daily/pair_coding, registry and tests; mixed scope.
+substrate-ui	983b5a2c1753050a5a30d7c705c91ce41b99de52	orchestration/applications	restore_ownership	Move current example bytes; retain current launch infrastructure.	74-file commit also changes daemon routes, catalog, builders and tests.
+substrate	b19ccffc4524ac13b203aee3df055c6bddabb4ad	agents/patterns	reverse_placement	Move nine current graph files back under public topologies; keep caller/import correctness.	Old caller edits are obsolete under edition2 destinations.
+substrate	98a177ddab1728f577280e1ec7f0381e3c7853bc	model/tool decomposition	keep	Retain extracted implementations; relocate current modules.	Revert would restore monolithic implementations.
+substrate	26076012605a043b80c5b5f5b60095440990d400	model/tool decomposition	keep	Retain current smaller modules.	Placement correction does not justify undoing extraction.
+substrate	5c0c5046fac9875698207b97492d6c30816def55	model/tool decomposition	keep	Retain current smaller modules.	Do not reconstruct old compatibility surfaces.
+substrate	c13ec77ce5499f732c8a0450289ac52c26c6cfbb	compatibility shims	keep	Preserve deletion of obsolete duplicate/shim implementation.	Whole restoration could reinstate duplicate owners.
+substrate	94dc2a8388dafa10d775126b5df7d31efecc65f2	root standard Views and Embedded	keep_separation_move_home	Move current helper implementation into view/standard and producer/embedded.	Original extraction removed upward kernel dependencies; reverting it reintroduces that problem.
+substrate	6c9e44fbc1b0bf62c1cc8e2bc924a9c096bd0033	builder removal	new_typed_builder	Add selected builder over current Topology.	Old builder removal affected Runtime/CLI/consumers; restoring mutable Registration authoring violates accepted API.
+substrate	0951f23dfd5a67d0191b616edfa8ff815c83b9b2	Topology.to_registration	keep	Keep shared runtime lowering representation.	No alternate execution path selected.
+substrate	303a7409add9498e1dde1276c10321b962773973	Bus	keep	Preserve append implementation and per-run ownership; rename only specified methods.	Old smaller tree is not a correctness basis for state rollback.
+substrate	778ddb3b849f2fe37cc0082a505ed3086f648204	firing state	keep	Preserve isolated execution-owned firing state.	Do not restore mutable declaration-level firing state.
+substrate	7aeac2abf87b2b4e72dd0c56edc59d4d40d6a2cf	ProducerSupervisor	keep	Preserve task ownership and cancellation extraction.	No scheduler redesign selected.
+substrate	9200d7d9a442c7c6740274b49dc85f278c380cc2	record readers/writers	keep	Retain split storage implementation; relocate intact.	No storage format rollback.
+substrate	fbc61493bdb808268a8d5e9fe0ccb201808a0ce6	damaged records	keep	Preserve damaged bytes and strict corruption detection.	Restoring older storage code loses integrity fixes.
+substrate	26bcb66a10aac757d06e7c3b3eee73357720bc85	structured damage errors	keep	Preserve error fields and callers.	Do not reduce diagnostics while moving modules.
+substrate	1479ab11d1e2e592dc5b6b844c77aaaac0ac5548	live follower damage stop	keep	Preserve live follower stopping at damage and corrected documentation imports.	Current HEAD includes behavior fixes absent in original code.
+substrate	ce0fcd285ca399e8939a70f81caf05f5c668663f	run resume/finalization semantics	keep	Preserve current semantics in this structural program.	Any reversal needs a separate behavioral specification and old-record proof.
+substrate	0589df49c6d7dc85e29c0fe81b5840c0a82507da	session transfer to UI	keep_boundary	Session stays UI-owned; three exact public example templates return separately.	Whole revert makes public package own the private product again.
+substrate-ui	1eec876adf4f98493720d4e2e197fc2d6cc2920a	session transfer	keep_boundary	Reorganize current session under topologies/session.	262-file import includes tests/data and product boundary.
+substrate-ui	53a2c898a3ba4d1d5471443d4b71b02f93574f28	session producers/body split	keep	Preserve smaller body modules; extract only selected assembly symbols.	18-file change also touched configuration, callers and characterized fixtures.
+substrate-ui	1ae092b42a24125cddd63fb08306048145cc40ff	prompt decomposition	keep	Relocate current prompt/driver modules.	Restoring old source discards useful decomposition.
+substrate-ui	2a469229990ffdf6ebc81491243307ac4ed30bf8	ending-message behavior	keep	Retain model suppression after ending message.	Historical session restoration risks behavioral regression.
+substrate-ui	0160b4514ca3f7cc5ac86e1bcc27258508d4fe1e	headroom configuration	keep	Retain configurable headroom threshold.	Old session code lacks the retained behavior.
+substrate-ui	3fa0de5c746dc38036b0564049949cea91202a88	catalog ownership/cache	keep	Retain catalog encapsulation and driver-context-cache changes.	Current launch adapter behavior is preserved.
+substrate-ui	3a35d38190f006eb5505c4f76b599fbc218ce506	parent links/compatibility	keep	Preserve current host code and parent-link behavior.	45-file change is not a directory-only operation.
+substrate-ui	d0421d95cce7b30b586c51d2aff953c71a88381e	Electron main	keep	Preserve standard main-process decomposition.	Only named environment boundary changes allowed.
+substrate-ui	01e04cac026710cb14f21c60f08294e15d45b0cf	menu vocabulary	keep	Preserve shared menu vocabulary.	Unrelated to orchestrator shape.
+substrate-ui	b86fdabac38ecdbc0b287d2155c8dccce85c1a91	save mode	keep	Preserve retained save-mode behavior.	No UI behavior rollback selected.
+substrate-ui	7b7b06aef887eca53bb54686e5204b926fcfe822	stale writes	keep	Preserve stale-write corrections.	No editor/storage rollback selected.
+substrate-ui	c0b37b08b1f6191dd1ade6b9b1b603a436e967b7	standard UI work	keep	Preserve standard UI gains.	Topology shape does not require reverting UI implementation.
+substrate-ui	1d1a1e28d73a299d7ef6341d38d97526c454c212	family pairing and active-file refresh	keep	Preserve current workspace behavior.	Current paired HEAD includes these fixes.

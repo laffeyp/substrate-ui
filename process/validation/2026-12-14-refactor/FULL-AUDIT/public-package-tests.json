@@ -1,0 +1,15 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "tests/test_installed_public_examples.py",
+    "tests/test_public_api.py",
+    "tests/kernel/test_typed_topology.py",
+    "tests/topology/test_builder_equivalence.py",
+    "-q"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate",
+  "exit_code": 0,
+  "seconds": 3.616694211959839
+}

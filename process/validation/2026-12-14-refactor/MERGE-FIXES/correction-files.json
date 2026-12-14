@@ -1,0 +1,104 @@
+[
+  {
+    "repo": "substrate-ui",
+    "path": "harness/file_service_parity.ts",
+    "sha256": "d60b568276a1afbbf991c9b22859a0707f982732b49680ee96f035f354fbeb2e",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "harness/gate_index.ts",
+    "sha256": "4a3b93594d4996f95ee688a887324dc4b57615b8cfd64d2bbafc222389b33b72",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "harness/golden_master.ts",
+    "sha256": "d46b2250dcad4628fef96d4e18264e5202a1b8df98957cc16fc356c8029c3819",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "harness/shakeout/action_signals.ts",
+    "sha256": "4eae77e2613b3155cd0619fb559c9a562389a615e0df4fe6d3a6099cc99524a6",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "harness/shakeout/both_session_shapes.ts",
+    "sha256": "ca18d882393490cccba38eb5e22788f0c9dc9044b0aed410ac6017515b792fe8",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "harness/shakeout/tool_output_toggle.ts",
+    "sha256": "7fe2afd99fd21bd78fea53aec2421eb3b5d60ffc9a331b2f50dc8c4868997fac",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "harness/shakeout/topologies_live.ts",
+    "sha256": "fed89c20836926daa12aedc5ab7452c2ecdec6cb4fb6034dae63e04185fb81ea",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "tests/orchestration/registry/test_append_event.py",
+    "sha256": "9cf33eda1d2bd16b3d0d9035d666e5e1327b7e4855febea2dc9b9cecba6de01f",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "tests/orchestration/session/test_defect_run_report_git_failure.py",
+    "sha256": "409f549d0491151104517cf4eec066b101ae8f5a7d401b55af5a1aa68f981a47",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "tests/orchestration/session_runs/test_build.py",
+    "sha256": "4e8b94002d3ff4d83c22c14da6f76b857b527d7e73b3ac149753c4b741daf869",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "tests/test_workspace_write_387.py",
+    "sha256": "d1fc616ceae0442636bf26aff1f31bc1681a1f4538df5d0401c4c9dc20e828b1",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "topologies/session/inputs/append.py",
+    "sha256": "210615ae0ed3f980dda63c7121e4a2811aede43a6f2666bd942d34145906da4d",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "topologies/session/run_report.py",
+    "sha256": "a7eeeddb6e20f95077bef9803f2c88f6c0bcca95407a0dc8ce9e784f9af39662",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "topologies/session/session_runs/build.py",
+    "sha256": "52605fe6d18a2e8dfde5193e18cc90838fcbcff8c5357cf0d2b3a9bcdf6e8607",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "web/editor/__tests__/shown_file_watch.spec.ts",
+    "sha256": "be0d6014f8c75d3f7f2e319417279eb34ffe4f738ffab7b93f85747886210135",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate-ui",
+    "path": "web/editor/centre/use_shown_file.ts",
+    "sha256": "db6218b9dea57cb299a2342fd5bd947d090df72dc7ef8bc0636bec915c4280ec",
+    "purpose": "post-refactor user-authorized correctness correction"
+  },
+  {
+    "repo": "substrate",
+    "path": "src/substrate/trigger/__init__.py",
+    "sha256": "0dbd2d81451147b05db969c3648347d0e261800fe6ec5c637a24cc56d11acc4e",
+    "purpose": "post-refactor user-authorized correctness correction"
+  }
+]

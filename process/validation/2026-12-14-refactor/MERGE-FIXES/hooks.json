@@ -1,0 +1,10 @@
+{
+  "command": [
+    "uvx",
+    "pre-commit@4.7.0",
+    "run"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 1,
+  "seconds": 28.02526092529297
+}

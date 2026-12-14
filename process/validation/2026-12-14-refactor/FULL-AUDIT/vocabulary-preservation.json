@@ -1,0 +1,16 @@
+[
+  {
+    "repository": "substrate",
+    "path": "process/signals/current.json",
+    "sha256": "42390a3c0ac20ffa988e5e9d8881af9bf3b9d57b6994140919f82ddbe04b4159",
+    "version": "0.8",
+    "current_sha256": "42390a3c0ac20ffa988e5e9d8881af9bf3b9d57b6994140919f82ddbe04b4159"
+  },
+  {
+    "repository": "substrate-ui",
+    "path": "web/vocabulary/signals/versions/current.json",
+    "sha256": "07eef51257a6df29b9d6f9e0235daaaaeced511c0017df6c22c17e3d67394be0",
+    "version": "0.87",
+    "current_sha256": "07eef51257a6df29b9d6f9e0235daaaaeced511c0017df6c22c17e3d67394be0"
+  }
+]

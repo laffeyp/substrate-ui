@@ -1,0 +1,11 @@
+{
+  "command": [
+    "git",
+    "commit",
+    "-m",
+    "fix: preserve typed Ctx export without redundant alias"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate",
+  "exit_code": 0,
+  "seconds": 4.038678169250488
+}

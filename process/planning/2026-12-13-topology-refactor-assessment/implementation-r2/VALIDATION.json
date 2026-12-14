@@ -1,0 +1,35 @@
+{
+  "status": "complete corrected specification; implementation not executed",
+  "definition": "FINAL-2026-12-13-refactor-r3.md",
+  "breakdown": "BREAKDOWN-2026-12-13-refactor-r2.md",
+  "review_findings_integrated": 11,
+  "assurance_gaps_integrated": 2,
+  "targeted_rechecks": "Core contract schema/projected dependency checks; UI corrections and operation-method recheck; package/environment corrections and library-lock/spelling recheck. No remaining issue in those inspected scopes.",
+  "verified": [
+    "25827 baseline paths accounted for",
+    "32 new destinations and 61 cross-repository moves",
+    "zero destination collisions",
+    "all 1021 changed/new rows assigned",
+    "all resource edits have exact sprint scope",
+    "36-card acyclic dependency graph",
+    "zero unordered shared file writers",
+    "18 historical resource hashes match",
+    "all 13 review IDs mapped to integrated requirements",
+    "both executable fixtures explicitly editable by imports only",
+    "no changed operation mislabeled keep",
+    "library lock regeneration precedes locked gates",
+    "all required source/test gates precede final integration"
+  ],
+  "not_claimed": [
+    "transformed package imports",
+    "runtime behavioral equivalence",
+    "new environment installation",
+    "actual wheel/app build",
+    "signing/notarization/deployment",
+    "mounted UI observations"
+  ],
+  "document_sha256": {
+    "FINAL-2026-12-13-refactor-r3.md": "f49c7c508269d634efdc1facfaa5342defb2256eda51e08a76c4eba40d973903",
+    "BREAKDOWN-2026-12-13-refactor-r2.md": "065dfbe73bca3dbb1401154952dcfa34a22e99fdb16f8b206a5e200cb50f35f0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "substrate": {
+    "physical_source_files_not_in_target": []
+  },
+  "substrate-ui": {
+    "physical_source_files_not_in_target": []
+  }
+}

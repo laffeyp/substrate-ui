@@ -1,0 +1,11 @@
+old_owner	old_symbol	new_owner	new_symbol	rule
+substrate.kernel.trigger	Ctx	substrate.context	Ctx	Move unchanged; imports containing Trigger/Predicate split by symbol.
+substrate.kernel.trigger	Predicate	substrate.predicate	Predicate	Move alias; import Ctx from substrate.context.
+substrate.kernel.bus.Bus	_submit_emission	substrate.bus.Bus	submit_emission	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_writer_loop	substrate.bus.Bus	run_writer_loop	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	cycle	substrate.bus.Bus	process_event	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_emit	substrate.bus.Bus	append_event	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_append	substrate.bus.Bus	append_envelope	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_stage_routes	substrate.bus.Bus	stage_routes	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_evaluate_firing	substrate.bus.Bus	evaluate_triggers	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.
+substrate.kernel.bus.Bus	_append_control	substrate.bus.Bus	enqueue_control_event	Bound method only. Update Bus, Runtime, ProducerSupervisor and RunTerminator. Firing callback field _append_control keeps its name.

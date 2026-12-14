@@ -1,0 +1,323 @@
+{
+  "moved_resources": [
+    {
+      "old": "substrate/examples/adversarial_pair/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/adversarial_pair/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/adversarial_pair/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/adversarial_pair/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/debate/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/debate/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/debate/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/debate/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/game_of_life/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/game_of_life/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/game_of_life/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/game_of_life/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/game_of_life_glider/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/game_of_life_glider/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/game_of_life_glider/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/game_of_life_glider/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/intel_asymmetry/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/intel_asymmetry/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/intel_asymmetry/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/intel_asymmetry/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/natural_conversation/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/natural_conversation/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/natural_conversation/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/natural_conversation/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/natural_conversation_bare/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/natural_conversation_bare/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/natural_conversation_bare/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/natural_conversation_bare/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/pair_coding/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/pair_coding/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/pair_coding/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/pair_coding/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/prisoners_dilemma/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/prisoners_dilemma/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/prisoners_dilemma/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/prisoners_dilemma/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/recursive_decomposition/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/recursive_decomposition/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/recursive_decomposition/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/recursive_decomposition/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/tool_loop/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/examples/tool_loop/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/examples/tool_loop/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/examples/tool_loop/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/patterns/code_review/records/ci_mode.record/events-000001.open.jsonl",
+      "new": "substrate/src/substrate/topologies/code_review/records/ci_mode.record/events-000001.open.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/patterns/code_review/records/ci_mode.record/manifest.json",
+      "new": "substrate/src/substrate/topologies/code_review/records/ci_mode.record/manifest.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/testing/harness_streams/claude.jsonl",
+      "new": "substrate/src/substrate/testing_support/harness_streams/claude.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/testing/harness_streams/codex-tools-off.jsonl",
+      "new": "substrate/src/substrate/testing_support/harness_streams/codex-tools-off.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/testing/harness_streams/codex.jsonl",
+      "new": "substrate/src/substrate/testing_support/harness_streams/codex.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/testing/harness_streams/cursor.jsonl",
+      "new": "substrate/src/substrate/testing_support/harness_streams/cursor.jsonl",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/tokenizers/LICENSE",
+      "new": "substrate/src/substrate/models/tokenizers/LICENSE",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/agents/tokenizers/claude-tokenizer.json",
+      "new": "substrate/src/substrate/models/tokenizers/claude-tokenizer.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/amplifiers_alshaar_2017.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/amplifiers_alshaar_2017.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/boosters_hyland_2005.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/boosters_hyland_2005.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/contractions.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/contractions.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/hedges_hyland_2005.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/hedges_hyland_2005.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/hedges_ulinski_2019.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/hedges_ulinski_2019.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/kobak_style_2024.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/kobak_style_2024.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/kobak_style_2024_rare.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/kobak_style_2024_rare.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/licences/kobak-llm-excess-vocab-MIT.txt",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/licences/kobak-llm-excess-vocab-MIT.txt",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/liwc2007.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/liwc2007.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/padding.toml",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/padding.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/src/substrate/language/lexicons/syllables_cmudict.tsv.gz",
+      "new": "substrate-ui/topologies/session/language/analysis/lexicons/syllables_cmudict.tsv.gz",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate/tests/fixtures/language/substrate-text-1.json",
+      "new": "substrate-ui/tests/fixtures/language/substrate-text-1.json",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/best_of_n_verified.bundle/bundle.toml",
+      "new": "substrate/src/substrate/examples/manifests/best_of_n_verified.bundle/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/best_of_n_verified.manifest.toml",
+      "new": "substrate/src/substrate/examples/manifests/best_of_n_verified.manifest.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/code_review.bundle/bundle.toml",
+      "new": "substrate/src/substrate/examples/manifests/code_review.bundle/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/code_review.manifest.toml",
+      "new": "substrate/src/substrate/examples/manifests/code_review.manifest.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/daily.manifest.toml",
+      "new": "substrate-ui/launch/manifests/daily.manifest.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/pair_coding.bundle/bundle.toml",
+      "new": "substrate-ui/launch/manifests/pair_coding.bundle/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/pair_coding.manifest.toml",
+      "new": "substrate-ui/launch/manifests/pair_coding.manifest.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/research_sweep.bundle/bundle.toml",
+      "new": "substrate/src/substrate/examples/manifests/research_sweep.bundle/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/applications/manifests/research_sweep.manifest.toml",
+      "new": "substrate/src/substrate/examples/manifests/research_sweep.manifest.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/bundles/shipped/harness/bundle.toml",
+      "new": "substrate-ui/topologies/session/bundles/shipped/harness/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/bundles/shipped/standard-low/bundle.toml",
+      "new": "substrate-ui/topologies/session/bundles/shipped/standard-low/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/bundles/shipped/standard-medium/bundle.toml",
+      "new": "substrate-ui/topologies/session/bundles/shipped/standard-medium/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/bundles/shipped/standard/bundle.toml",
+      "new": "substrate-ui/topologies/session/bundles/shipped/standard/bundle.toml",
+      "same_bytes": true
+    },
+    {
+      "old": "substrate-ui/orchestration/bundles/templates/config.toml",
+      "new": "substrate-ui/topologies/session/bundles/templates/config.toml",
+      "same_bytes": true
+    }
+  ],
+  "deltas": [],
+  "historical_copies": [
+    {
+      "source_repository": "substrate",
+      "source_path": "process/runs/assays/length_drift_2026-10-12/glm-5.2_cloud.jsonl",
+      "target_repository": "substrate-ui",
+      "target_path": "tests/fixtures/language/replies/length_drift_2026-10-12/glm-5.2_cloud.jsonl",
+      "same_bytes": true,
+      "sha256": "7b6543236671db7dfc0e6ebcac1cdb6c6e1f11919194b5c7d3af87f4ba518cb9",
+      "lines": 300
+    },
+    {
+      "source_repository": "substrate",
+      "source_path": "process/runs/assays/length_drift_2026-10-12/kimi-k2.7-code_cloud.jsonl",
+      "target_repository": "substrate-ui",
+      "target_path": "tests/fixtures/language/replies/length_drift_2026-10-12/kimi-k2.7-code_cloud.jsonl",
+      "same_bytes": true,
+      "sha256": "4086d7a813a40b193891f70df797769a2c46646bcffa655ce4b72b1d22c521f0",
+      "lines": 300
+    },
+    {
+      "source_repository": "substrate",
+      "source_path": "process/runs/assays/length_drift_2026-10-12_k299/glm-5.2_cloud.jsonl",
+      "target_repository": "substrate-ui",
+      "target_path": "tests/fixtures/language/replies/length_drift_2026-10-12_k299/glm-5.2_cloud.jsonl",
+      "same_bytes": true,
+      "sha256": "489d19e7d3742053b3e299043cdf84173481107e620a79700846084f70922db7",
+      "lines": 300
+    },
+    {
+      "source_repository": "substrate",
+      "source_path": "process/runs/assays/length_drift_2026-10-12_k299/kimi-k2.7-code_cloud.jsonl",
+      "target_repository": "substrate-ui",
+      "target_path": "tests/fixtures/language/replies/length_drift_2026-10-12_k299/kimi-k2.7-code_cloud.jsonl",
+      "same_bytes": true,
+      "sha256": "390595b566416a93a142b192105b9cc673f3fa665b7f50e8f9a412aae485dfd6",
+      "lines": 300
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "label": "editor-initial",
+    "exit_code": 130,
+    "reason": "Generated renderer predated correction because build failed on test-only typing. Interrupted; superseded by successful rebuilt source and packaged gates."
+  },
+  {
+    "label": "signed-candidate",
+    "exit_code": 130,
+    "reason": "Stamp rejected stale local installed-library bytes after final type-only library commit. Interrupted; refreshed wheel and successful final stamp/sign/verify supersede."
+  },
+  {
+    "label": "python-full",
+    "exit_code": 130,
+    "reason": "Installed boundary test detected same stale source/wheel mismatch. Refreshed and focused check passed; restarted full suite from beginning on stable final package as python-final."
+  }
+]

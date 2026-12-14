@@ -1,0 +1,10 @@
+{
+  "command": [
+    "python3",
+    "../../substrate-ui/runs/refactor/definition-r3/MERGE-FIXES/candidate_verify.py",
+    "verify"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 2.1688599586486816
+}

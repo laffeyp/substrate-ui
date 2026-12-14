@@ -1,0 +1,127 @@
+from pathlib import Path
+import subprocess,csv,re,collections,json,ast
+base=Path('/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor')
+out=base/'substrate-ui/process/planning/2026-12-13-topology-refactor-assessment/target-r2'
+out.mkdir(exist_ok=True)
+tracked={r:subprocess.check_output(['git','-C',str(base/r),'ls-files'],text=True).splitlines() for r in ['substrate','substrate-ui']}
+kernel={
+'__init__.py':'runtime/__init__.py','bus.py':'bus.py','producer.py':'producer.py','envelope.py':'event.py','view.py':'view.py','route.py':'route.py','trigger.py':'trigger.py','topology.py':'topology/definition.py','registration.py':'topology/registration.py','termination.py':'termination/policy.py',
+'constants.py':'_support/limits.py','encoding.py':'_support/encoding.py','errors.py':'_support/errors.py','kinds.py':'_support/kinds.py','names.py':'_support/names.py','protocols.py':'_support/contracts.py',
+'supervisor.py':'runtime/producer_supervisor.py','firing.py':'runtime/trigger_firing.py','subscription_index.py':'runtime/subscription_index.py','producer_input.py':'runtime/producer_input.py','payload_resolution.py':'runtime/payload_resolution.py','lifecycle.py':'runtime/lifecycle_events.py','external_event.py':'runtime/external_event.py','run_manifest.py':'runtime/run_manifest.py','run_finalisation.py':'runtime/run_finalisation.py','run_result.py':'runtime/run_result.py','run_start.py':'runtime/run_start.py','run_terminator.py':'runtime/run_terminator.py','runtime.py':'runtime/execution.py'}
+newdefs={
+'substrate':{'src/substrate/_support/__init__.py':'Empty package marker; no eager imports.', 'src/substrate/topology/__init__.py':'Export Topology, Fragment, Initial and TopologyBuilder.', 'src/substrate/topology/builder.py':'Typed incremental assembly producing the existing Topology value.', 'src/substrate/context.py':'Move Ctx from trigger.py; shared by Predicate and Trigger.', 'src/substrate/termination/__init__.py':'Re-export policy types and standard recipes.', 'src/substrate/topologies/__init__.py':'Empty package marker; topologies imported explicitly.', 'src/substrate/examples/catalog.py':'Public demo catalog using existing CI_CONFIGURATIONS and record_path.', 'src/substrate/cli/demo.py':'demo list, run NAME --root PATH, replay NAME over packaged examples.', 'docs/architecture/topology-and-runtime.md':'Public concept-to-code explanation and append cycle.', 'docs/architecture/public-api-migration.md':'Old/new module paths and accepted source compatibility break.', 'tests/topology/test_builder_equivalence.py':'Builder/direct equivalence, validation delegation, build isolation.', 'tests/test_installed_public_examples.py':'Built wheel demo commands without source checkout or UI.'},
+'substrate-ui':{'topologies/__init__.py':'Package for product topology factories; no eager imports.', 'docs/architecture/session-and-substrate.md':'Product topology wiring, host capabilities and public substrate boundary.'}}
+def dest(repo,p):
+ if repo=='substrate':
+  prefix='src/substrate/'
+  if p.startswith(prefix+'kernel/log/'):return prefix+'record/'+p.split('kernel/log/',1)[1]
+  if p.startswith(prefix+'kernel/'):
+   rel=p[len(prefix+'kernel/'):];return prefix+kernel[rel]
+  if p==prefix+'predicates.py':return prefix+'predicate.py'
+  if p==prefix+'termination.py':return prefix+'termination/recipes.py'
+  if p.startswith(prefix+'record_views/'):return prefix+'record/projections/'+p.split('record_views/',1)[1]
+  if p.startswith(prefix+'agents/patterns/'):
+   rel=p.split('agents/patterns/',1)[1]
+   if rel=='__init__.py':return '' # replaced empty package marker
+   return prefix+'topologies/'+rel
+  if p.startswith(prefix+'agents/tool_loop/'):return prefix+'topologies/tool_loop/'+p.split('agents/tool_loop/',1)[1]
+  if p.startswith(prefix+'agents/tools/'):return prefix+'tools/'+p.split('agents/tools/',1)[1]
+  if p.startswith(prefix+'agents/testing/'):return prefix+'testing_support/'+p.split('agents/testing/',1)[1]
+  if p.startswith(prefix+'agents/'):return prefix+'models/'+p.split('agents/',1)[1]
+  if p.startswith('examples/tests/'):return 'tests/examples/'+p[len('examples/tests/'):]
+  if p.startswith('examples/'):return prefix+p
+ else:
+  if p=='orchestration/session/__init__.py':return '' # empty marker merges into session root
+  if p.startswith('orchestration/session/'):return 'session/'+p[len('orchestration/session/'):]
+  if p=='orchestration/sessions.py':return 'session/service.py'
+  if p.startswith('orchestration/applications/'):
+   rel=p[len('orchestration/applications/'):]
+   if rel in ['fanout_review.py','best_of_n_verified.py','research_sweep.py']:return 'topologies/'+rel
+   return 'session/launch/'+rel
+  if p.startswith('orchestration/'):return 'session/'+p[len('orchestration/'):]
+ return p
+rows=[];mods=[]
+for repo,paths in tracked.items():
+ for p in paths:
+  q=dest(repo,p)
+  if p.endswith('.py') and q and p!=q:
+   def mod(x):
+    x=x.removeprefix('src/').removesuffix('.py');return x.removesuffix('/__init__').replace('/','.')
+   mods.append((repo,mod(p),mod(q),p,q))
+  frozen=p.startswith(('process/','runs/','captures/','_deprecated/')) or '/records/' in p or '/fixtures/' in p
+  action='retain'
+  reason='Preserve current file and behavior.'
+  if not q:action='remove_empty_marker';reason='Empty or docstring-only marker replaced by named target package marker; no executable definition removed.'
+  elif q!=p:action='move';reason='Named architectural home; preserve definitions and data, update live consumers.'
+  elif frozen:reason='Historical record, capture or fixture: preserve bytes; do not rewrite to conceal compatibility changes.'
+  rows.append([repo,p,q,action,reason])
+# Matching source strings is a finite change-scope index, not a claim of semantic equivalence.
+references=[]
+tokens=[(a,b) for _,a,b,_,_ in mods if a!=b]
+tokens.extend([('orchestration','session'),('substrate.kernel','substrate'),('substrate.agents','substrate.models'),('examples/','src/substrate/examples/')])
+tokens.sort(key=lambda x:len(x[0]),reverse=True)
+pat=re.compile('|'.join(re.escape(a) for a,b in tokens))
+for row in rows:
+ repo,p,q,action,reason=row
+ if p.startswith(('process/','runs/','captures/','_deprecated/')) or '/records/' in p or '/fixtures/' in p:continue
+ f=base/repo/p
+ if not f.is_file() or f.stat().st_size>2_000_000:continue
+ try:txt=f.read_text()
+ except (UnicodeDecodeError,OSError):continue
+ hits=set(pat.findall(txt))
+ if p.endswith('.py'):
+  try:
+   tree=ast.parse(txt)
+  except SyntaxError:
+   tree=None
+  oldmod=p.removeprefix('src/').removesuffix('.py').replace('/','.')
+  package=oldmod.removesuffix('.__init__') if p.endswith('/__init__.py') else oldmod.rpartition('.')[0]
+  changedmods={old:new for _,old,new,_,_ in mods}
+  changedmods.update({'orchestration.session':'session','substrate.agents.patterns':'substrate.topologies'})
+  if tree:
+   for node in ast.walk(tree):
+    names=[]
+    if isinstance(node,ast.Import):names=[a.name for a in node.names]
+    elif isinstance(node,ast.ImportFrom):
+     if node.level:
+      parts=package.split('.')
+      head='.'.join(parts[:len(parts)-node.level+1])
+      module='.'.join(x for x in [head,node.module] if x)
+     else:module=node.module or ''
+     names=[module]+[module+'.'+a.name for a in node.names]
+    for candidate in names:
+     if candidate in changedmods:hits.add('resolved-import:'+candidate)
+ hits=sorted(hits)
+ if hits:
+  references.append([repo,p,q,'; '.join(hits)])
+  if action=='retain':row[3]='edit_references';row[4]='Update live module/path references; preserve unrelated implementation and assertions.'
+for repo,items in newdefs.items():
+ for p,role in items.items():
+  assert p not in tracked[repo],p
+  rows.append([repo,'',p,'create',role])
+# Splits within existing moves are explicit in symbol ledger / target document.
+for repo,p,q,action,reason in rows:
+ if repo=='substrate' and p=='src/substrate/kernel/trigger.py':
+  row=next(r for r in rows if r[0]==repo and r[1]==p);row[3]='move_and_split';row[4]='Trigger/policies stay trigger.py; Ctx -> context.py; Predicate -> predicate.py.'
+# Named existing files requiring changes even if lexical scan misses them.
+mandatory={'substrate':['pyproject.toml','src/substrate/__init__.py','src/substrate/cli/__init__.py','README.md'], 'substrate-ui':['package.json','substrate_boundary.py']}
+for r in rows:
+ if r[1] in mandatory.get(r[0],[]) and r[3]=='retain':r[3]='edit_contract';r[4]='Target exports, command registration, packaging or boundary contract as specified in TARGET.'
+seen=collections.Counter((r[0],r[2]) for r in rows if r[2]);dups=[k for k,v in seen.items() if v>1];assert not dups,dups
+# Explicit bound-method consumers, not unrelated same-spelled functions.
+for row in rows:
+ if row[0]=='substrate' and row[1] in ['src/substrate/kernel/runtime.py','src/substrate/kernel/supervisor.py','src/substrate/kernel/run_terminator.py','src/substrate/kernel/bus.py']:
+  row[4]+=' Apply only Bus-bound method names from SYMBOL-MOVES.tsv; preserve unrelated same-spelled functions.'
+assert len([r for r in rows if r[1]])==sum(map(len,tracked.values()))
+for name,header,data in [('FILE-STATE.tsv',['repository','current_path','target_path','action','reason'],rows),('MODULE-MOVES.tsv',['repository','old_module','new_module','current_path','target_path'],mods),('REFERENCE-UPDATES.tsv',['repository','current_path','target_path','matched_old_references'],references)]:
+ with (out/name).open('w') as f:w=csv.writer(f,delimiter='\t');w.writerow(header);w.writerows(data)
+lines=['# Exact target file listing','', 'Source, product and example files below. FILE-STATE.tsv enumerates every other retained or edited tracked file, including tests, configuration, documentation and historical data. No wildcard decides a destination.','']
+for repo in tracked:
+ lines+=['## '+repo,'','```text']
+ for p in sorted(r[2] for r in rows if r[0]==repo and r[2] and (r[2].startswith('src/substrate/') if repo=='substrate' else r[2].startswith(('session/','topologies/')))):
+  lines.append(p)
+ lines+=['```','']
+(out/'TREE.md').write_text('\n'.join(lines))
+summary={'baseline':{'substrate':subprocess.check_output(['git','-C',str(base/'substrate'),'rev-parse','HEAD'],text=True).strip(),'substrate-ui':subprocess.check_output(['git','-C',str(base/'substrate-ui'),'rev-parse','HEAD'],text=True).strip()},'tracked':{k:len(v) for k,v in tracked.items()},'actions':dict(collections.Counter(r[3] for r in rows)),'module_moves':len(mods),'reference_files':len(references),'new_files':sum(map(len,newdefs.values())),'duplicate_destinations':len(dups)}
+(out/'COVERAGE.json').write_text(json.dumps(summary,indent=2)+'\n')
+print(json.dumps(summary,indent=2))

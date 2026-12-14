@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "substrate": "1479ab11d1e2e592dc5b6b844c77aaaac0ac5548",
+    "substrate-ui": "c0ad485763b0237105334a6135413ce1d516924b"
+  },
+  "tracked": {
+    "substrate": 19692,
+    "substrate-ui": 6135
+  },
+  "actions": {
+    "retain": 24864,
+    "edit_references": 570,
+    "move": 387,
+    "remove_empty_marker": 2,
+    "move_and_split": 4,
+    "create": 16
+  },
+  "module_moves": 288,
+  "reference_files": 786,
+  "new_files": 16,
+  "duplicate_destinations": 0,
+  "cross_repository_moves": 60
+}

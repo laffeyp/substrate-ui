@@ -1,0 +1,172 @@
+[
+  {
+    "repo": "substrate",
+    "old": "tests/agents/patterns/test_coding_flow.py",
+    "new": "tests/agents/patterns/test_coding_flow.py",
+    "before_assertions": 28,
+    "after_assertions": 28,
+    "removed": [
+      "Assert(test=UnaryOp(op=Not(), operand=Call(func=Name(id='sites_writing_a_repr', ctx=Load()), args=[List(elts=[Constant(value='agents/patterns/coding_flow/__init__.py')], ctx=Load())])))"
+    ],
+    "added": [
+      "Assert(test=UnaryOp(op=Not(), operand=Call(func=Name(id='sites_writing_a_repr', ctx=Load()), args=[List(elts=[Constant(value='topologies/coding_flow/__init__.py')], ctx=Load())])))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/orchestration/applications/test_application_manifests.py",
+    "new": "tests/orchestration/applications/test_application_manifests.py",
+    "before_assertions": 13,
+    "after_assertions": 22,
+    "removed": [],
+    "added": [
+      "Assert(test=Compare(left=Call(func=Name(id='list', ctx=Load()), args=[Call(func=Name(id='load_manifests', ctx=Load()))]), ops=[Eq()], comparators=[List(elts=[Constant(value='lion'), Constant(value='zebra'), Constant(value='ant'), Constant(value='yak')], ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Attribute(value=Name(id='exc', ctx=Load()), attr='value', ctx=Load()), attr='path', ctx=Load()), ops=[Eq()], comparators=[Name(id='example_manifest', ctx=Load())]))",
+      "Assert(test=Compare(left=Call(func=Name(id='str', ctx=Load()), args=[Name(id='ui_manifest', ctx=Load())]), ops=[In()], comparators=[Attribute(value=Attribute(value=Name(id='exc', ctx=Load()), attr='value', ctx=Load()), attr='cause', ctx=Load())]))",
+      "Assert(test=Compare(left=Call(func=Name(id='list', ctx=Load()), args=[Name(id='specs', ctx=Load())]), ops=[Eq()], comparators=[List(elts=[Constant(value='code_review'), Constant(value='other')], ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Subscript(value=Name(id='specs', ctx=Load()), slice=Constant(value='code_review'), ctx=Load()), attr='default_bundle', ctx=Load()), ops=[Eq()], comparators=[Constant(value='custom')]))",
+      "Assert(test=Compare(left=Subscript(value=Name(id='specs', ctx=Load()), slice=Constant(value='code_review'), ctx=Load()), ops=[Eq()], comparators=[Subscript(value=Call(func=Name(id='load_manifests', ctx=Load()), keywords=[keyword(arg='root', value=Name(id='ui_root', ctx=Load()))]), slice=Constant(value='code_review'), ctx=Load())]))",
+      "Assert(test=Compare(left=Call(func=Name(id='list', ctx=Load()), args=[Call(func=Name(id='load_manifests', ctx=Load()))]), ops=[Eq()], comparators=[List(elts=[Constant(value='code_review')], ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Attribute(value=Name(id='exc', ctx=Load()), attr='value', ctx=Load()), attr='path', ctx=Load()), ops=[Eq()], comparators=[Name(id='broken_manifest', ctx=Load())]))",
+      "Assert(test=Compare(left=Call(func=Name(id='list', ctx=Load()), args=[Call(func=Name(id='load_manifests', ctx=Load()), keywords=[keyword(arg='root', value=Name(id='root', ctx=Load())), keyword(arg='on_error', value=Name(id='on_error', ctx=Load()))])]), ops=[Eq()], comparators=[List(elts=[Constant(value='code_review')], ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/orchestration/applications/test_shipped_manifests.py",
+    "new": "tests/orchestration/applications/test_shipped_manifests.py",
+    "before_assertions": 6,
+    "after_assertions": 9,
+    "removed": [
+      "Assert(test=Compare(left=Set(elts=[Constant(value='code_review'), Constant(value='best_of_n_verified'), Constant(value='research_sweep'), Constant(value='daily')]), ops=[LtE()], comparators=[Call(func=Name(id='set', ctx=Load()), args=[Name(id='specs', ctx=Load())])]), msg=JoinedStr(values=[Constant(value='expected the four shipped manifests; got '), FormattedValue(value=Call(func=Name(id='sorted', ctx=Load()), args=[Name(id='specs', ctx=Load())]), conversion=-1)]))"
+    ],
+    "added": [
+      "Assert(test=Compare(left=Call(func=Name(id='list', ctx=Load()), args=[Name(id='specs', ctx=Load())]), ops=[Eq()], comparators=[Name(id='_SHIPPED_NAMES', ctx=Load())]))",
+      "Assert(test=Compare(left=Name(id='status', ctx=Load()), ops=[Eq()], comparators=[Constant(value=200)]), msg=Name(id='body', ctx=Load()))",
+      "Assert(test=Compare(left=ListComp(elt=Subscript(value=Name(id='entry', ctx=Load()), slice=Constant(value='name'), ctx=Load()), generators=[comprehension(target=Name(id='entry', ctx=Store()), iter=Name(id='body', ctx=Load()), is_async=0)]), ops=[Eq()], comparators=[Name(id='_SHIPPED_NAMES', ctx=Load())]))",
+      "Assert(test=Compare(left=Call(func=Name(id='list', ctx=Load()), args=[Call(func=Name(id='load_manifests', ctx=Load()), keywords=[keyword(arg='root', value=Name(id='root', ctx=Load())), keyword(arg='on_error', value=Constant(value='raise'))])]), ops=[Eq()], comparators=[Name(id='expected', ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/orchestration/bundles/test_shipped_bundles.py",
+    "new": "tests/orchestration/bundles/test_shipped_bundles.py",
+    "before_assertions": 13,
+    "after_assertions": 15,
+    "removed": [],
+    "added": [
+      "Assert(test=Compare(left=Attribute(value=Name(id='bundle', ctx=Load()), attr='description', ctx=Load()), ops=[Eq()], comparators=[Subscript(value=Name(id='sources', ctx=Load()), slice=Constant(value=0), ctx=Load())]))",
+      "Assert(test=Compare(left=Call(func=Name(id='list_bundles', ctx=Load())), ops=[Eq()], comparators=[List(elts=[Name(id='bundle', ctx=Load())], ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/orchestration/command_line/test_bundle_wizard.py",
+    "new": "tests/orchestration/command_line/test_bundle_wizard.py",
+    "before_assertions": 11,
+    "after_assertions": 17,
+    "removed": [],
+    "added": [
+      "Assert(test=Compare(left=Attribute(value=Name(id='result', ctx=Load()), attr='exit_code', ctx=Load()), ops=[Eq()], comparators=[Constant(value=0)]), msg=Attribute(value=Name(id='result', ctx=Load()), attr='output', ctx=Load()))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='bundle', ctx=Load()), attr='style', ctx=Load()), ops=[Eq()], comparators=[Constant(value='blunt')]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='bundle', ctx=Load()), attr='name', ctx=Load()), ops=[Eq()], comparators=[Constant(value='review-wizard')]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='bundle', ctx=Load()), attr='extends', ctx=Load()), ops=[Eq()], comparators=[Tuple(elts=[Constant(value='code_review')], ctx=Load())]))",
+      "Assert(test=Call(func=Attribute(value=Attribute(value=Name(id='bundle', ctx=Load()), attr='methodology', ctx=Load()), attr='startswith', ctx=Load()), args=[Constant(value='Review the diff\\n\\nCite the file and the line')]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='bundle', ctx=Load()), attr='per_turn', ctx=Load()), ops=[Eq()], comparators=[Constant(value='Flag any unsafe pattern before you leave the file.')]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/orchestration/session/test_trigger_names.py",
+    "new": "tests/orchestration/session/test_trigger_names.py",
+    "before_assertions": 8,
+    "after_assertions": 8,
+    "removed": [
+      "Assert(test=Compare(left=Set(elts=[Constant(value='session'), Constant(value='records'), Constant(value='language'), Constant(value='registry'), Constant(value='tools')]), ops=[LtE()], comparators=[Name(id='folders', ctx=Load())]))"
+    ],
+    "added": [
+      "Assert(test=Compare(left=Set(elts=[Constant(value='definition.py'), Constant(value='producers.py'), Constant(value='triggers.py'), Constant(value='records'), Constant(value='language'), Constant(value='registry'), Constant(value='tools')]), ops=[LtE()], comparators=[Name(id='folders', ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/orchestration/test_modules_import_alone.py",
+    "new": "tests/orchestration/test_modules_import_alone.py",
+    "before_assertions": 3,
+    "after_assertions": 4,
+    "removed": [],
+    "added": [
+      "Assert(test=Compare(left=Call(func=Name(id='set', ctx=Load()), args=[Name(id='names', ctx=Load())]), ops=[Eq()], comparators=[Subscript(value=Name(id='_EXPECTED', ctx=Load()), slice=Name(id='package', ctx=Load()), ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/test_check_complexity.py",
+    "new": "tests/test_check_complexity.py",
+    "before_assertions": 35,
+    "after_assertions": 35,
+    "removed": [
+      "Assert(test=Compare(left=Name(id='files', ctx=Load()), ops=[Eq()], comparators=[List(elts=[Starred(value=Attribute(value=Name(id='cc', ctx=Load()), attr='MODULES', ctx=Load()), ctx=Load()), Constant(value='daemon/sessions/turn.py'), Constant(value='orchestration/__init__.py'), Constant(value='orchestration/turns/queue.py'), Constant(value='command_line/chat.py')], ctx=Load())]))"
+    ],
+    "added": [
+      "Assert(test=Compare(left=Name(id='files', ctx=Load()), ops=[Eq()], comparators=[List(elts=[Starred(value=Attribute(value=Name(id='cc', ctx=Load()), attr='MODULES', ctx=Load()), ctx=Load()), Constant(value='daemon/sessions/turn.py'), Constant(value='topologies/session/__init__.py'), Constant(value='topologies/session/turns/queue.py'), Constant(value='launch/catalog.py'), Constant(value='command_line/chat.py')], ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/test_check_dead_code.py",
+    "new": "tests/test_check_dead_code.py",
+    "before_assertions": 43,
+    "after_assertions": 44,
+    "removed": [
+      "Assert(test=Compare(left=Constant(value='orchestration'), ops=[In()], comparators=[Name(id='command', ctx=Load())]))"
+    ],
+    "added": [
+      "Assert(test=Compare(left=Constant(value='topologies'), ops=[In()], comparators=[Name(id='command', ctx=Load())]))",
+      "Assert(test=Compare(left=Constant(value='launch'), ops=[In()], comparators=[Name(id='command', ctx=Load())]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/test_server_faults.py",
+    "new": "tests/test_server_faults.py",
+    "before_assertions": 12,
+    "after_assertions": 13,
+    "removed": [
+      "Assert(test=Compare(left=Attribute(value=Name(id='trace', ctx=Load()), attr='_ORCHESTRATION_DIR', ctx=Load()), ops=[Eq()], comparators=[BinOp(left=Call(func=Name(id='str', ctx=Load()), args=[Attribute(value=Call(func=Attribute(value=Call(func=Name(id='Path', ctx=Load()), args=[Attribute(value=Name(id='orchestration', ctx=Load()), attr='__file__', ctx=Load())]), attr='resolve', ctx=Load())), attr='parent', ctx=Load())]), op=Add(), right=Attribute(value=Name(id='os', ctx=Load()), attr='sep', ctx=Load()))]))"
+    ],
+    "added": [
+      "Assert(test=Compare(left=Attribute(value=Name(id='trace', ctx=Load()), attr='_TOPOLOGIES_DIR', ctx=Load()), ops=[Eq()], comparators=[BinOp(left=Call(func=Name(id='str', ctx=Load()), args=[Attribute(value=Call(func=Attribute(value=Call(func=Name(id='Path', ctx=Load()), args=[Attribute(value=Name(id='topologies', ctx=Load()), attr='__file__', ctx=Load())]), attr='resolve', ctx=Load())), attr='parent', ctx=Load())]), op=Add(), right=Attribute(value=Name(id='os', ctx=Load()), attr='sep', ctx=Load()))]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='trace', ctx=Load()), attr='_LAUNCH_DIR', ctx=Load()), ops=[Eq()], comparators=[BinOp(left=Call(func=Name(id='str', ctx=Load()), args=[Attribute(value=Call(func=Attribute(value=Call(func=Name(id='Path', ctx=Load()), args=[Attribute(value=Name(id='launch', ctx=Load()), attr='__file__', ctx=Load())]), attr='resolve', ctx=Load())), attr='parent', ctx=Load())]), op=Add(), right=Attribute(value=Name(id='os', ctx=Load()), attr='sep', ctx=Load()))]))"
+    ]
+  },
+  {
+    "repo": "substrate-ui",
+    "old": "tests/test_store_compatibility.py",
+    "new": "tests/test_store_compatibility.py",
+    "before_assertions": 3,
+    "after_assertions": 19,
+    "removed": [
+      "Assert(test=Compare(left=Name(id='first_python', ctx=Load()), ops=[Eq(), Eq()], comparators=[Name(id='second_python', ctx=Load()), Attribute(value=Name(id='sys', ctx=Load()), attr='executable', ctx=Load())]))"
+    ],
+    "added": [
+      "Assert(test=Compare(left=Subscript(value=Name(id='origins', ctx=Load()), slice=Name(id='baseline', ctx=Load()), ctx=Load()), ops=[NotEq()], comparators=[Subscript(value=Name(id='origins', ctx=Load()), slice=Name(id='target', ctx=Load()), ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='wrong_wheel', ctx=Load()), attr='returncode', ctx=Load()), ops=[Eq()], comparators=[Constant(value=1)]))",
+      "Assert(test=Compare(left=Constant(value='does not match'), ops=[In()], comparators=[Attribute(value=Name(id='wrong_wheel', ctx=Load()), attr='stderr', ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='editable', ctx=Load()), attr='returncode', ctx=Load()), ops=[Eq()], comparators=[Constant(value=1)]))",
+      "Assert(test=Compare(left=Constant(value='must be a noneditable substrate-kernel installation'), ops=[In()], comparators=[Attribute(value=Name(id='editable', ctx=Load()), attr='stderr', ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='source_injected', ctx=Load()), attr='returncode', ctx=Load()), ops=[Eq()], comparators=[Constant(value=1)]))",
+      "Assert(test=Compare(left=Constant(value='must load from the virtual environment'), ops=[In()], comparators=[Attribute(value=Name(id='source_injected', ctx=Load()), attr='stderr', ctx=Load())]))",
+      "Assert(test=Compare(left=Constant(value='source was executed'), ops=[NotIn()], comparators=[Attribute(value=Name(id='source_injected', ctx=Load()), attr='stderr', ctx=Load())]))",
+      "Assert(test=UnaryOp(op=Not(), operand=Call(func=Attribute(value=BinOp(left=Name(id='scratch', ctx=Load()), op=Div(), right=Constant(value='sources.json')), attr='exists', ctx=Load()))))",
+      "Assert(test=Compare(left=Tuple(elts=[Name(id='first_python', ctx=Load()), Name(id='second_python', ctx=Load())], ctx=Load()), ops=[Eq()], comparators=[Name(id='expected', ctx=Load())]))",
+      "Assert(test=Compare(left=Attribute(value=Name(id='launched', ctx=Load()), attr='returncode', ctx=Load()), ops=[Eq()], comparators=[Constant(value=0)]), msg=Attribute(value=Name(id='launched', ctx=Load()), attr='stderr', ctx=Load()))",
+      "Assert(test=Compare(left=Call(func=Attribute(value=Attribute(value=Name(id='launched', ctx=Load()), attr='stdout', ctx=Load()), attr='strip', ctx=Load())), ops=[Eq()], comparators=[Attribute(value=Attribute(value=Name(id='checkout', ctx=Load()), attr='parent', ctx=Load()), attr='name', ctx=Load())]))",
+      "Assert(test=Call(func=Attribute(value=Name(id='origin', ctx=Load()), attr='is_relative_to', ctx=Load()), args=[BinOp(left=Call(func=Attribute(value=Name(id='checkout', ctx=Load()), attr='resolve', ctx=Load())), op=Div(), right=Constant(value='.venv'))]))",
+      "Assert(test=Compare(left=Subscript(value=Attribute(value=Name(id='origin', ctx=Load()), attr='parts', ctx=Load()), slice=Slice(lower=UnaryOp(op=USub(), operand=Constant(value=3))), ctx=Load()), ops=[Eq()], comparators=[Tuple(elts=[Constant(value='site-packages'), Constant(value='substrate'), Constant(value='__init__.py')], ctx=Load())]))",
+      "Assert(test=Compare(left=Subscript(value=Name(id='evidence', ctx=Load()), slice=Constant(value='substrate_source'), ctx=Load()), ops=[Eq()], comparators=[Call(func=Name(id='str', ctx=Load()), args=[BinOp(left=BinOp(left=BinOp(left=Attribute(value=Call(func=Attribute(value=Name(id='checkout', ctx=Load()), attr='resolve', ctx=Load())), attr='parent', ctx=Load()), op=Div(), right=Constant(value='substrate')), op=Div(), right=Constant(value='src')), op=Div(), right=Constant(value='substrate'))])]))",
+      "Assert(test=Compare(left=Subscript(value=Name(id='evidence', ctx=Load()), slice=Constant(value='editable'), ctx=Load()), ops=[Is()], comparators=[Constant(value=False)]))",
+      "Assert(test=Compare(left=Call(func=Attribute(value=Name(id='origins', ctx=Load()), attr='setdefault', ctx=Load()), args=[Name(id='checkout', ctx=Load()), Name(id='origin', ctx=Load())]), ops=[Eq()], comparators=[Name(id='origin', ctx=Load())]))"
+    ]
+  }
+]

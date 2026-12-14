@@ -1,0 +1,15 @@
+{
+  "command": [
+    "env",
+    "SUBSTRATE_TEST_SHOW_WINDOWS=0",
+    "SUBSTRATE_TEST_DESKTOP=0",
+    "SUBSTRATE_UI_DEBUG=0",
+    "SHAKEOUT_KEEP_SCRATCH=1",
+    "npx",
+    "tsx",
+    "harness/shakeout/editor_save.ts"
+  ],
+  "cwd": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui",
+  "exit_code": 0,
+  "seconds": 3.868776798248291
+}

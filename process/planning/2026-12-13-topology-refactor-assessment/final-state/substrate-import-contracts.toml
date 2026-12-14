@@ -1,0 +1,45 @@
+[tool.importlinter]
+root_package = "substrate"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "general computation imports no adapters, concrete topologies, examples, measures or research"
+type = "forbidden"
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger", "substrate.route", "substrate.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate._support", "substrate.composition", "substrate.joins", "substrate.views", "substrate.failure", "substrate.replay", "substrate.home", "substrate.assay_format", "substrate.testing", "substrate.conformance"]
+forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "substrate.examples", "substrate.language", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "production code imports no test support"
+type = "forbidden"
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger", "substrate.route", "substrate.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate._support", "substrate.composition", "substrate.joins", "substrate.views", "substrate.failure", "substrate.replay", "substrate.home", "substrate.assay_format", "substrate.testing", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.language", "substrate.cli"]
+forbidden_modules = ["substrate.testing_support"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "adapters import no product topology, examples or CLI"
+type = "forbidden"
+source_modules = ["substrate.models", "substrate.tools"]
+forbidden_modules = ["substrate.topologies", "substrate.examples", "substrate.cli", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "reusable topologies import no examples, research or CLI"
+type = "forbidden"
+source_modules = ["substrate.topologies"]
+forbidden_modules = ["substrate.examples", "research", "substrate.cli"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "public package does not import private UI or research"
+type = "forbidden"
+source_modules = ["substrate"]
+forbidden_modules = ["session", "topologies", "daemon", "server", "orchestration", "research"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "examples do not import CLI"
+type = "forbidden"
+source_modules = ["substrate.examples"]
+forbidden_modules = ["substrate.cli"]
+allow_indirect_imports = true

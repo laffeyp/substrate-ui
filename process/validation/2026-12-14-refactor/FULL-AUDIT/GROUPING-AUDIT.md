@@ -1,0 +1,9 @@
+# Related-file grouping audit
+
+Architect correction: context.py is a Trigger helper and must not sit loose next to trigger.py. Corrected target: trigger/{__init__,definition,context}. Public imports retained; ordinary local imports are deferred in the facade to avoid Predicate -> trigger context -> facade -> Trigger -> Predicate recursion. No string-import exemption.
+
+Examined all immediate root modules and package sibling declarations. Bus, Event and Route are independent primitives. Event references/envelope construction are colocated with Event, Slot with Route. Producer extensions reside in producer/; standard View implementations in view/; builder/registration/join in topology/; policies/recipes in termination/; execution/producer supervision/firing/lifecycle in runtime/; record encoding/storage/read/replay/projections in record/; shared encoding/names/errors/contracts in _support/. Model/tool helpers reside in models/ and tools/. Installation, evaluation, conformance, testing support and CLI are named capability packages. No further misplaced root helper was found.
+
+Runtime trigger_firing remains under runtime: it implements scheduling/quarantine/control records, unlike authoring/evaluation Ctx. The UI session already groups its specialized event, producer, view, predicate, trigger, termination and runtime configuration modules under topologies/session. This correction does not manufacture singleton directories or move runtime execution into authoring.
+
+Verification: baseline-equivalent AST for ten existing moved/import-adjusted files; 28 focused runtime/typed-topology/builder tests including eight fresh-process import-order cases; current library import contracts pass all eight. Current filesystem strict audit detects missing, extra, retired and modified-retain files; old context.py and trigger.py are absent.

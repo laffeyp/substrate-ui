@@ -1,0 +1,19 @@
+{
+  "sprints": 35,
+  "epics": 8,
+  "baseline_paths": 25827,
+  "file_rows": 25856,
+  "changed_rows": 1040,
+  "scope_rows": 1723,
+  "historical_identical_blobs": 18,
+  "whole_commit_reverts_selected": 0,
+  "dependency_cycles": 0,
+  "unassigned_changes": 0,
+  "unordered_shared_writers": 0,
+  "checkpoint_pending_artifacts": {
+    "R2-057": 5,
+    "R2-065": 3,
+    "R2-071": 0
+  },
+  "review": "Four concrete planning defects corrected: writer ordering, phase artifact accounting, installed-library refresh, behavior-test scope."
+}

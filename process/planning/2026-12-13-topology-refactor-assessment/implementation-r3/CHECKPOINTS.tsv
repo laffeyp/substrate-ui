@@ -1,0 +1,9 @@
+checkpoint	target_repository	target_path	pending_owner	exemption
+R3-057	substrate	docs/architecture/topology-and-runtime.md	R3-070	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-057	substrate	docs/architecture/public-api-migration.md	R3-070	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-057	substrate	tests/test_installed_public_examples.py	R3-062	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-057	substrate-ui	tests/test_installed_substrate_boundary.py	R3-063	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-057	substrate-ui	docs/architecture/session-and-substrate.md	R3-070	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-065	substrate	docs/architecture/topology-and-runtime.md	R3-070	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-065	substrate	docs/architecture/public-api-migration.md	R3-070	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.
+R3-065	substrate-ui	docs/architecture/session-and-substrate.md	R3-070	Not yet authored; exempt only existence at this checkpoint, never behavior/resource/hash checks on existing files.

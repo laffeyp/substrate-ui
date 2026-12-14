@@ -1,0 +1,15 @@
+{
+  "candidate": "/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor/refactor-staging/substrate-ui/dist-electron-refactor-audit/mac-arm64/Substrate.app",
+  "seal": "1b4ff181e64b4df0d156359a63b2950b2dd3de35",
+  "ui_revision": "ffd7d1164534a4a3bacb5248333db708bc6600f0",
+  "kernel": {
+    "commit": "4c71d490db845e95f2e96388a5fb9bafe34edf83",
+    "version": "2.0.0",
+    "releasable": false,
+    "source_content_sha256": "47868adad6533733ceb6e9139d8cfbce3dacdc8f39271011c2ee5a6a19a582cc",
+    "wheel": "substrate_kernel-2.0.0-py3-none-any.whl",
+    "wheel_sha256": "0a2a4c692faf9d7e86f42c3222beff622b27c45e65ec01e6e3e27f4b2e6df4d7"
+  },
+  "signature": "Developer ID, hardened runtime, deep strict verification passed",
+  "runtime": "bundled origin and exact locked dependency closure passed"
+}

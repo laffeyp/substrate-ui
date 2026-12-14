@@ -1,0 +1,15 @@
+repository	target_file	locator_or_setting	required_result	invariant
+substrate	tests/examples/test_golden_master.py	_EXAMPLES_ROOT	Path(substrate.examples.__file__).resolve().parent	Keep independent on-disk discovery, ten-record count and exact-name assertions.
+substrate	tests/examples/test_examples_through_the_command_line.py	_MODULE	Path(substrate.examples.ci_configurations.__file__).resolve()	Do not derive module source from relocated test path.
+substrate	tests/examples/test_topology_pressure.py	_RECORDS	code_review.ci_configuration.RECORD; examples.ci_configurations.record_path(name)	Use installed substrate.topologies and substrate.examples modules; retain every replay/inspect assertion.
+substrate-ui	session/launch/catalog.py	importlib.resources.files	"files(""session.launch"").joinpath(""manifests"")"	Keep session.launch initializer empty.
+substrate-ui	session/bundles/bundles.py	application bundle resource owner	session.launch	Preserve bundle lookup/reading behavior.
+substrate-ui	electron-builder.config.js	files and asarUnpack	Replace orchestration/** with session/** AND topologies/** in both arrays	No product factory missing from packaged application.
+substrate-ui	package.json	build mypy roots	server.py daemon session topologies command_line	Preserve other commands/options.
+substrate-ui	session/language/child_process.py	child -m command	session.language.child_process	Update emitted module string and subprocess tests.
+substrate	pyproject.toml	sdist include	Replace root examples entry with src/substrate/examples if separately named; src already included	Wheel packages remains src/substrate; include all tracked example JSONL/manifests/tokenizer and license resources.
+substrate	tests/agents/tool_loop/test_tool_loop_declared.py	_COMMITTED	"Path(substrate.examples.__file__).resolve().parent / ""tool_loop"" / ""records"" / ""ci_mode.record"""	Keep _GOLDEN and all golden/comparison assertions unchanged; tests stay at their current path.
+substrate-ui	scripts/check_complexity.py	source enumeration roots	"Replace ROOT / ""orchestration"" with both ROOT / ""session"" and ROOT / ""topologies"""	Enumerate both new product packages; preserve all other roots and complexity thresholds.
+substrate-ui	scripts/check_dead_code.py	source roots	Replace orchestration entry with session and topologies	Preserve all other roots and dead-code rules.
+substrate-ui	scripts/gen_ci_records.py	FIXTURES and APPLICATIONS	Keep tests/orchestration/fixtures and tests/orchestration/applications	Test/data paths remain unchanged even though executable imports are updated.
+substrate-ui	scripts/gen_parked_session_record.py	_FIXTURE	Keep tests/orchestration/fixtures/parked_session.record	Update executable imports only; preserve fixture location and bytes.

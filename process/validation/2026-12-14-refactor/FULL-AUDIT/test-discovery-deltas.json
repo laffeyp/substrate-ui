@@ -1,0 +1,13 @@
+[
+  {
+    "path": "tests/orchestration/applications/test_shipped_manifests.py",
+    "removed_test_functions": [
+      "test_all_four_manifests_present"
+    ],
+    "added": [
+      "test_all_five_manifests_present_in_order",
+      "test_applications_route_preserves_shipped_manifest_order",
+      "test_each_package_owns_its_shipped_manifests"
+    ]
+  }
+]

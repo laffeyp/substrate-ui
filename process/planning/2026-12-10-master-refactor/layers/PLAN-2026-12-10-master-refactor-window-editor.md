@@ -704,6 +704,18 @@ session starts its next run. The spec is
 
 **D8. Defect: unsaved edits are lost on quit, on closing a window and on reload (test, then fix; stage 6, first wave; added 2026-12-13).** The editor's unsaved text lives in the page's memory (`BUFFERS`, `web/app/editor/buffers.ts`), and `git grep -nE 'beforeunload|will-prevent-unload' -- web electron harness tests` prints nothing: no step asks before the page goes. On quit, `before-quit` (`electron/main/quit.ts:59-76`) stops the daemon before any window closes, so a guard in the page alone would ask when a save can no longer reach the record. Fix: Electron main asks each window for its unsaved paths before it notes the quit or stops the daemon, and before a window closes or reloads; with none it goes on at once; with some it names the files and offers Save, Discard and Cancel. A save that fails keeps the window open and says why. A window that does not answer within a bound does not hold the quit: main says that its edits could not be read and asks. A daemon that died has its own dialog (`onBackendDied`), which destroys the windows: it names the unsaved files first. Gate that fails before: `harness/shakeout/unsaved_on_quit.ts` types in a file and quits, closes the window, and reloads, each with Cancel (text still there), Save (bytes on disk) and Discard. Any new tag goes through the vocabulary card's rule. Found by reading, not yet reproduced: the gate does that first.
 
+D8 scope refinement (supervisor, sprint254): sprint252 reproduced all three Cancel
+losses; the guard follows controller16 because both touch EditorCentre. Main owns
+bounded document-bound requests and lifecycle coordination in windows/window_lifecycle
+and lifecycle_requests; the renderer owns enumeration and persistence through
+web/window/window_lifecycle and the editor buffer helpers. All mounted and parked
+copies count; late edits invalidate approval, failed saves preserve text, and Cancel
+releases earlier approvals. Native choices extend NATIVE_DIALOG_CLOSED in vocabulary
+0.88 (P-0.88-NATIVE-LIFECYCLE), without new tags or file content in traces. The exact
+planned write set is in CHANGES-surface; focused spec/helper additions must be listed
+before implementation. A type-only shared protocol may extend the preload import rule,
+with no runtime require in its sandboxed output. Red gate assertions remain intact.
+
 **D9. Defect: closing a pane ends a session that another pane or window still shows (test, then fix; stage 6, first wave; added 2026-12-13).** `closePaneNow` (`web/app/App.tsx:612-617`) calls `endSession("user_close")` for whatever session the pane holds and does not look for another holder, though the workspace row's attach opens a session a second time (D4). Fix: a pane whose session another pane of this window or another window shows is dropped and the session goes on; the last holder ends it, as today. Electron main answers for the other windows. The card reads what a delegate child's pane does on close and states the rule for it. D4, in stage 9, stops the second pane from opening and does not cover a second window. Gate that fails before: `harness/shakeout/close_shared_session.ts`, two panes and then two windows on one session with a turn running: closing one leaves the turn running, closing the last ends it. Found by reading, not yet reproduced.
 
 **D7. Defect 7: a save into an ended session.** The editor draws the daemon's answer from `Document.save`'s result; nothing is invented here before the daemon decides (ruling 6, O-18). Depends on that card.

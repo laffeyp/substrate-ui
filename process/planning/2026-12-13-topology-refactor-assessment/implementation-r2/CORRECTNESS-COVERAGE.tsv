@@ -1,0 +1,14 @@
+finding	integrated_location	sprints	resolution
+F01	FINAL-r3 §7; derive_inventory.py executable_fixtures; RESOURCE-EDITS	R3-011,R3-056	Two executable helpers are in reference/edit scope; record/data fixtures and editor sample text stay frozen.
+F02	FINAL-r3 §6; RESOURCE-EDITS PROGRAM_ROOT	R3-056	parents[3] and forced existing child regression at changed cwd.
+F03	FINAL-r3 §6; RESOURCE-EDITS shared store and copied roots	R3-001,R3-052,R3-063,R3-064	Distinct baseline/target installed wheels, no injected src, explicit provenance and copied-tree tests.
+F04	FINAL-r3 §6 Installed application update command	R3-058,R3-057	Selected signed whole-bundle local-wheel rebuild, strict UI match, preflight/backup/rollback and disposable tests.
+F05	FINAL-r3 §6; RESOURCE-EDITS packager	R3-053,R3-057	testing_support excluded, pytest not shipped, regression test scoped.
+F06	FINAL-r3 §8; RESOURCE-EDITS docs/api.md	R3-022,R3-060,R3-070	Minimal API heading before exact equality test; narrative afterward.
+F07	FINAL-r3 §8; substrate-import-contracts.toml	R3-055,R3-057	Mapped layers plus indirect core closure, explicit builder enrollment, planted violation proof.
+F08	FINAL-r3 §6; RESOURCE-EDITS module isolation	R3-056	Both filesystem roots and sys.modules top-level roots with independent discovery assertions.
+F09	FINAL-r3 §5; RESOURCE-EDITS catalog	R3-040	Global filename ordering and exact observable catalog order assertions.
+F10	FINAL-r3 §6; library bootstrap/gates	R3-001,R3-050,R3-057,R3-060	Explicit locked dev-extra sync with selected interpreter in library environment.
+F11	FINAL-r3 §8; RESOURCE-EDITS test discovery	R3-044,R3-060	tests and research/tests both run; moved examples under tests; skips reported.
+A01	FINAL-r3 §6; workflow and coverage resource rows	R3-052	Both CI jobs use UI env; UI-relative coverage output; .venv omitted; floors preserved.
+A02	FINAL-r3 §6; pin and parity resource rows	R3-050,R3-051,R3-053	UI pin3.14.4, actual UI interpreter compared to bundled version.

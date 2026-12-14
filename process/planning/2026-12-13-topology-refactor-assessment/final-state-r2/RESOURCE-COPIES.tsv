@@ -1,0 +1,5 @@
+source_repository	source_path	target_repository	target_path
+substrate	process/runs/assays/length_drift_2026-10-12/glm-5.2_cloud.jsonl	substrate-ui	tests/fixtures/language/replies/length_drift_2026-10-12/glm-5.2_cloud.jsonl
+substrate	process/runs/assays/length_drift_2026-10-12/kimi-k2.7-code_cloud.jsonl	substrate-ui	tests/fixtures/language/replies/length_drift_2026-10-12/kimi-k2.7-code_cloud.jsonl
+substrate	process/runs/assays/length_drift_2026-10-12_k299/glm-5.2_cloud.jsonl	substrate-ui	tests/fixtures/language/replies/length_drift_2026-10-12_k299/glm-5.2_cloud.jsonl
+substrate	process/runs/assays/length_drift_2026-10-12_k299/kimi-k2.7-code_cloud.jsonl	substrate-ui	tests/fixtures/language/replies/length_drift_2026-10-12_k299/kimi-k2.7-code_cloud.jsonl
