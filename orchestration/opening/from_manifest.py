@@ -57,7 +57,7 @@ class SessionOpening:
     runs: RunTable
     applications: Callable[[], dict[str, Any]]
     one_shot_runs: ApplicationStarter
-    sessions: Callable[[], SessionOwners]
+    sessions: SessionOwners
 
 
 def expanded_workspace(manifest: SessionManifest) -> SessionManifest:
@@ -95,7 +95,7 @@ def topology_from_manifest(
     mcp_on = bool(responders.mcp_flags(manifest.driver, manifest.session_id, manifest.workspace))
     if mcp_on:
         responders.write_mcp_config(manifest.driver, manifest.session_id, manifest.workspace)
-    sessions = opening.sessions()
+    sessions = opening.sessions
     model_class = opening.ollama_probe.model_class(manifest.driver)
     session_tools = session_tool_set(
         manifest,

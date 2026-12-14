@@ -19,8 +19,6 @@ fail these before a downstream test caught the drift.
 
 from __future__ import annotations
 
-import functools
-
 import json
 import time
 from pathlib import Path
@@ -28,8 +26,6 @@ from pathlib import Path
 import pytest
 
 import server  # noqa: E402
-from orchestration.opening.from_manifest import topology_from_manifest  # noqa: E402
-from support.registry_build import make_registry  # noqa: E402
 
 
 def _write_ended_manifest(session_dir: Path) -> None:
@@ -58,10 +54,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
     sid = "s_test_abc"
     _write_ended_manifest(tmp_path / sid)
 
-    reg = make_registry(
-        base=tmp_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
-    )
+    reg = app.install_registry(base=tmp_path)
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
     assert manifest is not None
@@ -89,10 +82,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
 
     monkeypatch.setattr(record_status, "read_record", _raise_read)
 
-    reg = make_registry(
-        base=tmp_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
-    )
+    reg = app.install_registry(base=tmp_path)
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
     assert manifest is not None

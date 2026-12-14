@@ -19,7 +19,6 @@ from orchestration.registry.manifest import SessionManifest, SessionStatus
 
 import server
 from orchestration.opening.from_manifest import topology_from_manifest
-from support.registry_build import make_registry
 
 _PWD = [
     sys.executable,
@@ -32,7 +31,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     app = server.App()
-    app.sessions = make_registry(tmp_path / "sessions")
+    app.install_registry(tmp_path / "sessions")
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     built: list[Any] = []
     real = app.responders.responder

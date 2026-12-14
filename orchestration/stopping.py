@@ -8,7 +8,6 @@ from __future__ import annotations
 import threading
 import time
 import traceback
-from collections.abc import Callable
 from typing import Protocol
 
 from orchestration.background_work import BackgroundWork
@@ -25,14 +24,6 @@ RUNS_STOP_WAIT_S = 4.0
 END_SOURCE = "daemon_shutdown"
 
 
-class SessionOwners(Protocol):
-    @property
-    def catalog(self) -> SessionCatalog: ...
-
-    @property
-    def ending(self) -> SessionEnding: ...
-
-
 class RunsToStop(Protocol):
     def in_flight(self) -> bool: ...
 
@@ -45,12 +36,14 @@ class ProgramStop:
         language_views: LanguageViews,
         background_work: BackgroundWork,
         one_shot_runs: RunsToStop,
-        sessions: Callable[[], SessionOwners | None],
+        catalog: SessionCatalog | None = None,
+        ending: SessionEnding | None = None,
     ) -> None:
         self._language_views = language_views
         self._background_work = background_work
         self._one_shot_runs = one_shot_runs
-        self._sessions = sessions
+        self.catalog = catalog
+        self.ending = ending
         self._claim = threading.Lock()
         self._begun = threading.Event()
 
@@ -84,11 +77,12 @@ class ProgramStop:
         }
         started = time.monotonic()
         self._language_views.stop()
-        sessions = self._sessions()
         runs_in_flight = self._background_work.runs_in_flight() or self._one_shot_runs.in_flight()
         sessions_deadline_s = deadline_s - (2 * RUNS_STOP_WAIT_S if runs_in_flight else 0.0)
-        if sessions is not None:
-            self._end_sessions(sessions, result, started, per_session_timeout, sessions_deadline_s)
+        if self.catalog is not None and self.ending is not None:
+            self._end_sessions(
+                self.catalog, self.ending, result, started, per_session_timeout, sessions_deadline_s
+            )
         self._stop_runs()
         return result
 
@@ -104,7 +98,8 @@ class ProgramStop:
 
     def _end_sessions(
         self,
-        sessions: SessionOwners,
+        catalog: SessionCatalog,
+        ending: SessionEnding,
         result: dict[str, int],
         started: float,
         per_session_timeout: float,
@@ -114,7 +109,7 @@ class ProgramStop:
             result["background_stopped"] = self._background_work.stop_all_tasks("the app quit")
         except Exception as exc:  # noqa: BLE001
             traceback.print_exception(exc)
-        for manifest in list(sessions.catalog.list_all()):
+        for manifest in list(catalog.list_all()):
             if manifest.status in (SessionStatus.ENDED, SessionStatus.INTERRUPTED):
                 result["skipped_ended"] += 1
                 continue
@@ -125,7 +120,7 @@ class ProgramStop:
                 continue
             wait = min(per_session_timeout, remaining)
             try:
-                sessions.ending.interrupt_then_end(
+                ending.interrupt_then_end(
                     manifest.session_id, END_SOURCE, wait, lock_timeout_seconds=wait
                 )
                 result["ended"] += 1
@@ -137,7 +132,7 @@ class ProgramStop:
             except Exception as exc:  # noqa: BLE001
                 if isinstance(exc, FreshSessionRequiresUserMessage):
                     try:
-                        sessions.catalog.update(manifest.session_id, status=SessionStatus.ENDED)
+                        catalog.update(manifest.session_id, status=SessionStatus.ENDED)
                         result["skipped_fresh"] += 1
                     except Exception:  # noqa: BLE001
                         result["failed"] += 1

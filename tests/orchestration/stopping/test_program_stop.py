@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -82,18 +81,18 @@ def _stop(
         )
         catalog.update(session_id, status=status)
     ending, language = Ending(outcomes), Language()
-    owners = SimpleNamespace(catalog=catalog, ending=ending)
     stop = ProgramStop(
         language,
         BackgroundWork(),
         NoRuns(flying, ending),
-        lambda: owners,  # type: ignore[arg-type]
+        catalog,
+        ending,  # type: ignore[arg-type]
     )
     return stop, ending, language, catalog
 
 
 def test_only_the_first_caller_begins_the_stop() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
+    stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
     assert not stop.is_stopping()
     results: list[bool] = []
     callers = [
@@ -109,7 +108,7 @@ def test_only_the_first_caller_begins_the_stop() -> None:
 
 
 def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
+    stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
     stop.refuse_while_stopping()
     stop.begin_stopping()
     with pytest.raises(Stopping, match="the daemon is shutting down"):
@@ -117,14 +116,14 @@ def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
 
 
 def test_two_stops_do_not_share_a_claim() -> None:
-    first = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
-    second = ProgramStop(Language(), BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
+    first = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
+    second = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
     assert first.begin_stopping() and second.begin_stopping()
 
 
 def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing() -> None:
     language = Language()
-    stop = ProgramStop(language, BackgroundWork(), NoRuns(), lambda: None)  # type: ignore[arg-type]
+    stop = ProgramStop(language, BackgroundWork(), NoRuns())  # type: ignore[arg-type]
     assert stop.end_all_runs() == dict.fromkeys(
         [
             "ended",
