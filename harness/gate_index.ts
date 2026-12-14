@@ -271,6 +271,12 @@ export const gateIndex: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "open_record_focused_pane",
+    path: "harness/shakeout/open_record_focused_pane.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "page_signals",
     path: "harness/shakeout/page_signals.ts",
     kind: "gate",
