@@ -221,3 +221,38 @@ stop's collaborators and direct tail reads; the prior agreement is archived.
 Temporary App inheritance/install_registry remains explicitly for O-36. Its next
 plan/card now includes orchestration/sessions.py, the installation method's actual
 owner, and the real composition spec path. CI pending; card remains open.
+
+## Supervisor CI correction assignment — 2026-12-13
+
+Integration419d7b0f CI49206839106 web job failed its Build step only:
+`orchestration/sessions.py:91: error: Cannot determine type of "ending" [has-type]`.
+The whole-tree hooks, client coverage specs and harness library specs passed.
+Complete web log: /tmp/stage6-ci-49206839106-web.log.
+
+Fresh correction builder: read this card, kit AGENTS, orchestration/sessions.py,
+orchestration/stopping.py and relevant type/config declarations. Reproduce with
+`uv run --project ../substrate mypy --no-incremental server.py daemon orchestration
+command_line` before editing; this is the CI build's type-check input without cache.
+Resolve the construction-cycle type inference explicitly, without type-ignore, cast,
+Any, baseline growth or runtime wiring changes. Expected scope is an annotation on
+the actual owning field, not duplicate state. Allowed writes: orchestration/sessions.py
+and this correction report only. If the failure needs more, report before editing.
+
+Afterward run the same uncached type check (exit0), the focused
+tests/orchestration/session/test_session_owners.py (exit0), and diff check. No broad
+runtime suite or gates. Normal hooks, explicit staging and push are required.
+Use only paired card/session-owners-types worktrees, based on419d7b0f/1479ab11.
+Leave card pending, report exact red/green evidence and commit, then stop. Supervisor
+reviews and integrates; no further integration can proceed until CI is green.
+
+### Correction report — 2026-12-13
+
+Reproduced the CI failure before editing with the exact uncached command: it reported
+`orchestration/sessions.py:91: error: Cannot determine type of "ending" [has-type]`.
+Annotated the owning `Sessions.ending` field as `SessionEnding`. Construction and
+runtime wiring are unchanged; no cast, ignore, Any, or baseline change was used.
+
+The same uncached mypy command exited 0 (`Success: no issues found in 166 source
+files`). `../substrate/.venv/bin/python -m pytest -q
+tests/orchestration/session/test_session_owners.py` exited 0 (2 passed). Diff check
+and required normal hooks are recorded with the correction commit.
