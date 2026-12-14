@@ -26,6 +26,8 @@ REPOSITORY = Path(__file__).resolve().parent.parent
 STAND_IN_DRIVER = Path(__file__).resolve().parent / "_quit_stand_in_driver.py"
 LOCK_HOLDER = Path(__file__).resolve().parent / "_quit_lock_holder.py"
 RUN_SLEEP_SECONDS = "300"
+STORE_SCAN_SECONDS = 10
+DEAD_MODEL_HOST = "http://127.0.0.1:9"
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,18 @@ def wait_for(condition: Callable[[], Any], what: str, seconds: float = 60.0) -> 
     raise AssertionError(f"never happened: {what}")
 
 
+def wait_for_store_scan(daemon: QuitDaemon) -> None:
+    generated = daemon.repository / "signals_gen.py"
+    if not generated.exists() or "STORE_SCANNED" not in generated.read_text():
+        return
+    trace = daemon.root / "trace" / "server.jsonl"
+    wait_for(
+        lambda: trace.exists() and '"STORE_SCANNED"' in trace.read_text(),
+        "the daemon scanned its store",
+        seconds=STORE_SCAN_SECONDS,
+    )
+
+
 def make_repository(path: Path) -> Path:
     path.mkdir(parents=True)
     (path / "a.py").write_text("x = 1\n")
@@ -73,10 +87,14 @@ class QuitDaemon:
         repository: Path = REPOSITORY,
         python: str = sys.executable,
         extra_environment: dict[str, str] | None = None,
+        base_environment: dict[str, str] | None = None,
+        python_arguments: tuple[str, ...] = (),
     ) -> None:
         self.root = root
         self.repository = repository
         self.python = python
+        self.python_arguments = python_arguments
+        self.base_environment = os.environ if base_environment is None else base_environment
         self._extra_environment = extra_environment or {}
         self.state_home = root / "state"
         self.stand_in_state = root / "stand_in"
@@ -112,7 +130,7 @@ class QuitDaemon:
         stand_in.chmod(0o755)
         environment = {
             name: value
-            for name, value in os.environ.items()
+            for name, value in self.base_environment.items()
             if not name.startswith(("SUBSTRATE_", "STANDIN_", "QUIT_"))
         }
         environment.update(
@@ -131,7 +149,7 @@ class QuitDaemon:
         script = LOCK_HOLDER if self._hold_locks else self.repository / "server.py"
         self._output = self._output_path.open("a")
         self._process = subprocess.Popen(
-            [self.python, str(script), "--port", "0"],
+            [self.python, *self.python_arguments, str(script), "--port", "0"],
             cwd=self.root,
             env=environment,
             stdout=self._output,

@@ -2,7 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Plays each scene against a served daemon of a checkout and writes what it answered, which trace
 tags it wrote with their payloads, and each record's kinds in order, under stable names. With
-`--compare` it plays two checkouts and prints each step that differs; exit 1 when one does."""
+`--compare` it plays two checkouts and prints each step that differs; exit 1 when one does.
+Select `--scene shared_store` alone with `--compare MAIN_UI BRANCH_UI` for a sequential handoff
+of one temporary store, with each checkout beside its own substrate directory."""
 
 from __future__ import annotations
 
@@ -21,26 +23,12 @@ HERE = Path(__file__).resolve().parent
 OWN_CHECKOUT = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(OWN_CHECKOUT / "tests"), str(OWN_CHECKOUT)]
 
-from _quit_daemon import QuitDaemon, wait_for  # noqa: E402
+from _quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan  # noqa: E402
 from scene import Scene, SceneFunction  # noqa: E402
 from scene_list import SCENES  # noqa: E402
 from scene_report import differences  # noqa: E402
+from shared_store import play_shared_store  # noqa: E402
 from stable_names import StableNames  # noqa: E402
-
-DEAD_MODEL_HOST = "http://127.0.0.1:9"
-STORE_SCAN_SECONDS = 10
-
-
-def wait_for_store_scan(daemon: QuitDaemon) -> None:
-    generated = daemon.repository / "signals_gen.py"
-    if not generated.exists() or "STORE_SCANNED" not in generated.read_text():
-        return
-    trace = daemon.root / "trace" / "server.jsonl"
-    wait_for(
-        lambda: trace.exists() and '"STORE_SCANNED"' in trace.read_text(),
-        "the daemon scanned its store",
-        seconds=STORE_SCAN_SECONDS,
-    )
 
 
 def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) -> dict[str, Any]:
@@ -96,21 +84,39 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkouts", nargs="*", type=Path, help="one checkout to play")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"))
-    parser.add_argument("--scene", action="append", choices=sorted(SCENES), dest="scenes")
+    parser.add_argument(
+        "--scene", action="append", choices=sorted([*SCENES, "shared_store"]), dest="scenes"
+    )
     parser.add_argument("--out", type=Path, help="folder to write each scene's recording into")
     parser.add_argument("--python", help="interpreter that runs the daemons")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--list", action="store_true")
-    return parser.parse_args()
+    chosen = parser.parse_args()
+    if "shared_store" in (chosen.scenes or []) and (
+        not chosen.compare or chosen.scenes != ["shared_store"] or chosen.checkouts
+    ):
+        parser.error("use --scene shared_store alone with --compare MAIN_UI BRANCH_UI")
+    return chosen
 
 
 def main() -> int:
     chosen = arguments()
     if chosen.list:
-        print("\n".join(SCENES))
+        print("\n".join([*SCENES, "shared_store"]))
         return 0
     names = chosen.scenes or list(SCENES)
     targets = [path.resolve() for path in (chosen.compare or chosen.checkouts or [OWN_CHECKOUT])]
+    if names == ["shared_store"]:
+        played = play_shared_store(
+            targets[0],
+            targets[1],
+            chosen.python or default_python(targets[0]),
+            chosen.python or default_python(targets[1]),
+        )
+        if chosen.out:
+            write_recording({"shared_store": played}, chosen.out)
+        print(played["failed"] or "main read every session and the full two-run record")
+        return 1 if played["failed"] else 0
     with ThreadPoolExecutor(max_workers=len(targets)) as pool:
         futures = [
             pool.submit(
