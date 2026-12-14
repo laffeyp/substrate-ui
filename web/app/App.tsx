@@ -524,7 +524,7 @@ export class App extends React.Component<AppProps, AppState> {
       .then((path) => {
         if (path)
           vmOf()
-            ?.get(1)
+            ?.get(s.focused)
             ?.attach.attachRecordRoot(path, RecordOpenedHow.OPEN_RECORD)
             .catch(() => undefined);
       })
