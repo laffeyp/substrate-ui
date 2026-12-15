@@ -1,0 +1,1 @@
+Superseded by ../../README.md and ../../MOVES.tsv, edition 2. Retained as the original proposal, which incorrectly preserved bus.py. Relative links in the historical copy reflect its original location.

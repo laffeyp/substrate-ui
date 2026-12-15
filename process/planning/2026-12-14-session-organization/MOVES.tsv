@@ -25,13 +25,13 @@ topologies/session/bundles/templates/config.toml	topologies/session/prompt_assem
 topologies/session/bundles/templates/default.tmpl.md	topologies/session/prompt_assembly/guidance_bundles/templates/default.tmpl.md	move
 topologies/session/bundles/templates/pair_coding.tmpl.md	topologies/session/prompt_assembly/guidance_bundles/templates/pair_coding.tmpl.md	move
 topologies/session/bundles/templates/writing.tmpl.md	topologies/session/prompt_assembly/guidance_bundles/templates/writing.tmpl.md	move
-topologies/session/bus.py	topologies/session/bus.py	retain
+topologies/session/bus.py	topologies/session/turn_execution/runtime_setup.py	split: create_runtime and SESSION_PREDICATE_BUDGET_US
 topologies/session/config.py	topologies/session/topology_configuration.py	move
 topologies/session/definition.py	topologies/session/topology_definition.py	move
 topologies/session/delegation/__init__.py	topologies/session/child_session_delegation/__init__.py	move
 topologies/session/delegation/child_session.py	topologies/session/child_session_delegation/child_session.py	move
 topologies/session/delegation/delegate_tool.py	topologies/session/child_session_delegation/delegate_tool.py	move
-topologies/session/driver_stream.py	topologies/session/model_drivers/response_stream.py	move
+topologies/session/driver_stream.py	topologies/session/model_drivers/response_execution.py	move
 topologies/session/drivers/__init__.py	topologies/session/model_drivers/__init__.py	move
 topologies/session/drivers/cli_catalog.py	topologies/session/model_drivers/cli_catalog.py	move
 topologies/session/drivers/cli_versions.py	topologies/session/model_drivers/cli_versions.py	move
@@ -140,7 +140,7 @@ topologies/session/session_runs/run_table.py	topologies/session/build_and_review
 topologies/session/session_runs/run_tool.py	topologies/session/build_and_review_runs/run_tool.py	move
 topologies/session/shipped_skills/dellm-small/SKILL.md	topologies/session/prompt_assembly/model_skills/shipped/dellm-small/SKILL.md	move
 topologies/session/shipped_skills/dellm/SKILL.md	topologies/session/prompt_assembly/model_skills/shipped/dellm/SKILL.md	move
-topologies/session/skills.py	topologies/session/prompt_assembly/model_skills/skill_library.py	move
+topologies/session/skills.py	topologies/session/prompt_assembly/model_skills/skills.py	move
 topologies/session/state_folders.py	topologies/session/session_management/state_folders.py	move
 topologies/session/stopping.py	topologies/session/session_management/shutdown.py	move
 topologies/session/termination.py	topologies/session/termination.py	retain
@@ -148,7 +148,7 @@ topologies/session/tools/__init__.py	topologies/session/session_tools/__init__.p
 topologies/session/tools/listings.py	topologies/session/session_tools/listings.py	move
 topologies/session/tools/run_topology.py	topologies/session/session_tools/run_topology.py	move
 topologies/session/trigger_inputs.py	topologies/session/triggers/inputs.py	move
-topologies/session/triggers.py	topologies/session/triggers/registrations.py	move
+topologies/session/triggers.py	topologies/session/triggers/factories.py	move
 topologies/session/turn_state.py	topologies/session/views/turn_state.py	move
 topologies/session/turns/__init__.py	topologies/session/turn_execution/__init__.py	move
 topologies/session/turns/dispatcher.py	topologies/session/turn_execution/dispatcher.py	move
@@ -165,3 +165,4 @@ topologies/session/workspace/__init__.py	topologies/session/workspace_access/__i
 topologies/session/workspace/folder.py	topologies/session/workspace_access/folder.py	move
 topologies/session/workspace/git_rules.py	topologies/session/workspace_access/git_rules.py	move
 topologies/session/workspace/recent_workspaces.py	topologies/session/workspace_access/recent_workspaces.py	move
+topologies/session/bus.py	topologies/session/events.py	merge: SESSION_EXTERNAL and its required imports
