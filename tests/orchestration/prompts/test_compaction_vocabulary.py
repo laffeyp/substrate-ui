@@ -11,11 +11,9 @@ from __future__ import annotations
 import msgspec
 
 from topologies.session.events import TranscriptCompacted
-from topologies.session.vocabulary.kinds import (
-    COMPACTION_REASON_WINDOW_EXCEEDED,
-    COMPACTION_ROLLING_WINDOW,
-    COMPACTION_TOOL_OUTPUT_CLEARED,
-)
+from topologies.session.session_vocabulary.kinds import COMPACTION_REASON_WINDOW_EXCEEDED
+from topologies.session.session_vocabulary.kinds import COMPACTION_ROLLING_WINDOW
+from topologies.session.session_vocabulary.kinds import COMPACTION_TOOL_OUTPUT_CLEARED
 
 _V06 = (
     b'{"dropped_seq_range": [17, 146], "kept_seq_start": 147, "reason": "driver_window_exceeded",'

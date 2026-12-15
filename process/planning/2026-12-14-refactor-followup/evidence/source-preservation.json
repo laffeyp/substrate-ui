@@ -1,0 +1,48 @@
+{
+  "target_files": 177,
+  "resources_byte_identical": 43,
+  "unchanged_definition_asts": 556,
+  "definitions_needing_move_related_review": [
+    {
+      "source": "topologies/session/service.py",
+      "definition": "Sessions"
+    },
+    {
+      "source": "topologies/session/skills.py",
+      "definition": "_shipped_skills_dir"
+    },
+    {
+      "source": "topologies/session/tools/listings.py",
+      "definition": "_make_list_sessions_impl"
+    },
+    {
+      "source": "topologies/session/session_runs/review.py",
+      "definition": "style_text"
+    },
+    {
+      "source": "topologies/session/registry/manifest.py",
+      "definition": "check_controls"
+    },
+    {
+      "source": "topologies/session/registry/manifest.py",
+      "definition": "manifest_to_dict"
+    },
+    {
+      "source": "topologies/session/registry/manifest.py",
+      "definition": "manifest_from_dict"
+    },
+    {
+      "source": "topologies/session/prompts/roles.py",
+      "definition": "shipped_prompts_dir"
+    },
+    {
+      "source": "topologies/session/language/analysis/lexicon.py",
+      "definition": "load"
+    },
+    {
+      "source": "topologies/session/language/analysis/measures.py",
+      "definition": "_cmu"
+    }
+  ],
+  "review": "All ten changed definitions reviewed: import path, resource path, or Sessions program annotation only. No computation/control-flow change."
+}

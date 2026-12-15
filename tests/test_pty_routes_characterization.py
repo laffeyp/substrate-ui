@@ -38,7 +38,7 @@ from urllib.parse import urlparse
 import pytest
 
 import server
-from topologies.session.drivers import cli_catalog
+from topologies.session.model_drivers import cli_catalog
 from daemon.drivers import login
 from _serving import serving
 from signals_gen import ApiRefusedArea

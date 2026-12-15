@@ -6,15 +6,13 @@ from __future__ import annotations
 
 from daemon.exchange import Exchange
 from launch.one_shot_runs import StartedRun
-from topologies.session.vocabulary.refusals import (
-    BuilderFailed,
-    MissingInput,
-    NoBuilder,
-    SessionApplication,
-    Stopping,
-    UnknownApplication,
-    UnknownRun,
-)
+from topologies.session.session_vocabulary.refusals import BuilderFailed
+from topologies.session.session_vocabulary.refusals import MissingInput
+from topologies.session.session_vocabulary.refusals import NoBuilder
+from topologies.session.session_vocabulary.refusals import SessionApplication
+from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.session_vocabulary.refusals import UnknownApplication
+from topologies.session.session_vocabulary.refusals import UnknownRun
 
 
 def topology_run(h: Exchange, application_name: str) -> None:

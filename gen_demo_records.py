@@ -41,7 +41,7 @@ from substrate_boundary import (
     quiescence,
     threshold_count,
 )
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_boundary import TaskTable, Tool, file_and_shell_suite
 
 from demo_topologies import resumable_topology, scripted_calls_topology

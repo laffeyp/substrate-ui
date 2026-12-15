@@ -19,7 +19,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import SessionWarning
-from topologies.session.prompts import session_prompt_producer as sp
+from topologies.session.prompt_assembly import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
 from substrate.testing_support.assertions import normalize, pin_frames
 

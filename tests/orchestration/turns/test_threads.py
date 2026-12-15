@@ -14,8 +14,8 @@ from typing import Any
 import pytest
 
 from substrate import Runtime
-from topologies.session.turns import threads
-from topologies.session.turns.handles import TurnHandle
+from topologies.session.turn_execution import threads
+from topologies.session.turn_execution.handles import TurnHandle
 
 
 def run(

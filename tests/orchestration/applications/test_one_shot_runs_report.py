@@ -22,10 +22,10 @@ from launch.one_shot_runs import (
     RunReport,
     StartedComposite,
 )
-from topologies.session.drivers.cli_versions import CliVersions
-from topologies.session.drivers.ollama_probe import OllamaProbe
-from topologies.session.drivers.responders import Responders
-from topologies.session.vocabulary.refusals import Stopping
+from topologies.session.model_drivers.cli_versions import CliVersions
+from topologies.session.model_drivers.ollama_probe import OllamaProbe
+from topologies.session.model_drivers.responders import Responders
+from topologies.session.session_vocabulary.refusals import Stopping
 
 _INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
 

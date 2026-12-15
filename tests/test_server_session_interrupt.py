@@ -236,7 +236,7 @@ def test_interrupt_malformed_max_wait_ms_returns_400(base: str, tmp_path: Path) 
 def test_a_pending_interrupt_says_so(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from topologies.session.inputs.interrupt import PENDING_INTERRUPT
+    from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
 
     sid = _create(base, tmp_path / "wsp")
     monkeypatch.setattr(

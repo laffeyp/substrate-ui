@@ -9,7 +9,8 @@ from pathlib import Path
 import click
 
 from command_line.console import console
-from topologies.session.language.lines import language_lines, line_json
+from topologies.session.language_analysis.lines import language_lines
+from topologies.session.language_analysis.lines import line_json
 
 
 @click.command(

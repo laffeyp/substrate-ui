@@ -10,11 +10,11 @@ from typing import Any
 import httpx
 import pytest
 
-from topologies.session.records.session_record import turn_replies
+from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
 from substrate.models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.tools.tool import Tool
 from support.session_build import session_config
 
@@ -85,7 +85,7 @@ def _last_answer(envs: list[dict[str, Any]]) -> str:
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     from launch.catalog import load_manifests
-    from topologies.session.tools.listings import make_list_topologies
+    from topologies.session.session_tools.listings import make_list_topologies
 
     tools = {"list_topologies": make_list_topologies(sorted(load_manifests()))}
     record_root, _ws, factory = _open_session(
@@ -123,7 +123,7 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     from types import SimpleNamespace
 
-    from topologies.session.tools.listings import make_list_applications
+    from topologies.session.session_tools.listings import make_list_applications
 
     app_registry = {
         "code_review": SimpleNamespace(
@@ -170,7 +170,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     import msgspec
 
-    from topologies.session.tools.listings import make_list_records
+    from topologies.session.session_tools.listings import make_list_records
 
     records_root = tmp_path / "records"
     for sid in ("s_aaaa", "s_bbbb"):
@@ -231,7 +231,7 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
     from types import SimpleNamespace
 
-    from topologies.session.tools.listings import make_list_sessions
+    from topologies.session.session_tools.listings import make_list_sessions
 
     registry = _FakeRegistry(
         [

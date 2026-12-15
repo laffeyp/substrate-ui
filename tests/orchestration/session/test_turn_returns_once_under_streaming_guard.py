@@ -10,7 +10,7 @@ from typing import Any
 from substrate import Runtime, read_record
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 

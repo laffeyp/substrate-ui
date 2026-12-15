@@ -26,10 +26,8 @@ from __future__ import annotations
 import pytest
 
 from substrate.models.ollama.responder import OllamaResponder
-from topologies.session.drivers.context_window import (
-    DriverContextCache,
-    resolve_driver_context,
-)
+from topologies.session.model_drivers.context_window import DriverContextCache
+from topologies.session.model_drivers.context_window import resolve_driver_context
 
 pytestmark = pytest.mark.realmodel
 

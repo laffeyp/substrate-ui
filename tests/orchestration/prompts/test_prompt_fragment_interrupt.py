@@ -30,8 +30,9 @@ from substrate import (
     quiescence,
     read_record,
 )
-from topologies.session.events import InterruptRequested, PromptFragment
-from topologies.session.prompts.interrupt_fragment import (
+from topologies.session.events import InterruptRequested
+from topologies.session.events import PromptFragment
+from topologies.session.prompt_assembly.interrupt_fragment import (
     interrupt_fragment_producer_factory,
 )
 

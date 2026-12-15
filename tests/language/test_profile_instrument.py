@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from topologies.session.language.analysis import profile
-from topologies.session.language.analysis.profile import Params
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import Params
 
 
 def test_the_instrument_digest_moves_with_a_parameter_and_only_then() -> None:

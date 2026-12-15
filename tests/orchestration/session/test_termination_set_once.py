@@ -12,9 +12,9 @@ from substrate.termination.recipes import threshold_count
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import TerminationPolicy
 from topologies.session.events import SessionEnded
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
-from topologies.session.config import SessionConfig
+from topologies.session.topology_configuration import SessionConfig
 from substrate.testing_support.calculator import CALCULATOR
 
 

@@ -12,19 +12,17 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.models.command_line.responder import CommandLineResponder
-from topologies.session.drivers.context_window import (
-    CONTEXT_SOURCE_CLI_SETTINGS,
-    CONTEXT_SOURCE_CONFIG,
-    CONTEXT_SOURCE_DEFAULT,
-    CONTEXT_SOURCE_DOCUMENTED,
-    DOCUMENTED_CONTEXT_WINDOWS,
-    DriverContextCache,
-    model_from_command,
-    resolve_cli_context,
-    resolve_driver_context,
-)
-from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS
-from topologies.session.views import TurnHistory
+from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_CLI_SETTINGS
+from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_CONFIG
+from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_DEFAULT
+from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_DOCUMENTED
+from topologies.session.model_drivers.context_window import DOCUMENTED_CONTEXT_WINDOWS
+from topologies.session.model_drivers.context_window import DriverContextCache
+from topologies.session.model_drivers.context_window import model_from_command
+from topologies.session.model_drivers.context_window import resolve_cli_context
+from topologies.session.model_drivers.context_window import resolve_driver_context
+from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
+from topologies.session.views.projections import TurnHistory
 from substrate import Event
 
 

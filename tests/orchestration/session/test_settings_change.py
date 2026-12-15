@@ -24,7 +24,7 @@ from typing import Any
 from substrate import Runtime, all_divergences, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.testing_support.assertions import normalize, pin_frames
 from support.session_build import session_config
 

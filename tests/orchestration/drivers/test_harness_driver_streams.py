@@ -13,8 +13,8 @@ from pathlib import Path
 
 from substrate_boundary import CommandLineResponder
 
-from topologies.session.drivers import cli_catalog
-from topologies.session.drivers.responders import Responders
+from topologies.session.model_drivers import cli_catalog
+from topologies.session.model_drivers.responders import Responders
 
 
 def test_each_harness_profile_streams() -> None:

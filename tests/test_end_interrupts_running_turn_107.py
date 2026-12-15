@@ -22,7 +22,8 @@ from urllib.request import Request, urlopen
 
 from substrate_boundary import api  # noqa: E402
 from substrate_boundary import DeterministicResponder  # noqa: E402
-from topologies.session.registry.manifest import SessionManifest, SessionStatus  # noqa: E402
+from topologies.session.session_management.session_catalog.manifest import SessionManifest  # noqa: E402
+from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
 from substrate_boundary import UserMessage, session_topology  # noqa: E402
 
 import server  # noqa: E402

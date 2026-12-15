@@ -22,9 +22,10 @@ from typing import Any
 import pytest
 
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.definition import session_topology
-from topologies.session.registry.name_index import NameCollision
-from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from support.session_build import session_config
 from support.registry_build import make_registry
 

@@ -8,7 +8,7 @@ from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
 
 def test_no_session_record_site_writes_a_repr() -> None:
     offenders = sites_writing_a_repr(
-        ["prompts/session_prompt_producer.py", "skills.py"],
+        ["prompt_assembly/session_prompt_producer.py", "prompt_assembly/model_skills/skills.py"],
         Path(orchestration.__file__).resolve().parent,
     )
     assert not offenders, offenders

@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.workspace.git_rules import ensure_repository, make_worktree
+from topologies.session.workspace_access.git_rules import ensure_repository
+from topologies.session.workspace_access.git_rules import make_worktree
 
 
 def _git(path: Path, *arguments: str) -> str:

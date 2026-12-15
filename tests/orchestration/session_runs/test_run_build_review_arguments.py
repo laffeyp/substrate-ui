@@ -19,12 +19,14 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.session_runs import build as new_build
-from topologies.session.session_runs import review as new_review
-from topologies.session.session_runs.build import BuildArgs, Card
-from topologies.session.session_runs.run_tool import RunArgs, make_run_tool
-from topologies.session.session_runs.review import ReviewArgs
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs import build as new_build
+from topologies.session.build_and_review_runs import review as new_review
+from topologies.session.build_and_review_runs.build import BuildArgs
+from topologies.session.build_and_review_runs.build import Card
+from topologies.session.build_and_review_runs.run_tool import RunArgs
+from topologies.session.build_and_review_runs.run_tool import make_run_tool
+from topologies.session.build_and_review_runs.review import ReviewArgs
 from substrate.tools.tool import Tool
 from substrate.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
 from substrate.testing_support.tool_arguments import mask_root

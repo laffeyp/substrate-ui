@@ -6,17 +6,15 @@ from __future__ import annotations
 
 import re
 
-from topologies.session.language.analysis import profile
-from topologies.session.language.analysis.catalog import CATALOG
-from topologies.session.language.settings import (
-    GROUPS,
-    RELATION_LANES,
-    SETTING_SENTENCES,
-    WATCHED,
-    Group,
-    full_explanation,
-    group_of,
-)
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.catalog import CATALOG
+from topologies.session.language_analysis.settings import GROUPS
+from topologies.session.language_analysis.settings import RELATION_LANES
+from topologies.session.language_analysis.settings import SETTING_SENTENCES
+from topologies.session.language_analysis.settings import WATCHED
+from topologies.session.language_analysis.settings import Group
+from topologies.session.language_analysis.settings import full_explanation
+from topologies.session.language_analysis.settings import group_of
 
 MEMBERS = {
     Group.LENGTH: {

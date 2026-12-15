@@ -10,8 +10,8 @@ from pathlib import Path
 import click
 
 from command_line.console import EXIT_CONFIG, console
-from topologies.session.bundles.template import parse_template_header
-from topologies.session.bundles.template import render as render_template
+from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
+from topologies.session.prompt_assembly.guidance_bundles.template import render as render_template
 
 
 def _bundles_root_cli() -> Path:
@@ -86,7 +86,9 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
     render = render_template
 
     filename = f"{template_name}.tmpl.md"
-    template_path = files("topologies.session.bundles").joinpath("templates", filename)
+    template_path = files("topologies.session.prompt_assembly.guidance_bundles").joinpath(
+        "templates", filename
+    )
     if not template_path.is_file():
         fallback_path = files("substrate.examples").joinpath("templates", filename)
         if not fallback_path.is_file():

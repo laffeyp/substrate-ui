@@ -14,11 +14,14 @@ import pytest
 
 from substrate import Decision, RecordNotAtRestError, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.events import FileWritten, SessionEndRequested, UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.registry.record_status import scan_record_status
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.events import FileWritten
+from topologies.session.events import SessionEndRequested
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_management.session_catalog.record_status import scan_record_status
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from substrate.testing_support.responders import arespond_respond_to
 from support.session_build import session_config
 from support.registry_build import make_registry

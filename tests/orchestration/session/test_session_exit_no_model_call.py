@@ -15,15 +15,13 @@ from msgspec.structs import replace
 from substrate import Runtime, all_of, quiescence, read_record, threshold_count
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.model_call import ModelRequest, ModelResponse
-from topologies.session.config import SessionConfig
-from topologies.session.definition import session_topology
-from topologies.session.vocabulary.controls import LengthPosition
+from topologies.session.topology_configuration import SessionConfig
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_vocabulary.controls import LengthPosition
 from topologies.session.events import UserMessage
-from topologies.session.vocabulary.kinds import (
-    CONTINUED_SLASH_SOURCE,
-    SessionEndReason,
-    SessionProducerKind,
-)
+from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
+from topologies.session.session_vocabulary.kinds import SessionEndReason
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from support.session_build import session_config
 
 

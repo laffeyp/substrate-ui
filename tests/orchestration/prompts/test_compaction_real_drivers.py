@@ -31,11 +31,11 @@ from substrate.models.command_line.stream_parsers import (
     CURSOR_STREAM_JSON,
 )
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.tools.background_tasks import TaskTable
 from substrate.installation.home import substrate_home
 from substrate.tools.suite import file_and_shell_suite
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 
 pytestmark = pytest.mark.skipif(

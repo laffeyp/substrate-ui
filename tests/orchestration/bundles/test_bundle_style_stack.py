@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from topologies.session.events import PromptFragment
-from topologies.session.views import FragmentCohort
-from topologies.session.vocabulary.prompt_sources import parse_prompt_source
+from topologies.session.views.projections import FragmentCohort
+from topologies.session.session_vocabulary.prompt_sources import parse_prompt_source
 from substrate import Event
 
 

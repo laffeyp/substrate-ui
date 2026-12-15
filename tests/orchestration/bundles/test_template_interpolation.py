@@ -6,11 +6,9 @@ from __future__ import annotations
 
 import pytest
 
-from topologies.session.bundles.template import (
-    TemplateError,
-    parse_template_header,
-    render,
-)
+from topologies.session.prompt_assembly.guidance_bundles.template import TemplateError
+from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
+from topologies.session.prompt_assembly.guidance_bundles.template import render
 
 
 def test_interpolator_substitutes_slots() -> None:

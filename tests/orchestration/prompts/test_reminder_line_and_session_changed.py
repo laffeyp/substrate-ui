@@ -18,7 +18,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.testing_support.calculator import CALCULATOR
 from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config

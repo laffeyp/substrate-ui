@@ -29,7 +29,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.models.ollama.responder import OllamaResponder
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 

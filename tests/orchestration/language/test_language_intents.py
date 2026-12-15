@@ -6,19 +6,17 @@ from the length and tone texts."""
 from __future__ import annotations
 
 
-from topologies.session.language.analysis import profile
-from topologies.session.language.analysis.catalog import CATALOG
-from topologies.session.vocabulary.controls import (
-    LANGUAGE_INTENTS,
-    LENGTH_TEXTS,
-    TONE_TEXTS,
-    Control,
-)
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.catalog import CATALOG
+from topologies.session.session_vocabulary.controls import LANGUAGE_INTENTS
+from topologies.session.session_vocabulary.controls import LENGTH_TEXTS
+from topologies.session.session_vocabulary.controls import TONE_TEXTS
+from topologies.session.session_vocabulary.controls import Control
 
 
 def test_the_catalog_names_exactly_the_profile_and_relation_measures() -> None:
-    from topologies.session.language.analysis.catalog import Family
-    from topologies.session.language.lines import relation_values
+    from topologies.session.language_analysis.text_measurement.catalog import Family
+    from topologies.session.language_analysis.lines import relation_values
 
     relation = {m.name for m in CATALOG.values() if m.family is Family.RELATION}
     assert set(CATALOG) - relation == set(profile("One text. Two sentences.").measures)

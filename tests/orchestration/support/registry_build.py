@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.service import Sessions
-from topologies.session.turns.dispatcher import SessionTopologyFactory
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.turn_execution.dispatcher import SessionTopologyFactory
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 
 

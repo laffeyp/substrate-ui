@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from topologies.session.tools.listings import LIST_RECORDS_SCHEMA, make_list_records
+from topologies.session.session_tools.listings import LIST_RECORDS_SCHEMA
+from topologies.session.session_tools.listings import make_list_records
 from substrate import Initial, Producer, Runtime, Topology, quiescence, read_record
 from substrate.testing_support.tool_arguments import run_decoded
 from substrate.tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record

@@ -16,15 +16,16 @@ from typing import Any
 import pytest
 
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.events import SessionEndRequested, UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.events import SessionEndRequested
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate.tools import background_tasks
 from substrate.tools.background_tasks import TaskTable
 from substrate.installation.home import substrate_home
 from substrate.tools.suite import file_and_shell_suite
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.testing_support.background_task_start import start_background_task
 from support.session_build import session_config
 from support.registry_build import make_registry

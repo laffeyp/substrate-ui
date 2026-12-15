@@ -16,17 +16,15 @@ import pytest
 from substrate.testing_support.tool_arguments import run_decoded
 from substrate import read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.session_runs.build import (
-    Card,
-    card_from_form,
-    make_build_tool,
-    start_build,
-)
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.session_runs.run_table import RunTable
-from topologies.session.vocabulary.kinds import RunOutcome
-from topologies.session.prompts.notices import run_notice
-from topologies.session.workspace.git_rules import ensure_repository
+from topologies.session.build_and_review_runs.build import Card
+from topologies.session.build_and_review_runs.build import card_from_form
+from topologies.session.build_and_review_runs.build import make_build_tool
+from topologies.session.build_and_review_runs.build import start_build
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs.run_table import RunTable
+from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.prompt_assembly.notices import run_notice
+from topologies.session.workspace_access.git_rules import ensure_repository
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 

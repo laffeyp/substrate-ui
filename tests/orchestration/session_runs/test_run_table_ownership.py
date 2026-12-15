@@ -18,19 +18,22 @@ from typing import Any
 import pytest
 
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.session_runs import run_table, run_tool
-from topologies.session.run_report import RunSpec
-from topologies.session.events import SessionEndRequested, UserMessage, RunSession
-from topologies.session.definition import session_topology
-from topologies.session.vocabulary.kinds import RunRole
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs import run_table
+from topologies.session.build_and_review_runs import run_tool
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.events import SessionEndRequested
+from topologies.session.events import UserMessage
+from topologies.session.events import RunSession
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_vocabulary.kinds import RunRole
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate.tools.background_tasks import TaskTable
 from substrate.installation.home import substrate_home
 from substrate.tools.suite import file_and_shell_suite
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from topologies.session.workspace.git_rules import ensure_repository
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 from substrate.testing_support.tool_arguments import run_decoded
 from support.registry_build import make_registry

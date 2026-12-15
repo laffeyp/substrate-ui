@@ -18,11 +18,9 @@ from typing import Any
 
 import pytest
 
-from topologies.session.records.context_slice import extract_context_slice
-from topologies.session.delegation.delegate_tool import (
-    CONTEXT_SLICE_CAP_BYTES,
-    prefix_context_slice,
-)
+from topologies.session.session_records.context_slice import extract_context_slice
+from topologies.session.child_session_delegation.delegate_tool import CONTEXT_SLICE_CAP_BYTES
+from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
 
 
 def _slice(root: Path, seq_range: tuple[int, int], kinds: tuple[str, ...]) -> Any:
@@ -41,7 +39,7 @@ def test_slice_filters_by_seq_range(monkeypatch: pytest.MonkeyPatch) -> None:
         _envelope(3, "ModelReply", {"text": "d"}),
     ]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     text, elided_count, _elided_bytes, single_oversize = _slice(Path("/nowhere"), (1, 2), ())
@@ -58,7 +56,7 @@ def test_slice_filters_by_kinds(monkeypatch: pytest.MonkeyPatch) -> None:
         _envelope(2, "FinalAnswer", {"text": "f2"}),
     ]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     text, _elided_count, _elided_bytes, _single_oversize = _slice(
@@ -72,7 +70,7 @@ def test_slice_drops_at_event_boundary_when_over_cap(monkeypatch: pytest.MonkeyP
     big_text = "x" * 4000
     envs = [_envelope(i, "ModelReply", {"text": big_text, "turn_index": i}) for i in range(3)]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     text, elided_count, elided_bytes, single_oversize = _slice(Path("/nowhere"), (0, 10), ())
@@ -94,7 +92,7 @@ def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.Monk
         _envelope(2, "ModelReply", {"text": "also-small"}),
     ]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     text, elided_count, elided_bytes, single_oversize = _slice(Path("/nowhere"), (0, 10), ())
@@ -112,7 +110,7 @@ def test_slice_single_oversize_alone_reports_zero_elided(monkeypatch: pytest.Mon
     huge = "z" * (CONTEXT_SLICE_CAP_BYTES + 500)
     envs = [_envelope(0, "ModelReply", {"text": huge})]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     text, elided_count, elided_bytes, single_oversize = _slice(Path("/nowhere"), (0, 10), ())
@@ -125,7 +123,7 @@ def test_slice_single_oversize_alone_reports_zero_elided(monkeypatch: pytest.Mon
 def test_slice_empty_when_no_events_match(monkeypatch: pytest.MonkeyPatch) -> None:
     envs = [_envelope(0, "UserMessage", {})]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     text, elided_count, _elided_bytes, single_oversize = _slice(
@@ -139,7 +137,7 @@ def test_slice_empty_when_no_events_match(monkeypatch: pytest.MonkeyPatch) -> No
 def testprefix_context_slice_wraps_task_with_header(monkeypatch: pytest.MonkeyPatch) -> None:
     envs = [_envelope(0, "FinalAnswer", {"text": "the answer is 42"})]
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
     )
     prefixed = prefix_context_slice(
@@ -155,7 +153,7 @@ def testprefix_context_slice_wraps_task_with_header(monkeypatch: pytest.MonkeyPa
 
 def test_prefix_returns_task_unchanged_when_slice_is_empty(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "topologies.session.records.context_slice.read_record",
+        "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter([]),
     )
     prefixed = prefix_context_slice(

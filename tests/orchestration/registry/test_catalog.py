@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.registry.catalog import SessionCatalog
-from topologies.session.registry.manifest import SessionStatus
-from topologies.session.registry.name_index import NameCollision, NameIndex
+from topologies.session.session_management.session_catalog.catalog import SessionCatalog
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.name_index import NameIndex
 
 
 def build(base: Path) -> tuple[SessionCatalog, NameIndex]:

@@ -11,12 +11,12 @@ from typing import Any, cast
 
 import pytest
 import server
-from topologies.session import state_folders
-from topologies.session.registry.manifest import SessionStatus
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.service import Sessions
+from topologies.session.session_management import state_folders
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
-from topologies.session.vocabulary.refusals import Stopping
+from topologies.session.session_vocabulary.refusals import Stopping
 
 SESSION_ID = "s_00000000000000c1"
 APPLICATION_INPUTS = {

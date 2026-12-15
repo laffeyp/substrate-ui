@@ -11,41 +11,37 @@ from __future__ import annotations
 
 import msgspec
 
-from topologies.session.events import (
-    PromptComposed,
-    PromptFragment,
-    BackgroundTaskEnded,
-    FileWritten,
-    HarnessToolCall,
-    HarnessToolResult,
-    InterruptRequested,
-    LanguageDrift,
-    LanguageProfile,
-    ModelReply,
-    ModelReplyFragment,
-    ModelThinking,
-    Park,
-    ReportWritten,
-    Returned,
-    SessionChanged,
-    SessionEnded,
-    SessionEndRequested,
-    SessionStarted,
-    SessionWarning,
-    TopologyRunEnded,
-    TopologyRunStarted,
-    TranscriptCompacted,
-    UserMessage,
-    SESSION_KINDS,
-    is_session_kind,
-)
-from topologies.session.vocabulary.prompt_sources import (
-    PROMPT_SOURCES,
-    SESSION_OPEN_SOURCES,
-    TURN_SCOPED_SOURCES,
-    PromptSource,
-    is_prompt_source,
-)
+from topologies.session.events import PromptComposed
+from topologies.session.events import PromptFragment
+from topologies.session.events import BackgroundTaskEnded
+from topologies.session.events import FileWritten
+from topologies.session.events import HarnessToolCall
+from topologies.session.events import HarnessToolResult
+from topologies.session.events import InterruptRequested
+from topologies.session.events import LanguageDrift
+from topologies.session.events import LanguageProfile
+from topologies.session.events import ModelReply
+from topologies.session.events import ModelReplyFragment
+from topologies.session.events import ModelThinking
+from topologies.session.events import Park
+from topologies.session.events import ReportWritten
+from topologies.session.events import Returned
+from topologies.session.events import SessionChanged
+from topologies.session.events import SessionEnded
+from topologies.session.events import SessionEndRequested
+from topologies.session.events import SessionStarted
+from topologies.session.events import SessionWarning
+from topologies.session.events import TopologyRunEnded
+from topologies.session.events import TopologyRunStarted
+from topologies.session.events import TranscriptCompacted
+from topologies.session.events import UserMessage
+from topologies.session.events import SESSION_KINDS
+from topologies.session.events import is_session_kind
+from topologies.session.session_vocabulary.prompt_sources import PROMPT_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import SESSION_OPEN_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import TURN_SCOPED_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import PromptSource
+from topologies.session.session_vocabulary.prompt_sources import is_prompt_source
 
 
 def test_prompt_fragment_round_trips_through_msgspec() -> None:

@@ -196,8 +196,10 @@ def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
 ) -> None:
     (repo / "daemon" / "sessions").mkdir(parents=True)
     (repo / "daemon" / "sessions" / "turn.py").write_text("", encoding="utf-8")
-    (repo / "topologies" / "session" / "turns").mkdir(parents=True)
-    (repo / "topologies" / "session" / "turns" / "queue.py").write_text("", encoding="utf-8")
+    (repo / "topologies" / "session" / "turn_execution").mkdir(parents=True)
+    (repo / "topologies" / "session" / "turn_execution" / "queue.py").write_text(
+        "", encoding="utf-8"
+    )
     (repo / "topologies" / "session" / "__init__.py").write_text("", encoding="utf-8")
     (repo / "launch").mkdir()
     (repo / "launch" / "catalog.py").write_text("", encoding="utf-8")
@@ -211,7 +213,7 @@ def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
         *cc.MODULES,
         "daemon/sessions/turn.py",
         "topologies/session/__init__.py",
-        "topologies/session/turns/queue.py",
+        "topologies/session/turn_execution/queue.py",
         "launch/catalog.py",
         "command_line/chat.py",
     ]

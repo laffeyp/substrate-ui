@@ -19,10 +19,10 @@ from typing import Any
 from substrate import Event, read_record
 from substrate.models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.views import TurnHistory
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.topology_definition import session_topology
+from topologies.session.views.projections import TurnHistory
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
 

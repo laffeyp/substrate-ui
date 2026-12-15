@@ -8,9 +8,13 @@ from typing import Any, Final
 
 from msgspec import Struct
 
-from substrate.topologies.tool_loop.events import FinalAnswer
-from topologies.session.language.analysis.drift import Direction
-from topologies.session.vocabulary.kinds import LanguagePairing, LanguageStream, RunOutcome, RunRole
+from substrate import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
+from substrate.topologies.tool_loop.events import FinalAnswer, ToolProgress
+from topologies.session.language_analysis.text_measurement.drift import Direction
+from topologies.session.session_vocabulary.kinds import LanguagePairing
+from topologies.session.session_vocabulary.kinds import LanguageStream
+from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.session_vocabulary.kinds import RunRole
 
 
 class Attachment(Struct, frozen=True, omit_defaults=True):
@@ -305,3 +309,14 @@ __all__ = [
     "TURN_END_KINDS",
     "is_session_kind",
 ]
+
+
+SESSION_EXTERNAL: tuple[type[Any], ...] = (
+    RunStarted,
+    ProducerCompleted,
+    ProducerFailed,
+    ProducerCancelled,
+    SessionEndRequested,
+    InterruptRequested,
+    ToolProgress,
+)

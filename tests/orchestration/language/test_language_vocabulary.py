@@ -6,18 +6,18 @@ from __future__ import annotations
 
 import msgspec
 
-from topologies.session.language.analysis import drift, profile
-from topologies.session.language.analysis.profile import LIBRARY_VERSION
-from topologies.session.events import LanguageDrift, LanguageProfile
-from topologies.session.vocabulary.kinds import (
-    LanguagePairing,
-    LanguageStream,
-    SESSION_PRODUCER_KINDS,
-    SESSION_TRIGGER_IDS,
-    SessionProducerKind,
-    SessionTriggerId,
-)
-from topologies.session.vocabulary import kinds
+from topologies.session.language_analysis.text_measurement import drift
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
+from topologies.session.events import LanguageDrift
+from topologies.session.events import LanguageProfile
+from topologies.session.session_vocabulary.kinds import LanguagePairing
+from topologies.session.session_vocabulary.kinds import LanguageStream
+from topologies.session.session_vocabulary.kinds import SESSION_PRODUCER_KINDS
+from topologies.session.session_vocabulary.kinds import SESSION_TRIGGER_IDS
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
+from topologies.session.session_vocabulary.kinds import SessionTriggerId
+from topologies.session.session_vocabulary import kinds
 
 
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
@@ -83,7 +83,7 @@ def test_the_events_round_trip() -> None:
 def test_command_lines_carry_the_same_instrument_digest() -> None:
     from pathlib import Path
 
-    from topologies.session.language.lines import language_lines
+    from topologies.session.language_analysis.lines import language_lines
 
     record = Path(__file__).resolve().parents[1] / "fixtures/records/daily/ci_mode.record"
     lines = list(language_lines(record))

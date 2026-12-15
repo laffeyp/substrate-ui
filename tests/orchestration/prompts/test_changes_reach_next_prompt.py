@@ -13,12 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.vocabulary.controls import (
-    LENGTH_TEXTS,
-    TONE_TEXTS,
-    LengthPosition,
-    TonePosition,
-)
+from topologies.session.session_vocabulary.controls import LENGTH_TEXTS
+from topologies.session.session_vocabulary.controls import TONE_TEXTS
+from topologies.session.session_vocabulary.controls import LengthPosition
+from topologies.session.session_vocabulary.controls import TonePosition
 from support.session_turns import Capture, record_events, run_turn, whole_prompt
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]

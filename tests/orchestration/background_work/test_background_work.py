@@ -10,9 +10,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from topologies.session.runs.run_record import ParentLink, RunRecord
-from topologies.session.background_work import BackgroundWork
-from topologies.session.registry.end_callbacks import EndCallbacks
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.session_records.run_lineage.run_record import RunRecord
+from topologies.session.session_management.background_work import BackgroundWork
+from topologies.session.session_management.session_catalog.end_callbacks import EndCallbacks
 from substrate.testing_support.tool_arguments import positional
 from substrate.tools.shell_tool import Bash, bash
 

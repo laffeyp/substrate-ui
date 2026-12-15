@@ -85,7 +85,7 @@ Python stdlib + `msgspec` + the Substrate kernel as a library. React 18 and Code
 Substrate is a non-editable local dependency in this repository's own `.venv`; refresh it after
 library edits with `scripts/install-local-substrate.sh`. Product code uses its public core shapes
 and named model/tool/topology packages. Language analysis belongs here under
-`topologies/session/language/analysis/`. Import contracts and root-boundary tests enforce that
+`topologies/session/language_analysis/text_measurement/`. Import contracts and root-boundary tests enforce that
 direction. [Session and Substrate](docs/architecture/session-and-substrate.md) names every layer,
 the topology's files, and the local package workflow.
 

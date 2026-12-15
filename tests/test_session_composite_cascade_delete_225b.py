@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call_raw, serving  # noqa: E402
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.service import Sessions  # noqa: E402
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.session_management.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
 

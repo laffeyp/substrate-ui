@@ -8,12 +8,10 @@ import json
 import time
 from pathlib import Path
 
-from topologies.session.tools.listings import (
-    make_list_applications,
-    make_list_records,
-    make_list_sessions,
-    make_list_topologies,
-)
+from topologies.session.session_tools.listings import make_list_applications
+from topologies.session.session_tools.listings import make_list_records
+from topologies.session.session_tools.listings import make_list_sessions
+from topologies.session.session_tools.listings import make_list_topologies
 from substrate.testing_support.tool_arguments import run_decoded
 
 

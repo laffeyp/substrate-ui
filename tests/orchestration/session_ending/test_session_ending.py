@@ -9,14 +9,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.registry.manifest import SessionManifest, SessionStatus
-from topologies.session.session_ending import EndKind, SessionEnding
-from topologies.session.turns.dispatcher import (
-    FreshSessionRequiresUserMessage,
-    SessionEndedMidTurn,
-    TornRecordOnResume,
-)
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.ending import EndKind
+from topologies.session.session_management.ending import SessionEnding
+from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
+from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
+from topologies.session.turn_execution.dispatcher import TornRecordOnResume
 from support.registry_build import make_registry
 
 ROOT, CHILD, GRAND = "s_000000000000e001", "s_000000000000e002", "s_000000000000e003"

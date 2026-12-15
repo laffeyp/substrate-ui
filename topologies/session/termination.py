@@ -11,8 +11,11 @@ from substrate import (
     finalise_on,
     pause_await_input,
 )
-from topologies.session.config import SessionConfig
-from topologies.session.events import ReportWritten, Returned, SessionEnded, UserMessage
+from topologies.session.topology_configuration import SessionConfig
+from topologies.session.events import ReportWritten
+from topologies.session.events import Returned
+from topologies.session.events import SessionEnded
+from topologies.session.events import UserMessage
 
 
 def refuse_all_completed(policy: TerminationPolicy) -> None:

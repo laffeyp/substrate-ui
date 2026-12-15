@@ -11,9 +11,9 @@ from typing import Any
 from substrate import Topology
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.calculator import CALCULATOR
-from topologies.session.config import SessionConfig
-from topologies.session.run_report import RunSpec
-from topologies.session.definition import session_topology
+from topologies.session.topology_configuration import SessionConfig
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.topology_definition import session_topology
 from topologies.session.events import UserMessage
 from support.ci_session import calculator_ci_session
 from support.session_build import session_config

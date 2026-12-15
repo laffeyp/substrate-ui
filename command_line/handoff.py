@@ -10,7 +10,7 @@ import click
 
 from command_line.console import console
 from substrate import read_record
-from topologies.session.records.handoff_measure import handoff_calls
+from topologies.session.session_records.handoff_measure import handoff_calls
 
 
 @click.command(

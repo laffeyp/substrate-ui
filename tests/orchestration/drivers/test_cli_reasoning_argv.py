@@ -19,9 +19,9 @@ from pathlib import Path
 import pytest
 from substrate_boundary import ModelRequest
 
-from topologies.session.drivers import cli_catalog
-from topologies.session.drivers.cli_versions import CliVersions
-from topologies.session.drivers.responders import Responders
+from topologies.session.model_drivers import cli_catalog
+from topologies.session.model_drivers.cli_versions import CliVersions
+from topologies.session.model_drivers.responders import Responders
 
 _FAKE_SOURCE = (
     "import json\n"

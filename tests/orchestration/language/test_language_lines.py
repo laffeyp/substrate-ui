@@ -15,11 +15,14 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
-from topologies.session.language.lines import language_lines, line_json, Pairing, Stream
-from topologies.session.language.analysis import profile
-from topologies.session.language.analysis.profile import LIBRARY_VERSION
+from topologies.session.language_analysis.lines import language_lines
+from topologies.session.language_analysis.lines import line_json
+from topologies.session.language_analysis.lines import Pairing
+from topologies.session.language_analysis.lines import Stream
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config
 

@@ -23,8 +23,8 @@ from substrate.termination.recipes import threshold_count
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.assertions import assert_event
 from topologies.session.events import SessionWarning
-from topologies.session.definition import session_topology
-from topologies.session.vocabulary.kinds import SessionProducerKind
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
 
 from support.text import varied_text
 from support.session_build import session_config

@@ -18,19 +18,15 @@ import pytest
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.prompts.fragments import control_fragments
-from topologies.session.vocabulary.controls import (
-    LENGTH_TEXTS,
-    TONE_TEXTS,
-    LengthPosition,
-    TonePosition,
-)
-from topologies.session.vocabulary.prompt_sources import (
-    SESSION_OPEN_SOURCES,
-    SYSTEM_SOURCES,
-    PromptSource,
-)
+from topologies.session.topology_definition import session_topology
+from topologies.session.prompt_assembly.fragments import control_fragments
+from topologies.session.session_vocabulary.controls import LENGTH_TEXTS
+from topologies.session.session_vocabulary.controls import TONE_TEXTS
+from topologies.session.session_vocabulary.controls import LengthPosition
+from topologies.session.session_vocabulary.controls import TonePosition
+from topologies.session.session_vocabulary.prompt_sources import SESSION_OPEN_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import PromptSource
 from support.session_build import session_config
 from support.registry_build import make_registry
 

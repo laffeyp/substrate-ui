@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import server
-from topologies.session.language import child_process
+from topologies.session.language_analysis import child_process
 from _language_stand_in import stand_in
 from _serving import call, serving
 

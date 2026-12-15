@@ -16,10 +16,11 @@ from typing import Any
 import pytest
 from support.text import varied_text
 
-from topologies.session.prompts import history_window
-from topologies.session.prompts.history_window import output_savings, turn_cost
-from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS
-from topologies.session.views import TurnHistory
+from topologies.session.prompt_assembly import history_window
+from topologies.session.prompt_assembly.history_window import output_savings
+from topologies.session.prompt_assembly.history_window import turn_cost
+from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
+from topologies.session.views.projections import TurnHistory
 from substrate import Event
 
 

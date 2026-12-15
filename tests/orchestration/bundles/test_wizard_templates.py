@@ -13,7 +13,8 @@ import pytest
 from click.testing import CliRunner
 
 from command_line.__main__ import main
-from topologies.session.bundles.template import parse_template_header, render
+from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
+from topologies.session.prompt_assembly.guidance_bundles.template import render
 
 SHIPPED_TEMPLATES = (
     "default",
@@ -26,7 +27,12 @@ SHIPPED_TEMPLATES = (
 
 
 def _template_path(name: str) -> Path:
-    path = Path(str(files("topologies.session.bundles").joinpath("templates"))) / f"{name}.tmpl.md"
+    path = (
+        Path(
+            str(files("topologies.session.prompt_assembly.guidance_bundles").joinpath("templates"))
+        )
+        / f"{name}.tmpl.md"
+    )
     if path.is_file():
         return path
     return Path(str(files("substrate.examples").joinpath("templates"))) / f"{name}.tmpl.md"
@@ -83,7 +89,7 @@ def test_template_body_renders_with_declared_slots_only(name: str) -> None:
 def test_wizard_writes_valid_bundle_for_each_template(
     template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from topologies.session.bundles.bundles import load_bundle
+    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
     monkeypatch.setattr("command_line.bundle._bundles_root_cli", lambda: tmp_path)
     bundle_name = f"{template_name}-wizard-test"

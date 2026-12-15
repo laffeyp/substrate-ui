@@ -22,11 +22,11 @@ from substrate import Runtime, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support import runtime_faults
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.inputs.interrupt import PENDING_INTERRUPT
-from topologies.session.service import Sessions
-from topologies.session.turns.handles import TurnHandle
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.turn_execution.handles import TurnHandle
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
 

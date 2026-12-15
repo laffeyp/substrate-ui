@@ -21,8 +21,8 @@ import pytest
 
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.model_call import ModelRequest, ModelResponse, joined_prompt
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionStatus
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
 
@@ -117,9 +117,11 @@ def test_reasoning_effort_accepts_shape_valid_levels_and_rejects_malformed(tmp_p
 
 
 def test_the_session_owners_are_importable_from_their_modules() -> None:
-    from topologies.session import session_removal, service as sessions
-    from topologies.session.inputs import append, interrupt
-    from topologies.session.registry import manifest_edits
+    from topologies.session.session_management import removal as session_removal
+    from topologies.session.session_management import sessions as sessions
+    from topologies.session.session_inputs import append
+    from topologies.session.session_inputs import interrupt
+    from topologies.session.session_management.session_catalog import manifest_edits
 
     for module, name in (
         (sessions, "Sessions"),

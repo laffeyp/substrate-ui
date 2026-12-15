@@ -16,14 +16,12 @@ from pathlib import Path
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import Topology
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
-from topologies.session.vocabulary.kinds import (
-    RUN_SESSION_TRIGGER_IDS,
-    LEGACY_SESSION_END_REASONS,
-    SESSION_TRIGGER_IDS,
-    SessionEndReason,
-)
+from topologies.session.session_vocabulary.kinds import RUN_SESSION_TRIGGER_IDS
+from topologies.session.session_vocabulary.kinds import LEGACY_SESSION_END_REASONS
+from topologies.session.session_vocabulary.kinds import SESSION_TRIGGER_IDS
+from topologies.session.session_vocabulary.kinds import SessionEndReason
 from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
@@ -61,7 +59,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
             language=True,
         )
     )
-    from topologies.session.run_report import RunSpec
+    from topologies.session.build_and_review_runs.run_specification import RunSpec
 
     run = session_topology(
         config=session_config(
@@ -90,13 +88,13 @@ def test_the_turn_cap_reason_names_turns_and_old_records_still_read() -> None:
 def test_the_scan_reads_every_folder_of_the_package() -> None:
     folders = {path.relative_to(_PACKAGE).parts[0] for path in _sources()}
     assert {
-        "definition.py",
-        "producers.py",
-        "triggers.py",
-        "records",
-        "language",
-        "registry",
-        "tools",
+        "topology_definition.py",
+        "producers",
+        "triggers",
+        "session_records",
+        "language_analysis",
+        "session_management",
+        "session_tools",
     } <= folders
 
 

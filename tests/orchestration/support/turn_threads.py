@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from topologies.session.turns import threads
+from topologies.session.turn_execution import threads
 
 
 def plant_before_worker(monkeypatch: pytest.MonkeyPatch, action: Callable[[], object]) -> None:

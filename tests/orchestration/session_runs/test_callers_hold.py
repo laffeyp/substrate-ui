@@ -18,20 +18,22 @@ import pytest
 from substrate.testing_support.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.session_runs.run_table import RunTable
-from topologies.session.session_runs.run_tool import make_run_tool
-from topologies.session.run_report import RunSpec
-from topologies.session.events import UserMessage, RunSession
-from topologies.session.prompts.notices import run_notice
-from topologies.session.definition import session_topology
-from topologies.session.vocabulary.kinds import RunOutcome, RunRole
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs.run_table import RunTable
+from topologies.session.build_and_review_runs.run_tool import make_run_tool
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.events import UserMessage
+from topologies.session.events import RunSession
+from topologies.session.prompt_assembly.notices import run_notice
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.session_vocabulary.kinds import RunRole
 from substrate.tools.tool import Tool, ToolContext
 from substrate.tools.background_tasks import TaskTable
 from substrate.installation.home import substrate_home
 from substrate.tools.suite import file_and_shell_suite
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from topologies.session.workspace.git_rules import ensure_repository
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

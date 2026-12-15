@@ -18,7 +18,7 @@ import pytest
 from substrate import RegistrationError, TerminationPolicy, Topology, quiescence
 from substrate.termination.recipes import all_completed, all_of, any_of, threshold_count
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from topologies.session.termination import refuse_all_completed
 from support.session_build import session_config
 

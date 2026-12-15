@@ -13,14 +13,15 @@ import httpx
 import pytest
 
 from launch.one_shot_runs import RunReport
-from topologies.session.records.session_record import turn_replies
+from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
-from topologies.session.tools.run_topology import make_run_topology, make_run_topology_poll
+from topologies.session.session_tools.run_topology import make_run_topology
+from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.delegation.delegate_tool import make_delegate
+from topologies.session.topology_definition import session_topology
+from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from support.registry_build import delegate_owners
 
@@ -85,7 +86,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     from support.registry_build import make_registry
-    from topologies.session.registry.manifest import SessionManifest
+    from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(

@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 238 — tests for `topologies.session.bundles.bundles.list_bundles`."""
+"""Tests for shipped and user guidance-bundle listing."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from topologies.session.bundles.bundles import Bundle, list_bundles
+from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
+from topologies.session.prompt_assembly.guidance_bundles.bundles import list_bundles
 
 
 def test_list_bundles_enumerates_shipped_defaults(tmp_path: Path) -> None:

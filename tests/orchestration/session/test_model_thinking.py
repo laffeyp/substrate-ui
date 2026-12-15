@@ -25,9 +25,9 @@ import pytest
 from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
-from topologies.session.driver_stream import thinking_frames
-from topologies.session.definition import session_topology
-from topologies.session.prompts.model_prompt import TURN_EVENT_KINDS
+from topologies.session.model_drivers.response_execution import thinking_frames
+from topologies.session.topology_definition import session_topology
+from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from support.session_build import session_config
 
 THINKING = "SECRET-REASONING-7f3a9c the model worked this out step by step before answering."

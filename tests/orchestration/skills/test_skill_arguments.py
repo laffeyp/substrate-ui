@@ -18,8 +18,8 @@ from typing import Any
 import msgspec
 import pytest
 
-from topologies.session import skills as new_skills
-from topologies.session.skills import SkillArgs
+from topologies.session.prompt_assembly.model_skills import skills as new_skills
+from topologies.session.prompt_assembly.model_skills.skills import SkillArgs
 from substrate.tools.tool_arguments import (
     arguments_schema,
     ollama_tools,

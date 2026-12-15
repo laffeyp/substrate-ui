@@ -21,7 +21,7 @@ def wizard_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_wizard_writes_valid_bundle_that_loads_back(wizard_environment: Path) -> None:
-    from topologies.session.bundles.bundles import load_bundle
+    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
     runner = CliRunner()
     piped = "\n".join(
@@ -43,7 +43,7 @@ def test_wizard_writes_valid_bundle_that_loads_back(wizard_environment: Path) ->
 
 
 def test_wizard_falls_back_to_public_example_template(wizard_environment: Path) -> None:
-    from topologies.session.bundles.bundles import load_bundle
+    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
     result = CliRunner().invoke(
         main,
@@ -60,7 +60,7 @@ def test_wizard_falls_back_to_public_example_template(wizard_environment: Path) 
 
 
 def test_wizard_bare_no_flag_still_scaffolds_empty(wizard_environment: Path) -> None:
-    from topologies.session.bundles.bundles import load_bundle
+    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
     result = CliRunner().invoke(main, ["bundle", "create", "empty-bundle"])
     assert result.exit_code == 0, result.output

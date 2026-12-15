@@ -12,11 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_records.run_lineage.run_record import ParentLink
 
 if TYPE_CHECKING:
-    from topologies.session.registry.catalog import SessionCatalog
-    from topologies.session.registry.manifest import SessionManifest
+    from topologies.session.session_management.session_catalog.catalog import SessionCatalog
+    from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
 
 _REVIEWER_TOOLS: tuple[str, ...] = ("read_file", "grep", "list_dir", "web_fetch")

@@ -25,7 +25,7 @@ from _quit_daemon import (
     wait_for,
     wait_for_store_scan,
 )
-from topologies.session.registry.manifest import SessionStatus
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
 
 @pytest.fixture

@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.registry import catalog as catalog_module
-from topologies.session.registry.manifest import SessionStatus
-from topologies.session.service import Sessions
+from topologies.session.session_management.session_catalog import catalog as catalog_module
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.sessions import Sessions
 from support.registry_build import make_registry
 
 

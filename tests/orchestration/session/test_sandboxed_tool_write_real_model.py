@@ -13,7 +13,7 @@ import pytest
 from substrate import Runtime, read_record
 from substrate.models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from support.sandbox import sandboxed_fs_tools
 from support.session_build import session_config
 

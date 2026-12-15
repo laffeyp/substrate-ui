@@ -69,7 +69,7 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
     import substrate
     import substrate_boundary as ui
     from substrate import Initial, Producer, Runtime, Topology, read_record
-    from topologies.session.language import view
+    from topologies.session.language_analysis import view
 
     assert Path(substrate.__file__).resolve() == installed_origin
     assert ui.Runtime is Runtime

@@ -14,8 +14,8 @@ import pytest
 from substrate import Topology
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.calculator import CALCULATOR
-from topologies.session import triggers
-from topologies.session.definition import session_topology
+from topologies.session.triggers import factories as triggers
+from topologies.session.topology_definition import session_topology
 from topologies.session.events import UserMessage
 
 from support.session_build import session_config

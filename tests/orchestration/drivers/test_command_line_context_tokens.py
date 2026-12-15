@@ -15,11 +15,11 @@ from pathlib import Path
 import pytest
 
 from substrate.models.command_line.responder import CommandLineResponder
-from topologies.session.drivers.context_window import (
+from topologies.session.model_drivers.context_window import (
     DEFAULT_CLI_CONTEXT_TOKENS as _CLI_CONTEXT_DEFAULT_TOKENS,
-    DriverContextCache,
-    resolve_driver_context,
 )
+from topologies.session.model_drivers.context_window import DriverContextCache
+from topologies.session.model_drivers.context_window import resolve_driver_context
 
 
 @pytest.fixture()

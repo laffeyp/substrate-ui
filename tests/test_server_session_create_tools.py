@@ -11,7 +11,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session.opening.tool_set import narrowed_suite  # noqa: E402
+from topologies.session.session_tools.assembly import narrowed_suite  # noqa: E402
 
 
 @pytest.fixture

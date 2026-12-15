@@ -8,9 +8,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from topologies.session.language.analysis import measures as m
-from topologies.session.language.analysis import parse, profile, words
-from topologies.session.language.analysis import relation as rel
+from topologies.session.language_analysis.text_measurement import measures as m
+from topologies.session.language_analysis.text_measurement import parse
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement import words
+from topologies.session.language_analysis.text_measurement import relation as rel
 
 ROOT = Path(__file__).resolve().parents[2]
 REPLIES = [

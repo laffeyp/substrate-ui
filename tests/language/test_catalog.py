@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import re
 
-from topologies.session.language.analysis import profile
-from topologies.session.language.analysis.catalog import CATALOG
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.catalog import CATALOG
 
 
 def test_each_entry_is_complete() -> None:

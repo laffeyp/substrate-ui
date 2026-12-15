@@ -12,8 +12,8 @@ import msgspec
 
 from daemon.drivers.login import cli_pty_close, cli_pty_start, cli_pty_write, cli_status
 from daemon.exchange import Exchange
-from topologies.session.drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from topologies.session.drivers.roster import agent_models
+from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from topologies.session.model_drivers.roster import agent_models
 
 
 def cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:

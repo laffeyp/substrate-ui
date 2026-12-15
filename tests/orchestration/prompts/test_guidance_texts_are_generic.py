@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 
 SESSION = Path(__file__).resolve().parents[3] / "topologies" / "session"
-BUNDLE_TEXTS = sorted((SESSION / "bundles" / "shipped").glob("*/*.md"))
-SKILL_TEXTS = sorted((SESSION / "shipped_skills").glob("*/SKILL.md"))
-ROLE_TEXTS = sorted((SESSION / "prompts" / "role_prompts").glob("*.md"))
+BUNDLE_TEXTS = sorted((SESSION / "prompt_assembly" / "guidance_bundles" / "shipped").glob("*/*.md"))
+SKILL_TEXTS = sorted((SESSION / "prompt_assembly" / "model_skills" / "shipped").glob("*/SKILL.md"))
+ROLE_TEXTS = sorted((SESSION / "prompt_assembly" / "role_prompts").glob("*.md"))
 TEXTS = sorted([*BUNDLE_TEXTS, *SKILL_TEXTS, *ROLE_TEXTS])
 _NAMED = re.compile(r"\b(Claude|Anthropic|OpenAI|Codex|Cursor|Gemini)\b")
 _FIRST_PERSON = re.compile(r"(?<![\w`])(I|I'd|I'm|me|my)(?![\w`])")
@@ -49,8 +49,8 @@ def test_a_text_does_not_speak_as_the_operator(path: Path) -> None:
 GUIDANCE = sorted(
     [*BUNDLE_TEXTS, *SKILL_TEXTS]
     + [
-        SESSION / "prompts" / "role_prompts" / "default.md",
-        SESSION / "prompts" / "role_prompts" / "default-small.md",
+        SESSION / "prompt_assembly" / "role_prompts" / "default.md",
+        SESSION / "prompt_assembly" / "role_prompts" / "default-small.md",
     ]
 )
 _TOOL = re.compile(
