@@ -1,6 +1,6 @@
 # process/planning — the pieces of work
 
-Current 2026-12-14: [completed refactor and exact final documents](2026-12-13-topology-refactor-assessment/README.md); [new package-boundary planning](2026-12-14-package-boundary/README.md). Predecessor refactor plans are superseded; their remaining execution is WON'T DO. Other historical feature statuses below were not re-audited.
+Current 2026-12-14: [completed refactor and exact final documents](2026-12-13-substrate-and-substrate-ui-refactor/README.md); [new package-boundary planning](2026-12-14-package-boundary/README.md). Predecessor refactor plans are superseded; their remaining execution is WON'T DO. Other historical feature statuses below were not re-audited.
 
 
 *Current as of 2026-10-29 (status wording no longer names the retired `open/`, `completed/` and `superseded/` folders).*
@@ -53,7 +53,7 @@ A new piece of work gets a folder and a row here on the day its first document i
 | [2026-12-07-modular-refactor/](2026-12-07-modular-refactor/README.md) | Prior refactor planning and research | **SUPERSEDED — remaining execution WON'T DO**; see folder status and completed final set | historical |
 | [2026-12-10-what-substrate-ui-is/](2026-12-10-what-substrate-ui-is/README.md) | Prior refactor planning and research | **SUPERSEDED — remaining execution WON'T DO**; see folder status and completed final set | historical |
 | [2026-12-10-master-refactor/](2026-12-10-master-refactor/README.md) | Prior refactor planning and research | **SUPERSEDED — remaining execution WON'T DO**; see folder status and completed final set | historical |
-| [2026-12-13-topology-refactor-assessment/](2026-12-13-topology-refactor-assessment/README.md) | Final definition 6, target 5, breakdown 5, execution 5 and acceptance | **COMPLETE AND MERGED 2026-12-14** | closed |
+| [2026-12-13-substrate-and-substrate-ui-refactor/](2026-12-13-substrate-and-substrate-ui-refactor/README.md) | Final definition 6, target 5, breakdown 5, execution 5 and acceptance | **COMPLETE AND MERGED 2026-12-14** | closed |
 
 | [2026-12-10-review-corrections/](2026-12-10-review-corrections/README.md) | Prior refactor planning | **SUPERSEDED — remaining execution WON'T DO** | historical |
 | [2026-12-14-package-boundary/](2026-12-14-package-boundary/README.md) | Artifact-based development and PyPI-backed releases | **ACTIVE PLANNING; implementation not started** | proposed |

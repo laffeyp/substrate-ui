@@ -1,7 +1,7 @@
 from pathlib import Path
 import csv,collections,itertools,json,subprocess,hashlib,re
 root=Path(__file__).resolve().parent
-if root.name!='implementation-r5':root=Path('worktrees/modular-refactor/substrate-ui/process/planning/2026-12-13-topology-refactor-assessment/implementation-r5').resolve()
+if root.name!='implementation-r5':root=Path('worktrees/modular-refactor/substrate-ui/process/planning/2026-12-13-substrate-and-substrate-ui-refactor/implementation-r5').resolve()
 base=root.parents[4]
 def read(p):
  with p.open() as f:return list(csv.DictReader(f,delimiter='\t'))

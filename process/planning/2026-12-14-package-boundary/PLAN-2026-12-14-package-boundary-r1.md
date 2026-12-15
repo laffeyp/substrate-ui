@@ -1,6 +1,6 @@
 # Package boundary — implementation plan, edition 1
 
-2026-12-14. Status: proposed, not executing. Basis: [research edition 1](RESEARCH-2026-12-14-package-boundary-r1.md). The prior [refactor is complete](../2026-12-13-topology-refactor-assessment/README.md). This plan changes dependency acquisition, development tooling and releases; it does not redesign the topology/runtime/session architecture.
+2026-12-14. Status: proposed, not executing. Basis: [research edition 1](RESEARCH-2026-12-14-package-boundary-r1.md). The prior [refactor is complete](../2026-12-13-substrate-and-substrate-ui-refactor/README.md). This plan changes dependency acquisition, development tooling and releases; it does not redesign the topology/runtime/session architecture.
 
 ## Outcome
 

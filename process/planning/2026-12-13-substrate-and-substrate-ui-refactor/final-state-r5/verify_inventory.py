@@ -1,7 +1,7 @@
 # Original inventory verifier retained as historical methodology; use ../implementation-r4/verify_specification.py for the current complete scope.
 from pathlib import Path
 import csv,collections,json,tomllib,configparser,subprocess
-r=Path('worktrees/modular-refactor/substrate-ui/process/planning/2026-12-13-topology-refactor-assessment');o=r/'final-state-r3'
+r=Path('worktrees/modular-refactor/substrate-ui/process/planning/2026-12-13-substrate-and-substrate-ui-refactor');o=r/'final-state-r3'
 def table(name):
  with (o/name).open() as f:return list(csv.DictReader(f,delimiter='\t'))
 rows=table('FILE-STATE.tsv'); targets={(x['target_repository'],x['target_path']) for x in rows if x['target_path']}

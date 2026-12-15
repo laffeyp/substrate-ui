@@ -1,6 +1,6 @@
 # Substrate as an artifact dependency — research, edition 1
 
-2026-12-14. Status: research complete for the initial proposal; implementation not started. Companion: [implementation plan](PLAN-2026-12-14-package-boundary-r1.md). This is a new project after the [completed refactor](../2026-12-13-topology-refactor-assessment/README.md), not a reopening of its architecture.
+2026-12-14. Status: research complete for the initial proposal; implementation not started. Companion: [implementation plan](PLAN-2026-12-14-package-boundary-r1.md). This is a new project after the [completed refactor](../2026-12-13-substrate-and-substrate-ui-refactor/README.md), not a reopening of its architecture.
 
 ## The intended boundary
 

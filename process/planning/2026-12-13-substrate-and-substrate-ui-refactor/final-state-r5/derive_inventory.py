@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,csv,re,collections,json,ast
 base=Path('/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/worktrees/modular-refactor')
-out=base/'substrate-ui/process/planning/2026-12-13-topology-refactor-assessment/final-state-r3'
+out=base/'substrate-ui/process/planning/2026-12-13-substrate-and-substrate-ui-refactor/final-state-r3'
 out.mkdir(exist_ok=True)
 tracked={r:subprocess.check_output(['git','-C',str(base/r),'ls-files'],text=True).splitlines() for r in ['substrate','substrate-ui']}
 kernel={
