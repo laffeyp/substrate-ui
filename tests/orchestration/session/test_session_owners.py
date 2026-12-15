@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 from daemon import trace
 from daemon.app_state import App
-from topologies.session.opening import from_manifest
-from topologies.session.registry.manifest import SessionStatus
-from topologies.session.runs.run_record import ParentLink
+from topologies.session.session_management.session_creation import from_manifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.events import UserMessage
 
 

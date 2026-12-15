@@ -21,10 +21,8 @@ from pathlib import Path
 
 from substrate import Runtime, read_record
 from support.ci_session import calculator_ci_session
-from topologies.session.records.context_slice import (
-    extract_context_slice,
-    format_context_event,
-)
+from topologies.session.session_records.context_slice import extract_context_slice
+from topologies.session.session_records.context_slice import format_context_event
 
 
 def _write_parent_record(tmp_path: Path) -> Path:

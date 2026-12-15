@@ -14,7 +14,7 @@ from substrate.examples.fanout_review import fanout_review_topology
 from substrate.examples.research_sweep import research_sweep_topology
 from substrate.topologies.code_review import DEFAULT_ROLES
 
-from topologies.session.drivers.responders import Responders
+from topologies.session.model_drivers.responders import Responders
 
 
 def _build_code_review_from_inputs(

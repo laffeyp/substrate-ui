@@ -14,7 +14,7 @@ from daemon.trace import (
     report_run_started,
     report_session_created,
 )
-from topologies.session.service import ProgramOwners
+from daemon.application_services.owners import ProgramOwners
 from substrate.cli.interpreter import own_interpreter_env
 
 

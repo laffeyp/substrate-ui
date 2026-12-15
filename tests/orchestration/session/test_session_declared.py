@@ -26,7 +26,7 @@ from pathlib import Path
 
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import Runtime, Topology, all_divergences, read_record
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
 from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop.tool_runner import tool_runner

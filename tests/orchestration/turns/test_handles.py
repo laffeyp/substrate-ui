@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.turns.handles import RunningTurns, TurnHandle, record_root_key
+from topologies.session.turn_execution.handles import RunningTurns
+from topologies.session.turn_execution.handles import TurnHandle
+from topologies.session.turn_execution.handles import record_root_key
 
 
 def handle_at(root: Path) -> TurnHandle:

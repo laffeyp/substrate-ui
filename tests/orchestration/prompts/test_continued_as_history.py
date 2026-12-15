@@ -16,16 +16,14 @@ from typing import Any
 
 from substrate import read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.events import (
-    HarnessToolCall,
-    HarnessToolResult,
-    ModelReply,
-    UserMessage,
-)
-from topologies.session.definition import session_topology
-from topologies.session.prompts.continued_session import continued_session_events
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.events import HarnessToolCall
+from topologies.session.events import HarnessToolResult
+from topologies.session.events import ModelReply
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
+from topologies.session.prompt_assembly.continued_session import continued_session_events
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
 

@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from substrate import read_record
-from topologies.session.turns import threads
-from topologies.session.turns.handles import TurnHandle
+from topologies.session.turn_execution import threads
+from topologies.session.turn_execution.handles import TurnHandle
 
 from support.slow_predicate import (
     first_message,

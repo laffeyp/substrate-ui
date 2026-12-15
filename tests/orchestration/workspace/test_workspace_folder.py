@@ -8,11 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.workspace.folder import (
-    WorkspaceEscapeError,
-    resolve_workspace_argument,
-    workspace_target,
-)
+from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.folder import resolve_workspace_argument
+from topologies.session.workspace_access.folder import workspace_target
 
 
 def test_the_sandbox_name_expands_under_the_state_root(

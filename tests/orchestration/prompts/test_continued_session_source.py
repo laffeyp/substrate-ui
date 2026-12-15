@@ -13,12 +13,15 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from topologies.session.events import ModelReply, PromptFragment, UserMessage
-from topologies.session.prompts.session_prompt_producer import (
+from topologies.session.events import ModelReply
+from topologies.session.events import PromptFragment
+from topologies.session.events import UserMessage
+from topologies.session.prompt_assembly.session_prompt_producer import (
     session_prompt_producer_factory,
-    session_prompt_sources,
 )
-from topologies.session.vocabulary.prompt_sources import SESSION_OPEN_SOURCES, PromptSource
+from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
+from topologies.session.session_vocabulary.prompt_sources import SESSION_OPEN_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import PromptSource
 
 TURNS: list[dict[str, Any]] = [
     {"kind": "UserMessage", "payload": {"text": "Remember the word: heron.", "turn_index": 0}},

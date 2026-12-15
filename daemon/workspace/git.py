@@ -14,8 +14,8 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import cast
 
-from topologies.session.inputs.attachments import decode_any
-from topologies.session.workspace.folder import workspace_target
+from topologies.session.session_inputs.attachments import decode_any
+from topologies.session.workspace_access.folder import workspace_target
 from signals_gen import DiffReadBase
 
 

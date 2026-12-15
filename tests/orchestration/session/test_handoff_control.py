@@ -11,9 +11,10 @@ from typing import Any
 
 import pytest
 
-from topologies.session.records.handoff_measure import handoff_calls
-from topologies.session.prompts.fragments import control_fragments
-from topologies.session.vocabulary.controls import HANDOFF_TEXTS, HandoffPosition
+from topologies.session.session_records.handoff_measure import handoff_calls
+from topologies.session.prompt_assembly.fragments import control_fragments
+from topologies.session.session_vocabulary.controls import HANDOFF_TEXTS
+from topologies.session.session_vocabulary.controls import HandoffPosition
 
 from support.session_turns import Capture, record_events, run_turn, whole_prompt
 from support.registry_build import make_registry

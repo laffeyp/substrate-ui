@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import msgspec
 
-from topologies.session.events import (
-    ReportWritten,
-    TopologyRunEnded,
-    TopologyRunStarted,
-    SESSION_KINDS,
-    RunSession,
-)
-from topologies.session.vocabulary.kinds import RUN_SLASH_SOURCE, RunOutcome, RunRole
+from topologies.session.events import ReportWritten
+from topologies.session.events import TopologyRunEnded
+from topologies.session.events import TopologyRunStarted
+from topologies.session.events import SESSION_KINDS
+from topologies.session.events import RunSession
+from topologies.session.session_vocabulary.kinds import RUN_SLASH_SOURCE
+from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.session_vocabulary.kinds import RunRole
 
 
 def test_the_outcomes_and_roles() -> None:

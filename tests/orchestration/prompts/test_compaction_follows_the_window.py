@@ -11,7 +11,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from substrate.testing_support.responders import plain_respond_to
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from topologies.session.events import UserMessage
 
 from support.session_build import session_config

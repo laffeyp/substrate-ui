@@ -14,13 +14,14 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.run_report import RunSpec, write_report
-from topologies.session.definition import session_topology
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.build_and_review_runs.report import write_report
+from topologies.session.topology_definition import session_topology
 from substrate.tools.background_tasks import TaskTable
 from substrate.installation.home import substrate_home
 from substrate.tools.suite import file_and_shell_suite
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from topologies.session.workspace.git_rules import ensure_repository
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

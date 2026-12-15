@@ -23,9 +23,9 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from topologies.session.bundles.bundles import Bundle
-from topologies.session.prompts.session_prompt_producer import session_prompt_sources
-from topologies.session.prompts import fragments
+from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
+from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
+from topologies.session.prompt_assembly import fragments
 from support.ci_session import calculator_ci_session
 
 

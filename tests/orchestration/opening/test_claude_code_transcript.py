@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from topologies.session.opening import claude_code_transcript
+from topologies.session.session_management.session_creation import claude_code_transcript
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "claude_code_session_494.jsonl"
 

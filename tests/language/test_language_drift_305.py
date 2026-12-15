@@ -12,15 +12,13 @@ import random
 
 import pytest
 
-from topologies.session.language.analysis.drift import (
-    DEFAULT_DRIFT,
-    Direction,
-    DriftParams,
-    PageHinkley,
-    detect,
-    trajectory,
-    warmup_scale,
-)
+from topologies.session.language_analysis.text_measurement.drift import DEFAULT_DRIFT
+from topologies.session.language_analysis.text_measurement.drift import Direction
+from topologies.session.language_analysis.text_measurement.drift import DriftParams
+from topologies.session.language_analysis.text_measurement.drift import PageHinkley
+from topologies.session.language_analysis.text_measurement.drift import detect
+from topologies.session.language_analysis.text_measurement.drift import trajectory
+from topologies.session.language_analysis.text_measurement.drift import warmup_scale
 
 
 def _river_first_alarm(series: list[float], p: DriftParams, sign: int) -> int | None:

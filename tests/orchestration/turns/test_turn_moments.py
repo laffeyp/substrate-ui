@@ -13,8 +13,8 @@ import pytest
 from substrate import read_record
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.responders import arespond_respond_to
-from topologies.session.registry.manifest import SessionStatus
-from topologies.session.service import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.sessions import Sessions
 from support.registry_build import build_registry, run_turn
 
 SESSION_ID = "s_00000000000000f1"

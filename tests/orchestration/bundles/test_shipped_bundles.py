@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.bundles import bundles
-from topologies.session.bundles.bundles import Bundle, list_bundles, load_bundle
+from topologies.session.prompt_assembly.guidance_bundles import bundles
+from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
+from topologies.session.prompt_assembly.guidance_bundles.bundles import list_bundles
+from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
 
 @pytest.mark.parametrize(

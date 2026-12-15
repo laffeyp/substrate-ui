@@ -37,10 +37,13 @@ from substrate.models.deterministic_responder import DeterministicResponder
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from topologies.session.events import Park, Returned, UserMessage  # noqa: E402
-from topologies.session.definition import session_topology  # noqa: E402
-from topologies.session.config import SessionConfig  # noqa: E402
-from topologies.session.vocabulary.kinds import SessionProducerKind, SessionTriggerId  # noqa: E402
+from topologies.session.events import Park  # noqa: E402
+from topologies.session.events import Returned  # noqa: E402
+from topologies.session.events import UserMessage  # noqa: E402
+from topologies.session.topology_definition import session_topology  # noqa: E402
+from topologies.session.topology_configuration import SessionConfig  # noqa: E402
+from topologies.session.session_vocabulary.kinds import SessionProducerKind  # noqa: E402
+from topologies.session.session_vocabulary.kinds import SessionTriggerId  # noqa: E402
 from substrate.testing_support.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = (

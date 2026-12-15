@@ -9,15 +9,16 @@ from pathlib import Path
 import pytest
 
 from substrate.testing_support.tool_arguments import run_decoded
-from topologies.session.session_runs.build import make_build_tool
-from topologies.session.session_runs.run_table import RunTable
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.session_runs.run_tool import make_run_tool
-from topologies.session.session_runs.review import make_review_tool
-from topologies.session.events import ReportWritten, TopologyRunEnded
-from topologies.session.prompts.notices import run_notice
-from topologies.session.vocabulary.kinds import RunOutcome
-from topologies.session.delegation.delegate_tool import make_delegate
+from topologies.session.build_and_review_runs.build import make_build_tool
+from topologies.session.build_and_review_runs.run_table import RunTable
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs.run_tool import make_run_tool
+from topologies.session.build_and_review_runs.review import make_review_tool
+from topologies.session.events import ReportWritten
+from topologies.session.events import TopologyRunEnded
+from topologies.session.prompt_assembly.notices import run_notice
+from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.registry_build import delegate_owners, make_registry
 
 

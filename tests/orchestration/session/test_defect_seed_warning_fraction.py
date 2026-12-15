@@ -9,10 +9,10 @@ from pathlib import Path
 
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.token_count import count_tokens
-from topologies.session.producers import seed_warning_of
-from topologies.session.trigger_inputs import session_facts
+from topologies.session.producers.registrations import seed_warning_of
+from topologies.session.triggers.inputs import session_facts
 from topologies.session.events import SessionWarning
-from topologies.session.vocabulary.kinds import SessionWarningKind
+from topologies.session.session_vocabulary.kinds import SessionWarningKind
 
 from support.session_build import session_config
 from support.text import varied_text

@@ -18,7 +18,7 @@ import pytest
 
 import server
 from _language_stand_in import stand_in
-from topologies.session.language import child_process
+from topologies.session.language_analysis import child_process
 from _serving import call, serving
 
 THREADS = 10

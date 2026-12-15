@@ -13,17 +13,15 @@ Pins:
 
 from __future__ import annotations
 
-from topologies.session.vocabulary.kinds import (
-    SessionProducerKind,
-    SessionTriggerId,
-    SESSION_PRODUCER_KINDS,
-    SESSION_TRIGGER_IDS,
-    ParkReason,
-    ReturnReason,
-    StopReason,
-    SessionEndReason,
-    SessionWarningKind,
-)
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
+from topologies.session.session_vocabulary.kinds import SessionTriggerId
+from topologies.session.session_vocabulary.kinds import SESSION_PRODUCER_KINDS
+from topologies.session.session_vocabulary.kinds import SESSION_TRIGGER_IDS
+from topologies.session.session_vocabulary.kinds import ParkReason
+from topologies.session.session_vocabulary.kinds import ReturnReason
+from topologies.session.session_vocabulary.kinds import StopReason
+from topologies.session.session_vocabulary.kinds import SessionEndReason
+from topologies.session.session_vocabulary.kinds import SessionWarningKind
 
 
 def test_session_end_reason_values() -> None:

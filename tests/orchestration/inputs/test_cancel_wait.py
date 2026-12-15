@@ -13,11 +13,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from topologies.session.inputs import cancel_wait
-from topologies.session.inputs.cancel_wait import cancel_and_wait
-from topologies.session.inputs.interrupt import PENDING_INTERRUPT
-from topologies.session.opening.claude_code_transcript import claude_code_continuation
-from topologies.session.service import Sessions
+from topologies.session.session_inputs import cancel_wait
+from topologies.session.session_inputs.cancel_wait import cancel_and_wait
+from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
+from topologies.session.session_management.session_creation.claude_code_transcript import (
+    claude_code_continuation,
+)
+from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from substrate import read_record
 from substrate.models.deterministic_responder import DeterministicResponder

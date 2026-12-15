@@ -44,7 +44,7 @@ from substrate.record.replay import assert_replayable
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.assertions import assert_event, assert_no_event, assert_sequence
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
 from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config

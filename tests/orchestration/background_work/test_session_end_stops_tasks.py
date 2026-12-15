@@ -14,10 +14,11 @@ from substrate.testing_support.tool_arguments import positional
 
 def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> None:
     from substrate.models.deterministic_responder import DeterministicResponder
-    from topologies.session.events import SessionEndRequested, UserMessage
-    from topologies.session.definition import session_topology
+    from topologies.session.events import SessionEndRequested
+    from topologies.session.events import UserMessage
+    from topologies.session.topology_definition import session_topology
     from support.registry_build import make_registry
-    from topologies.session.registry.manifest import SessionManifest
+    from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(

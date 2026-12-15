@@ -18,7 +18,7 @@ from command_line.daemon import ensure_daemon_running
 from substrate import narrate, read_record
 from substrate.record.replay import assert_replayable
 from launch.catalog import load_manifests
-from topologies.session.registry.manifest import SessionStatus
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
 
 STREAM_DRAIN_SECONDS = 5.0

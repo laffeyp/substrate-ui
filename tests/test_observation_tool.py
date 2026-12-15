@@ -155,7 +155,7 @@ PLANTED = {
         f"{SCENE} | trace",
     ),
     "a record's kinds": (
-        "topologies/session/prompts/fragments.py",
+        "topologies/session/prompt_assembly/fragments.py",
         "    if not text:\n        return []\n    return [\n        PromptFragment(\n            source=PromptSource.ROLE",
         "    if text:\n        return []\n    return [\n        PromptFragment(\n            source=PromptSource.ROLE",
         f"{SCENE} | record kinds before the end",

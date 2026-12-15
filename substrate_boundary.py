@@ -29,15 +29,13 @@ from substrate import (
     Trigger,
     View,
 )
-from topologies.session.registry.manifest import SessionStatus
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from command_line import daemon_client
-from topologies.session.language.analysis import (
-    catalog as language_catalog,
-    drift as language_drift,
-)
-from topologies.session.workspace import git_rules as workspace
-from topologies.session.language import settings as language_settings
-from topologies.session.language.view import language_view
+from topologies.session.language_analysis.text_measurement import catalog as language_catalog
+from topologies.session.language_analysis.text_measurement import drift as language_drift
+from topologies.session.workspace_access import git_rules as workspace
+from topologies.session.language_analysis import settings as language_settings
+from topologies.session.language_analysis.view import language_view
 from substrate.cli.interpreter import release_python_home
 from substrate.evaluation.assay_format import (
     ReportFile,
@@ -54,54 +52,46 @@ from substrate.runtime.lifecycle_events import ProducerCancelled
 from substrate.testing_support.assertions import assert_event, assert_no_event
 
 from substrate.topologies.code_review import DEFAULT_ROLES
-from topologies.session.run_report import RunSpec
-from topologies.session.events import (
-    FileWritten,
-    ModelReply,
-    Park,
-    Returned,
-    SessionEndRequested,
-    SessionWarning,
-    TopologyRunStarted,
-    UserMessage,
-    Attachment,
-    LEGACY_SESSION_KINDS,
-    TURN_END_KINDS,
-)
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.events import FileWritten
+from topologies.session.events import ModelReply
+from topologies.session.events import Park
+from topologies.session.events import Returned
+from topologies.session.events import SessionEndRequested
+from topologies.session.events import SessionWarning
+from topologies.session.events import TopologyRunStarted
+from topologies.session.events import UserMessage
+from topologies.session.events import Attachment
+from topologies.session.events import LEGACY_SESSION_KINDS
+from topologies.session.events import TURN_END_KINDS
 from substrate.topologies.tool_loop.events import (
     FinalAnswer,
     ToolCall,
     ToolResult,
     INJECTED_EVENT_KINDS,
 )
-from topologies.session.definition import session_topology as _session_topology
-from topologies.session.config import SessionConfig
-from topologies.session.bundles.guidance_level import (
-    GuidanceLevel,
-    LEVEL_BUNDLES,
-    guidance_bundle,
-    guidance_level,
-)
-from topologies.session.drivers.model_class import classify
-from topologies.session.prompts.roles import resolve_role_prompt
-from topologies.session.vocabulary.controls import (
-    Control,
-    HANDOFF_DEFAULT,
-    HANDOFF_TEXTS,
-    HandoffPosition,
-    LANGUAGE_INTENTS,
-    LENGTH_DEFAULT,
-    LengthPosition,
-    TONE_DEFAULT,
-    TonePosition,
-)
+from topologies.session.topology_definition import session_topology as _session_topology
+from topologies.session.topology_configuration import SessionConfig
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import GuidanceLevel
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import LEVEL_BUNDLES
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import guidance_bundle
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import guidance_level
+from topologies.session.model_drivers.model_class import classify
+from topologies.session.prompt_assembly.roles import resolve_role_prompt
+from topologies.session.session_vocabulary.controls import Control
+from topologies.session.session_vocabulary.controls import HANDOFF_DEFAULT
+from topologies.session.session_vocabulary.controls import HANDOFF_TEXTS
+from topologies.session.session_vocabulary.controls import HandoffPosition
+from topologies.session.session_vocabulary.controls import LANGUAGE_INTENTS
+from topologies.session.session_vocabulary.controls import LENGTH_DEFAULT
+from topologies.session.session_vocabulary.controls import LengthPosition
+from topologies.session.session_vocabulary.controls import TONE_DEFAULT
+from topologies.session.session_vocabulary.controls import TonePosition
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
 from substrate.tools.background_tasks import TaskStatus, TaskTable
-from topologies.session.delegation.delegate_tool import (
-    SESSION_ENDED_MID_DELEGATE,
-    prefix_context_slice,
-)
+from topologies.session.child_session_delegation.delegate_tool import SESSION_ENDED_MID_DELEGATE
+from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
 from substrate.tools.suite import file_and_shell_suite
 from substrate.tools.tool import Tool
 
@@ -142,7 +132,7 @@ from substrate import describe_error as _describe_error  # noqa: E402
 from substrate.record.record_reader import (  # noqa: E402
     read_last_envelope as _read_last_envelope,
 )
-from topologies.session.bundles.bundles import (  # noqa: E402
+from topologies.session.prompt_assembly.guidance_bundles.bundles import (  # noqa: E402
     BundleNotFoundError as _BundleNotFoundError,
 )
 

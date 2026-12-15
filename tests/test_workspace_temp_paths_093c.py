@@ -17,7 +17,7 @@ import pytest
 
 from substrate_boundary import api  # noqa: E402
 
-from topologies.session.workspace import recent_workspaces as workspaces  # noqa: E402
+from topologies.session.workspace_access import recent_workspaces as workspaces  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

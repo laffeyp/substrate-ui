@@ -23,9 +23,9 @@ from substrate_boundary import api
 from substrate_boundary import CommandLineResponder, ModelRequest
 
 import server
-from topologies.session.drivers import cli_catalog
-from topologies.session.drivers import cli_versions
-from topologies.session.drivers.responders import Responders
+from topologies.session.model_drivers import cli_catalog
+from topologies.session.model_drivers import cli_versions
+from topologies.session.model_drivers.responders import Responders
 
 ROOT = Path(__file__).resolve().parents[3]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"

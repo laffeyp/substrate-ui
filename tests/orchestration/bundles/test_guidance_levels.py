@@ -8,12 +8,18 @@ medium, low for small. Each level is a bundle, and a small model reads `dellm-sm
 
 from __future__ import annotations
 
-from topologies.session.bundles.guidance_level import GuidanceLevel, guidance_bundle, guidance_level
-from topologies.session.drivers.model_class import HARNESS_AGENT, LARGE, MEDIUM, SMALL
-from topologies.session.bundles.bundles import resolve_extends
-from topologies.session.prompts.session_prompt_producer import session_prompt_sources
-from topologies.session.skills import list_skills, resolve_skill
-from topologies.session.prompts.model_prompt import head_block
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import GuidanceLevel
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import guidance_bundle
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import guidance_level
+from topologies.session.model_drivers.model_class import HARNESS_AGENT
+from topologies.session.model_drivers.model_class import LARGE
+from topologies.session.model_drivers.model_class import MEDIUM
+from topologies.session.model_drivers.model_class import SMALL
+from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_extends
+from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
+from topologies.session.prompt_assembly.model_skills.skills import list_skills
+from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
+from topologies.session.prompt_assembly.model_prompt import head_block
 from substrate.models.token_count import count_tokens
 
 

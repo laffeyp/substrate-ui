@@ -30,15 +30,17 @@ from typing import Any
 import pytest
 
 from substrate import read_record
-from topologies.session.events import ModelReply, ModelThinking, UserMessage, SESSION_KINDS
-from topologies.session.records.session_record import (
-    SessionRecord,
-    Turn,
-    is_final_reply,
-    turn_pairings,
-    turn_replies,
-)
-from topologies.session.vocabulary.kinds import LanguagePairing, StopReason
+from topologies.session.events import ModelReply
+from topologies.session.events import ModelThinking
+from topologies.session.events import UserMessage
+from topologies.session.events import SESSION_KINDS
+from topologies.session.session_records.session_record import SessionRecord
+from topologies.session.session_records.session_record import Turn
+from topologies.session.session_records.session_record import is_final_reply
+from topologies.session.session_records.session_record import turn_pairings
+from topologies.session.session_records.session_record import turn_replies
+from topologies.session.session_vocabulary.kinds import LanguagePairing
+from topologies.session.session_vocabulary.kinds import StopReason
 from substrate.topologies.tool_loop.events import FinalAnswer
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"

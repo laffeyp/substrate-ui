@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.turns import queue
-from topologies.session.turns.queue import TurnQueue
+from topologies.session.turn_execution import queue
+from topologies.session.turn_execution.queue import TurnQueue
 
 
 def never(_session_id: str) -> Path | None:

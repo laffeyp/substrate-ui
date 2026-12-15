@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from topologies.session.registry import record_status
-from topologies.session.turns import queue
+from topologies.session.session_management.session_catalog import record_status
+from topologies.session.turn_execution import queue
 from support.registry_build import make_registry
 
 

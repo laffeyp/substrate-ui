@@ -11,13 +11,15 @@ from typing import Any
 
 from signals_gen import SessionCreatedContinuedFrom
 from substrate_boundary import Control, guidance_bundle, guidance_level
-from topologies.session.registry.name_index import NameCollision
+from topologies.session.session_management.session_catalog.name_index import NameCollision
 from daemon.exchange import Exchange
-from topologies.session import state_folders
-from topologies.session.drivers.cli_versions import cache_layout_refusal
-from topologies.session.opening.claude_code_transcript import claude_code_continuation
-from topologies.session.workspace.folder import resolve_workspace_argument
-from topologies.session.workspace.recent_workspaces import remember_workspace
+from topologies.session.session_management import state_folders
+from topologies.session.model_drivers.cli_versions import cache_layout_refusal
+from topologies.session.session_management.session_creation.claude_code_transcript import (
+    claude_code_continuation,
+)
+from topologies.session.workspace_access.folder import resolve_workspace_argument
+from topologies.session.workspace_access.recent_workspaces import remember_workspace
 
 
 def session_create(h: Exchange) -> None:

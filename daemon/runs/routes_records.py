@@ -14,12 +14,15 @@ from substrate import CRCMismatchError, RecordGapError
 from substrate_boundary import api
 from daemon.exchange import Exchange
 from daemon.paths import bench_results
-from topologies.session.workspace.git_rules import session_worktree_diff
-from topologies.session import state_folders
-from topologies.session.bundles.bundles import bundles_index
-from topologies.session.records.catalog import SAFE_RECORD_NAME, SESSION_PREFIXES
-from topologies.session.records.damage import PLAIN_RECORD, damage_words
-from topologies.session.records.views import PROJECTIONS, RAW_PROJECTIONS
+from topologies.session.workspace_access.git_rules import session_worktree_diff
+from topologies.session.session_management import state_folders
+from topologies.session.prompt_assembly.guidance_bundles.bundles import bundles_index
+from topologies.session.session_records.catalog import SAFE_RECORD_NAME
+from topologies.session.session_records.catalog import SESSION_PREFIXES
+from topologies.session.session_records.damage import PLAIN_RECORD
+from topologies.session.session_records.damage import damage_words
+from topologies.session.session_records.views import PROJECTIONS
+from topologies.session.session_records.views import RAW_PROJECTIONS
 
 if TYPE_CHECKING:
     from daemon.app_state import App

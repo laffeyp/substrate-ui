@@ -31,7 +31,7 @@ topologies/session/definition.py	topologies/session/topology_definition.py	move
 topologies/session/delegation/__init__.py	topologies/session/child_session_delegation/__init__.py	move
 topologies/session/delegation/child_session.py	topologies/session/child_session_delegation/child_session.py	move
 topologies/session/delegation/delegate_tool.py	topologies/session/child_session_delegation/delegate_tool.py	move
-topologies/session/driver_stream.py	topologies/session/model_drivers/response_execution.py	move
+topologies/session/driver_stream.py	topologies/session/model_drivers/response_execution.py	split: all except own_record
 topologies/session/drivers/__init__.py	topologies/session/model_drivers/__init__.py	move
 topologies/session/drivers/cli_catalog.py	topologies/session/model_drivers/cli_catalog.py	move
 topologies/session/drivers/cli_versions.py	topologies/session/model_drivers/cli_versions.py	move
@@ -81,9 +81,9 @@ topologies/session/lifecycle.py	topologies/session/producers/lifecycle.py	move
 topologies/session/mcp_channel.py	topologies/session/model_drivers/mcp_channel.py	move
 topologies/session/model_step.py	topologies/session/producers/model_step.py	move
 topologies/session/names.py	topologies/session/prompt_assembly/resource_names.py	move
-topologies/session/opening/__init__.py	topologies/session/session_creation/__init__.py	move
-topologies/session/opening/claude_code_transcript.py	topologies/session/session_creation/claude_code_transcript.py	move
-topologies/session/opening/from_manifest.py	topologies/session/session_creation/from_manifest.py	move
+topologies/session/opening/__init__.py	topologies/session/session_management/session_creation/__init__.py	move
+topologies/session/opening/claude_code_transcript.py	topologies/session/session_management/session_creation/claude_code_transcript.py	move
+topologies/session/opening/from_manifest.py	topologies/session/session_management/session_creation/from_manifest.py	move
 topologies/session/opening/run_starters.py	topologies/session/build_and_review_runs/start.py	move
 topologies/session/opening/tool_set.py	topologies/session/session_tools/assembly.py	move
 topologies/session/predicates.py	topologies/session/predicates.py	retain
@@ -104,29 +104,29 @@ topologies/session/prompts/role_prompts/reviewer.md	topologies/session/prompt_as
 topologies/session/prompts/role_prompts/tester.md	topologies/session/prompt_assembly/role_prompts/tester.md	move
 topologies/session/prompts/roles.py	topologies/session/prompt_assembly/roles.py	move
 topologies/session/prompts/session_prompt_producer.py	topologies/session/prompt_assembly/session_prompt_producer.py	move
-topologies/session/records/__init__.py	topologies/session/record_reading/__init__.py	move
-topologies/session/records/catalog.py	topologies/session/record_reading/catalog.py	move
-topologies/session/records/context_slice.py	topologies/session/record_reading/context_slice.py	move
-topologies/session/records/damage.py	topologies/session/record_reading/damage.py	move
-topologies/session/records/handoff_measure.py	topologies/session/record_reading/handoff_measure.py	move
-topologies/session/records/record_tail.py	topologies/session/record_reading/record_tail.py	move
-topologies/session/records/session_record.py	topologies/session/record_reading/session_record.py	move
-topologies/session/records/views.py	topologies/session/record_reading/views.py	move
-topologies/session/registry/__init__.py	topologies/session/session_catalog/__init__.py	move
-topologies/session/registry/catalog.py	topologies/session/session_catalog/catalog.py	move
-topologies/session/registry/end_callbacks.py	topologies/session/session_catalog/end_callbacks.py	move
-topologies/session/registry/manifest.py	topologies/session/session_catalog/manifest.py	move
-topologies/session/registry/manifest_edits.py	topologies/session/session_catalog/manifest_edits.py	move
-topologies/session/registry/manifest_file.py	topologies/session/session_catalog/manifest_file.py	move
-topologies/session/registry/name_index.py	topologies/session/session_catalog/name_index.py	move
-topologies/session/registry/record_status.py	topologies/session/session_catalog/record_status.py	move
-topologies/session/registry/status_buckets.py	topologies/session/session_catalog/status_buckets.py	move
-topologies/session/run_report.py	topologies/session/build_and_review_runs/report.py	move
-topologies/session/runs/__init__.py	topologies/session/run_records/__init__.py	move
-topologies/session/runs/parent_links.py	topologies/session/run_records/parent_links.py	move
-topologies/session/runs/run_record.py	topologies/session/run_records/run_record.py	move
-topologies/session/runs/run_sequence.py	topologies/session/run_records/run_sequence.py	move
-topologies/session/service.py	topologies/session/session_management/service.py	move
+topologies/session/records/__init__.py	topologies/session/session_records/__init__.py	move
+topologies/session/records/catalog.py	topologies/session/session_records/catalog.py	move
+topologies/session/records/context_slice.py	topologies/session/session_records/context_slice.py	move
+topologies/session/records/damage.py	topologies/session/session_records/damage.py	move
+topologies/session/records/handoff_measure.py	topologies/session/session_records/handoff_measure.py	move
+topologies/session/records/record_tail.py	topologies/session/session_records/record_tail.py	move
+topologies/session/records/session_record.py	topologies/session/session_records/session_record.py	move
+topologies/session/records/views.py	topologies/session/session_records/views.py	move
+topologies/session/registry/__init__.py	topologies/session/session_management/session_catalog/__init__.py	move
+topologies/session/registry/catalog.py	topologies/session/session_management/session_catalog/catalog.py	move
+topologies/session/registry/end_callbacks.py	topologies/session/session_management/session_catalog/end_callbacks.py	move
+topologies/session/registry/manifest.py	topologies/session/session_management/session_catalog/manifest.py	move
+topologies/session/registry/manifest_edits.py	topologies/session/session_management/session_catalog/manifest_edits.py	move
+topologies/session/registry/manifest_file.py	topologies/session/session_management/session_catalog/manifest_file.py	move
+topologies/session/registry/name_index.py	topologies/session/session_management/session_catalog/name_index.py	move
+topologies/session/registry/record_status.py	topologies/session/session_management/session_catalog/record_status.py	move
+topologies/session/registry/status_buckets.py	topologies/session/session_management/session_catalog/status_buckets.py	move
+topologies/session/run_report.py	topologies/session/build_and_review_runs/report.py	split: _OUTCOMES, _git, _uncommitted, write_report
+topologies/session/runs/__init__.py	topologies/session/session_records/run_lineage/__init__.py	move
+topologies/session/runs/parent_links.py	topologies/session/session_records/run_lineage/parent_links.py	move
+topologies/session/runs/run_record.py	topologies/session/session_records/run_lineage/run_record.py	move
+topologies/session/runs/run_sequence.py	topologies/session/session_records/run_lineage/run_sequence.py	move
+topologies/session/service.py	topologies/session/session_management/sessions.py	split: Sessions
 topologies/session/session_ending.py	topologies/session/session_management/ending.py	move
 topologies/session/session_removal.py	topologies/session/session_management/removal.py	move
 topologies/session/session_runs/__init__.py	topologies/session/build_and_review_runs/__init__.py	move
@@ -142,7 +142,7 @@ topologies/session/shipped_skills/dellm-small/SKILL.md	topologies/session/prompt
 topologies/session/shipped_skills/dellm/SKILL.md	topologies/session/prompt_assembly/model_skills/shipped/dellm/SKILL.md	move
 topologies/session/skills.py	topologies/session/prompt_assembly/model_skills/skills.py	move
 topologies/session/state_folders.py	topologies/session/session_management/state_folders.py	move
-topologies/session/stopping.py	topologies/session/session_management/shutdown.py	move
+topologies/session/stopping.py	daemon/application_services/shutdown.py	move
 topologies/session/termination.py	topologies/session/termination.py	retain
 topologies/session/tools/__init__.py	topologies/session/session_tools/__init__.py	move
 topologies/session/tools/listings.py	topologies/session/session_tools/listings.py	move
@@ -166,3 +166,7 @@ topologies/session/workspace/folder.py	topologies/session/workspace_access/folde
 topologies/session/workspace/git_rules.py	topologies/session/workspace_access/git_rules.py	move
 topologies/session/workspace/recent_workspaces.py	topologies/session/workspace_access/recent_workspaces.py	move
 topologies/session/bus.py	topologies/session/events.py	merge: SESSION_EXTERNAL and its required imports
+topologies/session/service.py	daemon/application_services/owners.py	split: ProgramOwners
+topologies/session/run_report.py	topologies/session/build_and_review_runs/run_specification.py	split: RunSpec, first_message
+topologies/session/run_report.py	topologies/session/build_and_review_runs/topology_fragment.py	split: compose_run
+topologies/session/driver_stream.py	topologies/session/session_records/current_record.py	split: own_record

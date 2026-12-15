@@ -12,8 +12,8 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.prompts.model_prompt import session_changed_line
+from topologies.session.topology_definition import session_topology
+from topologies.session.prompt_assembly.model_prompt import session_changed_line
 from support.session_build import session_config
 
 

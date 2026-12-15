@@ -17,7 +17,9 @@ from typing import Any
 
 import pytest
 
-LEXICONS = resources.files("topologies.session.language.analysis").joinpath("lexicons")
+LEXICONS = resources.files("topologies.session.language_analysis.text_measurement").joinpath(
+    "lexicons"
+)
 FILES = sorted(p for p in LEXICONS.iterdir() if p.name.endswith(".toml"))
 HEADER = (
     "name",

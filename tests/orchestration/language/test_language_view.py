@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Runtime, read_record
-from topologies.session.language.view import language_view
-from topologies.session.language.analysis.drift import DEFAULT_DRIFT
-from topologies.session.events import LanguageDrift, UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.vocabulary.controls import Control
+from topologies.session.language_analysis.view import language_view
+from topologies.session.language_analysis.text_measurement.drift import DEFAULT_DRIFT
+from topologies.session.events import LanguageDrift
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
+from topologies.session.session_vocabulary.controls import Control
 from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config
 

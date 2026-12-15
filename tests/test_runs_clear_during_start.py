@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 import server
 from _serving import call, serving
-from topologies.session import state_folders
+from topologies.session.session_management import state_folders
 from launch.one_shot_runs import OneShotRuns, StartedRun
 
 

@@ -14,8 +14,9 @@ from pathlib import Path
 
 from substrate import Runtime, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.events import SessionStarted, UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.events import SessionStarted
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
 from support.session_build import session_config
 
 

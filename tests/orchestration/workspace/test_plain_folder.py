@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from topologies.session.service import Sessions
+from topologies.session.session_management.sessions import Sessions
 from support.registry_build import make_registry
 
 

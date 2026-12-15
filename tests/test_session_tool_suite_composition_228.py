@@ -16,8 +16,10 @@ from typing import Any
 
 import pytest
 import server
-from topologies.session.opening import from_manifest
-from topologies.session.opening.from_manifest import topology_from_manifest
+from topologies.session.session_management.session_creation import from_manifest
+from topologies.session.session_management.session_creation.from_manifest import (
+    topology_from_manifest,
+)
 
 TOOLKIT = {
     "run_topology",

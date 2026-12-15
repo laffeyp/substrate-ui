@@ -1,18 +1,13 @@
-# root_packages: grimp 3.14 builds a graph from packages only; a top-level module such as server.py or
-# substrate_boundary.py raises NotATopLevelModule (grimp/adaptors/packagefinder.py), so those files are
-# not in the graph and no contract here can name them as a source. `substrate` is a root package so
-# that `substrate.kernel` and the other forbidden names below are modules in the graph and not the one
-# squashed external node `substrate`.
 [importlinter]
 root_packages =
-    daemon
-    scripts
-    tests
-    harness
-    substrate
-    launch
-    topologies
-    command_line
+	daemon
+	scripts
+	tests
+	harness
+	substrate
+	launch
+	topologies
+	command_line
 exclude_type_checking_imports = True
 include_external_packages = True
 
@@ -20,52 +15,47 @@ include_external_packages = True
 name = daemon: each layer imports only the layers below it
 type = layers
 containers =
-    daemon
+	daemon
 layers =
-    (listeners) | (process)
-    (handler)
-    (app_state)
-    (sessions) | (runs)
-    (drivers)
-    (workspace)
-    (exchange)
-    (trace) | (paths) | (text_forms) | (waits)
+	(listeners) | (process)
+	(handler)
+	(app_state)
+	(application_services)
+	(sessions) | (runs)
+	(drivers)
+	(workspace)
+	(exchange)
+	(trace) | (paths) | (text_forms) | (waits)
 
 [importlinter:contract:daemon-not-server]
 name = nothing imports server at run time
 type = forbidden
 source_modules =
-    daemon
-    launch
-    topologies
-    command_line
+	command_line
+	daemon
+	launch
+	topologies
 forbidden_modules =
-    server
+	server
 
-# The names forbidden below are modules, because import-linter forbids modules: `from
-# substrate.agents.tools.tool import _name` imports the public module and is checked by
-# scripts/check_private_imports.py. A wildcard replaces a whole module name only (`substrate.**._*`
-# is refused), so the three modules whose names start with `_` are listed one by one.
-# `allow_indirect_imports` keeps the contract to what a module writes in its own import lines; a chain
-# through a public substrate module that itself imports `substrate.kernel` is not a violation.
 [importlinter:contract:public-names-only]
 name = substrate-ui imports substrate through public names only
 type = forbidden
 source_modules =
-    daemon
-    launch
-    topologies
-    command_line
-    scripts
-    tests
-    harness
+	command_line
+	daemon
+	harness
+	launch
+	scripts
+	tests
+	topologies
 forbidden_modules =
-    substrate._support
-    substrate.runtime
-    substrate.topology.definition
-    substrate.topology.registration
-    substrate.record.projections
-    substrate.cli._common
+	substrate._support
+	substrate.cli._common
+	substrate.record.projections
+	substrate.runtime
+	substrate.topology.definition
+	substrate.topology.registration
 allow_indirect_imports = True
 
 [importlinter:contract:session-below-daemon]
@@ -73,153 +63,553 @@ name = session and product topologies import no daemon, server, seam or substrat
 type = forbidden
 allow_indirect_imports = true
 source_modules =
-    launch
-    topologies
+	launch
+	topologies
 forbidden_modules =
-    daemon
-    server
-    substrate_boundary
-    substrate.assay
-    substrate.cli
-    substrate.testing_support
-    substrate._support
-    substrate.runtime
-    substrate.topology.definition
-    substrate.topology.registration
+	daemon
+	server
+	substrate._support
+	substrate.assay
+	substrate.cli
+	substrate.runtime
+	substrate.testing_support
+	substrate.topology.definition
+	substrate.topology.registration
+	substrate_boundary
 
 [importlinter:contract:session-layers]
-name = session: preserved host ordering and cohesive topology pieces
+name = Session responsibility layers preserved through moves and splits
 type = layers
-exhaustive = true
-# language is enumerated exhaustively by session-language-layers below; its
-# integration modules and analysis package occupy different outer layers.
-exhaustive_ignores =
-    language
 containers =
-    topologies.session
+	topologies.session
+exhaustive = true
+exhaustive_ignores =
+	build_and_review_runs
+	child_session_delegation
+	language_analysis
+	model_drivers
+	producers
+	prompt_assembly
+	session_inputs
+	session_management
+	session_records
+	session_tools
+	session_vocabulary
+	triggers
+	turn_execution
+	views
+	workspace_access
 layers =
-    service
-    stopping
-    session_ending | (run_listing)
-    background_work
-    session_removal
-    opening
-    delegation | session_runs | tools
-    definition : producers : predicates : termination : config : driver_stream : ending_message : lifecycle : model_step : run_report : trigger_inputs : triggers : turn_state : views
-    inputs
-    turns
-    registry : prompts : language.producer : language.view : language.lines : language.settings : language.views_cache : language.child_process : (skills) : (mcp_channel)
-    bundles | records | workspace
-    drivers
-    runs
-    bus : events : vocabulary : (names) : (state_folders)
-    language.analysis
+	session_management.sessions : session_management.program_dependencies
+	session_management.ending
+	session_management.background_work
+	session_management.removal
+	build_and_review_runs.start : session_management.session_creation.claude_code_transcript : session_management.session_creation.from_manifest : session_tools.assembly
+	build_and_review_runs.build : build_and_review_runs.review : build_and_review_runs.run_table : build_and_review_runs.run_tool : child_session_delegation.child_session : child_session_delegation.delegate_tool : session_tools.listings : session_tools.run_topology
+	build_and_review_runs.report : build_and_review_runs.run_specification : build_and_review_runs.topology_fragment : model_drivers.response_execution : predicates : producers.lifecycle : producers.model_step : producers.registrations : session_records.current_record : termination : topology_configuration : topology_definition : triggers.ending_message : triggers.factories : triggers.inputs : views.projections : views.turn_state
+	session_inputs.append : session_inputs.attachments : session_inputs.cancel_wait : session_inputs.interrupt
+	turn_execution.dispatcher : turn_execution.handles : turn_execution.queue : turn_execution.threads
+	language_analysis.child_process : language_analysis.lines : language_analysis.producer : language_analysis.settings : language_analysis.view : language_analysis.views_cache : model_drivers.mcp_channel : prompt_assembly.baseline : prompt_assembly.continued_session : prompt_assembly.fragments : prompt_assembly.history_window : prompt_assembly.interrupt_fragment : prompt_assembly.model_prompt : prompt_assembly.model_skills.skills : prompt_assembly.notices : prompt_assembly.roles : prompt_assembly.session_prompt_producer : session_management.session_catalog.catalog : session_management.session_catalog.end_callbacks : session_management.session_catalog.manifest : session_management.session_catalog.manifest_edits : session_management.session_catalog.manifest_file : session_management.session_catalog.name_index : session_management.session_catalog.record_status : session_management.session_catalog.status_buckets
+	prompt_assembly.guidance_bundles.bundles : prompt_assembly.guidance_bundles.guidance_level : prompt_assembly.guidance_bundles.template : session_records.catalog : session_records.context_slice : session_records.damage : session_records.handoff_measure : session_records.record_tail : session_records.session_record : session_records.views : workspace_access.folder : workspace_access.git_rules : workspace_access.recent_workspaces
+	model_drivers.cli_catalog : model_drivers.cli_versions : model_drivers.context_window : model_drivers.model_class : model_drivers.ollama_probe : model_drivers.responders : model_drivers.roster
+	session_records.run_lineage.parent_links : session_records.run_lineage.run_record : session_records.run_lineage.run_sequence
+	events : prompt_assembly.resource_names : session_management.state_folders : session_vocabulary.controls : session_vocabulary.kinds : session_vocabulary.prompt_sources : session_vocabulary.refusals : turn_execution.runtime_setup
+	language_analysis.text_measurement.catalog.form : language_analysis.text_measurement.catalog.lexicon : language_analysis.text_measurement.catalog.measure : language_analysis.text_measurement.catalog.relation : language_analysis.text_measurement.drift : language_analysis.text_measurement.lexicon : language_analysis.text_measurement.measures : language_analysis.text_measurement.profile : language_analysis.text_measurement.relation : language_analysis.text_measurement.text
 
 [importlinter:contract:topology-pieces-not-launchers]
 name = session graph declarations do not import product launch or transport adapters
 type = forbidden
 allow_indirect_imports = True
 source_modules =
-    topologies.session.definition
-    topologies.session.producers
-    topologies.session.views
-    topologies.session.predicates
-    topologies.session.triggers
-    topologies.session.termination
-    topologies.session.bus
+	topologies.session.events
+	topologies.session.predicates
+	topologies.session.producers.registrations
+	topologies.session.termination
+	topologies.session.topology_definition
+	topologies.session.triggers.factories
+	topologies.session.turn_execution.runtime_setup
+	topologies.session.views.projections
 forbidden_modules =
-    launch
-    topologies.session.service
-    topologies.session.opening
-    daemon
-    server
-    substrate_boundary
+	daemon
+	daemon.application_services.owners
+	launch
+	server
+	substrate_boundary
+	topologies.session.build_and_review_runs.start
+	topologies.session.session_management.session_creation
+	topologies.session.session_management.sessions
+	topologies.session.session_tools.assembly
 
 [importlinter:contract:launch-below-session-service]
 name = launch adapters do not import the session service or opening coordinator
 type = forbidden
 allow_indirect_imports = True
 source_modules =
-    launch
+	launch
 forbidden_modules =
-    topologies.session.service
-    topologies.session.opening
+	daemon.application_services.owners
+	topologies.session.build_and_review_runs.start
+	topologies.session.session_management.session_creation
+	topologies.session.session_management.sessions
+	topologies.session.session_tools.assembly
 
 [importlinter:contract:nothing-imports-command-line]
 name = nothing but tests imports command_line
 type = forbidden
 allow_indirect_imports = true
 source_modules =
-    daemon
-    launch
-    topologies
-    scripts
-    harness
+	daemon
+	harness
+	launch
+	scripts
+	topologies
 forbidden_modules =
-    command_line
+	command_line
 
 [importlinter:contract:analysis-independent-of-session-runtime]
 name = language algorithms import no session graph, launch or host modules
 type = forbidden
 allow_indirect_imports = True
 source_modules =
-    topologies.session.language.analysis
+	topologies.session.language_analysis.text_measurement
 forbidden_modules =
-    topologies.session.definition
-    topologies.session.producers
-    topologies.session.triggers
-    topologies.session.views
-    topologies.session.vocabulary
-    launch
-    daemon
+	daemon
+	launch
+	topologies.session.producers.registrations
+	topologies.session.session_vocabulary
+	topologies.session.topology_definition
+	topologies.session.triggers.factories
+	topologies.session.views.projections
 
 [importlinter:contract:session-language-layers]
 name = every language child belongs to integration or analysis
 type = layers
 exhaustive = true
 containers =
-    topologies.session.language
+	topologies.session.language_analysis
 layers =
-    producer : view : lines : settings : views_cache : child_process
-    analysis
-
-[importlinter:contract:session-capability-peers]
-name = registry, prompts, skills and mcp retain their original peer independence
-type = independence
-modules =
-    topologies.session.registry
-    topologies.session.prompts
-    topologies.session.skills
-    topologies.session.mcp_channel
+	producer : view : lines : settings : views_cache : child_process
+	text_measurement
 
 [importlinter:contract:language-integration-not-peer-capabilities]
 name = language integration imports no registry, prompts, skills or mcp
 type = forbidden
 source_modules =
-    topologies.session.language.producer
-    topologies.session.language.view
-    topologies.session.language.lines
-    topologies.session.language.settings
-    topologies.session.language.views_cache
-    topologies.session.language.child_process
+	topologies.session.language_analysis.child_process
+	topologies.session.language_analysis.lines
+	topologies.session.language_analysis.producer
+	topologies.session.language_analysis.settings
+	topologies.session.language_analysis.view
+	topologies.session.language_analysis.views_cache
 forbidden_modules =
-    topologies.session.registry
-    topologies.session.prompts
-    topologies.session.skills
-    topologies.session.mcp_channel
+	topologies.session.model_drivers.mcp_channel
+	topologies.session.prompt_assembly.baseline
+	topologies.session.prompt_assembly.continued_session
+	topologies.session.prompt_assembly.fragments
+	topologies.session.prompt_assembly.history_window
+	topologies.session.prompt_assembly.interrupt_fragment
+	topologies.session.prompt_assembly.model_prompt
+	topologies.session.prompt_assembly.model_skills.skills
+	topologies.session.prompt_assembly.notices
+	topologies.session.prompt_assembly.roles
+	topologies.session.prompt_assembly.session_prompt_producer
+	topologies.session.session_management.session_catalog
 
 [importlinter:contract:peer-capabilities-not-language-integration]
 name = registry, prompts, skills and mcp import no language integration
 type = forbidden
 source_modules =
-    topologies.session.registry
-    topologies.session.prompts
-    topologies.session.skills
-    topologies.session.mcp_channel
+	topologies.session.model_drivers.mcp_channel
+	topologies.session.prompt_assembly.baseline
+	topologies.session.prompt_assembly.continued_session
+	topologies.session.prompt_assembly.fragments
+	topologies.session.prompt_assembly.history_window
+	topologies.session.prompt_assembly.interrupt_fragment
+	topologies.session.prompt_assembly.model_prompt
+	topologies.session.prompt_assembly.model_skills.skills
+	topologies.session.prompt_assembly.notices
+	topologies.session.prompt_assembly.roles
+	topologies.session.prompt_assembly.session_prompt_producer
+	topologies.session.session_management.session_catalog
 forbidden_modules =
-    topologies.session.language.producer
-    topologies.session.language.view
-    topologies.session.language.lines
-    topologies.session.language.settings
-    topologies.session.language.views_cache
-    topologies.session.language.child_process
+	topologies.session.language_analysis.child_process
+	topologies.session.language_analysis.lines
+	topologies.session.language_analysis.producer
+	topologies.session.language_analysis.settings
+	topologies.session.language_analysis.view
+	topologies.session.language_analysis.views_cache
+
+[importlinter:contract:session-capability-peer-0]
+name = Preserved capability independence: registry
+type = forbidden
+source_modules =
+	topologies.session.session_management.session_catalog
+forbidden_modules =
+	topologies.session.prompt_assembly.baseline
+	topologies.session.prompt_assembly.continued_session
+	topologies.session.prompt_assembly.fragments
+	topologies.session.prompt_assembly.history_window
+	topologies.session.prompt_assembly.interrupt_fragment
+	topologies.session.prompt_assembly.model_prompt
+	topologies.session.prompt_assembly.notices
+	topologies.session.prompt_assembly.roles
+	topologies.session.prompt_assembly.session_prompt_producer
+	topologies.session.prompt_assembly.model_skills.skills
+	topologies.session.model_drivers.mcp_channel
+
+[importlinter:contract:session-capability-peer-1]
+name = Preserved capability independence: prompts
+type = forbidden
+source_modules =
+	topologies.session.prompt_assembly.baseline
+	topologies.session.prompt_assembly.continued_session
+	topologies.session.prompt_assembly.fragments
+	topologies.session.prompt_assembly.history_window
+	topologies.session.prompt_assembly.interrupt_fragment
+	topologies.session.prompt_assembly.model_prompt
+	topologies.session.prompt_assembly.notices
+	topologies.session.prompt_assembly.roles
+	topologies.session.prompt_assembly.session_prompt_producer
+forbidden_modules =
+	topologies.session.session_management.session_catalog
+	topologies.session.prompt_assembly.model_skills.skills
+	topologies.session.model_drivers.mcp_channel
+
+[importlinter:contract:session-capability-peer-2]
+name = Preserved capability independence: skills
+type = forbidden
+source_modules =
+	topologies.session.prompt_assembly.model_skills.skills
+forbidden_modules =
+	topologies.session.session_management.session_catalog
+	topologies.session.prompt_assembly.baseline
+	topologies.session.prompt_assembly.continued_session
+	topologies.session.prompt_assembly.fragments
+	topologies.session.prompt_assembly.history_window
+	topologies.session.prompt_assembly.interrupt_fragment
+	topologies.session.prompt_assembly.model_prompt
+	topologies.session.prompt_assembly.notices
+	topologies.session.prompt_assembly.roles
+	topologies.session.prompt_assembly.session_prompt_producer
+	topologies.session.model_drivers.mcp_channel
+
+[importlinter:contract:session-capability-peer-3]
+name = Preserved capability independence: mcp_channel
+type = forbidden
+source_modules =
+	topologies.session.model_drivers.mcp_channel
+forbidden_modules =
+	topologies.session.session_management.session_catalog
+	topologies.session.prompt_assembly.baseline
+	topologies.session.prompt_assembly.continued_session
+	topologies.session.prompt_assembly.fragments
+	topologies.session.prompt_assembly.history_window
+	topologies.session.prompt_assembly.interrupt_fragment
+	topologies.session.prompt_assembly.model_prompt
+	topologies.session.prompt_assembly.notices
+	topologies.session.prompt_assembly.roles
+	topologies.session.prompt_assembly.session_prompt_producer
+	topologies.session.prompt_assembly.model_skills.skills
+
+[importlinter:contract:preserved-layer-peers-7-0]
+name = Preserved independent layer 7 group 0
+type = forbidden
+source_modules =
+	topologies.session.child_session_delegation.child_session
+	topologies.session.child_session_delegation.delegate_tool
+forbidden_modules =
+	topologies.session.build_and_review_runs.build
+	topologies.session.build_and_review_runs.review
+	topologies.session.build_and_review_runs.run_table
+	topologies.session.build_and_review_runs.run_tool
+	topologies.session.session_tools.listings
+	topologies.session.session_tools.run_topology
+allow_indirect_imports = True
+
+[importlinter:contract:preserved-layer-peers-7-1]
+name = Preserved independent layer 7 group 1
+type = forbidden
+source_modules =
+	topologies.session.build_and_review_runs.build
+	topologies.session.build_and_review_runs.review
+	topologies.session.build_and_review_runs.run_table
+	topologies.session.build_and_review_runs.run_tool
+forbidden_modules =
+	topologies.session.child_session_delegation.child_session
+	topologies.session.child_session_delegation.delegate_tool
+	topologies.session.session_tools.listings
+	topologies.session.session_tools.run_topology
+allow_indirect_imports = True
+
+[importlinter:contract:preserved-layer-peers-7-2]
+name = Preserved independent layer 7 group 2
+type = forbidden
+source_modules =
+	topologies.session.session_tools.listings
+	topologies.session.session_tools.run_topology
+forbidden_modules =
+	topologies.session.build_and_review_runs.build
+	topologies.session.build_and_review_runs.review
+	topologies.session.build_and_review_runs.run_table
+	topologies.session.build_and_review_runs.run_tool
+	topologies.session.child_session_delegation.child_session
+	topologies.session.child_session_delegation.delegate_tool
+allow_indirect_imports = True
+
+[importlinter:contract:preserved-layer-peers-12-0]
+name = Preserved independent layer 12 group 0
+type = forbidden
+source_modules =
+	topologies.session.prompt_assembly.guidance_bundles.bundles
+	topologies.session.prompt_assembly.guidance_bundles.guidance_level
+	topologies.session.prompt_assembly.guidance_bundles.template
+forbidden_modules =
+	topologies.session.session_records.catalog
+	topologies.session.session_records.context_slice
+	topologies.session.session_records.damage
+	topologies.session.session_records.handoff_measure
+	topologies.session.session_records.record_tail
+	topologies.session.session_records.session_record
+	topologies.session.session_records.views
+	topologies.session.workspace_access.folder
+	topologies.session.workspace_access.git_rules
+	topologies.session.workspace_access.recent_workspaces
+allow_indirect_imports = True
+
+[importlinter:contract:preserved-layer-peers-12-1]
+name = Preserved independent layer 12 group 1
+type = forbidden
+source_modules =
+	topologies.session.session_records.catalog
+	topologies.session.session_records.context_slice
+	topologies.session.session_records.damage
+	topologies.session.session_records.handoff_measure
+	topologies.session.session_records.record_tail
+	topologies.session.session_records.session_record
+	topologies.session.session_records.views
+forbidden_modules =
+	topologies.session.prompt_assembly.guidance_bundles.bundles
+	topologies.session.prompt_assembly.guidance_bundles.guidance_level
+	topologies.session.prompt_assembly.guidance_bundles.template
+	topologies.session.workspace_access.folder
+	topologies.session.workspace_access.git_rules
+	topologies.session.workspace_access.recent_workspaces
+allow_indirect_imports = True
+
+[importlinter:contract:preserved-layer-peers-12-2]
+name = Preserved independent layer 12 group 2
+type = forbidden
+source_modules =
+	topologies.session.workspace_access.folder
+	topologies.session.workspace_access.git_rules
+	topologies.session.workspace_access.recent_workspaces
+forbidden_modules =
+	topologies.session.prompt_assembly.guidance_bundles.bundles
+	topologies.session.prompt_assembly.guidance_bundles.guidance_level
+	topologies.session.prompt_assembly.guidance_bundles.template
+	topologies.session.session_records.catalog
+	topologies.session.session_records.context_slice
+	topologies.session.session_records.damage
+	topologies.session.session_records.handoff_measure
+	topologies.session.session_records.record_tail
+	topologies.session.session_records.session_record
+	topologies.session.session_records.views
+allow_indirect_imports = True
+
+[importlinter:contract:members-topologies-session-build_and_review_runs]
+name = Explicit child membership: topologies.session.build_and_review_runs
+type = layers
+containers =
+	topologies.session.build_and_review_runs
+exhaustive = true
+layers =
+	build : report : review : run_specification : run_table : run_tool : start : topology_fragment
+
+[importlinter:contract:members-topologies-session-child_session_delegation]
+name = Explicit child membership: topologies.session.child_session_delegation
+type = layers
+containers =
+	topologies.session.child_session_delegation
+exhaustive = true
+layers =
+	child_session : delegate_tool
+
+[importlinter:contract:members-topologies-session-language_analysis]
+name = Explicit child membership: topologies.session.language_analysis
+type = layers
+containers =
+	topologies.session.language_analysis
+exhaustive = true
+layers =
+	child_process : lines : producer : settings : text_measurement : view : views_cache
+
+[importlinter:contract:members-topologies-session-language_analysis-text_measurement]
+name = Explicit child membership: topologies.session.language_analysis.text_measurement
+type = layers
+containers =
+	topologies.session.language_analysis.text_measurement
+exhaustive = true
+layers =
+	catalog : drift : lexicon : measures : profile : relation : text
+
+[importlinter:contract:members-topologies-session-language_analysis-text_measurement-catalog]
+name = Explicit child membership: topologies.session.language_analysis.text_measurement.catalog
+type = layers
+containers =
+	topologies.session.language_analysis.text_measurement.catalog
+exhaustive = true
+layers =
+	form : lexicon : measure : relation
+
+[importlinter:contract:members-topologies-session-model_drivers]
+name = Explicit child membership: topologies.session.model_drivers
+type = layers
+containers =
+	topologies.session.model_drivers
+exhaustive = true
+layers =
+	cli_catalog : cli_versions : context_window : mcp_channel : model_class : ollama_probe : responders : response_execution : roster
+
+[importlinter:contract:members-topologies-session-producers]
+name = Explicit child membership: topologies.session.producers
+type = layers
+containers =
+	topologies.session.producers
+exhaustive = true
+layers =
+	lifecycle : model_step : registrations
+
+[importlinter:contract:members-topologies-session-prompt_assembly]
+name = Explicit child membership: topologies.session.prompt_assembly
+type = layers
+containers =
+	topologies.session.prompt_assembly
+exhaustive = true
+layers =
+	baseline : continued_session : fragments : guidance_bundles : history_window : interrupt_fragment : model_prompt : model_skills : notices : resource_names : roles : session_prompt_producer
+
+[importlinter:contract:members-topologies-session-prompt_assembly-guidance_bundles]
+name = Explicit child membership: topologies.session.prompt_assembly.guidance_bundles
+type = layers
+containers =
+	topologies.session.prompt_assembly.guidance_bundles
+exhaustive = true
+layers =
+	bundles : guidance_level : template
+
+[importlinter:contract:members-topologies-session-prompt_assembly-model_skills]
+name = Explicit child membership: topologies.session.prompt_assembly.model_skills
+type = layers
+containers =
+	topologies.session.prompt_assembly.model_skills
+exhaustive = true
+layers =
+	skills
+
+[importlinter:contract:members-topologies-session-session_inputs]
+name = Explicit child membership: topologies.session.session_inputs
+type = layers
+containers =
+	topologies.session.session_inputs
+exhaustive = true
+layers =
+	append : attachments : cancel_wait : interrupt
+
+[importlinter:contract:members-topologies-session-session_management]
+name = Explicit child membership: topologies.session.session_management
+type = layers
+containers =
+	topologies.session.session_management
+exhaustive = true
+layers =
+	background_work : ending : program_dependencies : removal : session_catalog : session_creation : sessions : state_folders
+
+[importlinter:contract:members-topologies-session-session_management-session_catalog]
+name = Explicit child membership: topologies.session.session_management.session_catalog
+type = layers
+containers =
+	topologies.session.session_management.session_catalog
+exhaustive = true
+layers =
+	catalog : end_callbacks : manifest : manifest_edits : manifest_file : name_index : record_status : status_buckets
+
+[importlinter:contract:members-topologies-session-session_management-session_creation]
+name = Explicit child membership: topologies.session.session_management.session_creation
+type = layers
+containers =
+	topologies.session.session_management.session_creation
+exhaustive = true
+layers =
+	claude_code_transcript : from_manifest
+
+[importlinter:contract:members-topologies-session-session_records]
+name = Explicit child membership: topologies.session.session_records
+type = layers
+containers =
+	topologies.session.session_records
+exhaustive = true
+layers =
+	catalog : context_slice : current_record : damage : handoff_measure : record_tail : run_lineage : session_record : views
+
+[importlinter:contract:members-topologies-session-session_records-run_lineage]
+name = Explicit child membership: topologies.session.session_records.run_lineage
+type = layers
+containers =
+	topologies.session.session_records.run_lineage
+exhaustive = true
+layers =
+	parent_links : run_record : run_sequence
+
+[importlinter:contract:members-topologies-session-session_tools]
+name = Explicit child membership: topologies.session.session_tools
+type = layers
+containers =
+	topologies.session.session_tools
+exhaustive = true
+layers =
+	assembly : listings : run_topology
+
+[importlinter:contract:members-topologies-session-session_vocabulary]
+name = Explicit child membership: topologies.session.session_vocabulary
+type = layers
+containers =
+	topologies.session.session_vocabulary
+exhaustive = true
+layers =
+	controls : kinds : prompt_sources : refusals
+
+[importlinter:contract:members-topologies-session-triggers]
+name = Explicit child membership: topologies.session.triggers
+type = layers
+containers =
+	topologies.session.triggers
+exhaustive = true
+layers =
+	ending_message : factories : inputs
+
+[importlinter:contract:members-topologies-session-turn_execution]
+name = Explicit child membership: topologies.session.turn_execution
+type = layers
+containers =
+	topologies.session.turn_execution
+exhaustive = true
+layers =
+	dispatcher : handles : queue : runtime_setup : threads
+
+[importlinter:contract:members-topologies-session-views]
+name = Explicit child membership: topologies.session.views
+type = layers
+containers =
+	topologies.session.views
+exhaustive = true
+layers =
+	projections : turn_state
+
+[importlinter:contract:members-topologies-session-workspace_access]
+name = Explicit child membership: topologies.session.workspace_access
+type = layers
+containers =
+	topologies.session.workspace_access
+exhaustive = true
+layers =
+	folder : git_rules : recent_workspaces

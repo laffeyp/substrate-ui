@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from substrate_boundary import ModelRequest
 
-from topologies.session.drivers.responders import Responders
+from topologies.session.model_drivers.responders import Responders
 
 _SHOW: dict[str, Any] = {
     "capabilities": ["completion", "thinking"],

@@ -8,8 +8,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from topologies.session.runs.parent_links import ancestors, descendants, list_children, tree_size
-from topologies.session.runs.run_record import ParentLink, RunRecord
+from topologies.session.session_records.run_lineage.parent_links import ancestors
+from topologies.session.session_records.run_lineage.parent_links import descendants
+from topologies.session.session_records.run_lineage.parent_links import list_children
+from topologies.session.session_records.run_lineage.parent_links import tree_size
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.session_records.run_lineage.run_record import RunRecord
 
 
 @dataclass(frozen=True)

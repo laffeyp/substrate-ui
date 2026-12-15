@@ -24,7 +24,8 @@ import random
 import statistics
 import sys
 
-from topologies.session.language.analysis.drift import DriftParams, detect
+from topologies.session.language_analysis.text_measurement.drift import DriftParams
+from topologies.session.language_analysis.text_measurement.drift import detect
 
 DELTAS = (0.05, 0.1, 0.25, 0.5)
 THRESHOLDS = (3.0, 5.0, 8.0, 10.0, 12.0, 16.0)

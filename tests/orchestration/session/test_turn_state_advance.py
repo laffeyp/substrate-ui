@@ -45,14 +45,15 @@ from substrate import (
     RUN_STARTED,
     read_record,
 )
-from topologies.session.turn_state import (
-    INITIAL_TURN_STATE,
-    Phase,
-    TurnState,
-    advance,
-)
-from topologies.session.events import ModelReply, Returned, SessionEnded, UserMessage
-from topologies.session.vocabulary.kinds import SessionProducerKind
+from topologies.session.views.turn_state import INITIAL_TURN_STATE
+from topologies.session.views.turn_state import Phase
+from topologies.session.views.turn_state import TurnState
+from topologies.session.views.turn_state import advance
+from topologies.session.events import ModelReply
+from topologies.session.events import Returned
+from topologies.session.events import SessionEnded
+from topologies.session.events import UserMessage
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from substrate.topologies.tool_loop.events import ToolCall, ToolResult
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"

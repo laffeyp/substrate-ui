@@ -18,7 +18,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session import state_folders  # noqa: E402
+from topologies.session.session_management import state_folders  # noqa: E402
 
 
 @pytest.fixture

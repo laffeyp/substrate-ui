@@ -13,7 +13,7 @@ import time
 import traceback
 from typing import Any
 
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (

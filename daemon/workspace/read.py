@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from daemon.text_forms import FILE_ENCODINGS, line_endings
-from topologies.session.inputs.attachments import decode_any
-from topologies.session.workspace.folder import workspace_target
+from topologies.session.session_inputs.attachments import decode_any
+from topologies.session.workspace_access.folder import workspace_target
 
 
 def file_sha256(path: Path) -> str:

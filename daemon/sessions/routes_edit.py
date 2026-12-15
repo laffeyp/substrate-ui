@@ -8,11 +8,11 @@ from typing import Any
 
 from signals_gen import Signal
 from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, guidance_level
-from topologies.session.registry.manifest import SessionManifest
-from topologies.session.registry.name_index import NameCollision
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.name_index import NameCollision
 from daemon.exchange import Exchange
 from daemon.trace import TRACE
-from topologies.session.drivers.cli_versions import cache_layout_refusal
+from topologies.session.model_drivers.cli_versions import cache_layout_refusal
 
 
 _EDITABLE_ATTRIBUTES = (

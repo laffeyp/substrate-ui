@@ -1,0 +1,6 @@
+{
+  "scripts/baselines/names.json": "Finding counts/complexities unchanged; source locations migrated",
+  "scripts/baselines/private_imports.json": "Finding counts/complexities unchanged; source locations migrated",
+  "scripts/complexity_baseline.json": "Finding counts/complexities unchanged; source locations migrated",
+  "scripts/dead_code_baseline.json": "Finding counts/complexities unchanged; source locations migrated"
+}

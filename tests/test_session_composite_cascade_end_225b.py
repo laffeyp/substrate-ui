@@ -16,12 +16,14 @@ from pathlib import Path
 import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
 from substrate_boundary import api  # noqa: E402
-from topologies.session.runs.run_record import ParentLink
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionStatus  # noqa: E402
+from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from topologies.session.session_management.session_creation.from_manifest import (
+    topology_from_manifest,
+)  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 

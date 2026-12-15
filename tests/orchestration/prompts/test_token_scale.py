@@ -18,9 +18,9 @@ from typing import Any
 from substrate import read_record
 from substrate.models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from substrate.models.token_count import CLAUDE_FACTOR, count_tokens
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate.testing_support.claude_token_texts import CODE, PROSE, SEED
 from support.session_build import session_config
 from support.registry_build import make_registry

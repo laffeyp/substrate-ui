@@ -151,37 +151,37 @@
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/delegation/child_session.py",
+      "file": "topologies/session/child_session_delegation/child_session.py",
       "kind": "unused variable",
       "symbol": "hook",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/drivers/context_window.py",
+      "file": "topologies/session/model_drivers/context_window.py",
       "kind": "unused variable",
       "symbol": "CONTEXT_SOURCE_LIVE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/records/session_record.py",
+      "file": "topologies/session/session_records/session_record.py",
       "kind": "unused property",
       "symbol": "pairings",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/registry/manifest.py",
+      "file": "topologies/session/session_management/session_catalog/manifest.py",
       "kind": "unused variable",
       "symbol": "ISOLATE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/registry/name_index.py",
+      "file": "topologies/session/session_management/session_catalog/name_index.py",
       "kind": "unused variable",
       "symbol": "exc_type",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/session_runs/run_table.py",
+      "file": "topologies/session/build_and_review_runs/run_table.py",
       "kind": "unused method",
       "symbol": "running",
       "note": "moved unchanged from substrate, where no dead-code check ran"
@@ -265,7 +265,7 @@
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
     {
-      "file": "topologies/session/vocabulary/kinds.py",
+      "file": "topologies/session/session_vocabulary/kinds.py",
       "kind": "unused variable",
       "symbol": "BUNDLE_CHANGED",
       "note": "moved unchanged from substrate, where no dead-code check ran"
@@ -355,157 +355,157 @@
       "note": "no caller"
     },
     {
-      "file": "topologies/session/language/analysis/drift.py",
+      "file": "topologies/session/language_analysis/text_measurement/drift.py",
       "kind": "unused function",
       "symbol": "trajectory",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/profile.py",
+      "file": "topologies/session/language_analysis/text_measurement/profile.py",
       "kind": "unused variable",
       "symbol": "compressor",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/profile.py",
+      "file": "topologies/session/language_analysis/text_measurement/profile.py",
       "kind": "unused variable",
       "symbol": "lexicons",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/profile.py",
+      "file": "topologies/session/language_analysis/text_measurement/profile.py",
       "kind": "unused variable",
       "symbol": "minimums",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/relation.py",
+      "file": "topologies/session/language_analysis/text_measurement/relation.py",
       "kind": "unused function",
       "symbol": "lagged_correlation",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/relation.py",
+      "file": "topologies/session/language_analysis/text_measurement/relation.py",
       "kind": "unused function",
       "symbol": "profile_difference",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "block_quotes",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "bold_spans",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "code_blocks",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "em_dashes",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "exclamations",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "headings",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "list_items",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "questions",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "table_rows",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
       "symbol": "urls",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "block_quotes",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "bold_spans",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "code_blocks",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "em_dashes",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "exclamations",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "headings",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "list_items",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "questions",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "table_rows",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
-      "file": "topologies/session/language/analysis/text.py",
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused variable",
       "symbol": "urls",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."

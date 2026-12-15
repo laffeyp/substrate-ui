@@ -24,13 +24,13 @@ from substrate.models.command_line.stream_parsers import (
     StreamUsage,
 )
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.mcp_channel import McpChannels
+from topologies.session.topology_definition import session_topology
+from topologies.session.model_drivers.mcp_channel import McpChannels
 from substrate.testing_support.calculator import CALCULATOR
 from substrate.tools.background_tasks import TaskTable
 from substrate.installation.home import substrate_home
 from substrate.tools.suite import file_and_shell_suite
-from topologies.session.vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.testing_support.assertions import normalize, pin_frames
 from support.session_build import session_config
 

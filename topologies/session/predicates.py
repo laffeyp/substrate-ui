@@ -9,9 +9,11 @@ from typing import Any
 
 from substrate import Ctx
 from substrate.topologies.tool_loop.events import ToolCallOrigin
-from topologies.session.turn_state import Phase
-from topologies.session.views import RETURNED_TURNS, TURN_STATE, USER_TURNS
-from topologies.session.vocabulary.kinds import StopReason
+from topologies.session.views.turn_state import Phase
+from topologies.session.views.projections import RETURNED_TURNS
+from topologies.session.views.projections import TURN_STATE
+from topologies.session.views.projections import USER_TURNS
+from topologies.session.session_vocabulary.kinds import StopReason
 
 
 def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:

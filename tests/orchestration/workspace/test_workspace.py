@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.workspace.git_rules import ensure_repository, make_worktree, worktree_diff
+from topologies.session.workspace_access.git_rules import ensure_repository
+from topologies.session.workspace_access.git_rules import make_worktree
+from topologies.session.workspace_access.git_rules import worktree_diff
 from support.registry_build import make_registry
 
 

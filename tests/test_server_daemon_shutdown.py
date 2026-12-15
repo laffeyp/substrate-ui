@@ -34,7 +34,9 @@ from substrate_boundary import api  # noqa: E402
 from substrate_boundary import assert_event  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from topologies.session.session_management.session_creation.from_manifest import (
+    topology_from_manifest,
+)  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 

@@ -15,10 +15,13 @@ from typing import Any
 import pytest
 from substrate_boundary import api
 from substrate_boundary import ModelRequest
-from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
 import server
-from topologies.session.opening.from_manifest import topology_from_manifest
+from topologies.session.session_management.session_creation.from_manifest import (
+    topology_from_manifest,
+)
 
 _PWD = [
     sys.executable,

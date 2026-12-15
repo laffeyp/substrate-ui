@@ -41,10 +41,14 @@ from substrate import (
     threshold_count,
 )
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.config import SessionConfig
-from topologies.session.definition import session_topology
-from topologies.session.events import Park, Returned, SessionEnded, UserMessage
-from topologies.session.vocabulary.kinds import SessionProducerKind, SessionTriggerId
+from topologies.session.topology_configuration import SessionConfig
+from topologies.session.topology_definition import session_topology
+from topologies.session.events import Park
+from topologies.session.events import Returned
+from topologies.session.events import SessionEnded
+from topologies.session.events import UserMessage
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
+from topologies.session.session_vocabulary.kinds import SessionTriggerId
 
 _CI_SESSION_ID = "s_CI"
 _CI_SEED = "you are a companion in a terminal session"

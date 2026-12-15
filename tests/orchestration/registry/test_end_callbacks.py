@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from topologies.session.registry.end_callbacks import EndCallbacks
+from topologies.session.session_management.session_catalog.end_callbacks import EndCallbacks
 
 
 def test_callbacks_run_in_registration_order_with_the_session_and_the_reason() -> None:

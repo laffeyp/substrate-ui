@@ -13,9 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.prompts.fragments import MEMORY_INDEX_MAX_LINES, memory_fragments
-from topologies.session.prompts.session_prompt_producer import session_prompt_sources
-from topologies.session.vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES, SYSTEM_SOURCES
+from topologies.session.prompt_assembly.fragments import MEMORY_INDEX_MAX_LINES
+from topologies.session.prompt_assembly.fragments import memory_fragments
+from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
+from topologies.session.session_vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
 
 
 def _index(directory: Path, lines: list[str]) -> Path:
@@ -69,7 +71,7 @@ def test_memory_stays_in_the_user_turn_unless_the_layout_opts_in() -> None:
 
 
 def test_standard_methodology_carries_the_memory_rules() -> None:
-    from topologies.session.bundles.bundles import load_bundle
+    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
     method = load_bundle("standard").methodology
     memory = method[method.index("# Memory") :]

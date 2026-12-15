@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.bundles.bundles import resolve_extends
-from topologies.session.prompts.session_prompt_producer import session_prompt_sources
-from topologies.session.prompts.model_prompt import head_block
+from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_extends
+from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
+from topologies.session.prompt_assembly.model_prompt import head_block
 
 GOLDEN = Path(__file__).parent.parent / "fixtures" / "heads"
 SHIPPED = [

@@ -20,8 +20,9 @@ from pathlib import Path
 import textstat
 from textstat.backend.utils._get_cmudict import get_cmudict
 
-from topologies.session.language.analysis import measures as m
-from topologies.session.language.analysis import parse, words
+from topologies.session.language_analysis.text_measurement import measures as m
+from topologies.session.language_analysis.text_measurement import parse
+from topologies.session.language_analysis.text_measurement import words
 
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]

@@ -38,7 +38,7 @@ from substrate_boundary import (
     Topology,
     UserMessage,
 )
-from topologies.session.service import Sessions
+from topologies.session.session_management.sessions import Sessions
 
 
 class _V2:

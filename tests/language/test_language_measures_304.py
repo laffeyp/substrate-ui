@@ -24,11 +24,16 @@ from pathlib import Path
 import pytest
 from lexicalrichness import LexicalRichness
 
-from topologies.session.language.analysis import measures as m
-from topologies.session.language.analysis import TokenKind, parse, profile, words
-from topologies.session.language.analysis import relation as rel
-from topologies.session.language.analysis.lexicon import Matcher, load, word_runs
-from topologies.session.language.analysis.profile import Params
+from topologies.session.language_analysis.text_measurement import measures as m
+from topologies.session.language_analysis.text_measurement import TokenKind
+from topologies.session.language_analysis.text_measurement import parse
+from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement import words
+from topologies.session.language_analysis.text_measurement import relation as rel
+from topologies.session.language_analysis.text_measurement.lexicon import Matcher
+from topologies.session.language_analysis.text_measurement.lexicon import load
+from topologies.session.language_analysis.text_measurement.lexicon import word_runs
+from topologies.session.language_analysis.text_measurement.profile import Params
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = json.loads(
@@ -43,7 +48,9 @@ REPLIES = [
 ]
 LEXICONS = sorted(
     p.stem
-    for p in resources.files("topologies.session.language.analysis").joinpath("lexicons").iterdir()
+    for p in resources.files("topologies.session.language_analysis.text_measurement")
+    .joinpath("lexicons")
+    .iterdir()
     if p.name.endswith(".toml")
 )
 

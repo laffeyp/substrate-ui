@@ -34,10 +34,12 @@ from _serving import serving
 from pathlib import Path
 
 import pytest
-from topologies.session.service import Sessions  # noqa: E402
+from topologies.session.session_management.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from topologies.session.session_management.session_creation.from_manifest import (
+    topology_from_manifest,
+)  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 
 

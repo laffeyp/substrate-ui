@@ -8,15 +8,13 @@ large otherwise. A small model also reads `default-small` and `dellm-small`.
 
 from __future__ import annotations
 
-from topologies.session.drivers.model_class import (
-    HARNESS_AGENT,
-    LARGE,
-    MEDIUM,
-    SMALL,
-    class_variant,
-    classify,
-    parameter_count,
-)
+from topologies.session.model_drivers.model_class import HARNESS_AGENT
+from topologies.session.model_drivers.model_class import LARGE
+from topologies.session.model_drivers.model_class import MEDIUM
+from topologies.session.model_drivers.model_class import SMALL
+from topologies.session.model_drivers.model_class import class_variant
+from topologies.session.model_drivers.model_class import classify
+from topologies.session.model_drivers.model_class import parameter_count
 
 
 def test_both_reported_forms_parse() -> None:

@@ -12,8 +12,9 @@ import pytest
 from substrate import RUN_FINALISED, RUN_STARTED, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionEndRequested
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest, SessionStatus
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
 

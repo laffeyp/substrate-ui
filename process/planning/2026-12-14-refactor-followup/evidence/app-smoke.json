@@ -1,0 +1,6 @@
+{
+  "source": "packaged_app_smoke[source]: ok \u2014 typed reply with the single word ok and use no tools (smoke mxo1wjdw) reached the transcript, kimi-k2.7-code:cloud turn parked, Structure graph populated, cli roster [\"claude\",\"codex\",\"cursor-agent\"] (main pid 19037)",
+  "packaged": "packaged_app_smoke[packaged]: ok \u2014 typed reply with the single word ok and use no tools (smoke mxo27mn5) reached the transcript, kimi-k2.7-code:cloud turn parked, Structure graph populated, cli roster [\"claude\",\"codex\",\"cursor-agent\"] (main pid 46577)",
+  "visibility": "SUBSTRATE_TEST_SHOW_WINDOWS=0 SUBSTRATE_TEST_DESKTOP=0 SUBSTRATE_UI_DEBUG=0",
+  "packaged_build": "Fresh python runtime, then electron-builder --mac --dir -c.mac.notarize=false; Developer ID signed. No install or release."
+}

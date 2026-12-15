@@ -17,9 +17,10 @@ from pathlib import Path
 from substrate.testing_support.assertions import frame
 from substrate import read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.events import SessionEndRequested, UserMessage
-from topologies.session.registry import record_status
-from topologies.session.vocabulary.kinds import CONTINUED_SLASH_SOURCE
+from topologies.session.events import SessionEndRequested
+from topologies.session.events import UserMessage
+from topologies.session.session_management.session_catalog import record_status
+from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from support.registry_build import build_registry, run_turn
 
 

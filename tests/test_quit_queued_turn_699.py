@@ -20,10 +20,11 @@ from typing import Any
 import pytest
 import server
 from _serving import call, serving
-from topologies.session.vocabulary.refusals import Stopping
+from topologies.session.session_vocabulary.refusals import Stopping
 from substrate_boundary import DeterministicResponder
-from topologies.session.registry.manifest import SessionManifest, SessionStatus
-from topologies.session.service import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.sessions import Sessions
 from substrate_boundary import UserMessage, read_record, session_topology
 
 

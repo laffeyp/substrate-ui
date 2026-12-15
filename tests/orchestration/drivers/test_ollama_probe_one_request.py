@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.model_drivers.ollama_probe import OllamaProbe
 
 _SHOW: dict[str, Any] = {
     "details": {"parameter_size": "7B"},

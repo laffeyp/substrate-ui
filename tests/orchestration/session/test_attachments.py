@@ -13,9 +13,10 @@ import msgspec
 
 from substrate import Runtime, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.events import Attachment, UserMessage
-from topologies.session.definition import session_topology
-from topologies.session.prompts.model_prompt import attachment_lines
+from topologies.session.events import Attachment
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
+from topologies.session.prompt_assembly.model_prompt import attachment_lines
 from support.session_build import session_config
 
 

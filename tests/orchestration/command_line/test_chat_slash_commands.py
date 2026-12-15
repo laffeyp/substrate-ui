@@ -71,7 +71,7 @@ def test_exit_returns_false_so_repl_sends_as_user_message(session: dict[str, Any
 
 def test_slash_command_exit_matches_session_end_on_exit_sentinel() -> None:
     from command_line.chat import SlashCommand
-    from topologies.session.vocabulary.kinds import END_ON_EXIT_SENTINEL
+    from topologies.session.session_vocabulary.kinds import END_ON_EXIT_SENTINEL
 
     assert SlashCommand.EXIT.value == END_ON_EXIT_SENTINEL, (
         f"SlashCommand.EXIT ({SlashCommand.EXIT.value!r}) diverged from "

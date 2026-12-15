@@ -10,10 +10,12 @@ from typing import Any
 import pytest
 
 from substrate import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED, Event
-from topologies.session.turn_state import INITIAL_TURN_STATE, Phase, advance
-from topologies.session.views import TurnStateView
+from topologies.session.views.turn_state import INITIAL_TURN_STATE
+from topologies.session.views.turn_state import Phase
+from topologies.session.views.turn_state import advance
+from topologies.session.views.projections import TurnStateView
 from topologies.session.events import UserMessage
-from topologies.session.vocabulary.kinds import SessionProducerKind
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from substrate.topologies.tool_loop.events import ToolResult
 
 

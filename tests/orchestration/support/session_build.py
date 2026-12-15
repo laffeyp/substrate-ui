@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from topologies.session.config import SessionConfig
+from topologies.session.topology_configuration import SessionConfig
 
 _COMMON: dict[str, Any] = {
     "driver_name": "deterministic",

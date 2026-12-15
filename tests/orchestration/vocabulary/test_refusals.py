@@ -4,14 +4,12 @@
 
 from __future__ import annotations
 
-from topologies.session.vocabulary.refusals import (
-    BuilderFailed,
-    MissingInput,
-    NoBuilder,
-    SessionApplication,
-    UnknownApplication,
-    UnknownRun,
-)
+from topologies.session.session_vocabulary.refusals import BuilderFailed
+from topologies.session.session_vocabulary.refusals import MissingInput
+from topologies.session.session_vocabulary.refusals import NoBuilder
+from topologies.session.session_vocabulary.refusals import SessionApplication
+from topologies.session.session_vocabulary.refusals import UnknownApplication
+from topologies.session.session_vocabulary.refusals import UnknownRun
 
 
 def test_each_refusal_says_what_it_refused() -> None:

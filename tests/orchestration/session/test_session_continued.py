@@ -15,8 +15,8 @@ from typing import Any
 
 from substrate import read_record
 from substrate.models.deterministic_responder import DeterministicResponder
-from topologies.session.service import Sessions
-from topologies.session.registry.manifest import SessionManifest
+from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.registry_build import build_registry, run_turn
 from support.registry_build import make_registry
 

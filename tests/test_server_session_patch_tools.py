@@ -17,8 +17,10 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session.opening import from_manifest  # noqa: E402
-from topologies.session.opening.from_manifest import topology_from_manifest  # noqa: E402
+from topologies.session.session_management.session_creation import from_manifest  # noqa: E402
+from topologies.session.session_management.session_creation.from_manifest import (
+    topology_from_manifest,
+)  # noqa: E402
 
 
 @pytest.fixture

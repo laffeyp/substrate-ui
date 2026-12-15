@@ -18,9 +18,9 @@ from typing import Any
 from substrate import PRODUCER_COMPLETED, Runtime, read_record
 from substrate.models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.definition import session_topology
+from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
-from topologies.session.vocabulary.kinds import SessionProducerKind
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from substrate.testing_support.calculator import CALCULATOR
 
 from support.text import varied_text

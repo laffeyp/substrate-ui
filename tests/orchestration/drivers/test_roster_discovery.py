@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import pytest
 
-from topologies.session.drivers import cli_catalog, roster
-from topologies.session.drivers.cli_versions import CliVersions
-from topologies.session.drivers.ollama_probe import OllamaProbe
+from topologies.session.model_drivers import cli_catalog
+from topologies.session.model_drivers import roster
+from topologies.session.model_drivers.cli_versions import CliVersions
+from topologies.session.model_drivers.ollama_probe import OllamaProbe
 
 
 @pytest.fixture

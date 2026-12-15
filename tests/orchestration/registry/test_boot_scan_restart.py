@@ -29,8 +29,9 @@ import pytest
 
 from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
-from topologies.session.registry.record_status import scan_record_status
-from topologies.session.registry.manifest import SessionManifest, manifest_to_dict
+from topologies.session.session_management.session_catalog.record_status import scan_record_status
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import manifest_to_dict
 from support.registry_build import make_registry
 
 

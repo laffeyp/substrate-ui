@@ -162,13 +162,13 @@ find "$STDLIB" -maxdepth 1 -type f -name "*.py" -delete 2>/dev/null
 #        not written, so a new dependency cannot repeat it.
 #      - substrate: ships role prompts and other package-data .md
 #        files that the runtime reads via
-#        `Path(substrate.__file__).parent / "topologies/session/prompts/..."`.
+#        `Path(substrate.__file__).parent / "topologies/session/prompt_assembly/..."`.
 #        `pathlib.Path` cannot descend into a zip archive, so the
 #        lookup fails with `no role prompt found for --role 'default'`
 #        the moment the packaged .app tries to open a live session.
 #        Found 2026-09-28 via packaged_app_smoke: POST /api/session
 #        returned 400 with the "Looked in: .../_bundle.zip/substrate/
-#        topologies/session/prompts/" message. Keep substrate loose
+#        topologies/session/prompt_assembly/" message. Keep substrate loose
 #        until it grows an importlib.resources-based prompt loader.
 KEEP="$(mktemp -d)"
 LOOSE=(substrate)
