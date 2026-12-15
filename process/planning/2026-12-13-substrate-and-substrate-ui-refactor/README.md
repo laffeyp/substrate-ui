@@ -31,3 +31,5 @@ Earlier `FINAL`/`BREAKDOWN` editions, `final-state` through `final-state-r4`, an
 ## Next, separate work
 
 [Package-boundary research and proposed plan](../2026-12-14-package-boundary/README.md) is a new project. It professionalizes artifact consumption and publishing; it does not reopen this completed refactor.
+
+[Refactor follow-up: session organization and naming](../2026-12-14-refactor-followup/README.md) records post-merge structural corrections in a separate planning folder. Its proposal and move map are not yet implemented.

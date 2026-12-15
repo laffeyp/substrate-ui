@@ -1,4 +1,6 @@
-# Session organization — concrete proposal
+# Refactor follow-up — session organization and naming
+
+Related completed work: [Substrate and Substrate UI refactor](../2026-12-13-substrate-and-substrate-ui-refactor/README.md). This separate folder holds follow-up corrections discovered after merge; the completed execution documents remain historical.
 
 2026-12-14. Edition 2. **PROPOSED; source has not moved.** A focused follow-up requested after the completed refactor: group loose related files and make application-folder names describe their responsibilities. This does not reopen the abandoned predecessor refactor sequences. [Package-boundary planning](../2026-12-14-package-boundary/README.md) remains a separate project.
 
