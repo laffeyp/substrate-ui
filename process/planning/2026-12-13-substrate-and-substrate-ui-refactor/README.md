@@ -32,4 +32,4 @@ Earlier `FINAL`/`BREAKDOWN` editions, `final-state` through `final-state-r4`, an
 
 [Package-boundary research and proposed plan](../2026-12-14-package-boundary/README.md) is a new project. It professionalizes artifact consumption and publishing; it does not reopen this completed refactor.
 
-[Refactor follow-up: session organization and naming](../2026-12-14-refactor-followup/README.md) records post-merge structural corrections in a separate planning folder. Its execution edition 3 is implemented and verified on the follow-up branch; its acceptance document records the result.
+[Refactor follow-up: session organization and naming](../2026-12-14-refactor-followup/README.md) records post-merge structural corrections in a separate planning folder. Its execution edition 3 is complete and merged through PR #18; its acceptance document records the result.

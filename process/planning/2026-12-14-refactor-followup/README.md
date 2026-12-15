@@ -1,8 +1,8 @@
 # Refactor follow-up — session organization and naming
 
-2026-12-14. **Execution edition 3; IMPLEMENTED AND VERIFIED.** Authorized by the Architect. Related completed work: [Substrate and Substrate UI refactor](../2026-12-13-substrate-and-substrate-ui-refactor/README.md). This is a separate correction project; [package-boundary planning](../2026-12-14-package-boundary/README.md) remains separate too.
+2026-12-14. **Execution edition 3; COMPLETE AND MERGED.** Authorized by the Architect. Related completed work: [Substrate and Substrate UI refactor](../2026-12-13-substrate-and-substrate-ui-refactor/README.md). This is a separate correction project; [package-boundary planning](../2026-12-14-package-boundary/README.md) remains separate too.
 
-[Acceptance and validation](ACCEPTANCE.md) records the completed result on `refactor/session-organization-followup`.
+[Acceptance and validation](ACCEPTANCE.md) records the completed result and [GitHub PR #18 merge](https://github.com/laffeyp/substrate-ui/pull/18).
 
 ## Exact execution documents
 

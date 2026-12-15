@@ -1,6 +1,6 @@
 # Refactor follow-up acceptance
 
-2026-12-14. **IMPLEMENTED AND VERIFIED** on `refactor/session-organization-followup`, based on `d6ba8e2c`. This is the completed follow-up implementation; it has not been merged to main or released.
+2026-12-14. **COMPLETE AND MERGED.** [PR #18](https://github.com/laffeyp/substrate-ui/pull/18) merged through GitHub at `be97900540476bdd9434c3d27066cfab4b77b0b4`, after all current-head checks passed. Both local main checkouts were pulled. The merged tree matched tested commit `4ef5694e`; no product release or installation was performed.
 
 ## Delivered shape
 
@@ -41,3 +41,9 @@ Commands and raw logs are retained locally in `runs/session-organization/impleme
 The move ledger initially retained four older folder prefixes that disagreed with the prose tree. They were corrected to the specified nested session-management and session-records homes. Checks also caught a module-alias rewrite and relative path construction in tests. Those callers were corrected without removing assertions or reducing resource/test enumeration. A complete rerun then matched the original pass/skip/deselection counts. Historic fixture bytes and prior planning editions remain preserved.
 
 F1/F2/F3 artifact contracts pass. No signal vocabulary change or new emission was required. The observation contract is supported by the hidden source and packaged model runs. The close distinguishes static file/AST proof from behavioral test evidence; no pending follow-up implementation item remains in this card.
+
+## GitHub merge acceptance
+
+Both branch and PR CI passed Python tests/coverage, web build/client checks, dependency audit and full-history secrets scanning. All three CodeQL analyses and the aggregate gate passed. Alert #149 was individually reviewed as the byte-identical moved workspace guard previously reviewed in #101: canonical containment is checked before the path is returned. It was marked false positive with that reasoning; no scan rule was disabled.
+
+Post-merge housekeeping removes accidentally tracked `.coverage` and `coverage.xml` outputs and adds explicit ignore rules. The committed acceptance summaries remain the validation record; generated reports remain available locally.

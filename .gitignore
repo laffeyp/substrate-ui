@@ -76,3 +76,8 @@ reports/
 # Sprint 636: mutmut (`bash scripts/mutate_changed.sh`) writes its mutated copy of the Python sources, the tests it
 # runs against them and its results to mutants/ (mutmut README, "Custom mutants directory").
 mutants/
+
+# Generated coverage reports; retain acceptance summaries in process/planning.
+/.coverage
+/.coverage.*
+/coverage.xml
