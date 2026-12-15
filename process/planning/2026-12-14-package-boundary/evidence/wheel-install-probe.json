@@ -1,0 +1,39 @@
+{
+  "project": "/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-package-consumer-wizp77nt",
+  "wheel": "/tmp/substrate-boundary-research-dist/substrate_kernel-2.0.0-py3-none-any.whl",
+  "sha256": "386767daffd6d40696cef9a712774b3c52e294bae6f95b09d2f86f0332159003",
+  "results": [
+    {
+      "command": [
+        "uv",
+        "sync",
+        "--project",
+        "/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-package-consumer-wizp77nt",
+        "--python",
+        "3.14"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Using CPython 3.14.4 interpreter at: /opt/homebrew/opt/python@3.14/bin/python3.14\nCreating virtual environment at: /var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-package-consumer-wizp77nt/.venv\nResolved 27 packages in 652ms\nDownloading hf-xet (3.5MiB)\n Downloaded hf-xet\nPrepared 15 packages in 1.16s\nInstalled 24 packages in 22ms\n + anyio==4.16.0\n + click==8.5.1\n + filelock==4.6.0\n + fsspec==2026.9.0\n + h11==0.16.0\n + hf-xet==1.8.2\n + httpcore2==2.18.1\n + httpx2==2.18.1\n + huggingface-hub==2.7.0\n + idna==3.22\n + markdown-it-py==4.3.0\n + mdurl==0.1.2\n + msgspec==0.21.1\n + packaging==26.4\n + pygments==2.21.0\n + python-ulid==4.2.0\n + pyyaml==6.0.4\n + rfc8785==0.1.4\n + rich==15.0.0\n + substrate-kernel==2.0.0 (from file:///tmp/substrate-boundary-research-dist/substrate_kernel-2.0.0-py3-none-any.whl)\n + tokenizers==0.23.3\n + tqdm==4.70.1\n + truststore==0.10.5\n + typing-extensions==4.16.0\n"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--project",
+        "/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-package-consumer-wizp77nt",
+        "--locked",
+        "python",
+        "-I",
+        "-c",
+        "import substrate,importlib.metadata; from substrate import Bus,Topology,Runtime; print(importlib.metadata.version(\"substrate-kernel\")); print(substrate.__file__); print(Bus,Topology,Runtime)"
+      ],
+      "exit_code": 0,
+      "stdout": "2.0.0\n/private/var/folders/zy/6l9pgpls6fz1wmkf6m_5ct8m0000gn/T/substrate-package-consumer-wizp77nt/.venv/lib/python3.14/site-packages/substrate/__init__.py\n<class 'substrate.bus.Bus'> <class 'substrate.topology.definition.Topology'> <class 'substrate.runtime.execution.Runtime'>\n",
+      "stderr": ""
+    }
+  ],
+  "source_revision": "5b136c787771b7ae6d31f12c500e12dc69f4a912",
+  "uv_version": "0.11.8",
+  "scope": "Isolated package installation/import proof, not UI integration or source-checkout filesystem denial"
+}

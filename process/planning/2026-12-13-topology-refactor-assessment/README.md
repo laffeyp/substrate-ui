@@ -1,18 +1,33 @@
-# Current refactor document set
+# Completed Substrate / Substrate UI refactor
 
-The complete corrected set is:
+**COMPLETE AND MERGED — 2026-12-14.** This is the canonical planning folder for the refactor that just finished. No refactor execution remains queued here.
 
-1. [Final refactor definition — edition 6](FINAL-2026-12-13-refactor-r6.md): architecture, exact end state, preservation rules, package boundaries and required proofs. Its exact ledgers and dependency contracts are in `final-state-r5/`.
-2. [Implementation breakdown — edition 5](BREAKDOWN-2026-12-13-refactor-r5.md): 8 epics and 36 planned sprints plus UI-HIDDEN and AUDIT-FULL, with exact file scope, dependency order, history-aware operations and gates in `implementation-r5/`.
+## Final documents used for execution
 
-All eleven full-review findings and both assurance gaps are incorporated into this set. Original full-review findings remain incorporated. The execution-edition path/scope/DAG/resource checks pass; targeted harness correctness findings were corrected. Read these complete editions; no separate findings list must be applied.
+| Document set | Role | Status |
+|---|---|---|
+| [Final definition, edition 6](FINAL-2026-12-13-refactor-r6.md) | Complete architecture, preservation decisions and required proofs | Final executed definition |
+| [Exact target tree](final-state-r5/TREE.md) and [file ledger](final-state-r5/FILE-STATE.tsv), with the other `final-state-r5/` contracts | Exact intended files, symbol/resource moves and import boundaries | Final executed target |
+| [Breakdown, edition 5](BREAKDOWN-2026-12-13-refactor-r5.md) | Eight epics, 36 planned sprints plus UI-HIDDEN and AUDIT-FULL | Complete |
+| [Execution cards](implementation-r5/cards/) and the `implementation-r5/` scope/dependency/history/review tables | Concrete operations and required checks | Completed execution edition |
+| [Software-shape synthesis](RESEARCH-2026-12-13-software-shape-synthesis-r1.md) | Research input to the final definition | Historical rationale; definition 6 governs conflicts |
 
-Implementation and the independent full audit are complete in the refactor-staging pair. The complete current set incorporates the trigger/context grouping correction, provenance/CI/documentation fixes and strict target accounting. [Current audit and acceptance](../../../runs/refactor/definition-r3/FULL-AUDIT/REPORT.md) records exact current commits, source/installed/package proofs and all findings with their corrections. [Sprint status](../../../runs/refactor/definition-r3/EXECUTION-STATE.json) retains partial mounted validation for baseline editor failures and deferred native desktop checks; no fully-green broad suite is claimed. No merge, push, installed-app replacement or interruption of the running dev app occurred.
+## Acceptance and merge
 
-Earlier definitions, breakdowns and review reports remain unchanged snapshots and evidence. `implementation-r5/CORRECTNESS-COVERAGE.tsv` and `VALIDATION.json` record review incorporation and static validation; they do not add instructions to the current definition. The next substantive revision copies the complete current editions and updates this index.
+The [full audit](../../validation/2026-12-14-refactor/FULL-AUDIT/REPORT.md) verified the target structure and package boundaries. [Final correctness repairs](../../validation/2026-12-14-refactor/MERGE-FIXES/REPORT.md) subsequently fixed the inherited editor and build-handoff failures; earlier partial acceptance is not the final merge status.
 
-Joint chronology: paired UI BLACKBOARD.md; Substrate process/BLACKBOARD.md links here. Public library explanation and product-specific documentation retain their separate selected destination homes.
+[Substrate PR #1](https://github.com/laffeyp/substrate/pull/1) merged at `d2a8d4ebd8d921e9e31a6317377f759092f52a0f`, followed by [Substrate UI PR #17](https://github.com/laffeyp/substrate-ui/pull/17) at `a2be9cfc41c5bd3139cb898b145ebf6034a29a14`. Current-head PR CI passed before merge, including six library platform/Python combinations, UI Python/web/build checks, secrets/dependency checks and CodeQL. Both local main checkouts were pulled to those merges; subsequent commits record closure.
 
-Execution builders receive only the original `sdd-kit-3/AGENTS.md` and their sprint card. Cards contain the exact scope, required transformations, preservation constraints and checks. Scoped source and immediate interfaces are working material, not additional planning reading. The supervisor retains architecture, history, blackboards, working agreements, global ledgers, scheduling and acceptance context. This explicit Architect direction overrides the kit’s broader session-start reading for delegated execution builders. Dispatch uses a fresh context without inherited planning conversation; repository locations and interpreter bindings belong in the card. Missing facts return to the supervisor for a bounded card clarification.
+Final local Python validation: 2,316 passed, 11 skipped, 28 live-model deselections. UI units: 483 passed. Corrected editor gates and signed hidden app/model checks passed. Native desktop-focus checks remain excluded by the user's hidden-testing instruction; no claim is made that those ran. No release/install replacement was performed.
 
-This execution edition incorporates the bounded test collection and hidden-window corrections; prior snapshots remain unchanged. `implementation-r5/HANDOFF-SIZES.tsv` records card sizes. The complete research documents are supervisor inputs, not builder reading assignments.
+PR #17 alone uses 82% Python coverage at existing whole-percent precision; normal future PRs retain 90% changed-line checks. Existing web floors remain. CodeQL's 52 PR annotations were individually reviewed: 51 false positives and one intentional test fixture, with GitHub dispositions; no scanning rule disabled. See the [committed validation folder](../../validation/2026-12-14-refactor/) and [blackboard](../../../BLACKBOARD.md).
+
+## Superseded material
+
+[Document disposition register](DOCUMENT-STATUS-2026-12-14.md) identifies predecessor folders and earlier editions. **Remaining execution under every superseded refactor plan is WON'T DO.** Preserve snapshots as history; do not reconstruct a new work queue from their stale pending/open text. Unimplemented proposals were not automatically completed or carried forward.
+
+Earlier `FINAL`/`BREAKDOWN` editions, `final-state` through `final-state-r4`, and `implementation-r1` through `implementation-r4` are superseded. Review findings and concept maps are historical inputs, not extra patches to apply to the complete final editions above. The previous folder index is preserved in `superseded/README-before-2026-12-14-close.md`.
+
+## Next, separate work
+
+[Package-boundary research and proposed plan](../2026-12-14-package-boundary/README.md) is a new project. It professionalizes artifact consumption and publishing; it does not reopen this completed refactor.
