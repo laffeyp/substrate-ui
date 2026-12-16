@@ -1184,3 +1184,20 @@ The clean build that followed was reported as "every suite has run". It had not:
 |---|---|---|
 | A change's own tests are enough for a card, with the whole suite once a stage | partially | Nine of the last 60 runs on GitHub failed, from five causes. Three were a test that reads or scans files and imports nothing, so the picker did not choose it; one was a check of the commit hook's list; one was the coverage step that follows the tests. One of the three was a fault a person would have met: `scripts/fetch-python-runtime.sh`, which builds the packaged app, named a module that was gone (`e0d1c607`). GitHub's whole run at each push found all five within the hour. |
 | The Rubber Duck Pass finds what the contracts miss | confirmed | Its notes in eleven closes became sprint 227's list of what the trace left out. |
+
+
+### 2026-12-14 — K2 beta and grammar from the corrected model
+
+The Architect requested K2's updated grammar as the primary method and a new grammar grounded in the clarified Substrate model. The source kit is copied unchanged as sibling `sdd-kit-k2-beta/`; both repositories' entry points and working agreements select it. Comparing old runtime vocabularies with a new kit checker did not answer this request and creates no obligation to rewrite them.
+
+The historical vocabulary preceded implementation, but transcribed an existing design. The corrective grammar must make component relationships and the software artifact contract explicit alongside the event cycle. A coherent trace alone does not prove a coherent object model. The current requirements remove Registration/Fragment and require human/application input through a Producer. Earlier diary advice treating an existing external-event bypass as justification for preserving it is superseded for this refactor: inspected behavior is evidence, not the required model.
+
+Execution builders still receive the primary AGENTS.md and their self-contained card only; supervisor and correctness reviewers carry the broader source context. Production implementation has not started. Canonical research and candidate: Substrate `process/planning/2026-12-14-core-type-system/`.
+
+### 2026-12-14 — Exact model and bounded handoffs
+
+Core planning edition2 completed with independent correctness review. Grammar, exact API, authoring examples, file dispositions and cards were reconciled together. Trace/schema validity alone cannot establish object ownership, isolation or execution ordering; those require explicit contracts and runtime witnesses. Keep the full reasoning corpus with supervisors/reviewers, and put each builder's exact owned interfaces/defaults and behavior in its card. Static evidence is feasibility, not implementation acceptance. Current canonical set: Substrate process/planning/2026-12-14-core-type-system/README.md.
+
+### 2026-12-14 — Concept audit before implementation
+
+A consistent grammar inherited misleading code nouns. The correction pass named reification/concept inflation, equivocation, redundant representation, category error, overstated guarantee and obscured ownership. Audit what each noun denotes before mapping it to files/types. Frame became encoded Event, pending ControlEvent became LifecycleEmission, and history received a precise Event-based boundary. Review also checked real behavior implications: checksum scope, blob marker ambiguity, partial writes and recovery classification. Integrated edition3 and a reusable checklist carry those corrections; builders retain AGENTS+card only. Planning validation is not runtime acceptance.
