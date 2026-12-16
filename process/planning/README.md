@@ -1,6 +1,6 @@
 # process/planning — the pieces of work
 
-Current core refactor: [Core Substrate final specification](../../../substrate/process/planning/2026-12-14-core-architecture-refactor/README.md) — complete edition3, concept audit and exact Event/history correction integrated across grammar/API/file target/17 cards. Independent correctness review PASS; implementation not started. Editions1/2 superseded for execution. Substrate UI adaptation follows core completion.
+Core Substrate refactor: [the planning folder in substrate](../../../substrate/process/planning/2026-12-14-core-architecture-refactor/README.md) — CLOSED 2026-12-16 without a code change in either repository. [The closing note](../../../substrate/process/planning/2026-12-14-core-architecture-refactor/NOTE-2026-12-16-attempt-closed-bottom-up-next.md) sets the rule for later refactors: one folder at a time from the leaves, sprints of at most two files, each tested and committed before the next. No Substrate UI adaptation is pending from it.
 
 Current 2026-12-14: [completed refactor and exact final documents](2026-12-13-substrate-and-substrate-ui-refactor/README.md); [new package-boundary planning](2026-12-14-package-boundary/README.md). Predecessor refactor plans are superseded; their remaining execution is WON'T DO. Other historical feature statuses below were not re-audited.
 
