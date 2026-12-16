@@ -1,8 +1,8 @@
 # RUNBOOK — substrate-ui
 
-*2026-12-16, round 12 (round 11, 2026-12-04, is `process/archive/RUNBOOK-2026-12-04-project-r11.md`). Earlier rounds: `process/archive/` and `process/planning/2026-10-11-before-distribution/superseded/`. Where this runbook and `../sdd-kit-k2-beta/AGENTS.md` differ, `AGENTS.md` governs.*
+*2026-12-16, round 12 (round 11, 2026-12-04, is `process/archive/RUNBOOK-2026-12-04-project-r11.md`). Earlier rounds: `process/archive/` and `process/planning/2026-10-11-before-distribution/superseded/`. Where this runbook and `../sdd-kit-3/AGENTS.md` differ, `AGENTS.md` governs.*
 
-*What changed from round 11: the method is `../sdd-kit-k2-beta/`; the Python commands run in this repository's own `.venv` (`uv run --project .`), with Substrate installed into it non-editably by `scripts/install-local-substrate.sh`; the window, backend and session code moved in the topology-foundation refactor (PRs #17, #18), so the code paths, the client-spec folders and the `npm run build` contents are rewritten; the commit hook list is 21 hooks, not 13; CI installs this repository's locked environment and reports client coverage through nyc; `../substrate/` has its own runbook again. Chapters 5A, 5B, 6 and 8A.5 are carried from round 11 unchanged and were not re-run.*
+*What changed from round 11: the method stays `../sdd-kit-3/` (the 2026-12-14 adoption of `../sdd-kit-k2-beta/` was an experiment and is not in use); the Python commands run in this repository's own `.venv` (`uv run --project .`), with Substrate installed into it non-editably by `scripts/install-local-substrate.sh`; the window, backend and session code moved in the topology-foundation refactor (PRs #17, #18), so the code paths, the client-spec folders and the `npm run build` contents are rewritten; the commit hook list is 21 hooks, not 13; CI installs this repository's locked environment and reports client coverage through nyc; `../substrate/` has its own runbook again. Chapters 5A, 5B, 6 and 8A.5 are carried from round 11 unchanged and were not re-run.*
 
 | Owner | the Architect (Peter Laffey) |
 | --- | --- |
@@ -11,7 +11,7 @@
 | Scope | `substrate-ui/` only |
 | Depends on | `../substrate/`, installed into this repository's `.venv` by `bash scripts/install-local-substrate.sh` (non-editable; rerun after every library edit) |
 | Workspace | `../README.md` says what every item around this repo is and where moved items went |
-| Methodology | `../sdd-kit-k2-beta/` (`../sdd-kit-3/` and earlier kits are history) |
+| Methodology | `../sdd-kit-3/` (`../sdd-kit-4/` and `../sdd-kit-k2-beta/` are experiments, not in use) |
 
 ---
 
@@ -21,14 +21,14 @@
 
 ### 1.1 The methodology
 
-`CLAUDE.md` at this repo's root imports `../sdd-kit-k2-beta/AGENTS.md`, so Claude Code loads it at session start and after a compaction. A first session reads the whole kit: `AGENTS.md`, then every file under `explanation/`, `reference/`, `procedures/` and `templates/`. After that, the reading list in `AGENTS.md` ("What to read at session start") is enough.
+`CLAUDE.md` at this repo's root imports `../sdd-kit-3/AGENTS.md`, so Claude Code loads it at session start and after a compaction. A first session reads the whole kit: `AGENTS.md`, `README.md`, `TECHNIQUES.md`, `ADDENDUMS.md`, `ADDENDUM_PROMPT.md`, `foundations/01`–`04`, `grammar/`, `templates/`, `handoffs/`, `lib/sdd.py`, `example/`, and the two `process-not-prompt` files (not `_prior-2026-10-29/`). After that, the reading list in `AGENTS.md` ("What you read at session start") is enough.
 
 ### 1.2 The record for this repo
 
 - `README.md`
 - `CLAUDE.md` — names where the records live.
 - `WORKING_AGREEMENT.md`
-- `BLACKBOARD.md` — one append-only stream, newest entry at the bottom (the section "The BLACKBOARD protocol" of `../sdd-kit-k2-beta/AGENTS.md`). Read its header; then every decision entry (`grep -nE '^- \*\*[0-9-]{10} (user|agent-resolved)\*\*' BLACKBOARD.md`); then its end (`tail -n 60 BLACKBOARD.md`).
+- `BLACKBOARD.md` — one append-only stream, newest entry at the bottom (the section "The BLACKBOARD protocol" of `../sdd-kit-3/AGENTS.md`). Read its header; then every decision entry (`grep -nE '^- \*\*[0-9-]{10} (user|agent-resolved)\*\*' BLACKBOARD.md`); then its end (`tail -n 60 BLACKBOARD.md`).
 - `KIT_DIARY.md` — newest entry last. Read its end: `tail -n 120 KIT_DIARY.md`.
 
 ### 1.3 The current direction
@@ -410,7 +410,7 @@ Carried from round 11, not re-checked: the packaged-app smoke test failed some r
 
 ## 12. Escalation
 
-- A sprint cannot close on the three grounds in the section "Resolve-and-record" of `../sdd-kit-k2-beta/AGENTS.md` → ask the Architect in chat; keep working on independent work.
+- A sprint cannot close on the three grounds in the section "Resolve-and-record" of `../sdd-kit-3/AGENTS.md` → ask the Architect in chat; keep working on independent work.
 - A gate reports a defect the sprint card does not name → append a `surfaced` entry at the end of `BLACKBOARD.md` in the same turn, and say so in chat.
 - A production incident on the installed app → read `~/Library/Logs/Substrate/substrate.log` first; `~/.substrate/sessions/<id>/record/events-*.jsonl` holds the per-session record. For Substrate Next: `~/Library/Logs/Substrate Next/substrate.log` and `~/.substrate-next/sessions/<id>/record/`.
 
@@ -442,7 +442,7 @@ Carried from round 11, not re-checked: the packaged-app smoke test failed some r
 Copy-paste this at the start of a session on this repo.
 
 ```
-Read the entire sdd-kit-k2-beta first (section 1.1). Then read, each in full unless a line says otherwise:
+Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a line says otherwise:
 
 1.  README.md
 2.  WORKING_AGREEMENT.md
