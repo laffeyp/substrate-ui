@@ -149,7 +149,7 @@ jobs:
         working-directory: substrate-ui
         run: uv sync --locked --reinstall-package substrate-kernel --python "$(cat .python-version)"
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install web deps (pinned by package-lock)
@@ -227,7 +227,7 @@ jobs:
       - name: Check out substrate-ui
         uses: actions/checkout@v5
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install web deps (pinned by package-lock)
