@@ -4,8 +4,9 @@
 roster."""
 
 
-# NOTE: what is a "driver" What is the concept of a driver here and why there are only two files in
-# here? What could they be driving?
+"""
+NOTE: what is a "driver" What is the concept of a driver here and why there are only two files in here? What could they be driving?
+"""
 
 from __future__ import annotations
 

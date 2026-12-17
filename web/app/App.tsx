@@ -11,13 +11,13 @@
 // Values the old class computed for template slots nothing reads any more (per-pane dots, the
 // pane's sent lines, the legacy start lines, a driver menu flag) are not carried over.
 
+
 /*
- * NOTE: There's been a lot of LLM based refactoring here and the app.tsx is still very long......
- * The rest of this web folder does look okay, Or at least better than before, but we need to
- * consider the organization again. Where's the entry point? Is this organized correctly according
- * to how a React project should actually be organized? This is a very well-known thing that has a
- * yes or no answer. Basically all react projects are pretty standard.
- */
+  There's been a lot of LLM based refactoring here and the app.tsx is still very long...... 
+  The rest of this web folder does look okay, Or at least better than before, but we need to consider the organization again. Where's the entry point?
+  Is this organized correctly according to how a React project should actually be organized? This is a very well-known thing that has a yes or no answer.
+  Basically all react projects are pretty standard.
+*/
 import * as React from "react";
 import { flushSync } from "react-dom";
 import type { PaneRegistry } from "../controller/binding/pane_registry";
