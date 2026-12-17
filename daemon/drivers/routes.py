@@ -2,13 +2,13 @@
 # Copyright (C) 2026 Peter Laffey
 """The driver routes: CLI sign-in in a pty, sign-out, a CLI's sign-in status, and the model
 roster."""
+from __future__ import annotations
 
 
 """
 NOTE: what is a "driver" What is the concept of a driver here and why there are only two files in here? What could they be driving?
 """
 
-from __future__ import annotations
 
 import subprocess
 import time

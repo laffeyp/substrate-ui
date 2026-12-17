@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Damage a session's record by changing one byte in the middle line of its open segment."""
+from __future__ import annotations
 
 
 """ 
 NOTE: What is the proper organization of tests in a Python project like this? This cannot be it. This is flat and insane. 
 Normally I see test files normally mirroring the actual file structure of the repo, right? The test folder mirrors the structure of the other one except it's for tests, right? How are we supposed to do this in Python, the correct way?
 """
-from __future__ import annotations
 
 from pathlib import Path
 

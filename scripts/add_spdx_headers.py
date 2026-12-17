@@ -10,6 +10,7 @@ Usage:
   python scripts/add_spdx_headers.py            # apply
   python scripts/add_spdx_headers.py --check    # report missing; exit 1 if any
 """
+from __future__ import annotations
 
 """
 NOTE: Specifically for this file, but there are so many scripts in here that are unclassified. Obviously they need to be classified correctly and put into folders that have correct names. If some of these are actually helpers, then they need to go where they need to live with the things they're helping out. If they're actual standalone scripts, right, that are related to the repo, then we need to break them down by category, basically. See what category these scripts are and they're kind of loose and uncategorized. And there's also obviously a standard Pythonic way to do this.
@@ -17,7 +18,6 @@ It may be useful to search for example Python repos, right, that are well known 
 There must be an example that everybody is using. Everybody is not reinventing Python file structure and how to organize Python scripts from scratch.
 """
 
-from __future__ import annotations
 
 import sys
 from pathlib import Path
