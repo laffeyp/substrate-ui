@@ -92,15 +92,15 @@ def first_message_of(config: SessionConfig) -> UserMessage | None:
     return run_first_message(config.run)
 
 
-
-"""
-NOTE:  Here, why is the definition of a topology a function inside this class? Why is it a function that returns a topology?
-What is best practices here, right? Should we be using the build? Is it easier to use the builder syntax to build the session topology?
-Is that actually what we should have used? Because with classes, obviously the way is that you create a class that extends the topology class, that is like session topology, extends topology.
-Or something similar. I'm not sure of the exact conventions in Python..... But then does the builder way actually make more sense here or no? Right? Do you actually want to subclass every kind of, every single part of the topology?
-Or do you want to just build it with your own parameters? What is actually the best model for working here in Substrate UI? 
-What's the best way for the substrate library to work? 
-"""
+# NOTE:  Here, why is the definition of a topology a function inside this class? Why is it a
+# function that returns a topology? What is best practices here, right? Should we be using the
+# build? Is it easier to use the builder syntax to build the session topology? Is that actually what
+# we should have used? Because with classes, obviously the way is that you create a class that
+# extends the topology class, that is like session topology, extends topology. Or something similar.
+# I'm not sure of the exact conventions in Python..... But then does the builder way actually make
+# more sense here or no? Right? Do you actually want to subclass every kind of, every single part of
+# the topology? Or do you want to just build it with your own parameters? What is actually the best
+# model for working here in Substrate UI? What's the best way for the substrate library to work?
 def session_topology(config: SessionConfig) -> Topology:
     first_message = first_message_of(config)
     facts = session_facts(config)

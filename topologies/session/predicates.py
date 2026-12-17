@@ -15,11 +15,12 @@ from topologies.session.views.projections import TURN_STATE
 from topologies.session.views.projections import USER_TURNS
 from topologies.session.session_vocabulary.kinds import StopReason
 
-"""
-NOTE: Yeah, here again, this is the predicates file at the top level of the session topology, and there are no predicates in here. These aren't predicates, these are functions.
-Not related in any way to the predicates. In fact, the substrate has a predicate class that should be imported here in years, but it's not. So something's quite confused about how the session topology is made from core substrate.
-Do we have the same issue in the examples inside of substrate?
-"""
+
+# NOTE: Yeah, here again, this is the predicates file at the top level of the session topology, and
+# there are no predicates in here. These aren't predicates, these are functions. Not related in any
+# way to the predicates. In fact, the substrate has a predicate class that should be imported here
+# in years, but it's not. So something's quite confused about how the session topology is made from
+# core substrate. Do we have the same issue in the examples inside of substrate?
 def phase_is(phase: Phase) -> Callable[[Ctx[Any]], bool]:
     return lambda c: c[TURN_STATE].phase is phase
 
