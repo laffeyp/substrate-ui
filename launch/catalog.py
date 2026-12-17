@@ -2,6 +2,12 @@
 # Copyright (C) 2026 Peter Laffey
 """An application and its manifest: schema, slots, the scan of `manifests/`, the wire form."""
 
+
+
+"""
+NOTE: WHAT does this launch? launch/ ... launches what? Pretty unclear from its design.
+I don't know if the separation between what I would call the server side stuff and the presentation side stuff, right? Electron and React, right? And then the server side stuff, I don't know if that's correctly boundary. Does it have the correct boundary?
+"""
 from __future__ import annotations
 
 import tomllib
