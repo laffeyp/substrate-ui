@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate import PerEvent, Topology, Registration
+from substrate import Ctx, Event, PerEvent, Registration, Topology
 from support.ci_session import calculator_ci_session
 from topologies.session.events import TURN_END_KINDS
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
@@ -41,10 +41,12 @@ def test_driver_stepper_pieces_are_declared() -> None:
 
 
 def _fire(reg: Registration, kind: str, payload: dict[str, Any]) -> tuple[bool, Any]:
-    (t,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
-    ev = type("E", (), {"kind": kind, "payload": payload, "seq": 1, "producer": None})()
-    ctx = type("C", (), {"event": ev, "views": {}, "staged": {}})()
-    return t.predicate(ctx), (t.input_builder(ctx) if t.predicate(ctx) else None)  # type: ignore[arg-type]
+    (trigger,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
+    event = Event(seq=1, kind=kind, schema=f"{kind}@1", producer=None, t=0.0, payload=payload)
+    context = Ctx(event, trigger.on, {}, {})
+    if not trigger.predicate(context):
+        return False, None
+    return True, trigger.input_builder(context)
 
 
 def test_returned_trigger_behaves_as_the_raw_form_on_returned_and_park() -> None:
