@@ -50,12 +50,14 @@ source_modules =
 	tests
 	topologies
 forbidden_modules =
-	substrate._support
-	substrate.cli._common
+	substrate.cli.utils
+	substrate.encoding
+	substrate.exceptions
 	substrate.record.projections
 	substrate.runtime
 	substrate.topology.definition
 	substrate.topology.registration
+	substrate.utils
 allow_indirect_imports = True
 
 [importlinter:contract:session-below-daemon]
@@ -68,13 +70,14 @@ source_modules =
 forbidden_modules =
 	daemon
 	server
-	substrate._support
-	substrate.assay
 	substrate.cli
+	substrate.encoding
+	substrate.exceptions
 	substrate.runtime
 	substrate.testing_support
 	substrate.topology.definition
 	substrate.topology.registration
+	substrate.utils
 	substrate_boundary
 
 [importlinter:contract:session-layers]
