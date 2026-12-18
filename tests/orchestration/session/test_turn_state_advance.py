@@ -34,6 +34,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import msgspec
 import pytest
 
 from substrate import (
@@ -158,7 +159,7 @@ def test_advance_agrees_with_predicates_over_committed_record(name: str) -> None
     for env in envs:
         kind = env["kind"]
         payload = env.get("payload") or {}
-        state = advance(state, Event.from_envelope(env))
+        state = advance(state, msgspec.convert(env, Event))
         phase_after_seq[int(env["seq"])] = state
 
         if kind == UserMessage.__name__:
@@ -201,13 +202,13 @@ def test_advance_agrees_with_predicates_over_committed_record(name: str) -> None
 def test_parked_record_folds_to_return_and_ci_mode_to_end() -> None:
     parked = INITIAL_TURN_STATE
     for env in _envelopes(_COMMITTED_RECORDS["parked_session"]):
-        parked = advance(parked, Event.from_envelope(env))
+        parked = advance(parked, msgspec.convert(env, Event))
     assert parked.phase is Phase.RETURN
     assert parked.turn_index == 0
 
     ci = INITIAL_TURN_STATE
     for env in _envelopes(_COMMITTED_RECORDS["ci_mode"]):
-        ci = advance(ci, Event.from_envelope(env))
+        ci = advance(ci, msgspec.convert(env, Event))
     assert ci.phase is Phase.END
     assert ci.turn_index == 2
 
@@ -216,7 +217,7 @@ def test_step_and_turn_index_track_the_record() -> None:
     for name, root in _COMMITTED_RECORDS.items():
         state = INITIAL_TURN_STATE
         for env in _envelopes(root):
-            state = advance(state, Event.from_envelope(env))
+            state = advance(state, msgspec.convert(env, Event))
             if env["kind"] == ModelReply.__name__:
                 pl = env["payload"]
                 assert state.step == int(pl["step"]), name
