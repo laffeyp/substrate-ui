@@ -29,6 +29,7 @@ import pytest
 
 from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
+from support.record_frames import build_frame
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import manifest_to_dict
@@ -103,23 +104,8 @@ def hot_segment(record_root: Path, data: bytes) -> None:
 
 
 def _parked_record_bytes() -> bytes:
-    from substrate.testing_support.assertions import frame as frame_envelope
-
-    def frame(seq: int, kind: str, payload: dict) -> bytes:
-        return frame_envelope(
-            {
-                "kind": kind,
-                "payload": payload,
-                "producer": None,
-                "schema": kind + "@1",
-                "seq": seq,
-                "t": 0.0,
-            }
-        )
-
-    return frame(0, RUN_STARTED, {}) + frame(
-        1, TERMINATION_MATCHED, {"decision": Decision.PAUSE_AWAIT_INPUT.value}
-    )
+    pause = {"decision": Decision.PAUSE_AWAIT_INPUT.value}
+    return build_frame(0, RUN_STARTED, {}) + build_frame(1, TERMINATION_MATCHED, pause)
 
 
 def test_a_cleanly_parked_record_reads_parked(tmp_path: Path) -> None:
