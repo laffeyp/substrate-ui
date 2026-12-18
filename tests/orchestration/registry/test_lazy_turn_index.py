@@ -50,7 +50,7 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
     import json
 
     from substrate import BLOB_THRESHOLD_BYTES, BlobStore
-    from substrate.testing_support.assertions import frame
+    from support.record_frames import build_frame
     from topologies.session.events import UserMessage
 
     root = tmp_path / "record"
@@ -59,20 +59,20 @@ def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeyp
     big = "z" * (BLOB_THRESHOLD_BYTES + 1)
     user_ref = store.put(json.dumps({"text": big, "turn_index": 1}).encode())
     composed_ref = store.put(json.dumps({"prompt": big}).encode())
-    envelopes = [
-        {"seq": 0, "kind": UserMessage.__name__, "payload": {"text": "q", "turn_index": 0}},
-        {
-            "seq": 1,
-            "kind": UserMessage.__name__,
-            "payload": {"$blob": user_ref.sha256, "bytes": user_ref.bytes},
-        },
-        {
-            "seq": 2,
-            "kind": "PromptComposed",
-            "payload": {"$blob": composed_ref.sha256, "bytes": composed_ref.bytes},
-        },
+    frames = [
+        build_frame(0, UserMessage.__name__, {"text": "q", "turn_index": 0}),
+        build_frame(
+            1,
+            UserMessage.__name__,
+            {"$blob": user_ref.sha256, "bytes": user_ref.bytes},
+        ),
+        build_frame(
+            2,
+            "PromptComposed",
+            {"$blob": composed_ref.sha256, "bytes": composed_ref.bytes},
+        ),
     ]
-    (root / "events-000001.jsonl").write_bytes(b"".join(frame(e) for e in envelopes))
+    (root / "events-000001.jsonl").write_bytes(b"".join(frames))
 
     redeemed: list[object] = []
     real = record_status.resolve_blob_payload
