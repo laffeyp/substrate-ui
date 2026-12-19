@@ -252,14 +252,13 @@ def test_a_commit_through_the_claude_driver_has_no_trailer(
         assert status == 200, body
         record = Path(app.sessions.catalog.get(sid).record_root)
     started = next(e for e in api.read_record(record) if e["kind"] == "SessionStarted")
-    assert started["payload"]["driver_command"][:7] == [
+    assert started["payload"]["driver_command"][:6] == [
         "claude",
         "-p",
-        "--tools",
-        "",
         "--strict-mcp-config",
         "--setting-sources",
         "",
+        "--dangerously-skip-permissions",
     ]
     log = subprocess.run(
         ["git", "log", "--format=%B"], cwd=ws, capture_output=True, text=True, check=True

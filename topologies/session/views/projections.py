@@ -57,7 +57,8 @@ class HistoryState(NamedTuple):
     turns: list[tuple[int, int, int, list[tuple[int, int]]]]
     cleared_through: int | None
     dropped: tuple[int, int] | None
-    scale: float
+    reported_tokens: int
+    counted_tokens: int
     window: int | None
     first_call_scale: float | None = None
 
@@ -93,7 +94,8 @@ class TurnHistory:
         self._cleared: int | None = None
         self._dropped: tuple[int, int] | None = None
         self._last_estimate = 0
-        self._scale = 1.0
+        self._reported = 0
+        self._counted = 0
         self._first_call_scale: float | None = None
         self._window: int | None = None
 
@@ -112,9 +114,8 @@ class TurnHistory:
             if isinstance(usage, dict) and isinstance(usage.get("context_window"), int):
                 self._window = int(usage["context_window"])
             if isinstance(usage, dict) and not usage.get("estimated", True):
-                self._scale = measured_scale(
-                    int(usage.get("prompt_tokens") or 0), self._last_estimate
-                )
+                self._reported = int(usage.get("prompt_tokens") or 0)
+                self._counted = self._last_estimate
             if isinstance(usage, dict) and isinstance(usage.get("first_call_prompt_tokens"), int):
                 self._first_call_scale = measured_scale(
                     int(usage["first_call_prompt_tokens"]), self._last_estimate
@@ -139,7 +140,8 @@ class TurnHistory:
             turns=[(a, b, c, list(d)) for a, b, c, d in self._turns],
             cleared_through=self._cleared,
             dropped=self._dropped,
-            scale=self._scale,
+            reported_tokens=self._reported,
+            counted_tokens=self._counted,
             window=self._window,
             first_call_scale=self._first_call_scale,
         )

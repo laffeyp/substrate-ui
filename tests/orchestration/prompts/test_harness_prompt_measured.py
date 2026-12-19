@@ -57,7 +57,7 @@ def test_the_history_view_scales_by_the_first_call() -> None:
     )
     state = view.value()
     assert state.first_call_scale == 2.0
-    assert state.scale == 4.0
+    assert (state.reported_tokens, state.counted_tokens) == (50_000, 1000)
 
 
 FAKE_HARNESS = """

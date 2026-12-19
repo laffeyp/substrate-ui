@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import pwd
 import shutil
 from pathlib import Path
 from typing import Any
@@ -106,7 +107,10 @@ def _driver(name: str, work: Path) -> tuple[Any, dict[str, Any], int, str]:
 
 @pytest.mark.timeout(900)
 @pytest.mark.parametrize("name", ["claude", "codex", "cursor-agent", _OLLAMA])
-def test_a_heavy_turn_does_not_erase_earlier_requests(tmp_path: Path, name: str) -> None:
+def test_a_heavy_turn_does_not_erase_earlier_requests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
     work = tmp_path / "work"
     work.mkdir()
     (work / "big.txt").write_text(

@@ -5,15 +5,18 @@ prompt input and its history ticket, and the continue input."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from substrate import Ctx
 from substrate.models.command_line.stream_parsers import CLAUDE_STREAM_JSON
-from substrate.models.model_capabilities import StreamingResponder
+from substrate.models.model_capabilities import StreamingResponder, ToolCallingResponder
 from substrate.models.token_count import CLAUDE_FACTOR, count_tokens
+from substrate.tools.tool_arguments import ollama_tools
 from topologies.session.prompt_assembly.continued_session import continued_turns
 from topologies.session.prompt_assembly.fragments import resolve_per_turn
+from topologies.session.prompt_assembly.history_window import measured_scale
 from topologies.session.prompt_assembly.history_window import output_savings
 from topologies.session.prompt_assembly.history_window import plan_history
 from topologies.session.prompt_assembly.history_window import turn_cost
@@ -54,6 +57,13 @@ class SessionFacts:
     current_settings: dict[str, str]
     harness_driver: bool
     claude_driver: bool
+    tool_list_tokens: int
+
+
+def tool_list_tokens(config: SessionConfig) -> int:
+    if not config.tools or not isinstance(config.driver, ToolCallingResponder):
+        return 0
+    return count_tokens(json.dumps(ollama_tools(config.tools)))
 
 
 def session_facts(config: SessionConfig) -> SessionFacts:
@@ -89,6 +99,7 @@ def session_facts(config: SessionConfig) -> SessionFacts:
             isinstance(config.driver, StreamingResponder)
             and config.driver.stream_format == CLAUDE_STREAM_JSON
         ),
+        tool_list_tokens=tool_list_tokens(config),
     )
 
 
@@ -163,7 +174,7 @@ def history_scale(facts: SessionFacts, state: Any) -> float:
         return CLAUDE_FACTOR
     if facts.harness_driver:
         return state.first_call_scale or 1.0
-    return state.scale
+    return measured_scale(state.reported_tokens, state.counted_tokens + facts.tool_list_tokens)
 
 
 def prompt_input(c: Ctx[Any], facts: SessionFacts) -> dict[str, Any]:
@@ -190,7 +201,13 @@ def prompt_input(c: Ctx[Any], facts: SessionFacts) -> dict[str, Any]:
     )
     scale = history_scale(facts, state)
     head_tokens = int(
-        (count_tokens(system_text) + count_tokens(head_text) + count_tokens(reminder)) * scale
+        (
+            count_tokens(system_text)
+            + count_tokens(head_text)
+            + count_tokens(reminder)
+            + facts.tool_list_tokens
+        )
+        * scale
     )
     planned = list(imported) + [(a, cost, savings) for a, _b, cost, savings in turns]
     plan = plan_history(
