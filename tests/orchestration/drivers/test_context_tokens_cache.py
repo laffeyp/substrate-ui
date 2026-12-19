@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from substrate.models.model_capabilities import IntrospectionUnavailable
+from substrate.models.exceptions import IntrospectionUnavailableError
 from substrate.models.ollama.responder import OllamaResponder
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import resolve_driver_context
@@ -96,7 +96,7 @@ def test_introspection_failure_falls_back_to_config_default(
     fake.post = _raising_post
     monkeypatch.setitem(__import__("sys").modules, "httpx", fake)
     r = OllamaResponder("dead:1b")
-    with pytest.raises(IntrospectionUnavailable):
+    with pytest.raises(IntrospectionUnavailableError):
         r.context_tokens()
     value = resolve_driver_context(
         "dead:1b", r, config_path=tmp_path / "nope.toml", now=0.0, cache=cache

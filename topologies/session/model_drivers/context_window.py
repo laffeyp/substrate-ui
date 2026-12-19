@@ -29,13 +29,9 @@ from pathlib import Path
 from typing import Final
 
 from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.exceptions import ContextLengthUnknownError, IntrospectionUnavailableError
 from substrate.models.model_call import Responder
-from substrate.models.model_capabilities import (
-    CommandMetadata,
-    ContextLengthUnknown,
-    IntrospectionUnavailable,
-    ModelIntrospection,
-)
+from substrate.models.model_capabilities import CommandMetadata, ModelIntrospection
 
 CONTEXT_SOURCE_LIVE: Final[str] = "live"
 CONTEXT_SOURCE_CLI_SETTINGS: Final[str] = "cli_settings"
@@ -198,7 +194,7 @@ def resolve_driver_context(
             return cached, CONTEXT_SOURCE_PROBED
         try:
             value = int(responder.context_tokens())
-        except (ContextLengthUnknown, IntrospectionUnavailable):
+        except (ContextLengthUnknownError, IntrospectionUnavailableError):
             return resolve_cli_context(driver_name, command, config_path=config)
         cache.put(cache_key, clock, value)
         return value, CONTEXT_SOURCE_PROBED
