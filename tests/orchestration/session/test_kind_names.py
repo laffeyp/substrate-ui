@@ -19,6 +19,7 @@ from substrate.topologies.tool_loop.events import (
     TOOL_RESULT,
     FinalAnswer,
     ToolCall,
+    ToolProgress,
     ToolResult,
 )
 from topologies.session import events as s
@@ -40,7 +41,7 @@ def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() 
     for run in (None, RunSpec(worktree=Path("/none"), base="", first_message="first")):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            registration = session_topology(
+            session = session_topology(
                 driver=DeterministicResponder(0),
                 driver_name="deterministic",
                 driver_context_tokens=32768,
@@ -51,7 +52,9 @@ def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() 
                 bundle="session",
                 language=True,
                 run=run,
-            ).to_registration()
-        written = {kind for kind in registration.producer_kinds.values() for kind in kind.schemas}
+            )
+        written = {
+            event_type.__name__ for producer in session.producers for event_type in producer.emits
+        }
         assert written - s.SESSION_KINDS == {ToolCall.__name__, ToolResult.__name__}
-        assert "ToolProgress" in registration.external_kinds
+        assert ToolProgress in session.external

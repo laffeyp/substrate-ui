@@ -35,7 +35,7 @@ def _sources() -> list[Path]:
 
 
 def _trigger_ids(topo: Topology) -> list[str]:
-    return [t.id for t in topo.to_registration().triggers]
+    return [trigger.id for trigger in topo.triggers]
 
 
 def test_every_declared_trigger_id_has_the_form() -> None:
