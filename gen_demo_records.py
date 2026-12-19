@@ -33,7 +33,6 @@ from substrate_boundary import (
     Initial,
     Producer,
     Runtime,
-    Subscription,
     Topology,
     View,
     ViewName,
@@ -97,15 +96,8 @@ async def boomer(_inp: Any) -> Any:
     yield Ping(n=1)
 
 
-class BoomView:
-    subscription = Subscription(kinds=frozenset({"Ping"}))
-    deterministic = False
-
-    def update(self, event: Any) -> None:
-        raise RuntimeError("view aggregation failed")
-
-    def value(self) -> Any:
-        return None
+def _explode(_state: None, _event: Any) -> None:
+    raise RuntimeError("view aggregation failed")
 
 
 _pinger: Producer[Any, Any] = Producer(pinger, (Ping,))
@@ -113,7 +105,7 @@ _boomer: Producer[Any, Any] = Producer(boomer, (Ping,))
 
 topo_failed = Topology(
     producers=(_pinger,),
-    views=(View(ViewName("boom"), BoomView, lambda raw: raw),),
+    views=(View(ViewName("boom"), lambda: None, lambda state: state, on=Ping, fold=_explode),),
     initial=(Initial(_pinger, None),),
     termination=quiescence(),
 )

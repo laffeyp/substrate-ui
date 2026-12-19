@@ -13,7 +13,6 @@ from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.models.ollama.connection import ollama_base_url
 from substrate.models.ollama.responder import OllamaResponder
-from substrate.event import Subscription
 from substrate.trigger import PerEvent, Ctx
 from substrate import (
     RecordGapError,
@@ -208,7 +207,6 @@ __all__ = [
     "SessionEndRequested",
     "SessionStatus",
     "SessionWarning",
-    "Subscription",
     "TONE_DEFAULT",
     "TOPOLOGY_RUN_STARTED",
     "TURN_END_KINDS",
