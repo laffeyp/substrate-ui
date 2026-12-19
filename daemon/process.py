@@ -123,7 +123,14 @@ def install_sigterm_quit(app: App, srv: BaseServer, uds_srv: BaseServer | None) 
     signal.signal(signal.SIGTERM, _sigterm_handler)
 
 
-def _app_alive(app_pid: int | None) -> bool:
+def app_process_id() -> int | None:
+    try:
+        return int(os.environ.get("SUBSTRATE_PARENT_PID", "") or 0) or None
+    except ValueError:
+        return None
+
+
+def app_alive(app_pid: int | None) -> bool:
     if app_pid is None:
         return True
     try:
@@ -146,7 +153,7 @@ def _ppid_watchdog(
     while not app.program_stop.is_stopping():
         time.sleep(1)
         ppid = os.getppid()
-        if not _app_alive(app_pid) or (ppid != parent_pid_at_start and ppid == 1):
+        if not app_alive(app_pid) or (ppid != parent_pid_at_start and ppid == 1):
             _say(
                 f"parent process died (was {parent_pid_at_start}, now reparented to init); shutting down"
             )
@@ -166,12 +173,8 @@ def start_parent_watchdog(
     app: App, srv: BaseServer, uds_srv: BaseServer | None, uds_path: Path
 ) -> None:
     parent_pid_at_start = os.getppid()
-    try:
-        app_pid = int(os.environ.get("SUBSTRATE_PARENT_PID", "") or 0) or None
-    except ValueError:
-        app_pid = None
     threading.Thread(
         target=_ppid_watchdog,
-        args=(app, srv, uds_srv, uds_path, parent_pid_at_start, app_pid),
+        args=(app, srv, uds_srv, uds_path, parent_pid_at_start, app_process_id()),
         daemon=True,
     ).start()

@@ -3,13 +3,14 @@
 
 import { app, BrowserWindow } from "electron";
 import { installMenu } from "./menu";
-import { daemonPort, markDaemonUp, spawnDaemon, stopDaemonGroup } from "./daemon_process";
 import {
-  HEALTH_TIMEOUT_MS,
-  pollHealth,
-  READBACK_TIMEOUT_MS,
-  waitForPortReadback,
-} from "./daemon_readiness";
+  daemonPort,
+  daemonPortDeadline,
+  markDaemonUp,
+  spawnDaemon,
+  stopDaemonGroup,
+} from "./daemon_process";
+import { HEALTH_TIMEOUT_MS, pollHealth, waitForPortReadback } from "./daemon_readiness";
 import { registerNativeChannels } from "./channels/native_channels";
 import { registerDeepLinks } from "./deep_links";
 import { configureTestDialogs, showStartupFailed } from "./dialogs";
@@ -312,7 +313,7 @@ export function startApplication() {
       void onBackendDied(code, signal, logPath);
     });
     try {
-      const port = await waitForPortReadback(daemonPort, Date.now() + READBACK_TIMEOUT_MS);
+      const port = await waitForPortReadback(daemonPort, daemonPortDeadline);
       log("server bound port=" + port);
       await pollHealth(port, Date.now() + HEALTH_TIMEOUT_MS);
       log("server up on http://127.0.0.1:" + port);

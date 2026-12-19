@@ -7,13 +7,13 @@ export const READBACK_TIMEOUT_MS = 5_000;
 export const HEALTH_TIMEOUT_MS = 15_000;
 const HEALTH_POLL_MS = 200;
 
-export function waitForPortReadback(readPort: () => number | null, deadline: number) {
+export function waitForPortReadback(readPort: () => number | null, readDeadline: () => number) {
   return new Promise<number>((resolve, reject) => {
     const tick = () => {
       const port = readPort();
       if (port !== null) resolve(port);
-      else if (Date.now() > deadline)
-        reject(new Error("port readback timed out after " + READBACK_TIMEOUT_MS + "ms"));
+      else if (Date.now() > readDeadline())
+        reject(new Error("the server reported no port in the time it had to start"));
       else setTimeout(tick, 50);
     };
     tick();

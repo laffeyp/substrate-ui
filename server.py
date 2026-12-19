@@ -40,7 +40,14 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
 from daemon.paths import WEB
-from daemon.process import raise_open_file_limit, install_sigterm_quit, start_parent_watchdog
+from daemon.process import (
+    SHUTDOWN_HARD_DEADLINE_S,
+    app_alive,
+    app_process_id,
+    install_sigterm_quit,
+    raise_open_file_limit,
+    start_parent_watchdog,
+)
 from daemon.sessions.lifecycle import (
     load_daemon_config,
 )
@@ -51,14 +58,38 @@ from substrate_boundary import daemon_client as _substrate_daemon_client
 HOST, PORT = _substrate_daemon_client.tcp_host_port()
 
 
+LAST_SERVER_STOP_SECONDS = SHUTDOWN_HARD_DEADLINE_S + 5.0
+
+
+def _owning_app(store: Path) -> int | None:
+    try:
+        return int((store / "daemon.app").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _lock(descriptor: int) -> bool:
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
 def _claim_store(store: Path) -> None:
     store.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(store, os.O_RDONLY | os.O_DIRECTORY)
     atexit.register(os.close, descriptor)
-    try:
-        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        raise SystemExit(f"another daemon already owns the store at {store}") from None
+    deadline = time.monotonic() + LAST_SERVER_STOP_SECONDS
+    waiting = False
+    while not _lock(descriptor):
+        if app_alive(_owning_app(store)) or time.monotonic() > deadline:
+            raise SystemExit(f"another daemon already owns the store at {store}")
+        if not waiting:
+            waiting = True
+            print("substrate-ui waiting for the last server to stop", flush=True)
+        time.sleep(0.05)
+    (store / "daemon.app").write_text(str(app_process_id() or ""))
 
 
 def _check_socket(store: Path, path: Path, *, reclaim: bool) -> None:

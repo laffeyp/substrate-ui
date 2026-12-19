@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A real second daemon must leave the owner's socket, store and held turn alone."""
+"""A second daemon leaves a live owner alone, and takes over from one whose app has died."""
 
 from __future__ import annotations
 
 import http.client
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -87,6 +88,28 @@ def assert_refused(root: Path, store: Path, socket_path: Path) -> None:
                 process.kill()
 
 
+def resume_once_waited_for(owner: QuitDaemon, second: Path) -> None:
+    output = second / "daemon.out"
+    try:
+        wait_for(
+            lambda: output.exists() and "waiting for the last server" in output.read_text(),
+            "the new daemon waited",
+            seconds=20,
+        )
+    finally:
+        assert owner._process is not None
+        owner._process.send_signal(signal.SIGCONT)
+
+
+@pytest.fixture
+def owning_app() -> Iterator[subprocess.Popen[bytes]]:
+    with subprocess.Popen(["/bin/sleep", "300"]) as app:
+        try:
+            yield app
+        finally:
+            app.kill()
+
+
 def test_second_daemon_preserves_the_owners_running_session(root: Path) -> None:
     with QuitDaemon(root) as owner:
         wait_for_store_scan(owner)
@@ -155,3 +178,34 @@ def test_restart_after_a_killed_daemon_reclaims_its_abandoned_socket(root: Path)
         )
         read_socket(socket_path, "/api/applications")
         assert restarted.quit().code == 0
+
+
+def test_a_daemon_whose_app_is_alive_keeps_its_store(
+    root: Path, owning_app: subprocess.Popen[bytes]
+) -> None:
+    parent = {"SUBSTRATE_PARENT_PID": str(owning_app.pid)}
+    with QuitDaemon(root, extra_environment=parent) as owner:
+        wait_for_store_scan(owner)
+        assert_refused(root, owner.state_home, root / "another.sock")
+        assert owner.call("GET", "/api/applications")[0] == 200
+
+
+def test_a_daemon_started_after_a_crash_waits_for_the_last_one_to_stop(
+    root: Path, owning_app: subprocess.Popen[bytes]
+) -> None:
+    parent = {"SUBSTRATE_PARENT_PID": str(owning_app.pid)}
+    with QuitDaemon(root / "first", extra_environment=parent) as owner:
+        wait_for_store_scan(owner)
+        assert owner._process is not None
+        owner._process.send_signal(signal.SIGSTOP)
+        owning_app.kill()
+        owning_app.wait()
+        second = root / "second"
+        second.mkdir()
+        (second / "state").symlink_to(owner.state_home)
+        resumed = threading.Thread(target=resume_once_waited_for, args=(owner, second), daemon=True)
+        resumed.start()
+        with QuitDaemon(second) as restarted:
+            assert restarted.call("GET", "/api/applications")[0] == 200
+            assert owner._process.wait(timeout=10) == 0
+        resumed.join(5)

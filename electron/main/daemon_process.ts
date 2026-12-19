@@ -7,6 +7,7 @@ import type { Readable } from "node:stream";
 import * as path from "node:path";
 import { Signal } from "../signals.gen";
 import { distMain } from "./install_identity";
+import { READBACK_TIMEOUT_MS } from "./daemon_readiness";
 import { log } from "./log_file";
 import { atAppOrigin } from "./sender_check";
 import {
@@ -20,6 +21,7 @@ import {
 
 const KILL_GRACE_MS = 45_000;
 const PORT_READBACK_RE = /^substrate-ui port=(\d+)$/m;
+const WAITING_RE = /^substrate-ui waiting for the last server to stop$/m;
 const SERVER_LOSS_RE = /^substrate-ui trace_lost=(\d+)$/;
 
 type Daemon = {
@@ -31,6 +33,7 @@ type Daemon = {
   stopRequested: boolean;
   spawnedAt: number;
   up: boolean;
+  waitedForLast: boolean;
 };
 
 const daemon: Daemon = {
@@ -42,9 +45,15 @@ const daemon: Daemon = {
   stopRequested: false,
   spawnedAt: 0,
   up: false,
+  waitedForLast: false,
 };
 
 export const daemonPort = (): number | null => daemon.port;
+
+export function daemonPortDeadline(): number {
+  const waited = daemon.waitedForLast && !daemon.exited ? KILL_GRACE_MS : 0;
+  return daemon.spawnedAt + READBACK_TIMEOUT_MS + waited;
+}
 
 export const daemonUp = (): boolean => daemon.up;
 
@@ -152,6 +161,7 @@ export function spawnDaemon(
     }
     if (daemon.port === null) {
       daemon.stdoutBuffer += text;
+      daemon.waitedForLast ||= WAITING_RE.test(daemon.stdoutBuffer);
       const match = daemon.stdoutBuffer.match(PORT_READBACK_RE);
       if (match) {
         daemon.port = Number(match[1]);
