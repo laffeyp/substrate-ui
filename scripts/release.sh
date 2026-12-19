@@ -71,7 +71,7 @@ TEST_HOME="$(mktemp -d)"
 UV_CACHE="${UV_CACHE_DIR:-$HOME/.cache/uv}"
 UV_PYTHONS="${UV_PYTHON_INSTALL_DIR:-$HOME/.local/share/uv/python}"
 (cd "$REPO" && HOME="$TEST_HOME" UV_CACHE_DIR="$UV_CACHE" UV_PYTHON_INSTALL_DIR="$UV_PYTHONS" \
-  uv run --project "$KERNEL" python -m pytest tests/ -q -p no:cacheprovider)
+  uv run --project . python -m pytest tests/ -q -p no:cacheprovider)
 LEAKED="$(find "$TEST_HOME" -mindepth 1 | head -20)"
 rm -rf "$TEST_HOME"
 if [ -n "$LEAKED" ]; then
