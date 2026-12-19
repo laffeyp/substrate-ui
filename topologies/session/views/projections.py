@@ -23,7 +23,6 @@ from substrate import (
     Event,
     KindBuffer,
     KindCount,
-    Subscription,
     View,
     ViewName,
 )
@@ -65,9 +64,10 @@ class HistoryState(NamedTuple):
 
 class LiveUserTurns:
     deterministic = True
+    kinds = frozenset({UserMessage.__name__})
+    producers: frozenset[str] = frozenset()
 
     def __init__(self) -> None:
-        self.subscription = Subscription(kinds=frozenset({UserMessage.__name__}))
         self._n = 0
 
     def update(self, event: Event) -> None:
@@ -82,9 +82,10 @@ class LiveUserTurns:
 
 class TurnHistory:
     deterministic = True
+    producers: frozenset[str] = frozenset()
 
     def __init__(self, kinds: frozenset[str]) -> None:
-        self.subscription = Subscription(kinds=kinds | {PromptComposed.__name__})
+        self.kinds = kinds | {PromptComposed.__name__}
         self._turns: list[list[Any]] = []
         self._render: Any = None
         self._tools: dict[str, str] = {}
@@ -146,11 +147,10 @@ class TurnHistory:
 
 class FragmentCohort:
     deterministic = True
+    kinds = frozenset({PromptFragment.__name__, PromptComposed.__name__})
+    producers: frozenset[str] = frozenset()
 
     def __init__(self) -> None:
-        self.subscription = Subscription(
-            kinds=frozenset({PromptFragment.__name__, PromptComposed.__name__})
-        )
         self._session_open: list[tuple[int, dict[str, Any]]] = []
         self._turn: list[tuple[int, dict[str, Any]]] = []
 
@@ -199,13 +199,10 @@ def _newest_generation(
 
 class SessionSettings:
     deterministic = True
+    kinds = frozenset({SessionStarted.__name__, PromptFragment.__name__, SessionChanged.__name__})
+    producers: frozenset[str] = frozenset()
 
     def __init__(self) -> None:
-        self.subscription = Subscription(
-            kinds=frozenset(
-                {SessionStarted.__name__, PromptFragment.__name__, SessionChanged.__name__}
-            )
-        )
         self._settings: dict[str, str] = {}
 
     def update(self, event: Event) -> None:
@@ -231,23 +228,22 @@ class SessionSettings:
 
 class TurnStateView:
     deterministic = True
+    kinds = frozenset(
+        {
+            RUN_STARTED,
+            UserMessage.__name__,
+            PRODUCER_STARTED,
+            PRODUCER_COMPLETED,
+            PRODUCER_FAILED,
+            ModelReply.__name__,
+            ToolResult.__name__,
+            Returned.__name__,
+            SessionEnded.__name__,
+        }
+    )
+    producers: frozenset[str] = frozenset()
 
     def __init__(self) -> None:
-        self.subscription = Subscription(
-            kinds=frozenset(
-                {
-                    RUN_STARTED,
-                    UserMessage.__name__,
-                    PRODUCER_STARTED,
-                    PRODUCER_COMPLETED,
-                    PRODUCER_FAILED,
-                    ModelReply.__name__,
-                    ToolResult.__name__,
-                    Returned.__name__,
-                    SessionEnded.__name__,
-                }
-            )
-        )
         self._state = INITIAL_TURN_STATE
 
     def update(self, event: Event) -> None:

@@ -48,7 +48,7 @@ def test_view_folds_a_tool_turn_to_the_phase_advance_gives(ending: str) -> None:
 
     view = TurnStateView()
     for event in events:
-        if event.kind in view.subscription.kinds:
+        if event.kind in view.kinds:
             view.update(event)
 
     assert state.phase is Phase.MODEL_STEP
