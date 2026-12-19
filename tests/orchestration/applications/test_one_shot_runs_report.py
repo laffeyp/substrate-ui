@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from msgspec import Struct
-from substrate import Initial, Producer, RunStatus, Subscription, Topology, View, ViewName
+from substrate import Initial, Producer, RunStatus, Topology, View, ViewName
 
 from launch import one_shot_runs
 from launch.catalog import load_manifests
@@ -347,15 +347,11 @@ async def _one_number(_input: Any) -> Any:
     yield _Number(1)
 
 
-class _BrokenView:
-    deterministic = True
-    subscription = Subscription(kinds=frozenset({"_Number"}))
+def _break(_state: None, _event: Any) -> None:
+    raise ValueError("the view broke")
 
-    def update(self, event: Any) -> None:
-        raise ValueError("the view broke")
 
-    def value(self) -> None:
-        return None
+_BROKEN_VIEW = View(ViewName("broken"), lambda: None, lambda state: state, on=_Number, fold=_break)
 
 
 def test_a_background_run_that_the_kernel_ends_as_failed_reads_as_failed_with_its_error(
@@ -364,7 +360,7 @@ def test_a_background_run_that_the_kernel_ends_as_failed_reads_as_failed_with_it
     producer: Producer[Any, Any] = Producer(_one_number, (_Number,), deterministic=True)
     failing_topology = Topology(
         producers=(producer,),
-        views=(View(ViewName("broken"), _BrokenView, lambda raw: raw),),
+        views=(_BROKEN_VIEW,),
         initial=(Initial(producer, None),),
     )
     monkeypatch.setitem(

@@ -32,8 +32,6 @@ _.line_index_scans
 
 _.deterministic
 
-_.subscription
-
 _.request_queue_size
 
 _.protocol_version
