@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Sprint 228 composition contract — every session's tool suite carries the eight substrate
-toolkit tools (seven plus delegate) alongside the file and shell tools.
+toolkit tools (seven plus delegate) alongside the calculator, file and shell tools.
 
 The test captures the `tools` `topology_from_manifest` hands to
 `session_topology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
@@ -60,5 +60,5 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     topology_from_manifest(app.opening, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"
-    for expected in ("read_file", "grep", "write_file", "bash"):
-        assert expected in tools, f"file or shell tool {expected!r} missing"
+    for expected in ("add", "mul", "read_file", "grep", "write_file", "bash"):
+        assert expected in tools, f"calculator, file or shell tool {expected!r} missing"

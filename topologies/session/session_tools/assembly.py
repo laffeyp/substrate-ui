@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate.tools.background_tasks import TaskTable
+from substrate.tools.calculator import CALCULATOR
 from substrate.tools.record_tools import make_inspect_record
 from substrate.tools.suite import file_and_shell_suite
 from substrate.tools.tool import (
@@ -69,7 +70,7 @@ def narrowed_suite(manifest: SessionManifest, tasks: TaskTable) -> dict[str, Too
         tasks=tasks,
         environment_exclusions=SUBSTRATE_LAUNCH_VARS,
     )
-    return narrow(suite, manifest.tools)
+    return narrow({**CALCULATOR, **suite}, manifest.tools)
 
 
 def session_tool_set(
