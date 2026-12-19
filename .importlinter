@@ -56,7 +56,8 @@ forbidden_modules =
 	substrate.record.projections
 	substrate.runtime
 	substrate.topology.definition
-	substrate.topology.registration
+	substrate.topology.runtime
+	substrate.topology.topology
 	substrate.utils
 allow_indirect_imports = True
 
@@ -76,7 +77,8 @@ forbidden_modules =
 	substrate.runtime
 	substrate.testing_support
 	substrate.topology.definition
-	substrate.topology.registration
+	substrate.topology.runtime
+	substrate.topology.topology
 	substrate.utils
 	substrate_boundary
 

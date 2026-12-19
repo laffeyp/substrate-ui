@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Topology
+from substrate.event import recorded_kind
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.calculator import CALCULATOR
 from topologies.session.topology_configuration import SessionConfig
@@ -315,13 +316,14 @@ EXPECTED: dict[str, dict[str, Any]] = {
 
 
 def _shape(topology: Topology) -> dict[str, Any]:
-    registration = topology.to_registration()
     return {
-        "producers": list(registration.producer_kinds),
-        "triggers": [(t.id, t.starts, sorted(t.subscription.kinds)) for t in registration.triggers],
-        "views": list(registration.views),
-        "initials": [(i.kind, i.input) for i in registration.initials],
-        "external": sorted(registration.external_kinds),
+        "producers": [producer.kind for producer in topology.producers],
+        "triggers": [
+            (trigger.id, trigger.start.kind, sorted(trigger.kinds)) for trigger in topology.triggers
+        ],
+        "views": [view.wire_name for view in topology.views],
+        "initials": [(initial.producer.kind, initial.input) for initial in topology.initial],
+        "external": sorted(recorded_kind(event_type) for event_type in topology.external),
     }
 
 
