@@ -107,9 +107,9 @@ import types as _types  # noqa: E402
 
 from substrate import (  # noqa: E402
     FsyncError as _FsyncError,
-    ProducerNotFound as _ProducerNotFound,
+    ProducerNotFoundError as _ProducerNotFoundError,
     RecordNotAtRestError as _RecordNotAtRestError,
-    SequenceOutOfRange as _SequenceOutOfRange,
+    SequenceOutOfRangeError as _SequenceOutOfRangeError,
     attach as _attach,
     explain_producer as _explain_producer,
     first_divergence as _first_divergence,
@@ -145,9 +145,9 @@ api = _types.SimpleNamespace(
     RunStatus=_RunStatus,
     substrate_home=_substrate_home,
     FsyncError=_FsyncError,
-    ProducerNotFound=_ProducerNotFound,
+    ProducerNotFoundError=_ProducerNotFoundError,
     RecordGapError=RecordGapError,
-    SequenceOutOfRange=_SequenceOutOfRange,
+    SequenceOutOfRangeError=_SequenceOutOfRangeError,
     describe_error=_describe_error,
     attach=_attach,
     read_last_envelope=_read_last_envelope,

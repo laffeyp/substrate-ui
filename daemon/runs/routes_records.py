@@ -157,7 +157,7 @@ def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: 
     try:
         exp = api.explain_producer(events, producer)
         chain = api.trace_ancestry(events, producer)
-    except (api.ProducerNotFound, api.SequenceOutOfRange) as exc:
+    except (api.ProducerNotFoundError, api.SequenceOutOfRangeError) as exc:
         h.error(404, str(exc))
         return
     h.json(
