@@ -49,8 +49,8 @@ def _topo(tmp_path: Path, **kw: Any) -> Any:
 
 
 def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
-    reg = _topo(tmp_path).to_registration()
-    assert set(reg.producer_kinds) == {
+    session = _topo(tmp_path)
+    assert {producer.kind for producer in session.producers} == {
         "session_started",
         "model",
         "tool",
@@ -62,7 +62,7 @@ def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
         "skill_fragment",
     }
     on_lifecycle = [
-        t.id for t in reg.triggers if PRODUCER_COMPLETED in (t.subscription.kinds or frozenset())
+        trigger.id for trigger in session.triggers if PRODUCER_COMPLETED in trigger.kinds
     ]
     assert sorted(on_lifecycle) == [
         "first-message-on-session-prompt",
@@ -131,9 +131,10 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
             first_turn_user_message=_um("hello"),
         )
     )
-    reg = topo.to_registration()
-    assert SessionProducerKind.SESSION_PROMPT in reg.producer_kinds
-    assert [i.kind for i in reg.initials] == [SessionProducerKind.SESSION_PROMPT]
+    assert SessionProducerKind.SESSION_PROMPT in {producer.kind for producer in topo.producers}
+    assert [initial.producer.kind for initial in topo.initial] == [
+        SessionProducerKind.SESSION_PROMPT
+    ]
 
 
 def test_a_resume_writes_no_second_first_message(tmp_path: Path) -> None:
