@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import pytest
 
-from substrate import RegistrationError, TerminationPolicy, Topology, quiescence
+from substrate import RegistrationError, TerminationPolicy, quiescence
 from substrate.termination.recipes import all_completed, all_of, any_of, threshold_count
 from substrate.models.deterministic_responder import DeterministicResponder
 from topologies.session.topology_definition import session_topology
@@ -25,8 +25,8 @@ from support.session_build import session_config
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
 
 
-def _open_scaffold() -> tuple[Topology, "TerminationPolicy | None"]:
-    topo = session_topology(
+def _scaffold_termination() -> TerminationPolicy:
+    session = session_topology(
         config=session_config(
             driver=DeterministicResponder("x"),
             seed="hi",
@@ -35,14 +35,11 @@ def _open_scaffold() -> tuple[Topology, "TerminationPolicy | None"]:
             workspace_path="/tmp/x",
         )
     )
-    reg = topo.to_registration()
-    return topo, reg.termination
+    return session.termination_policy
 
 
 def test_scaffold_termination_passes_refusal() -> None:
-    _, termination = _open_scaffold()
-    assert termination is not None
-    refuse_all_completed(termination)
+    refuse_all_completed(_scaffold_termination())
 
 
 def test_direct_all_completed_is_refused() -> None:
@@ -105,8 +102,7 @@ def test_similar_name_is_not_refused() -> None:
 
 
 def test_termination_name_lists_all_ten_triggers_and_no_all_completed() -> None:
-    _, termination = _open_scaffold()
-    assert termination is not None
+    termination = _scaffold_termination()
     assert "pause_await_input" in termination.name
     assert "finalise_on(SessionEnded)" in termination.name
     assert "all_completed" not in termination.name

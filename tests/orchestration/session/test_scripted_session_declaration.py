@@ -1,56 +1,67 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 465 — `ci_session_topology` returns a `Topology` whose registration declares the
-driver stepper, its initial and the `driver-stepper-on-returned` Trigger.
+"""Sprint 465 — `ci_session_topology` returns a `Topology` that declares the driver stepper, its
+initial and the `driver-stepper-on-returned` Trigger.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from substrate import Ctx, Event, PerEvent, Registration, Topology
+from substrate import Ctx, Event, PerEvent, Topology, Trigger
 from support.ci_session import calculator_ci_session
-from topologies.session.events import TURN_END_KINDS
+from topologies.session.events import TURN_END_KINDS, UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
 
 _TURNS = ("what is 2+2", "and 3+3", "/exit")
 
 
+def _stepper_trigger(session: Topology) -> Trigger[Any, Any]:
+    (trigger,) = [
+        trigger
+        for trigger in session.triggers
+        if trigger.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED
+    ]
+    return trigger
+
+
 def test_ci_session_topology_is_a_declaration() -> None:
     topo = calculator_ci_session(turns=_TURNS)
     assert isinstance(topo, Topology)
-    assert hasattr(topo, "to_registration")
+    topo.validate()
 
 
 def test_driver_stepper_pieces_are_declared() -> None:
-    reg = calculator_ci_session(turns=_TURNS).to_registration()
-    stepper = reg.producer_kinds[SessionProducerKind.DRIVER_STEPPER]
+    session = calculator_ci_session(turns=_TURNS)
+    (stepper,) = [
+        producer
+        for producer in session.producers
+        if producer.kind == SessionProducerKind.DRIVER_STEPPER
+    ]
     assert stepper.deterministic is True
-    assert set(stepper.schemas) == {"UserMessage"}
-    assert [(i.kind, i.input) for i in reg.initials] == [
+    assert stepper.emits == (UserMessage,)
+    assert [(initial.producer.kind, initial.input) for initial in session.initial] == [
         ("session_prompt", {}),
         (SessionProducerKind.DRIVER_STEPPER, {"turn_index": 0}),
     ]
-    (trigger,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
-    assert trigger.subscription.kinds == TURN_END_KINDS
-    assert trigger.starts == SessionProducerKind.DRIVER_STEPPER
-    assert isinstance(trigger.policy, PerEvent)
-    assert reg.termination is not None
-    assert reg.termination.name == "threshold_count(SessionEnded,1)"
+    trigger = _stepper_trigger(session)
+    assert trigger.kinds == TURN_END_KINDS
+    assert trigger.start.kind == SessionProducerKind.DRIVER_STEPPER
+    assert isinstance(trigger.firing_policy, PerEvent)
+    assert session.termination_policy.name == "threshold_count(SessionEnded,1)"
 
 
-def _fire(reg: Registration, kind: str, payload: dict[str, Any]) -> tuple[bool, Any]:
-    (trigger,) = [t for t in reg.triggers if t.id == SessionTriggerId.DRIVER_STEPPER_ON_RETURNED]
+def _fire(trigger: Trigger[Any, Any], kind: str, payload: dict[str, Any]) -> tuple[bool, Any]:
     event = Event(seq=1, kind=kind, schema=f"{kind}@1", producer=None, t=0.0, payload=payload)
-    context = Ctx(event, trigger.on, {}, {})
-    if not trigger.predicate(context):
+    context: Ctx[Any] = Ctx(event, trigger.event_types[0], {}, {})
+    if not trigger.when(context):
         return False, None
-    return True, trigger.input_builder(context)
+    return True, trigger.input(context)
 
 
 def test_returned_trigger_behaves_as_the_raw_form_on_returned_and_park() -> None:
-    reg = calculator_ci_session(turns=_TURNS).to_registration()
+    trigger = _stepper_trigger(calculator_ci_session(turns=_TURNS))
     cases: tuple[tuple[str, dict[str, Any], tuple[bool, Any]], ...] = (
         (
             "Returned",
@@ -75,6 +86,7 @@ def test_returned_trigger_behaves_as_the_raw_form_on_returned_and_park() -> None
         ),
     )
     for kind, payload, expected in cases:
-        assert _fire(reg, kind, payload) == expected, (kind, payload)
-    assert _fire(reg, "Returned", {"turn_index": 0, "reason": "r"}) == (True, {"turn_index": 1})
-    assert _fire(reg, "Returned", {"turn_index": 2, "reason": "r"}) == (False, None)
+        assert _fire(trigger, kind, payload) == expected, (kind, payload)
+    first, last = {"turn_index": 0, "reason": "r"}, {"turn_index": 2, "reason": "r"}
+    assert _fire(trigger, "Returned", first) == (True, {"turn_index": 1})
+    assert _fire(trigger, "Returned", last) == (False, None)
