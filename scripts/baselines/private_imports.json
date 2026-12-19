@@ -25,7 +25,6 @@
   "substrate/src/substrate/examples/spec_references/walkthrough.py": 1,
   "substrate/src/substrate/models/ollama/connection.py": 1,
   "substrate/src/substrate/record/read_model.py": 1,
-  "substrate/src/substrate/runtime/producer_supervisor.py": 1,
   "substrate/tests/examples/test_code_evolution.py": 2,
   "substrate/tests/examples/test_code_evolution_declared.py": 1,
   "substrate/tests/producer/test_composition.py": 1,
