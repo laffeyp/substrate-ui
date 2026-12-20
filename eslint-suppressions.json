@@ -116,9 +116,14 @@
       "count": 9
     }
   },
+  "electron/window_host/lane.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
   "electron/window_host/requests.ts": {
     "id-length": {
-      "count": 4
+      "count": 1
     }
   },
   "harness/file_service_parity.ts": {
