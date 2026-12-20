@@ -52,8 +52,6 @@ import {
 } from "./watch";
 import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
-export { PING_FRAME, type WatchFn } from "./watch";
-
 export interface LinkPort {
   on(event: "message", listener: (ev: { data: unknown }) => void): unknown;
   on(event: "close", listener: () => void): unknown;
