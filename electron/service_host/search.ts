@@ -1,39 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/service_host/search.ts
-// Sprint 716 (connection refactor, stage 5): the file service's search group, the two routes that
-// read text.
+// The file service's search: the lines of a workspace's files that match, and the files and folders
+// whose path does. It also runs a job of either kind, a search or a replace, on the thread that
+// calls it.
 //
-//   GET  /api/session/<id>/search?q=&regex=1&case=1&word=1&include=&exclude=
-//        `daemon/workspace/routes_search.py` `session_search` over `workspace_search`: the matching
-//        lines of the workspace's files, and the files and folders whose path matches, ranges in
-//        UTF-16 units.
-//   POST /api/session/<id>/search                                              the same with a JSON
-//   body `{q, regex, case, word, include, exclude, buffers}`:
-//        `buffers`, the editor's unsaved text by path, is searched in place of the file on disk.
-//   POST /api/session/<id>/search/replace
-//   `session_search_replace` over `workspace_replace`: the new text of each
-//        file a replace changes, the hash each was read at; nothing is written. Body `{q, regex,
-//        case, word, include, exclude, replace, path?, line?, index?, buffers}`.
-//
-// The daemon refuses a body over 4 MiB with a 413 before it reads any of it (`_MAX_BODY_BYTES`).
-// The window host sends a body over its port to this host as a string, and no cap applies on that
-// path (WORKING_AGREEMENT.md, "search and replace (sprint 716)"): a search with a 7 MB unsaved
-// buffer is answered here (BLACKBOARD 2026-12-05, the settled question on the search body).
-//
-// The walk is `listing.ts`'s with the search's include and exclude globs. The pattern is
-// `py_regex.ts`: Python's `re` as the daemon reads it, or a refusal. As in the groups before it,
-// the host answers only what it answers as the daemon does and the rest is the daemon's: a refusal
-// (a query that does not compile, a path outside the workspace, a body that is not JSON) keeps the
-// daemon's text and its `API_REFUSED`, and so does a request the host cannot show it reads as
-// Python does (`Unsupported`: a pattern form, a body form, a character on which the two Unicode
-// versions differ, a replacement that reads a group Python and JavaScript hold differently). What
-// the host reads of a JSON body is the daemon's `read_json_body` and `body_buffers`, and `msgspec`:
-// a body with a `\\ud800`-form escape, a number the host does not read as msgspec does, a
-// non-string `q`, an unknown type for a flag are the daemon's.
-//
-// The trace: FILES_SEARCHED and FILES_REPLACE_PREPARED with the daemon's payloads. The host reports
-// each to main, which writes them (files.ts).
+// The answer is the daemon's (`daemon/workspace/search.py` `workspace_search`), with ranges in
+// UTF-16 units. The walk is `listing.ts`'s with the search's include and exclude globs, and an
+// unsaved text the request carries is searched in place of the file on disk. A null answer is the
+// daemon's to give: a query that does not compile, or a form the host cannot show it reads as
+// Python does.
 
 import { Signal } from "../signals.gen";
 import { Unsupported, byCodePoint, jsonText } from "./daemon_forms";
@@ -48,8 +23,6 @@ import {
 import type { SearchJob, SearchReport, SearchSuccess } from "./search_job";
 import { compileQuery, spansOf, type Compiled } from "./search_pattern";
 import { Pacer, pyLines, readText, under } from "./search_text";
-
-export { compileQuery, spansOf };
 
 const MAX_LINES = 2000;
 const MAX_TEXT = 1000;

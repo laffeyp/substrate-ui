@@ -1,35 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/service_host/files.ts
-// The service host's file service: what a window host asks for over its link, and its answer.
+// The service host's file service: what a window host asks for over its link, and the answer it
+// posts back.
 //
-// Sprint 715: the diff group (`GET /api/session/<id>/diff`, with `?path=` one file's hunks) rides
-// the same `read` op with route `diff` and is answered by `git.ts`, the one group that runs git. A
-// `cancel` for a read aborts it (the runs of git it has started are killed); the other groups never
-// look at the signal.
+// `watch` is answered by the bytes of the daemon's event stream (`watch.ts`). `read` names a route
+// and is answered by the group that holds it: `read.ts` and `lines.ts` a file, `listing.ts` the
+// names of a workspace, `git.ts` its changes, `search_worker_pool.ts` a search or a replace,
+// `write.ts` a save. `cancel` ends either.
 //
-// Sprint 716: the search group (`GET /api/session/<id>/search`, `POST …/search` with a JSON body
-// and `POST …/search/replace`) rides the same `read` op with route `search` and `replace` and a
-// `body` (the request's body as the page sent it, a string with no size cap: the daemon refuses a
-// body over 4 MiB with a 413 and the port carries any size). It is answered by `search.ts`. Sprint
-// 718: the search and the replace run in a Worker thread (`search.ts` `SearchWorkers`, entry
-// `search_worker.ts`), not on this loop: a pattern that backtracks without end holds the thread it
-// runs on, and this loop serves every window's watch and reads. The reader below hands the Worker
-// the job unparsed and awaits it; the `cancel` that aborts a read ends the Worker's thread.
-// `FileServiceOptions.searchRunner` names another runner (a harness plants the loop's own).
-//
-// Sprint 717: the write group (`PUT /api/session/<id>/file`) rides the same `read` op with route
-// `write`, the request's query (`path=`) and its body (the save, a string of any size) and is
-// answered by `write.ts`, the one group that changes a file. The service host writes the file and
-// asks the daemon, which owns the record, to put the edit on it (`FileServiceOptions.appender`,
-// `POST /api/session/<id>/file/written`). Its answer carries a status when it is the daemon's own
-// refusal of that ask (a busy record is a 503).
-//
-// Sprint 714: the listing group (`GET /api/session/<id>/files`, `/files/list`, `/files/find`) rides
-// the same `read` op with route `files`, `list` and `find` and is answered by `listing.ts`; this
-// file only routes to it (`readers`). What both groups share, the daemon's own forms (JSON text, a
-// Python float, `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing
-// from here or from `listing.ts`.
+// The host answers a read only as the daemon would. Where a group has no answer, the host posts
+// `refused`, and the window host asks the daemon, which gives the refusal its own text, status and
+// trace. What a success reports goes to main, which writes the trace.
 
 import { realpath, stat } from "node:fs/promises";
 import * as path from "node:path";
