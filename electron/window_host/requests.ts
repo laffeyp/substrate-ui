@@ -42,9 +42,11 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
+import { Cancelled, Operation, type Ended } from "./operation";
 import { SseParser, type SseEvent } from "./sse_parser";
 
-export { SseParser, type SseEvent };
+export { DeadlineExceeded } from "./operation";
+export { Cancelled, SseParser, type SseEvent };
 
 export const REQUEST_SOCKET_COUNT = 16;
 export const HELD_FROM_DEADLINE_MS = 2 ** 31 - 1;
@@ -54,20 +56,6 @@ export const CONNECT_BACKOFF_START_MS = 10;
 export const CONNECT_BACKOFF_MAX_MS = 250;
 
 export const CONNECT_RETRY_BOUND_MS = 5_000;
-
-export class DeadlineExceeded extends Error {
-  constructor(readonly deadlineMs: number) {
-    super(`deadline of ${deadlineMs} ms exceeded`);
-    this.name = "DeadlineExceeded";
-  }
-}
-
-export class Cancelled extends Error {
-  constructor(readonly why: string) {
-    super(`cancelled: ${why}`);
-    this.name = "Cancelled";
-  }
-}
 
 export function daemonSocketPath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.SUBSTRATE_DAEMON_SOCK) return env.SUBSTRATE_DAEMON_SOCK;
@@ -79,11 +67,6 @@ export const sessionEventsPath = (sessionId: string, sinceSeq: number): string =
 
 export const recordEventsPath = (recordRoot: string, sinceSeq: number): string =>
   `/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`;
-
-export type Ended =
-  | { kind: "timeout"; deadlineMs: number }
-  | { kind: "cancelled"; why: string }
-  | { kind: "failed"; code: string; message: string };
 
 export type RequestResult =
   | {
@@ -137,60 +120,6 @@ export interface DaemonRequestsOptions {
   maxSockets?: number;
   statsDir?: string;
   onRetry?: (info: { path: string; retry: number; delayMs: number }) => void;
-}
-
-const reasonText = (reason: unknown): string =>
-  typeof reason === "string" ? reason : reason instanceof Error ? reason.message : "cancelled";
-
-class Operation {
-  readonly ac = new AbortController();
-  retries = 0;
-  private timer: NodeJS.Timeout | null;
-  private unlink: () => void = () => undefined;
-
-  constructor(deadlineMs: number, caller?: AbortSignal) {
-    this.timer = setTimeout(() => this.ac.abort(new DeadlineExceeded(deadlineMs)), deadlineMs);
-    if (caller) {
-      const onAbort = (): void => this.ac.abort(new Cancelled(reasonText(caller.reason)));
-      if (caller.aborted) onAbort();
-      else {
-        caller.addEventListener("abort", onAbort, { once: true });
-        this.unlink = () => caller.removeEventListener("abort", onAbort);
-      }
-    }
-  }
-
-  get signal(): AbortSignal {
-    return this.ac.signal;
-  }
-
-  onAbort(then: () => void): void {
-    if (this.signal.aborted) then();
-    else this.signal.addEventListener("abort", then, { once: true });
-  }
-
-  clearDeadline(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-  }
-
-  release(): void {
-    this.clearDeadline();
-    this.unlink();
-  }
-
-  typed(err: Error & { code?: string }): Ended {
-    const own: unknown = err.cause;
-    const cause =
-      own instanceof DeadlineExceeded || own instanceof Cancelled
-        ? own
-        : this.signal.aborted
-          ? (this.signal.reason as unknown)
-          : undefined;
-    if (cause instanceof DeadlineExceeded) return { kind: "timeout", deadlineMs: cause.deadlineMs };
-    if (cause instanceof Cancelled) return { kind: "cancelled", why: cause.why };
-    return { kind: "failed", code: err.code ?? err.name, message: err.message };
-  }
 }
 
 export interface LaneStats {
