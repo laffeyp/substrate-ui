@@ -176,7 +176,7 @@ async function main(): Promise<void> {
         ".",
         "python",
         "-c",
-        "import sys; from substrate_boundary import read_record; print(next(e['payload']['reply'] for e in read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'ReportWritten'))",
+        "import sys; from substrate import read_record; print(next(e['payload']['reply'] for e in read_record(sys.argv[1], resolve_blobs=True) if e['kind'] == 'ReportWritten'))",
         join(launch.state, "sessions", "runs", review.run_id),
       ],
       { cwd: join(__dirname, "..", ".."), encoding: "utf8" },

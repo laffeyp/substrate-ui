@@ -4883,7 +4883,7 @@ async function checkWriteDaemons(got: WriteRefused): Promise<void> {
 
 const PYTHON_RECORD = [
   "import json, sys",
-  "from substrate_boundary import read_record",
+  "from substrate import read_record",
   "print(json.dumps([{'seq': e['seq'], 'payload': e['payload']} for e in read_record(sys.argv[1]) if e['kind'] == 'FileWritten']))",
 ].join("\n");
 
