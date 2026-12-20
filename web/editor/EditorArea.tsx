@@ -17,9 +17,7 @@ import { FindBar } from "../surface/FindBar";
 import { InputBar } from "../surface/input/InputBar";
 import { paneInput, setText } from "../surface/input/input_draft";
 import { setFindScope } from "../surface/find";
-import { FileTree } from "./FileTree";
-import { SearchTab } from "./WorkspaceSearch";
-import { ActivityTab, OpenTab } from "./OpenAndActivityTabs";
+import { LeftColumn } from "./LeftColumn";
 import { QuickOpen } from "./QuickOpen";
 import { EditorCentre } from "./EditorCentre";
 import { EditFollow } from "./EditFollow";
@@ -39,13 +37,6 @@ import { CENTRE_MIN } from "./column_sizes";
 import { useColumnSizes } from "./use_column_sizes";
 import { EditorColumnFoldedCause } from "../vocabulary/signals.gen";
 import { shell } from "../app/state/shell";
-
-const SELECT = "#2e3138";
-
-export function workspaceFoot(path: string | null, shape: string | null): string {
-  const where = (path || "").replace(/^\/Users\/[^/]+/, "~");
-  return [where, shape].filter(Boolean).join(" · ");
-}
 
 export function EditorArea({
   paneId,
@@ -74,150 +65,19 @@ export function EditorArea({
     .snapshots[paneId];
   const parked = !!snap?.parkReason;
 
-  const tab = ed.leftTab;
-  const tabStyle = (lit: boolean): React.CSSProperties => ({
-    padding: "1px 5px",
-    borderRadius: 4,
-    fontSize: 10.5,
-    whiteSpace: "nowrap",
-    cursor: "pointer",
-    ...(lit ? { background: SELECT, color: "#d7dade" } : { color: "#62676f" }),
-  });
   const filesColumn = (start: boolean) =>
     folded.left ? (
-      <Rail column="left" label={tab.toUpperCase()} start={start} paneId={paneId} />
+      <Rail column="left" label={ed.leftTab.toUpperCase()} start={start} paneId={paneId} />
     ) : (
-      <div
-        data-editor-area="left"
-        data-left-tab={tab}
-        style={{
-          flex: `0 1 ${sizes.left}px`,
-          minWidth: 0,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          background: SUNK,
-          [start ? "borderRight" : "borderLeft"]: DIVIDER,
-          minHeight: 0,
-        }}
-      >
-        <div
-          style={{
-            height: TAB_ROW,
-            flex: "none",
-            display: "flex",
-            alignItems: "center",
-            padding: "0 6px",
-            gap: 0,
-            borderBottom: "1px solid rgba(255,255,255,.055)",
-            whiteSpace: "nowrap",
-            minWidth: 0,
-          }}
-        >
-          <span
-            data-editor-left-tab="files"
-            data-on={tab === "files" ? "1" : "0"}
-            onClick={() => editor.set({ leftTab: "files" })}
-            style={tabStyle(tab === "files")}
-          >
-            files
-          </span>
-          <span
-            data-editor-left-tab="search"
-            data-on={tab === "search" ? "1" : "0"}
-            title="search the workspace (⌘⇧F)"
-            onClick={() => editor.set({ leftTab: "search" })}
-            style={tabStyle(tab === "search")}
-          >
-            search
-          </span>
-          <span
-            data-editor-left-tab="open"
-            data-on={tab === "open" ? "1" : "0"}
-            title="the files open in the editor"
-            onClick={() => editor.set({ leftTab: "open" })}
-            style={tabStyle(tab === "open")}
-          >
-            open
-          </span>
-          <span
-            data-editor-left-tab="activity"
-            data-on={tab === "activity" ? "1" : "0"}
-            title="every file the session touched, newest first"
-            onClick={() => editor.set({ leftTab: "activity" })}
-            style={tabStyle(tab === "activity")}
-          >
-            activity
-          </span>
-          <span style={{ flex: 1 }} />
-          <span
-            data-editor-fold="left"
-            title={`fold the ${tab} (⌥⌘L)`}
-            onClick={() => foldColumn("left", true, EditorColumnFoldedCause.RAIL, paneId)}
-            style={{ ...GLYPH, padding: "0 0 0 4px" }}
-          >
-            {start ? "◂" : "▸"}
-          </span>
-        </div>
-        <div
-          data-editor-tree="1"
-          style={{
-            flex: 1,
-            overflow: "auto",
-            minHeight: 0,
-            display: tab === "files" ? undefined : "none",
-          }}
-        >
-          <FileTree key={sessionId} sessionId={sessionId} paneId={paneId} />
-        </div>
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            minWidth: 0,
-            flexDirection: "column",
-            display: tab === "search" ? "flex" : "none",
-          }}
-        >
-          <SearchTab key={sessionId} sessionId={sessionId} paneId={paneId} />
-        </div>
-        {tab === "open" && <OpenTab />}
-        {tab === "activity" && <ActivityTab paneId={paneId} workspace={workspace} />}
-        {tab === "search" ? (
-          <div
-            data-editor-search-keys="1"
-            style={{
-              flex: "none",
-              padding: "6px 12px 8px",
-              borderTop: DIVIDER,
-              fontSize: 10,
-              color: "#4a4e55",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            ⌘⇧F · ↵ next · ⌘⇧↵ replace all
-          </div>
-        ) : (
-          <div
-            data-editor-workspace="1"
-            title={workspace || ""}
-            style={{
-              flex: "none",
-              padding: "6px 12px 8px",
-              borderTop: DIVIDER,
-              fontSize: 10.5,
-              color: "#62676f",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {workspaceFoot(workspace, shape)}
-          </div>
-        )}
-      </div>
+      <LeftColumn
+        paneId={paneId}
+        sessionId={sessionId}
+        workspace={workspace}
+        shape={shape}
+        tab={ed.leftTab}
+        width={sizes.left}
+        start={start}
+      />
     );
   const metaOpen = ed.showing === "meta";
   const events = snap?.envelopeCount ?? 0;
