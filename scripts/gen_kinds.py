@@ -9,7 +9,6 @@ representation. The authority is the session's own `Topology`, read through its 
 
   - every event type a Producer declares (what Producers can emit),
   - every kind a Trigger or View listens to (what can be injected: UserMessage, ...),
-  - every kind a topology injects without registering it (`tool_loop.INJECTED_EVENT_KINDS`),
   - the same for a run session, and the run start written into a caller's record,
   - every `substrate.*` lifecycle kind in `substrate.api.LIFECYCLE_KINDS`,
   - the turn-end kinds and the kinds older session records carry (vocabulary § K.3).
@@ -41,7 +40,6 @@ def session_kinds() -> set[str]:
     from substrate_boundary import DeterministicResponder
     from substrate_boundary import session_topology
     from substrate_boundary import LEGACY_SESSION_KINDS, TURN_END_KINDS
-    from substrate_boundary import INJECTED_EVENT_KINDS
 
     from substrate_boundary import RunSpec
     from substrate_boundary import TOPOLOGY_RUN_STARTED
@@ -71,7 +69,6 @@ def session_kinds() -> set[str]:
     from substrate_boundary import FILE_WRITTEN
 
     kinds.add(FILE_WRITTEN)
-    kinds.update(t.__name__ for t in INJECTED_EVENT_KINDS)
     kinds.update(api.LIFECYCLE_KINDS)
     kinds.update(TURN_END_KINDS | LEGACY_SESSION_KINDS)
     return kinds

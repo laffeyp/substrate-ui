@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Any, Final
 
 from msgspec import Struct
 
 from substrate import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolProgress
 from topologies.session.language_analysis.text_measurement.drift import Direction
 from topologies.session.session_vocabulary.kinds import LanguagePairing
 from topologies.session.session_vocabulary.kinds import LanguageStream
@@ -136,6 +136,43 @@ class SessionChanged(Struct, frozen=True):
     new: str
 
 
+class ToolCallOrigin(StrEnum):
+    REPLY = "reply"
+    MCP = "mcp"
+
+
+class ToolCall(Struct, frozen=True):
+    call_id: str
+    tool: str
+    args: list[Any]
+    step: int
+    origin: str = ToolCallOrigin.REPLY
+
+
+class ToolResult(Struct, frozen=True):
+    call_id: str
+    tool: str
+    output: Any
+    step: int
+    ok: bool = True
+    error: str = ""
+    origin: str = ToolCallOrigin.REPLY
+
+
+class ToolProgress(Struct, frozen=True):
+    call_id: str
+    tool: str
+    step: int
+    chunk: str
+    offset: int
+    eof: bool = False
+
+
+class FinalAnswer(Struct, frozen=True):
+    text: str
+    steps: int
+
+
 class HarnessToolCall(Struct, frozen=True):
     call_id: str
     tool: str
@@ -253,6 +290,10 @@ SESSION_KINDS: frozenset[str] = frozenset(
             BackgroundTaskEnded,
             InterruptRequested,
             SessionChanged,
+            ToolCall,
+            ToolResult,
+            ToolProgress,
+            FinalAnswer,
             HarnessToolCall,
             HarnessToolResult,
             FileWritten,
@@ -292,6 +333,11 @@ __all__ = [
     "InterruptRequested",
     "FileWritten",
     "SessionChanged",
+    "ToolCallOrigin",
+    "ToolCall",
+    "ToolResult",
+    "ToolProgress",
+    "FinalAnswer",
     "HarnessToolCall",
     "HarnessToolResult",
     "SessionWarning",

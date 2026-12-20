@@ -26,7 +26,6 @@ from substrate import (
     View,
     ViewName,
 )
-from substrate.topologies.tool_loop.events import ToolResult
 from topologies.session.events import ModelReply
 from topologies.session.events import PromptComposed
 from topologies.session.events import PromptFragment
@@ -34,6 +33,7 @@ from topologies.session.events import Returned
 from topologies.session.events import SessionChanged
 from topologies.session.events import SessionEnded
 from topologies.session.events import SessionStarted
+from topologies.session.events import ToolResult
 from topologies.session.events import TranscriptCompacted
 from topologies.session.events import UserMessage
 from topologies.session.prompt_assembly.history_window import event_cost

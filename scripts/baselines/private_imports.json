@@ -13,7 +13,7 @@
   "substrate/research/tests/swebench/test_container_solve_and_grade_arm.py": 1,
   "substrate/research/tests/swebench/test_container_solve_and_grade_arm_e2e.py": 1,
   "substrate/research/tests/swebench/test_per_cell_timeout.py": 3,
-  "substrate/src/substrate/models/ollama/connection.py": 1,
+  "substrate/src/substrate_language_models/ollama/connection.py": 1,
   "substrate/src/substrate/record/read_model.py": 1,
   "substrate/tests/producer/test_composition.py": 1,
   "substrate/tests/record/projections/test_narrate.py": 1,

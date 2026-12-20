@@ -8,9 +8,9 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from substrate.topologies.tool_loop.events import ToolCall
 from topologies.session.events import SessionChanged
 from topologies.session.events import SessionStarted
+from topologies.session.events import ToolCall
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.controls import HANDOFF_DEFAULT
 from topologies.session.session_vocabulary.controls import HANDOFF_TOOLS

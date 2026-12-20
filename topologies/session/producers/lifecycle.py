@@ -6,15 +6,19 @@ step with its MCP delivery."""
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from substrate.models.model_capabilities import CommandMetadata
-from substrate.topologies.tool_loop.events import ToolCallOrigin, ToolResult
-from substrate.topologies.tool_loop.tool_runner import tool_runner
+from substrate_tools import ToolOutcome, ToolOutput, ToolRunner
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded
 from topologies.session.events import SessionStarted
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolCallOrigin
+from topologies.session.events import ToolProgress
+from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import ReturnReason
 from topologies.session.session_vocabulary.kinds import SessionEndReason
@@ -85,36 +89,68 @@ def first_message_factory(user_message: UserMessage) -> Callable[[], Any]:
     return lambda: _first_message
 
 
-def session_tool_factory(config: SessionConfig) -> Callable[[], Any]:
-    inner = tool_runner(config.tools)
+def tool_call_of(given: object) -> ToolCall:
+    asked: Mapping[str, Any] = given if isinstance(given, Mapping) else {}
+    return ToolCall(
+        call_id=str(asked.get("call_id", "?")),
+        tool=str(asked.get("tool", "")),
+        args=list(asked.get("args", [])),
+        step=int(asked.get("step", 0)),
+        origin=str(asked.get("origin", ToolCallOrigin.REPLY)),
+    )
 
-    def factory() -> Any:
-        run = inner()
 
-        async def run_tool(inp: Any) -> AsyncIterator[ToolResult]:
-            async for result in run(inp):
-                yield result
-                if result.origin == ToolCallOrigin.MCP:
-                    out = (
-                        result.output
-                        if isinstance(result.output, str)
-                        else json.dumps(result.output, default=str)
-                    )
-                    if config.channels is not None:
-                        config.channels.deliver(
-                            config.session_id,
-                            result.call_id,
-                            result.ok,
-                            out if result.ok else result.error,
-                        )
+def tool_event_of(call: ToolCall, piece: ToolOutput | ToolOutcome) -> ToolProgress | ToolResult:
+    if isinstance(piece, ToolOutput):
+        return ToolProgress(
+            call_id=call.call_id,
+            tool=call.tool,
+            step=call.step,
+            chunk=piece.chunk,
+            offset=piece.offset,
+            eof=piece.eof,
+        )
+    return ToolResult(
+        call_id=call.call_id,
+        tool=call.tool,
+        output=piece.output,
+        step=call.step,
+        ok=piece.ok,
+        error=piece.error,
+        origin=call.origin,
+    )
+
+
+def answer_text(result: ToolResult) -> str:
+    if not result.ok:
+        return result.error
+    if isinstance(result.output, str):
+        return result.output
+    return json.dumps(result.output, default=str)
+
+
+def deliver_to_channel(config: SessionConfig, result: ToolResult) -> None:
+    if result.origin != ToolCallOrigin.MCP or config.channels is None:
+        return
+    config.channels.deliver(config.session_id, result.call_id, result.ok, answer_text(result))
+
+
+type ToolBody = Callable[[object], AsyncIterator[ToolProgress | ToolResult]]
+
+
+def session_tool_factory(config: SessionConfig) -> Callable[[], ToolBody]:
+    def factory() -> ToolBody:
+        runner = ToolRunner(config.tools)
+
+        async def run_tool(given: object) -> AsyncIterator[ToolProgress | ToolResult]:
+            call = tool_call_of(given)
+            async with aclosing(runner.run(call.tool, call.args, call.call_id)) as pieces:
+                async for piece in pieces:
+                    event = tool_event_of(call, piece)
+                    yield event
+                    if isinstance(event, ToolResult):
+                        deliver_to_channel(config, event)
 
         return run_tool
 
     return factory
-
-
-def tool_state_factory(config: SessionConfig) -> Callable[[], Any]:
-    def tool_state() -> Any:
-        return session_tool_factory(config)()
-
-    return tool_state

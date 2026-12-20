@@ -16,7 +16,6 @@ from substrate import (
     RunStarted,
     Trigger,
 )
-from substrate.topologies.tool_loop.events import ToolCall, ToolResult
 from topologies.session.language_analysis.producer import language_input
 from topologies.session.triggers.ending_message import ending_reason
 from topologies.session.triggers.ending_message import ends_session
@@ -42,6 +41,8 @@ from topologies.session.views.projections import USER_TURNS
 from topologies.session.events import InterruptRequested
 from topologies.session.events import ModelReply
 from topologies.session.events import SessionEndRequested
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import ReturnReason
 from topologies.session.session_vocabulary.kinds import SessionEndReason

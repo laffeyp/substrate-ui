@@ -12,17 +12,19 @@ from __future__ import annotations
 import warnings
 from pathlib import Path
 
+import msgspec
+import pytest
+
+from substrate import read_record
 from substrate_boundary import DeterministicResponder, RunSpec, session_topology
-from substrate.topologies.tool_loop.events import (
-    FINAL_ANSWER,
-    TOOL_CALL,
-    TOOL_RESULT,
-    FinalAnswer,
-    ToolCall,
-    ToolProgress,
-    ToolResult,
-)
+from substrate.topologies.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
 from topologies.session import events as s
+from topologies.session.events import FinalAnswer, ToolCall, ToolProgress, ToolResult
+
+_OLD_RECORD = (
+    Path(__file__).resolve().parents[3]
+    / "harness/fixtures/golden_master/records/scripted-session/record"
+)
 
 
 def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
@@ -56,5 +58,22 @@ def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() 
         written = {
             event_type.__name__ for producer in session.producers for event_type in producer.emits
         }
-        assert written - s.SESSION_KINDS == {ToolCall.__name__, ToolResult.__name__}
+        assert written <= s.SESSION_KINDS
+        assert {ToolCall.__name__, ToolProgress.__name__, ToolResult.__name__} <= written
         assert ToolProgress in session.external
+
+
+@pytest.mark.parametrize("event_type", [ToolCall, ToolResult, ToolProgress])
+def test_a_tool_event_of_an_old_record_reads_as_the_sessions_own(
+    event_type: type[msgspec.Struct],
+) -> None:
+    recorded = [
+        event["payload"]
+        for event in read_record(_OLD_RECORD, resolve_blobs=True)
+        if event["kind"] == event_type.__name__
+    ]
+
+    read = [msgspec.convert(payload, event_type) for payload in recorded]
+
+    assert recorded
+    assert [msgspec.to_builtins(event) for event in read] == recorded

@@ -9,7 +9,6 @@ from typing import Any, NamedTuple
 from substrate import Producer
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.token_count import count_tokens
-from substrate.topologies.tool_loop.events import ToolCall, ToolResult
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.session_records.current_record import own_record
 from topologies.session.events import BackgroundTaskEnded
@@ -27,6 +26,9 @@ from topologies.session.events import SessionChanged
 from topologies.session.events import SessionEnded
 from topologies.session.events import SessionStarted
 from topologies.session.events import SessionWarning
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolProgress
+from topologies.session.events import ToolResult
 from topologies.session.events import TopologyRunEnded
 from topologies.session.events import TranscriptCompacted
 from topologies.session.events import UserMessage
@@ -35,7 +37,7 @@ from topologies.session.producers.lifecycle import first_message_factory
 from topologies.session.producers.lifecycle import return_factory
 from topologies.session.producers.lifecycle import session_end_factory
 from topologies.session.producers.lifecycle import session_started_factory
-from topologies.session.producers.lifecycle import tool_state_factory
+from topologies.session.producers.lifecycle import session_tool_factory
 from topologies.session.producers.model_step import model_factory
 from topologies.session.prompt_assembly.interrupt_fragment import (
     interrupt_fragment_producer_factory,
@@ -85,7 +87,7 @@ def seed_warning_of(config: SessionConfig, facts: SessionFacts) -> SessionWarnin
 
 
 def core_producers(config: SessionConfig, facts: SessionFacts) -> tuple[Producer[Any, Any], ...]:
-    tool_state = tool_state_factory(config)
+    tool_state = session_tool_factory(config)
     started: Producer[Any, Any] = Producer(
         session_started_factory(config)(),
         (SessionStarted,),
@@ -113,7 +115,7 @@ def core_producers(config: SessionConfig, facts: SessionFacts) -> tuple[Producer
     )
     tool: Producer[Any, Any] = Producer(
         tool_state(),
-        (ToolResult,),
+        (ToolProgress, ToolResult),
         name=SessionProducerKind.TOOL,
         deterministic=all(t.deterministic for t in config.tools.values()) if config.tools else True,
         state=tool_state,

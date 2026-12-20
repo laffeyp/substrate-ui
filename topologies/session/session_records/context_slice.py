@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import read_record
-from substrate.topologies.tool_loop.events import FinalAnswer
+from topologies.session.events import FinalAnswer
 from topologies.session.session_records.session_record import is_final_reply
 
 

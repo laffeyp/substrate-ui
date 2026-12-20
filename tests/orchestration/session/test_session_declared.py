@@ -28,8 +28,6 @@ from substrate.models.deterministic_responder import DeterministicResponder
 from substrate import Runtime, Topology, all_divergences, read_record
 from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
-from substrate.topologies.tool_loop.tool_runner import tool_runner
 from substrate.testing_support.calculator import CALCULATOR
 from support.session_build import session_config
 
@@ -117,16 +115,6 @@ def test_only_the_tool_producer_is_stateful() -> None:
     for kind, p in producers.items():
         if kind != "tool":
             assert p.state is None, f"{kind} should be stateless"
-
-
-def test_tool_loop_imports_still_resolve() -> None:
-    assert callable(tool_runner)
-    assert callable(tool_runner({}))
-    assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
-        "ToolCall",
-        "ToolResult",
-        "FinalAnswer",
-    )
 
 
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
