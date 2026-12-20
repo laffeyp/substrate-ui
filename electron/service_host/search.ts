@@ -36,8 +36,6 @@
 // each to main, which writes them (files.ts).
 
 import { createHash } from "node:crypto";
-import { isUtf8 } from "node:buffer";
-import { readFile } from "node:fs/promises";
 import { FilesReplacePreparedScope, Signal } from "../signals.gen";
 import { Unsupported, byCodePoint, jsonText, resolveWithin } from "./daemon_forms";
 import { searchGlobs, walkFiles, type Walked } from "./listing";
@@ -57,6 +55,7 @@ import {
   type SearchArgs,
 } from "./search_arguments";
 import type { SearchJob, SearchReport, SearchSuccess } from "./search_job";
+import { Pacer, pyLines, readText, under } from "./search_text";
 
 export type { SearchJob, SearchReport };
 export type { SearchRunner } from "./search_job";
@@ -65,7 +64,6 @@ export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_w
 const MAX_LINES = 2000;
 const MAX_TEXT = 1000;
 const MAX_NAMES = 500;
-const SLICE_MS = 20;
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
@@ -127,43 +125,6 @@ export function spansOf(compiled: Compiled, text: string): Array<[number, number
     out.push([found.index, found.index + found[0].length]);
   }
   return out;
-}
-
-export function pyLines(text: string): Array<[string, string]> {
-  const out = text
-    .split("\n")
-    .map((part): [string, string] =>
-      part.endsWith("\r") ? [part.slice(0, -1), "\r\n"] : [part, "\n"],
-    );
-  const last = out[out.length - 1];
-  out[out.length - 1] = [last[0] + (last[1] === "\r\n" ? "\r" : ""), ""];
-  return out;
-}
-
-async function readText(target: string): Promise<{ text: string; data: Buffer } | null> {
-  const data = await readFile(target).catch(() => null);
-  if (data === null || data.includes(0) || !isUtf8(data)) return null;
-  return { text: data.toString("utf8"), data };
-}
-
-function under(base: string, rel: string): string {
-  const parts = rel.split("/").filter((part) => part !== "" && part !== ".");
-  return parts.length === 0 ? base : `${base === "/" ? "" : base}/${parts.join("/")}`;
-}
-
-class Pacer {
-  private since = performance.now();
-  constructor(private readonly signal: AbortSignal) {}
-
-  async tick(): Promise<void> {
-    if (this.signal.aborted) throw new Unsupported("the read was cancelled");
-    if (performance.now() - this.since < SLICE_MS) return;
-    await new Promise<void>((resolve) => {
-      setImmediate(resolve);
-    });
-    this.since = performance.now();
-    if (this.signal.aborted) throw new Unsupported("the read was cancelled");
-  }
 }
 
 interface Hit {
