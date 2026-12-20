@@ -109,11 +109,16 @@
     }
   },
   "electron/window_host/main.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "electron/window_host/page_link.ts": {
     "complexity": {
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 2
     }
   },
   "electron/window_host/page_messages.ts": {

@@ -158,13 +158,13 @@ function plantedHost(): string {
   return plantedApp({
     variable: "CLOSE_PLANT",
     prefix: "close-cancel-plant-",
-    file: "window_host/main.js",
+    file: "window_host/page_link.js",
     edit: (source) => {
       const ABORT = /held\.abort\.abort\(([^;]*)\);/g;
       const END = /stream\.handle\?\.cancel\(why\);/g;
       if ((source.match(ABORT) ?? []).length !== 1 || (source.match(END) ?? []).length !== 1)
         throw new Error(
-          "plant: the host's cancel of a held request and of a stream are not in dist-main/window_host/main.js exactly once each; the plant needs its edit points updated",
+          "plant: the host's cancel of a held request and of a stream are not in dist-main/window_host/page_link.js exactly once each; the plant needs its edit points updated",
         );
       return source
         .replace(ABORT, "/* planted: the request is not aborted */")

@@ -1,139 +1,22 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/window_host/main.ts
-// Sprint 677 (connection refactor, stage 3): the window host's entry.
+// The window host's entry: a utility process, one for each window, that carries the window's
+// requests and streams to the daemon and to the service host.
 //
-// A utility process, one per window. electron/main.ts forks it when it creates the window and kills
-// it when the window closes (design paper r5, "Two kinds of host process"). This is the skeleton
-// the later cards fill: it keeps a table of pane links and answers a ping on each with a pong. The
-// window does not talk to its host yet; the first consumer is card 681 (a pane's record stream),
-// and requests move in with card 680.
-//
-// How a pane link arrives: main posts `{ type: "pane", pane }` on process.parentPort with one end
-// of a MessageChannelMain in `ports` (WORKING_AGREEMENT.md, "Electron 44.9.1: utility processes and
-// ports"). The measured shape is
-// process/planning/2026-12-04-connection-architecture-refactor/prototype/window_host.cjs.
-//
-// Sprint 681 (the walking skeleton): a pane's record stream runs here. The page posts `{ op:
-// "stream", id, session, since }` on its pane's port; the host opens the session's record stream
-// with requests.ts (Node `http` over daemon.sock) and posts back, for that id, the events
-// `EventSource` gave the page's client (web/transport/substrate_client.ts `_openSse`) and
-// harness/golden_master.ts records: `{ ev: "open" }`, `{ ev: "envelopes", envelopes }` (sprint 686:
-// the envelopes of one socket read, in order, as one message), then one of `{ ev: "close" }` or `{
-// ev: "error", reason }`. `{ op: "cancel", id }` ends the stream and nothing is posted for it. A
-// pane's port closing cancels every stream the pane holds.
-//
-// Sprint 687: a record stream by its directory runs the same way. The page posts `{ op:
-// "stream_path", id, root, since }`; the host opens `/api/records/by-path/events` and answers with
-// the same events. The by-path route sends no `end` event, so its stream ends as `{ ev: "error" }`
-// when the socket closes (requests.ts), as `EventSource` reported it.
-//
-// Sprint 688: a pane's short requests (`SubstrateClient.fetchJson`) run here too. The page posts `{
-// op: "fetch", id, method, path, headers?, body?, timeoutMs? }`; the host sends it to the daemon
-// with requests.ts and posts back, for that id, `{ ev: "response", status, text }` (the daemon's
-// answer, body decoded as UTF-8 the way `Response.text()` decodes it) or `{ ev: "failed", failure,
-// detail }` (`failure` is "network" or "timeout"). The page maps either to the `FetchResult` the
-// pane's client returns (web/transport/pane_port_client.ts). A port closing leaves a request that
-// can change the daemon's state running, as a page dropping a pane did not cancel its `fetch`:
-// `closePaneNow` posts `/end` and drops the pane in the same tick, and the daemon must still get
-// the end. The answer to a request whose port has closed goes nowhere. Which requests a close
-// cancels, route by route, is card 692's (below).
-//
-// Sprint 692: every request has a deadline and a pane's close cancels what only reads. The page
-// decides both and says so in the message: `family` (the vocabulary's route family; a message
-// without one is dropped), `timeoutMs` (what is left of the family's deadline after the page's own
-// queue, or none) and `survives` (the request can change the daemon's state, so the pane's close
-// does not cancel it: ⌘W posts `/end` and drops the pane in one tick, and the `/end` must reach the
-// daemon). web/transport/route_family.ts holds the table and its grounds. A deadline answers `{ ev:
-// "failed", failure: "timeout" }`, as before; the page writes REQUEST_TIMED_OUT from it. A pane's
-// close is `{ op: "close" }` on its port, sent before the page ends its side: the host aborts every
-// held request that does not survive, drops the pane's streams, and answers `{ ev: "closed",
-// cancelled: [{ id, family }] }`, which the page writes as REQUEST_CANCELLED (pane_closed). A port
-// that closes without it (the window's page navigated, main replaced the link) cancels the same
-// requests and says nothing: nothing is there to hear it. The window's own link closing cancels
-// everything it holds, survivors included: the window is gone, and so is whoever asked.
-//
-// A connect to a dead daemon is retried for CONNECT_RETRY_BOUND_MS (requests.ts) and then fails as
-// `network`, for a request with a deadline and for one with none, where `fetch` failed at once. A
-// socket that is gone (ENOENT) fails at once.
-//
-// Sprint 689: the window's own requests (the editor, the sign-in card, the bars: those that belong
-// to the window and to no pane) get a link of their own. Main posts `{ type: "window", window }`
-// with one end of a MessageChannelMain; the host serves that port with the same handler as a pane's
-// (`serveLink`), so the ops, the answers and the cancel rules are one set. The page tells the two
-// kinds of port apart by the meta the preload hands over (`link: "window"` against `link: "pane"`);
-// the host tells them by the message that brought each.
-//
-// Sprint 690: `daemonFetch` (web/transport/daemon_requests.ts), the page's `fetch` of the daemon,
-// runs here over the window's link. It is the same `fetch` op with `raw: true`: the answer is `{
-// ev: "response", status, statusText, headers, bytes }`, the status line's reason phrase, every
-// header as a [name, value] pair, and the body as the bytes the daemon sent (an ArrayBuffer cut to
-// exactly those bytes), so the page builds a `Response` whose `text()`, `json()` and
-// `arrayBuffer()` read what `fetch`'s did. PUT joins the methods (the editor saves with it). `{ op:
-// "cancel", id }` ends a request still in flight, as it ends a stream: the caller's `AbortSignal`
-// is how a page cancels one, and the host aborts the request to the daemon.
-//
-// Sprint 691: the window's event streams (`daemonEvents`, web/transport/daemon_requests.ts: the two
-// file watches and the sign-in card's pty stream) run here, on the same link. The page posts `{ op:
-// "events", id, path, lastEventId }`; the host opens `path` as an `EventSource` does (requests.ts,
-// `events`: `Accept: text/event-stream`, `Last-Event-ID` when the page has one, a 200 with a
-// `text/event-stream` content type or the stream fails for good) and posts back, for that id, `{
-// ev: "open" }`, then `{ ev: "events", events: [{ type, data, lastEventId }] }` (the events of one
-// socket read, in order, any type, the data as the server sent it), `{ ev: "retry", ms }` when the
-// server's `retry` field is read, `{ ev: "id", lastEventId }` when a blank line moves the last
-// event ID with no event, and last `{ ev: "ended", fatal, reason }`: `fatal` is an answer an
-// `EventSource` does not reconnect after (a status other than 200, another content type); any other
-// end (the socket closed, the connect failed, the open passed its deadline) is not fatal and the
-// page reconnects, as `EventSource` does. The host holds no reconnect state: each `events` op is
-// one connection. `{ op: "cancel", id }` ends it and posts nothing.
-//
-// Sprint 697: the window closing. The window's page is gone when its window closes, so no page can
-// write that its requests were cancelled; the host says it to main, which writes REQUEST_CANCELLED
-// (window_closed). Two messages on `process.parentPort`, each `{ type, items: [{ id, family }] }`.
-// `held_unheard` goes when a port closes with no `close` handshake and the host cancels what the
-// port's close cancels (the renderer's end of the port dies with its window; the page that
-// navigated does the same, which main tells apart: it writes only for a window that closes).
-// `held_at_stop` answers main's `{ type: "release" }`, sent as main ends the host: the host aborts
-// every request and stream it still holds on every link, survivors included (the window is gone,
-// and so is whoever asked), and reports them. Main kills the process after the report.
-//
-// The module's port handling is `attachPane` and `attachWindow`, both over `serveLink`, exported
-// with the daemon connection as a parameter, so the host's side of the protocol runs in a plain
-// Node test (harness/request_deadlines.ts) over a real port. The ports and the parent port are the
-// structural shapes the host uses (`HostPort`, `ParentPortLike`): Electron's `MessagePortMain` and
-// `ParentPort` satisfy them, and a test's `MessageChannel` end behind a small adapter does too.
-//
-// Complexity (sprint 711): the link's message handler (23), `fetchMessage` (20) and the parent
-// port's handler (11) are held in
-// eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list
-// of field checks, and splitting them is its own card.
+// Main forks it when it creates the window and posts it ports on `process.parentPort`: `{ type:
+// "pane", pane }` with a pane's, `{ type: "window", window }` with the window's own and `{ type:
+// "service_link" }` with the one to the service host. The host posts `ready` when it starts. When a
+// port closes with no page left to hear what that cancelled, it posts `held_unheard`. Main posts
+// `release` as it ends the host; the host cancels everything it holds and answers `held_at_stop`.
 
-import { RequestTimedOutRouteFamily } from "../signals.gen";
 import type { HostPort } from "./host_port";
-import {
-  decodeBody,
-  endEvent,
-  eventsEnd,
-  eventsMessage,
-  exactBytes,
-  fetchMessage,
-  headerPairs,
-  requestTarget,
-  type EventsMessage,
-  type FetchMessage,
-} from "./page_messages";
-import {
-  Cancelled,
-  DaemonRequests,
-  recordEventsPath,
-  sessionEventsPath,
-  type DaemonLike,
-  type StreamHandle,
-} from "./requests";
+import { heldAtStop, serveLink, type HeldRequest } from "./page_link";
+import { DaemonRequests, type DaemonLike } from "./requests";
 import { routedDaemon } from "./routed_daemon";
 import { ServiceLink } from "./service_link";
 
 export { movedRequest } from "./moved_routes";
+export { NO_DEADLINE_MS } from "./page_link";
 export { ServiceLink, routedDaemon, type DaemonLike, type HostPort };
 
 interface ParentPortLike {
@@ -143,10 +26,6 @@ interface ParentPortLike {
 
 const parentPort = (process as unknown as { parentPort?: ParentPortLike }).parentPort;
 
-export const NO_DEADLINE_MS = 2 ** 31 - 1;
-
-const STREAM_OPEN_DEADLINE_MS = 30_000;
-
 const defaultDaemon = new DaemonRequests();
 export const serviceLink = new ServiceLink();
 const routed: DaemonLike = routedDaemon(defaultDaemon, serviceLink);
@@ -154,27 +33,15 @@ const routed: DaemonLike = routedDaemon(defaultDaemon, serviceLink);
 const paneLinks = new Map<number, HostPort>();
 let windowLink: HostPort | null = null;
 
-export interface HeldRequest {
-  id: string;
-  family: string;
-}
-const linkStoppers = new Set<() => HeldRequest[]>();
-export function heldAtStop(): HeldRequest[] {
-  return [...linkStoppers].flatMap((stop) => stop());
-}
 function tellMain(message: { type: "held_unheard" | "held_at_stop"; items: HeldRequest[] }): void {
   try {
     parentPort?.postMessage(message);
   } catch {}
 }
 
-interface HeldFetch {
-  abort: AbortController;
-  family: string;
-  survives: boolean;
+function tellUnheard(items: HeldRequest[]): void {
+  if (items.length > 0) tellMain({ type: "held_unheard", items });
 }
-
-const NETWORK_DETAIL = "Failed to fetch";
 
 export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = routed) {
   const old = paneLinks.get(pane);
@@ -184,8 +51,9 @@ export function attachPane(pane: number, port: HostPort, daemon: DaemonLike = ro
     } catch {}
   }
   paneLinks.set(pane, port);
-  serveLink(port, daemon, () => {
+  serveLink(port, daemon, (unheard) => {
     if (paneLinks.get(pane) === port) paneLinks.delete(pane);
+    tellUnheard(unheard);
   });
 }
 
@@ -200,226 +68,12 @@ export function attachWindow(port: HostPort, daemon: DaemonLike = routed) {
   serveLink(
     port,
     daemon,
-    () => {
+    (unheard) => {
       if (windowLink === port) windowLink = null;
+      tellUnheard(unheard);
     },
     true,
   );
-}
-
-function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void, isWindow = false) {
-  interface OpenStream {
-    handle: StreamHandle | null;
-    batch: unknown[];
-    scheduled: boolean;
-    dropped: boolean;
-  }
-  const streams = new Map<string, OpenStream>();
-  const fetches = new Map<string, HeldFetch>();
-  const post = (message: unknown): void => {
-    try {
-      port.postMessage(message);
-    } catch {}
-  };
-  const drop = (stream: OpenStream, why: string): void => {
-    stream.dropped = true;
-    stream.batch = [];
-    stream.handle?.cancel(why);
-  };
-  const fetchOne = (m: FetchMessage): void => {
-    const { id, method, headers, body, timeoutMs, raw, family, survives } = m;
-    let target: string;
-    try {
-      target = requestTarget(m.path);
-    } catch {
-      post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL });
-      return;
-    }
-    const abort = new AbortController();
-    fetches.set(id, { abort, family, survives });
-    const answer = (result: Awaited<ReturnType<DaemonLike["request"]>>): void => {
-      fetches.delete(id);
-      switch (result.kind) {
-        case "response":
-          if (raw)
-            post({
-              id,
-              ev: "response",
-              status: result.status,
-              statusText: result.statusText,
-              headers: headerPairs(result.headers),
-              bytes: exactBytes(result.body),
-            });
-          else post({ id, ev: "response", status: result.status, text: decodeBody(result.body) });
-          break;
-        case "timeout":
-          post({
-            id,
-            ev: "failed",
-            failure: "timeout",
-            detail: `timed out after ${result.deadlineMs} ms (${method} ${m.path})`,
-          });
-          break;
-        case "cancelled":
-          break;
-        case "failed":
-          post({ id, ev: "failed", failure: "network", detail: NETWORK_DETAIL });
-          break;
-      }
-    };
-    daemon
-      .request({
-        path: target,
-        method,
-        headers,
-        body,
-        deadlineMs: timeoutMs ?? NO_DEADLINE_MS,
-        signal: abort.signal,
-      })
-      .then(answer, () =>
-        answer({ kind: "failed", code: "request threw", message: "the request threw", retries: 0 }),
-      );
-  };
-  const openEvents = ({ id, path, lastEventId }: EventsMessage): void => {
-    let target: string;
-    try {
-      target = requestTarget(path);
-    } catch {
-      post({ id, ev: "ended", fatal: false, reason: "the path is not a URL" });
-      return;
-    }
-    const stream: OpenStream = { handle: null, batch: [], scheduled: false, dropped: false };
-    const flush = (): void => {
-      stream.scheduled = false;
-      if (stream.dropped || stream.batch.length === 0) return;
-      const events = stream.batch;
-      stream.batch = [];
-      post({ id, ev: "events", events });
-    };
-    streams.set(id, stream);
-    stream.handle = daemon.openStream({
-      path: target,
-      openDeadlineMs: STREAM_OPEN_DEADLINE_MS,
-      events: { lastEventId },
-      handlers: {
-        onOpen: () => post({ id, ev: "open" }),
-        onEnvelope: () => undefined,
-        onEvent: (event) => {
-          stream.batch.push({ type: event.type, data: event.data, lastEventId: event.lastEventId });
-          if (!stream.scheduled) {
-            stream.scheduled = true;
-            queueMicrotask(flush);
-          }
-        },
-        onRetry: (ms) => {
-          flush();
-          if (!stream.dropped) post({ id, ev: "retry", ms });
-        },
-        onId: (moved) => {
-          flush();
-          if (!stream.dropped) post({ id, ev: "id", lastEventId: moved });
-        },
-        onEnd: (end) => {
-          flush();
-          streams.delete(id);
-          const over = eventsEnd(end);
-          if (over) post({ id, ...over });
-        },
-      },
-    });
-  };
-  port.on("message", (ev) => {
-    const m = ev.data as {
-      op?: string;
-      id?: unknown;
-      t?: number;
-      session?: unknown;
-      root?: unknown;
-      since?: unknown;
-    } | null;
-    if (!m) return;
-    if (m.op === "ping") post({ ev: "pong", id: m.id, t: m.t, pid: process.pid });
-    else if (m.op === "fetch") {
-      const request = fetchMessage(m);
-      if (request && !fetches.has(request.id)) fetchOne(request);
-    } else if (m.op === "stream" || m.op === "stream_path") {
-      const by = m.op === "stream" ? m.session : m.root;
-      if (
-        typeof m.id !== "string" ||
-        typeof by !== "string" ||
-        by === "" ||
-        !Number.isSafeInteger(m.since) ||
-        streams.has(m.id)
-      )
-        return;
-      const id = m.id;
-      const since = m.since as number;
-      const stream: OpenStream = { handle: null, batch: [], scheduled: false, dropped: false };
-      const flush = (): void => {
-        stream.scheduled = false;
-        if (stream.dropped || stream.batch.length === 0) return;
-        const envelopes = stream.batch;
-        stream.batch = [];
-        post({ id, ev: "envelopes", envelopes });
-      };
-      streams.set(id, stream);
-      stream.handle = daemon.openStream({
-        path: m.op === "stream" ? sessionEventsPath(by, since) : recordEventsPath(by, since),
-        openDeadlineMs: STREAM_OPEN_DEADLINE_MS,
-        handlers: {
-          onOpen: () => post({ id, ev: "open" }),
-          onEnvelope: (envelope) => {
-            stream.batch.push(envelope);
-            if (!stream.scheduled) {
-              stream.scheduled = true;
-              queueMicrotask(flush);
-            }
-          },
-          onEnd: (end) => {
-            flush();
-            streams.delete(id);
-            const event = endEvent(end);
-            if (event) post({ id, ...event });
-          },
-        },
-      });
-    } else if (m.op === "events") {
-      const event = eventsMessage(m);
-      if (event && !streams.has(event.id)) openEvents(event);
-    } else if (m.op === "cancel" && typeof m.id === "string") {
-      const stream = streams.get(m.id);
-      streams.delete(m.id);
-      if (stream) drop(stream, "cancelled by its pane");
-      const request = fetches.get(m.id);
-      if (request) request.abort.abort(new Cancelled("cancelled by its caller"));
-    } else if (m.op === "close") {
-      post({ ev: "closed", cancelled: cancelHeld(false, "the pane closed") });
-    }
-  });
-  function cancelHeld(everything: boolean, why: string): Array<{ id: string; family: string }> {
-    const cancelled: Array<{ id: string; family: string }> = [];
-    for (const [id, held] of [...fetches]) {
-      if (held.survives && !everything) continue;
-      fetches.delete(id);
-      held.abort.abort(new Cancelled(why));
-      cancelled.push({ id, family: held.family });
-    }
-    for (const [id, stream] of [...streams]) {
-      streams.delete(id);
-      drop(stream, why);
-      cancelled.push({ id, family: RequestTimedOutRouteFamily.STREAM });
-    }
-    return cancelled;
-  }
-  const stopper = (): HeldRequest[] => cancelHeld(true, "the window host stopped");
-  linkStoppers.add(stopper);
-  port.on("close", () => {
-    onClosed();
-    linkStoppers.delete(stopper);
-    const items = cancelHeld(isWindow, isWindow ? "the window closed" : "the pane's port closed");
-    if (items.length > 0) tellMain({ type: "held_unheard", items });
-  });
-  port.start();
 }
 
 function onParentMessage(ev: { data: unknown; ports: HostPort[] }): void {
