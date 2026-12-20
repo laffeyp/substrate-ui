@@ -52,6 +52,19 @@ import {
 } from "../editor/editor_pane_state";
 import { groupLayout } from "../editor/editor_groups";
 import { firstRun } from "../window/first_run";
+import {
+  focusedPane,
+  newPaneFields,
+  paneOf,
+  paneTitle,
+  patchPane,
+  showsBinding,
+  showsPicker,
+  snapshotOf,
+  type AppPane,
+  type AppState,
+  type Armed,
+} from "../window/app_state";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
 import { workspaceCard } from "../window/top_bar";
 import {
@@ -95,7 +108,6 @@ import {
   MAX_PANES,
   splitPane,
   trackList,
-  type Cell,
   type SplitDir,
 } from "../surface/tiling";
 import { language, setLanguageLane } from "../views/language_view_state";
@@ -118,7 +130,6 @@ import {
   toggleMeta,
   togglePage,
   type Page,
-  type ViewState,
 } from "../window/open_view";
 import {
   foldColumn,
@@ -206,37 +217,8 @@ const TONE_OPTIONS: ValueOption[] = Object.values(TonePosition).map((v) => ({
 const LENGTH_DEFAULT_AT = LENGTH_OPTIONS.findIndex((opt) => opt.value === LENGTH_DEFAULT);
 const TONE_DEFAULT_AT = TONE_OPTIONS.findIndex((opt) => opt.value === TONE_DEFAULT);
 
-interface Armed {
-  ws: string;
-  isDefault: boolean;
-}
 type PickerHalf = PaneDrawnPickerLine;
 type SelKey = "guidanceSel" | "lengthSel" | "toneSel";
-
-export interface AppPane extends Cell {
-  name: string;
-  driver: string | null;
-  unbound: boolean;
-  editing: boolean;
-  nameVal: string;
-  wsQ: string;
-  armed: Armed | null;
-  pickerHalf: PickerHalf;
-  wsSelIdx: number;
-  modelSelIdx: number | null;
-  guidanceSel?: number;
-  lengthSel?: number;
-  toneSel?: number;
-  guidance?: string | null;
-  length?: string;
-  tone?: string;
-  ws?: string;
-  shape?: string;
-  runRoot?: string;
-  childSid?: string;
-}
-
-type Snapshots = Record<number, PaneView>;
 
 export const TWEAK_PROPS = {
   transcriptFontSize: {
@@ -286,49 +268,9 @@ export interface AppProps {
   simulateRateLimit?: boolean;
 }
 
-interface AppState {
-  vs: ViewState;
-  panes: AppPane[];
-  focused: number;
-  cols: number;
-  rows: number;
-  colW: number[];
-  rowW: number[];
-  ddFor: number | null;
-  wsFor: number | null;
-  driverExpandedGroups: Record<string, boolean>;
-  driverExpandedCli: string | null;
-  driverExpandedFamily: string | null;
-  pickerExpandedWs: Record<string, boolean>;
-  pickerPagedByWs: Record<string, { rows: SessionRow[]; total: number }>;
-  controllerSnapshots: Snapshots;
-  winW: number;
-  metaSplit: number;
-}
-
 const vmOf = (): PaneRegistry | undefined => (window as unknown as { __vm?: PaneRegistry }).__vm;
 const ctlOf = (paneId: number): RunController | undefined => vmOf()?.get(paneId);
 
-const newPaneFields = (id: number): AppPane => ({
-  id,
-  col: 1,
-  row: 1,
-  cw: 1,
-  rh: 1,
-  name: "pane-" + id,
-  driver: null,
-  unbound: true,
-  editing: false,
-  nameVal: "",
-  wsQ: "",
-  armed: null,
-  pickerHalf: PaneDrawnPickerLine.WS,
-  wsSelIdx: 0,
-  modelSelIdx: null,
-});
-
-const showsBinding = (p: AppPane, snaps: Snapshots): boolean =>
-  !p.unbound || !!snaps[p.id]?.sessionId;
 const MODIFIER_KEYS = ["Meta", "Control", "Alt", "Shift"];
 function drawnMode(mode: string | null): EditorDrawnMode {
   if (!mode) return EditorDrawnMode.NONE;
@@ -428,15 +370,6 @@ export class App extends React.Component<AppProps, AppState> {
   private lastEditorDrawn: string | null = null;
   private lastAppInputs: AppInputs | null = null;
 
-  private snap(paneId: number): PaneView | undefined {
-    return this.state.controllerSnapshots[paneId];
-  }
-  private setPane(paneId: number, patch: Partial<AppPane>): void {
-    this.setState((s) => ({
-      panes: s.panes.map((x) => (x.id === paneId ? { ...x, ...patch } : x)),
-    }));
-  }
-
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
     this.nextId = id + 1;
@@ -474,7 +407,7 @@ export class App extends React.Component<AppProps, AppState> {
       { pane_id: paneId, workspace: ws || null, is_default: isDefault, source },
       { pane_id: paneId },
     );
-    this.setPane(paneId, {
+    patchPane(this, paneId, {
       armed: { ws, isDefault },
       pickerHalf: PaneDrawnPickerLine.MODEL,
       modelSelIdx: null,
@@ -496,10 +429,8 @@ export class App extends React.Component<AppProps, AppState> {
   }
   private openKey(): void {
     const s = this.state;
-    const fp = this.pane(s.focused);
-    const fsnap = this.snap(s.focused);
-    if (fp && fp.unbound && !(fsnap && fsnap.sessionId) && s.vs.view === "panes") {
-      void this.pickFolder(fp.id);
+    if (showsPicker(s, s.focused) && s.vs.view === "panes") {
+      void this.pickFolder(s.focused);
       return;
     }
     const native = (
@@ -519,7 +450,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
   private disarmWorkspace(paneId: number, cause: PickerFolderDisarmedCause): void {
     emitSignal(Signal.PICKER_FOLDER_DISARMED, { pane_id: paneId, cause }, { pane_id: paneId });
-    this.setPane(paneId, { armed: null, pickerHalf: PaneDrawnPickerLine.WS, modelSelIdx: null });
+    patchPane(this, paneId, { armed: null, pickerHalf: PaneDrawnPickerLine.WS, modelSelIdx: null });
   }
   private enterGuidance(paneId: number): void {
     emitSignal(
@@ -539,18 +470,15 @@ export class App extends React.Component<AppProps, AppState> {
       }),
     }));
   }
-  private pane(paneId: number): AppPane | undefined {
-    return this.state.panes.find((x) => x.id === paneId);
-  }
   private pickGuidance(paneId: number, option: GuidanceOption): void {
-    const pane = this.pane(paneId);
+    const pane = paneOf(this.state, paneId);
     if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.GUIDANCE) return;
     emitSignal(
       Signal.PICKER_LINE_ENTERED,
       { pane_id: paneId, line: PickerLineEnteredLine.LENGTH, cause: PickerLineEnteredCause.PICKED },
       { pane_id: paneId },
     );
-    this.setPane(paneId, {
+    patchPane(this, paneId, {
       guidance: option.level,
       pickerHalf: PaneDrawnPickerLine.LENGTH,
       lengthSel: LENGTH_DEFAULT_AT,
@@ -558,23 +486,23 @@ export class App extends React.Component<AppProps, AppState> {
     vmOf()?.pickBundle(option.bundle);
   }
   private pickLength(paneId: number, option: ValueOption): void {
-    const pane = this.pane(paneId);
+    const pane = paneOf(this.state, paneId);
     if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.LENGTH) return;
     emitSignal(
       Signal.PICKER_LINE_ENTERED,
       { pane_id: paneId, line: PickerLineEnteredLine.TONE, cause: PickerLineEnteredCause.PICKED },
       { pane_id: paneId },
     );
-    this.setPane(paneId, {
+    patchPane(this, paneId, {
       length: option.value,
       pickerHalf: PaneDrawnPickerLine.TONE,
       toneSel: TONE_DEFAULT_AT,
     });
   }
   private pickTone(paneId: number, option: ValueOption): void {
-    const pane = this.pane(paneId);
+    const pane = paneOf(this.state, paneId);
     if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.TONE) return;
-    this.setPane(paneId, { tone: option.value });
+    patchPane(this, paneId, { tone: option.value });
     vmOf()?.pickControls(pane.length || null, option.value);
     this.commitPane(paneId, pane.armed);
   }
@@ -613,7 +541,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
 
   private paneDriver(pane: AppPane): string | null {
-    const snap = this.snap(pane.id);
+    const snap = snapshotOf(this.state, pane.id);
     if (snap && snap.sessionId && snap.driver) return snap.driver;
     return pane.driver || null;
   }
@@ -731,7 +659,7 @@ export class App extends React.Component<AppProps, AppState> {
       const vm = vmOf();
       if (!vm || !row.sessionId) return;
       this.bindHow.set(p.id, PaneBoundHow.ATTACH);
-      this.setPane(p.id, {
+      patchPane(this, p.id, {
         unbound: false,
         ws: row.workspacePath || "",
         shape: row.workspaceShape || "flat",
@@ -793,9 +721,9 @@ export class App extends React.Component<AppProps, AppState> {
   }
 
   private wsKey(paneId: number, ev: KeyEv): void {
-    const p = this.pane(paneId);
+    const p = paneOf(this.state, paneId);
     if (!p || !p.unbound) return;
-    const fsnap = this.snap(this.state.focused);
+    const fsnap = snapshotOf(this.state, this.state.focused);
     const opens = ev.key === "Enter" && (ev.shiftKey || ev.altKey);
     const reveal = (sel: string) =>
       setTimeout(() => {
@@ -840,7 +768,7 @@ export class App extends React.Component<AppProps, AppState> {
       const step = lineStep(opts.length, p[selKey] ?? start, ev.key);
       if (!step) return;
       ev.preventDefault();
-      if ("move" in step) this.setPane(paneId, { [selKey]: step.move });
+      if ("move" in step) patchPane(this, paneId, { [selKey]: step.move });
       else if ("pick" in step) pick(opts[step.pick]);
       else {
         emitSignal(
@@ -848,7 +776,7 @@ export class App extends React.Component<AppProps, AppState> {
           { pane_id: paneId, line: back, cause: PickerLineEnteredCause.BACK },
           { pane_id: paneId },
         );
-        this.setPane(paneId, { pickerHalf: HALF_OF_LINE[back] });
+        patchPane(this, paneId, { pickerHalf: HALF_OF_LINE[back] });
       }
       return;
     }
@@ -858,7 +786,7 @@ export class App extends React.Component<AppProps, AppState> {
       const at = Math.max(0, Math.min(this.modelSelIdx(p, opts), opts.length - 1));
       const row = opts[at];
       const move = (i: number) => {
-        this.setPane(paneId, { modelSelIdx: i });
+        patchPane(this, paneId, { modelSelIdx: i });
         reveal('[data-model-half] [data-lit="1"]');
       };
       if (ev.key === "ArrowDown") {
@@ -944,7 +872,7 @@ export class App extends React.Component<AppProps, AppState> {
     if (!flat.length) return;
     const cur = Math.max(0, Math.min(p.wsSelIdx, flat.length - 1));
     const move = (i: number) => {
-      this.setPane(paneId, { wsSelIdx: i });
+      patchPane(this, paneId, { wsSelIdx: i });
       reveal('[data-ws-lit="1"]');
     };
     if (ev.key === "Tab") {
@@ -955,7 +883,7 @@ export class App extends React.Component<AppProps, AppState> {
       );
       if (fill !== null) {
         ev.preventDefault();
-        this.setPane(paneId, { wsQ: fill, wsSelIdx: 0 });
+        patchPane(this, paneId, { wsQ: fill, wsSelIdx: 0 });
       }
       return;
     }
@@ -1139,8 +1067,8 @@ export class App extends React.Component<AppProps, AppState> {
     this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
     this.offs.push(
       setTitleOf((paneId) => {
-        const p = this.pane(paneId);
-        return p ? this.paneTitle(p) : "pane-" + paneId;
+        const p = paneOf(this.state, paneId);
+        return p ? paneTitle(this.state, p) : "pane-" + paneId;
       }),
     );
     this.offs.push(setEndSessionOpener(openEndSession));
@@ -1170,7 +1098,7 @@ export class App extends React.Component<AppProps, AppState> {
     this.offs.push(
       firstRun.subscribe(() => {
         const picked = firstRun.getSnapshot().picked;
-        if (picked) this.setPane(1, { driver: picked });
+        if (picked) patchPane(this, 1, { driver: picked });
       }),
     );
     this.offs.push(
@@ -1278,8 +1206,8 @@ export class App extends React.Component<AppProps, AppState> {
       el instanceof HTMLElement &&
       (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
     const el = document.activeElement;
-    const fp = this.pane(s.focused);
-    const fsnap = this.snap(s.focused);
+    const fp = paneOf(this.state, s.focused);
+    const fsnap = snapshotOf(this.state, s.focused);
     const mt = meta.getSnapshot();
     let lens: LanguageLayout | null = null;
     if (metaBase(s.vs) && mt.mode === GraphMode.Language && !pageOf(s.vs)) {
@@ -1316,7 +1244,7 @@ export class App extends React.Component<AppProps, AppState> {
       editorCode:
         s.vs.view === "editor" &&
         !!(el instanceof HTMLElement && el.hasAttribute("data-editor-code")),
-      pickerFocused: !!(fp && fp.unbound && !(fsnap && fsnap.sessionId)),
+      pickerFocused: showsPicker(s, s.focused),
       languageTurns: !!(lens && lens.turns.length),
       findOpen: find.getSnapshot().open,
       dialogOpen: dialogOpen(),
@@ -1497,11 +1425,11 @@ export class App extends React.Component<AppProps, AppState> {
     stream.set(this.streamView);
     if (this.panesView) panesStore.set({ view: this.panesView });
     const s = this.state;
-    const fp = this.pane(s.focused) ?? s.panes[0];
+    const fp = focusedPane(s);
     chrome.set({
       focusedPane: s.focused,
       unbound: fp.unbound,
-      title: this.paneTitle(fp),
+      title: paneTitle(this.state, fp),
       surfaceOpen: !!pageOf(s.vs),
       editorOpen: s.vs.view === "editor",
       rateLimited: this.props.simulateRateLimit ?? false,
@@ -1518,7 +1446,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
   private finishEdit(name: string | null): void {
     const id = this.state.focused;
-    this.setPane(id, { editing: false });
+    patchPane(this, id, { editing: false });
     if (name) ctlOf(id)?.manifest.nameSession(name);
   }
   private committing = false;
@@ -1638,7 +1566,7 @@ export class App extends React.Component<AppProps, AppState> {
     const live = new Set<number>();
     for (const p of s.panes) {
       live.add(p.id);
-      const snap = this.snap(p.id);
+      const snap = snapshotOf(this.state, p.id);
       let payload: SignalPayloads[Signal.PANE_DRAWN];
       if (!showsBinding(p, s.controllerSnapshots)) {
         const view = this.pickerViews[p.id];
@@ -1683,7 +1611,7 @@ export class App extends React.Component<AppProps, AppState> {
 
   private toggleEditor(cause: ViewChangedCause, key: string): void {
     const s = this.state;
-    if (s.vs.view !== "editor" && !this.snap(s.focused)?.sessionId) {
+    if (s.vs.view !== "editor" && !snapshotOf(this.state, s.focused)?.sessionId) {
       emitSignal(
         Signal.EDITOR_KEY_REFUSED,
         { key, reason: EditorKeyRefusedReason.NO_SESSION },
@@ -1714,7 +1642,7 @@ export class App extends React.Component<AppProps, AppState> {
       );
       this.lastEditorDrawn = null;
     }
-    if (is && !this.snap(s.focused)?.sessionId) {
+    if (is && !snapshotOf(this.state, s.focused)?.sessionId) {
       this.viewCause = ViewChangedCause.CLOSE;
       this.setState({ vs: show("panes") });
       return;
@@ -1792,16 +1720,9 @@ export class App extends React.Component<AppProps, AppState> {
       toggleMetaPane(s.focused);
       return;
     }
-    if (!metaBase(s.vs)) {
-      const fp = this.pane(s.focused);
-      const fs = this.snap(s.focused);
-      if (fp && fp.unbound && !(fs && fs.sessionId)) return;
-    }
+    if (!metaBase(s.vs) && showsPicker(s, s.focused)) return;
     this.viewCause = cause;
     this.setState((st) => ({ vs: toggleMeta(st.vs) }));
-  }
-  private paneTitle(pane: AppPane): string {
-    return this.snap(pane.id)?.sessionName || pane.name;
   }
   private toggleSurface(name: Page, cause: ViewChangedCause): void {
     this.viewCause = cause;
@@ -1977,13 +1898,13 @@ export class App extends React.Component<AppProps, AppState> {
               ? "↑↓ moves · ⇧↵ opens · ↵ picks the model · esc back"
               : "↑↓ moves · ⇧↵ opens · ↵ picks the folder",
       onWsQ: (ev) => {
-        if (this.pane(p.id)?.armed)
+        if (paneOf(this.state, p.id)?.armed)
           emitSignal(
             Signal.PICKER_FOLDER_DISARMED,
             { pane_id: p.id, cause: PickerFolderDisarmedCause.TYPED },
             { pane_id: p.id },
           );
-        this.setPane(p.id, {
+        patchPane(this, p.id, {
           wsQ: ev.target.value,
           wsSelIdx: 0,
           armed: null,
@@ -1997,11 +1918,11 @@ export class App extends React.Component<AppProps, AppState> {
 
   private computeViews(): void {
     const state = this.state;
-    const fp = this.pane(state.focused) ?? state.panes[0];
+    const fp = focusedPane(state);
     vmOf()?.setActive(fp.id);
-    const fsnap = this.snap(fp.id);
+    const fsnap = snapshotOf(this.state, fp.id);
     const paneW = state.winW / state.cols;
-    const session = (p: AppPane) => !!this.snap(p.id)?.sessionId || !p.unbound;
+    const session = (p: AppPane) => !!snapshotOf(this.state, p.id)?.sessionId || !p.unbound;
     this.pickerViews = Object.fromEntries(
       state.panes.filter((p) => p.unbound).map((p) => [p.id, this.pickerView(p, fsnap, paneW)]),
     );
@@ -2047,7 +1968,8 @@ export class App extends React.Component<AppProps, AppState> {
     };
     this.topBarVals = this.topBarView(fp, fsnap);
     this.topBarActs = {
-      startEdit: () => this.setPane(fp.id, { editing: true, nameVal: this.paneTitle(fp) }),
+      startEdit: () =>
+        patchPane(this, fp.id, { editing: true, nameVal: paneTitle(this.state, fp) }),
       toggleModelCard: () => {
         this.noteCards(
           { ddFor: this.state.ddFor === fp.id ? null : fp.id, wsFor: null },
@@ -2072,7 +1994,7 @@ export class App extends React.Component<AppProps, AppState> {
           return;
         }
         if (!metaBase(s.vs)) {
-          const p = this.pane(s.focused);
+          const p = paneOf(this.state, s.focused);
           if (p && p.unbound) return;
         }
         this.viewCause = ViewChangedCause.BUTTON;
@@ -2083,8 +2005,8 @@ export class App extends React.Component<AppProps, AppState> {
 
   override render(): React.ReactElement {
     const state = this.state;
-    const pane = this.pane(state.focused) ?? state.panes[0];
-    const snapshot = this.snap(pane.id);
+    const pane = focusedPane(state);
+    const snapshot = snapshotOf(this.state, pane.id);
     return (
       <WindowAreas
         open={state.vs}
@@ -2101,7 +2023,7 @@ export class App extends React.Component<AppProps, AppState> {
   private topBarView(fp: AppPane, fsnap: PaneView | undefined): TopBarState {
     const state = this.state;
     const surf = pageOf(state.vs);
-    const title = this.paneTitle(fp);
+    const title = paneTitle(this.state, fp);
     const driver = this.paneDriver(fp) || "";
     const label = this.driverLabelOf(driver, fsnap);
     const version = label.slice(driver.toLowerCase().length).trim();
