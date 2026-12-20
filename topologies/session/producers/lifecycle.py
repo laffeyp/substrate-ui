@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
-from substrate.models.model_capabilities import CommandMetadata
+from substrate_language_models.model_capabilities import CommandMetadata
 from substrate_tools import ToolOutcome, ToolOutput, ToolRunner
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded

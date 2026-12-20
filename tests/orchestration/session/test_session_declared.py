@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate import Runtime, Topology, all_divergences, read_record
 from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session

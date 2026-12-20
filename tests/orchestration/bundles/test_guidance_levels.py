@@ -20,7 +20,7 @@ from topologies.session.prompt_assembly.session_prompt_producer import session_p
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
 from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
 from topologies.session.prompt_assembly.model_prompt import head_block
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 
 
 def test_each_class_has_a_default_level() -> None:

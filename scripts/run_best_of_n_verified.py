@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
+from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
 
 from examples.best_of_n_verified import BestOfNVerified, verify_by_model  # noqa: E402
 from examples.prompts import prompt_environment  # noqa: E402

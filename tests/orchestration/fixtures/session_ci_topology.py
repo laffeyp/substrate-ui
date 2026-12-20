@@ -40,7 +40,7 @@ from substrate import (
     Trigger,
     threshold_count,
 )
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.topology_definition import session_topology
 from topologies.session.events import Park

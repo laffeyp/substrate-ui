@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, TypeGuard
 
 from substrate import BLOB_THRESHOLD_BYTES, BlobRef, BlobStore
 from topologies.session.session_records.current_record import own_record
-from substrate.models.command_line.stream_parsers import (
+from substrate_language_models.command_line.stream_parsers import (
     StreamReply,
     StreamText,
     StreamThinking,
@@ -24,8 +24,8 @@ from substrate.models.command_line.stream_parsers import (
     StreamToolResult,
     StreamUsage,
 )
-from substrate.models.model_call import ModelRequest, ModelUsage, joined_prompt
-from substrate.models.model_capabilities import (
+from substrate_language_models.model_call import ModelRequest, ModelUsage, joined_prompt
+from substrate_language_models.model_capabilities import (
     CommandMetadata,
     StreamingResponder,
     ToolCallingResponder,

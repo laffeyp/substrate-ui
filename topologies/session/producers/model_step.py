@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from substrate import read_range
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
-from substrate.models.model_capabilities import (
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_capabilities import (
     ToolCallingResponder,
 )
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 from substrate.tools.tool import Tool
 from substrate.tools.tool_arguments import describe_suite
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS

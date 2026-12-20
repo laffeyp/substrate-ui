@@ -10,9 +10,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from substrate import Ctx
-from substrate.models.command_line.stream_parsers import CLAUDE_STREAM_JSON
-from substrate.models.model_capabilities import StreamingResponder, ToolCallingResponder
-from substrate.models.token_count import CLAUDE_FACTOR, count_tokens
+from substrate_language_models.command_line.stream_parsers import CLAUDE_STREAM_JSON
+from substrate_language_models.model_capabilities import StreamingResponder, ToolCallingResponder
+from substrate_language_models.token_count import CLAUDE_FACTOR, count_tokens
 from substrate.tools.tool_arguments import ollama_tools
 from topologies.session.prompt_assembly.continued_session import continued_turns
 from topologies.session.prompt_assembly.fragments import resolve_per_turn

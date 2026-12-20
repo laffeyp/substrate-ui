@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.assertions import assert_event, assert_no_event
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology

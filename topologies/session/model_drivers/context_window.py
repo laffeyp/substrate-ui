@@ -28,10 +28,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.exceptions import ContextLengthUnknownError, IntrospectionUnavailableError
-from substrate.models.model_call import Responder
-from substrate.models.model_capabilities import CommandMetadata, ModelIntrospection
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.exceptions import (
+    ContextLengthUnknownError,
+    IntrospectionUnavailableError,
+)
+from substrate_language_models.model_call import Responder
+from substrate_language_models.model_capabilities import CommandMetadata, ModelIntrospection
 
 CONTEXT_SOURCE_LIVE: Final[str] = "live"
 CONTEXT_SOURCE_CLI_SETTINGS: Final[str] = "cli_settings"

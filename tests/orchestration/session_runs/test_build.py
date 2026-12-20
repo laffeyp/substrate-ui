@@ -15,7 +15,7 @@ import pytest
 
 from substrate.testing_support.tool_arguments import run_decoded
 from substrate import read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.build_and_review_runs.build import Card
 from topologies.session.build_and_review_runs.build import card_from_form
 from topologies.session.build_and_review_runs.build import make_build_tool

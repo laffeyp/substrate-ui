@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.models.command_line.responder import CommandLineResponder
+from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_CLI_SETTINGS
 from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_CONFIG
 from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_DEFAULT

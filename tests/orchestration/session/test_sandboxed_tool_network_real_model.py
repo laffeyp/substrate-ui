@@ -12,7 +12,7 @@ import pytest
 
 from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from substrate.tools.background_tasks import TaskTable

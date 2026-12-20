@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import describe_error, read_record, Runtime
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.topology_configuration import SessionConfig

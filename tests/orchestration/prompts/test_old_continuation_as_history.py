@@ -19,7 +19,7 @@ from support.text import varied_text
 
 import topologies.session.producers.registrations as session_pkg
 from substrate import read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import PromptFragment
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology

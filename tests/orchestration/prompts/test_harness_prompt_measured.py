@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Event, read_record
-from substrate.models.command_line.responder import CommandLineResponder
+from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.views.projections import TurnHistory

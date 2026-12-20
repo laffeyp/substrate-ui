@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from substrate import BlobStore, Runtime, current_record_root, read_record
-from substrate.models.model_capabilities import VisionCapable
-from substrate.models.ollama.responder import OllamaResponder, ToolStreamEvent
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_capabilities import VisionCapable
+from substrate_language_models.ollama.responder import OllamaResponder, ToolStreamEvent
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import image_payloads
 from topologies.session.topology_definition import session_topology

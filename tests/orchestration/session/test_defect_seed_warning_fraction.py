@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.token_count import count_tokens
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.token_count import count_tokens
 from topologies.session.producers.registrations import seed_warning_of
 from topologies.session.triggers.inputs import session_facts
 from topologies.session.events import SessionWarning

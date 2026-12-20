@@ -6,7 +6,7 @@ import asyncio
 from pathlib import Path
 
 from substrate.testing_support.calculator import CALCULATOR
-from substrate.models.command_line.stream_parsers import CURSOR_STREAM_JSON
+from substrate_language_models.command_line.stream_parsers import CURSOR_STREAM_JSON
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology

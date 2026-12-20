@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from support.sandbox import sandbox_exec_available, sandbox_exec_bash

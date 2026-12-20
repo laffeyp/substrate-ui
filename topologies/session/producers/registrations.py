@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from substrate import Producer
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.token_count import count_tokens
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.token_count import count_tokens
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.session_records.current_record import own_record
 from topologies.session.events import BackgroundTaskEnded

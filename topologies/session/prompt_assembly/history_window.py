@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 from topologies.session.prompt_assembly.model_prompt import KIND_HARNESS_TOOL_CALL
 from topologies.session.prompt_assembly.model_prompt import KIND_HARNESS_TOOL_RESULT
 from topologies.session.prompt_assembly.model_prompt import KIND_TOOL_RESULT

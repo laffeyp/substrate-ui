@@ -13,8 +13,8 @@ import pytest
 from msgspec.structs import replace
 
 from substrate import Runtime, all_of, quiescence, read_record, threshold_count
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelRequest, ModelResponse
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, ModelResponse
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.topology_definition import session_topology
 from topologies.session.session_vocabulary.controls import LengthPosition

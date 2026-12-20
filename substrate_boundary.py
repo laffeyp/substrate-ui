@@ -8,11 +8,11 @@ enumerated from the 62 in-scope substrate-ui .py files, not from memory.
 
 from typing import Final
 
-from substrate.models.command_line.responder import CommandLineResponder
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.models.ollama.connection import ollama_base_url
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.command_line.responder import CommandLineResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.ollama.connection import ollama_base_url
+from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.trigger import PerEvent, Ctx
 from substrate import (
     RecordGapError,

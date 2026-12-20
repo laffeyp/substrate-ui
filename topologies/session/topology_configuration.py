@@ -16,7 +16,7 @@ from msgspec import Struct
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from substrate.models.model_call import Responder
+    from substrate_language_models.model_call import Responder
     from substrate import TerminationPolicy
     from topologies.session.build_and_review_runs.run_specification import RunSpec
     from substrate.tools.background_tasks import TaskTable

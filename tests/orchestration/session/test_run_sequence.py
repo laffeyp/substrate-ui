@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from substrate import RUN_FINALISED, RUN_STARTED, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionEndRequested
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate.testing_support.calculator import CALCULATOR
-from substrate.models.command_line.stream_parsers import (
+from substrate_language_models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     StreamReply,
     parser_for,

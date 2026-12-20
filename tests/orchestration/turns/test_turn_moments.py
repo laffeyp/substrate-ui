@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from substrate import read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.testing_support.responders import arespond_respond_to
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_management.sessions import Sessions

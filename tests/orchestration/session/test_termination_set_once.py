@@ -9,7 +9,7 @@ build (one set); a daemon-shaped session records `pause_await_input` inside its 
 from __future__ import annotations
 
 from substrate.termination.recipes import threshold_count
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate import TerminationPolicy
 from topologies.session.events import SessionEnded
 from topologies.session.topology_definition import session_topology

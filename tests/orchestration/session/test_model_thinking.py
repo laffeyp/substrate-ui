@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import thinking_frames
 from topologies.session.topology_definition import session_topology

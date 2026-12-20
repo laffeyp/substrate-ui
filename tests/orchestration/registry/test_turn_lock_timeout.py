@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.turn_execution.dispatcher import SessionBusy
 from support.registry_build import build_registry, run_turn

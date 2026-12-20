@@ -17,7 +17,7 @@ from typing import Any
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 from topologies.session.prompt_assembly.history_window import plan_window
 from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt

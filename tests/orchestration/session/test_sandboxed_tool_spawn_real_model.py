@@ -17,8 +17,8 @@ from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
 from topologies.session.session_tools.run_topology import make_run_topology
 from topologies.session.session_tools.run_topology import make_run_topology_poll
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.child_session_delegation.delegate_tool import make_delegate

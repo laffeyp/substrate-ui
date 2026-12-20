@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.tools.background_tasks import TaskTable
 from substrate.tools.suite import file_and_shell_suite
 from substrate import substrate_home

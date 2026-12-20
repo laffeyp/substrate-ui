@@ -11,9 +11,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from substrate.models.command_line.responder import CommandLineResponder
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.command_line.responder import CommandLineResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from topologies.session.model_drivers.cli_versions import CliVersions

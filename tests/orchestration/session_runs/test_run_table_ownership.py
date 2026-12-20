@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs import run_table
 from topologies.session.build_and_review_runs import run_tool

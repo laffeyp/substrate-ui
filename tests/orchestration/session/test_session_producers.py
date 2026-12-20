@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import PRODUCER_COMPLETED, Runtime, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session

@@ -24,9 +24,9 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.command_line.responder import CommandLineResponder
-from substrate.models.ollama.responder import OllamaResponder
-from substrate.models.command_line.stream_parsers import (
+from substrate_language_models.command_line.responder import CommandLineResponder
+from substrate_language_models.ollama.responder import OllamaResponder
+from substrate_language_models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     CODEX_JSON,
     CURSOR_STREAM_JSON,

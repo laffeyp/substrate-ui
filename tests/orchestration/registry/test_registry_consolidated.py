@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelRequest, ModelResponse, joined_prompt
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, ModelResponse, joined_prompt
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from support.registry_build import build_registry, run_turn

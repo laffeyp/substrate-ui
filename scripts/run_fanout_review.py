@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
+from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
 from substrate import RunStatus, read_record  # noqa: E402
 from substrate.topologies.code_review import DEFAULT_ROLES  # noqa: E402
 

@@ -13,7 +13,7 @@ from substrate.testing_support.tool_arguments import positional
 
 
 def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> None:
-    from substrate.models.deterministic_responder import DeterministicResponder
+    from substrate_language_models.deterministic_responder import DeterministicResponder
     from topologies.session.events import SessionEndRequested
     from topologies.session.events import UserMessage
     from topologies.session.topology_definition import session_topology

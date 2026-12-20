@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.model_call import ModelRequest
+from substrate_language_models.model_call import ModelRequest
 from substrate.testing_support.responders import channel_respond_to, plain_respond_to
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology

@@ -30,7 +30,7 @@ import pytest
 
 from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination.recipes import threshold_count
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.session_records.session_record import turn_replies

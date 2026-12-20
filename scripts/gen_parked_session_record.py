@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import read_record, Runtime, PerEvent, Ctx, Trigger, Initial, Topology, Producer
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 

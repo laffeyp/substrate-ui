@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.build_and_review_runs.report import write_report
 from topologies.session.topology_definition import session_topology

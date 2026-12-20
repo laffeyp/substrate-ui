@@ -22,7 +22,7 @@ from topologies.session.session_management.session_creation.claude_code_transcri
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from substrate import read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.testing_support import runtime_faults
 from support.registry_build import build_registry
 

@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from substrate import Runtime, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology

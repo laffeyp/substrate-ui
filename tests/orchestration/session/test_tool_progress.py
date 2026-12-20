@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_tools import Tool, ToolContext
 from support.session_build import session_config
 from topologies.session.events import ToolProgress, ToolResult, UserMessage
