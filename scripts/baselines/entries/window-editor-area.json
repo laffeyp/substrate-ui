@@ -1,5 +1,8 @@
 {
   "file_size": {
-    "substrate-ui/web/editor/EditorArea.tsx": 650
+    "substrate-ui/web/editor/EditorArea.tsx": 570
+  },
+  "names": {
+    "substrate-ui/web/editor/EditorArea.tsx": 1
   }
 }

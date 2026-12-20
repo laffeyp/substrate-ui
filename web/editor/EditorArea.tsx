@@ -35,23 +35,10 @@ import { ADD_HINT } from "../surface/control_notes";
 import { editorFor, showEditorFor } from "./editor_pane_state";
 import { focusGroup, groupLayout } from "./editor_groups";
 import { settings } from "../surface/viewer_settings";
-import { CENTRE_MIN, clampSize, loadSizes, saveSizes, type EditorSizes } from "./column_sizes";
-import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import {
-  EditorColumnFoldedCause,
-  EditorColumnResizedColumn,
-  EditorColumnResizedEnded,
-  Signal,
-} from "../vocabulary/signals.gen";
+import { CENTRE_MIN } from "./column_sizes";
+import { useColumnSizes } from "./use_column_sizes";
+import { EditorColumnFoldedCause } from "../vocabulary/signals.gen";
 import { shell } from "../app/state/shell";
-
-const storage = (): Storage | null => {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-};
 
 const SELECT = "#2e3138";
 
@@ -75,7 +62,6 @@ export function EditorArea({
 }): React.ReactElement {
   showEditorFor(paneId, sessionId);
   const editor = editorFor(paneId);
-  const [sizes, setSizes] = React.useState<EditorSizes>(() => loadSizes("code", storage()));
   const ed = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const { look, scheme, terminalType } = React.useSyncExternalStore(
     settings.subscribe,
@@ -83,76 +69,10 @@ export function EditorArea({
     settings.getSnapshot,
   );
   const { folded, dock, swapped } = ed;
+  const { sizes, view, grab } = useColumnSizes(paneId, dock, swapped);
   const snap = React.useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot)
     .snapshots[paneId];
   const parked = !!snap?.parkReason;
-  const viewRef = React.useRef<HTMLDivElement>(null);
-  const atStart = { left: !swapped, right: swapped };
-  const grab = (column: keyof EditorSizes, ev: React.PointerEvent) => {
-    ev.preventDefault();
-    const el = ev.currentTarget as HTMLElement;
-    el.setPointerCapture(ev.pointerId);
-    const start = { x: ev.clientX, y: ev.clientY, size: sizes[column] };
-    let now = sizes;
-    const move = (e: PointerEvent) => {
-      const rect = viewRef.current!.getBoundingClientRect();
-      const dx = e.clientX - start.x;
-      const delta =
-        column === "bottom"
-          ? start.y - e.clientY
-          : column === "side"
-            ? -dx
-            : atStart[column]
-              ? dx
-              : -dx;
-      now = {
-        ...now,
-        [column]: clampSize(
-          column,
-          start.size + delta,
-          now,
-          { width: rect.width, height: rect.height },
-          dock === "right",
-        ),
-      };
-      setSizes(now);
-    };
-    let released = false,
-      cancelled = false;
-    const up = () => {
-      released = true;
-    };
-    const cancel = () => {
-      cancelled = true;
-    };
-    const end = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", cancel);
-      el.removeEventListener("lostpointercapture", end);
-      const ended = released
-        ? EditorColumnResizedEnded.POINTERUP
-        : cancelled
-          ? EditorColumnResizedEnded.CANCELLED
-          : !document.hasFocus()
-            ? EditorColumnResizedEnded.BLURRED
-            : EditorColumnResizedEnded.CAPTURE_LOST;
-      saveSizes("code", now, storage());
-      emitSignal(
-        Signal.EDITOR_COLUMN_RESIZED,
-        {
-          column: (column === "side" ? "bottom" : column) as EditorColumnResizedColumn,
-          size: now[column],
-          ended,
-        },
-        { pane_id: paneId },
-      );
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", cancel);
-    el.addEventListener("lostpointercapture", end);
-  };
 
   const tab = ed.leftTab;
   const tabStyle = (lit: boolean): React.CSSProperties => ({
@@ -514,7 +434,7 @@ export function EditorArea({
   const endKey: "left" | "right" = swapped ? "left" : "right";
   return (
     <div
-      ref={viewRef}
+      ref={view}
       data-editor-view="1"
       data-pane-id={String(paneId)}
       data-editor-swapped={swapped ? "1" : "0"}
