@@ -39,7 +39,7 @@ from substrate import (
     read_record,
     terminal_output,
 )
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import make_registry
 
 

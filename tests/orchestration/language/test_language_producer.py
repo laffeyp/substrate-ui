@@ -22,8 +22,8 @@ from topologies.session.events import Returned
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
-from substrate.testing_support.assertions import normalize, pin_frames
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.assertions import normalize, pin_frames
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

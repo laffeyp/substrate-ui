@@ -11,7 +11,7 @@ from typing import Any
 from substrate import Topology
 from substrate.event import recorded_kind
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.topology_definition import session_topology

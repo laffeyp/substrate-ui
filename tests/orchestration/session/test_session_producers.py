@@ -21,7 +21,7 @@ from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 
 from support.text import varied_text
 from support.session_build import session_config

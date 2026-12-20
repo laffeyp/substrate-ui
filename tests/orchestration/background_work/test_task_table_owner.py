@@ -26,7 +26,7 @@ from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from substrate.testing_support.background_task_start import start_background_task
+from substrate_testing.background_task_start import start_background_task
 from support.session_build import session_config
 from support.registry_build import make_registry
 

@@ -17,7 +17,7 @@ from typing import Any
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.testing_support.responders import channel_respond_to
+from substrate_testing.responders import channel_respond_to
 from topologies.session.prompt_assembly.baseline import GIT_DIFF_BYTES
 from topologies.session.prompt_assembly.baseline import render_baseline
 from topologies.session.prompt_assembly.baseline import session_baseline

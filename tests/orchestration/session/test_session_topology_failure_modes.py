@@ -30,8 +30,8 @@ from substrate import Runtime, Topology, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from substrate_tools.tool import Tool, ToolContext
-from substrate.testing_support.calculator import CALCULATOR
-from substrate.testing_support.responders import arespond_respond_to
+from substrate_tools.calculator import CALCULATOR
+from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

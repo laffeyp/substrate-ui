@@ -12,7 +12,7 @@ from topologies.session.session_tools.listings import make_list_applications
 from topologies.session.session_tools.listings import make_list_records
 from topologies.session.session_tools.listings import make_list_sessions
 from topologies.session.session_tools.listings import make_list_topologies
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 
 
 class _StubManifest:

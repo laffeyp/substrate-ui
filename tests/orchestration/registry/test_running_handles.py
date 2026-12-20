@@ -20,7 +20,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.testing_support import runtime_faults
+from substrate_testing import runtime_faults
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT

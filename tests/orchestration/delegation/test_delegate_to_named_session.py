@@ -19,7 +19,7 @@ from topologies.session.topology_definition import session_topology
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
 
 

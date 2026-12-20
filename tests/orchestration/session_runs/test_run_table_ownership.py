@@ -35,7 +35,7 @@ from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import make_registry
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

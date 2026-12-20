@@ -22,7 +22,7 @@ from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from substrate_tools.tool import Tool, ToolContext
 
 from support.text import varied_text
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 

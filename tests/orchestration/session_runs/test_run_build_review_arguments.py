@@ -29,10 +29,10 @@ from topologies.session.build_and_review_runs.run_tool import make_run_tool
 from topologies.session.build_and_review_runs.review import ReviewArgs
 from substrate_tools.tool import Tool
 from substrate_tools.tool_arguments import decode_arguments, ollama_tools, schema_for
-from substrate.testing_support.tool_arguments import mask_root
+from substrate_testing.tool_arguments import mask_root
 
 from support.tool_argument_calls import decoded_outcome, recorded_arguments
-from substrate.testing_support.tool_argument_tables import pair, table_rows
+from substrate_testing.tool_argument_tables import pair, table_rows
 
 
 @pytest.mark.parametrize(

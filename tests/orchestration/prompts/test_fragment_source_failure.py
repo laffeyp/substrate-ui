@@ -21,7 +21,7 @@ from substrate import Runtime, read_record
 from topologies.session.events import SessionWarning
 from topologies.session.prompt_assembly import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
-from substrate.testing_support.assertions import normalize, pin_frames
+from substrate_testing.assertions import normalize, pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 

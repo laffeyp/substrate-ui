@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate_language_models.command_line.stream_parsers import CURSOR_STREAM_JSON
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.testing_support.harness_stream_replay import replaying
+from substrate_testing.harness_stream_replay import replaying
 from support.session_build import session_config
 
 

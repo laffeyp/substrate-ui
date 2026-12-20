@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.build_and_review_runs.build import Card

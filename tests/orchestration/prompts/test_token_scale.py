@@ -21,7 +21,7 @@ from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from substrate_language_models.token_count import CLAUDE_FACTOR, count_tokens
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
-from substrate.testing_support.claude_token_texts import CODE, PROSE, SEED
+from substrate_testing.claude_token_texts import CODE, PROSE, SEED
 from support.session_build import session_config
 from support.registry_build import make_registry
 

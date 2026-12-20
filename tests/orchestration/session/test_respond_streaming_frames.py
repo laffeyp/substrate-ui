@@ -18,7 +18,7 @@ from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import image_payloads
 from topologies.session.topology_definition import session_topology
 from substrate_tools.tool import Tool
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
 THINKING = ["Plain answer, ", "no tool needed."]

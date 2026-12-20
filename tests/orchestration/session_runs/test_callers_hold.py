@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink

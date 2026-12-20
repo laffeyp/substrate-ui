@@ -16,7 +16,7 @@ sys.path.insert(0, str(FIXTURES.parent))
 
 from fixtures.session_ci_topology import ci_session_topology  # noqa: E402
 from substrate import Runtime  # noqa: E402
-from substrate.testing_support.calculator import CALCULATOR  # noqa: E402
+from substrate_tools.calculator import CALCULATOR  # noqa: E402
 
 CI_SESSION_RECORDS = ("session", "daily")
 

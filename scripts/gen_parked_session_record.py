@@ -44,7 +44,7 @@ from topologies.session.topology_definition import session_topology  # noqa: E40
 from topologies.session.topology_configuration import SessionConfig  # noqa: E402
 from topologies.session.session_vocabulary.kinds import SessionProducerKind  # noqa: E402
 from topologies.session.session_vocabulary.kinds import SessionTriggerId  # noqa: E402
-from substrate.testing_support.calculator import CALCULATOR  # noqa: E402
+from substrate_tools.calculator import CALCULATOR  # noqa: E402
 
 _FIXTURE = (
     Path(__file__).resolve().parent.parent

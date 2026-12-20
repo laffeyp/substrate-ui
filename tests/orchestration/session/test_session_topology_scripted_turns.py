@@ -24,10 +24,10 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.testing_support.assertions import assert_event, assert_no_event
+from substrate_testing.assertions import assert_event, assert_no_event
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")

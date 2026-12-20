@@ -22,7 +22,7 @@ from topologies.session.session_management.session_catalog.record_status import 
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from substrate.testing_support.responders import arespond_respond_to
+from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 from support.registry_build import make_registry
 

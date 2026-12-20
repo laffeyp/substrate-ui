@@ -24,9 +24,9 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
-from substrate.testing_support.responders import arespond_respond_to
+from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
-from substrate.testing_support.tool_arguments import positional
+from substrate_testing.tool_arguments import positional
 from support.registry_build import make_registry
 
 

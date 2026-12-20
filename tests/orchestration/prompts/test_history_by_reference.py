@@ -19,7 +19,7 @@ from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 

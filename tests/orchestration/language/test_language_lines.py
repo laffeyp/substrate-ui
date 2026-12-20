@@ -23,7 +23,7 @@ from topologies.session.language_analysis.text_measurement import profile
 from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 ROOT = Path(__file__).resolve().parents[2]

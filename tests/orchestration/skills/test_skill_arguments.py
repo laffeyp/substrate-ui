@@ -28,7 +28,7 @@ from substrate_tools.tool_arguments import (
 )
 
 from support.tool_argument_calls import decoded_outcome, recorded_arguments
-from substrate.testing_support.tool_argument_tables import pair, table_rows
+from substrate_testing.tool_argument_tables import pair, table_rows
 
 
 @pytest.fixture(autouse=True)

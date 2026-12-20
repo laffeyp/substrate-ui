@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from substrate.testing_support.tool_arguments import outcome, run_decoded
+from substrate_testing.tool_arguments import outcome, run_decoded
 from substrate_tools.tool import Tool
 from substrate_tools.tool_arguments import parse_tool_call
 

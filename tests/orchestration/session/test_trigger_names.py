@@ -22,7 +22,7 @@ from topologies.session.session_vocabulary.kinds import RUN_SESSION_TRIGGER_IDS
 from topologies.session.session_vocabulary.kinds import LEGACY_SESSION_END_REASONS
 from topologies.session.session_vocabulary.kinds import SESSION_TRIGGER_IDS
 from topologies.session.session_vocabulary.kinds import SessionEndReason
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")

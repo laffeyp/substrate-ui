@@ -26,12 +26,12 @@ from substrate_language_models.command_line.stream_parsers import (
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.model_drivers.mcp_channel import McpChannels
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from substrate.testing_support.assertions import normalize, pin_frames
+from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

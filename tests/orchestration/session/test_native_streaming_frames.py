@@ -13,7 +13,7 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
 CALL_1 = [

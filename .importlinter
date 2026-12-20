@@ -75,7 +75,7 @@ forbidden_modules =
 	substrate.encoding
 	substrate.exceptions
 	substrate.runtime
-	substrate.testing_support
+	substrate_testing
 	substrate.topology.definition
 	substrate.topology.runtime
 	substrate.topology.topology

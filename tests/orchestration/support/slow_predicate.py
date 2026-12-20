@@ -13,7 +13,7 @@ import pytest
 
 from substrate import Topology
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from topologies.session.triggers import factories as triggers
 from topologies.session.topology_definition import session_topology
 from topologies.session.events import UserMessage

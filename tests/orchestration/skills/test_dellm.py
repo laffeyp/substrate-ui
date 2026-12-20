@@ -15,14 +15,14 @@ from typing import Any
 
 import pytest
 
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
 from topologies.session.prompt_assembly.model_skills.skills import make_skill_tool
 from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 

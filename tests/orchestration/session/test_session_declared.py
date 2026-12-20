@@ -28,7 +28,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from substrate import Runtime, Topology, all_divergences, read_record
 from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
-from substrate.testing_support.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
 _GOLDEN = Path(__file__).parent.parent / "fixtures"

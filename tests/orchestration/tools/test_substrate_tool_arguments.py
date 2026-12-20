@@ -28,7 +28,7 @@ from topologies.session.session_tools.run_topology import RunTopologyArgs
 from topologies.session.session_tools.run_topology import RunTopologyPollArgs
 from topologies.session.session_tools.run_topology import make_run_topology
 from topologies.session.session_tools.run_topology import make_run_topology_poll
-from substrate.testing_support.tool_arguments import at_root, mask_root, outcome, run_decoded
+from substrate_testing.tool_arguments import at_root, mask_root, outcome, run_decoded
 from substrate_tools import record_tools
 from substrate_tools.record_tools import InspectRecordArgs
 from substrate_tools.tool import Tool

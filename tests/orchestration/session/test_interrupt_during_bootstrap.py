@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from substrate.testing_support import runtime_faults
+from substrate_testing import runtime_faults
 
 from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder

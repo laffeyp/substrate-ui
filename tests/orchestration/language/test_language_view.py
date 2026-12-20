@@ -16,7 +16,7 @@ from topologies.session.events import LanguageDrift
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from topologies.session.session_vocabulary.controls import Control
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]

@@ -25,7 +25,7 @@ from substrate import Runtime, all_divergences, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.testing_support.assertions import normalize, pin_frames
+from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"

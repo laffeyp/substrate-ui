@@ -23,7 +23,7 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.testing_support import runtime_faults
+from substrate_testing import runtime_faults
 from support.registry_build import build_registry
 
 SESSION_ID = "s_00000000000000c1"

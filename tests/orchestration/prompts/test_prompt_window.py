@@ -23,7 +23,7 @@ from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.prompt_assembly.model_prompt import group_by_turn
 from topologies.session.prompt_assembly.model_prompt import head_block
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 

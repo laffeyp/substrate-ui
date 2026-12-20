@@ -18,7 +18,7 @@ from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from substrate_tools.tool import Tool, ToolContext
-from substrate.testing_support.responders import plain_respond_to
+from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
 _MARKS = ("MARK-ALPHA-7f3c", "MARK-BRAVO-91d2")

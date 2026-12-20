@@ -21,7 +21,7 @@ from substrate import PRODUCER_CANCELLED, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.turn_execution.dispatcher import TurnDispatcher
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from substrate.testing_support.responders import arespond_respond_to
+from substrate_testing.responders import arespond_respond_to
 from support.registry_build import build_registry, run_turn
 
 

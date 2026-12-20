@@ -48,7 +48,7 @@ from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED
 from substrate import ViewName
 from substrate.topology.definition import Initial
 from substrate.runtime.lifecycle_events import ProducerCancelled
-from substrate.testing_support.assertions import assert_event, assert_no_event
+from substrate_testing.assertions import assert_event, assert_no_event
 
 from substrate.topologies.code_review import DEFAULT_ROLES
 from topologies.session.build_and_review_runs.run_specification import RunSpec

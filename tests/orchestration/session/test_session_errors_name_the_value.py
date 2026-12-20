@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import topologies.session as orchestration
-from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
+from substrate_testing.exception_repr_sites import sites_writing_a_repr
 
 
 def test_no_session_record_site_writes_a_repr() -> None:
