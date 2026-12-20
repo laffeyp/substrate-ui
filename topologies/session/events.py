@@ -9,7 +9,13 @@ from typing import Any, Final
 from msgspec import Struct
 
 from substrate import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolProgress
+from substrate.topologies.tool_loop.events import (
+    FinalAnswer,
+    ToolCall,
+    ToolCallOrigin,
+    ToolProgress,
+    ToolResult,
+)
 from topologies.session.language_analysis.text_measurement.drift import Direction
 from topologies.session.session_vocabulary.kinds import LanguagePairing
 from topologies.session.session_vocabulary.kinds import LanguageStream
@@ -292,6 +298,11 @@ __all__ = [
     "InterruptRequested",
     "FileWritten",
     "SessionChanged",
+    "ToolCallOrigin",
+    "ToolCall",
+    "ToolResult",
+    "ToolProgress",
+    "FinalAnswer",
     "HarnessToolCall",
     "HarnessToolResult",
     "SessionWarning",

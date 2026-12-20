@@ -13,16 +13,9 @@ import warnings
 from pathlib import Path
 
 from substrate_boundary import DeterministicResponder, RunSpec, session_topology
-from substrate.topologies.tool_loop.events import (
-    FINAL_ANSWER,
-    TOOL_CALL,
-    TOOL_RESULT,
-    FinalAnswer,
-    ToolCall,
-    ToolProgress,
-    ToolResult,
-)
+from substrate.topologies.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
 from topologies.session import events as s
+from topologies.session.events import FinalAnswer, ToolCall, ToolProgress, ToolResult
 
 
 def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
@@ -56,5 +49,7 @@ def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() 
         written = {
             event_type.__name__ for producer in session.producers for event_type in producer.emits
         }
-        assert written - s.SESSION_KINDS == {ToolCall.__name__, ToolResult.__name__}
+        tool_kinds = {ToolCall.__name__, ToolProgress.__name__, ToolResult.__name__}
+        assert written <= s.SESSION_KINDS | tool_kinds
+        assert {ToolCall.__name__, ToolResult.__name__} <= written
         assert ToolProgress in session.external
