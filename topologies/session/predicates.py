@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from substrate import Ctx
-from substrate.topologies.tool_loop.events import ToolCallOrigin
+from topologies.session.events import ToolCallOrigin
 from topologies.session.views.turn_state import Phase
 from topologies.session.views.projections import RETURNED_TURNS
 from topologies.session.views.projections import TURN_STATE
