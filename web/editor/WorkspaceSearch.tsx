@@ -1,30 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The left column's search (sprints 434, 435; roadmap 2026-11-09-code-editor r10, E8; frame 24j;
-// research RESEARCH-2026-11-10-editor-search-r2). ⌘⇧F opens it. The query, with Aa (match case), ab
-// (whole word) and .* (regular expression), and the include and exclude globs behind `…`, searches
-// the session's workspace once typing pauses: GET …/search, the server's own walk and Python's re
-// (FILES_SEARCHED); each search that returns is one EDITOR_SEARCH_QUERIED. One row per match, lit
-// at the server's ranges, grouped by file; a click or ↵ opens the match's line (EDITOR_FILE_OPENED
-// how=search when it opens a tab). A replace — one match (a row's ↵), one file (a file's ↵), or
-// every match (⌘⇧↵ or "all") — is worked out by the server (POST …/search/replace,
-// FILES_REPLACE_PREPARED) and written by the page through PUT …/file with the hash each file was
-// read at (one FileWritten each; a file changed since is refused, 409); then
-// EDITOR_SEARCH_REPLACED, and the search again. Sprint 442 (SEARCH-BAR-2026-11-10): the bar finds
-// file names, folder names and paths as well as the text inside files, names first; files changing
-// on disk run it again. Sprint 436: the editor's unsaved buffers go with each search and replace,
-// and are searched in place of the files on disk (VS Code's getOpenEditorResults); a replace
-// changes such a buffer and saves it from there. The last replace can be undone in one step ("undo
-// replace"): each file written back to its text before it, a buffer put back unsaved, as VS Code's
-// one undo element over every file (EDITOR_SEARCH_REPLACE_UNDONE). Sprint 457 (D94): right-click on
-// a name adds its file or folder to the message, on a file its file, on a match its line ("cart.ts
-// 85"; BLACKBOARD 2026-11-11). Sprint 458: each of those rows drags the same chip to the bar.
+// The left column's search of the session's workspace: the boxes, the line that sums up what was
+// found, and the results, with the keys that step through them. A match opens its file at its
+// line, a name its file or, in the files tree, its folder. ⌘⇧F opens it.
 
 import * as React from "react";
 import { editorFor } from "./editor_pane_state";
-import { DIM, FAINT, TEXT, glyph } from "./search_look";
 import { SearchFields } from "./SearchFields";
 import { SearchResults } from "./SearchResults";
+import { SearchSummary } from "./SearchSummary";
 import { searchRows, type SearchName } from "./search_rows";
 import { useSearchReplace } from "./use_search_replace";
 import { useWorkspaceSearch } from "./use_workspace_search";
@@ -114,24 +98,6 @@ export function SearchTab({
     else if (!e.metaKey && !e.ctrlKey && !e.altKey) next();
   };
 
-  const matches = result?.matches ?? 0;
-  const counts = result
-    ? [
-        names.length ? `${names.length} name${names.length === 1 ? "" : "s"}` : "",
-        result.files.length
-          ? `${matches} match${matches === 1 ? "" : "es"} in ${result.files.length} file${result.files.length === 1 ? "" : "s"}`
-          : "",
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-  const summary = error
-    ? error
-    : !result
-      ? ""
-      : !counts
-        ? "no matches"
-        : `${counts}${result.truncated ? " (the first only)" : ""}`;
   return (
     <div
       data-editor-search="1"
@@ -153,48 +119,15 @@ export function SearchTab({
         onNext={next}
         onReplaceAll={() => void replace()}
       />
-      <div
-        style={{
-          display: "flex",
-          alignItems: "baseline",
-          gap: 6,
-          padding: "0 12px 6px",
-          fontSize: 10,
-        }}
-      >
-        <span
-          data-search-summary="1"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            color: error ? "#c88282" : DIM,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {summary}
-        </span>
-        {done && (
-          <span
-            data-search-undo="1"
-            title={`undo the last replace: ${done.count} in ${done.files.length} file${done.files.length === 1 ? "" : "s"}`}
-            onClick={() => void undoReplace()}
-            style={{ ...glyph(busy), color: busy ? FAINT : TEXT }}
-          >
-            undo
-          </span>
-        )}
-        <span
-          data-search-details="1"
-          data-on={spec.details ? "1" : "0"}
-          title="files to include and exclude"
-          onClick={() => set({ details: !spec.details })}
-          style={{ ...glyph(), color: spec.details || spec.include || spec.exclude ? TEXT : DIM }}
-        >
-          …
-        </span>
-      </div>
+      <SearchSummary
+        result={result}
+        error={error}
+        fields={spec}
+        done={done}
+        busy={busy}
+        onUndo={() => void undoReplace()}
+        onDetails={() => set({ details: !spec.details })}
+      />
       <div data-search-results="1" style={{ flex: 1, overflow: "auto", minHeight: 0 }}>
         {result && (
           <SearchResults
