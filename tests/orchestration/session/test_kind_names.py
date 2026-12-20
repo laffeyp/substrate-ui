@@ -3,8 +3,8 @@
 """UI sprint 107, repurposed in sprint 513: a kind is its event struct's class name.
 
 The per-kind string constants are gone; consumers compare `Struct.__name__`. What stays pinned here
-is the three frozensets in `vocabulary/events.py`: each must enumerate exactly the Structs named
-below, and `TOOL_RESULT` and its siblings in `app` must equal their Structs' names.
+is the three frozensets in `events.py`: each must enumerate exactly the Structs named below, and
+`MODEL_REPLY` must equal its Struct's name.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ import pytest
 
 from substrate import read_record
 from substrate_boundary import DeterministicResponder, RunSpec, session_topology
-from substrate.topologies.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
 from topologies.session import events as s
 from topologies.session.events import FinalAnswer, ToolCall, ToolProgress, ToolResult
 
@@ -32,11 +31,8 @@ def test_turn_end_and_legacy_kinds_enumerate_their_structs() -> None:
     assert s.LEGACY_SESSION_KINDS == frozenset({s.Park.__name__, FinalAnswer.__name__})
 
 
-def test_app_kind_strings_are_their_struct_names() -> None:
+def test_the_kind_of_a_model_reply_is_its_struct_name() -> None:
     assert s.MODEL_REPLY == s.ModelReply.__name__
-    assert TOOL_CALL == ToolCall.__name__
-    assert TOOL_RESULT == ToolResult.__name__
-    assert FINAL_ANSWER == FinalAnswer.__name__
 
 
 def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() -> None:

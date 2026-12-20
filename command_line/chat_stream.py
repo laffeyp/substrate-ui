@@ -11,8 +11,7 @@ import click
 from command_line import daemon_client
 from command_line.console import console
 from substrate import RUN_FINALISED
-from substrate.topologies.tool_loop.events import FINAL_ANSWER, TOOL_CALL, TOOL_RESULT
-from topologies.session.events import MODEL_REPLY
+from topologies.session.events import MODEL_REPLY, FinalAnswer, ToolCall, ToolResult
 
 
 def render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
@@ -26,14 +25,14 @@ def render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
         text = str(payload.get("text", ""))
         if text:
             click.echo(text)
-    elif kind == FINAL_ANSWER:
+    elif kind == FinalAnswer.__name__:
         return
-    elif kind == TOOL_CALL:
+    elif kind == ToolCall.__name__:
         tool_name = str(payload.get("tool", "?"))
         args = payload.get("args", [])
         args_str = ", ".join(repr(a) for a in args) if isinstance(args, list) else str(args)
         console.print(f"→ {tool_name}({args_str})")
-    elif kind == TOOL_RESULT:
+    elif kind == ToolResult.__name__:
         ok = bool(payload.get("ok", True))
         if ok:
             output = payload.get("output", "")

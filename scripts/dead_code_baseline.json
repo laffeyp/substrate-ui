@@ -433,6 +433,12 @@
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
+      "file": "topologies/session/session_vocabulary/kinds.py",
+      "kind": "unused variable",
+      "symbol": "FINAL_ANSWER",
+      "note": "the reason a Park of an older record holds; test_session_vocabulary_constants.py pins it"
+    },
+    {
       "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ControllerEvent",
