@@ -55,6 +55,7 @@ import { TopBarCards } from "../window/top_bar_cards";
 import { TopBarControls } from "../window/top_bar_controls";
 import { topBarView } from "../window/top_bar_view";
 import { ViewChanges } from "../window/view_changes";
+import { WindowCommands } from "../window/window_commands";
 import { topBar, type TopBarState } from "../window/top_bar";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { closeFind, find, findQuery, toggleFind } from "../surface/find";
@@ -71,29 +72,23 @@ import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { Surface, closePage, editorBase, metaBase, pageOf, START } from "../window/open_view";
-import { foldColumn, toggleDock, toggleFocus, toggleSwap } from "../editor/editor_layout";
+import { foldColumn } from "../editor/editor_layout";
 import { openSearch } from "../editor/WorkspaceSearch";
 import { openQuick } from "../editor/QuickOpen";
 import { addSelection } from "../editor/selection_chip";
-import { requestSave, routeUndo } from "../editor/focused_group";
-import { closeFile, closeFocusedGroup, splitGroup } from "../editor/tabs";
+import { splitGroup } from "../editor/tabs";
 import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
 import { WindowAreas } from "../window/WindowAreas";
 import {
   Signal,
-  EditorGroupClosedHow,
   EditorGroupOpenedHow,
-  UndoRoutedDirection,
-  UndoRoutedTo,
   EditorColumnFoldedCause,
-  EditorKeyRefusedReason,
   SeqSelectedHow,
   ToolOutputModeSetCause,
   TopBarCardSetCause,
   DialogClosedOutcome,
   ContextMenuClosedOutcome,
   KeyRoutedTarget,
-  RecordOpenedHow,
   ViewChangedCause,
   PaneBoundHow,
   PaneDrawnConnection,
@@ -208,28 +203,11 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly panePicker = new PanePicker(this, this.paneSignals, this.topBarCards);
   private readonly paneGrid = new PaneGrid(this, this.paneSignals, this.viewChanges);
   private readonly paneSnapshots = new PaneSnapshots(this, this.viewChanges);
-
-  private openKey(): void {
-    const s = this.state;
-    if (showsPicker(s, s.focused) && s.vs.view === "panes") {
-      void this.panePicker.chooseFolder(s.focused);
-      return;
-    }
-    const native = (
-      window as unknown as { native?: { openRecordDialog?: () => Promise<string | null> } }
-    ).native;
-    if (!native?.openRecordDialog) return;
-    void native
-      .openRecordDialog()
-      .then((path) => {
-        if (path)
-          paneRegistry()
-            ?.get(1)
-            ?.attach.attachRecordRoot(path, RecordOpenedHow.OPEN_RECORD)
-            .catch(() => undefined);
-      })
-      .catch(() => undefined);
-  }
+  private readonly commands = new WindowCommands(this, {
+    viewChanges: this.viewChanges,
+    paneGrid: this.paneGrid,
+    panePicker: this.panePicker,
+  });
 
   override componentDidMount(): void {
     this.paneSignals.noteStart(this.state.panes);
@@ -285,62 +263,7 @@ export class App extends React.Component<AppProps, AppState> {
         if (picked) patchPane(this, 1, { driver: picked });
       }),
     );
-    this.offs.push(
-      onCommand((command) => {
-        if (command === "toggle-meta") this.viewChanges.toggleMeta(ViewChangedCause.MENU);
-        else if (command === "toggle-assays")
-          this.viewChanges.togglePage(Surface.Assay, ViewChangedCause.MENU);
-        else if (command === "toggle-editor")
-          this.viewChanges.toggleEditor(ViewChangedCause.MENU, "View > Editor");
-        else if (command === "leave-editor") {
-          if (this.state.vs.view === "editor") {
-            this.viewChanges.show("panes", ViewChangedCause.KEY);
-          }
-        } else if (command === "editor-dock" && this.state.vs.view === "editor")
-          toggleDock(this.state.focused);
-        else if (command === "quick-open" && this.state.vs.view === "editor") openQuick();
-        else if (command === "editor-swap" && this.state.vs.view === "editor")
-          toggleSwap(this.state.focused);
-        else if (command === "editor-focus" && this.state.vs.view === "editor")
-          toggleFocus(this.state.focused);
-        else if (command === "settings") openSettings();
-        else if (command === "close-pane" && this.state.vs.view === "editor") {
-          const a = editorFor(this.state.focused).getSnapshot().active;
-          if (a) closeFile(a, this.state.focused);
-          else if (closeFocusedGroup(this.state.focused, EditorGroupClosedHow.KEY)) {
-          } else
-            emitSignal(
-              Signal.EDITOR_KEY_REFUSED,
-              { key: "Meta+w", reason: EditorKeyRefusedReason.NO_FILE },
-              { pane_id: this.state.focused },
-            );
-        } else if (command === "undo" || command === "redo") {
-          const to =
-            this.state.vs.view === "editor"
-              ? routeUndo(command)
-              : document.execCommand(command)
-                ? UndoRoutedTo.PAGE
-                : UndoRoutedTo.NONE;
-          emitSignal(
-            Signal.UNDO_ROUTED,
-            {
-              direction: command === "undo" ? UndoRoutedDirection.UNDO : UndoRoutedDirection.REDO,
-              to,
-            },
-            { pane_id: this.state.focused },
-          );
-        } else if (command === "save") {
-          if (this.state.vs.view === "editor") requestSave(this.state.focused);
-          else
-            emitSignal(
-              Signal.EDITOR_KEY_REFUSED,
-              { key: "Meta+s", reason: EditorKeyRefusedReason.NOT_EDITOR },
-              { pane_id: this.state.focused },
-            );
-        } else if (command === "close-pane") this.paneGrid.close(this.state.focused);
-        else if (command === "open") this.openKey();
-      }),
-    );
+    this.offs.push(onCommand((command) => this.commands.run(command)));
     const registry = paneRegistry();
     if (registry) this.offs.push(registry.onEvent((ev) => this.paneGrid.openFor(ev)));
     const outside = (ev: MouseEvent) => this.topBarCards.closeFromOutside(ev.target);
