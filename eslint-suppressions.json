@@ -4239,10 +4239,10 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 6
+      "count": 3
     },
     "id-length": {
-      "count": 8
+      "count": 1
     }
   },
   "web/window/FirstRun.tsx": {
@@ -4272,6 +4272,11 @@
     },
     "id-length": {
       "count": 1
+    }
+  },
+  "web/window/SettingsDialog.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
     }
   },
   "web/window/TopBar.tsx": {
@@ -4358,11 +4363,11 @@
     }
   },
   "web/window/pages/records_page.ts": {
-    "complexity": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 2
+    },
+    "complexity": {
+      "count": 1
     },
     "id-length": {
       "count": 12
