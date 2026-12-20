@@ -55,8 +55,8 @@ def test_applications_route_preserves_shipped_manifest_order(app: App, tmp_path:
 def test_code_review_manifest_inputs_match_fanout_review_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from examples.fanout_review import FanoutReview
-    from substrate.topologies.code_review import DEFAULT_ROLES
+    from example_topologies.fanout_review import FanoutReview
+    from example_topologies.code_review import DEFAULT_ROLES
 
     kwargs = set(inspect.signature(FanoutReview).parameters) | {"repo", "ref"}
     role_model_keys = {f"{role}_model" for role in DEFAULT_ROLES} | {"judge_model"}
@@ -69,7 +69,7 @@ def test_code_review_manifest_inputs_match_fanout_review_signature(
 def test_best_of_n_verified_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from examples.best_of_n_verified import BestOfNVerified
+    from example_topologies.best_of_n_verified import BestOfNVerified
 
     kwargs = set(inspect.signature(BestOfNVerified).parameters)
     accepted = kwargs | {"drafter_model", "verify_model"}
@@ -81,7 +81,7 @@ def test_best_of_n_verified_manifest_inputs_match_signature(
 def test_research_sweep_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from examples.research_sweep import ResearchSweep
+    from example_topologies.research_sweep import ResearchSweep
 
     kwargs = set(inspect.signature(ResearchSweep).parameters)
     accepted = kwargs | {"reader_model", "critic_model", "synthesizer_model"}

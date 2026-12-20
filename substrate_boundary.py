@@ -50,7 +50,7 @@ from substrate.topology.definition import Initial
 from substrate.runtime.lifecycle_events import ProducerCancelled
 from substrate_testing.assertions import assert_event, assert_no_event
 
-from substrate.topologies.code_review import DEFAULT_ROLES
+from example_topologies.code_review import DEFAULT_ROLES
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.events import FileWritten
 from topologies.session.events import FinalAnswer

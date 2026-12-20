@@ -10,13 +10,13 @@ Three topologies and one tool. `fanout_review` composes `code_review` and feeds 
 
 N role reviewers (security, performance, style, correctness, clarity) critique the changed files in parallel. A quorum fires a judge. `cancel_all_others` stops the stragglers.
 
-`code_review_topology` fed a real `git diff` instead of a demo blob. Composition, not engine change. The diff covers modified tracked files and any new untracked ones. `quorum` clamps to the number of roles so a narrow panel still adjudicates.
+`CodeReview` fed a real `git diff` instead of a demo blob. Composition, not engine change. The diff covers modified tracked files and any new untracked ones. `quorum` clamps to the number of roles so a narrow panel still adjudicates.
 
 ```
 uv run --project ../substrate python scripts/run_fanout_review.py --repo <path> --ref HEAD~1 --model kimi-k2.6:cloud --quorum 3
 ```
 
-Home: `examples/fanout_review/` in substrate — `FanoutReview`, `changed_files`. Records: N `CritiquePosted` events, then one `VerdictRendered`. Contract: `tests/examples/fanout_review/` in substrate.
+Home: `example_topologies/fanout_review/` in substrate — `FanoutReview`, `changed_files`. Records: N `CritiquePosted` events, then one `VerdictRendered`. Contract: `tests/example_topologies/fanout_review/` in substrate.
 
 ## best_of_n_verified — generate N, verify each, select the survivor
 
@@ -33,7 +33,7 @@ uv run --project ../substrate python scripts/run_best_of_n_verified.py --task ".
     --verifier-model glm-5.1:cloud --n 3
 ```
 
-Home: `examples/best_of_n_verified/` in substrate. Records: N `Candidate`/`Verdict` pairs, then `Solved` or `Exhausted`. Every model call metered as `ModelUsage`. Contract: `tests/examples/best_of_n_verified/` in substrate.
+Home: `example_topologies/best_of_n_verified/` in substrate. Records: N `Candidate`/`Verdict` pairs, then `Solved` or `Exhausted`. Every model call metered as `ModelUsage`. Contract: `tests/example_topologies/best_of_n_verified/` in substrate.
 
 ## research_sweep — map readers over documents, critique gaps, synthesize
 
@@ -48,7 +48,7 @@ uv run --project ../substrate python scripts/run_research_sweep.py --dir docs --
     --question "..." --model kimi-k2.6:cloud
 ```
 
-Home: `examples/research_sweep/` in substrate. Records: N `ReadRequest`/`Finding` pairs, then `Gaps`, then `Synthesis`. Every model call metered as `ModelUsage`. Contract: `tests/examples/research_sweep/` in substrate.
+Home: `example_topologies/research_sweep/` in substrate. Records: N `ReadRequest`/`Finding` pairs, then `Gaps`, then `Synthesis`. Every model call metered as `ModelUsage`. Contract: `tests/example_topologies/research_sweep/` in substrate.
 
 ## delegate — an agent hands a subtask to a child agent, folds the answer back (W2.1)
 

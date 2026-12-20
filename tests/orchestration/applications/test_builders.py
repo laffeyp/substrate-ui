@@ -13,7 +13,7 @@ import pytest
 from launch.builders import APP_BUILDERS
 from substrate import RunStatus, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.topologies.code_review import DEFAULT_ROLES
+from example_topologies.code_review import DEFAULT_ROLES
 
 MODEL = "deterministic"
 

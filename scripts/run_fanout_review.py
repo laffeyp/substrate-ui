@@ -15,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
 from substrate import RunStatus, read_record  # noqa: E402
-from substrate.topologies.code_review import DEFAULT_ROLES  # noqa: E402
+from example_topologies.code_review import DEFAULT_ROLES  # noqa: E402
 
-from examples.fanout_review import FanoutReview, ReviewSubject  # noqa: E402
-from examples.fanout_review.command_line import changed_files  # noqa: E402
+from example_topologies.fanout_review import FanoutReview, ReviewSubject  # noqa: E402
+from example_topologies.fanout_review.command_line import changed_files  # noqa: E402
 
 
 async def _run(args: argparse.Namespace) -> int:

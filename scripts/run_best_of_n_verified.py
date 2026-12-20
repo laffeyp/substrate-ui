@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
 
-from examples.best_of_n_verified import BestOfNVerified, verify_by_model  # noqa: E402
-from examples.prompts import prompt_environment  # noqa: E402
+from example_topologies.best_of_n_verified import BestOfNVerified, verify_by_model  # noqa: E402
+from example_topologies.prompts import prompt_environment  # noqa: E402
 from substrate import RunStatus, read_record  # noqa: E402
 
 
@@ -27,7 +27,7 @@ async def _run(args: argparse.Namespace) -> int:
         f"task={args.task!r}\ndrafter={args.model}  verifier={verifier_model}  "
         f"n={args.n}  max_rounds={args.max_rounds}\n"
     )
-    prompts = prompt_environment("examples.best_of_n_verified")
+    prompts = prompt_environment("example_topologies.best_of_n_verified")
     topo = BestOfNVerified(
         args.task,
         drafter=OllamaResponder(args.model),

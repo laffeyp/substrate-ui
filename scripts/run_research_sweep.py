@@ -15,9 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
 
-from examples.prompts import prompt_environment  # noqa: E402
-from examples.research_sweep import ResearchSweep  # noqa: E402
-from examples.research_sweep.command_line import read_document  # noqa: E402
+from example_topologies.prompts import prompt_environment  # noqa: E402
+from example_topologies.research_sweep import ResearchSweep  # noqa: E402
+from example_topologies.research_sweep.command_line import read_document  # noqa: E402
 from substrate import RunStatus, read_record  # noqa: E402
 
 
@@ -43,7 +43,7 @@ async def _run(args: argparse.Namespace) -> int:
         reader=model,
         critic=model,
         synthesizer=model,
-        prompts=prompt_environment("examples.research_sweep"),
+        prompts=prompt_environment("example_topologies.research_sweep"),
         deterministic=False,
     )
     result = await topo.run(record)

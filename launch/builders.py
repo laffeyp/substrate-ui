@@ -9,12 +9,12 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Topology
-from examples.best_of_n_verified import BestOfNVerified, verify_by_model
-from examples.fanout_review import FanoutReview, ReviewSubject
-from examples.fanout_review.command_line import DEFAULT_COMMIT, changed_files
-from examples.prompts import prompt_environment
-from examples.research_sweep import Document, ResearchSweep
-from substrate.topologies.code_review import DEFAULT_ROLES
+from example_topologies.best_of_n_verified import BestOfNVerified, verify_by_model
+from example_topologies.fanout_review import FanoutReview, ReviewSubject
+from example_topologies.fanout_review.command_line import DEFAULT_COMMIT, changed_files
+from example_topologies.prompts import prompt_environment
+from example_topologies.research_sweep import Document, ResearchSweep
+from example_topologies.code_review import DEFAULT_ROLES
 
 from topologies.session.model_drivers.responders import Responders
 
@@ -40,7 +40,7 @@ def _build_code_review_from_inputs(
 def _build_best_of_n_verified_from_inputs(
     responders: Responders, inputs: dict[str, Any], folder: Path
 ) -> Topology:
-    prompts = prompt_environment("examples.best_of_n_verified")
+    prompts = prompt_environment("example_topologies.best_of_n_verified")
     verifier = responders.responder(str(inputs["verify_model"]), workspace=str(folder))
     return BestOfNVerified(
         task=str(inputs["task"]),
@@ -65,7 +65,7 @@ def _build_research_sweep_from_inputs(
         reader=responders.responder(str(inputs["reader_model"]), workspace=str(folder)),
         critic=responders.responder(str(inputs["critic_model"]), workspace=str(folder)),
         synthesizer=responders.responder(str(inputs["synthesizer_model"]), workspace=str(folder)),
-        prompts=prompt_environment("examples.research_sweep"),
+        prompts=prompt_environment("example_topologies.research_sweep"),
     )
 
 
