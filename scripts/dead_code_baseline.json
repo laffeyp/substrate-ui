@@ -277,12 +277,6 @@
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "web/app/App.tsx",
-      "kind": "exports",
-      "symbol": "TWEAK_PROPS",
-      "note": "no reader"
-    },
-    {
       "file": "web/controller/index.ts",
       "kind": "types",
       "symbol": "ControllerEvent",

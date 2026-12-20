@@ -6,6 +6,7 @@
   },
   "names": {
     "substrate-ui/web/window/Dialogs.tsx": 1,
-    "substrate-ui/web/window/pages/StudioPage.tsx": 1
+    "substrate-ui/web/window/pages/StudioPage.tsx": 1,
+    "substrate-ui/web/app/App.tsx": null
   }
 }

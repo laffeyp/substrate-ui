@@ -2816,17 +2816,6 @@
       "count": 24
     }
   },
-  "web/app/App.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 6
-    }
-  },
   "web/app/__tests__/app_inputs.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8

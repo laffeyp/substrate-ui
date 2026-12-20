@@ -1,29 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window (sprint 328; plan PLAN-2026-11-04-shell-to-react-r5.md, E4; F327, F344). App owns the
-// panes, the focus, the open view and page, and the pane pickers' state, with the actions that
-// change them; its `render` draws the window from the areas in web/app/. Moved from
-// web/reveal_component.ts, the class dc-runtime evaluated from a string (F344) under `@ts-nocheck`
-// (F327); this one is type-checked against the controllers' own types (web/controller/).
-//
-// The areas App does not draw from props read their stores (web/app/state/), which App writes after
-// each render: the pickers' views, the stream's record, the panes view, the top bar and the chrome.
-// Values the old class computed for template slots nothing reads any more (per-pane dots, the
-// pane's sent lines, the legacy start lines, a driver menu flag) are not carried over.
-
-/*
- * NOTE: There's been a lot of LLM based refactoring here and the app.tsx is still very long......
- * The rest of this web folder does look okay, Or at least better than before, but we need to
- * consider the organization again. Where's the entry point? Is this organized correctly according
- * to how a React project should actually be organized? This is a very well-known thing that has a
- * yes or no answer. Basically all react projects are pretty standard.
- */
+// The window's React root. App holds the window's state and puts together the parts that change it;
+// after each commit it has the trace's record written and fills the stores that the window's areas
+// read. web/window/WindowAreas.tsx draws the areas.
 import * as React from "react";
 import { PanePicker } from "../window/run_initials/pane_picker";
 import { flushSync } from "react-dom";
 import { fontSize, loadSettings, settings } from "../surface/viewer_settings";
 import { openEndSession } from "../window/dialog_state";
 import { chrome } from "./state/chrome";
+import type { PaneView, SessionRow } from "../controller";
 import { editor as editorStore } from "../editor/editor_pane_state";
 import { firstRun } from "../window/first_run";
 import {
@@ -46,13 +32,13 @@ import { TopBarControls } from "../window/top_bar_controls";
 import { topBarView } from "../window/top_bar_view";
 import { ViewChanges } from "../window/view_changes";
 import { WindowCommands } from "../window/window_commands";
-import { topBar, type TopBarState } from "../window/top_bar";
+import { topBar } from "../window/top_bar";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { find, findQuery } from "../surface/find";
 import { setOpenSession } from "../window/pages/records_page";
-import { picker, type PickerView } from "./state/picker";
+import { picker } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
-import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
+import { panes as panesStore } from "./state/panes";
 import { meta } from "../views/meta_state";
 import { streamIndexFor } from "../views/stream_index_view";
 import { shell } from "./state/shell";
@@ -109,7 +95,24 @@ export interface AppProps {
   simulateRateLimit?: boolean;
 }
 
-type Handler = (ev?: unknown) => void;
+const DEFAULT_FONT_SIZE = TWEAK_PROPS.transcriptFontSize.default;
+
+function streamOf(snapshot: PaneView | undefined): StreamState {
+  return {
+    envelopes: snapshot?.rawEnvelopes ?? [],
+    envelopesVersion: snapshot?.envelopesVersion ?? 0,
+    topology: snapshot?.topologyGraph ?? null,
+    language: snapshot?.language ?? null,
+  };
+}
+
+function matchesIn({ envelopes }: StreamState): number {
+  const query = findQuery();
+  return query ? streamIndexFor(envelopes).matches(query) : 0;
+}
+
+const isNewCount = (asked: number | undefined, before: number | undefined, now: number): boolean =>
+  !!asked && asked !== before && asked !== now;
 
 export class App extends React.Component<AppProps, AppState> {
   override state: AppState = {
@@ -132,17 +135,8 @@ export class App extends React.Component<AppProps, AppState> {
     metaSplit: meta.getSnapshot().split,
   };
 
-  private offs: (() => void)[] = [];
-  private pickerViews: Record<number, PickerView> = {};
-  private streamView: StreamState = {
-    envelopes: [],
-    envelopesVersion: 0,
-    topology: null,
-    language: null,
-  };
-  private panesView: PanesViewModel | null = null;
-  private topBarVals: TopBarState | null = null;
-  private streamMatches = 0;
+  private readonly offs: (() => void)[] = [];
+  private isCommitting = false;
   private readonly paneSignals = new PaneSignals();
   private readonly editorSignals = new EditorSignals();
   private readonly viewChanges = new ViewChanges(this);
@@ -168,155 +162,161 @@ export class App extends React.Component<AppProps, AppState> {
     if (new URLSearchParams(window.location.search).get("session"))
       this.paneSignals.boundBy(1, PaneBoundHow.RESTORE);
     loadSettings();
-    this.offs.push(settings.subscribe(() => this.forceUpdate()));
-    this.offs.push(find.subscribe(() => this.forceUpdate()));
-    this.offs.push(
-      editorStore.subscribe(() => {
-        if (this.committing) this.forceUpdate();
-        else flushSync(() => this.forceUpdate());
-      }),
-    );
-    this.offs.push(shell.subscribe(() => this.paneSnapshots.apply()));
+    this.followStores();
     this.paneSnapshots.apply();
     this.publish();
-    this.paneSignals.noteDrawn(this.state, this.pickerViews);
-    this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
+    this.paneSignals.noteDrawn(this.state, picker.getSnapshot().views);
+    this.takeRequests();
+    this.listenToWindow();
+  }
+
+  private followStores(): void {
     this.offs.push(
+      settings.subscribe(() => this.forceUpdate()),
+      find.subscribe(() => this.forceUpdate()),
+      editorStore.subscribe(() => {
+        if (this.isCommitting) this.forceUpdate();
+        else flushSync(() => this.forceUpdate());
+      }),
+      shell.subscribe(() => this.paneSnapshots.apply()),
+    );
+  }
+
+  private takeRequests(): void {
+    this.offs.push(
+      meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })),
       setTitleOf((paneId) => {
-        const p = paneOf(this.state, paneId);
-        return p ? paneTitle(this.state, p) : "pane-" + paneId;
+        const pane = paneOf(this.state, paneId);
+        return pane ? paneTitle(this.state, pane) : "pane-" + paneId;
       }),
-    );
-    this.offs.push(setEndSessionOpener(openEndSession));
-    this.offs.push(
-      setOpenSession((r) => {
-        const vm = paneRegistry();
-        if (!vm || !r.sessionId) return;
-        this.paneSignals.boundBy(this.state.focused, PaneBoundHow.ATTACH);
-        this.viewChanges.causedBy(ViewChangedCause.RECORDS_OPEN);
-        this.setState((s) => ({
-          vs: closePage(s.vs),
-          panes: s.panes.map((pn) =>
-            pn.id === s.focused
-              ? {
-                  ...pn,
-                  unbound: false,
-                  ws: r.workspacePath || "",
-                  shape: r.workspaceShape || "flat",
-                  name: r.name || pn.name,
-                }
-              : pn,
-          ),
-        }));
-        void vm.attachExisting(r.sessionId);
-      }),
-    );
-    this.offs.push(
+      setEndSessionOpener(openEndSession),
+      setOpenSession((session) => this.openSession(session)),
       firstRun.subscribe(() => {
-        const picked = firstRun.getSnapshot().picked;
+        const { picked } = firstRun.getSnapshot();
         if (picked) patchPane(this, 1, { driver: picked });
       }),
+      onCommand((command) => this.commands.run(command)),
     );
-    this.offs.push(onCommand((command) => this.commands.run(command)));
     const registry = paneRegistry();
-    if (registry) this.offs.push(registry.onEvent((ev) => this.paneGrid.openFor(ev)));
-    const outside = (ev: MouseEvent) => this.topBarCards.closeFromOutside(ev.target);
-    this.listen(document, "mousedown", outside as EventListener, true);
-    this.listen(window, "keydown", ((ev: KeyboardEvent) =>
-      this.keyActions.press(ev)) as EventListener);
-    this.listen(window, "mousemove", ((ev: MouseEvent) =>
-      this.paneGrid.drag(ev.movementX, ev.movementY)) as EventListener);
+    if (registry) this.offs.push(registry.onEvent((event) => this.paneGrid.openFor(event)));
+  }
+
+  private listenToWindow(): void {
+    this.listen(
+      document,
+      "mousedown",
+      (event) => this.topBarCards.closeFromOutside(event.target),
+      true,
+    );
+    this.listen(window, "keydown", (event) => this.keyActions.press(event as KeyboardEvent));
+    this.listen(window, "mousemove", (event) => {
+      const { movementX, movementY } = event as MouseEvent;
+      this.paneGrid.drag(movementX, movementY);
+    });
     this.listen(window, "mouseup", () => this.paneGrid.release());
     this.listen(window, "resize", () => this.setState({ winW: window.innerWidth }));
   }
-  private listen(target: EventTarget, type: string, fn: EventListener, capture = false): void {
-    target.addEventListener(type, fn, capture);
-    this.offs.push(() => target.removeEventListener(type, fn, capture));
+
+  private openSession(session: SessionRow): void {
+    const registry = paneRegistry();
+    if (!registry || !session.sessionId) return;
+    this.paneSignals.boundBy(this.state.focused, PaneBoundHow.ATTACH);
+    this.viewChanges.causedBy(ViewChangedCause.RECORDS_OPEN);
+    this.setState((state) => ({
+      vs: closePage(state.vs),
+      panes: state.panes.map((pane) =>
+        pane.id === state.focused
+          ? {
+              ...pane,
+              unbound: false,
+              ws: session.workspacePath || "",
+              shape: session.workspaceShape || "flat",
+              name: session.name || pane.name,
+            }
+          : pane,
+      ),
+    }));
+    void registry.attachExisting(session.sessionId);
+  }
+  private listen(
+    target: EventTarget,
+    type: string,
+    listener: (event: Event) => void,
+    capture = false,
+  ): void {
+    target.addEventListener(type, listener, capture);
+    this.offs.push(() => target.removeEventListener(type, listener, capture));
   }
 
   private publish(): void {
-    this.computeViews();
-    picker.set({ views: this.pickerViews });
-    find.set({ streamMatches: this.streamMatches });
-    stream.set(this.streamView);
-    if (this.panesView) panesStore.set({ view: this.panesView });
-    const s = this.state;
-    const fp = focusedPane(s);
+    const { state, props } = this;
+    const pane = focusedPane(state);
+    paneRegistry()?.setActive(pane.id);
+    const snapshot = snapshotOf(state, pane.id);
+    const views = this.panePicker.views();
+    const record = streamOf(snapshot);
+    const streamMatches = matchesIn(record);
+    const grid = this.paneGrid.view(fontSize(props.transcriptFontSize ?? DEFAULT_FONT_SIZE));
+    const bar = topBarView(state, pane, snapshot);
+    picker.set({ views });
+    find.set({ streamMatches });
+    stream.set(record);
+    panesStore.set({ view: grid });
     chrome.set({
-      focusedPane: s.focused,
-      unbound: fp.unbound,
-      title: paneTitle(this.state, fp),
-      surfaceOpen: !!pageOf(s.vs),
-      editorOpen: s.vs.view === "editor",
-      rateLimited: this.props.simulateRateLimit ?? false,
+      focusedPane: state.focused,
+      unbound: pane.unbound,
+      title: paneTitle(state, pane),
+      surfaceOpen: !!pageOf(state.vs),
+      editorOpen: state.vs.view === "editor",
+      rateLimited: props.simulateRateLimit ?? false,
     });
-    firstRun.set({ forced: this.props.firstRun ?? false });
-    if (this.topBarVals) topBar.set(this.topBarVals);
-    this.topBarControls.actOn(fp);
+    firstRun.set({ forced: props.firstRun ?? false });
+    topBar.set(bar);
+    this.topBarControls.actOn(pane);
   }
-  private committing = false;
   override componentDidUpdate(prevProps: AppProps, prevState: AppState): void {
-    this.committing = true;
+    this.isCommitting = true;
     try {
-      this.didUpdate(prevProps, prevState);
+      this.noteCommit(prevState);
+      this.publish();
+      this.paneSignals.noteDrawn(this.state, picker.getSnapshot().views);
+      this.followProps(prevProps);
     } finally {
-      this.committing = false;
+      this.isCommitting = false;
     }
   }
-  private didUpdate(prevProps: AppProps, prevState: AppState): void {
-    this.paneSignals.noteChanges(prevState, this.state);
-    this.viewChanges.noteChange(prevState, this.state);
-    this.editorSignals.noteChange(prevState, this.state);
-    if (editorBase(this.state.vs) && !snapshotOf(this.state, this.state.focused)?.sessionId)
+
+  private noteCommit(before: AppState): void {
+    const { state } = this;
+    this.paneSignals.noteChanges(before, state);
+    this.viewChanges.noteChange(before, state);
+    this.editorSignals.noteChange(before, state);
+    if (editorBase(state.vs) && !snapshotOf(state, state.focused)?.sessionId)
       this.viewChanges.show("panes", ViewChangedCause.CLOSE);
-    else if (this.state.vs.view === "editor") this.editorSignals.noteDrawn(this.state.focused);
-    this.publish();
-    this.paneSignals.noteDrawn(this.state, this.pickerViews);
-    const changed = (k: keyof AppProps) => this.props[k] !== prevProps[k];
-    if (!changed("columns") && !changed("rows") && !changed("view")) return;
-    const state = this.state;
-    const pc = this.props.columns,
-      pr = this.props.rows,
-      pv = this.props.view;
+    else if (state.vs.view === "editor") this.editorSignals.noteDrawn(state.focused);
+  }
+
+  private followProps(before: AppProps): void {
+    const { state } = this;
+    const { columns, rows, view } = this.props;
     if (
-      (changed("columns") && pc && pc !== state.cols) ||
-      (changed("rows") && pr && pr !== state.rows)
-    ) {
-      this.paneGrid.fill(pc || state.cols, pr || state.rows);
-    }
-    if (changed("view") && pv && (pv === "revealed") !== metaBase(state.vs)) {
-      this.viewChanges.show(pv === "revealed" ? "meta" : "panes", ViewChangedCause.TWEAK);
-    }
+      isNewCount(columns, before.columns, state.cols) ||
+      isNewCount(rows, before.rows, state.rows)
+    )
+      this.paneGrid.fill(columns || state.cols, rows || state.rows);
+    const isMeta = view === "revealed";
+    if (view && view !== before.view && isMeta !== metaBase(state.vs))
+      this.viewChanges.show(isMeta ? "meta" : "panes", ViewChangedCause.TWEAK);
   }
   override componentWillUnmount(): void {
     for (const off of this.offs.splice(0)) off();
     this.topBarControls.release();
   }
 
-  private computeViews(): void {
-    const state = this.state;
-    const fp = focusedPane(state);
-    paneRegistry()?.setActive(fp.id);
-    const fsnap = snapshotOf(this.state, fp.id);
-    this.pickerViews = this.panePicker.views();
-    const envelopes = fsnap?.rawEnvelopes ?? [];
-    const q = findQuery();
-    this.streamMatches = q ? streamIndexFor(envelopes).matches(q) : 0;
-    this.streamView = {
-      envelopes,
-      envelopesVersion: fsnap?.envelopesVersion ?? 0,
-      topology: fsnap?.topologyGraph ?? null,
-      language: fsnap?.language ?? null,
-    };
-    const transcriptSize = fontSize(this.props.transcriptFontSize ?? 13);
-    this.panesView = this.paneGrid.view(transcriptSize);
-    this.topBarVals = topBarView(state, fp, fsnap);
-  }
-
   override render(): React.ReactElement {
-    const state = this.state;
+    const { state } = this;
     const pane = focusedPane(state);
-    const snapshot = snapshotOf(this.state, pane.id);
+    const snapshot = snapshotOf(state, pane.id);
     return (
       <WindowAreas
         open={state.vs}
@@ -325,7 +325,7 @@ export class App extends React.Component<AppProps, AppState> {
         workspace={snapshot?.workspacePath ?? (pane.ws || null)}
         shape={pane.shape || null}
         metaSplit={state.metaSplit}
-        defaultFontSize={this.props.transcriptFontSize ?? 13}
+        defaultFontSize={this.props.transcriptFontSize ?? DEFAULT_FONT_SIZE}
       />
     );
   }
