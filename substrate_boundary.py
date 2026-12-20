@@ -53,22 +53,19 @@ from substrate.testing_support.assertions import assert_event, assert_no_event
 from substrate.topologies.code_review import DEFAULT_ROLES
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.events import FileWritten
+from topologies.session.events import FinalAnswer
 from topologies.session.events import ModelReply
 from topologies.session.events import Park
 from topologies.session.events import Returned
 from topologies.session.events import SessionEndRequested
 from topologies.session.events import SessionWarning
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolResult
 from topologies.session.events import TopologyRunStarted
 from topologies.session.events import UserMessage
 from topologies.session.events import Attachment
 from topologies.session.events import LEGACY_SESSION_KINDS
 from topologies.session.events import TURN_END_KINDS
-from substrate.topologies.tool_loop.events import (
-    FinalAnswer,
-    ToolCall,
-    ToolResult,
-    INJECTED_EVENT_KINDS,
-)
 from topologies.session.topology_definition import session_topology as _session_topology
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import GuidanceLevel
@@ -187,7 +184,6 @@ __all__ = [
     "HANDOFF_DEFAULT",
     "HANDOFF_TEXTS",
     "HandoffPosition",
-    "INJECTED_EVENT_KINDS",
     "LANGUAGE_INTENTS",
     "LEGACY_SESSION_KINDS",
     "LENGTH_DEFAULT",
