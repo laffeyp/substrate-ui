@@ -20,8 +20,6 @@
  */
 import * as React from "react";
 import { flushSync } from "react-dom";
-import type { PaneRegistry } from "../controller/binding/pane_registry";
-import type { RunController } from "../controller/run_controller";
 import type { PaneView, SessionRow, WorkspaceRow } from "../controller";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import {
@@ -65,6 +63,7 @@ import {
   type AppState,
   type Armed,
 } from "../window/app_state";
+import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
 import { workspaceCard } from "../window/top_bar";
 import {
@@ -268,9 +267,6 @@ export interface AppProps {
   simulateRateLimit?: boolean;
 }
 
-const vmOf = (): PaneRegistry | undefined => (window as unknown as { __vm?: PaneRegistry }).__vm;
-const ctlOf = (paneId: number): RunController | undefined => vmOf()?.get(paneId);
-
 const MODIFIER_KEYS = ["Meta", "Control", "Alt", "Shift"];
 function drawnMode(mode: string | null): EditorDrawnMode {
   if (!mode) return EditorDrawnMode.NONE;
@@ -373,7 +369,7 @@ export class App extends React.Component<AppProps, AppState> {
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
     this.nextId = id + 1;
-    const ctl = vmOf()?.spawn(id);
+    const ctl = paneRegistry()?.spawn(id);
     if (ctl) {
       ctl.catalog.loadDriverRoster().catch(() => undefined);
       ctl.catalog.loadBundleRoster().catch(() => undefined);
@@ -422,7 +418,7 @@ export class App extends React.Component<AppProps, AppState> {
     }
     const path = await native.pickFolder().catch(() => null);
     if (!path) return;
-    await vmOf()
+    await paneRegistry()
       ?.addWorkspace(path)
       .catch(() => undefined);
     this.armWorkspace(paneId, path, false, PickerFolderArmedSource.DIALOG);
@@ -441,7 +437,7 @@ export class App extends React.Component<AppProps, AppState> {
       .openRecordDialog()
       .then((path) => {
         if (path)
-          vmOf()
+          paneRegistry()
             ?.get(1)
             ?.attach.attachRecordRoot(path, RecordOpenedHow.OPEN_RECORD)
             .catch(() => undefined);
@@ -483,7 +479,7 @@ export class App extends React.Component<AppProps, AppState> {
       pickerHalf: PaneDrawnPickerLine.LENGTH,
       lengthSel: LENGTH_DEFAULT_AT,
     });
-    vmOf()?.pickBundle(option.bundle);
+    paneRegistry()?.pickBundle(option.bundle);
   }
   private pickLength(paneId: number, option: ValueOption): void {
     const pane = paneOf(this.state, paneId);
@@ -503,7 +499,7 @@ export class App extends React.Component<AppProps, AppState> {
     const pane = paneOf(this.state, paneId);
     if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.TONE) return;
     patchPane(this, paneId, { tone: option.value });
-    vmOf()?.pickControls(pane.length || null, option.value);
+    paneRegistry()?.pickControls(pane.length || null, option.value);
     this.commitPane(paneId, pane.armed);
   }
   private commitPane(paneId: number, armed: Armed): void {
@@ -513,7 +509,7 @@ export class App extends React.Component<AppProps, AppState> {
       { pane_id: paneId },
     );
     this.bindHow.set(paneId, PaneBoundHow.PICKER);
-    const vm = vmOf();
+    const vm = paneRegistry();
     if (armed.isDefault) {
       vm?.pickWorkspace(null);
       this.bindPane(paneId, "", true);
@@ -526,7 +522,7 @@ export class App extends React.Component<AppProps, AppState> {
 
   private closePaneNow(paneId: number): void {
     if (this.state.panes.length <= 1) return;
-    const vm = vmOf();
+    const vm = paneRegistry();
     const ctl = vm?.get(paneId);
     if (ctl && ctl.snapshot().sessionId) ctl.attach.endSession("user_close").catch(() => undefined);
     vm?.drop(paneId);
@@ -572,7 +568,7 @@ export class App extends React.Component<AppProps, AppState> {
         driverExpandedFamily: null,
         panes: st.panes.map((x) => (x.id === p.id ? { ...x, driver: cli } : x)),
       }));
-      const vm = vmOf();
+      const vm = paneRegistry();
       if (vm) {
         vm.pickDriver(cli);
         vm.pickDriverVersion(cli, versionId);
@@ -651,7 +647,7 @@ export class App extends React.Component<AppProps, AppState> {
       paged: this.state.pickerPagedByWs,
     });
     const attach = (row: SessionRow) => {
-      const vm = vmOf();
+      const vm = paneRegistry();
       if (!vm || !row.sessionId) return;
       this.bindHow.set(p.id, PaneBoundHow.ATTACH);
       patchPane(this, p.id, {
@@ -665,7 +661,7 @@ export class App extends React.Component<AppProps, AppState> {
     const toggle = (path: string) => {
       const was = !!this.state.pickerExpandedWs[path];
       this.setState((st) => ({ pickerExpandedWs: { ...st.pickerExpandedWs, [path]: !was } }));
-      const vm = vmOf();
+      const vm = paneRegistry();
       if (!was && vm && !this.state.pickerPagedByWs[path]) {
         vm.loadSessionsByWorkspace(path, 0, 5)
           .then((r) => {
@@ -901,7 +897,7 @@ export class App extends React.Component<AppProps, AppState> {
     callerPaneId: number,
     run: { run_id?: unknown; topology?: unknown; sessions?: { record_root?: unknown }[] },
   ): void {
-    const vm = vmOf();
+    const vm = paneRegistry();
     for (const sess of run.sessions || []) {
       const root = String(sess.record_root || "");
       if (!root) continue;
@@ -941,7 +937,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
   private openSessionPane(callerPaneId: number, sessionId: string): void {
     if (!sessionId) return;
-    const vm = vmOf();
+    const vm = paneRegistry();
     const shown = this.state.panes.find((p) => p.childSid === sessionId);
     if (shown) {
       this.focusCause = PaneFocusedCause.OPEN;
@@ -996,7 +992,7 @@ export class App extends React.Component<AppProps, AppState> {
       },
       () => {
         if (madeId === null) return;
-        vmOf()?.setActive(madeId);
+        paneRegistry()?.setActive(madeId);
         if (then) then(madeId);
       },
     );
@@ -1069,7 +1065,7 @@ export class App extends React.Component<AppProps, AppState> {
     this.offs.push(setEndSessionOpener(openEndSession));
     this.offs.push(
       setOpenSession((r) => {
-        const vm = vmOf();
+        const vm = paneRegistry();
         if (!vm || !r.sessionId) return;
         this.bindHow.set(this.state.focused, PaneBoundHow.ATTACH);
         this.viewCause = ViewChangedCause.RECORDS_OPEN;
@@ -1153,7 +1149,7 @@ export class App extends React.Component<AppProps, AppState> {
         else if (command === "open") this.openKey();
       }),
     );
-    const vm = vmOf();
+    const vm = paneRegistry();
     if (vm)
       this.offs.push(
         vm.onEvent((ev) => {
@@ -1380,7 +1376,7 @@ export class App extends React.Component<AppProps, AppState> {
       if (action.op === "hold") pauseReveal(String(this.state.focused));
       else jumpToLive(String(this.state.focused));
     } else if (action.kind === "interrupt")
-      ctlOf(s.focused)
+      controllerOf(s.focused)
         ?.input.interruptTurn(action.tier)
         .catch(() => undefined);
   }
@@ -1442,7 +1438,7 @@ export class App extends React.Component<AppProps, AppState> {
   private finishEdit(name: string | null): void {
     const id = this.state.focused;
     patchPane(this, id, { editing: false });
-    if (name) ctlOf(id)?.manifest.nameSession(name);
+    if (name) controllerOf(id)?.manifest.nameSession(name);
   }
   private committing = false;
   override componentDidUpdate(prevProps: AppProps, prevState: AppState): void {
@@ -1723,7 +1719,7 @@ export class App extends React.Component<AppProps, AppState> {
     this.viewCause = cause;
     this.setState((s) => ({ vs: togglePage(s.vs, name) }));
     if (name === Surface.Records) {
-      const vm = vmOf();
+      const vm = paneRegistry();
       vm?.loadLiveSessions().catch(() => undefined);
       vm?.loadRecentWorkspaces().catch(() => undefined);
     }
@@ -1914,7 +1910,7 @@ export class App extends React.Component<AppProps, AppState> {
   private computeViews(): void {
     const state = this.state;
     const fp = focusedPane(state);
-    vmOf()?.setActive(fp.id);
+    paneRegistry()?.setActive(fp.id);
     const fsnap = snapshotOf(this.state, fp.id);
     const paneW = state.winW / state.cols;
     const session = (p: AppPane) => !!snapshotOf(this.state, p.id)?.sessionId || !p.unbound;
