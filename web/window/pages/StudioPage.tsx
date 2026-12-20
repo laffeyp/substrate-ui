@@ -9,7 +9,7 @@
 
 import * as React from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { canvasGeometry, cardPlace } from "./studio_canvas";
+import { StudioCanvas } from "./StudioCanvas";
 import {
   doBuild,
   doValidate,
@@ -99,7 +99,6 @@ export function StudioPage(): React.ReactElement {
     color: on ? "#d7dade" : "#62676f",
     background: on ? "#2e3138" : "transparent",
   });
-  const geo = canvasGeometry(st);
   return (
     <div
       style={{
@@ -408,112 +407,12 @@ export function StudioPage(): React.ReactElement {
           </div>
         )}
         {st.studioView === "canvas" && (
-          <div style={{ flex: 1, overflow: "auto", padding: "14px 40px 8px" }}>
-            <div style={{ fontSize: 11, color: "#62676f", marginBottom: 8 }}>
-              node-graph — drag the Producer cards; solid edges are Triggers; dashed edges feed a
-              Route's named slot
-            </div>
-            <div
-              style={{
-                position: "relative",
-                height: 420,
-                border: "1px solid rgba(255,255,255,.07)",
-                borderRadius: 8,
-                background: "#1a1c20",
-                overflow: "hidden",
-                width: 960,
-              }}
-            >
-              <svg
-                viewBox="0 0 960 420"
-                preserveAspectRatio="none"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: 960,
-                  height: 420,
-                  pointerEvents: "none",
-                }}
-              >
-                {geo.edges.map((ed, i) => (
-                  <path
-                    key={i}
-                    d={ed.path}
-                    stroke={ed.stroke}
-                    strokeWidth="1.5"
-                    fill="none"
-                    strokeDasharray={ed.dash}
-                  />
-                ))}
-              </svg>
-              {geo.labels.map((cl, i) => (
-                <div
-                  key={i}
-                  style={{
-                    position: "absolute",
-                    left: cl.x,
-                    top: cl.y,
-                    color: cl.fill,
-                    fontSize: 10,
-                    background: "rgba(26,28,32,.88)",
-                    borderRadius: 4,
-                    padding: "1px 6px",
-                    pointerEvents: "none",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {cl.text}
-                </div>
-              ))}
-              {st.prods.map((p, i) => {
-                const pos = cardPlace(st, p.name, i);
-                return (
-                  <div
-                    key={i}
-                    onMouseDown={(ev) => {
-                      ev.preventDefault();
-                      drag.current = p.name;
-                    }}
-                    style={{
-                      position: "absolute",
-                      left: pos.x,
-                      top: pos.y,
-                      background: "#26292e",
-                      border: `1px solid ${p.initial ? "#82a5c8" : "rgba(255,255,255,.12)"}`,
-                      borderRadius: 8,
-                      padding: "8px 12px",
-                      cursor: "grab",
-                      userSelect: "none",
-                      minWidth: 110,
-                      pointerEvents: "auto",
-                    }}
-                  >
-                    <div style={{ color: "#e2e5e9", fontWeight: 600 }}>{p.name}</div>
-                    <div style={{ color: "#82a5c8", fontSize: 11 }}>emits {p.emits || "—"}</div>
-                    {p.initial && <div style={{ color: "#62676f", fontSize: 10 }}>▸ initial</div>}
-                  </div>
-                );
-              })}
-              {geo.slots.map((sn, i) => (
-                <div
-                  key={i}
-                  style={{
-                    position: "absolute",
-                    left: sn.x,
-                    top: sn.y,
-                    background: "rgba(160,143,201,.12)",
-                    border: "1px dashed #a08fc9",
-                    borderRadius: 6,
-                    padding: "5px 9px",
-                    color: "#a08fc9",
-                    fontSize: 11,
-                  }}
-                >
-                  slot: {sn.slot}
-                </div>
-              ))}
-            </div>
-          </div>
+          <StudioCanvas
+            state={st}
+            onGrab={(name) => {
+              drag.current = name;
+            }}
+          />
         )}
         <div
           style={{
