@@ -46,7 +46,6 @@ import {
   snapshotOf,
   type AppPane,
   type AppState,
-  type Armed,
 } from "../window/app_state";
 import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
@@ -70,13 +69,8 @@ import {
   type SelKey,
   type ValueOption,
 } from "../window/run_initials/control_lines";
-import {
-  lineStep,
-  paneShape,
-  SHARED_SANDBOX,
-  tabFill,
-  workspaceRows,
-} from "../window/run_initials/workspace_rows";
+import { PickerActions } from "../window/run_initials/picker_actions";
+import { lineStep, tabFill, workspaceRows } from "../window/run_initials/workspace_rows";
 import { treeKey, type TreeItem } from "../window/tree_keys";
 import { modelRows, type ModelToggle } from "../window/run_initials/model_rows";
 import {
@@ -136,9 +130,7 @@ import {
   PaneDrawnConnection,
   PaneDrawnPickerLine,
   PaneFocusedCause,
-  PickerFolderArmedSource,
   PickerFolderDisarmedCause,
-  PickerLineEnteredCause,
   PickerLineEnteredLine,
 } from "../vocabulary/signals.gen";
 
@@ -210,12 +202,6 @@ const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
   "toggle-thinking": KeyRoutedTarget.WINDOW,
 };
 const REVEAL_RATE_STEP = 10;
-const HALF_OF_LINE: Record<PickerLineEnteredLine, PaneDrawnPickerLine> = {
-  [PickerLineEnteredLine.MODEL]: PaneDrawnPickerLine.MODEL,
-  [PickerLineEnteredLine.GUIDANCE]: PaneDrawnPickerLine.GUIDANCE,
-  [PickerLineEnteredLine.LENGTH]: PaneDrawnPickerLine.LENGTH,
-  [PickerLineEnteredLine.TONE]: PaneDrawnPickerLine.TONE,
-};
 
 type Handler = (ev?: unknown) => void;
 interface KeyEv {
@@ -273,6 +259,7 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly viewChanges = new ViewChanges(this);
   private readonly topBarCards = new TopBarCards(this);
   private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
+  private readonly pickerActions = new PickerActions(this, this.paneSignals);
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -286,55 +273,10 @@ export class App extends React.Component<AppProps, AppState> {
     return newPaneFields(id);
   }
 
-  private bindPane(id: number, ws: string, isDefault = false): void {
-    this.setState((s) => {
-      const pane = s.panes.find((p) => p.id === id);
-      if (!pane || !pane.unbound) return null;
-      return {
-        panes: s.panes.map((p) =>
-          p.id === id
-            ? { ...p, unbound: false, ws: isDefault ? "" : ws, shape: paneShape(ws, isDefault) }
-            : p,
-        ),
-      };
-    });
-  }
-
-  private armWorkspace(
-    paneId: number,
-    ws: string,
-    isDefault: boolean,
-    source: PickerFolderArmedSource = PickerFolderArmedSource.ROW,
-  ): void {
-    emitSignal(
-      Signal.PICKER_FOLDER_ARMED,
-      { pane_id: paneId, workspace: ws || null, is_default: isDefault, source },
-      { pane_id: paneId },
-    );
-    patchPane(this, paneId, {
-      armed: { ws, isDefault },
-      pickerHalf: PaneDrawnPickerLine.MODEL,
-      modelSelIdx: null,
-    });
-  }
-  private async pickFolder(paneId: number): Promise<void> {
-    const native = (window as unknown as { native?: { pickFolder?: () => Promise<string | null> } })
-      .native;
-    if (!native?.pickFolder) {
-      document.querySelector<HTMLElement>(`[data-ws-input="${paneId}"]`)?.focus();
-      return;
-    }
-    const path = await native.pickFolder().catch(() => null);
-    if (!path) return;
-    await paneRegistry()
-      ?.addWorkspace(path)
-      .catch(() => undefined);
-    this.armWorkspace(paneId, path, false, PickerFolderArmedSource.DIALOG);
-  }
   private openKey(): void {
     const s = this.state;
     if (showsPicker(s, s.focused) && s.vs.view === "panes") {
-      void this.pickFolder(s.focused);
+      void this.pickerActions.chooseFolder(s.focused);
       return;
     }
     const native = (
@@ -351,81 +293,6 @@ export class App extends React.Component<AppProps, AppState> {
             .catch(() => undefined);
       })
       .catch(() => undefined);
-  }
-  private disarmWorkspace(paneId: number, cause: PickerFolderDisarmedCause): void {
-    emitSignal(Signal.PICKER_FOLDER_DISARMED, { pane_id: paneId, cause }, { pane_id: paneId });
-    patchPane(this, paneId, { armed: null, pickerHalf: PaneDrawnPickerLine.WS, modelSelIdx: null });
-  }
-  private enterGuidance(paneId: number): void {
-    emitSignal(
-      Signal.PICKER_LINE_ENTERED,
-      {
-        pane_id: paneId,
-        line: PickerLineEnteredLine.GUIDANCE,
-        cause: PickerLineEnteredCause.PICKED,
-      },
-      { pane_id: paneId },
-    );
-    this.setState((st) => ({
-      panes: st.panes.map((x) => {
-        if (x.id !== paneId) return x;
-        const at = GUIDANCE_OPTIONS.findIndex((gd) => gd.level === (x.guidance ?? null));
-        return { ...x, pickerHalf: PaneDrawnPickerLine.GUIDANCE, guidanceSel: at < 0 ? 0 : at };
-      }),
-    }));
-  }
-  private pickGuidance(paneId: number, option: GuidanceOption): void {
-    const pane = paneOf(this.state, paneId);
-    if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.GUIDANCE) return;
-    emitSignal(
-      Signal.PICKER_LINE_ENTERED,
-      { pane_id: paneId, line: PickerLineEnteredLine.LENGTH, cause: PickerLineEnteredCause.PICKED },
-      { pane_id: paneId },
-    );
-    patchPane(this, paneId, {
-      guidance: option.level,
-      pickerHalf: PaneDrawnPickerLine.LENGTH,
-      lengthSel: LENGTH_DEFAULT_AT,
-    });
-    paneRegistry()?.pickBundle(option.bundle);
-  }
-  private pickLength(paneId: number, option: ValueOption): void {
-    const pane = paneOf(this.state, paneId);
-    if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.LENGTH) return;
-    emitSignal(
-      Signal.PICKER_LINE_ENTERED,
-      { pane_id: paneId, line: PickerLineEnteredLine.TONE, cause: PickerLineEnteredCause.PICKED },
-      { pane_id: paneId },
-    );
-    patchPane(this, paneId, {
-      length: option.value,
-      pickerHalf: PaneDrawnPickerLine.TONE,
-      toneSel: TONE_DEFAULT_AT,
-    });
-  }
-  private pickTone(paneId: number, option: ValueOption): void {
-    const pane = paneOf(this.state, paneId);
-    if (!pane || !pane.armed || pane.pickerHalf !== PaneDrawnPickerLine.TONE) return;
-    patchPane(this, paneId, { tone: option.value });
-    paneRegistry()?.pickControls(pane.length || null, option.value);
-    this.commitPane(paneId, pane.armed);
-  }
-  private commitPane(paneId: number, armed: Armed): void {
-    emitSignal(
-      Signal.PICKER_COMMITTED,
-      { pane_id: paneId, workspace: armed.ws || null, is_default: armed.isDefault },
-      { pane_id: paneId },
-    );
-    this.paneSignals.boundBy(paneId, PaneBoundHow.PICKER);
-    const vm = paneRegistry();
-    if (armed.isDefault) {
-      vm?.pickWorkspace(null);
-      this.bindPane(paneId, "", true);
-      return;
-    }
-    vm?.pickWorkspace(armed.ws);
-    if (vm && armed.ws !== SHARED_SANDBOX) void vm.addWorkspace(armed.ws);
-    this.bindPane(paneId, armed.ws);
   }
 
   private closePaneNow(paneId: number): void {
@@ -477,7 +344,7 @@ export class App extends React.Component<AppProps, AppState> {
         vm.pickDriver(cli);
         vm.pickDriverVersion(cli, versionId);
       }
-      if (p.armed) this.enterGuidance(p.id);
+      if (p.armed) this.pickerActions.enterGuidance(p.id);
     };
     const toggle = (what: ModelToggle) => (ev?: unknown) => {
       stop(ev);
@@ -607,10 +474,11 @@ export class App extends React.Component<AppProps, AppState> {
       })),
       pick: () => {
         if (row.kind === "choose") {
-          void this.pickFolder(p.id);
+          void this.pickerActions.chooseFolder(p.id);
           return;
         }
-        this.armWorkspace(p.id, row.kind === "default" ? "" : row.path, row.kind === "default");
+        const isDefault = row.kind === "default";
+        this.pickerActions.arm(p.id, { ws: isDefault ? "" : row.path, isDefault });
       },
     }));
   }
@@ -638,7 +506,7 @@ export class App extends React.Component<AppProps, AppState> {
         GUIDANCE_OPTIONS,
         "guidanceSel",
         0,
-        (opt) => this.pickGuidance(paneId, opt as GuidanceOption),
+        (opt) => this.pickerActions.pickGuidance(paneId, opt as GuidanceOption),
         PickerLineEnteredLine.MODEL,
       ],
       [
@@ -646,7 +514,7 @@ export class App extends React.Component<AppProps, AppState> {
         LENGTH_OPTIONS,
         "lengthSel",
         1,
-        (opt) => this.pickLength(paneId, opt as ValueOption),
+        (opt) => this.pickerActions.pickLength(paneId, opt as ValueOption),
         PickerLineEnteredLine.GUIDANCE,
       ],
       [
@@ -654,7 +522,7 @@ export class App extends React.Component<AppProps, AppState> {
         TONE_OPTIONS,
         "toneSel",
         1,
-        (opt) => this.pickTone(paneId, opt as ValueOption),
+        (opt) => this.pickerActions.pickTone(paneId, opt as ValueOption),
         PickerLineEnteredLine.LENGTH,
       ],
     ];
@@ -666,12 +534,7 @@ export class App extends React.Component<AppProps, AppState> {
       if ("move" in step) patchPane(this, paneId, { [selKey]: step.move });
       else if ("pick" in step) pick(opts[step.pick]);
       else {
-        emitSignal(
-          Signal.PICKER_LINE_ENTERED,
-          { pane_id: paneId, line: back, cause: PickerLineEnteredCause.BACK },
-          { pane_id: paneId },
-        );
-        patchPane(this, paneId, { pickerHalf: HALF_OF_LINE[back] });
+        this.pickerActions.goBack(paneId, back);
       }
       return;
     }
@@ -726,7 +589,7 @@ export class App extends React.Component<AppProps, AppState> {
           opts[up].toggleExpand();
           return;
         }
-        this.disarmWorkspace(paneId, PickerFolderDisarmedCause.ARROW_LEFT);
+        this.pickerActions.disarm(paneId, PickerFolderDisarmedCause.ARROW_LEFT);
         return;
       }
       if (opens) {
@@ -743,7 +606,7 @@ export class App extends React.Component<AppProps, AppState> {
       }
       if (ev.key === "Escape") {
         ev.preventDefault();
-        this.disarmWorkspace(paneId, PickerFolderDisarmedCause.ESCAPE);
+        this.pickerActions.disarm(paneId, PickerFolderDisarmedCause.ESCAPE);
       }
       return;
     }
@@ -1387,7 +1250,7 @@ export class App extends React.Component<AppProps, AppState> {
         color: lit || picked ? "#e2e5e9" : "#b9bec5",
         greyColor: picked ? "#e2e5e9" : "#4a4e55",
         bg: lit ? "#2e3138" : "transparent",
-        pick: () => this.pickGuidance(p.id, gd),
+        pick: () => this.pickerActions.pickGuidance(p.id, gd),
       };
     });
     const line = (
@@ -1424,7 +1287,7 @@ export class App extends React.Component<AppProps, AppState> {
       PaneDrawnPickerLine.LENGTH,
       LENGTH_OPTIONS,
       "lengthSel",
-      (opt) => this.pickLength(p.id, opt),
+      (opt) => this.pickerActions.pickLength(p.id, opt),
       p.length,
       LENGTH_DEFAULT_AT,
     );
@@ -1432,7 +1295,7 @@ export class App extends React.Component<AppProps, AppState> {
       PaneDrawnPickerLine.TONE,
       TONE_OPTIONS,
       "toneSel",
-      (opt) => this.pickTone(p.id, opt),
+      (opt) => this.pickerActions.pickTone(p.id, opt),
       p.tone,
       TONE_DEFAULT_AT,
     );
@@ -1444,7 +1307,7 @@ export class App extends React.Component<AppProps, AppState> {
       onWsListClick: (ev?: unknown) => {
         const t = (ev as { target?: EventTarget | null } | undefined)?.target;
         if (p.armed && !(t instanceof Element && t.closest("[data-ws-lit]")))
-          this.disarmWorkspace(p.id, PickerFolderDisarmedCause.LIST_CLICK);
+          this.pickerActions.disarm(p.id, PickerFolderDisarmedCause.LIST_CLICK);
       },
       wsRows,
       modelArmed: p.armed ? "1" : "0",
@@ -1504,21 +1367,7 @@ export class App extends React.Component<AppProps, AppState> {
             : armedOn(PaneDrawnPickerLine.MODEL)
               ? "↑↓ moves · ⇧↵ opens · ↵ picks the model · esc back"
               : "↑↓ moves · ⇧↵ opens · ↵ picks the folder",
-      onWsQ: (ev) => {
-        if (paneOf(this.state, p.id)?.armed)
-          emitSignal(
-            Signal.PICKER_FOLDER_DISARMED,
-            { pane_id: p.id, cause: PickerFolderDisarmedCause.TYPED },
-            { pane_id: p.id },
-          );
-        patchPane(this, p.id, {
-          wsQ: ev.target.value,
-          wsSelIdx: 0,
-          armed: null,
-          pickerHalf: PaneDrawnPickerLine.WS,
-          modelSelIdx: null,
-        });
-      },
+      onWsQ: (ev) => this.pickerActions.typePath(p.id, ev.target.value),
       onWsKey: (ev?: unknown) => this.wsKey(p.id, ev as KeyEv),
     };
   }
