@@ -50,6 +50,7 @@ import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
 import { PaneGrid } from "../window/pane_grid";
 import { PaneSignals } from "../window/pane_signals";
+import { PaneSnapshots } from "../window/pane_snapshots";
 import { TopBarCards } from "../window/top_bar_cards";
 import { TopBarControls } from "../window/top_bar_controls";
 import { topBarView } from "../window/top_bar_view";
@@ -66,11 +67,10 @@ import { language, setLanguageLane } from "../views/language_view_state";
 import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "../window/window_keys";
 import { streamIndexFor } from "../views/stream_index_view";
-import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import { Surface, closePage, editorBase, metaBase, pageOf, show, START } from "../window/open_view";
+import { Surface, closePage, editorBase, metaBase, pageOf, START } from "../window/open_view";
 import { foldColumn, toggleDock, toggleFocus, toggleSwap } from "../editor/editor_layout";
 import { openSearch } from "../editor/WorkspaceSearch";
 import { openQuick } from "../editor/QuickOpen";
@@ -190,8 +190,6 @@ export class App extends React.Component<AppProps, AppState> {
   };
 
   private offs: (() => void)[] = [];
-  private langTicks: Record<number, number> = {};
-  private urlSessions: Record<number, string | null> = {};
   private pickerViews: Record<number, PickerView> = {};
   private streamView: StreamState = {
     envelopes: [],
@@ -202,7 +200,6 @@ export class App extends React.Component<AppProps, AppState> {
   private panesView: PanesViewModel | null = null;
   private topBarVals: TopBarState | null = null;
   private streamMatches = 0;
-  private lastAppInputs: AppInputs | null = null;
   private readonly paneSignals = new PaneSignals();
   private readonly editorSignals = new EditorSignals();
   private readonly viewChanges = new ViewChanges(this);
@@ -210,6 +207,7 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
   private readonly panePicker = new PanePicker(this, this.paneSignals, this.topBarCards);
   private readonly paneGrid = new PaneGrid(this, this.paneSignals, this.viewChanges);
+  private readonly paneSnapshots = new PaneSnapshots(this, this.viewChanges);
 
   private openKey(): void {
     const s = this.state;
@@ -246,42 +244,8 @@ export class App extends React.Component<AppProps, AppState> {
         else flushSync(() => this.forceUpdate());
       }),
     );
-    const applyShell = () => {
-      const { snapshots, changedPane } = shell.getSnapshot();
-      if (changedPane == null) return;
-      const inputs = appInputs(snapshots, this.state.focused, this.state.panes);
-      if (this.lastAppInputs && sameAppInputs(this.lastAppInputs, inputs)) return;
-      this.lastAppInputs = inputs;
-      const snap = snapshots[changedPane];
-      const focusedId = this.state.focused;
-      let revealed: boolean | undefined;
-      const tick = snap.languageOpenTick ?? 0;
-      if (changedPane === focusedId && tick > (this.langTicks[changedPane] ?? 0)) {
-        revealed = true;
-        setMode(GraphMode.Language, changedPane, snap.sessionId);
-        const shifts = snap.language?.shifts ?? [];
-        if (shifts.length)
-          selectSeq(
-            shifts[shifts.length - 1].source_seq,
-            changedPane,
-            SeqSelectedHow.LANGUAGE_OPEN,
-          );
-      }
-      this.langTicks[changedPane] = tick;
-      if (revealed) {
-        this.viewChanges.causedBy(ViewChangedCause.LANGUAGE);
-        this.setState({ controllerSnapshots: { ...snapshots }, vs: show("meta") });
-      } else this.setState({ controllerSnapshots: { ...snapshots } });
-      if (changedPane === focusedId && snap.sessionId !== (this.urlSessions[changedPane] ?? null)) {
-        this.urlSessions[changedPane] = snap.sessionId;
-        const url = new URL(window.location.href);
-        if (snap.sessionId) url.searchParams.set("session", snap.sessionId);
-        else url.searchParams.delete("session");
-        window.history.replaceState({}, "", url.toString());
-      }
-    };
-    this.offs.push(shell.subscribe(applyShell));
-    applyShell();
+    this.offs.push(shell.subscribe(() => this.paneSnapshots.apply()));
+    this.paneSnapshots.apply();
     this.publish();
     this.paneSignals.noteDrawn(this.state, this.pickerViews);
     this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
