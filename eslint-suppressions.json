@@ -4349,9 +4349,6 @@
   "web/window/pages/StudioPage.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
-    },
-    "id-length": {
-      "count": 11
     }
   },
   "web/window/pages/__tests__/records_page.spec.ts": {
