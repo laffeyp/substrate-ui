@@ -15,10 +15,10 @@ from typing import TYPE_CHECKING, Any
 from msgspec import Struct
 
 from substrate import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED
-from substrate.topologies.tool_loop.events import ToolResult
 from topologies.session.events import ModelReply
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded
+from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 
