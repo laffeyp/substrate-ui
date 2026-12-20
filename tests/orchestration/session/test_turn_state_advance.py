@@ -53,9 +53,10 @@ from topologies.session.views.turn_state import advance
 from topologies.session.events import ModelReply
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
-from substrate.topologies.tool_loop.events import ToolCall, ToolResult
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
