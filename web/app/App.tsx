@@ -58,6 +58,7 @@ import {
 import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
 import { PaneSignals } from "../window/pane_signals";
+import { TopBarCards } from "../window/top_bar_cards";
 import { ViewChanges } from "../window/view_changes";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
 import { workspaceCard } from "../window/top_bar";
@@ -131,7 +132,6 @@ import {
   EditorKeyRefusedReason,
   SeqSelectedHow,
   ToolOutputModeSetCause,
-  TopBarCardSetCard,
   TopBarCardSetCause,
   DialogClosedOutcome,
   ContextMenuClosedOutcome,
@@ -313,6 +313,7 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly paneSignals = new PaneSignals();
   private readonly editorSignals = new EditorSignals();
   private readonly viewChanges = new ViewChanges(this);
+  private readonly topBarCards = new TopBarCards(this);
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -509,7 +510,7 @@ export class App extends React.Component<AppProps, AppState> {
       expandedFamily: s.driverExpandedFamily,
     });
     const pickDriverAndVersion = (cli: string, versionId: string | null) => {
-      this.noteCards({ ddFor: null, wsFor: this.state.wsFor }, TopBarCardSetCause.PICKED);
+      this.topBarCards.noteModelPicked();
       this.setState((st) => ({
         ddFor: null,
         driverExpandedCli: null,
@@ -1104,13 +1105,7 @@ export class App extends React.Component<AppProps, AppState> {
             this.openSessionPane(ev.paneId, String(run.session_id || ""));
         }),
       );
-    const outside = (ev: MouseEvent) => {
-      const s = this.state;
-      if (!s.ddFor && !s.wsFor) return;
-      if (ev.target instanceof Element && ev.target.closest("[data-dropdown-region]")) return;
-      this.noteCards({ ddFor: null, wsFor: null }, TopBarCardSetCause.OUTSIDE);
-      this.setState({ ddFor: null, wsFor: null });
-    };
+    const outside = (ev: MouseEvent) => this.topBarCards.closeFromOutside(ev.target);
     this.listen(document, "mousedown", outside as EventListener, true);
     this.listen(window, "keydown", ((e: KeyboardEvent) => this.onKey(e)) as EventListener);
     this.listen(window, "mousemove", ((e: MouseEvent) => {
@@ -1180,7 +1175,7 @@ export class App extends React.Component<AppProps, AppState> {
       languageTurns: !!(lens && lens.turns.length),
       findOpen: find.getSnapshot().open,
       dialogOpen: dialogOpen(),
-      cardOpen: !!(s.ddFor || s.wsFor),
+      cardOpen: this.topBarCards.isOpen(),
       running: !!(
         fsnap &&
         fsnap.sessionId &&
@@ -1261,8 +1256,7 @@ export class App extends React.Component<AppProps, AppState> {
       return;
     }
     if (action.kind === "close-cards") {
-      this.noteCards({ ddFor: null, wsFor: null }, TopBarCardSetCause.ESCAPE);
-      this.setState({ ddFor: null, wsFor: null });
+      this.topBarCards.close(TopBarCardSetCause.ESCAPE);
       return;
     }
     if (action.kind === "close-surface") {
@@ -1320,34 +1314,6 @@ export class App extends React.Component<AppProps, AppState> {
       controllerOf(s.focused)
         ?.input.interruptTurn(action.tier)
         .catch(() => undefined);
-  }
-
-  private noteCards(
-    next: { ddFor: number | null; wsFor: number | null },
-    cause: TopBarCardSetCause,
-  ): void {
-    const cards: [TopBarCardSetCard, number | null, number | null][] = [
-      [TopBarCardSetCard.MODEL, this.state.ddFor, next.ddFor],
-      [TopBarCardSetCard.WORKSPACE, this.state.wsFor, next.wsFor],
-    ];
-    const opening = cards.some(([, was, now]) => now !== null && now !== was);
-    for (const [card, was, now] of cards) {
-      if (was !== null && was !== now)
-        emitSignal(
-          Signal.TOP_BAR_CARD_SET,
-          {
-            card,
-            open: false,
-            cause:
-              opening && now === null && cause === TopBarCardSetCause.CLICK
-                ? TopBarCardSetCause.OTHER_CARD
-                : cause,
-          },
-          { pane_id: was },
-        );
-      if (now !== null && now !== was)
-        emitSignal(Signal.TOP_BAR_CARD_SET, { card, open: true, cause }, { pane_id: now });
-    }
   }
 
   private publish(): void {
@@ -1667,20 +1633,8 @@ export class App extends React.Component<AppProps, AppState> {
     this.topBarActs = {
       startEdit: () =>
         patchPane(this, fp.id, { editing: true, nameVal: paneTitle(this.state, fp) }),
-      toggleModelCard: () => {
-        this.noteCards(
-          { ddFor: this.state.ddFor === fp.id ? null : fp.id, wsFor: null },
-          TopBarCardSetCause.CLICK,
-        );
-        this.setState((s) => ({ ddFor: s.ddFor === fp.id ? null : fp.id, wsFor: null }));
-      },
-      toggleWsCard: () => {
-        this.noteCards(
-          { ddFor: null, wsFor: this.state.wsFor === fp.id ? null : fp.id },
-          TopBarCardSetCause.CLICK,
-        );
-        this.setState((s) => ({ wsFor: s.wsFor === fp.id ? null : fp.id, ddFor: null }));
-      },
+      toggleModelCard: () => this.topBarCards.toggleModel(fp.id),
+      toggleWsCard: () => this.topBarCards.toggleWorkspace(fp.id),
       openRecords: () => this.viewChanges.togglePage(Surface.Records, ViewChangedCause.BUTTON),
       openStudio: () => this.viewChanges.togglePage(Surface.Studio, ViewChangedCause.BUTTON),
       toggleReveal: () => this.viewChanges.toggleMetaFromTopBar(),
