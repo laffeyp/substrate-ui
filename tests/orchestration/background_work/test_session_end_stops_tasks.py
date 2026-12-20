@@ -7,7 +7,7 @@ from typing import Any
 
 from substrate.tools.background_tasks import TaskTable
 from substrate.tools.shell_tool import Bash, bash
-from substrate.installation.home import substrate_home
+from substrate import substrate_home
 from support.session_build import session_config
 from substrate.testing_support.tool_arguments import positional
 

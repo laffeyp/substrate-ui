@@ -15,7 +15,7 @@ from topologies.session.prompt_assembly.guidance_bundles.template import render 
 
 
 def _bundles_root_cli() -> Path:
-    from substrate.installation.home import substrate_home
+    from substrate import substrate_home
 
     return substrate_home() / "bundles"
 

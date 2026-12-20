@@ -11,7 +11,7 @@ from command_line.console import console
 
 
 def config_path_default() -> Path:
-    from substrate.installation.home import substrate_home
+    from substrate import substrate_home
 
     return substrate_home() / "config.toml"
 

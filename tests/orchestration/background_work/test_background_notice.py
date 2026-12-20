@@ -23,7 +23,7 @@ from substrate.tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate import substrate_home
 from substrate.testing_support.responders import arespond_respond_to
 from support.session_build import session_config
 from substrate.testing_support.tool_arguments import positional

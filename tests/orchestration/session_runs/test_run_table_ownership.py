@@ -30,7 +30,7 @@ from topologies.session.session_vocabulary.kinds import RunRole
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate import substrate_home
 from substrate.tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository

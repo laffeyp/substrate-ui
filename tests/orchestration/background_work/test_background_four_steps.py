@@ -19,7 +19,7 @@ from substrate.tools.shell_tool import (
     bash_output,
     bash_stop,
 )
-from substrate.installation.home import substrate_home
+from substrate import substrate_home
 
 OWNER = "s_scripted_bg_103"
 WAIT_SECONDS = 15

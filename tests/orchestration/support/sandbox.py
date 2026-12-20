@@ -33,7 +33,7 @@ from substrate.tools.file_tools import (
 )
 from substrate.tools.shell_tool import Bash
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate import substrate_home
 from substrate.tools.suite import file_and_shell_suite
 
 __all__ = [
