@@ -18,10 +18,9 @@ import { existsSync, readFileSync, renameSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { Cancelled, DeadlineExceeded } from "../electron/window_host/operation";
 import {
-  Cancelled,
   DaemonRequests,
-  DeadlineExceeded,
   recordEventsPath,
   sessionEventsPath,
   type RequestResult,

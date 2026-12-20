@@ -24,7 +24,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { NO_DEADLINE_MS } from "../electron/window_host/main";
+import { NO_DEADLINE_MS } from "../electron/window_host/page_link";
 import {
   DaemonRequests,
   HELD_FROM_DEADLINE_MS,

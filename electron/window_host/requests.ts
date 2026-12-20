@@ -46,7 +46,6 @@ import { Lane, type LaneStats } from "./lane";
 import { Cancelled, Operation, type Ended } from "./operation";
 import { SseParser, type SseEvent } from "./sse_parser";
 
-export { DeadlineExceeded } from "./operation";
 export { Cancelled, SseParser, type SseEvent };
 
 export const REQUEST_SOCKET_COUNT = 16;
