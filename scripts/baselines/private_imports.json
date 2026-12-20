@@ -19,6 +19,5 @@
   "substrate/tests/record/projections/test_narrate.py": 1,
   "substrate/tests/record/test_blob_path_traversal.py": 2,
   "substrate/tests/record/test_record_read_model.py": 1,
-  "substrate/tests/record/test_record_sources_agree.py": 1,
-  "substrate/tests/topologies/coding_flow/test_coding_flow_drafter_failure.py": 1
+  "substrate/tests/record/test_record_sources_agree.py": 1
 }
