@@ -463,3 +463,5 @@ export class DaemonRequests {
     attempt();
   }
 }
+
+export type DaemonLike = Pick<DaemonRequests, "request" | "openStream">;

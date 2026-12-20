@@ -174,6 +174,7 @@ import {
   SseParser,
   recordEventsPath,
   sessionEventsPath,
+  type DaemonLike,
   type RequestResult,
   type RequestSpec,
   type StreamEnd,
@@ -182,7 +183,7 @@ import {
 } from "./requests";
 import { ServiceLink, type ServiceMessage } from "./service_link";
 
-export { ServiceLink, movedRequest, type HostPort };
+export { ServiceLink, movedRequest, type DaemonLike, type HostPort };
 
 interface ParentPortLike {
   on(event: "message", listener: (ev: { data: unknown; ports: HostPort[] }) => void): unknown;
@@ -190,8 +191,6 @@ interface ParentPortLike {
 }
 
 const parentPort = (process as unknown as { parentPort?: ParentPortLike }).parentPort;
-
-export type DaemonLike = Pick<DaemonRequests, "request" | "openStream">;
 
 export const NO_DEADLINE_MS = 2 ** 31 - 1;
 
