@@ -58,8 +58,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/model_rows.ts",
-    "unresolvedTo": "../window/run_initials/model_rows",
+    "to": "web/window/run_initials/model_column.ts",
+    "unresolvedTo": "../window/run_initials/model_column",
     "dependencyTypes": [
       "local",
       "import"

@@ -79,7 +79,7 @@ import {
   within,
 } from "../window/run_initials/workspace_rows";
 import { treeKey, type TreeItem } from "../window/tree_keys";
-import { modelRows, type ModelToggle } from "../window/run_initials/model_rows";
+import { litModelRow, ModelColumn } from "../window/run_initials/model_column";
 import {
   picker,
   type ChoiceRowView,
@@ -104,7 +104,7 @@ import { language, setLanguageLane } from "../views/language_view_state";
 import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "../window/window_keys";
 import { streamIndexFor } from "../views/stream_index_view";
-import { appInputs, paneDriverOf, sameAppInputs, type AppInputs } from "./derive/app_inputs";
+import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
@@ -263,6 +263,7 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly topBarCards = new TopBarCards(this);
   private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
   private readonly pickerActions = new PickerActions(this, this.paneSignals);
+  private readonly modelColumn = new ModelColumn(this, this.pickerActions, this.topBarCards);
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -312,90 +313,6 @@ export class App extends React.Component<AppProps, AppState> {
       );
       return out ? { ...out.grid, panes: out.panes, focused: out.focused } : null;
     });
-  }
-
-  private modelHalfRows(
-    p: AppPane,
-    fsnap: PaneView | undefined,
-  ): (ModelRowView & {
-    isGroup: boolean;
-    expanded: boolean;
-    expandable: boolean;
-    current: boolean;
-    notHeader: boolean;
-  })[] {
-    const s = this.state;
-    const rows = modelRows({
-      groups: fsnap?.driverGroups ?? [],
-      roster: fsnap?.driverRoster ?? [],
-      cliVersions: fsnap?.cliVersions ?? null,
-      currentDriver: paneDriverOf(p, snapshotOf(this.state, p.id)),
-      expandedGroups: s.driverExpandedGroups,
-      expandedCli: s.driverExpandedCli,
-      expandedFamily: s.driverExpandedFamily,
-    });
-    const pickDriverAndVersion = (cli: string, versionId: string | null) => {
-      this.topBarCards.noteModelPicked();
-      this.setState((st) => ({
-        ddFor: null,
-        driverExpandedCli: null,
-        driverExpandedFamily: null,
-        panes: st.panes.map((x) => (x.id === p.id ? { ...x, driver: cli } : x)),
-      }));
-      const vm = paneRegistry();
-      if (vm) {
-        vm.pickDriver(cli);
-        vm.pickDriverVersion(cli, versionId);
-      }
-      if (p.armed) this.pickerActions.enterGuidance(p.id);
-    };
-    const toggle = (what: ModelToggle) => (ev?: unknown) => {
-      stopClick(ev);
-      if ("group" in what)
-        this.setState((st) => ({
-          driverExpandedGroups: {
-            ...st.driverExpandedGroups,
-            [what.group]: !st.driverExpandedGroups[what.group],
-          },
-        }));
-      else if ("cli" in what)
-        this.setState((st) => ({
-          driverExpandedCli: st.driverExpandedCli === what.cli ? null : what.cli,
-          driverExpandedFamily: null,
-        }));
-      else
-        this.setState((st) => ({
-          driverExpandedFamily: st.driverExpandedFamily === what.family ? null : what.family,
-        }));
-    };
-    const noop = () => undefined;
-    return rows.map((row) => {
-      const pick = row.pick;
-      return {
-        label: row.label,
-        indent: row.indent,
-        lit: "0",
-        cursor: "pointer",
-        liveRow: true,
-        greyRow: false,
-        bg: "transparent",
-        color: row.current ? "#e2e5e9" : "#b9bec5",
-        notHeader: true,
-        isGroup: row.isGroup,
-        current: row.current,
-        expanded: row.expanded,
-        expandable: row.expandable,
-        chevron: row.expandable ? (row.expanded ? "▾" : "◂") : " ",
-        toggleExpand: row.toggle ? toggle(row.toggle) : noop,
-        pick:
-          "driver" in pick ? () => pickDriverAndVersion(pick.driver, pick.version) : toggle(pick),
-      };
-    });
-  }
-  private modelSelIdx(p: AppPane, picks: readonly { current: boolean }[]): number {
-    if (typeof p.modelSelIdx === "number") return p.modelSelIdx;
-    const i = picks.findIndex((opt) => opt.current);
-    return i < 0 ? 0 : i;
   }
 
   private wsPickerRows(
@@ -542,9 +459,9 @@ export class App extends React.Component<AppProps, AppState> {
       return;
     }
     if (p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed) {
-      const opts = this.modelHalfRows(p, fsnap);
+      const opts = this.modelColumn.rows(p, fsnap);
       if (!opts.length) return;
-      const at = within(this.modelSelIdx(p, opts), opts.length);
+      const at = within(litModelRow(p, opts), opts.length);
       const row = opts[at];
       const move = (i: number) => {
         patchPane(this, paneId, { modelSelIdx: i });
@@ -1205,9 +1122,8 @@ export class App extends React.Component<AppProps, AppState> {
 
   private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
     const wsRows = this.wsPickerRows(p, fsnap?.recentWorkspaces ?? []);
-    const rows = this.modelHalfRows(p, fsnap);
-    const sel =
-      p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed ? this.modelSelIdx(p, rows) : -1;
+    const rows = this.modelColumn.rows(p, fsnap);
+    const sel = p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed ? litModelRow(p, rows) : -1;
     const noop = () => undefined;
     const modelRowViews: ModelRowView[] = rows.map((opt, i) => {
       if (!p.armed)
