@@ -51,7 +51,6 @@ module.exports = {
 
   asarUnpack: [
     "server.py",
-    "session_errors.py",
     "demo_topologies.py",
     "signals_gen.py",
     "substrate_boundary.py",
@@ -66,7 +65,6 @@ module.exports = {
     "dist-main/**/*",
     "web/dist/**/*",
     "server.py",
-    "session_errors.py",
     "demo_topologies.py",
     "signals_gen.py",
     "substrate_boundary.py",

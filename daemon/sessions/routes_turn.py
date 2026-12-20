@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from signals_gen import Signal
-from session_errors import SESSION_DELETED, SESSION_ENDED_MID_TURN
+from daemon.sessions.lifecycle import SESSION_DELETED, SESSION_ENDED_MID_TURN
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn

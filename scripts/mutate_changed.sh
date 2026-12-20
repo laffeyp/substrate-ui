@@ -17,7 +17,7 @@
 # signals_gen.py), mutated by mutmut 3 (setup.cfg) with the pytest suite, through
 # `uv run --project . --with mutmut==3.10.0`, so no kernel file changes. Prints `mutmut results`: the
 # mutants no test killed. mutmut 3 mutates the bodies of functions only, so a file with no function (a module of
-# constants, such as session_errors.py) yields no mutants. server.py is not mutated (see setup.cfg).
+# constants) yields no mutants. server.py is not mutated (see setup.cfg).
 #
 # Run from anywhere: bash scripts/mutate_changed.sh
 set -euo pipefail
@@ -75,7 +75,7 @@ if [ "${#py_files[@]}" -gt 0 ]; then
       continue
     fi
     # mutmut names a mutant <module path with dots>.x_<function>__mutmut_<n>: scripts/gen_kinds.py is
-    # scripts.gen_kinds.*, session_errors.py is session_errors.* (mutmut README, "Wildcards for testing mutants").
+    # scripts.gen_kinds.*, demo_topologies.py is demo_topologies.* (mutmut README, "Wildcards for testing mutants").
     mod="${f%.py}"
     patterns+=("${mod//\//.}.*")
   done

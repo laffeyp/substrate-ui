@@ -22,7 +22,7 @@ from scene_report import differences, first_difference  # noqa: E402
 from stable_names import StableNames  # noqa: E402
 
 COPIED = ("daemon", "topologies", "launch", "command_line")
-COPIED_FILES = ("server.py", "substrate_boundary.py", "session_errors.py", "signals_gen.py")
+COPIED_FILES = ("server.py", "substrate_boundary.py", "signals_gen.py")
 SCENE = "session_life"
 
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from session_errors import FRESH_SESSION_NEVER_OPENED, SESSION_ENDED_MID_TURN
+from daemon.sessions.lifecycle import FRESH_SESSION_NEVER_OPENED, SESSION_ENDED_MID_TURN
 from signals_gen import (
     InterruptAnsweredScope,
     InterruptAnsweredTier,

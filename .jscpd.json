@@ -8,7 +8,6 @@
     "topologies",
     "launch",
     "command_line",
-    "session_errors.py",
     "signals_gen.py",
     "substrate_boundary.py",
     "demo_topologies.py",

@@ -64,7 +64,6 @@ VULTURE = [
     "topologies",
     "launch",
     "command_line",
-    "session_errors.py",
     "demo_topologies.py",
     "substrate_boundary.py",
     "gen_demo_records.py",
