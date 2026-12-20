@@ -108,16 +108,26 @@
 // eslint-suppressions.json; sprint 711 changes no behaviour. Each is one flat dispatch or one list
 // of field checks, and splitting them is its own card.
 
-import type { IncomingHttpHeaders } from "node:http";
 import { RequestTimedOutRouteFamily } from "../signals.gen";
 import type { HostPort } from "./host_port";
+import {
+  decodeBody,
+  endEvent,
+  eventsEnd,
+  eventsMessage,
+  exactBytes,
+  fetchMessage,
+  headerPairs,
+  requestTarget,
+  type EventsMessage,
+  type FetchMessage,
+} from "./page_messages";
 import {
   Cancelled,
   DaemonRequests,
   recordEventsPath,
   sessionEventsPath,
   type DaemonLike,
-  type StreamEnd,
   type StreamHandle,
 } from "./requests";
 import { routedDaemon } from "./routed_daemon";
@@ -141,27 +151,6 @@ const defaultDaemon = new DaemonRequests();
 export const serviceLink = new ServiceLink();
 const routed: DaemonLike = routedDaemon(defaultDaemon, serviceLink);
 
-function endEvent(
-  end: StreamEnd,
-): { ev: "close" } | { ev: "error"; reason: string; timedOut?: number } | null {
-  switch (end.kind) {
-    case "close":
-      return { ev: "close" };
-    case "error":
-      return { ev: "error", reason: end.reason };
-    case "cancelled":
-      return null;
-    case "timeout":
-      return {
-        ev: "error",
-        reason: `no response within ${end.deadlineMs} ms`,
-        timedOut: end.deadlineMs,
-      };
-    case "failed":
-      return end.status !== undefined ? { ev: "close" } : { ev: "error", reason: end.code };
-  }
-}
-
 const paneLinks = new Map<number, HostPort>();
 let windowLink: HostPort | null = null;
 
@@ -178,30 +167,6 @@ function tellMain(message: { type: "held_unheard" | "held_at_stop"; items: HeldR
     parentPort?.postMessage(message);
   } catch {}
 }
-
-const decodeBody = (body: Buffer): string => new TextDecoder().decode(body);
-
-function requestTarget(path: string): string {
-  const url = new URL(path, "http://daemon.invalid");
-  return url.pathname + url.search;
-}
-
-function headerPairs(headers: IncomingHttpHeaders): Array<[string, string]> {
-  const pairs: Array<[string, string]> = [];
-  for (const [name, value] of Object.entries(headers)) {
-    if (Array.isArray(value)) for (const each of value) pairs.push([name, each]);
-    else if (value !== undefined) pairs.push([name, value]);
-  }
-  return pairs;
-}
-
-function exactBytes(body: Buffer): ArrayBuffer {
-  return body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer;
-}
-
-const FETCH_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
-
-const FAMILIES: ReadonlySet<string> = new Set(Object.values(RequestTimedOutRouteFamily));
 
 interface HeldFetch {
   abort: AbortController;
@@ -455,98 +420,6 @@ function serveLink(port: HostPort, daemon: DaemonLike, onClosed: () => void, isW
     if (items.length > 0) tellMain({ type: "held_unheard", items });
   });
   port.start();
-}
-
-function eventsEnd(
-  end: StreamEnd,
-): { ev: "ended"; fatal: boolean; reason: string; timedOut?: number } | null {
-  switch (end.kind) {
-    case "cancelled":
-      return null;
-    case "close":
-      return { ev: "ended", fatal: false, reason: "closed" };
-    case "error":
-      return { ev: "ended", fatal: false, reason: end.reason };
-    case "timeout":
-      return {
-        ev: "ended",
-        fatal: false,
-        reason: `no response within ${end.deadlineMs} ms`,
-        timedOut: end.deadlineMs,
-      };
-    case "failed":
-      return { ev: "ended", fatal: end.status !== undefined, reason: end.message };
-  }
-}
-
-interface EventsMessage {
-  id: string;
-  path: string;
-  lastEventId: string;
-}
-function eventsMessage(m: Record<string, unknown>): EventsMessage | null {
-  const { id, path, lastEventId } = m;
-  if (typeof id !== "string" || typeof path !== "string" || !path.startsWith("/")) return null;
-  if (lastEventId !== undefined && typeof lastEventId !== "string") return null;
-  const carried =
-    typeof lastEventId === "string" && /^[\t\x20-\x7e\x80-\xff]*$/.test(lastEventId)
-      ? lastEventId
-      : "";
-  return { id, path, lastEventId: carried };
-}
-
-function wellFormedHeaders(headers: unknown): headers is Record<string, string> {
-  if (typeof headers !== "object" || headers === null || Array.isArray(headers)) return false;
-  return Object.entries(headers).every(
-    ([name, value]) =>
-      /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) &&
-      typeof value === "string" &&
-      /^[\t\x20-\x7e\x80-\xff]*$/.test(value),
-  );
-}
-
-interface FetchMessage {
-  id: string;
-  method: string;
-  path: string;
-  headers: Record<string, string>;
-  body: string | undefined;
-  timeoutMs: number | undefined;
-  raw: boolean;
-  family: string;
-  survives: boolean;
-}
-function fetchMessage(m: Record<string, unknown>): FetchMessage | null {
-  const { id, method, path, headers, body, timeoutMs, raw, family, survives } = m;
-  if (raw !== undefined && typeof raw !== "boolean") return null;
-  if (typeof family !== "string" || !FAMILIES.has(family) || typeof survives !== "boolean")
-    return null;
-  if (
-    typeof id !== "string" ||
-    typeof method !== "string" ||
-    !FETCH_METHODS.has(method) ||
-    typeof path !== "string" ||
-    !path.startsWith("/")
-  )
-    return null;
-  if (headers !== undefined && !wellFormedHeaders(headers)) return null;
-  if (body !== undefined && typeof body !== "string") return null;
-  if (
-    timeoutMs !== undefined &&
-    !(typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0)
-  )
-    return null;
-  return {
-    id,
-    method,
-    path,
-    headers: headers ?? {},
-    body,
-    timeoutMs,
-    raw: raw === true,
-    family,
-    survives,
-  };
 }
 
 function onParentMessage(ev: { data: unknown; ports: HostPort[] }): void {

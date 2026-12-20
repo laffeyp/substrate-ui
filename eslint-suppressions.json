@@ -110,10 +110,18 @@
   },
   "electron/window_host/main.ts": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 5
+      "count": 3
+    }
+  },
+  "electron/window_host/page_messages.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "electron/window_host/lane.ts": {
