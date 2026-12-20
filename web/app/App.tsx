@@ -22,13 +22,6 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import type { PaneView, SessionRow, WorkspaceRow } from "../controller";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
-import {
-  GUIDANCE_LEVEL_BUNDLES,
-  LENGTH_DEFAULT,
-  LengthPosition,
-  TONE_DEFAULT,
-  TonePosition,
-} from "../vocabulary/controls.gen";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
 import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
 import {
@@ -63,15 +56,20 @@ import { TopBarControls } from "../window/top_bar_controls";
 import { topBarView } from "../window/top_bar_view";
 import { ViewChanges } from "../window/view_changes";
 import { topBar, type TopBarState } from "../window/top_bar";
-import {
-  GUIDANCE_AUTO_META,
-  GUIDANCE_META,
-  LENGTH_META,
-  TONE_META,
-} from "../surface/control_notes";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { closeFind, find, findQuery, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "../window/pages/records_page";
+import {
+  GUIDANCE_OPTIONS,
+  LENGTH_DEFAULT_AT,
+  LENGTH_OPTIONS,
+  TONE_DEFAULT_AT,
+  TONE_OPTIONS,
+  type ChoiceOption,
+  type GuidanceOption,
+  type SelKey,
+  type ValueOption,
+} from "../window/run_initials/control_lines";
 import {
   lineStep,
   paneShape,
@@ -144,41 +142,7 @@ import {
   PickerLineEnteredLine,
 } from "../vocabulary/signals.gen";
 
-interface ChoiceOption {
-  label: string;
-  meta: string;
-}
-interface GuidanceOption extends ChoiceOption {
-  level: string | null;
-  bundle: string | null;
-}
-interface ValueOption extends ChoiceOption {
-  value: string;
-}
-const GUIDANCE_OPTIONS: GuidanceOption[] = [
-  { level: null, bundle: null, label: "auto", meta: GUIDANCE_AUTO_META },
-  ...Object.entries(GUIDANCE_LEVEL_BUNDLES).map(([level, bundle]) => ({
-    level,
-    bundle,
-    label: level,
-    meta: GUIDANCE_META[level] || "",
-  })),
-];
-const LENGTH_OPTIONS: ValueOption[] = Object.values(LengthPosition).map((v) => ({
-  value: v,
-  label: v,
-  meta: LENGTH_META[v] || "",
-}));
-const TONE_OPTIONS: ValueOption[] = Object.values(TonePosition).map((v) => ({
-  value: v,
-  label: v,
-  meta: TONE_META[v] || "",
-}));
-const LENGTH_DEFAULT_AT = LENGTH_OPTIONS.findIndex((opt) => opt.value === LENGTH_DEFAULT);
-const TONE_DEFAULT_AT = TONE_OPTIONS.findIndex((opt) => opt.value === TONE_DEFAULT);
-
 type PickerHalf = PaneDrawnPickerLine;
-type SelKey = "guidanceSel" | "lengthSel" | "toneSel";
 
 export const TWEAK_PROPS = {
   transcriptFontSize: {
