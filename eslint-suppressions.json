@@ -90,7 +90,7 @@
   },
   "electron/service_host/files.ts": {
     "id-length": {
-      "count": 11
+      "count": 8
     }
   },
   "electron/service_host/git.ts": {
@@ -106,6 +106,11 @@
   "electron/service_host/search.ts": {
     "id-length": {
       "count": 2
+    }
+  },
+  "electron/service_host/snapshot.ts": {
+    "id-length": {
+      "count": 3
     }
   },
   "electron/window_host/main.ts": {

@@ -80,21 +80,12 @@
 
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
-import {
-  lstat,
-  open as openFile,
-  readdir,
-  readFile,
-  realpath,
-  stat,
-  type FileHandle,
-} from "node:fs/promises";
+import { open as openFile, readFile, realpath, stat, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
 import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
 import {
   PyFloat,
   WRITE_TEMP_PREFIX,
-  byCodePoint,
   decodeAny,
   decodeWide,
   hasUtf8Mark,
@@ -106,9 +97,15 @@ import {
 import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
+import {
+  WATCH_MAX_FILES,
+  snapshotChanges,
+  takeSnapshot,
+  type Change,
+  type Snapshot,
+} from "./snapshot";
 import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
-export const WATCH_MAX_FILES = 20_000;
 export const WATCH_PING_MS = 15_000;
 export const WATCH_FLOOR_MS = 500;
 export const SETTLE_MS = 50;
@@ -139,82 +136,6 @@ export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
   ["cache-control", "no-cache"],
   ["x-accel-buffering", "no"],
 ];
-
-export type Snapshot = Map<string, string>;
-
-async function sortEntries(
-  dir: string,
-  entries: fs.Dirent[],
-): Promise<{ files: string[]; folders: string[] }> {
-  const files: string[] = [];
-  const folders: string[] = [];
-  for (const entry of entries) {
-    if (entry.isSymbolicLink()) {
-      if (
-        entry.name === ".git" &&
-        (await stat(path.join(dir, entry.name)).then(
-          (s) => s.isDirectory(),
-          () => false,
-        ))
-      )
-        continue;
-      files.push(entry.name);
-    } else if (entry.isDirectory()) {
-      if (entry.name !== ".git") folders.push(entry.name);
-    } else files.push(entry.name);
-  }
-  return { files: files.sort(byCodePoint), folders: folders.sort(byCodePoint) };
-}
-
-export async function takeSnapshot(
-  base: string,
-  maxFiles: number = WATCH_MAX_FILES,
-): Promise<{ files: Snapshot; truncated: boolean }> {
-  const files: Snapshot = new Map();
-  const visit = async (dir: string, rel: string): Promise<boolean> => {
-    let entries: fs.Dirent[];
-    try {
-      entries = await readdir(dir, { withFileTypes: true });
-    } catch {
-      return false;
-    }
-    const { files: names, folders } = await sortEntries(dir, entries);
-    const kept = names.filter((name) => !name.startsWith(WRITE_TEMP_PREFIX));
-    const stats = await Promise.all(
-      kept.map((name) => lstat(path.join(dir, name), { bigint: true }).catch(() => null)),
-    );
-    for (const [index, name] of kept.entries()) {
-      const st = stats[index];
-      if (!st) continue;
-      files.set(rel === "" ? name : `${rel}/${name}`, `${st.mtimeNs}:${st.size}`);
-      if (files.size >= maxFiles) return true;
-    }
-    for (const folder of folders) {
-      if (await visit(path.join(dir, folder), rel === "" ? folder : `${rel}/${folder}`))
-        return true;
-    }
-    return false;
-  };
-  const truncated = await visit(base, "");
-  return { files, truncated };
-}
-
-export interface Change {
-  path: string;
-  change: "created" | "modified" | "deleted";
-}
-
-export function snapshotChanges(before: Snapshot, after: Snapshot): Change[] {
-  const out: Change[] = [];
-  for (const [file, stamp] of after) {
-    const was = before.get(file);
-    if (was === undefined) out.push({ path: file, change: "created" });
-    else if (was !== stamp) out.push({ path: file, change: "modified" });
-  }
-  for (const file of before.keys())
-    if (!after.has(file)) out.push({ path: file, change: "deleted" });
-  return out.sort((a, b) => byCodePoint(a.path, b.path) || byCodePoint(a.change, b.change));
-}
 
 export const readyFrame = (files: number, truncated: boolean): string =>
   `event: ready\ndata: ${JSON.stringify({ files, truncated })}\n\n`;
