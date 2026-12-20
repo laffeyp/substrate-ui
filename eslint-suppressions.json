@@ -3161,6 +3161,11 @@
       "count": 1
     }
   },
+  "web/editor/AnchorStrip.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    }
+  },
   "web/editor/BytesView.tsx": {
     "@typescript-eslint/no-unused-expressions": {
       "count": 1
@@ -3194,13 +3199,13 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 15
+      "count": 12
     },
     "complexity": {
       "count": 3
     },
     "id-length": {
-      "count": 5
+      "count": 2
     }
   },
   "web/editor/EditorCentre.tsx": {

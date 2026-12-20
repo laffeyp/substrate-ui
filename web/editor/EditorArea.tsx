@@ -27,20 +27,12 @@ import { foldColumn, type Column } from "./editor_layout";
 import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
 import { trackList } from "../surface/tiling";
-import {
-  ANCHOR_CELL,
-  ANCHOR_ONE,
-  ANCHOR_ZERO,
-  encodeAnchor,
-  encodeAnchor2,
-  encodeAnchor3,
-} from "./instrumentation/pixel_anchor";
+import { AnchorStrip } from "./AnchorStrip";
 import { Inspector } from "./Inspector";
 import { MetaView } from "../views/MetaView";
 import { ADD_HINT } from "../surface/control_notes";
-import { editor as shownEditor, editorFor, showEditorFor } from "./editor_pane_state";
+import { editorFor, showEditorFor } from "./editor_pane_state";
 import { focusGroup, groupLayout } from "./editor_groups";
-const editor = shownEditor;
 import { settings } from "../surface/viewer_settings";
 import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./column_sizes";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
@@ -150,73 +142,6 @@ function Handle({
             : { position: "absolute", top: 0, bottom: 0, left: -3, width: 6, cursor: "col-resize" }
         }
       />
-    </div>
-  );
-}
-
-function AnchorStrip(): React.ReactElement | null {
-  const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
-  if (!st.anchor) return null;
-  return (
-    <div
-      data-editor-anchor={String(st.anchor.seq)}
-      aria-hidden="true"
-      style={{
-        position: "absolute",
-        left: 0,
-        bottom: 0,
-        display: "flex",
-        flexDirection: "column",
-        pointerEvents: "none",
-        zIndex: 1,
-      }}
-    >
-      {st.anchor3 && (
-        <div
-          data-editor-anchor3={String(st.anchor3.seq)}
-          style={{ display: "flex", height: ANCHOR_CELL }}
-        >
-          {encodeAnchor3(st.anchor3).map((bit, i) => (
-            <div
-              key={i}
-              style={{
-                width: ANCHOR_CELL,
-                height: ANCHOR_CELL,
-                background: bit ? ANCHOR_ONE : ANCHOR_ZERO,
-              }}
-            />
-          ))}
-        </div>
-      )}
-      {st.anchor2 && (
-        <div
-          data-editor-anchor2={String(st.anchor2.seq)}
-          style={{ display: "flex", height: ANCHOR_CELL }}
-        >
-          {encodeAnchor2(st.anchor2).map((bit, i) => (
-            <div
-              key={i}
-              style={{
-                width: ANCHOR_CELL,
-                height: ANCHOR_CELL,
-                background: bit ? ANCHOR_ONE : ANCHOR_ZERO,
-              }}
-            />
-          ))}
-        </div>
-      )}
-      <div style={{ display: "flex", height: ANCHOR_CELL }}>
-        {encodeAnchor(st.anchor).map((bit, i) => (
-          <div
-            key={i}
-            style={{
-              width: ANCHOR_CELL,
-              height: ANCHOR_CELL,
-              background: bit ? ANCHOR_ONE : ANCHOR_ZERO,
-            }}
-          />
-        ))}
-      </div>
     </div>
   );
 }
