@@ -240,8 +240,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/control_lines.ts",
-    "unresolvedTo": "../window/run_initials/control_lines",
+    "to": "web/window/run_initials/picker_view.ts",
+    "unresolvedTo": "../window/run_initials/picker_view",
     "dependencyTypes": [
       "local",
       "import"

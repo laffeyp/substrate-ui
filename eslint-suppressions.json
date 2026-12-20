@@ -2824,10 +2824,10 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
+      "count": 5
     },
     "id-length": {
-      "count": 31
+      "count": 24
     }
   },
   "web/app/__tests__/app_inputs.spec.ts": {

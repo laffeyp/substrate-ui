@@ -20,7 +20,6 @@
  */
 import * as React from "react";
 import { flushSync } from "react-dom";
-import type { PaneView } from "../controller";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
 import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
@@ -58,20 +57,12 @@ import { topBar, type TopBarState } from "../window/top_bar";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { closeFind, find, findQuery, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "../window/pages/records_page";
-import {
-  GUIDANCE_OPTIONS,
-  LENGTH_DEFAULT_AT,
-  LENGTH_OPTIONS,
-  TONE_DEFAULT_AT,
-  TONE_OPTIONS,
-  type SelKey,
-  type ValueOption,
-} from "../window/run_initials/control_lines";
 import { PickerActions } from "../window/run_initials/picker_actions";
 import { WorkspaceColumn } from "../window/run_initials/workspace_column";
-import { PickerKeys, type PickerKey } from "../window/run_initials/picker_keys";
-import { litModelRow, ModelColumn } from "../window/run_initials/model_column";
-import { picker, type ChoiceRowView, type ModelRowView, type PickerView } from "./state/picker";
+import { PickerKeys } from "../window/run_initials/picker_keys";
+import { pickerView } from "../window/run_initials/picker_view";
+import { ModelColumn } from "../window/run_initials/model_column";
+import { picker, type PickerView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
 import { GraphMode, meta, selectSeq, setMode } from "../views/meta_state";
@@ -120,12 +111,8 @@ import {
   ViewChangedCause,
   PaneBoundHow,
   PaneDrawnConnection,
-  PaneDrawnPickerLine,
   PaneFocusedCause,
-  PickerFolderDisarmedCause,
 } from "../vocabulary/signals.gen";
-
-type PickerHalf = PaneDrawnPickerLine;
 
 export const TWEAK_PROPS = {
   transcriptFontSize: {
@@ -846,173 +833,6 @@ export class App extends React.Component<AppProps, AppState> {
     this.topBarControls.release();
   }
 
-  private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
-    const wsRows = this.workspaceColumn.rows(p, fsnap?.recentWorkspaces ?? []);
-    const rows = this.modelColumn.rows(p, fsnap);
-    const sel = p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed ? litModelRow(p, rows) : -1;
-    const noop = () => undefined;
-    const modelRowViews: ModelRowView[] = rows.map((opt, i) => {
-      if (!p.armed)
-        return {
-          ...opt,
-          color: "#4a4e55",
-          bg: "transparent",
-          cursor: "default",
-          pick: noop,
-          toggleExpand: noop,
-          liveRow: false,
-          greyRow: true,
-          lit: "0",
-        };
-      const lit = i === sel;
-      return {
-        ...opt,
-        color: lit ? "#e2e5e9" : opt.color,
-        bg: lit ? "#2e3138" : "transparent",
-        cursor: "pointer",
-        liveRow: true,
-        greyRow: false,
-        lit: lit ? "1" : "0",
-      };
-    });
-    const guidanceOpen = !!p.armed && p.pickerHalf === PaneDrawnPickerLine.GUIDANCE;
-    const pastGuidance =
-      !!p.armed &&
-      (p.pickerHalf === PaneDrawnPickerLine.LENGTH || p.pickerHalf === PaneDrawnPickerLine.TONE);
-    const guidanceRows: ChoiceRowView[] = GUIDANCE_OPTIONS.map((gd, i) => {
-      const lit = guidanceOpen && i === (p.guidanceSel ?? 0);
-      const picked = pastGuidance && (p.guidance ?? null) === gd.level;
-      return {
-        label: gd.label,
-        meta: gd.meta,
-        lit: lit ? "1" : "0",
-        live: guidanceOpen,
-        grey: !guidanceOpen,
-        color: lit || picked ? "#e2e5e9" : "#b9bec5",
-        greyColor: picked ? "#e2e5e9" : "#4a4e55",
-        bg: lit ? "#2e3138" : "transparent",
-        pick: () => this.pickerActions.pickGuidance(p.id, gd),
-      };
-    });
-    const line = (
-      half: PickerHalf,
-      opts: ValueOption[],
-      selKey: SelKey,
-      pick: (o: ValueOption) => void,
-      chosen: string | undefined,
-      defaultAt: number,
-    ) => {
-      const open = !!p.armed && p.pickerHalf === half;
-      const at = Math.max(0, Math.min(p[selKey] ?? defaultAt, opts.length - 1));
-      return {
-        rows: opts.map((opt, i): ChoiceRowView => {
-          const lit = open && i === at;
-          const picked = !open && chosen === opt.value;
-          return {
-            label: opt.label,
-            meta: opt.meta,
-            lit: lit ? "1" : "0",
-            live: open,
-            grey: !open,
-            color: lit || picked ? "#e2e5e9" : "#b9bec5",
-            bg: lit ? "#2e3138" : "transparent",
-            greyColor: picked ? "#e2e5e9" : "#4a4e55",
-            pick: () => pick(opt),
-          };
-        }),
-        headColor: open ? "#62676f" : "#4a4e55",
-        note: open ? opts[at].meta : "",
-      };
-    };
-    const len = line(
-      PaneDrawnPickerLine.LENGTH,
-      LENGTH_OPTIONS,
-      "lengthSel",
-      (opt) => this.pickerActions.pickLength(p.id, opt),
-      p.length,
-      LENGTH_DEFAULT_AT,
-    );
-    const tone = line(
-      PaneDrawnPickerLine.TONE,
-      TONE_OPTIONS,
-      "toneSel",
-      (opt) => this.pickerActions.pickTone(p.id, opt),
-      p.tone,
-      TONE_DEFAULT_AT,
-    );
-    const narrow = paneW < 480;
-    const armedOn = (half: PickerHalf) => !!p.armed && p.pickerHalf === half;
-    return {
-      pickerDir: narrow ? "column" : "row",
-      wsListH: (9.5 * 2.1 + wsRows.length * 11.5 * 2.1 + (narrow ? 0 : 93)).toFixed(2) + "px",
-      onWsListClick: (ev?: unknown) => {
-        const t = (ev as { target?: EventTarget | null } | undefined)?.target;
-        if (p.armed && !(t instanceof Element && t.closest("[data-ws-lit]")))
-          this.pickerActions.disarm(p.id, PickerFolderDisarmedCause.LIST_CLICK);
-      },
-      wsRows,
-      modelArmed: p.armed ? "1" : "0",
-      modelBorderL: narrow ? "none" : "1px solid rgba(255,255,255,.08)",
-      modelBorderT: narrow ? "1px solid rgba(255,255,255,.08)" : "none",
-      modelInnerPos: narrow ? "static" : "absolute",
-      modelScrollBottom: narrow ? "auto" : "93px",
-      modelMaxH: narrow ? "140px" : "none",
-      modelHeadColor: p.armed ? "#62676f" : "#4a4e55",
-      modelRows: modelRowViews,
-      guidancePos: narrow ? "static" : "absolute",
-      lines: [
-        {
-          key: PaneDrawnPickerLine.GUIDANCE,
-          head: "GUIDANCE",
-          bottom: narrow ? "0" : "62px",
-          headColor: armedOn(PaneDrawnPickerLine.GUIDANCE) ? "#62676f" : "#4a4e55",
-          rows: guidanceRows,
-          noteClass: armedOn(PaneDrawnPickerLine.GUIDANCE) ? "" : "tx-hint",
-          noteColor: armedOn(PaneDrawnPickerLine.GUIDANCE) ? "#62676f" : "var(--tx-hint)",
-          note: armedOn(PaneDrawnPickerLine.GUIDANCE)
-            ? GUIDANCE_OPTIONS[
-                Math.max(0, Math.min(p.guidanceSel ?? 0, GUIDANCE_OPTIONS.length - 1))
-              ].meta
-            : pastGuidance
-              ? ""
-              : "pick a model first",
-        },
-        {
-          key: PaneDrawnPickerLine.LENGTH,
-          head: "LENGTH",
-          bottom: narrow ? "0" : "31px",
-          headColor: len.headColor,
-          rows: len.rows,
-          noteClass: "",
-          noteColor: "#62676f",
-          note: len.note,
-        },
-        {
-          key: PaneDrawnPickerLine.TONE,
-          head: "TONE",
-          bottom: "0",
-          headColor: tone.headColor,
-          rows: tone.rows,
-          noteClass: "",
-          noteColor: "#62676f",
-          note: tone.note,
-        },
-      ],
-      wsQ: p.wsQ,
-      wsPlaceholder: armedOn(PaneDrawnPickerLine.TONE)
-        ? "← → moves · ↵ picks the tone and starts · esc back to length"
-        : armedOn(PaneDrawnPickerLine.LENGTH)
-          ? "← → moves · ↵ picks the length · esc back to guidance"
-          : armedOn(PaneDrawnPickerLine.GUIDANCE)
-            ? "← → moves · ↵ picks the guidance · esc back to models"
-            : armedOn(PaneDrawnPickerLine.MODEL)
-              ? "↑↓ moves · ⇧↵ opens · ↵ picks the model · esc back"
-              : "↑↓ moves · ⇧↵ opens · ↵ picks the folder",
-      onWsQ: (ev) => this.pickerActions.typePath(p.id, ev.target.value),
-      onWsKey: (ev?: unknown) => this.pickerKeys.press(p.id, ev as PickerKey),
-    };
-  }
-
   private computeViews(): void {
     const state = this.state;
     const fp = focusedPane(state);
@@ -1021,7 +841,18 @@ export class App extends React.Component<AppProps, AppState> {
     const paneW = state.winW / state.cols;
     const session = (p: AppPane) => !!snapshotOf(this.state, p.id)?.sessionId || !p.unbound;
     this.pickerViews = Object.fromEntries(
-      state.panes.filter((p) => p.unbound).map((p) => [p.id, this.pickerView(p, fsnap, paneW)]),
+      state.panes
+        .filter((pane) => pane.unbound)
+        .map((pane) => [
+          pane.id,
+          pickerView(pane, {
+            workspaceRows: this.workspaceColumn.rows(pane, fsnap?.recentWorkspaces ?? []),
+            modelRows: this.modelColumn.rows(pane, fsnap),
+            paneWidth: paneW,
+            actions: this.pickerActions,
+            onKey: (event) => this.pickerKeys.press(pane.id, event),
+          }),
+        ]),
     );
     const envelopes = fsnap?.rawEnvelopes ?? [];
     const q = findQuery();
