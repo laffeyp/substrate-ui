@@ -73,12 +73,14 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
     from msgspec import Struct
 
     import substrate
-    import substrate_boundary as ui
     from substrate import Initial, Producer, Runtime, Topology, read_record
+    from substrate_language_models.deterministic_responder import DeterministicResponder
+    from topologies.session.events import UserMessage
     from topologies.session.language_analysis import view
+    from topologies.session.topology_configuration import SessionConfig
+    from topologies.session.topology_definition import session_topology
 
     assert Path(substrate.__file__).resolve() == installed_origin
-    assert ui.Runtime is Runtime
 
     class BoundaryMessage(Struct, frozen=True):
         text: str
@@ -94,26 +96,27 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
         {"text": "Installed runtime"}
     ]
 
-    assert ui.language_view is view.language_view
     assert Path(view.__file__).resolve().is_relative_to(UI / "topologies" / "session")
     assert importlib.util.find_spec("substrate.language") is None
     user_text = "Where is the setting?"
     model_text = "The setting is in the configuration file."
-    message = ui.UserMessage(
+    message = UserMessage(
         text=user_text, turn_index=0, assembled_prompt=user_text, slash_source="chat"
     )
-    session = ui.session_topology(
-        driver=ui.DeterministicResponder(menu=[model_text]),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed="",
-        tools={},
-        session_id="s_installed_boundary",
-        workspace_path=str(root),
-        language=True,
+    session = session_topology(
+        config=SessionConfig(
+            driver=DeterministicResponder(menu=[model_text]),
+            driver_name="deterministic",
+            driver_context_tokens=4096,
+            seed="",
+            tools={},
+            session_id="s_installed_boundary",
+            workspace_path=str(root),
+            language=True,
+        )
     )
     session_root = root / "session"
-    result = await ui.Runtime(session_root, persistent=True).resume(session, resume_event=message)
+    result = await Runtime(session_root, persistent=True).resume(session, resume_event=message)
     assert result.status == "paused"
     events = list(read_record(session_root))
     (reply,) = [event for event in events if event["kind"] == "ModelReply"]
@@ -129,7 +132,7 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
         ("relation", "turn"),
     ]
     assert all(reply["seq"] < event["seq"] < returned["seq"] for event in profiles)
-    language = ui.language_view(session_root)
+    language = view.language_view(session_root)
     for stream, words in (("user", 4), ("model", 7)):
         points = language["lanes"][stream]["words"]["points"]
         assert [(point["turn"], point["value"]) for point in points] == [(0, words)]
