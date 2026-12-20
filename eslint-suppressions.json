@@ -113,7 +113,7 @@
       "count": 2
     },
     "id-length": {
-      "count": 9
+      "count": 8
     }
   },
   "electron/window_host/lane.ts": {
@@ -122,6 +122,11 @@
     }
   },
   "electron/window_host/requests.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "electron/window_host/service_link.ts": {
     "id-length": {
       "count": 1
     }
