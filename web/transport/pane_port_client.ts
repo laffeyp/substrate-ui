@@ -4,7 +4,7 @@
 // (sprint 681).
 //
 // In the Electron shell a pane's record stream does not run in the page. The page posts the request
-// on the pane's MessagePort; the window host (electron/window_host/main.ts) carries it to the
+// on the pane's MessagePort; the window host (electron/window_host/page_link.ts) carries it to the
 // daemon over daemon.sock and posts back what an `EventSource` gives: open, each envelope, then
 // close or error. The controller sees the same StreamHandlers calls it saw before.
 //
