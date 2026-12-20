@@ -2823,9 +2823,6 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-enum-comparison": {
       "count": 4
     },
@@ -2833,7 +2830,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 12
+      "count": 11
     },
     "id-length": {
       "count": 76

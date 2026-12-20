@@ -32,10 +32,7 @@ import {
   TonePosition,
 } from "../vocabulary/controls.gen";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
-import { TranscriptView } from "../views/transcript/TranscriptView";
 import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
-import { LOOK, transcriptVars } from "../surface/appearance/look";
-import { transcriptTypeStyle } from "../surface/appearance/terminal_typography";
 import { liveActivity } from "../views/session_bar_line";
 import {
   fontSize,
@@ -64,7 +61,7 @@ import {
   TONE_META,
 } from "../surface/control_notes";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
-import { closeFind, find, findQuery, setFindScope, toggleFind } from "../surface/find";
+import { closeFind, find, findQuery, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "../window/pages/records_page";
 import {
   lineStep,
@@ -123,10 +120,6 @@ import {
   type Page,
   type ViewState,
 } from "../window/open_view";
-import { SessionBarLine } from "../views/SessionBarLine";
-import { BackgroundTaskRows } from "../views/BackgroundTaskRows";
-import { AssayPage } from "../window/pages/AssayPage";
-import { EditorArea } from "../editor/EditorArea";
 import {
   foldColumn,
   toggleDock,
@@ -139,20 +132,8 @@ import { openQuick } from "../editor/QuickOpen";
 import { addSelection } from "../editor/selection_chip";
 import { requestSave, routeUndo } from "../editor/focused_group";
 import { closeFile, closeFocusedGroup, splitGroup } from "../editor/tabs";
-import { Dialogs } from "../window/Dialogs";
-import { FindBar } from "../surface/FindBar";
-import { FirstRun } from "../window/FirstRun";
-import { Footer } from "../window/Footer";
-import { InputBar } from "../surface/input/InputBar";
-import { MetaView } from "../views/MetaView";
-import { PanesView } from "../window/PanesView";
-import { RecordsPage } from "../window/pages/RecordsPage";
-import { StudioPage } from "../window/pages/StudioPage";
-import { TopBar } from "../window/TopBar";
-import { ContextMenu } from "../window/ContextMenu";
-import { ErrorBoundary } from "../window/ErrorBoundary";
 import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
-import "../window/window.css";
+import { WindowAreas } from "../window/WindowAreas";
 import {
   Signal,
   EditorGroupClosedHow,
@@ -188,7 +169,6 @@ import {
   PickerFolderDisarmedCause,
   PickerLineEnteredCause,
   PickerLineEnteredLine,
-  WindowFaultedSource,
   type SignalPayloads,
 } from "../vocabulary/signals.gen";
 import type { Activity } from "../views/session_bar_line";
@@ -1289,14 +1269,6 @@ export class App extends React.Component<AppProps, AppState> {
     target.addEventListener(type, fn, capture);
     this.offs.push(() => target.removeEventListener(type, fn, capture));
   }
-  private onBoundaryError = (area: string, error: Error): void => {
-    emitSignal(Signal.WINDOW_FAULTED, {
-      error_type: error?.name || "non-error",
-      source: WindowFaultedSource.ERROR,
-      where: "ErrorBoundary",
-      area,
-    });
-  };
 
   private onKey(e: KeyboardEvent): void {
     const s = this.state;
@@ -2111,137 +2083,18 @@ export class App extends React.Component<AppProps, AppState> {
 
   override render(): React.ReactElement {
     const state = this.state;
-    const fp = this.pane(state.focused) ?? state.panes[0];
-    const transcriptSize = fontSize(this.props.transcriptFontSize ?? 13);
-    const surf = pageOf(state.vs);
-    const showTerminal = state.vs.view === "panes";
-    const showRevealed = state.vs.view === "meta";
-    const showEditor = state.vs.view === "editor";
+    const pane = this.pane(state.focused) ?? state.panes[0];
+    const snapshot = this.snap(pane.id);
     return (
-      <div
-        style={{
-          height: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          background: "#212327",
-          color: "#b9bec5",
-          fontFamily: "ui-monospace,'SF Mono',Menlo,Consolas,monospace",
-          fontSize: 13,
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ flex: "none", minWidth: 0 }}>
-          <TopBar />
-        </div>
-        {showTerminal && <PanesView />}
-        {showRevealed && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-            <div style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}>
-              <div
-                style={{
-                  flex: state.metaSplit.toFixed(3) + " 1 0%",
-                  display: "flex",
-                  flexDirection: "column",
-                  minWidth: 0,
-                  background: "#212327",
-                }}
-              >
-                <div data-view="meta" data-pane-id={String(fp.id)} style={{ flex: "none" }}>
-                  <FindBar view="meta" />
-                </div>
-                <div
-                  onClick={() => setFindScope("transcript")}
-                  style={
-                    {
-                      flex: 1,
-                      overflowY: "auto",
-                      overflowX: "hidden",
-                      padding: "20px 26px",
-                      minWidth: 0,
-                      ...transcriptTypeStyle(
-                        transcriptSize,
-                        LOOK[settings.getSnapshot().look].metaLineHeight,
-                      ),
-                      ...transcriptVars(
-                        LOOK[settings.getSnapshot().look],
-                        settings.getSnapshot().scheme,
-                        settings.getSnapshot().terminalType,
-                      ),
-                    } as React.CSSProperties
-                  }
-                >
-                  <ErrorBoundary area="transcript" onError={this.onBoundaryError}>
-                    <div key={fp.id} data-vm-transcript-mount="reveal" data-pane-id={String(fp.id)}>
-                      <div data-vm-atom-root="reveal" data-pane-id={String(fp.id)}>
-                        <TranscriptView paneId={fp.id} view="reveal" />
-                      </div>
-                    </div>
-                  </ErrorBoundary>
-                </div>
-                <div data-view="meta" data-pane-id={String(fp.id)} style={{ flex: "none" }}>
-                  <SessionBarLine paneId={fp.id} view="meta" />
-                </div>
-                <div data-view="meta" data-pane-id={String(fp.id)} style={{ flex: "none" }}>
-                  <BackgroundTaskRows paneId={fp.id} view="meta" />
-                </div>
-                <div
-                  data-view="meta"
-                  data-pane-id={String(fp.id)}
-                  style={{ flex: "none", padding: "12px 26px 18px" }}
-                >
-                  <InputBar paneId={fp.id} />
-                </div>
-              </div>
-              <ErrorBoundary area="meta" onError={this.onBoundaryError}>
-                <MetaView key={fp.id} paneId={fp.id} />
-              </ErrorBoundary>
-            </div>
-          </div>
-        )}
-        {showEditor && (
-          <ErrorBoundary area="editor" onError={this.onBoundaryError}>
-            <EditorArea
-              key={fp.id}
-              paneId={fp.id}
-              fontSize={transcriptSize}
-              sessionId={this.snap(fp.id)?.sessionId ?? ""}
-              workspace={this.snap(fp.id)?.workspacePath ?? (fp.ws || null)}
-              shape={fp.shape || null}
-            />
-          </ErrorBoundary>
-        )}
-        {surf === Surface.Records && (
-          <ErrorBoundary area="records" onError={this.onBoundaryError}>
-            <div
-              data-app-mount="records"
-              style={{ flex: 1, overflow: "auto", background: "#212327", padding: "22px 22px" }}
-            >
-              <RecordsPage />
-            </div>
-          </ErrorBoundary>
-        )}
-        {surf === Surface.Assay && (
-          <ErrorBoundary area="assays" onError={this.onBoundaryError}>
-            <div
-              data-app-mount="assays"
-              style={{ flex: 1, overflow: "auto", background: "#212327", padding: "20px 40px" }}
-            >
-              <AssayPage />
-            </div>
-          </ErrorBoundary>
-        )}
-        {surf === Surface.Studio && (
-          <ErrorBoundary area="studio" onError={this.onBoundaryError}>
-            <StudioPage />
-          </ErrorBoundary>
-        )}
-        <div style={{ flex: "none" }}>
-          <Footer />
-        </div>
-        <Dialogs defaultFontSize={this.props.transcriptFontSize ?? 13} />
-        <ContextMenu />
-        <FirstRun />
-      </div>
+      <WindowAreas
+        open={state.vs}
+        paneId={pane.id}
+        sessionId={snapshot?.sessionId ?? ""}
+        workspace={snapshot?.workspacePath ?? (pane.ws || null)}
+        shape={pane.shape || null}
+        metaSplit={state.metaSplit}
+        defaultFontSize={this.props.transcriptFontSize ?? 13}
+      />
     );
   }
 
