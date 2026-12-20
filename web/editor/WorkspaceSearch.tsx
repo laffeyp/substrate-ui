@@ -22,7 +22,8 @@
 
 import * as React from "react";
 import { editorFor } from "./editor_pane_state";
-import { BRIGHT, DIM, FAINT, TEXT, glyph } from "./search_look";
+import { DIM, FAINT, TEXT, glyph } from "./search_look";
+import { SearchFields } from "./SearchFields";
 import { SearchResults } from "./SearchResults";
 import { searchRows, type SearchName } from "./search_rows";
 import { useSearchReplace } from "./use_search_replace";
@@ -31,8 +32,6 @@ import { EditorColumnFoldedCause, EditorFileOpenedHow } from "../vocabulary/sign
 import { find } from "./focused_group";
 import { openFile } from "./tabs";
 import { foldColumn } from "./editor_layout";
-
-const CARD = "#212327";
 
 export function openSearch(paneId: number): void {
   const editor = editorFor(paneId);
@@ -115,34 +114,6 @@ export function SearchTab({
     else if (!e.metaKey && !e.ctrlKey && !e.altKey) next();
   };
 
-  const box: React.CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    margin: "0 10px 6px",
-    padding: "4px 8px",
-    borderRadius: 4,
-    background: CARD,
-    fontSize: 11,
-  };
-  const field: React.CSSProperties = {
-    flex: 1,
-    minWidth: 0,
-    background: "transparent",
-    border: "none",
-    outline: "none",
-    color: BRIGHT,
-    font: "inherit",
-    fontSize: 11,
-    padding: 0,
-  };
-  const toggle = (on: boolean): React.CSSProperties => ({
-    cursor: "pointer",
-    color: on ? BRIGHT : DIM,
-    userSelect: "none",
-    fontSize: 10.5,
-    flex: "none",
-  });
   const matches = result?.matches ?? 0;
   const counts = result
     ? [
@@ -173,93 +144,15 @@ export function SearchTab({
         paddingTop: 6,
       }}
     >
-      <div style={box}>
-        <input
-          ref={queryBox}
-          data-search-input="query"
-          value={spec.query}
-          placeholder="search"
-          spellCheck={false}
-          onChange={(e) => set({ query: e.target.value })}
-          onKeyDown={keys}
-          style={field}
-        />
-        <span
-          data-search-toggle="case"
-          data-on={spec.caseSensitive ? "1" : "0"}
-          title="match case"
-          onClick={() => set({ caseSensitive: !spec.caseSensitive })}
-          style={toggle(spec.caseSensitive)}
-        >
-          Aa
-        </span>
-        <span
-          data-search-toggle="word"
-          data-on={spec.word ? "1" : "0"}
-          title="match whole word"
-          onClick={() => set({ word: !spec.word })}
-          style={{ ...toggle(spec.word), textDecoration: "underline" }}
-        >
-          ab
-        </span>
-        <span
-          data-search-toggle="regexp"
-          data-on={spec.regexp ? "1" : "0"}
-          title="regular expression"
-          onClick={() => set({ regexp: !spec.regexp })}
-          style={toggle(spec.regexp)}
-        >
-          .*
-        </span>
-      </div>
-      <div style={box}>
-        <input
-          data-search-input="replace"
-          value={spec.replace}
-          placeholder="replace"
-          spellCheck={false}
-          onChange={(e) => set({ replace: e.target.value })}
-          onKeyDown={keys}
-          style={{ ...field, color: spec.replace ? BRIGHT : FAINT }}
-        />
-        <span data-search-next="1" title="next match (↵)" onClick={next} style={glyph()}>
-          ↵
-        </span>
-        <span
-          data-search-replace="all"
-          title="replace every match (⌘⇧↵)"
-          onClick={() => void replace()}
-          style={glyph(busy)}
-        >
-          all
-        </span>
-      </div>
-      {spec.details && (
-        <>
-          <div style={box}>
-            <input
-              data-search-input="include"
-              value={spec.include}
-              placeholder="files to include"
-              spellCheck={false}
-              onChange={(e) => set({ include: e.target.value })}
-              onKeyDown={keys}
-              style={field}
-            />
-          </div>
-          <div style={box}>
-            <input
-              data-search-input="exclude"
-              value={spec.exclude}
-              placeholder="files to exclude"
-              spellCheck={false}
-              onChange={(e) => set({ exclude: e.target.value })}
-              onKeyDown={keys}
-              style={field}
-            />
-          </div>
-        </>
-      )}
+      <SearchFields
+        fields={spec}
+        busy={busy}
+        queryBox={queryBox}
+        onChange={set}
+        onKeys={keys}
+        onNext={next}
+        onReplaceAll={() => void replace()}
+      />
       <div
         style={{
           display: "flex",
