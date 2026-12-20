@@ -13,18 +13,20 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from topologies.session.prompt_assembly.guidance_bundles.bundles import LEGACY_BUNDLE_NAMES
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import LEVEL_BUNDLES
 from topologies.session.prompt_assembly.notices import ended_run_line
 from topologies.session.prompt_assembly.notices import ended_task_line
 from topologies.session.events import BackgroundTaskEnded
+from topologies.session.events import FinalAnswer
 from topologies.session.events import HarnessToolCall
 from topologies.session.events import HarnessToolResult
 from topologies.session.events import ModelReply
 from topologies.session.events import Park
 from topologies.session.events import Returned
 from topologies.session.events import SessionChanged
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolResult
 from topologies.session.events import TopologyRunEnded
 from topologies.session.events import TranscriptCompacted
 from topologies.session.events import UserMessage

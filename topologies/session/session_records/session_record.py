@@ -13,7 +13,7 @@ from typing import Any, cast
 from msgspec import Struct
 
 from substrate import Record, resolve_blob_payload
-from substrate.topologies.tool_loop.events import FinalAnswer
+from topologies.session.events import FinalAnswer
 from topologies.session.events import ModelReply
 from topologies.session.events import ModelThinking
 from topologies.session.events import UserMessage
