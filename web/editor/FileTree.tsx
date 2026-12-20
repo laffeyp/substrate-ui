@@ -29,11 +29,12 @@ import * as React from "react";
 import { editorFor } from "./editor_pane_state";
 import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "./tree_find";
-import { foldersAbove, listedRows, type Listing, type Row, type TreeEntry } from "./tree_rows";
+import { foldersAbove, listedRows, type Row } from "./tree_rows";
 import { TreeRow, type ChangeDot } from "./TreeRow";
+import { useTreeListings } from "./use_tree_listings";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { EditorTreeFoundMode, Signal } from "../vocabulary/signals.gen";
-import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
+import { daemonFetch } from "../transport/daemon_requests";
 
 interface Found {
   files: string[];
@@ -50,11 +51,7 @@ export function FileTree({
   paneId: number;
 }): React.ReactElement {
   const editor = editorFor(paneId);
-  const [listings, setListings] = React.useState<Record<string, Listing>>({});
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
-  const [changed, setChanged] = React.useState<Set<string>>(new Set());
-  const [changedDirs, setChangedDirs] = React.useState<Set<string>>(new Set());
-  const asked = React.useRef(new Set<string>());
   const [find, setFind] = React.useState<{
     on: boolean;
     query: string;
@@ -71,57 +68,7 @@ export function FileTree({
     () => editor.getSnapshot().treeFindFocus,
   );
 
-  const read = React.useCallback(
-    (rel: string, again = false) => {
-      if (asked.current.has(rel) && !again) return;
-      asked.current.add(rel);
-      daemonFetch(
-        `/api/session/${encodeURIComponent(sessionId)}/files?dir=${encodeURIComponent(rel)}`,
-      )
-        .then(async (r) =>
-          r.ok
-            ? ((await r.json()) as { entries: TreeEntry[] })
-            : {
-                error:
-                  `${r.status} ${((await r.json().catch(() => ({ error: "" }))) as { error?: string }).error ?? ""}`.trim(),
-              },
-        )
-        .catch((err: unknown) => ({ error: String(err) }))
-        .then((listing) => setListings((was) => ({ ...was, [rel]: listing })));
-    },
-    [sessionId],
-  );
-
-  const readDiff = React.useCallback(() => {
-    daemonFetch(`/api/session/${encodeURIComponent(sessionId)}/diff`)
-      .then((r) =>
-        r.ok
-          ? (r.json() as Promise<{ files: { path: string; status: string }[]; repos?: string[] }>)
-          : { files: [], repos: [] },
-      )
-      .catch(() => ({ files: [], repos: [] as string[] }))
-      .then((d) => {
-        setChanged(new Set(d.files.filter((f) => f.status !== "D").map((f) => f.path)));
-        const repos = d.repos ?? [""];
-        const inRepo = (dir: string) =>
-          repos.some((r) => r === "" || dir === r || dir.startsWith(r + "/"));
-        setChangedDirs(new Set(d.files.flatMap((f) => foldersAbove(f.path)).filter(inRepo)));
-      });
-  }, [sessionId]);
-
-  React.useEffect(() => {
-    read("");
-    readDiff();
-  }, [read, readDiff]);
-
-  React.useEffect(() => {
-    const es = daemonEvents(`/api/session/${encodeURIComponent(sessionId)}/files/watch`);
-    es.onmessage = () => {
-      for (const rel of Array.from(asked.current)) read(rel, true);
-      readDiff();
-    };
-    return () => es.close();
-  }, [sessionId, read, readDiff]);
+  const { listings, changed, changedDirs, read } = useTreeListings(sessionId);
 
   React.useEffect(() => {
     if (!findFocus) return;
