@@ -561,8 +561,6 @@
   "substrate/src/substrate/cli/interpreter.py": 2,
   "substrate/src/substrate/encoding.py": 5,
   "substrate/src/substrate/event/event.py": 2,
-  "substrate/src/substrate/examples/fanout_review.py": 4,
-  "substrate/src/substrate/examples/research_sweep.py": 1,
   "substrate/src/substrate/models/command_line/responder.py": 3,
   "substrate/src/substrate/models/command_line/stream_parsers.py": 2,
   "substrate/src/substrate/models/deterministic_responder.py": 1,

@@ -128,6 +128,7 @@ def test_gate_imports_production_packages_and_skips_test_helpers(
     monkeypatch.setenv("PYTHONPATH", str(external))
 
     _write_module(site_packages, "substrate/__init__.py")
+    _write_module(site_packages, "examples/__init__.py")
     _write_module(site_packages, "substrate/production/__init__.py")
     _write_module(
         site_packages, "substrate/production/worker.py", "assert __name__.endswith('.worker')\n"
@@ -149,6 +150,7 @@ def test_gate_imports_production_packages_and_skips_test_helpers(
 def test_gate_detects_a_production_dependency_on_pytest(runtime: tuple[Path, Path]) -> None:
     _, site_packages = runtime
     _write_module(site_packages, "substrate/__init__.py")
+    _write_module(site_packages, "examples/__init__.py")
     _write_module(site_packages, "substrate/testing/__init__.py")
     _write_module(site_packages, "substrate/testing/module.py", "import pytest\n")
 

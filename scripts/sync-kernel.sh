@@ -232,6 +232,8 @@ def stamp_runtime(runtime, kernel_head):
     require(content == refresh["source_content_sha256"] == refresh["installed_content_sha256"]
             == package_digest(KERNEL / "src/substrate"),
             "runtime kernel files differ from the refreshed local source")
+    require(package_digest(site_packages(runtime) / "examples") == package_digest(KERNEL / "examples"),
+            "runtime examples differ from the local source")
     wheel, wheel_hash = wheel_provenance(runtime, version)
     source = dict(recorded, releasable=False, source_content_sha256=content,
                   wheel=wheel, wheel_sha256=wheel_hash)

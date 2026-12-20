@@ -90,6 +90,7 @@ class DisposableInstall:
         write(self.kernel / "pyproject.toml", '[project]\nversion = "2.0.0"')
         package = self.kernel / "src/substrate"
         write(package / "__init__.py", "# current kernel")
+        write(self.kernel / "examples/__init__.py", "# current examples")
         write(package / "models/token_count.py", "def count_tokens(_):\n    return 2\n")
         self.kernel_head = commit(self.kernel)
         self.content = digest(package)
@@ -175,6 +176,7 @@ class DisposableInstall:
     def pack_runtime(self):
         runtime = self.ui / "build/python"
         shutil.copytree(self.kernel / "src/substrate", runtime / SITE / "substrate")
+        shutil.copytree(self.kernel / "examples", runtime / SITE / "examples")
         if self.problem == "source-content":
             write(runtime / SITE / "substrate/__init__.py", "# unexpected file")
         source = {"commit": self.kernel_head, "version": "2.0.0", "releasable": True}

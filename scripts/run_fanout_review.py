@@ -14,10 +14,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
-from substrate import RunStatus, Runtime, read_record  # noqa: E402
+from substrate import RunStatus, read_record  # noqa: E402
 from substrate.topologies.code_review import DEFAULT_ROLES  # noqa: E402
 
-from substrate.examples.fanout_review import changed_files, fanout_review_topology  # noqa: E402
+from examples.fanout_review import FanoutReview, ReviewSubject  # noqa: E402
+from examples.fanout_review.command_line import changed_files  # noqa: E402
 
 
 async def _run(args: argparse.Namespace) -> int:
@@ -25,23 +26,22 @@ async def _run(args: argparse.Namespace) -> int:
     quorum = min(args.quorum, len(roles))
     record = Path(args.record) if args.record else Path(tempfile.mkdtemp()) / "fanout_review"
 
-    diff = changed_files(args.repo, args.ref)
+    diff = changed_files(Path(args.repo).expanduser(), args.ref)
     print(
         f"repo={args.repo}  ref={args.ref}  roles={list(roles)}  quorum={quorum}  model={args.model}"
     )
     print(f"diff: {len(diff)} chars\n{diff[:400]}{' …' if len(diff) > 400 else ''}\n")
 
     responders = {r: OllamaResponder(args.model) for r in roles}
-    topo = fanout_review_topology(
-        args.repo,
-        ref=args.ref,
-        responders=responders,
+    topo = FanoutReview(
+        ReviewSubject.of(args.ref, diff),
+        reviewers=responders,
         judge=OllamaResponder(args.model),
         roles=roles,
         quorum=quorum,
         deterministic=False,
     )
-    result = await Runtime(record).run(topo)
+    result = await topo.run(record)
 
     print(f"status: {result.status}")
     for e in read_record(record):

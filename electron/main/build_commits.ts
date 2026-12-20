@@ -55,6 +55,7 @@ function buildCommits(packaged: boolean): Commits {
     app_commit: gitHead(path.join(distMain(), ".."), [".", ":!runs/packaged", ":!captures"]),
     kernel_commit: gitHead(path.join(distMain(), "..", "..", "substrate"), [
       "src/",
+      "examples/",
       "pyproject.toml",
     ]),
   };

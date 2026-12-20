@@ -16,7 +16,7 @@ N role reviewers (security, performance, style, correctness, clarity) critique t
 uv run --project ../substrate python scripts/run_fanout_review.py --repo <path> --ref HEAD~1 --model kimi-k2.6:cloud --quorum 3
 ```
 
-Home: `orchestration/applications/fanout_review.py` — `fanout_review_topology`, `changed_files`. Records: N `CritiquePosted` events, then one `VerdictRendered`. Contract: `tests/orchestration/applications/test_fanout_review.py`.
+Home: `examples/fanout_review/` in substrate — `FanoutReview`, `changed_files`. Records: N `CritiquePosted` events, then one `VerdictRendered`. Contract: `tests/examples/fanout_review/` in substrate.
 
 ## best_of_n_verified — generate N, verify each, select the survivor
 
@@ -33,7 +33,7 @@ uv run --project ../substrate python scripts/run_best_of_n_verified.py --task ".
     --verifier-model glm-5.1:cloud --n 3
 ```
 
-Home: `orchestration/applications/best_of_n_verified.py`. Records: N `Candidate`/`Verdict` pairs, then `Solved` or `Exhausted`. Every model call metered as `ModelUsage`. Contract: `tests/orchestration/applications/test_best_of_n_verified.py`.
+Home: `examples/best_of_n_verified/` in substrate. Records: N `Candidate`/`Verdict` pairs, then `Solved` or `Exhausted`. Every model call metered as `ModelUsage`. Contract: `tests/examples/best_of_n_verified/` in substrate.
 
 ## research_sweep — map readers over documents, critique gaps, synthesize
 
@@ -48,7 +48,7 @@ uv run --project ../substrate python scripts/run_research_sweep.py --dir docs --
     --question "..." --model kimi-k2.6:cloud
 ```
 
-Home: `orchestration/applications/research_sweep.py`. Records: N `ReadRequest`/`Finding` pairs, then `Gaps`, then `Synthesis`. Every model call metered as `ModelUsage`. Contract: `tests/orchestration/applications/test_research_sweep.py`.
+Home: `examples/research_sweep/` in substrate. Records: N `ReadRequest`/`Finding` pairs, then `Gaps`, then `Synthesis`. Every model call metered as `ModelUsage`. Contract: `tests/examples/research_sweep/` in substrate.
 
 ## delegate — an agent hands a subtask to a child agent, folds the answer back (W2.1)
 
@@ -64,7 +64,7 @@ Home: `orchestration/delegation/delegate_tool.py` and `orchestration/delegation/
 
 ## Verifying the library
 
-CI is the regression guard. Deterministic, no network. Each application has a contract test; `tests/orchestration/applications/test_applications_integration.py` runs all three to their terminals as a set. The contract tests assert model-facing text with spy responders — the diff reaches the panel, the question and document reach the reader, the task reaches the drafter, the candidate reaches the judge — not just event counts. Severing any of those inputs turns a test red (review F-11).
+CI is the regression guard. Deterministic, no network. Each has its contract tests in substrate; `tests/orchestration/applications/test_builders.py` builds all three from a run's inputs and runs them to their ends. The contract tests assert model-facing text with spy responders — the diff reaches the panel, the question and document reach the reader, the task reaches the drafter, the candidate reaches the judge — not just event counts. Severing any of those inputs turns a test red (review F-11).
 
 Real-model runs are re-runnable, not committed. Each application was demonstrated once with a live model (sprints 137-141, `process/BLACKBOARD.md`). Real-model records are non-reproducible, so nothing lands in git as proof. Re-run yourself: `scripts/run_fanout_review.py`, `scripts/run_best_of_n_verified.py`, `scripts/run_research_sweep.py`. Each takes `--model <ollama-tag>`.
 

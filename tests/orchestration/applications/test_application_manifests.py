@@ -105,82 +105,43 @@ def test_shipped_applications_directory_is_readable() -> None:
 
 
 @pytest.fixture
-def default_manifest_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
-    packages = {"launch": tmp_path / "launch", "substrate.examples": tmp_path / "examples"}
-    ui_root = packages["launch"] / "manifests"
-    example_root = packages["substrate.examples"] / "manifests"
-    for root in (ui_root, example_root):
-        root.mkdir(parents=True)
-    monkeypatch.setattr("launch.catalog.files", packages.__getitem__)
-    return ui_root, example_root
+def shipped_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    root = tmp_path / "launch" / "manifests"
+    root.mkdir(parents=True)
+    monkeypatch.setattr("launch.catalog.files", {"launch": tmp_path / "launch"}.__getitem__)
+    return root
 
 
-def test_default_scan_orders_by_filename_then_root(
-    default_manifest_roots: tuple[Path, Path],
-) -> None:
-    ui_root, example_root = default_manifest_roots
-    for root, filename, name in (
-        (ui_root, "b", "zebra"),
-        (ui_root, "c", "yak"),
-        (example_root, "a", "lion"),
-        (example_root, "b", "ant"),
-    ):
-        (root / f"{filename}.manifest.toml").write_text(
+def test_the_default_scan_orders_by_filename(shipped_root: Path) -> None:
+    for filename, name in (("b", "zebra"), ("c", "yak"), ("a", "lion")):
+        (shipped_root / f"{filename}.manifest.toml").write_text(
             _VALID_MANIFEST.replace("code_review", name), encoding="utf-8"
         )
 
-    assert list(load_manifests()) == ["lion", "zebra", "ant", "yak"]
+    assert list(load_manifests()) == ["lion", "zebra", "yak"]
 
 
-@pytest.mark.parametrize("on_error", ["skip", "raise"])
-def test_default_scan_refuses_cross_root_duplicate_names(
-    default_manifest_roots: tuple[Path, Path], on_error: str
-) -> None:
-    ui_root, example_root = default_manifest_roots
-    ui_manifest = ui_root / "ui.manifest.toml"
-    example_manifest = example_root / "example.manifest.toml"
-    ui_manifest.write_text(_VALID_MANIFEST, encoding="utf-8")
-    example_manifest.write_text(_VALID_MANIFEST, encoding="utf-8")
-
-    with pytest.raises(ManifestError, match="duplicate application name 'code_review'") as exc:
-        load_manifests(on_error=on_error)
-    assert exc.value.path == example_manifest
-    assert str(ui_manifest) in exc.value.cause
-
-    for root in (ui_root, example_root):
-        assert list(load_manifests(root=root, on_error=on_error)) == ["code_review"]
-
-
-def test_within_root_duplicate_names_keep_last_spec_and_first_position(
-    default_manifest_roots: tuple[Path, Path],
-) -> None:
-    ui_root, example_root = default_manifest_roots
-    (ui_root / "a.manifest.toml").write_text(_VALID_MANIFEST, encoding="utf-8")
-    (ui_root / "c.manifest.toml").write_text(
+def test_duplicate_names_keep_last_spec_and_first_position(shipped_root: Path) -> None:
+    (shipped_root / "a.manifest.toml").write_text(_VALID_MANIFEST, encoding="utf-8")
+    (shipped_root / "b.manifest.toml").write_text(
+        _VALID_MANIFEST.replace("code_review", "other"), encoding="utf-8"
+    )
+    (shipped_root / "c.manifest.toml").write_text(
         _VALID_MANIFEST.replace('default_bundle = "reviewer"', 'default_bundle = "custom"'),
         encoding="utf-8",
-    )
-    (example_root / "b.manifest.toml").write_text(
-        _VALID_MANIFEST.replace("code_review", "other"), encoding="utf-8"
     )
 
     specs = load_manifests()
     assert list(specs) == ["code_review", "other"]
     assert specs["code_review"].default_bundle == "custom"
-    assert specs["code_review"] == load_manifests(root=ui_root)["code_review"]
 
 
-@pytest.mark.parametrize("broken_root_index", [0, 1])
-def test_default_scan_applies_on_error_in_each_root(
-    default_manifest_roots: tuple[Path, Path], broken_root_index: int
-) -> None:
-    broken_root = default_manifest_roots[broken_root_index]
-    valid_root = default_manifest_roots[1 - broken_root_index]
-    broken_manifest = broken_root / "broken.manifest.toml"
-    broken_manifest.write_text("this = is [ not toml", encoding="utf-8")
-    (valid_root / "good.manifest.toml").write_text(_VALID_MANIFEST, encoding="utf-8")
+def test_the_default_scan_applies_on_error(shipped_root: Path) -> None:
+    broken = shipped_root / "broken.manifest.toml"
+    broken.write_text("this = is [ not toml", encoding="utf-8")
+    (shipped_root / "good.manifest.toml").write_text(_VALID_MANIFEST, encoding="utf-8")
 
     assert list(load_manifests()) == ["code_review"]
     with pytest.raises(ManifestError, match="TOML parse failed") as exc:
         load_manifests(on_error="raise")
-    assert exc.value.path == broken_manifest
+    assert exc.value.path == broken

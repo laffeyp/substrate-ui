@@ -35,16 +35,9 @@ def test_all_five_manifests_present_in_order(specs: dict[str, ApplicationSpec]) 
     assert list(specs) == _SHIPPED_NAMES
 
 
-@pytest.mark.parametrize(
-    ("package", "expected"),
-    [
-        ("launch", ["daily", "pair_coding"]),
-        ("substrate.examples", ["best_of_n_verified", "code_review", "research_sweep"]),
-    ],
-)
-def test_each_package_owns_its_shipped_manifests(package: str, expected: list[str]) -> None:
-    with as_file(files(package).joinpath("manifests")) as root:
-        assert list(load_manifests(root=root, on_error="raise")) == expected
+def test_launch_holds_every_shipped_manifest() -> None:
+    with as_file(files("launch").joinpath("manifests")) as root:
+        assert list(load_manifests(root=root, on_error="raise")) == _SHIPPED_NAMES
 
 
 def test_applications_route_preserves_shipped_manifest_order(app: App, tmp_path: Path) -> None:
@@ -62,10 +55,10 @@ def test_applications_route_preserves_shipped_manifest_order(app: App, tmp_path:
 def test_code_review_manifest_inputs_match_fanout_review_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from substrate.examples.fanout_review import fanout_review_topology
+    from examples.fanout_review import FanoutReview
     from substrate.topologies.code_review import DEFAULT_ROLES
 
-    kwargs = set(inspect.signature(fanout_review_topology).parameters) | {"repo"}
+    kwargs = set(inspect.signature(FanoutReview).parameters) | {"repo", "ref"}
     role_model_keys = {f"{role}_model" for role in DEFAULT_ROLES} | {"judge_model"}
     accepted = kwargs | role_model_keys
     manifest_keys = set(specs["code_review"].inputs_schema)
@@ -76,9 +69,9 @@ def test_code_review_manifest_inputs_match_fanout_review_signature(
 def test_best_of_n_verified_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from substrate.examples.best_of_n_verified import best_of_n_verified_topology
+    from examples.best_of_n_verified import BestOfNVerified
 
-    kwargs = set(inspect.signature(best_of_n_verified_topology).parameters)
+    kwargs = set(inspect.signature(BestOfNVerified).parameters)
     accepted = kwargs | {"drafter_model", "verify_model"}
     manifest_keys = set(specs["best_of_n_verified"].inputs_schema)
     unknown = manifest_keys - accepted
@@ -88,9 +81,9 @@ def test_best_of_n_verified_manifest_inputs_match_signature(
 def test_research_sweep_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from substrate.examples.research_sweep import research_sweep_topology
+    from examples.research_sweep import ResearchSweep
 
-    kwargs = set(inspect.signature(research_sweep_topology).parameters)
+    kwargs = set(inspect.signature(ResearchSweep).parameters)
     accepted = kwargs | {"reader_model", "critic_model", "synthesizer_model"}
     manifest_keys = set(specs["research_sweep"].inputs_schema)
     unknown = manifest_keys - accepted

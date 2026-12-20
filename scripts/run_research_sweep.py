@@ -15,8 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from substrate.models.ollama.responder import OllamaResponder  # noqa: E402
 
-from substrate.examples.research_sweep import gather, research_sweep_topology  # noqa: E402
-from substrate import RunStatus, Runtime, read_record  # noqa: E402
+from examples.prompts import prompt_environment  # noqa: E402
+from examples.research_sweep import ResearchSweep  # noqa: E402
+from examples.research_sweep.command_line import read_document  # noqa: E402
+from substrate import RunStatus, read_record  # noqa: E402
 
 
 async def _run(args: argparse.Namespace) -> int:
@@ -28,22 +30,23 @@ async def _run(args: argparse.Namespace) -> int:
     if not paths:
         print("no documents (use --dir <folder> [--glob '*.md'] or --paths a.md b.md)")
         return 1
-    documents = gather(paths)
+    documents = [read_document(Path(path).expanduser()) for path in paths]
     record = Path(args.record) if args.record else Path(tempfile.mkdtemp()) / "research_sweep"
     print(
-        f"question={args.question!r}\ndocuments={[s for s, _ in documents]}  model={args.model}\n"
+        f"question={args.question!r}\ndocuments={[document.source for document in documents]}  model={args.model}\n"
     )
 
     model = OllamaResponder(args.model)
-    topo = research_sweep_topology(
+    topo = ResearchSweep(
         args.question,
         documents,
         reader=model,
         critic=model,
         synthesizer=model,
+        prompts=prompt_environment("examples.research_sweep"),
         deterministic=False,
     )
-    result = await Runtime(record).run(topo)
+    result = await topo.run(record)
 
     print(f"status: {result.status}")
     for e in read_record(record):

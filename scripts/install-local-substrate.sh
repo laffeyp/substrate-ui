@@ -83,6 +83,8 @@ source_files = package_files(source_package)
 with (source_root / "pyproject.toml").open("rb") as source_project_file:
     source_project = tomllib.load(source_project_file)
 source_inputs = {f"src/substrate/{name}": data for name, data in source_files.items()}
+example_files = package_files(source_root / "examples")
+source_inputs.update({f"examples/{name}": data for name, data in example_files.items()})
 input_names = {"pyproject.toml", "LICENSE"}
 project = source_project.get("project", {})
 readme = project.get("readme")
@@ -161,6 +163,9 @@ if source_files != installed_files:
         "installed substrate-kernel content is stale; "
         f"missing={missing[:10]}, extra={extra[:10]}, changed={changed[:10]}"
     )
+installed_examples = package_files(installed_package.parent / "examples")
+if example_files != installed_examples:
+    raise SystemExit("installed examples are stale")
 
 dist_info = Path(distribution.locate_file(direct_url_file)).resolve().parent
 distribution_metadata = package_files(dist_info)
@@ -170,6 +175,9 @@ for required in ("METADATA", "WHEEL", "RECORD", "direct_url.json"):
     if required not in distribution_metadata:
         raise SystemExit(f"installed substrate-kernel is missing dist-info/{required}")
 distribution_contents = {f"substrate/{name}": data for name, data in installed_files.items()}
+distribution_contents.update(
+    {f"examples/{name}": data for name, data in installed_examples.items()}
+)
 distribution_contents.update(
     {f"{dist_info.name}/{name}": data for name, data in distribution_metadata.items()}
 )

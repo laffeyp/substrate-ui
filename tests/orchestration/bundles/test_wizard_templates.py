@@ -27,15 +27,8 @@ SHIPPED_TEMPLATES = (
 
 
 def _template_path(name: str) -> Path:
-    path = (
-        Path(
-            str(files("topologies.session.prompt_assembly.guidance_bundles").joinpath("templates"))
-        )
-        / f"{name}.tmpl.md"
-    )
-    if path.is_file():
-        return path
-    return Path(str(files("substrate.examples").joinpath("templates"))) / f"{name}.tmpl.md"
+    templates = files("topologies.session.prompt_assembly.guidance_bundles").joinpath("templates")
+    return Path(str(templates)) / f"{name}.tmpl.md"
 
 
 @pytest.mark.parametrize("name", SHIPPED_TEMPLATES)

@@ -3,7 +3,7 @@ name = "substrate-ui"
 version = "0.0.0"
 requires-python = ">=3.12"
 dependencies = [
-  "substrate-kernel[openai-compat]",
+  "substrate-kernel[examples,openai-compat]",
   "click",
   "msgspec>=0.21,<0.22",
   "rich",

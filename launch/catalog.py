@@ -137,7 +137,7 @@ def load_manifests(
 
     entries: list[tuple[Path, ApplicationSpec]] = []
     previous_roots: dict[str, Path] = {}
-    for package in ("launch", "substrate.examples"):
+    for package in ("launch",):
         with as_file(files(package).joinpath("manifests")) as manifest_root:
             scanned = list(_scan(manifest_root, on_error=on_error))
             for path, spec in scanned:

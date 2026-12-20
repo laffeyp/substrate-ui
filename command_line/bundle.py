@@ -90,11 +90,8 @@ def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
         "templates", filename
     )
     if not template_path.is_file():
-        fallback_path = files("substrate.examples").joinpath("templates", filename)
-        if not fallback_path.is_file():
-            console.print(f"[bundle] no template at {template_path}")
-            raise SystemExit(EXIT_CONFIG)
-        template_path = fallback_path
+        console.print(f"[bundle] no template at {template_path}")
+        raise SystemExit(EXIT_CONFIG)
     source = template_path.read_text(encoding="utf-8")
     header, body = parse_template_header(source)
 

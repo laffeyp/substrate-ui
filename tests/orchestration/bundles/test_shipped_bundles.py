@@ -54,21 +54,16 @@ def test_research_sweep_bundle_names_three_roles() -> None:
 
 @pytest.mark.parametrize(
     "sources",
-    [
-        ("session", "launch", "substrate.examples"),
-        ("launch", "substrate.examples"),
-        ("substrate.examples",),
-    ],
+    [("session", "launch"), ("launch",)],
 )
 def test_first_shipped_bundle_wins(
     sources: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     session_root = tmp_path / "shipped"
-    app_packages = {"launch": tmp_path / "launch", "substrate.examples": tmp_path / "examples"}
+    app_packages = {"launch": tmp_path / "launch"}
     bundle_dirs = {
         "session": session_root / "shared",
         "launch": app_packages["launch"] / "manifests" / "shared.bundle",
-        "substrate.examples": app_packages["substrate.examples"] / "manifests" / "shared.bundle",
     }
     for source in sources:
         bundle_dir = bundle_dirs[source]

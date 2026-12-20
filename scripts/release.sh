@@ -47,7 +47,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 say "1/7 clean trees"
 # runs/packaged/ and captures/ hold this script's own logs and gate reports, not source
 UI_DIRTY="$(git -C "$REPO" status --porcelain -- . ':!runs/packaged' ':!captures')"
-K_DIRTY="$(git -C "$KERNEL" status --porcelain -- src/ pyproject.toml)"
+K_DIRTY="$(git -C "$KERNEL" status --porcelain -- src/ examples/ pyproject.toml)"
 if [ -n "$UI_DIRTY" ] || [ -n "$K_DIRTY" ]; then
   echo "[release] refusing: a release builds from commits, not a working tree." >&2
   # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot

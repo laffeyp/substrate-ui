@@ -61,14 +61,14 @@ SUBSTRATE_REPO="$(cd "$REPO/../substrate" && pwd)"
 # control, and publishing is a later, separate step. PyPI is how other people get the kernel
 # library; it is not an input to this app.
 #
-#   clean ../substrate (src/ and pyproject.toml): the wheel is built from `git archive HEAD`,
+#   clean ../substrate (src/, examples/ and pyproject.toml): the wheel is built from `git archive HEAD`,
 #     so it holds exactly the committed kernel. Releasable.
 #   uncommitted kernel edits: the wheel is built from the working tree, so a packaged build of
 #     work in progress can be tested; the runtime is marked VERIFICATION_BUILD and
 #     scripts/release.sh refuses it.
 KERNEL_COMMIT="$(git -C "$SUBSTRATE_REPO" rev-parse HEAD)"
 KERNEL_VERSION="$(grep -E '^version = ' "$SUBSTRATE_REPO/pyproject.toml" | cut -d'"' -f2)"
-KERNEL_DIRTY="$(git -C "$SUBSTRATE_REPO" status --porcelain -- src/ pyproject.toml)"
+KERNEL_DIRTY="$(git -C "$SUBSTRATE_REPO" status --porcelain -- src/ examples/ pyproject.toml)"
 WHEEL_TMP="$(mktemp -d -t substrate-wheel-XXXXXX)"
 if [ -z "$KERNEL_DIRTY" ]; then
   mkdir -p "$WHEEL_TMP/src"
@@ -171,10 +171,10 @@ find "$STDLIB" -maxdepth 1 -type f -name "*.py" -delete 2>/dev/null
 #        topologies/session/prompt_assembly/" message. Keep substrate loose
 #        until it grows an importlib.resources-based prompt loader.
 KEEP="$(mktemp -d)"
-LOOSE=(substrate)
+LOOSE=(substrate examples)
 for entry in "$SP"/*; do
   name="$(basename "$entry")"
-  case "$name" in substrate|*.dist-info|*.pth|__pycache__) continue ;; esac
+  case "$name" in substrate|examples|*.dist-info|*.pth|__pycache__) continue ;; esac
   if [ -n "$(find "$entry" \( -name '*.so' -o -name '*.dylib' \) -print -quit)" ]; then
     LOOSE+=("$name")
   fi
@@ -229,6 +229,7 @@ if spec is None or spec.origin is None or Path(spec.origin).resolve().parent != 
 if find_spec('pytest') is not None:
     sys.exit('[fetch-python-runtime] pytest is present in the bundled runtime')
 
+import examples
 import substrate
 
 failed = []
@@ -250,7 +251,7 @@ def check_package(package):
     return checked
 
 
-checked = check_package(substrate)
+checked = check_package(substrate) + check_package(examples)
 if failed:
     sys.stderr.write('[fetch-python-runtime] REACHABLE-IMPORT GATE FAILED:\n')
     for name, why in failed:

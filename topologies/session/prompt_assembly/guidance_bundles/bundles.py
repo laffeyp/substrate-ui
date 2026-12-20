@@ -59,7 +59,7 @@ _SHIPPED_SESSION_BUNDLES = Path(
 
 
 def _shipped_application_bundle_roots() -> Iterator[Path]:
-    for package in ("launch", "substrate.examples"):
+    for package in ("launch",):
         root = Path(str(files(package).joinpath("manifests")))
         if root.is_dir():
             yield root

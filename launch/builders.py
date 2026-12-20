@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Topology
-from substrate.examples.best_of_n_verified import best_of_n_verified_topology
-from substrate.examples.fanout_review import fanout_review_topology
-from substrate.examples.research_sweep import research_sweep_topology
+from examples.best_of_n_verified import BestOfNVerified, verify_by_model
+from examples.fanout_review import FanoutReview, ReviewSubject
+from examples.fanout_review.command_line import DEFAULT_REF, changed_files
+from examples.prompts import prompt_environment
+from examples.research_sweep import Document, ResearchSweep
 from substrate.topologies.code_review import DEFAULT_ROLES
 
 from topologies.session.model_drivers.responders import Responders
@@ -26,10 +28,10 @@ def _build_code_review_from_inputs(
         for role in DEFAULT_ROLES
     }
     judge = responders.responder(str(inputs["judge_model"]), workspace=repo)
-    return fanout_review_topology(
-        repo=repo,
-        ref=str(inputs.get("ref", "HEAD~1")),
-        responders=reviewers,
+    compared_with = str(inputs.get("ref", DEFAULT_REF))
+    return FanoutReview(
+        ReviewSubject.of(compared_with, changed_files(Path(repo).expanduser(), compared_with)),
+        reviewers=reviewers,
         judge=judge,
         quorum=int(inputs.get("quorum", 3)),
     )
@@ -38,10 +40,13 @@ def _build_code_review_from_inputs(
 def _build_best_of_n_verified_from_inputs(
     responders: Responders, inputs: dict[str, Any], folder: Path
 ) -> Topology:
-    return best_of_n_verified_topology(
+    prompts = prompt_environment("examples.best_of_n_verified")
+    verifier = responders.responder(str(inputs["verify_model"]), workspace=str(folder))
+    return BestOfNVerified(
         task=str(inputs["task"]),
         drafter=responders.responder(str(inputs["drafter_model"]), workspace=str(folder)),
-        verify=responders.responder(str(inputs["verify_model"]), workspace=str(folder)),
+        verify=verify_by_model(verifier, prompts),
+        prompts=prompts,
         n=int(inputs.get("n", 3)),
         max_rounds=int(inputs.get("max_rounds", 2)),
     )
@@ -53,13 +58,14 @@ def _build_research_sweep_from_inputs(
     docs_raw = inputs.get("documents") or []
     if not isinstance(docs_raw, list):
         raise ValueError(f"documents must be a list; got {type(docs_raw).__name__}")
-    documents = [(str(d["label"]), str(d["text"])) for d in docs_raw]
-    return research_sweep_topology(
+    documents = [Document(source=str(d["label"]), content=str(d["text"])) for d in docs_raw]
+    return ResearchSweep(
         question=str(inputs["question"]),
         documents=documents,
         reader=responders.responder(str(inputs["reader_model"]), workspace=str(folder)),
         critic=responders.responder(str(inputs["critic_model"]), workspace=str(folder)),
         synthesizer=responders.responder(str(inputs["synthesizer_model"]), workspace=str(folder)),
+        prompts=prompt_environment("examples.research_sweep"),
     )
 
 
