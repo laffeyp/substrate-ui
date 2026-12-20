@@ -11,7 +11,7 @@ from typing import Any
 from substrate import Topology
 from examples.best_of_n_verified import BestOfNVerified, verify_by_model
 from examples.fanout_review import FanoutReview, ReviewSubject
-from examples.fanout_review.command_line import DEFAULT_REF, changed_files
+from examples.fanout_review.command_line import DEFAULT_COMMIT, changed_files
 from examples.prompts import prompt_environment
 from examples.research_sweep import Document, ResearchSweep
 from substrate.topologies.code_review import DEFAULT_ROLES
@@ -28,7 +28,7 @@ def _build_code_review_from_inputs(
         for role in DEFAULT_ROLES
     }
     judge = responders.responder(str(inputs["judge_model"]), workspace=repo)
-    compared_with = str(inputs.get("ref", DEFAULT_REF))
+    compared_with = str(inputs.get("ref", DEFAULT_COMMIT))
     return FanoutReview(
         ReviewSubject.of(compared_with, changed_files(Path(repo).expanduser(), compared_with)),
         reviewers=reviewers,
