@@ -31,6 +31,7 @@ SITE = "lib/python3.14/site-packages"
 DIST = f"{SITE}/substrate_kernel-2.0.0.dist-info"
 RICH = f"{SITE}/rich-2.0.dist-info/METADATA"
 RUNTIME = "Contents/Resources/python"
+PACKAGES = ("src/substrate", "src/substrate_language_models", "example_topologies")
 
 
 def write(path, contents):
@@ -87,20 +88,20 @@ class DisposableInstall:
         write(self.ui / "runs/notes.md", "nonshipping evidence")
         write(self.ui / "web/__pycache__/ignored.pyc", "generated cache")
 
-        write(self.kernel / "pyproject.toml", '[project]\nversion = "2.0.0"')
-        package = self.kernel / "src/substrate"
-        write(package / "__init__.py", "# current kernel")
-        write(self.kernel / "examples/__init__.py", "# current examples")
-        write(package / "models/token_count.py", "def count_tokens(_):\n    return 2\n")
+        wheel = f"[tool.hatch.build.targets.wheel]\npackages = {json.dumps(PACKAGES)}\n"
+        write(self.kernel / "pyproject.toml", f'[project]\nversion = "2.0.0"\n{wheel}')
+        for path in PACKAGES:
+            write(self.kernel / path / "__init__.py", "# current kernel")
+        token_count = self.kernel / "src/substrate_language_models/token_count.py"
+        write(token_count, "def count_tokens(_):\n    return 2\n")
         self.kernel_head = commit(self.kernel)
-        self.content = digest(package)
+        self.content = {Path(path).name: digest(self.kernel / path) for path in PACKAGES}
         refresh = {
             "distribution": "substrate-kernel",
             "version": "2.0.0",
             "selected_source": str(self.kernel),
             "editable": False,
-            "source_content_sha256": self.content,
-            "installed_content_sha256": self.content,
+            "packages_sha256": self.content,
         }
         write(self.ui / ".venv/substrate-kernel-refresh.json", json.dumps(refresh))
         write(self.store, "untouched state")
@@ -175,10 +176,10 @@ class DisposableInstall:
 
     def pack_runtime(self):
         runtime = self.ui / "build/python"
-        shutil.copytree(self.kernel / "src/substrate", runtime / SITE / "substrate")
-        shutil.copytree(self.kernel / "examples", runtime / SITE / "examples")
-        if self.problem == "source-content":
-            write(runtime / SITE / "substrate/__init__.py", "# unexpected file")
+        for path in PACKAGES:
+            shutil.copytree(self.kernel / path, runtime / SITE / Path(path).name)
+        if self.problem in self.content:
+            write(runtime / SITE / self.problem / "__init__.py", "# unexpected file")
         source = {"commit": self.kernel_head, "version": "2.0.0", "releasable": True}
         write(runtime / "KERNEL_SOURCE", json.dumps(source))
         write(runtime / DIST / "METADATA", "Name: substrate-kernel\nVersion: 2.0.0\n")
@@ -399,14 +400,12 @@ def test_matching_install_promotes_verified_bundle_and_retains_original(install)
     assert install.store.read_text() == "untouched state"
     info = plistlib.loads(install.info.read_bytes())
     source = json.loads((install.app / RUNTIME / "KERNEL_SOURCE").read_bytes())
-    assert (
-        info["SubstrateUICommit"] == install.head and info["CFBundleShortVersionString"] == "14.0.0"
-    )
+    assert info["SubstrateUICommit"] == install.head
+    assert info["CFBundleShortVersionString"] == "14.0.0"
     assert info["CFBundleVersion"] == "21" and info["SubstrateKernelCommit"] == install.kernel_head
-    assert (
-        info["SubstrateKernelVersion"] == "2.0.0" and info["SubstrateKernelReleasable"] == "false"
-    )
-    assert source["releasable"] is False and source["source_content_sha256"] == install.content
+    assert info["SubstrateKernelVersion"] == "2.0.0"
+    assert info["SubstrateKernelReleasable"] == "false"
+    assert source["releasable"] is False and source["packages_sha256"] == install.content
     assert source["wheel"] == WHEEL and source["wheel_sha256"] == "a" * 64
     expected = (
         "verify:installed:old refresh build pack:runtime builder verify:candidate:new imports "
@@ -451,7 +450,8 @@ def test_refuses_dirty_shipping_inputs(install, path):
         ("refresh", "fixture refresh failure"),
         ("build", "fixture build failure"),
         ("pack:runtime", "fixture pack:runtime failure"),
-        ("source-content", "differ from the refreshed local source"),
+        ("substrate", "differ from the refreshed local source"),
+        ("example_topologies", "differ from the refreshed local source"),
         ("builder", "fixture builder failure"),
         ("ambiguous", "exactly one candidate"),
         ("candidate-id", "exactly one candidate"),

@@ -185,6 +185,16 @@ def site_packages(runtime):
     return sites[0]
 
 
+def wheel_packages():
+    project = tomllib.loads((KERNEL / "pyproject.toml").read_text())
+    return project["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]
+
+
+def bundled_digests(runtime, packages):
+    site = site_packages(runtime)
+    return {package: package_digest(site / package) for package in packages}
+
+
 def wheel_provenance(runtime, version):
     site = site_packages(runtime)
     infos = list(site.glob("substrate_kernel-*.dist-info"))
@@ -228,14 +238,12 @@ def stamp_runtime(runtime, kernel_head):
     require(commit(KERNEL) == kernel_head == recorded["commit"]
             and version == recorded["version"] == refresh["version"],
             "kernel changed or the runtime did not build the refreshed revision/version")
-    content = package_digest(site_packages(runtime) / "substrate")
-    require(content == refresh["source_content_sha256"] == refresh["installed_content_sha256"]
-            == package_digest(KERNEL / "src/substrate"),
+    local = {Path(path).name: package_digest(KERNEL / path) for path in wheel_packages()}
+    bundled = bundled_digests(runtime, local)
+    require(bundled == refresh["packages_sha256"] == local,
             "runtime kernel files differ from the refreshed local source")
-    require(package_digest(site_packages(runtime) / "examples") == package_digest(KERNEL / "examples"),
-            "runtime examples differ from the local source")
     wheel, wheel_hash = wheel_provenance(runtime, version)
-    source = dict(recorded, releasable=False, source_content_sha256=content,
+    source = dict(recorded, releasable=False, packages_sha256=bundled,
                   wheel=wheel, wheel_sha256=wheel_hash)
     (runtime / "KERNEL_SOURCE").write_text(json.dumps(source, sort_keys=True) + "\n")
     (runtime / "VERIFICATION_BUILD").write_text(verification_marker(source))
@@ -256,7 +264,7 @@ def verify_bundle(bundle, identity, signing, ui_version, head, minimum_build, so
             f"verification build provenance disagrees with the signed bundle: {bundle}")
     wheel, wheel_hash = wheel_provenance(runtime, source["version"])
     require((wheel, wheel_hash) == (source["wheel"], source["wheel_sha256"])
-            and package_digest(site_packages(runtime) / "substrate") == source["source_content_sha256"],
+            and bundled_digests(runtime, source["packages_sha256"]) == source["packages_sha256"],
             f"wrong wheel or kernel content inside the signed bundle: {bundle}")
     return seal
 
@@ -276,7 +284,7 @@ spec = importlib.util.find_spec("substrate")
 if spec is None or spec.origin is None or Path(spec.origin).resolve() != site / "substrate/__init__.py":
     raise SystemExit("substrate import is outside the bundled site-packages")
 import substrate
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 
 if count_tokens("hello world") != 2 or importlib.util.find_spec("pytest") is not None:
     raise SystemExit("bundled kernel imports or dependency exclusions failed")
