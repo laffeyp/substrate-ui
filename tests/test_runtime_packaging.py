@@ -92,12 +92,12 @@ def test_ui_runtime_export_contains_only_registry_pins(tmp_path: Path) -> None:
 @pytest.fixture
 def runtime(tmp_path: Path) -> tuple[Path, Path]:
     prefix = tmp_path / "runtime"
-    venv.create(prefix, with_pip=False)
+    venv.create(prefix, with_pip=False, symlinks=True)
     site_packages = prefix / f"lib/python{sys.version_info.major}.{sys.version_info.minor}"
     return prefix / "bin/python", site_packages / "site-packages"
 
 
-def _run_gate(runtime: tuple[Path, Path]) -> subprocess.CompletedProcess[str]:
+def _run_gate(runtime: tuple[Path, Path], *packages: str) -> subprocess.CompletedProcess[str]:
     gate = re.search(
         r'^"\$PY"[^\n]*<<\'IMPORT_GATE\'\n.*?^IMPORT_GATE$',
         SCRIPT.read_text(),
@@ -105,8 +105,9 @@ def _run_gate(runtime: tuple[Path, Path]) -> subprocess.CompletedProcess[str]:
     )
     assert gate is not None
     python, site_packages = runtime
+    settings = 'PY="$1"\nSP="$2"\nshift 2\nKERNEL_PACKAGES=("$@")\n'
     return subprocess.run(
-        ["bash", "-eu", "-c", 'PY="$1"\nSP="$2"\n' + gate[0], "import-gate", python, site_packages],
+        ["bash", "-eu", "-c", settings + gate[0], "import-gate", python, site_packages, *packages],
         capture_output=True,
         text=True,
         timeout=30,
@@ -127,38 +128,57 @@ def test_gate_imports_production_packages_and_skips_test_helpers(
     _write_module(external, "pytest.py", "raise SystemExit('imported external pytest')\n")
     monkeypatch.setenv("PYTHONPATH", str(external))
 
-    _write_module(site_packages, "substrate/__init__.py")
-    _write_module(site_packages, "examples/__init__.py")
-    _write_module(site_packages, "substrate/production/__init__.py")
+    for name in (
+        "example_topologies/__init__.py",
+        "example_topologies/debate.py",
+        "substrate/__init__.py",
+        "substrate/production/__init__.py",
+        "substrate_testing/__init__.py",
+        "substrate_testing/conformance/__init__.py",
+        "substrate_testing/conformance/report.py",
+    ):
+        _write_module(site_packages, name)
     _write_module(
         site_packages, "substrate/production/worker.py", "assert __name__.endswith('.worker')\n"
     )
     for name in (
-        "testing_support/__init__.py",
-        "production/testing_support.py",
-        "production/__main__.py",
+        "substrate/testing_support/__init__.py",
+        "substrate/production/testing_support.py",
+        "substrate/production/__main__.py",
+        "substrate_testing/runtime_faults.py",
     ):
-        _write_module(
-            site_packages, f"substrate/{name}", "raise SystemExit('executed an excluded module')\n"
-        )
+        _write_module(site_packages, name, "raise SystemExit('executed an excluded module')\n")
 
-    result = _run_gate(runtime)
+    result = _run_gate(runtime, "substrate", "substrate_testing", "example_topologies")
     assert result.returncode == 0, result.stderr
-    assert "import gate ok (2 modules)" in result.stdout
+    assert "import gate ok (5 modules)" in result.stdout
 
 
-def test_gate_detects_a_production_dependency_on_pytest(runtime: tuple[Path, Path]) -> None:
+@pytest.mark.parametrize("folder", ["substrate/testing", "substrate_testing/conformance"])
+def test_gate_detects_a_production_dependency_on_pytest(
+    runtime: tuple[Path, Path], folder: str
+) -> None:
+    _, site_packages = runtime
+    package = folder.partition("/")[0]
+    _write_module(site_packages, f"{package}/__init__.py")
+    _write_module(site_packages, f"{folder}/__init__.py")
+    _write_module(site_packages, f"{folder}/module.py", "import pytest\n")
+
+    result = _run_gate(runtime, package)
+
+    module = f"{folder.replace('/', '.')}.module"
+    assert result.returncode == 1
+    assert f"{module} -> ModuleNotFoundError: No module named 'pytest'" in result.stderr
+
+
+def test_gate_names_a_package_of_the_wheel_that_is_not_bundled(runtime: tuple[Path, Path]) -> None:
     _, site_packages = runtime
     _write_module(site_packages, "substrate/__init__.py")
-    _write_module(site_packages, "examples/__init__.py")
-    _write_module(site_packages, "substrate/testing/__init__.py")
-    _write_module(site_packages, "substrate/testing/module.py", "import pytest\n")
 
-    result = _run_gate(runtime)
+    result = _run_gate(runtime, "substrate", "example_topologies")
+
     assert result.returncode == 1
-    assert (
-        "substrate.testing.module -> ModuleNotFoundError: No module named 'pytest'" in result.stderr
-    )
+    assert "expected bundled example_topologies under" in result.stderr
 
 
 def test_gate_rejects_a_bundled_pytest_module(runtime: tuple[Path, Path]) -> None:
@@ -166,7 +186,7 @@ def test_gate_rejects_a_bundled_pytest_module(runtime: tuple[Path, Path]) -> Non
     _write_module(site_packages, "substrate/__init__.py")
     _write_module(site_packages, "pytest.py")
 
-    result = _run_gate(runtime)
+    result = _run_gate(runtime, "substrate")
     assert result.returncode == 1
     assert "pytest is present in the bundled runtime" in result.stderr
 
@@ -179,7 +199,7 @@ def test_gate_rejects_a_source_checkout_fallback(
     _write_module(source, "substrate/__init__.py", "raise SystemExit('executed the checkout')\n")
     _write_module(site_packages, "checkout.pth", f"{source}\n")
 
-    result = _run_gate(runtime)
+    result = _run_gate(runtime, "substrate")
     assert result.returncode == 1
     assert "expected bundled substrate under" in result.stderr
     assert str(source / "substrate/__init__.py") in result.stderr

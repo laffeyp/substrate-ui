@@ -61,14 +61,16 @@ SUBSTRATE_REPO="$(cd "$REPO/../substrate" && pwd)"
 # control, and publishing is a later, separate step. PyPI is how other people get the kernel
 # library; it is not an input to this app.
 #
-#   clean ../substrate (src/, examples/ and pyproject.toml): the wheel is built from `git archive HEAD`,
+#   clean ../substrate (src/, example_topologies/, pyproject.toml): the wheel is built from `git archive HEAD`,
 #     so it holds exactly the committed kernel. Releasable.
 #   uncommitted kernel edits: the wheel is built from the working tree, so a packaged build of
 #     work in progress can be tested; the runtime is marked VERIFICATION_BUILD and
 #     scripts/release.sh refuses it.
 KERNEL_COMMIT="$(git -C "$SUBSTRATE_REPO" rev-parse HEAD)"
 KERNEL_VERSION="$(grep -E '^version = ' "$SUBSTRATE_REPO/pyproject.toml" | cut -d'"' -f2)"
-KERNEL_DIRTY="$(git -C "$SUBSTRATE_REPO" status --porcelain -- src/ examples/ pyproject.toml)"
+KERNEL_DIRTY="$(git -C "$SUBSTRATE_REPO" status --porcelain -- src/ example_topologies/ pyproject.toml)"
+KERNEL_PACKAGE_NAMES="$("$UI_PY" -I -c 'import pathlib, sys, tomllib; project = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); print(*(pathlib.Path(path).name for path in project["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]))' "$SUBSTRATE_REPO/pyproject.toml")"
+read -r -a KERNEL_PACKAGES <<< "$KERNEL_PACKAGE_NAMES"
 WHEEL_TMP="$(mktemp -d -t substrate-wheel-XXXXXX)"
 if [ -z "$KERNEL_DIRTY" ]; then
   mkdir -p "$WHEEL_TMP/src"
@@ -160,21 +162,15 @@ find "$STDLIB" -maxdepth 1 -type f -name "*.py" -delete 2>/dev/null
 #        then hf_xet and yaml, which huggingface-hub brings in with it, were
 #        caught by the check after the zip (sprint 520). The list is found,
 #        not written, so a new dependency cannot repeat it.
-#      - substrate: ships role prompts and other package-data .md
-#        files that the runtime reads via
-#        `Path(substrate.__file__).parent / "topologies/session/prompt_assembly/..."`.
-#        `pathlib.Path` cannot descend into a zip archive, so the
-#        lookup fails with `no role prompt found for --role 'default'`
-#        the moment the packaged .app tries to open a live session.
-#        Found 2026-09-28 via packaged_app_smoke: POST /api/session
-#        returned 400 with the "Looked in: .../_bundle.zip/substrate/
-#        topologies/session/prompt_assembly/" message. Keep substrate loose
-#        until it grows an importlib.resources-based prompt loader.
+#      - every package of the kernel's wheel: they ship data, such as the
+#        tokenizer, that a module reads by a path beside itself, and
+#        `pathlib.Path` cannot descend into a zip archive.
 KEEP="$(mktemp -d)"
-LOOSE=(substrate examples)
+LOOSE=("${KERNEL_PACKAGES[@]}")
 for entry in "$SP"/*; do
   name="$(basename "$entry")"
-  case "$name" in substrate|examples|*.dist-info|*.pth|__pycache__) continue ;; esac
+  case "$name" in *.dist-info|*.pth|__pycache__) continue ;; esac
+  case " ${KERNEL_PACKAGES[*]} " in *" $name "*) continue ;; esac
   if [ -n "$(find "$entry" \( -name '*.so' -o -name '*.dylib' \) -print -quit)" ]; then
     LOOSE+=("$name")
   fi
@@ -208,37 +204,44 @@ SIZE="$(du -sh "$OUT" | awk '{print $1}')"
 COUNT="$(find "$OUT" -type f | wc -l | tr -d ' ')"
 echo "[fetch-python-runtime] ready — $SIZE, $COUNT files at $OUT"
 "$PY" -I -c "import substrate, msgspec, rich, click, pygments; import ulid; from markdown_it import MarkdownIt; import rfc8785; print('imports ok:', substrate.__file__)"
-"$PY" -I -c "from substrate.models.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
+"$PY" -I -c "from substrate_language_models.token_count import count_tokens; n = count_tokens('hello world'); assert n == 2, n; print('token count ok: hello world =', n)"
 
-# 8. Reachable-import gate. Every module of the bundled kernel package must import against the
+# 8. Reachable-import gate. Every module of the bundled kernel packages must import against the
 #    bundled site-packages: a module that cannot would fail the packaged app's first turn. The
-#    test helpers (`testing_support`) import pytest, which the app does not ship.
+#    test helpers (`substrate_testing` but for its `conformance`, and their old path
+#    `testing_support`) import pytest, which the app does not ship.
 #    Classify entries before importing package initializers so excluded trees never execute.
-"$PY" -I -B - "$SP" <<'IMPORT_GATE'
+"$PY" -I -B - "$SP" "${KERNEL_PACKAGES[@]}" <<'IMPORT_GATE'
 import importlib
 import pkgutil
 import sys
 from importlib.util import find_spec
 from pathlib import Path
 
-expected = Path(sys.argv[1]).resolve() / 'substrate'
-spec = find_spec('substrate')
-if spec is None or spec.origin is None or Path(spec.origin).resolve().parent != expected:
-    origin = spec.origin if spec is not None else None
-    sys.exit(f'[fetch-python-runtime] expected bundled substrate under {expected}, found {origin}')
+site, packages = Path(sys.argv[1]).resolve(), sys.argv[2:]
+for package in packages:
+    expected = site / package
+    spec = find_spec(package)
+    if spec is None or spec.origin is None or Path(spec.origin).resolve().parent != expected:
+        origin = spec.origin if spec is not None else None
+        sys.exit(f'[fetch-python-runtime] expected bundled {package} under {expected}, found {origin}')
 if find_spec('pytest') is not None:
     sys.exit('[fetch-python-runtime] pytest is present in the bundled runtime')
 
-import examples
-import substrate
-
 failed = []
+
+
+def is_test_helper(module):
+    parts = module.split('.')
+    return parts[-1] == 'testing_support' or (
+        parts[0] == 'substrate_testing' and parts[1] != 'conformance'
+    )
 
 
 def check_package(package):
     checked = 0
     for member in pkgutil.iter_modules(package.__path__, package.__name__ + '.'):
-        if member.name.rsplit('.', 1)[-1] in {'testing_support', '__main__'}:
+        if is_test_helper(member.name) or member.name.endswith('.__main__'):
             continue
         checked += 1
         try:
@@ -251,7 +254,7 @@ def check_package(package):
     return checked
 
 
-checked = check_package(substrate) + check_package(examples)
+checked = sum(check_package(importlib.import_module(package)) for package in packages)
 if failed:
     sys.stderr.write('[fetch-python-runtime] REACHABLE-IMPORT GATE FAILED:\n')
     for name, why in failed:
