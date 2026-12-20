@@ -47,13 +47,13 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 say "1/7 clean trees"
 # runs/packaged/ and captures/ hold this script's own logs and gate reports, not source
 UI_DIRTY="$(git -C "$REPO" status --porcelain -- . ':!runs/packaged' ':!captures')"
-K_DIRTY="$(git -C "$KERNEL" status --porcelain -- src/ examples/ pyproject.toml)"
+K_DIRTY="$(git -C "$KERNEL" status --porcelain -- src/ example_topologies/ pyproject.toml)"
 if [ -n "$UI_DIRTY" ] || [ -n "$K_DIRTY" ]; then
   echo "[release] refusing: a release builds from commits, not a working tree." >&2
   # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot
   [ -n "$UI_DIRTY" ] && { echo "  substrate-ui:" >&2; echo "$UI_DIRTY" | sed 's/^/    /' >&2; }
   # shellcheck disable=SC2001 # sed anchors the indent at the start of every line; ${var//} cannot
-  [ -n "$K_DIRTY" ] && { echo "  substrate (src/, pyproject.toml):" >&2; echo "$K_DIRTY" | sed 's/^/    /' >&2; }
+  [ -n "$K_DIRTY" ] && { echo "  substrate (src/, example_topologies/, pyproject.toml):" >&2; echo "$K_DIRTY" | sed 's/^/    /' >&2; }
   exit 1
 fi
 SUBSTRATE_UI_COMMIT="$(git -C "$REPO" rev-parse HEAD)"
