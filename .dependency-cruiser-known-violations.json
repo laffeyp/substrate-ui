@@ -72,8 +72,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/workspace_rows.ts",
-    "unresolvedTo": "../window/run_initials/workspace_rows",
+    "to": "web/window/run_initials/picker_keys.ts",
+    "unresolvedTo": "../window/run_initials/picker_keys",
     "dependencyTypes": [
       "local",
       "import"
@@ -88,20 +88,6 @@
     "from": "web/app/App.tsx",
     "to": "web/window/top_bar.ts",
     "unresolvedTo": "../window/top_bar",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/tree_keys.ts",
-    "unresolvedTo": "../window/tree_keys",
     "dependencyTypes": [
       "local",
       "import"

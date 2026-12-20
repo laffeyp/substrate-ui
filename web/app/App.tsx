@@ -64,15 +64,12 @@ import {
   LENGTH_OPTIONS,
   TONE_DEFAULT_AT,
   TONE_OPTIONS,
-  type ChoiceOption,
-  type GuidanceOption,
   type SelKey,
   type ValueOption,
 } from "../window/run_initials/control_lines";
 import { PickerActions } from "../window/run_initials/picker_actions";
 import { WorkspaceColumn } from "../window/run_initials/workspace_column";
-import { lineStep, tabFill, within } from "../window/run_initials/workspace_rows";
-import { treeKey, type TreeItem } from "../window/tree_keys";
+import { PickerKeys, type PickerKey } from "../window/run_initials/picker_keys";
 import { litModelRow, ModelColumn } from "../window/run_initials/model_column";
 import { picker, type ChoiceRowView, type ModelRowView, type PickerView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
@@ -126,7 +123,6 @@ import {
   PaneDrawnPickerLine,
   PaneFocusedCause,
   PickerFolderDisarmedCause,
-  PickerLineEnteredLine,
 } from "../vocabulary/signals.gen";
 
 type PickerHalf = PaneDrawnPickerLine;
@@ -199,14 +195,6 @@ const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
 const REVEAL_RATE_STEP = 10;
 
 type Handler = (ev?: unknown) => void;
-interface KeyEv {
-  key: string;
-  shiftKey: boolean;
-  altKey: boolean;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  preventDefault(): void;
-}
 
 export class App extends React.Component<AppProps, AppState> {
   override state: AppState = {
@@ -257,6 +245,12 @@ export class App extends React.Component<AppProps, AppState> {
     this.pickerActions,
     this.paneSignals,
   );
+  private readonly pickerKeys = new PickerKeys(
+    this,
+    this.pickerActions,
+    this.modelColumn,
+    this.workspaceColumn,
+  );
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -306,179 +300,6 @@ export class App extends React.Component<AppProps, AppState> {
       );
       return out ? { ...out.grid, panes: out.panes, focused: out.focused } : null;
     });
-  }
-
-  private wsKey(paneId: number, ev: KeyEv): void {
-    const p = paneOf(this.state, paneId);
-    if (!p || !p.unbound) return;
-    const fsnap = snapshotOf(this.state, this.state.focused);
-    const opens = ev.key === "Enter" && (ev.shiftKey || ev.altKey);
-    const reveal = (sel: string) =>
-      setTimeout(() => {
-        for (const el of Array.from(document.querySelectorAll(sel)))
-          el.scrollIntoView({ block: "nearest" });
-      }, 0);
-    const lines: [
-      PickerHalf,
-      ChoiceOption[],
-      SelKey,
-      number,
-      (o: ChoiceOption) => void,
-      PickerLineEnteredLine,
-    ][] = [
-      [
-        PaneDrawnPickerLine.GUIDANCE,
-        GUIDANCE_OPTIONS,
-        "guidanceSel",
-        0,
-        (opt) => this.pickerActions.pickGuidance(paneId, opt as GuidanceOption),
-        PickerLineEnteredLine.MODEL,
-      ],
-      [
-        PaneDrawnPickerLine.LENGTH,
-        LENGTH_OPTIONS,
-        "lengthSel",
-        1,
-        (opt) => this.pickerActions.pickLength(paneId, opt as ValueOption),
-        PickerLineEnteredLine.GUIDANCE,
-      ],
-      [
-        PaneDrawnPickerLine.TONE,
-        TONE_OPTIONS,
-        "toneSel",
-        1,
-        (opt) => this.pickerActions.pickTone(paneId, opt as ValueOption),
-        PickerLineEnteredLine.LENGTH,
-      ],
-    ];
-    for (const [half, opts, selKey, start, pick, back] of lines) {
-      if (p.pickerHalf !== half || !p.armed) continue;
-      const step = lineStep(opts.length, p[selKey] ?? start, ev.key);
-      if (!step) return;
-      ev.preventDefault();
-      if ("move" in step) patchPane(this, paneId, { [selKey]: step.move });
-      else if ("pick" in step) pick(opts[step.pick]);
-      else {
-        this.pickerActions.goBack(paneId, back);
-      }
-      return;
-    }
-    if (p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed) {
-      const opts = this.modelColumn.rows(p, fsnap);
-      if (!opts.length) return;
-      const at = within(litModelRow(p, opts), opts.length);
-      const row = opts[at];
-      const move = (i: number) => {
-        patchPane(this, paneId, { modelSelIdx: i });
-        reveal('[data-model-half] [data-lit="1"]');
-      };
-      if (ev.key === "ArrowDown") {
-        ev.preventDefault();
-        if (at + 1 >= opts.length) {
-          const scroll = document.querySelector(`[data-pane="${paneId}"] [data-model-scroll]`);
-          move(scroll && scroll.scrollHeight > scroll.clientHeight ? at : 0);
-          return;
-        }
-        const next = opts[at + 1];
-        const above = opts
-          .slice(0, at + 1)
-          .reverse()
-          .find((opt) => opt.isGroup);
-        if (next.isGroup && !next.expanded && above && above.expanded) next.toggleExpand();
-        move(at + 1);
-        return;
-      }
-      if (ev.key === "ArrowUp") {
-        ev.preventDefault();
-        move((at - 1 + opts.length) % opts.length);
-        return;
-      }
-      if (ev.key === "ArrowRight" && row.expandable && !row.expanded) {
-        ev.preventDefault();
-        move(at);
-        row.toggleExpand();
-        return;
-      }
-      if (ev.key === "ArrowLeft" && row.expandable && row.expanded) {
-        ev.preventDefault();
-        move(at);
-        row.toggleExpand();
-        return;
-      }
-      if (ev.key === "ArrowLeft") {
-        ev.preventDefault();
-        let up = at - 1;
-        while (up >= 0 && opts[up].indent >= row.indent) up--;
-        if (up >= 0 && opts[up].expanded) {
-          move(up);
-          opts[up].toggleExpand();
-          return;
-        }
-        this.pickerActions.disarm(paneId, PickerFolderDisarmedCause.ARROW_LEFT);
-        return;
-      }
-      if (opens) {
-        ev.preventDefault();
-        move(at);
-        if (row.expandable) row.toggleExpand();
-        return;
-      }
-      if (ev.key === "Enter") {
-        ev.preventDefault();
-        move(at);
-        row.pick();
-        return;
-      }
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        this.pickerActions.disarm(paneId, PickerFolderDisarmedCause.ESCAPE);
-      }
-      return;
-    }
-    const rows = this.workspaceColumn.rows(p, fsnap?.recentWorkspaces ?? []);
-    const flat: (TreeItem & {
-      row: (typeof rows)[number];
-      session: (typeof rows)[number]["sessions"][number] | null;
-    })[] = [];
-    for (const r of rows) {
-      const parent = flat.length;
-      flat.push({
-        row: r,
-        session: null,
-        expandable: !!r.expandable,
-        expanded: !!r.expanded,
-        parent: null,
-      });
-      for (const s of r.sessions)
-        flat.push({ row: r, session: s, expandable: false, expanded: false, parent });
-    }
-    if (!flat.length) return;
-    const cur = within(p.wsSelIdx, flat.length);
-    const move = (i: number) => {
-      patchPane(this, paneId, { wsSelIdx: i });
-      reveal('[data-ws-lit="1"]');
-    };
-    if (ev.key === "Tab") {
-      const fill = tabFill(rows);
-      if (fill !== null) {
-        ev.preventDefault();
-        patchPane(this, paneId, { wsQ: fill, wsSelIdx: 0 });
-      }
-      return;
-    }
-    const step = treeKey(flat, cur, ev);
-    if (!step) return;
-    ev.preventDefault();
-    if ("move" in step) move(step.move);
-    else if ("toggle" in step) flat[step.toggle].row.toggleExpand();
-    else if ("fold" in step) {
-      move(step.fold);
-      flat[step.fold].row.toggleExpand();
-    } else {
-      const f = flat[step.pick];
-      if (f.session) f.session.pick();
-      else f.row.pick();
-    }
   }
 
   private openRunPanes(
@@ -858,7 +679,7 @@ export class App extends React.Component<AppProps, AppState> {
     }
     if (action.kind === "picker" && fp) {
       document.querySelector<HTMLElement>(`[data-ws-input="${fp.id}"]`)?.focus();
-      this.wsKey(fp.id, e);
+      this.pickerKeys.press(fp.id, e);
       return;
     }
     if (action.kind === "language" && lens) {
@@ -1188,7 +1009,7 @@ export class App extends React.Component<AppProps, AppState> {
               ? "↑↓ moves · ⇧↵ opens · ↵ picks the model · esc back"
               : "↑↓ moves · ⇧↵ opens · ↵ picks the folder",
       onWsQ: (ev) => this.pickerActions.typePath(p.id, ev.target.value),
-      onWsKey: (ev?: unknown) => this.wsKey(p.id, ev as KeyEv),
+      onWsKey: (ev?: unknown) => this.pickerKeys.press(p.id, ev as PickerKey),
     };
   }
 
