@@ -103,9 +103,14 @@
       "count": 2
     }
   },
+  "electron/service_host/replace.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
   "electron/service_host/search.ts": {
     "id-length": {
-      "count": 2
+      "count": 1
     }
   },
   "electron/service_host/snapshot.ts": {
