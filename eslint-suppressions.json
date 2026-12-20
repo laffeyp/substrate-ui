@@ -2830,10 +2830,10 @@
       "count": 2
     },
     "complexity": {
-      "count": 11
+      "count": 9
     },
     "id-length": {
-      "count": 67
+      "count": 58
     }
   },
   "web/app/__tests__/app_inputs.spec.ts": {

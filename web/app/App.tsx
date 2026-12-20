@@ -31,7 +31,6 @@ import {
 } from "../vocabulary/controls.gen";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
 import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
-import { liveActivity } from "../views/session_bar_line";
 import {
   fontSize,
   loadSettings,
@@ -42,12 +41,7 @@ import {
 } from "../surface/viewer_settings";
 import { closeDialog, dialogOpen, openEndSession, openSettings } from "../window/dialog_state";
 import { chrome } from "./state/chrome";
-import {
-  editor as editorStore,
-  editorFor,
-  showEditorFor,
-  dropEditor,
-} from "../editor/editor_pane_state";
+import { editor as editorStore, editorFor, showEditorFor } from "../editor/editor_pane_state";
 import { groupLayout } from "../editor/editor_groups";
 import { firstRun } from "../window/first_run";
 import {
@@ -56,7 +50,6 @@ import {
   paneOf,
   paneTitle,
   patchPane,
-  showsBinding,
   showsPicker,
   snapshotOf,
   type AppPane,
@@ -64,6 +57,7 @@ import {
   type Armed,
 } from "../window/app_state";
 import { controllerOf, paneRegistry } from "../window/pane_registry";
+import { PaneSignals } from "../window/pane_signals";
 import { ViewChanges } from "../window/view_changes";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
 import { workspaceCard } from "../window/top_bar";
@@ -150,21 +144,16 @@ import {
   KeyRoutedTarget,
   RecordOpenedHow,
   ViewChangedCause,
-  PaneBoundBinding,
   PaneBoundHow,
   PaneDrawnConnection,
   PaneDrawnPickerLine,
-  PaneDrawnState,
-  PaneDrawnTurnState,
   PaneFocusedCause,
-  PaneOpenedCause,
   PickerFolderArmedSource,
   PickerFolderDisarmedCause,
   PickerLineEnteredCause,
   PickerLineEnteredLine,
   type SignalPayloads,
 } from "../vocabulary/signals.gen";
-import type { Activity } from "../views/session_bar_line";
 
 interface ChoiceOption {
   label: string;
@@ -283,11 +272,6 @@ const HALF_OF_LINE: Record<PickerLineEnteredLine, PaneDrawnPickerLine> = {
   [PickerLineEnteredLine.LENGTH]: PaneDrawnPickerLine.LENGTH,
   [PickerLineEnteredLine.TONE]: PaneDrawnPickerLine.TONE,
 };
-const TURN_OF_ACTIVITY: Record<Activity["kind"], PaneDrawnTurnState> = {
-  live: PaneDrawnTurnState.RUNNING,
-  failed: PaneDrawnTurnState.FAILED,
-  recap: PaneDrawnTurnState.PARKED,
-};
 
 type Handler = (ev?: unknown) => void;
 interface KeyEv {
@@ -341,12 +325,9 @@ export class App extends React.Component<AppProps, AppState> {
   private topBarActs: Omit<TopBarActions, "finishEdit"> | null = null;
   private streamMatches = 0;
   private offTopBarActs: (() => void) | null = null;
-  private focusCause: PaneFocusedCause | null = null;
-  private bindHow = new Map<number, PaneBoundHow>();
-  private startPanes = new Set<number>();
-  private lastDrawn = new Map<number, string>();
   private lastEditorDrawn: string | null = null;
   private lastAppInputs: AppInputs | null = null;
+  private readonly paneSignals = new PaneSignals();
   private readonly viewChanges = new ViewChanges(this);
 
   private newPane(): AppPane {
@@ -491,7 +472,7 @@ export class App extends React.Component<AppProps, AppState> {
       { pane_id: paneId, workspace: armed.ws || null, is_default: armed.isDefault },
       { pane_id: paneId },
     );
-    this.bindHow.set(paneId, PaneBoundHow.PICKER);
+    this.paneSignals.boundBy(paneId, PaneBoundHow.PICKER);
     const vm = paneRegistry();
     if (armed.isDefault) {
       vm?.pickWorkspace(null);
@@ -632,7 +613,7 @@ export class App extends React.Component<AppProps, AppState> {
     const attach = (row: SessionRow) => {
       const vm = paneRegistry();
       if (!vm || !row.sessionId) return;
-      this.bindHow.set(p.id, PaneBoundHow.ATTACH);
+      this.paneSignals.boundBy(p.id, PaneBoundHow.ATTACH);
       patchPane(this, p.id, {
         unbound: false,
         ws: row.workspacePath || "",
@@ -886,7 +867,7 @@ export class App extends React.Component<AppProps, AppState> {
       if (!root) continue;
       const shown = this.state.panes.find((p) => p.runRoot === root);
       if (shown) {
-        this.focusCause = PaneFocusedCause.OPEN;
+        this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
         this.setState({ focused: shown.id });
         vm?.setActive(shown.id);
         continue;
@@ -898,7 +879,7 @@ export class App extends React.Component<AppProps, AppState> {
         );
         continue;
       }
-      this.focusCause = PaneFocusedCause.OPEN;
+      this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
       this.setState({ focused: callerPaneId }, () =>
         this.split(
           "right",
@@ -923,7 +904,7 @@ export class App extends React.Component<AppProps, AppState> {
     const vm = paneRegistry();
     const shown = this.state.panes.find((p) => p.childSid === sessionId);
     if (shown) {
-      this.focusCause = PaneFocusedCause.OPEN;
+      this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
       this.setState({ focused: shown.id });
       vm?.setActive(shown.id);
       return;
@@ -935,7 +916,7 @@ export class App extends React.Component<AppProps, AppState> {
       );
       return;
     }
-    this.focusCause = PaneFocusedCause.OPEN;
+    this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
     this.setState({ focused: callerPaneId }, () =>
       this.split(
         "right",
@@ -982,15 +963,9 @@ export class App extends React.Component<AppProps, AppState> {
   }
 
   override componentDidMount(): void {
-    for (const p of this.state.panes)
-      if (p.id !== 1)
-        emitSignal(
-          Signal.PANE_OPENED,
-          { pane_id: p.id, cause: PaneOpenedCause.START },
-          { pane_id: p.id },
-        );
+    this.paneSignals.noteStart(this.state.panes);
     if (new URLSearchParams(window.location.search).get("session"))
-      this.bindHow.set(1, PaneBoundHow.RESTORE);
+      this.paneSignals.boundBy(1, PaneBoundHow.RESTORE);
     loadSettings();
     this.offs.push(settings.subscribe(() => this.forceUpdate()));
     this.offs.push(find.subscribe(() => this.forceUpdate()));
@@ -1037,7 +1012,7 @@ export class App extends React.Component<AppProps, AppState> {
     this.offs.push(shell.subscribe(applyShell));
     applyShell();
     this.publish();
-    this.notePaneDrawn();
+    this.paneSignals.noteDrawn(this.state, this.pickerViews);
     this.offs.push(meta.subscribe(() => this.setState({ metaSplit: meta.getSnapshot().split })));
     this.offs.push(
       setTitleOf((paneId) => {
@@ -1050,7 +1025,7 @@ export class App extends React.Component<AppProps, AppState> {
       setOpenSession((r) => {
         const vm = paneRegistry();
         if (!vm || !r.sessionId) return;
-        this.bindHow.set(this.state.focused, PaneBoundHow.ATTACH);
+        this.paneSignals.boundBy(this.state.focused, PaneBoundHow.ATTACH);
         this.viewChanges.causedBy(ViewChangedCause.RECORDS_OPEN);
         this.setState((s) => ({
           vs: closePage(s.vs),
@@ -1432,11 +1407,11 @@ export class App extends React.Component<AppProps, AppState> {
     }
   }
   private didUpdate(prevProps: AppProps, prevState: AppState): void {
-    this.notePanes(prevState);
+    this.paneSignals.noteChanges(prevState, this.state);
     this.viewChanges.noteChange(prevState, this.state);
     this.noteEditor(prevState);
     this.publish();
-    this.notePaneDrawn();
+    this.paneSignals.noteDrawn(this.state, this.pickerViews);
     const changed = (k: keyof AppProps) => this.props[k] !== prevProps[k];
     if (!changed("columns") && !changed("rows") && !changed("view")) return;
     const state = this.state;
@@ -1453,7 +1428,7 @@ export class App extends React.Component<AppProps, AppState> {
       const panes = state.panes.slice(0, Math.max(1, need));
       while (panes.length < need) {
         const made = this.newPane();
-        this.startPanes.add(made.id);
+        this.paneSignals.opensAtStart(made.id);
         panes.push(made);
       }
       const colW = Array.from({ length: cols }, (_, i) => state.colW[i] || 1);
@@ -1463,112 +1438,6 @@ export class App extends React.Component<AppProps, AppState> {
     if (changed("view") && pv && (pv === "revealed") !== metaBase(state.vs)) {
       this.viewChanges.show(pv === "revealed" ? "meta" : "panes", ViewChangedCause.TWEAK);
     }
-  }
-  private notePanes(prev: AppState): void {
-    const s = this.state;
-    const prevIds = new Set(prev.panes.map((p) => p.id));
-    const nowIds = new Set(s.panes.map((p) => p.id));
-    for (const p of prev.panes) {
-      if (nowIds.has(p.id)) continue;
-      emitSignal(
-        Signal.PANE_CLOSED,
-        { pane_id: p.id, had_session: showsBinding(p, prev.controllerSnapshots) },
-        { pane_id: p.id },
-      );
-      dropEditor(p.id);
-      this.bindHow.delete(p.id);
-    }
-    for (const p of s.panes) {
-      const isNew = !prevIds.has(p.id);
-      if (isNew) {
-        const cause = this.startPanes.delete(p.id)
-          ? PaneOpenedCause.START
-          : p.runRoot
-            ? PaneOpenedCause.RUN
-            : p.childSid
-              ? PaneOpenedCause.DELEGATE
-              : PaneOpenedCause.SPLIT;
-        emitSignal(Signal.PANE_OPENED, { pane_id: p.id, cause }, { pane_id: p.id });
-      }
-      const was = isNew
-        ? false
-        : showsBinding(
-            prev.panes.find((x) => x.id === p.id)!,
-            prev.controllerSnapshots,
-          );
-      if (was || !showsBinding(p, s.controllerSnapshots)) continue;
-      const noted = this.bindHow.get(p.id);
-      this.bindHow.delete(p.id);
-      const how = p.runRoot
-        ? PaneBoundHow.RUN
-        : p.childSid
-          ? PaneBoundHow.CHILD
-          : (noted ?? PaneBoundHow.DIRECT);
-      const sid = p.childSid || s.controllerSnapshots[p.id]?.sessionId || null;
-      emitSignal(
-        Signal.PANE_BOUND,
-        {
-          pane_id: p.id,
-          binding: p.runRoot ? PaneBoundBinding.RECORD : PaneBoundBinding.SESSION,
-          how,
-          ...(sid ? { session_id: sid } : {}),
-        },
-        { pane_id: p.id },
-      );
-    }
-    if (s.focused !== prev.focused) {
-      const cause = !prevIds.has(s.focused)
-        ? PaneFocusedCause.SPLIT
-        : !nowIds.has(prev.focused)
-          ? PaneFocusedCause.CLOSE
-          : this.focusCause;
-      if (cause)
-        emitSignal(Signal.PANE_FOCUSED, { pane_id: s.focused, cause }, { pane_id: s.focused });
-    }
-    this.focusCause = null;
-  }
-  private notePaneDrawn(): void {
-    const s = this.state;
-    const live = new Set<number>();
-    for (const p of s.panes) {
-      live.add(p.id);
-      const snap = snapshotOf(this.state, p.id);
-      let payload: SignalPayloads[Signal.PANE_DRAWN];
-      if (!showsBinding(p, s.controllerSnapshots)) {
-        const view = this.pickerViews[p.id];
-        payload = {
-          pane_id: p.id,
-          state: PaneDrawnState.PICKER,
-          picker_line: p.pickerHalf,
-          armed: !!p.armed,
-          folder_rows: view ? view.wsRows.length : 0,
-          model_rows: view ? view.modelRows.length : 0,
-          driver_shown: paneDriverOf(p, snapshotOf(this.state, p.id)),
-        };
-      } else {
-        const activity = liveActivity(snap);
-        const drawn = activity ? TURN_OF_ACTIVITY[activity.kind] : PaneDrawnTurnState.IDLE;
-        const turn =
-          drawn === PaneDrawnTurnState.PARKED && snap?.endedReason
-            ? PaneDrawnTurnState.ENDED
-            : drawn;
-        payload = {
-          pane_id: p.id,
-          state: p.runRoot ? PaneDrawnState.RECORD : PaneDrawnState.SESSION,
-          connection: snap?.connection ?? PaneDrawnConnection.IDLE,
-          turn_state: turn,
-          driver_shown: paneDriverOf(p, snapshotOf(this.state, p.id)),
-          named: !!snap?.sessionName,
-          ...(snap?.sessionId ? { session_id: snap.sessionId } : {}),
-        };
-      }
-      const key = JSON.stringify(payload);
-      if (this.lastDrawn.get(p.id) === key) continue;
-      this.lastDrawn.set(p.id, key);
-      emitSignal(Signal.PANE_DRAWN, payload, { pane_id: p.id });
-    }
-    for (const id of Array.from(this.lastDrawn.keys()))
-      if (!live.has(id)) this.lastDrawn.delete(id);
   }
   override componentWillUnmount(): void {
     for (const off of this.offs.splice(0)) off();
@@ -1879,7 +1748,7 @@ export class App extends React.Component<AppProps, AppState> {
         opacity: state.panes.length > 1 && p.id !== state.focused ? ".55" : "1",
         session: session(p),
         focus: () => {
-          this.focusCause = PaneFocusedCause.CLICK;
+          this.paneSignals.focusedBy(PaneFocusedCause.CLICK);
           this.setState({ focused: p.id });
         },
       })),
