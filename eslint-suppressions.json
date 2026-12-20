@@ -3340,10 +3340,7 @@
       "count": 3
     },
     "id-length": {
-      "count": 38
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 2
+      "count": 33
     }
   },
   "web/editor/__tests__/bytes_rows.spec.ts": {
@@ -3575,6 +3572,11 @@
   "web/editor/tree_find.ts": {
     "id-length": {
       "count": 10
+    }
+  },
+  "web/editor/use_workspace_search.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
     }
   },
   "web/instrumentation/signal_emitter.ts": {

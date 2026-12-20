@@ -23,7 +23,8 @@
 import * as React from "react";
 import { editorFor } from "./editor_pane_state";
 import { BRIGHT, DIM, FAINT, TEXT, glyph } from "./search_look";
-import { nameParts, searchRows, type SearchName, type SearchResult } from "./search_rows";
+import { nameParts, searchRows, type SearchName } from "./search_rows";
+import { searchQuery, useWorkspaceSearch } from "./use_workspace_search";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,
@@ -41,10 +42,10 @@ import {
 } from "../surface/input/attachment_chips";
 import { openMenu } from "../surface/context_menu";
 import { find } from "./focused_group";
-import { onBufferEdit, putBuffer, unsavedBuffers, writeBuffer } from "../app/editor/buffers";
+import { putBuffer, unsavedBuffers, writeBuffer } from "../app/editor/buffers";
 import { openFile } from "./tabs";
 import { foldColumn } from "./editor_layout";
-import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
+import { daemonFetch } from "../transport/daemon_requests";
 
 const CARD = "#212327";
 const SELECT = "#2e3138";
@@ -53,7 +54,6 @@ const LIT: React.CSSProperties = {
   background: "rgba(130,165,200,.25)",
   borderRadius: 2,
 };
-const SETTLE_MS = 200;
 
 export function openSearch(paneId: number): void {
   const editor = editorFor(paneId);
@@ -78,104 +78,15 @@ export function SearchTab({
   const editor = editorFor(paneId);
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const spec = st.search;
-  const [result, setResult] = React.useState<SearchResult | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [at, setAt] = React.useState(-1);
+  const { result, error, at, setAt, run } = useWorkspaceSearch(sessionId, paneId, spec);
   const [shut, setShut] = React.useState<Set<string>>(new Set());
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState<Done | null>(null);
   const queryBox = React.useRef<HTMLInputElement>(null);
-  const asked = React.useRef(0);
-  const live = React.useRef(true);
-  React.useLayoutEffect(() => {
-    live.current = true;
-    return () => {
-      live.current = false;
-    };
-  }, []);
   const sid = encodeURIComponent(sessionId);
   const set = (patch: Partial<typeof spec>) =>
     editor.set({ search: { ...editor.getSnapshot().search, ...patch } });
 
-  const run = React.useCallback(async () => {
-    const now = editor.getSnapshot().search;
-    const n = ++asked.current;
-    if (!now.query) {
-      setResult(null);
-      setError(null);
-      setAt(-1);
-      return;
-    }
-    const body = {
-      q: now.query,
-      regex: now.regexp,
-      case: now.caseSensitive,
-      word: now.word,
-      include: now.include,
-      exclude: now.exclude,
-      buffers: unsavedBuffers(sessionId),
-    };
-    const r = await daemonFetch(`/api/session/${sid}/search`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).catch(() => null);
-    if (n !== asked.current || !r) return;
-    if (!r.ok) {
-      setResult(null);
-      setAt(-1);
-      setError(
-        ((await r.json().catch(() => ({}))) as { error?: string }).error ||
-          `search refused (${r.status})`,
-      );
-      return;
-    }
-    const out = (await r.json()) as SearchResult;
-    if (n !== asked.current || !live.current) return;
-    setError(null);
-    setResult(out);
-    setAt(-1);
-    emitSignal(
-      Signal.EDITOR_SEARCH_QUERIED,
-      {
-        regex: now.regexp,
-        word: now.word,
-        result_file_count: out.files.length,
-        result_match_count: out.matches,
-        name_count: out.names.length,
-      },
-      { pane_id: paneId },
-    );
-  }, [sid, sessionId, paneId]);
-
-  React.useEffect(() => {
-    const t = window.setTimeout(() => void run(), SETTLE_MS);
-    return () => window.clearTimeout(t);
-  }, [spec.query, spec.caseSensitive, spec.regexp, spec.word, spec.include, spec.exclude, run]);
-  React.useEffect(() => {
-    let t: number | undefined;
-    const off = onBufferEdit(() => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => void run(), SETTLE_MS);
-    });
-    return () => {
-      off();
-      window.clearTimeout(t);
-    };
-  }, [run]);
-  React.useEffect(() => {
-    let t: number | undefined;
-    const es = daemonEvents(`/api/session/${sid}/files/watch`);
-    es.onmessage = () => {
-      if (!editor.getSnapshot().search.query) return;
-      window.clearTimeout(t);
-      t = window.setTimeout(() => void run(), SETTLE_MS);
-    };
-    return () => {
-      es.close();
-      window.clearTimeout(t);
-    };
-  }, [sid, run]);
   React.useEffect(() => {
     if (!st.searchFocus) return;
     requestAnimationFrame(() => {
@@ -232,12 +143,7 @@ export function SearchTab({
           ? EditorSearchReplacedScope.FILE
           : EditorSearchReplacedScope.ALL;
     const body = {
-      q: now.query,
-      regex: now.regexp,
-      case: now.caseSensitive,
-      word: now.word,
-      include: now.include,
-      exclude: now.exclude,
+      ...searchQuery(now),
       replace: now.replace,
       buffers: unsavedBuffers(sessionId),
       ...target,
