@@ -278,5 +278,19 @@
       "severity": "error",
       "name": "window-only-from-entry"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/run_initials/stop_click.ts",
+    "unresolvedTo": "../window/run_initials/stop_click",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
   }
 ]

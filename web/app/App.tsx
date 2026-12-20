@@ -70,6 +70,7 @@ import {
   type ValueOption,
 } from "../window/run_initials/control_lines";
 import { PickerActions } from "../window/run_initials/picker_actions";
+import { stopClick } from "../window/run_initials/stop_click";
 import { lineStep, tabFill, workspaceRows } from "../window/run_initials/workspace_rows";
 import { treeKey, type TreeItem } from "../window/tree_keys";
 import { modelRows, type ModelToggle } from "../window/run_initials/model_rows";
@@ -212,10 +213,6 @@ interface KeyEv {
   ctrlKey: boolean;
   preventDefault(): void;
 }
-const stop = (ev: unknown) => {
-  const e = ev as { stopPropagation?: () => void } | undefined;
-  e?.stopPropagation?.();
-};
 
 export class App extends React.Component<AppProps, AppState> {
   override state: AppState = {
@@ -347,7 +344,7 @@ export class App extends React.Component<AppProps, AppState> {
       if (p.armed) this.pickerActions.enterGuidance(p.id);
     };
     const toggle = (what: ModelToggle) => (ev?: unknown) => {
-      stop(ev);
+      stopClick(ev);
       if ("group" in what)
         this.setState((st) => ({
           driverExpandedGroups: {
@@ -457,7 +454,7 @@ export class App extends React.Component<AppProps, AppState> {
       chevron: row.expandable ? (row.expanded ? "▾" : "▸") : " ",
       toggleExpand: row.expandable
         ? (ev?: unknown) => {
-            stop(ev);
+            stopClick(ev);
             toggle(row.expandKey);
           }
         : () => undefined,
