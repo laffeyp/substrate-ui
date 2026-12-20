@@ -1,23 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/service_host/daemon_forms.ts
-// Sprint 714 (connection refactor, stage 5): what the file service's route groups share, the
-// daemon's own forms.
+// The daemon's own forms, which every group of the file service answers in.
 //
-// `server.py` answers the file routes with Python: its `Path.resolve`, its `sorted` over strings,
-// its `st_mtime` float and its `msgspec.json.encode`. The service host answers the same routes with
-// the same bytes, so each group (`files.ts`: the watch and the read group; `listing.ts`: list and
-// find; `git.ts`: diff; later cards: search, write) takes these forms from here and none writes its
-// own copy. The module imports nothing from the others, so each can import it.
+// The daemon answers the file routes with Python: its `Path.resolve`, its `sorted` over strings,
+// its `st_mtime` float, its `msgspec.json.encode`, its text decoding, its `splitlines` and `strip`,
+// and its reading of a JSON body. The service host answers the same routes with the same bytes, so
+// each group takes these forms from here and none writes its own copy. The module imports nothing
+// from the others, so each can import it.
 //
-// Sprint 715 (the diff group) added what git.ts and files.ts both need: the file API's text
-// decoding (`decode_any`, moved from files.ts, which imports git.ts and so could not be imported by
-// it), Python's `splitlines` and `strip`, and the refusal a group raises for a form it does not
-// read as Python does (`Unsupported`, which listing.ts had as its own).
-//
-// Sprint 717 (the write group) added the daemon's JSON body reader (`readJsonBody`,
-// `read_json_body`), moved from search.ts, which reads a search's body and a replace's, and which
-// the save's body is read by as well.
+// `Unsupported` is the refusal a group raises for a form it cannot show it reads as Python does.
+// The request is then the daemon's.
 
 import { isUtf8 } from "node:buffer";
 import { lstat, readlink } from "node:fs/promises";
