@@ -1,40 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // electron/service_host/files.ts
-// Sprint 712 (connection refactor, stage 5): the file service in the service host. The first route
-// group is the watch.
-//
-// A window host asks for a workspace's watch over its link to this host (main makes one
-// MessageChannelMain per window, sprint 712). The host answers with the bytes of the
-// Server-Sent-Events body `daemon/workspace/routes_read.py` `session_files_watch` writes, so the
-// window host reads them with the parser it reads the daemon's stream with, and the page's
-// `EventSource` cannot tell the two apart:
-//   event: ready\ndata: {"files":N,"truncated":B}\n\n     once, first: the file count of the first
-//   snapshot and whether the walk stopped at the cap
-//   data: {"changes":[{"path":P,"change":C}, ...]}\n\n    each time the workspace changed: C is
-//   created, modified or deleted; sorted by path
-//   : ping\n\n                                            after 15 s with nothing written
-//
-// One `fs.watch` per workspace, shared by every window that watches it. Node 24.22.0's `fs.watch`
-// takes `recursive: true` on macOS (FSEvents for a directory; the Node `fs` documentation,
-// "Availability", and its history: Linux added in v19.1.0). It reports a name, not what happened to
-// it, so an event only says a walk is due: the walk is the daemon's (`_workspace_snapshot`: each
-// file's modified nanoseconds and size, links listed as files and not followed, `.git` folders and
-// `.substrate-write-*` files left out, cut at 20,000 files), and a subscriber's changes are the
-// difference between its last snapshot and the new one (`_workspace_changes`). The daemon found
-// changes by walking every 0.5 s whether or not anything moved; here a walk follows an event,
-// `SETTLE_MS` after the first of a burst. Events read by the ignore rules of the daemon's walk (a
-// path under `.git`, a `.substrate-write-*` name) start no walk.
-//
-// What the host does not do yet: it answers a workspace only by the absolute path the window host
-// names. A session the daemon does not know, a session with no workspace and a workspace that is
-// not a folder are the daemon's answers (they carry its refusal text and its trace); the host
-// answers `refused` and the window host asks the daemon, which still routes the watch until
-// stage 9.
-//
-// The host's trace: FILES_WATCH_OPENED when a subscriber's ready is sent, FILES_WATCH_CLOSED when
-// it ends, as the daemon wrote them. The host cannot write the trace (main does, until stage 8), so
-// it reports each to main, which writes it (`report`).
+// The service host's file service: what a window host asks for over its link, and its answer.
 //
 // Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here
 // with the daemon's exact JSON (`daemon/workspace/read.py` `workspace_read`, `workspace_lines`,
@@ -85,7 +52,6 @@ import * as path from "node:path";
 import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
 import {
   PyFloat,
-  WRITE_TEMP_PREFIX,
   decodeAny,
   decodeWide,
   hasUtf8Mark,
@@ -98,17 +64,18 @@ import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
 import {
-  WATCH_MAX_FILES,
-  snapshotChanges,
-  takeSnapshot,
-  type Change,
-  type Snapshot,
-} from "./snapshot";
+  WATCH_HEAD,
+  Watchers,
+  readyFrame,
+  type Subscriber,
+  type WatchOptions,
+  type WatchReport,
+  type WatchStats,
+  type Watcher,
+} from "./watch";
 import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
 
-export const WATCH_PING_MS = 15_000;
-export const WATCH_FLOOR_MS = 500;
-export const SETTLE_MS = 50;
+export { PING_FRAME, type WatchFn } from "./watch";
 
 export interface LinkPort {
   on(event: "message", listener: (ev: { data: unknown }) => void): unknown;
@@ -118,30 +85,7 @@ export interface LinkPort {
   close(): void;
 }
 
-export type TraceReport =
-  | {
-      window: number;
-      name: Signal.FILES_WATCH_OPENED;
-      payload: SignalPayloads[Signal.FILES_WATCH_OPENED];
-    }
-  | {
-      window: number;
-      name: Signal.FILES_WATCH_CLOSED;
-      payload: SignalPayloads[Signal.FILES_WATCH_CLOSED];
-    }
-  | ({ window: number } & ReadReport);
-
-export const WATCH_HEAD: ReadonlyArray<readonly [string, string]> = [
-  ["content-type", "text/event-stream"],
-  ["cache-control", "no-cache"],
-  ["x-accel-buffering", "no"],
-];
-
-export const readyFrame = (files: number, truncated: boolean): string =>
-  `event: ready\ndata: ${JSON.stringify({ files, truncated })}\n\n`;
-export const changesFrame = (changes: Change[]): string =>
-  `data: ${JSON.stringify({ changes })}\n\n`;
-export const PING_FRAME = ": ping\n\n";
+export type TraceReport = { window: number } & (WatchReport | ReadReport);
 
 export type ReadRoute =
   "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
@@ -624,149 +568,10 @@ export async function readLines(
   };
 }
 
-export type WatchFn = (
-  root: string,
-  options: { recursive: true; persistent: false },
-  listener: (event: string, name: string | null) => void,
-) => fs.FSWatcher;
-
-export function ignoredEvent(name: string | null): boolean {
-  if (name === null) return false;
-  const parts = name.split(path.sep).filter((part) => part !== "");
-  if (parts.slice(0, -1).includes(".git")) return true;
-  const last = parts[parts.length - 1] ?? "";
-  return last.startsWith(WRITE_TEMP_PREFIX);
-}
-
-interface Subscriber {
-  readonly watcher: Watcher;
-  readonly session: string;
-  readonly window: number;
-  end(why: string): void;
-  before: Snapshot;
-  sent: number;
-  send(text: string): void;
-  lastWrite: number;
-  ping: NodeJS.Timeout | null;
-  closed: boolean;
-}
-
-class Watcher {
-  readonly subscribers = new Set<Subscriber>();
-  snapshot: Snapshot = new Map();
-  truncated = false;
-  private fsw: fs.FSWatcher | null = null;
-  private timer: NodeJS.Timeout | null = null;
-  private floor: NodeJS.Timeout | null = null;
-  private walking = false;
-  private dirty = false;
-  private dead = false;
-
-  constructor(
-    readonly root: string,
-    private readonly service: FileService,
-  ) {}
-
-  async open(): Promise<void> {
-    this.fsw = this.service.watchFn(
-      this.root,
-      { recursive: true, persistent: false },
-      (_event, name) => {
-        if (ignoredEvent(name)) return;
-        this.dirty = true;
-        this.schedule();
-      },
-    );
-    this.service.fsWatchOpened += 1;
-    this.fsw.on("error", () => this.die("the watch failed"));
-    this.walking = true;
-    this.dirty = false;
-    const first = await takeSnapshot(this.root, this.service.maxFiles);
-    this.service.walks += 1;
-    this.snapshot = first.files;
-    this.truncated = first.truncated;
-    this.walking = false;
-    if (this.dirty) this.schedule();
-    if (!this.dead)
-      this.floor = setInterval(() => {
-        this.dirty = true;
-        this.schedule();
-      }, this.service.floorMs);
-  }
-
-  private schedule(): void {
-    if (this.timer || this.walking || this.dead) return;
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      void this.walk();
-    }, this.service.settleMs);
-  }
-
-  private async walk(): Promise<void> {
-    if (this.dead || this.walking) return;
-    this.walking = true;
-    this.dirty = false;
-    let next: { files: Snapshot; truncated: boolean };
-    try {
-      next = await takeSnapshot(this.root, this.service.maxFiles);
-    } catch {
-      this.walking = false;
-      this.die("the walk failed");
-      return;
-    }
-    this.service.walks += 1;
-    this.walking = false;
-    if (this.dead) return;
-    this.snapshot = next.files;
-    this.truncated = next.truncated;
-    for (const sub of [...this.subscribers]) {
-      const changes = snapshotChanges(sub.before, next.files);
-      sub.before = next.files;
-      if (changes.length === 0) continue;
-      sub.sent += 1;
-      sub.send(changesFrame(changes));
-    }
-    if (this.dirty) this.schedule();
-  }
-
-  die(why: string): void {
-    if (this.dead) return;
-    for (const sub of [...this.subscribers]) this.service.endSubscriber(sub, why);
-    this.release();
-  }
-
-  release(): void {
-    this.dead = true;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    if (this.floor) clearInterval(this.floor);
-    this.floor = null;
-    if (this.fsw) {
-      this.fsw.close();
-      this.service.fsWatchClosed += 1;
-    }
-    this.fsw = null;
-    if (this.service.watchers.get(this.root) === this) this.service.watchers.delete(this.root);
-  }
-}
-
-export interface FileServiceOptions {
-  watch?: WatchFn;
+export interface FileServiceOptions extends WatchOptions {
   report?: (message: TraceReport) => void;
-  pingMs?: number;
-  settleMs?: number;
-  floorMs?: number;
-  maxFiles?: number;
   searchRunner?: SearchRunner;
   appender?: RecordAppender;
-}
-
-export interface FileServiceStats {
-  watchers: number;
-  subscribers: number;
-  fsWatchOpened: number;
-  fsWatchClosed: number;
-  walks: number;
 }
 
 interface WatchMessage {
@@ -829,42 +634,21 @@ export const readHead = (bodyBytes: number): Array<[string, string]> => [
 ];
 
 export class FileService {
-  readonly watchFn: WatchFn;
-  readonly settleMs: number;
-  readonly floorMs: number;
-  readonly maxFiles: number;
-  readonly watchers = new Map<string, Watcher>();
-  fsWatchOpened = 0;
-  fsWatchClosed = 0;
-  walks = 0;
   readonly lineIndexes = new LineIndexes();
   private readonly report: (message: TraceReport) => void;
-  private readonly pingMs: number;
+  private readonly watchers: Watchers;
   private readonly searchRunner: SearchRunner;
   private readonly appender: RecordAppender;
-  private readonly opening = new Map<string, Promise<Watcher>>();
 
   constructor(options: FileServiceOptions = {}) {
-    this.watchFn = options.watch ?? ((root, opts, listener) => fs.watch(root, opts, listener));
     this.report = options.report ?? (() => undefined);
-    this.pingMs = options.pingMs ?? WATCH_PING_MS;
-    this.floorMs = options.floorMs ?? WATCH_FLOOR_MS;
-    this.settleMs = options.settleMs ?? SETTLE_MS;
-    this.maxFiles = options.maxFiles ?? WATCH_MAX_FILES;
+    this.watchers = new Watchers(options, this.report);
     this.searchRunner = options.searchRunner ?? searchWorkers.run;
     this.appender = options.appender ?? daemonAppender();
   }
 
-  stats(): FileServiceStats {
-    let subscribers = 0;
-    for (const watcher of this.watchers.values()) subscribers += watcher.subscribers.size;
-    return {
-      watchers: this.watchers.size,
-      subscribers,
-      fsWatchOpened: this.fsWatchOpened,
-      fsWatchClosed: this.fsWatchClosed,
-      walks: this.walks,
-    };
+  stats(): WatchStats {
+    return this.watchers.stats();
   }
 
   private async folder(root: string): Promise<string | null> {
@@ -874,25 +658,6 @@ export class FileService {
       return (await stat(real)).isDirectory() ? real : null;
     } catch {
       return null;
-    }
-  }
-
-  private async watcherFor(real: string): Promise<Watcher> {
-    const held = this.watchers.get(real);
-    if (held) return held;
-    const pending = this.opening.get(real);
-    if (pending) return pending;
-    const made = (async () => {
-      const watcher = new Watcher(real, this);
-      await watcher.open();
-      this.watchers.set(real, watcher);
-      return watcher;
-    })();
-    this.opening.set(real, made);
-    try {
-      return await made;
-    } finally {
-      this.opening.delete(real);
     }
   }
 
@@ -984,7 +749,7 @@ export class FileService {
       reads.delete(id);
       const held = streams.get(id);
       streams.delete(id);
-      if (held && held !== "opening") this.closeSubscriber(held);
+      if (held && held !== "opening") this.watchers.closeSubscriber(held);
     };
     const answerRead = async (m: ReadMessage): Promise<void> => {
       const abort = new AbortController();
@@ -1014,7 +779,7 @@ export class FileService {
       }
       let watcher: Watcher;
       try {
-        watcher = await this.watcherFor(real);
+        watcher = await this.watchers.watcherFor(real);
       } catch (err) {
         if (streams.delete(m.id))
           post({
@@ -1036,7 +801,7 @@ export class FileService {
         closed: false,
         send: (text) => {
           sub.lastWrite = Date.now();
-          this.arm(sub);
+          this.watchers.arm(sub);
           post({ id: m.id, ev: "bytes", bytes: bytes(text) });
         },
         end: (why) => {
@@ -1085,35 +850,5 @@ export class FileService {
       for (const id of [...streams.keys()]) cancel(id);
     });
     port.start();
-  }
-
-  private arm(sub: Subscriber): void {
-    if (sub.ping) clearTimeout(sub.ping);
-    if (sub.closed) return;
-    sub.ping = setTimeout(() => {
-      sub.ping = null;
-      if (sub.closed) return;
-      sub.send(PING_FRAME);
-    }, this.pingMs);
-  }
-
-  endSubscriber(sub: Subscriber, why: string): void {
-    sub.end(why);
-    this.closeSubscriber(sub);
-  }
-
-  private closeSubscriber(sub: Subscriber): void {
-    if (sub.closed) return;
-    sub.closed = true;
-    if (sub.ping) clearTimeout(sub.ping);
-    sub.ping = null;
-    const watcher = sub.watcher;
-    watcher.subscribers.delete(sub);
-    this.report({
-      window: sub.window,
-      name: Signal.FILES_WATCH_CLOSED,
-      payload: { session_id: sub.session, change_events: sub.sent },
-    });
-    if (watcher.subscribers.size === 0) watcher.release();
   }
 }
