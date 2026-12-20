@@ -31,7 +31,6 @@ from substrate.models.model_capabilities import (
     ToolCallingResponder,
     VisionCapable,
 )
-from substrate.topologies.tool_loop.events import ToolCall, ToolCallOrigin
 from substrate.tools.tool import Tool
 from substrate.tools.tool_arguments import named_to_positional, ollama_tools, parse_tool_call
 from topologies.session.model_drivers.mcp_channel import McpCall
@@ -40,6 +39,8 @@ from topologies.session.events import HarnessToolCall
 from topologies.session.events import HarnessToolResult
 from topologies.session.events import ModelReplyFragment
 from topologies.session.events import ModelThinking
+from topologies.session.events import ToolCall
+from topologies.session.events import ToolCallOrigin
 from topologies.session.session_vocabulary.kinds import ToolMode
 
 if TYPE_CHECKING:
