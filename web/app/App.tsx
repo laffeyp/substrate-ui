@@ -21,20 +21,10 @@
 import * as React from "react";
 import { PanePicker } from "../window/run_initials/pane_picker";
 import { flushSync } from "react-dom";
-import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
-import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
-import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
-import {
-  fontSize,
-  loadSettings,
-  setRevealRate,
-  setRevealRateThinking,
-  settings,
-  toggleThinkingOpen,
-} from "../surface/viewer_settings";
-import { closeDialog, dialogOpen, openEndSession, openSettings } from "../window/dialog_state";
+import { fontSize, loadSettings, settings } from "../surface/viewer_settings";
+import { openEndSession } from "../window/dialog_state";
 import { chrome } from "./state/chrome";
-import { editor as editorStore, editorFor } from "../editor/editor_pane_state";
+import { editor as editorStore } from "../editor/editor_pane_state";
 import { firstRun } from "../window/first_run";
 import {
   focusedPane,
@@ -42,12 +32,12 @@ import {
   paneOf,
   paneTitle,
   patchPane,
-  showsPicker,
   snapshotOf,
   type AppState,
 } from "../window/app_state";
-import { controllerOf, paneRegistry } from "../window/pane_registry";
+import { paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
+import { KeyActions } from "../window/key_actions";
 import { PaneGrid } from "../window/pane_grid";
 import { PaneSignals } from "../window/pane_signals";
 import { PaneSnapshots } from "../window/pane_snapshots";
@@ -58,41 +48,18 @@ import { ViewChanges } from "../window/view_changes";
 import { WindowCommands } from "../window/window_commands";
 import { topBar, type TopBarState } from "../window/top_bar";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
-import { closeFind, find, findQuery, toggleFind } from "../surface/find";
-import { recordsKey, setOpenSession } from "../window/pages/records_page";
+import { find, findQuery } from "../surface/find";
+import { setOpenSession } from "../window/pages/records_page";
 import { picker, type PickerView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
-import { GraphMode, meta, selectSeq, setMode } from "../views/meta_state";
-import { language, setLanguageLane } from "../views/language_view_state";
-import { languageKey, selectedTurn } from "../views/language_keys";
-import { ARROWS, windowKey, type KeyAction } from "../window/window_keys";
+import { meta } from "../views/meta_state";
 import { streamIndexFor } from "../views/stream_index_view";
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
-import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import { Surface, closePage, editorBase, metaBase, pageOf, START } from "../window/open_view";
-import { foldColumn } from "../editor/editor_layout";
-import { openSearch } from "../editor/WorkspaceSearch";
-import { openQuick } from "../editor/QuickOpen";
-import { addSelection } from "../editor/selection_chip";
-import { splitGroup } from "../editor/tabs";
-import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
+import { closePage, editorBase, metaBase, pageOf, START } from "../window/open_view";
 import { WindowAreas } from "../window/WindowAreas";
-import {
-  Signal,
-  EditorGroupOpenedHow,
-  EditorColumnFoldedCause,
-  SeqSelectedHow,
-  ToolOutputModeSetCause,
-  TopBarCardSetCause,
-  DialogClosedOutcome,
-  ContextMenuClosedOutcome,
-  KeyRoutedTarget,
-  ViewChangedCause,
-  PaneBoundHow,
-  PaneDrawnConnection,
-} from "../vocabulary/signals.gen";
+import { PaneBoundHow, ViewChangedCause } from "../vocabulary/signals.gen";
 
 export const TWEAK_PROPS = {
   transcriptFontSize: {
@@ -142,25 +109,6 @@ export interface AppProps {
   simulateRateLimit?: boolean;
 }
 
-const MODIFIER_KEYS = ["Meta", "Control", "Alt", "Shift"];
-
-const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
-  records: KeyRoutedTarget.RECORDS,
-  picker: KeyRoutedTarget.PICKER,
-  language: KeyRoutedTarget.LANGUAGE,
-  "fold-editor": KeyRoutedTarget.EDITOR,
-  "editor-split": KeyRoutedTarget.EDITOR,
-  "editor-find": KeyRoutedTarget.EDITOR,
-  "editor-search": KeyRoutedTarget.EDITOR,
-  "tree-find": KeyRoutedTarget.EDITOR,
-  "quick-open": KeyRoutedTarget.EDITOR,
-  "add-selection": KeyRoutedTarget.EDITOR,
-  "reveal-rate": KeyRoutedTarget.WINDOW,
-  "reveal-flow": KeyRoutedTarget.WINDOW,
-  "toggle-thinking": KeyRoutedTarget.WINDOW,
-};
-const REVEAL_RATE_STEP = 10;
-
 type Handler = (ev?: unknown) => void;
 
 export class App extends React.Component<AppProps, AppState> {
@@ -205,6 +153,12 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly paneSnapshots = new PaneSnapshots(this, this.viewChanges);
   private readonly commands = new WindowCommands(this, {
     viewChanges: this.viewChanges,
+    paneGrid: this.paneGrid,
+    panePicker: this.panePicker,
+  });
+  private readonly keyActions = new KeyActions(this, {
+    viewChanges: this.viewChanges,
+    topBarCards: this.topBarCards,
     paneGrid: this.paneGrid,
     panePicker: this.panePicker,
   });
@@ -268,7 +222,8 @@ export class App extends React.Component<AppProps, AppState> {
     if (registry) this.offs.push(registry.onEvent((ev) => this.paneGrid.openFor(ev)));
     const outside = (ev: MouseEvent) => this.topBarCards.closeFromOutside(ev.target);
     this.listen(document, "mousedown", outside as EventListener, true);
-    this.listen(window, "keydown", ((e: KeyboardEvent) => this.onKey(e)) as EventListener);
+    this.listen(window, "keydown", ((ev: KeyboardEvent) =>
+      this.keyActions.press(ev)) as EventListener);
     this.listen(window, "mousemove", ((ev: MouseEvent) =>
       this.paneGrid.drag(ev.movementX, ev.movementY)) as EventListener);
     this.listen(window, "mouseup", () => this.paneGrid.release());
@@ -277,197 +232,6 @@ export class App extends React.Component<AppProps, AppState> {
   private listen(target: EventTarget, type: string, fn: EventListener, capture = false): void {
     target.addEventListener(type, fn, capture);
     this.offs.push(() => target.removeEventListener(type, fn, capture));
-  }
-
-  private onKey(e: KeyboardEvent): void {
-    const s = this.state;
-    const isBox = (
-      el: EventTarget | null,
-    ): el is HTMLInputElement | HTMLTextAreaElement | HTMLElement =>
-      el instanceof HTMLElement &&
-      (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-    const el = document.activeElement;
-    const fp = paneOf(this.state, s.focused);
-    const fsnap = snapshotOf(this.state, s.focused);
-    const mt = meta.getSnapshot();
-    let lens: LanguageLayout | null = null;
-    if (metaBase(s.vs) && mt.mode === GraphMode.Language && !pageOf(s.vs)) {
-      const lg = language.getSnapshot();
-      lens = buildLanguageLayout(this.streamView.language, {
-        stream: lg.stream,
-        selTurn: selectedTurn(this.streamView.envelopes, mt.sel),
-        lane: lg.lane,
-        view: lg.view,
-      });
-    }
-    const caret =
-      el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
-        ? el.selectionStart === el.selectionEnd
-        : false;
-    const action = windowKey(e, {
-      typing: isBox(el),
-      targetTyping: isBox(e.target),
-      caretOnly: isBox(el) && caret,
-      surface: pageOf(s.vs),
-      revealed: metaBase(s.vs),
-      editor: s.vs.view === "editor",
-      vimCode:
-        s.vs.view === "editor" &&
-        settings.getSnapshot().binding === "vim" &&
-        !!(el instanceof HTMLElement && el.hasAttribute("data-editor-code")),
-      editorTerminal:
-        s.vs.view === "editor" &&
-        !!(
-          el instanceof HTMLElement && el.closest('[data-editor-area="bottom"], [data-editor-sill]')
-        ),
-      editorTree:
-        s.vs.view === "editor" && !!(el instanceof HTMLElement && el.closest("[data-editor-tree]")),
-      editorCode:
-        s.vs.view === "editor" &&
-        !!(el instanceof HTMLElement && el.hasAttribute("data-editor-code")),
-      pickerFocused: showsPicker(s, s.focused),
-      languageTurns: !!(lens && lens.turns.length),
-      findOpen: find.getSnapshot().open,
-      dialogOpen: dialogOpen(),
-      cardOpen: this.topBarCards.isOpen(),
-      running: !!(
-        fsnap &&
-        fsnap.sessionId &&
-        fsnap.connection === PaneDrawnConnection.CONNECTED &&
-        !fsnap.parkReason &&
-        !fsnap.endedReason
-      ),
-      menuOpen: menuOpen(),
-    });
-    const letter = e.altKey && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : e.key;
-    const name = [
-      e.metaKey && "Meta",
-      e.ctrlKey && "Control",
-      e.altKey && "Alt",
-      e.shiftKey && "Shift",
-      letter,
-    ]
-      .filter(Boolean)
-      .join("+");
-    if (
-      ARROWS.includes(e.key) ||
-      e.key === "Escape" ||
-      ((e.metaKey || e.ctrlKey) && !MODIFIER_KEYS.includes(e.key)) ||
-      action?.kind === "add-selection"
-    ) {
-      const inCode = e.target instanceof HTMLElement && e.target.hasAttribute("data-editor-code");
-      const target = action
-        ? (KEY_TARGET[action.kind] ?? KeyRoutedTarget.WINDOW)
-        : inCode
-          ? KeyRoutedTarget.EDITOR
-          : isBox(e.target)
-            ? KeyRoutedTarget.BOX
-            : KeyRoutedTarget.NONE;
-      const routed: KeyAction["kind"] | "none" = action ? action.kind : "none";
-      emitSignal(Signal.KEY_ROUTED, { key: name, action: routed, target });
-    }
-    if (!action) return;
-    if (action.kind === "records") {
-      recordsKey(e);
-      return;
-    }
-    if (action.kind === "picker" && fp) {
-      document.querySelector<HTMLElement>(`[data-ws-input="${fp.id}"]`)?.focus();
-      this.panePicker.press(fp.id, e);
-      return;
-    }
-    if (action.kind === "language" && lens) {
-      const step = languageKey(
-        lens.turns,
-        lens.lanes.length,
-        mt.sel,
-        language.getSnapshot().lane,
-        e.key,
-      );
-      if (!step) return;
-      e.preventDefault();
-      if ("sel" in step) selectSeq(step.sel, s.focused, SeqSelectedHow.LANGUAGE_KEY);
-      else if ("lane" in step) setLanguageLane(step.lane, s.focused);
-      else setMode(GraphMode.Stream, s.focused, fsnap ? fsnap.sessionId : null);
-      return;
-    }
-    if (action.kind === "menu") {
-      e.preventDefault();
-      menuKey(e.key);
-      return;
-    }
-    if (action.kind === "close-menu") {
-      e.preventDefault();
-      closeMenu(ContextMenuClosedOutcome.ESCAPE);
-      return;
-    }
-    if (action.kind === "close-find") {
-      closeFind();
-      return;
-    }
-    if (action.kind === "close-dialog") {
-      closeDialog(DialogClosedOutcome.ESCAPE);
-      return;
-    }
-    if (action.kind === "close-cards") {
-      this.topBarCards.close(TopBarCardSetCause.ESCAPE);
-      return;
-    }
-    if (action.kind === "close-surface") {
-      this.viewChanges.closePage(ViewChangedCause.CLOSE);
-      return;
-    }
-    e.preventDefault();
-    if (action.kind === "toggle-meta") this.viewChanges.toggleMeta(ViewChangedCause.KEY);
-    else if (action.kind === "toggle-editor")
-      this.viewChanges.toggleEditor(ViewChangedCause.KEY, name);
-    else if (action.kind === "editor-split")
-      splitGroup(s.focused, action.dir, EditorGroupOpenedHow.KEY, name);
-    else if (action.kind === "fold-editor")
-      foldColumn(
-        action.column,
-        !editorFor(s.focused).getSnapshot().folded[action.column],
-        EditorColumnFoldedCause.KEY,
-        s.focused,
-      );
-    else if (action.kind === "editor-find") {
-      if (editorFor(s.focused).getSnapshot().folded.right)
-        foldColumn("right", false, EditorColumnFoldedCause.KEY, s.focused);
-      editorFor(s.focused).set({ findFocus: editorFor(s.focused).getSnapshot().findFocus + 1 });
-      requestAnimationFrame(() => {
-        const box = document.querySelector<HTMLInputElement>(`[data-find-input="${action.field}"]`);
-        box?.focus();
-        box?.select();
-      });
-    } else if (action.kind === "editor-search") openSearch(s.focused);
-    else if (action.kind === "quick-open") openQuick();
-    else if (action.kind === "add-selection") addSelection(s.focused);
-    else if (action.kind === "tree-find") {
-      if (editorFor(s.focused).getSnapshot().folded.left)
-        foldColumn("left", false, EditorColumnFoldedCause.KEY, s.focused);
-      editorFor(s.focused).set({
-        leftTab: "files",
-        treeFindFocus: editorFor(s.focused).getSnapshot().treeFindFocus + 1,
-      });
-    } else if (action.kind === "toggle-tools") toggleToolOutputMode(ToolOutputModeSetCause.KEY);
-    else if (action.kind === "toggle-thinking") toggleThinkingOpen();
-    else if (action.kind === "split") this.paneGrid.split(action.dir);
-    else if (action.kind === "toggle-find") toggleFind();
-    else if (action.kind === "settings") openSettings();
-    else if (action.kind === "toggle-assays")
-      this.viewChanges.togglePage(Surface.Assay, ViewChangedCause.KEY);
-    else if (action.kind === "reveal-rate") {
-      const rates = settings.getSnapshot();
-      const delta = action.dir === "up" ? REVEAL_RATE_STEP : -REVEAL_RATE_STEP;
-      if (action.channel === "thinking") setRevealRateThinking(rates.revealRateThinking + delta);
-      else setRevealRate(rates.revealRate + delta);
-    } else if (action.kind === "reveal-flow") {
-      if (action.op === "hold") pauseReveal(String(this.state.focused));
-      else jumpToLive(String(this.state.focused));
-    } else if (action.kind === "interrupt")
-      controllerOf(s.focused)
-        ?.input.interruptTurn(action.tier)
-        .catch(() => undefined);
   }
 
   private publish(): void {

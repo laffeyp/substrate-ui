@@ -72,8 +72,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/window_keys.ts",
-    "unresolvedTo": "../window/window_keys",
+    "to": "web/window/key_actions.ts",
+    "unresolvedTo": "../window/key_actions",
     "dependencyTypes": [
       "local",
       "import"

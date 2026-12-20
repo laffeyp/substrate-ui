@@ -2821,10 +2821,10 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "id-length": {
-      "count": 9
+      "count": 6
     }
   },
   "web/app/__tests__/app_inputs.spec.ts": {
