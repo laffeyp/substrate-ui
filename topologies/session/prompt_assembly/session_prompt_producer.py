@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate import describe_error
-from substrate.tools.tool import Tool
+from substrate_tools.tool import Tool
 from topologies.session.prompt_assembly.continued_session import continued_session_events
 from topologies.session.prompt_assembly.fragments import baseline_fragments
 from topologies.session.prompt_assembly.fragments import bundle_methodology_fragments

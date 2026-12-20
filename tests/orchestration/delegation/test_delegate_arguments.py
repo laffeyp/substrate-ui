@@ -25,7 +25,7 @@ from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_records.run_lineage.run_record import RunRecord
 from topologies.session.child_session_delegation.delegate_tool import DelegateArgs
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
-from substrate.tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
+from substrate_tools.tool_arguments import decode_arguments, ollama_tools, parse_tool_call
 from substrate.testing_support.tool_arguments import mask_root
 from substrate.testing_support.tool_arguments import observe
 from support.registry_build import delegate_owners, make_registry

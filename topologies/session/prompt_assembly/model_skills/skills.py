@@ -28,7 +28,7 @@ from msgspec import Struct
 
 from substrate import describe_error
 from topologies.session.prompt_assembly.resource_names import check_path_component
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.tool import Tool, ToolContext
 from topologies.session.events import PromptFragment
 from topologies.session.events import SessionWarning
 from topologies.session.session_vocabulary.prompt_sources import PromptSource

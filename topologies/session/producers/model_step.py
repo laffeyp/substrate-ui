@@ -18,8 +18,8 @@ from substrate_language_models.model_capabilities import (
     ToolCallingResponder,
 )
 from substrate_language_models.token_count import count_tokens
-from substrate.tools.tool import Tool
-from substrate.tools.tool_arguments import describe_suite
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import describe_suite
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.session_records.run_lineage.run_record import ParentLink

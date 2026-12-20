@@ -27,7 +27,7 @@ from typing import Any
 import msgspec
 
 from substrate import Runtime, Topology, describe_error, read_record, replay
-from substrate.tools.tool import ToolContext
+from substrate_tools.tool import ToolContext
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.turn_execution.threads import QUIT_CALLER

@@ -9,11 +9,11 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.calculator import CALCULATOR
-from substrate.tools.record_tools import make_inspect_record
-from substrate.tools.suite import file_and_shell_suite
-from substrate.tools.tool import (
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.calculator import CALCULATOR
+from substrate_tools.record_tools import make_inspect_record
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import (
     TOOL_NAME_BASH,
     TOOL_NAME_BASH_OUTPUT,
     TOOL_NAME_BASH_STOP,

@@ -15,7 +15,7 @@ from topologies.session.session_records.run_lineage.run_record import RunRecord
 from topologies.session.session_management.background_work import BackgroundWork
 from topologies.session.session_management.session_catalog.end_callbacks import EndCallbacks
 from substrate.testing_support.tool_arguments import positional
-from substrate.tools.shell_tool import Bash, bash
+from substrate_tools.shell_tool import Bash, bash
 
 
 def _start_task(work: BackgroundWork, session_id: str, tmp_path: Path) -> str:

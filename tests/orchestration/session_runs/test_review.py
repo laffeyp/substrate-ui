@@ -237,7 +237,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
 def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) -> None:
     from topologies.session.build_and_review_runs.run_tool import make_run_tool
-    from substrate.tools.tool_arguments import named_to_positional
+    from substrate_tools.tool_arguments import named_to_positional
 
     seen: list[tuple[str, list[str], str]] = []
     review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])

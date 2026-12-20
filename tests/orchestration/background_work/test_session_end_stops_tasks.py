@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.shell_tool import Bash, bash
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.shell_tool import Bash, bash
 from substrate import substrate_home
 from support.session_build import session_config
 from substrate.testing_support.tool_arguments import positional

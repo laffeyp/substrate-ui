@@ -19,9 +19,9 @@ from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 

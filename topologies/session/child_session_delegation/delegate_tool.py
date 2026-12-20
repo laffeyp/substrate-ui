@@ -30,7 +30,7 @@ import msgspec
 from msgspec import Struct
 
 from substrate import read_record
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.tool import Tool, ToolContext
 from topologies.session.session_vocabulary.kinds import TOOL_NAME_DELEGATE
 from topologies.session.session_records.context_slice import extract_context_slice
 from topologies.session.session_records.context_slice import parse_slice_request

@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 
 from substrate.testing_support.tool_arguments import positional
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.shell_tool import (
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.shell_tool import (
     Bash,
     BashOutput,
     BashStop,

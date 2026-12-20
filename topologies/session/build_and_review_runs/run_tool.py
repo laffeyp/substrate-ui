@@ -9,7 +9,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.tool import Tool, ToolContext
 from topologies.session.session_vocabulary.kinds import TOOL_NAME_RUN
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_table import RunTable

@@ -14,7 +14,7 @@ from typing import Any, Protocol
 
 import msgspec
 from substrate import Topology
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 
 from topologies.session.model_drivers.cli_versions import cache_layout_refusal
 from topologies.session.model_drivers.context_window import resolve_driver_context

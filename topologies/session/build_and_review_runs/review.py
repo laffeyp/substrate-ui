@@ -21,9 +21,9 @@ from typing import Any
 
 from msgspec import Struct
 
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.suite import file_and_shell_suite
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool, ToolContext
 from substrate import substrate_home
 from topologies.session.topology_definition import session_topology
 from topologies.session.topology_configuration import SessionConfig

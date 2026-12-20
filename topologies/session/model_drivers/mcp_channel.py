@@ -25,8 +25,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from substrate.tools.tool import Tool
-from substrate.tools.tool_arguments import ollama_tools
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import ollama_tools
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_MCP_SERVER
 
 MCP_PROTOCOL_VERSION: Final[str] = "2025-06-18"

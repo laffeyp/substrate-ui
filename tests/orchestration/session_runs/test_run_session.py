@@ -17,9 +17,9 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.build_and_review_runs.report import write_report
 from topologies.session.topology_definition import session_topology
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config

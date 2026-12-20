@@ -12,7 +12,8 @@ from typing import Any, Final, Protocol
 
 from msgspec import UNSET, Struct
 from substrate import RunStatus, terminal_output
-from substrate.tools.tool import Tool, ToolContext, require_argument
+from substrate_tools.tool import Tool, ToolContext
+from substrate_tools.utils import require_argument
 from topologies.session.session_vocabulary.refusals import BuilderFailed
 from topologies.session.session_vocabulary.refusals import MissingInput
 from topologies.session.session_vocabulary.refusals import NoBuilder

@@ -11,7 +11,8 @@ from typing import Any, Final, Protocol
 
 from msgspec import UNSET, Struct
 from substrate import run_name
-from substrate.tools.tool import Tool, ToolContext, positive_integer
+from substrate_tools.tool import Tool, ToolContext
+from substrate_tools.utils import positive_integer
 
 TOOL_NAME_LIST_RECORDS: Final[str] = "list_records"
 TOOL_NAME_LIST_SESSIONS: Final[str] = "list_sessions"

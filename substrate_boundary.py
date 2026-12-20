@@ -85,11 +85,11 @@ from topologies.session.session_vocabulary.controls import TONE_DEFAULT
 from topologies.session.session_vocabulary.controls import TonePosition
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
-from substrate.tools.background_tasks import TaskStatus, TaskTable
+from substrate_tools.background_tasks import TaskStatus, TaskTable
 from topologies.session.child_session_delegation.delegate_tool import SESSION_ENDED_MID_DELEGATE
 from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
-from substrate.tools.suite import file_and_shell_suite
-from substrate.tools.tool import Tool
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
 
 FILE_WRITTEN: Final[str] = FileWritten.__name__
 TOPOLOGY_RUN_STARTED: Final[str] = TopologyRunStarted.__name__

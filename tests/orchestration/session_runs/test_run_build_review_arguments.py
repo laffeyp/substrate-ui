@@ -27,8 +27,8 @@ from topologies.session.build_and_review_runs.build import Card
 from topologies.session.build_and_review_runs.run_tool import RunArgs
 from topologies.session.build_and_review_runs.run_tool import make_run_tool
 from topologies.session.build_and_review_runs.review import ReviewArgs
-from substrate.tools.tool import Tool
-from substrate.tools.tool_arguments import decode_arguments, ollama_tools, schema_for
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import decode_arguments, ollama_tools, schema_for
 from substrate.testing_support.tool_arguments import mask_root
 
 from support.tool_argument_calls import decoded_outcome, recorded_arguments

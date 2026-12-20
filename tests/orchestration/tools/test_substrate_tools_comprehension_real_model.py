@@ -15,7 +15,7 @@ from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from substrate.tools.tool import Tool
+from substrate_tools.tool import Tool
 from support.session_build import session_config
 
 pytestmark = pytest.mark.realmodel
@@ -285,7 +285,7 @@ async def test_inspect_record_summary_read_back_by_model(
 ) -> None:
     _require_model()
     from fixtures.session_ci_topology import ci_session_topology
-    from substrate.tools.record_tools import make_inspect_record
+    from substrate_tools.record_tools import make_inspect_record
 
     seeded_root = tmp_path / "seeded"
     await Runtime(seeded_root, persistent=True).run(

@@ -19,8 +19,8 @@ if TYPE_CHECKING:
     from substrate_language_models.model_call import Responder
     from substrate import TerminationPolicy
     from topologies.session.build_and_review_runs.run_specification import RunSpec
-    from substrate.tools.background_tasks import TaskTable
-    from substrate.tools.tool import Tool
+    from substrate_tools.background_tasks import TaskTable
+    from substrate_tools.tool import Tool
     from topologies.session.session_records.run_lineage.run_record import ParentLink
     from topologies.session.events import TopologyRunEnded
     from topologies.session.events import UserMessage

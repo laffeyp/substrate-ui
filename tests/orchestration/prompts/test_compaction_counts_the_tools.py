@@ -16,7 +16,7 @@ import pytest
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.token_count import count_tokens
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.tool import Tool, ToolContext
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 

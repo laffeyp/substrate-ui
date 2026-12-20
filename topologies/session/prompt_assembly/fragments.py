@@ -15,8 +15,8 @@ from typing import Any
 
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_extends
-from substrate.tools.tool import Tool
-from substrate.tools.tool_arguments import describe_suite
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import describe_suite
 from topologies.session.events import PromptFragment
 from topologies.session.session_records.context_slice import extract_context_slice
 from topologies.session.session_records.context_slice import parse_slice_request

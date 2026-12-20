@@ -21,9 +21,9 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
 from substrate.testing_support.calculator import CALCULATOR
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate.testing_support.responders import plain_respond_to
 from support.session_build import session_config

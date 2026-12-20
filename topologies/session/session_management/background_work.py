@@ -14,7 +14,7 @@ from topologies.session.session_records.run_lineage import parent_links
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_table import RunTable
 from substrate import substrate_home
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 
 STOPPED_FROM_THE_APP = "stopped from the app"
 

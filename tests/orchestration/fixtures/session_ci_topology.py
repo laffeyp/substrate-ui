@@ -29,7 +29,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate.tools.tool import Tool
+from substrate_tools.tool import Tool
 from substrate import (
     Ctx,
     Initial,

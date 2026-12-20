@@ -29,10 +29,10 @@ from topologies.session.session_tools.run_topology import RunTopologyPollArgs
 from topologies.session.session_tools.run_topology import make_run_topology
 from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate.testing_support.tool_arguments import at_root, mask_root, outcome, run_decoded
-from substrate.tools import record_tools
-from substrate.tools.record_tools import InspectRecordArgs
-from substrate.tools.tool import Tool
-from substrate.tools.tool_arguments import (
+from substrate_tools import record_tools
+from substrate_tools.record_tools import InspectRecordArgs
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import (
     arguments_schema,
     ollama_tools,
     parse_tool_call,

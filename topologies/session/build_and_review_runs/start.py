@@ -10,8 +10,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.tool import ToolContext
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.tool import ToolContext
 
 from topologies.session.session_management import state_folders
 from topologies.session.model_drivers.context_window import DriverContextCache

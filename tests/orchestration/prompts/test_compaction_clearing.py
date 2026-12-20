@@ -19,7 +19,7 @@ from topologies.session.topology_definition import session_topology
 from topologies.session.prompt_assembly.history_window import plan_history
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.tool import Tool, ToolContext
 
 from support.text import varied_text
 from substrate.testing_support.responders import plain_respond_to

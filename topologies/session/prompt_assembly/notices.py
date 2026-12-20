@@ -10,7 +10,7 @@ from typing import Any
 
 import msgspec
 
-from substrate.tools.background_tasks import TaskStatus
+from substrate_tools.background_tasks import TaskStatus
 from topologies.session.events import BackgroundTaskEnded
 from topologies.session.events import TopologyRunEnded
 from topologies.session.session_vocabulary.kinds import TOOL_NAME_BUILD

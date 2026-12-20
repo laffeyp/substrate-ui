@@ -31,8 +31,8 @@ from substrate_language_models.model_capabilities import (
     ToolCallingResponder,
     VisionCapable,
 )
-from substrate.tools.tool import Tool
-from substrate.tools.tool_arguments import named_to_positional, ollama_tools, parse_tool_call
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import named_to_positional, ollama_tools, parse_tool_call
 from topologies.session.model_drivers.mcp_channel import McpCall
 from topologies.session.model_drivers.mcp_channel import calls_substrate_mcp
 from topologies.session.events import HarnessToolCall
