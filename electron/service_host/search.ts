@@ -50,8 +50,6 @@ import { compileQuery, spansOf, type Compiled } from "./search_pattern";
 import { Pacer, pyLines, readText, under } from "./search_text";
 
 export { compileQuery, spansOf };
-export type { SearchJob };
-export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_worker_pool";
 
 const MAX_LINES = 2000;
 const MAX_TEXT = 1000;
