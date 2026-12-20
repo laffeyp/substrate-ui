@@ -182,7 +182,7 @@ def test_refresh_verifier_refuses_stale_package_content(tmp_path: Path) -> None:
         '[tool.uv.sources]\nsubstrate-kernel = {path = "../substrate", editable = false}\n'
     )
     venv_root = ui / ".venv"
-    venv.create(venv_root, with_pip=False)
+    venv.create(venv_root, with_pip=False, symlinks=True)
     python = venv_root / "bin/python"
     site = Path(
         subprocess.check_output(
