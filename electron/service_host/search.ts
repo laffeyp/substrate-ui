@@ -52,7 +52,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { Worker } from "node:worker_threads";
-import { FilesReplacePreparedScope, Signal, type SignalPayloads } from "../signals.gen";
+import { FilesReplacePreparedScope, Signal } from "../signals.gen";
 import {
   Unsupported,
   byCodePoint,
@@ -70,15 +70,9 @@ import {
   literalPattern,
   translatePattern,
 } from "./py_regex";
+import type { SearchJob, SearchReport, SearchRunner, SearchSuccess } from "./search_job";
 
-export type SearchReport =
-  | { name: Signal.FILES_SEARCHED; payload: SignalPayloads[Signal.FILES_SEARCHED] }
-  | { name: Signal.FILES_REPLACE_PREPARED; payload: SignalPayloads[Signal.FILES_REPLACE_PREPARED] };
-
-export interface SearchSuccess {
-  body: string;
-  report: SearchReport;
-}
+export type { SearchJob, SearchReport, SearchRunner };
 
 const MAX_LINES = 2000;
 const MAX_TEXT = 1000;
@@ -679,16 +673,6 @@ function replaceResult(
     report: { name: Signal.FILES_REPLACE_PREPARED, payload },
   };
 }
-
-export interface SearchJob {
-  kind: "search" | "replace";
-  base: string;
-  query: ReadonlyMap<string, string>;
-  body: string | undefined;
-  session: string;
-}
-
-export type SearchRunner = (job: SearchJob, signal: AbortSignal) => Promise<SearchSuccess | null>;
 
 export async function runSearchJob(
   job: SearchJob,
