@@ -59,9 +59,9 @@ import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
 import { PaneSignals } from "../window/pane_signals";
 import { TopBarCards } from "../window/top_bar_cards";
+import { topBarView } from "../window/top_bar_view";
 import { ViewChanges } from "../window/view_changes";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
-import { workspaceCard } from "../window/top_bar";
 import {
   GUIDANCE_AUTO_META,
   GUIDANCE_META,
@@ -79,12 +79,7 @@ import {
   workspaceRows,
 } from "../window/run_initials/workspace_rows";
 import { treeKey, type TreeItem } from "../window/tree_keys";
-import {
-  chipLabel,
-  driverLabel,
-  modelRows,
-  type ModelToggle,
-} from "../window/run_initials/model_rows";
+import { modelRows, type ModelToggle } from "../window/run_initials/model_rows";
 import {
   picker,
   type ChoiceRowView,
@@ -483,10 +478,6 @@ export class App extends React.Component<AppProps, AppState> {
       );
       return out ? { ...out.grid, panes: out.panes, focused: out.focused } : null;
     });
-  }
-
-  private driverLabelOf(driver: string | null, snap: PaneView | undefined): string {
-    return driverLabel(driver, snap?.cliVersions ?? null, snap?.driverVersion ?? {});
   }
 
   private modelHalfRows(
@@ -1629,7 +1620,7 @@ export class App extends React.Component<AppProps, AppState> {
         },
       })),
     };
-    this.topBarVals = this.topBarView(fp, fsnap);
+    this.topBarVals = topBarView(state, fp, fsnap);
     this.topBarActs = {
       startEdit: () =>
         patchPane(this, fp.id, { editing: true, nameVal: paneTitle(this.state, fp) }),
@@ -1656,75 +1647,5 @@ export class App extends React.Component<AppProps, AppState> {
         defaultFontSize={this.props.transcriptFontSize ?? 13}
       />
     );
-  }
-
-  private topBarView(fp: AppPane, fsnap: PaneView | undefined): TopBarState {
-    const state = this.state;
-    const surf = pageOf(state.vs);
-    const title = paneTitle(this.state, fp);
-    const driver = paneDriverOf(fp, snapshotOf(this.state, fp.id)) || "";
-    const label = this.driverLabelOf(driver, fsnap);
-    const version = label.slice(driver.toLowerCase().length).trim();
-    const auto = /^auto\b/.test(version);
-    const conn = fsnap?.connection;
-    const dot =
-      conn === "connected"
-        ? "#7fb3b8"
-        : conn === "connecting"
-          ? "#82a5c8"
-          : conn === "reconnecting"
-            ? "#c9a05a"
-            : conn === "closed"
-              ? "#c26058"
-              : "#4a4e55";
-    const card = workspaceCard({
-      unbound: fp.unbound,
-      ws: fp.ws || "",
-      shape: fp.shape || "",
-      name: fp.name,
-      workspacePath: fsnap?.workspacePath ?? null,
-    });
-    return {
-      dotBg: dot,
-      dot,
-      crumb:
-        surf === Surface.Records
-          ? title + " › records"
-          : surf === Surface.Assay
-            ? title + " › assays"
-            : surf === Surface.Studio
-              ? title + " › studio"
-              : title,
-      editing: fp.editing,
-      nameVal: fp.nameVal,
-      showChips: !surf,
-      showDriverChip: !surf && !!driver,
-      driverName: chipLabel(driver, label),
-      modelCardOpen: state.ddFor === fp.id,
-      model: driver || "—",
-      modelVersion: auto
-        ? "Auto — chosen by " + driver + ", which does not report the model"
-        : version || "default",
-      guidance: fsnap?.bundleSlug || "auto",
-      length: fsnap?.length || LENGTH_DEFAULT,
-      tone: fsnap?.tone || TONE_DEFAULT,
-      wsLabel: fp.unbound
-        ? "⌥ —"
-        : fp.runRoot
-          ? "⌥ " + (fsnap?.workspacePath || "—").replace(/^\/Users\/[^/]+/, "~")
-          : "⌥ " +
-            (fp.shape === "worktree" ? "substrate/" + (fp.name || "main") : fp.ws || "sandbox"),
-      wsCardOpen: state.wsFor === fp.id,
-      workspace: card.workspace,
-      shape: card.shape,
-      branch: card.branch,
-      escHint: surf ? "esc — back" : "",
-      recordsColor: surf === Surface.Records ? "#e2e5e9" : "#9aa0a8",
-      studioColor: surf === Surface.Studio ? "#e2e5e9" : "#9aa0a8",
-      revealLabel: state.vs.view === "editor" ? "⌘⇧E pane" : metaBase(state.vs) ? "panes" : "meta",
-      revealColor:
-        (metaBase(state.vs) || state.vs.view === "editor") && !surf ? "#212327" : "#9aa0a8",
-      revealBg: (metaBase(state.vs) || state.vs.view === "editor") && !surf ? "#82a5c8" : "#3d434c",
-    };
   }
 }

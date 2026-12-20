@@ -222,5 +222,19 @@
       "severity": "error",
       "name": "window-only-from-entry"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/top_bar_view.ts",
+    "unresolvedTo": "../window/top_bar_view",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
   }
 ]

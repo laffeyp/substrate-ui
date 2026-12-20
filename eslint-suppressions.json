@@ -2823,14 +2823,11 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 4
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "complexity": {
-      "count": 8
+      "count": 7
     },
     "id-length": {
       "count": 53
