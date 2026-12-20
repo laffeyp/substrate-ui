@@ -10,6 +10,7 @@
 import * as React from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { StudioCanvas } from "./StudioCanvas";
+import { StudioInput } from "./StudioInput";
 import {
   doBuild,
   doValidate,
@@ -450,16 +451,12 @@ export function StudioPage(): React.ReactElement {
             </span>
           </span>
           <span style={{ color: "#62676f", fontSize: 11 }}>seed</span>
-          <input
-            value={st.seed}
-            onChange={(ev) => set({ seed: ev.target.value })}
-            style={{ ...input, width: 44 }}
-          />
+          <StudioInput value={st.seed} onChange={(seed) => set({ seed })} style={{ width: 44 }} />
           <span style={{ color: "#62676f", fontSize: 11 }}>model</span>
-          <input
+          <StudioInput
             value={st.model}
-            onChange={(ev) => set({ model: ev.target.value })}
-            style={{ ...input, width: 100 }}
+            onChange={(model) => set({ model })}
+            style={{ width: 100 }}
           />
           <span
             onClick={() => {
