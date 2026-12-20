@@ -11,17 +11,14 @@ import * as React from "react";
 import { LOOK } from "../surface/appearance/look";
 import { LeftColumn } from "./LeftColumn";
 import { QuickOpen } from "./QuickOpen";
-import { EditorCentre } from "./EditorCentre";
 import { EditFollow } from "./EditFollow";
-import { Handle, Rail, SUNK, TAB_ROW } from "./EditorColumn";
+import { Handle, Rail } from "./EditorColumn";
+import { EditorGroups } from "./EditorGroups";
 import { EditorSill, EditorTerminal } from "./EditorTerminal";
-import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
-import { trackList } from "../surface/tiling";
 import { AnchorStrip } from "./AnchorStrip";
 import { RightColumn } from "./RightColumn";
 import { editorFor, showEditorFor } from "./editor_pane_state";
-import { focusGroup, groupLayout } from "./editor_groups";
 import { settings } from "../surface/viewer_settings";
 import { CENTRE_MIN } from "./column_sizes";
 import { useColumnSizes } from "./use_column_sizes";
@@ -135,7 +132,7 @@ export function EditorArea({
         }}
       >
         <QuickOpen sessionId={sessionId} paneId={paneId} />
-        <Groups paneId={paneId} sessionId={sessionId} ground={LOOK[look].ground} />
+        <EditorGroups paneId={paneId} sessionId={sessionId} ground={LOOK[look].ground} />
         <StatusLine paneId={paneId} />
         {dock === "bottom" && !folded.bottom && <Handle column="bottom" across onGrab={grab} />}
         {folded.bottom ? (
@@ -148,69 +145,6 @@ export function EditorArea({
       {dock === "right" && !folded.bottom && terminal}
       {!folded[endKey] && <Handle column={endKey} across={false} onGrab={grab} />}
       {endCol}
-    </div>
-  );
-}
-
-function Groups({
-  paneId,
-  sessionId,
-  ground,
-}: {
-  paneId: number;
-  sessionId: string;
-  ground: string;
-}): React.ReactElement {
-  const layout = groupLayout(paneId);
-  const lay = React.useSyncExternalStore(layout.subscribe, layout.getSnapshot, layout.getSnapshot);
-  const drop =
-    (to: number) =>
-    (ev: React.DragEvent): void => {
-      const raw = ev.dataTransfer.getData(TAB_TYPE);
-      if (!raw) return;
-      ev.preventDefault();
-      const tab = JSON.parse(raw) as { paneId: number; group: number; rel: string };
-      if (tab.paneId === paneId) moveTab(paneId, tab.group, to, tab.rel);
-    };
-  const over = (ev: React.DragEvent): void => {
-    if (!ev.dataTransfer.types.includes(TAB_TYPE)) return;
-    ev.preventDefault();
-    ev.dataTransfer.dropEffect = "move";
-  };
-  return (
-    <div
-      data-editor-groups={String(lay.cells.length)}
-      style={{
-        flex: "1 1 0",
-        display: "grid",
-        gridTemplateColumns: trackList(lay.grid.colW),
-        gridTemplateRows: trackList(lay.grid.rowW),
-        gap: 1,
-        background: SUNK,
-        minHeight: 0,
-        minWidth: 0,
-      }}
-    >
-      {lay.cells.map((cell) => (
-        <div
-          key={cell.id}
-          data-editor-group-cell={String(cell.id)}
-          onPointerDownCapture={() => focusGroup(paneId, cell.id)}
-          onDragOver={over}
-          onDrop={drop(cell.id)}
-          style={{
-            gridColumn: `${cell.col} / span ${cell.cw}`,
-            gridRow: `${cell.row} / span ${cell.rh}`,
-            display: "flex",
-            flexDirection: "column",
-            minHeight: 0,
-            minWidth: 0,
-            background: ground,
-          }}
-        >
-          <EditorCentre paneId={paneId} sessionId={sessionId} tabRow={TAB_ROW} group={cell.id} />
-        </div>
-      ))}
     </div>
   );
 }
