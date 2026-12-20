@@ -58,34 +58,6 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/model_column.ts",
-    "unresolvedTo": "../window/run_initials/model_column",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/picker_keys.ts",
-    "unresolvedTo": "../window/run_initials/picker_keys",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
     "to": "web/window/top_bar.ts",
     "unresolvedTo": "../window/top_bar",
     "dependencyTypes": [
@@ -240,36 +212,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/picker_view.ts",
-    "unresolvedTo": "../window/run_initials/picker_view",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/picker_actions.ts",
-    "unresolvedTo": "../window/run_initials/picker_actions",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/workspace_column.ts",
-    "unresolvedTo": "../window/run_initials/workspace_column",
+    "to": "web/window/run_initials/pane_picker.ts",
+    "unresolvedTo": "../window/run_initials/pane_picker",
     "dependencyTypes": [
       "local",
       "import"

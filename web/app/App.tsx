@@ -19,6 +19,7 @@
  * yes or no answer. Basically all react projects are pretty standard.
  */
 import * as React from "react";
+import { PanePicker } from "../window/run_initials/pane_picker";
 import { flushSync } from "react-dom";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
@@ -57,11 +58,6 @@ import { topBar, type TopBarState } from "../window/top_bar";
 import { setEndSessionOpener, setTitleOf } from "../surface/input/input_draft";
 import { closeFind, find, findQuery, toggleFind } from "../surface/find";
 import { recordsKey, setOpenSession } from "../window/pages/records_page";
-import { PickerActions } from "../window/run_initials/picker_actions";
-import { WorkspaceColumn } from "../window/run_initials/workspace_column";
-import { PickerKeys } from "../window/run_initials/picker_keys";
-import { pickerView } from "../window/run_initials/picker_view";
-import { ModelColumn } from "../window/run_initials/model_column";
 import { picker, type PickerView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
@@ -225,19 +221,7 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly viewChanges = new ViewChanges(this);
   private readonly topBarCards = new TopBarCards(this);
   private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
-  private readonly pickerActions = new PickerActions(this, this.paneSignals);
-  private readonly modelColumn = new ModelColumn(this, this.pickerActions, this.topBarCards);
-  private readonly workspaceColumn = new WorkspaceColumn(
-    this,
-    this.pickerActions,
-    this.paneSignals,
-  );
-  private readonly pickerKeys = new PickerKeys(
-    this,
-    this.pickerActions,
-    this.modelColumn,
-    this.workspaceColumn,
-  );
+  private readonly panePicker = new PanePicker(this, this.paneSignals, this.topBarCards);
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -254,7 +238,7 @@ export class App extends React.Component<AppProps, AppState> {
   private openKey(): void {
     const s = this.state;
     if (showsPicker(s, s.focused) && s.vs.view === "panes") {
-      void this.pickerActions.chooseFolder(s.focused);
+      void this.panePicker.chooseFolder(s.focused);
       return;
     }
     const native = (
@@ -666,7 +650,7 @@ export class App extends React.Component<AppProps, AppState> {
     }
     if (action.kind === "picker" && fp) {
       document.querySelector<HTMLElement>(`[data-ws-input="${fp.id}"]`)?.focus();
-      this.pickerKeys.press(fp.id, e);
+      this.panePicker.press(fp.id, e);
       return;
     }
     if (action.kind === "language" && lens) {
@@ -838,22 +822,8 @@ export class App extends React.Component<AppProps, AppState> {
     const fp = focusedPane(state);
     paneRegistry()?.setActive(fp.id);
     const fsnap = snapshotOf(this.state, fp.id);
-    const paneW = state.winW / state.cols;
     const session = (p: AppPane) => !!snapshotOf(this.state, p.id)?.sessionId || !p.unbound;
-    this.pickerViews = Object.fromEntries(
-      state.panes
-        .filter((pane) => pane.unbound)
-        .map((pane) => [
-          pane.id,
-          pickerView(pane, {
-            workspaceRows: this.workspaceColumn.rows(pane, fsnap?.recentWorkspaces ?? []),
-            modelRows: this.modelColumn.rows(pane, fsnap),
-            paneWidth: paneW,
-            actions: this.pickerActions,
-            onKey: (event) => this.pickerKeys.press(pane.id, event),
-          }),
-        ]),
-    );
+    this.pickerViews = this.panePicker.views();
     const envelopes = fsnap?.rawEnvelopes ?? [];
     const q = findQuery();
     this.streamMatches = q ? streamIndexFor(envelopes).matches(q) : 0;
