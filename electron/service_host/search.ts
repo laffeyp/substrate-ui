@@ -39,14 +39,7 @@ import { createHash } from "node:crypto";
 import { isUtf8 } from "node:buffer";
 import { readFile } from "node:fs/promises";
 import { FilesReplacePreparedScope, Signal } from "../signals.gen";
-import {
-  Unsupported,
-  byCodePoint,
-  jsonText,
-  readJsonBody as readBody,
-  resolveWithin,
-  type Lexeme,
-} from "./daemon_forms";
+import { Unsupported, byCodePoint, jsonText, resolveWithin } from "./daemon_forms";
 import { searchGlobs, walkFiles, type Walked } from "./listing";
 import {
   BOUNDARY,
@@ -56,6 +49,13 @@ import {
   literalPattern,
   translatePattern,
 } from "./py_regex";
+import {
+  replaceArgsFromBody,
+  searchArgsFromBody,
+  searchArgsFromQuery,
+  type ReplaceArgs,
+  type SearchArgs,
+} from "./search_arguments";
 import type { SearchJob, SearchReport, SearchSuccess } from "./search_job";
 
 export type { SearchJob, SearchReport };
@@ -66,118 +66,6 @@ const MAX_LINES = 2000;
 const MAX_TEXT = 1000;
 const MAX_NAMES = 500;
 const SLICE_MS = 20;
-
-export interface SearchArgs {
-  q: string;
-  regex: boolean;
-  caseSensitive: boolean;
-  word: boolean;
-  include: string;
-  exclude: string;
-  buffers: ReadonlyMap<string, string>;
-}
-
-export interface ReplaceArgs extends SearchArgs {
-  replacement: string;
-  path: string | null;
-  line: number | null;
-  index: number | null;
-  scope: FilesReplacePreparedScope;
-}
-
-const INTEGER_LEXEME = /^(?:0|-?[1-9]\d{0,14})$/;
-
-function buffersOf(body: Record<string, unknown>): Map<string, string> {
-  const raw = body.buffers;
-  const out = new Map<string, string>();
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return out;
-  for (const [key, value] of Object.entries(raw))
-    if (typeof value === "string") out.set(key, value);
-  return out;
-}
-
-function argText(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (typeof value === "boolean") return value ? "1" : "0";
-  throw new Unsupported("a search field of a type the host does not read");
-}
-
-export function searchArgsFromQuery(query: ReadonlyMap<string, string>): SearchArgs {
-  const flag = (name: string): boolean => query.get(name) === "1";
-  return {
-    q: query.get("q") ?? "",
-    regex: flag("regex"),
-    caseSensitive: flag("case"),
-    word: flag("word"),
-    include: query.get("include") ?? "",
-    exclude: query.get("exclude") ?? "",
-    buffers: new Map(),
-  };
-}
-
-export function searchArgsFromBody(text: string): SearchArgs {
-  const { body } = readBody(text);
-  const field = (name: string): string => (name in body ? argText(body[name]) : "");
-  return {
-    q: field("q"),
-    regex: field("regex") === "1",
-    caseSensitive: field("case") === "1",
-    word: field("word") === "1",
-    include: field("include"),
-    exclude: field("exclude"),
-    buffers: buffersOf(body),
-  };
-}
-
-function textOf(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (
-    value === undefined ||
-    value === null ||
-    value === false ||
-    value === 0 ||
-    (Array.isArray(value) && value.length === 0)
-  )
-    return "";
-  throw new Unsupported("a replace field of a type the host does not read");
-}
-
-function wholeOrNone(
-  body: Record<string, unknown>,
-  lexemes: readonly Lexeme[],
-  name: string,
-): number | null {
-  const value = body[name];
-  if (typeof value === "boolean") throw new Unsupported("a boolean where Python reads an int");
-  if (typeof value !== "number") return null;
-  const lexeme = lexemes.find((entry) => entry.holder === body && entry.key === name);
-  return lexeme !== undefined && INTEGER_LEXEME.test(lexeme.source) ? value : null;
-}
-
-export function replaceArgsFromBody(text: string): ReplaceArgs {
-  const { body, lexemes } = readBody(text);
-  const path = textOf(body.path);
-  const index = body.index;
-  return {
-    q: textOf(body.q),
-    regex: body.regex === true,
-    caseSensitive: body.case === true,
-    word: body.word === true,
-    include: textOf(body.include),
-    exclude: textOf(body.exclude),
-    buffers: buffersOf(body),
-    replacement: textOf(body.replace),
-    path: path === "" ? null : path,
-    line: wholeOrNone(body, lexemes, "line"),
-    index: wholeOrNone(body, lexemes, "index"),
-    scope:
-      index !== undefined && index !== null
-        ? FilesReplacePreparedScope.ONE
-        : path !== ""
-          ? FilesReplacePreparedScope.FILE
-          : FilesReplacePreparedScope.ALL,
-  };
-}
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
