@@ -321,7 +321,7 @@ def verify_runtime(bundle, env, source):
     require(installed == expected and len(installed) == len(distributions),
             f"bundled dependency closure differs from the UI lock: {installed} != {expected}")
     for name, _, dependencies in distributions:
-        extras = ("", "openai-compat") if canonicalize_name(name) == "substrate-kernel" else ("",)
+        extras = ("", "examples", "openai-compat") if canonicalize_name(name) == "substrate-kernel" else ("",)
         for dependency in dependencies:
             requirement = Requirement(dependency)
             if requirement.marker and not any(

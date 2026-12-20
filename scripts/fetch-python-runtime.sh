@@ -101,7 +101,7 @@ PY="$OUT/bin/python3"
 [ -x "$PY" ] || { echo "[fetch-python-runtime] extracted tree missing bin/python3" >&2; exit 1; }
 
 # 3. Install the UI lock's runtime dependencies, then the local kernel wheel.
-#    The UI selects the kernel's openai-compat extra (including httpx).
+#    The UI selects the kernel's extras examples (jinja2) and openai-compat (httpx).
 #    Omit the UI project, dev packages, and the kernel's local directory entry.
 #    Both installs use --no-deps so pip resolves nothing on its own.
 REQS="$(mktemp -t substrate-reqs-XXXXXX).txt"

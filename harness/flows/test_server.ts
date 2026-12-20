@@ -13,7 +13,6 @@ import { scratchDir } from "../library/scratch_folders";
 import { shakeoutOutDir } from "../library/run_folder";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const SUBSTRATE_ROOT = join(REPO_ROOT, "..", "substrate");
 const SERVER_PATH = join(REPO_ROOT, "server.py");
 
 export const INHERITED_LAUNCH_VARS = [
@@ -29,6 +28,7 @@ export function serverEnv(
 ): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...parent };
   for (const k of INHERITED_LAUNCH_VARS) delete env[k];
+  if (!app) delete env.UV_PROJECT_ENVIRONMENT;
   return {
     ...env,
     SUBSTRATE_HOME: substrateHome,
@@ -69,7 +69,7 @@ export class ServerHandle {
           ],
           join(app, "Contents", "Resources"),
         ]
-      : ["uv", ["run", "python", SERVER_PATH, "--port", portArgument], SUBSTRATE_ROOT];
+      : ["uv", ["run", "python", SERVER_PATH, "--port", portArgument], REPO_ROOT];
     this.proc = spawn(exe as string, args as string[], {
       cwd: cwd as string,
       detached: true,
