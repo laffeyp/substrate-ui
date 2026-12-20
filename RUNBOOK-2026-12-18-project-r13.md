@@ -1,8 +1,8 @@
 # RUNBOOK — substrate-ui
 
-*2026-12-18, round 13 (round 12, 2026-12-16, is `process/archive/RUNBOOK-2026-12-16-project-r12.md`). Earlier rounds: `process/archive/` and `process/planning/2026-10-11-before-distribution/superseded/`. Where this runbook and `../sdd-kit-3/AGENTS.md` differ, `AGENTS.md` governs.*
+*2026-12-19, round 13, changed in place (its text of 2026-12-18 is `process/archive/RUNBOOK-2026-12-18-project-r13-before-substrate-r7.md`; round 12, 2026-12-16, is `process/archive/RUNBOOK-2026-12-16-project-r12.md`). Earlier rounds: `process/archive/` and `process/planning/2026-10-11-before-distribution/superseded/`. Where this runbook and `../sdd-kit-3/AGENTS.md` differ, `AGENTS.md` governs.*
 
-*What changed from round 12: section 1.6 names round 6 of Substrate's runbook. Pass 1 of Substrate's refactor of 2026-12-16 gave the library a new layout; the name and private-import baselines and the import contracts here follow it. Nothing was run again: every date and output below is round 12's.*
+*What changed from round 12: section 1.6 names Substrate's runbook, since 2026-12-19 its round 7. Pass 1 of Substrate's refactor of 2026-12-16 gave the library a new layout; the name and private-import baselines and the import contracts here follow it. Nothing was run again: every date and output below is round 12's.*
 
 | Owner | the Architect (Peter Laffey) |
 | --- | --- |
@@ -60,7 +60,7 @@ Open a file in a folder the index marks closed only when a current document poin
 
 ### 1.6 The kernel
 
-`../substrate/` has its own runbook, `../substrate/RUNBOOK-2026-12-18-substrate-r6.md`. Its `CLAUDE.md` imports the same kit and names its records under `process/`. This repository reaches it only through its public names (the `.importlinter` contract "substrate-ui imports substrate through public names only").
+`../substrate/` has its own runbook, `../substrate/RUNBOOK-2026-12-19-substrate-r7.md`. Its `CLAUDE.md` imports the same kit and names its records under `process/`. This repository reaches it only through its public names (the `.importlinter` contract "substrate-ui imports substrate through public names only").
 
 ---
 
