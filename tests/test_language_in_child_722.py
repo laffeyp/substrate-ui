@@ -34,7 +34,7 @@ from _language_stand_in import alive, busy_work, stand_in, wait_until
 from _serving import call, call_raw, serving
 from signals_gen import Signal
 from topologies.session.language_analysis.view import language_view
-from substrate.cli.interpreter import own_interpreter_env
+from substrate_command_line.interpreter import own_interpreter_env
 
 IDLE_SAMPLES = 40
 SAMPLE_EVERY_S = 0.01

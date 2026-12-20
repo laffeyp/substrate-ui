@@ -15,7 +15,7 @@ from daemon.trace import (
     report_session_created,
 )
 from daemon.application_services.owners import ProgramOwners
-from substrate.cli.interpreter import own_interpreter_env
+from substrate_command_line.interpreter import own_interpreter_env
 
 
 class App(ProgramOwners):
