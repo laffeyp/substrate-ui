@@ -41,8 +41,7 @@ import {
 } from "../surface/viewer_settings";
 import { closeDialog, dialogOpen, openEndSession, openSettings } from "../window/dialog_state";
 import { chrome } from "./state/chrome";
-import { editor as editorStore, editorFor, showEditorFor } from "../editor/editor_pane_state";
-import { groupLayout } from "../editor/editor_groups";
+import { editor as editorStore, editorFor } from "../editor/editor_pane_state";
 import { firstRun } from "../window/first_run";
 import {
   focusedPane,
@@ -57,6 +56,7 @@ import {
   type Armed,
 } from "../window/app_state";
 import { controllerOf, paneRegistry } from "../window/pane_registry";
+import { EditorSignals } from "../window/editor_signals";
 import { PaneSignals } from "../window/pane_signals";
 import { ViewChanges } from "../window/view_changes";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
@@ -128,12 +128,6 @@ import {
   UndoRoutedDirection,
   UndoRoutedTo,
   EditorColumnFoldedCause,
-  EditorDrawnBinding,
-  EditorDrawnMode,
-  EditorOpenedBinding,
-  EditorDrawnDock,
-  EditorDrawnLeftTab,
-  EditorDrawnShowing,
   EditorKeyRefusedReason,
   SeqSelectedHow,
   ToolOutputModeSetCause,
@@ -152,7 +146,6 @@ import {
   PickerFolderDisarmedCause,
   PickerLineEnteredCause,
   PickerLineEnteredLine,
-  type SignalPayloads,
 } from "../vocabulary/signals.gen";
 
 interface ChoiceOption {
@@ -240,15 +233,6 @@ export interface AppProps {
 }
 
 const MODIFIER_KEYS = ["Meta", "Control", "Alt", "Shift"];
-function drawnMode(mode: string | null): EditorDrawnMode {
-  if (!mode) return EditorDrawnMode.NONE;
-  if (mode.startsWith("visual")) return EditorDrawnMode.VISUAL;
-  return mode === "insert"
-    ? EditorDrawnMode.INSERT
-    : mode === "replace"
-      ? EditorDrawnMode.REPLACE
-      : EditorDrawnMode.NORMAL;
-}
 
 const KEY_TARGET: Partial<Record<KeyAction["kind"], KeyRoutedTarget>> = {
   records: KeyRoutedTarget.RECORDS,
@@ -325,9 +309,9 @@ export class App extends React.Component<AppProps, AppState> {
   private topBarActs: Omit<TopBarActions, "finishEdit"> | null = null;
   private streamMatches = 0;
   private offTopBarActs: (() => void) | null = null;
-  private lastEditorDrawn: string | null = null;
   private lastAppInputs: AppInputs | null = null;
   private readonly paneSignals = new PaneSignals();
+  private readonly editorSignals = new EditorSignals();
   private readonly viewChanges = new ViewChanges(this);
 
   private newPane(): AppPane {
@@ -1409,7 +1393,10 @@ export class App extends React.Component<AppProps, AppState> {
   private didUpdate(prevProps: AppProps, prevState: AppState): void {
     this.paneSignals.noteChanges(prevState, this.state);
     this.viewChanges.noteChange(prevState, this.state);
-    this.noteEditor(prevState);
+    this.editorSignals.noteChange(prevState, this.state);
+    if (editorBase(this.state.vs) && !snapshotOf(this.state, this.state.focused)?.sessionId)
+      this.viewChanges.show("panes", ViewChangedCause.CLOSE);
+    else if (this.state.vs.view === "editor") this.editorSignals.noteDrawn(this.state.focused);
     this.publish();
     this.paneSignals.noteDrawn(this.state, this.pickerViews);
     const changed = (k: keyof AppProps) => this.props[k] !== prevProps[k];
@@ -1442,97 +1429,6 @@ export class App extends React.Component<AppProps, AppState> {
   override componentWillUnmount(): void {
     for (const off of this.offs.splice(0)) off();
     this.offTopBarActs?.();
-  }
-
-  private noteEditor(prev: AppState): void {
-    const s = this.state;
-    const editorStore = editorFor(s.focused);
-    const was = editorBase(prev.vs),
-      is = editorBase(s.vs);
-    const moved = was && is && prev.focused !== s.focused;
-    if (was && (!is || moved) && s.panes.some((p) => p.id === prev.focused))
-      emitSignal(
-        Signal.EDITOR_CLOSED,
-        { tab_count: editorFor(prev.focused).getSnapshot().tabs.length },
-        { pane_id: prev.focused },
-      );
-    if (is && (!was || moved)) {
-      emitSignal(
-        Signal.EDITOR_OPENED,
-        { binding: settings.getSnapshot().binding as EditorOpenedBinding },
-        { pane_id: s.focused },
-      );
-      this.lastEditorDrawn = null;
-    }
-    if (is && !snapshotOf(this.state, s.focused)?.sessionId) {
-      this.viewChanges.show("panes", ViewChangedCause.CLOSE);
-      return;
-    }
-    if (s.vs.view !== "editor") return;
-    const drawn: SignalPayloads[Signal.EDITOR_DRAWN] = {
-      tab_count: editorStore.getSnapshot().tabs.length,
-      left_folded: editorStore.getSnapshot().folded.left,
-      right_folded: editorStore.getSnapshot().folded.right,
-      bottom_folded: editorStore.getSnapshot().folded.bottom,
-      showing:
-        editorStore.getSnapshot().showing === "meta"
-          ? EditorDrawnShowing.LENSES
-          : EditorDrawnShowing.SPINE,
-      left_tab: editorStore.getSnapshot().leftTab as EditorDrawnLeftTab,
-      binding: settings.getSnapshot().binding as EditorDrawnBinding,
-      mode: drawnMode(editorStore.getSnapshot().mode),
-      unsaved: editorStore.getSnapshot().unsaved.length,
-      conflict:
-        !!editorStore.getSnapshot().conflict &&
-        editorStore.getSnapshot().conflict === editorStore.getSnapshot().active,
-      follow_marks: editorStore.getSnapshot().follow.length,
-      dock:
-        editorStore.getSnapshot().dock === "right" ? EditorDrawnDock.RIGHT : EditorDrawnDock.BOTTOM,
-      sides_swapped: editorStore.getSnapshot().swapped,
-      focus: editorStore.getSnapshot().focus.on,
-      tree_rows: editorStore.getSnapshot().treeRows,
-      modified_dots: editorStore.getSnapshot().modifiedDots,
-      outline_rows: editorStore.getSnapshot().inspector.outlineRows,
-      hunks: editorStore.getSnapshot().inspector.hunks,
-      activity_rows: editorStore.getSnapshot().inspector.activityRows,
-      history_rows: editorStore.getSnapshot().inspector.historyRows,
-      groups: groupLayout(s.focused).getSnapshot().cells.length,
-    };
-    const key = JSON.stringify(drawn);
-    if (key === this.lastEditorDrawn) return;
-    this.lastEditorDrawn = key;
-    const rec = emitSignal(Signal.EDITOR_DRAWN, drawn, { pane_id: s.focused });
-    editorStore.set({
-      anchor: {
-        seq: rec.proc_seq,
-        tree_rows: drawn.tree_rows,
-        modified_dots: drawn.modified_dots,
-        left_folded: drawn.left_folded,
-        right_folded: drawn.right_folded,
-        bottom_folded: drawn.bottom_folded,
-        dock_right: drawn.dock === EditorDrawnDock.RIGHT,
-        sides_swapped: drawn.sides_swapped,
-        focus: drawn.focus,
-      },
-      anchor3: {
-        seq: rec.proc_seq,
-        mode: drawn.mode,
-        binding: drawn.binding,
-        unsaved: drawn.unsaved,
-        conflict: drawn.conflict,
-        meta: drawn.showing === EditorDrawnShowing.LENSES,
-        follow_marks: Math.min(15, drawn.follow_marks),
-        left_tab: drawn.left_tab,
-      },
-      anchor2: {
-        seq: rec.proc_seq,
-        tab_count: drawn.tab_count,
-        outline_rows: drawn.outline_rows,
-        hunks: drawn.hunks,
-        activity_rows: drawn.activity_rows,
-        history_rows: drawn.history_rows,
-      },
-    });
   }
 
   private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
