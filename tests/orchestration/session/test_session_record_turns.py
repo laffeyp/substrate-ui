@@ -30,6 +30,7 @@ from typing import Any
 import pytest
 
 from substrate import read_record
+from topologies.session.events import FinalAnswer
 from topologies.session.events import ModelReply
 from topologies.session.events import ModelThinking
 from topologies.session.events import UserMessage
@@ -41,7 +42,6 @@ from topologies.session.session_records.session_record import turn_pairings
 from topologies.session.session_records.session_record import turn_replies
 from topologies.session.session_vocabulary.kinds import LanguagePairing
 from topologies.session.session_vocabulary.kinds import StopReason
-from substrate.topologies.tool_loop.events import FinalAnswer
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
