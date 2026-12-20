@@ -59,9 +59,10 @@ import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
 import { PaneSignals } from "../window/pane_signals";
 import { TopBarCards } from "../window/top_bar_cards";
+import { TopBarControls } from "../window/top_bar_controls";
 import { topBarView } from "../window/top_bar_view";
 import { ViewChanges } from "../window/view_changes";
-import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
+import { topBar, type TopBarState } from "../window/top_bar";
 import {
   GUIDANCE_AUTO_META,
   GUIDANCE_META,
@@ -301,14 +302,13 @@ export class App extends React.Component<AppProps, AppState> {
   };
   private panesView: PanesViewModel | null = null;
   private topBarVals: TopBarState | null = null;
-  private topBarActs: Omit<TopBarActions, "finishEdit"> | null = null;
   private streamMatches = 0;
-  private offTopBarActs: (() => void) | null = null;
   private lastAppInputs: AppInputs | null = null;
   private readonly paneSignals = new PaneSignals();
   private readonly editorSignals = new EditorSignals();
   private readonly viewChanges = new ViewChanges(this);
   private readonly topBarCards = new TopBarCards(this);
+  private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -1324,19 +1324,8 @@ export class App extends React.Component<AppProps, AppState> {
       rateLimited: this.props.simulateRateLimit ?? false,
     });
     firstRun.set({ forced: this.props.firstRun ?? false });
-    if (this.topBarVals && this.topBarActs) {
-      topBar.set(this.topBarVals);
-      this.offTopBarActs?.();
-      this.offTopBarActs = setTopBarActions({
-        ...this.topBarActs,
-        finishEdit: (name) => this.finishEdit(name),
-      });
-    }
-  }
-  private finishEdit(name: string | null): void {
-    const id = this.state.focused;
-    patchPane(this, id, { editing: false });
-    if (name) controllerOf(id)?.manifest.nameSession(name);
+    if (this.topBarVals) topBar.set(this.topBarVals);
+    this.topBarControls.actOn(fp);
   }
   private committing = false;
   override componentDidUpdate(prevProps: AppProps, prevState: AppState): void {
@@ -1385,7 +1374,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
   override componentWillUnmount(): void {
     for (const off of this.offs.splice(0)) off();
-    this.offTopBarActs?.();
+    this.topBarControls.release();
   }
 
   private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
@@ -1621,15 +1610,6 @@ export class App extends React.Component<AppProps, AppState> {
       })),
     };
     this.topBarVals = topBarView(state, fp, fsnap);
-    this.topBarActs = {
-      startEdit: () =>
-        patchPane(this, fp.id, { editing: true, nameVal: paneTitle(this.state, fp) }),
-      toggleModelCard: () => this.topBarCards.toggleModel(fp.id),
-      toggleWsCard: () => this.topBarCards.toggleWorkspace(fp.id),
-      openRecords: () => this.viewChanges.togglePage(Surface.Records, ViewChangedCause.BUTTON),
-      openStudio: () => this.viewChanges.togglePage(Surface.Studio, ViewChangedCause.BUTTON),
-      toggleReveal: () => this.viewChanges.toggleMetaFromTopBar(),
-    };
   }
 
   override render(): React.ReactElement {
