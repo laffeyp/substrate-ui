@@ -31,17 +31,8 @@ import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "./tree_find";
 import { foldersAbove, listedRows, type Row } from "./tree_rows";
 import { TreeRow, type ChangeDot } from "./TreeRow";
+import { useTreeFind } from "./use_tree_find";
 import { useTreeListings } from "./use_tree_listings";
-import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import { EditorTreeFoundMode, Signal } from "../vocabulary/signals.gen";
-import { daemonFetch } from "../transport/daemon_requests";
-
-interface Found {
-  files: string[];
-  folders: string[];
-  truncated: boolean;
-}
-const FIND_SETTLE_MS = 150;
 
 export function FileTree({
   sessionId,
@@ -52,15 +43,6 @@ export function FileTree({
 }): React.ReactElement {
   const editor = editorFor(paneId);
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
-  const [find, setFind] = React.useState<{
-    on: boolean;
-    query: string;
-    fuzzy: boolean;
-    filter: boolean;
-  }>({ on: false, query: "", fuzzy: true, filter: true });
-  const [found, setFound] = React.useState<Found | null>(null);
-  const [at, setAt] = React.useState(-1);
-  const findBox = React.useRef<HTMLInputElement>(null);
   const treeRoot = React.useRef<HTMLDivElement>(null);
   const findFocus = React.useSyncExternalStore(
     editor.subscribe,
@@ -70,58 +52,16 @@ export function FileTree({
 
   const { listings, changed, changedDirs, read } = useTreeListings(sessionId);
 
-  React.useEffect(() => {
-    if (!findFocus) return;
-    setFind((f) => ({ ...f, on: true }));
-  }, [findFocus]);
-  React.useEffect(() => {
-    if (find.on && findFocus) {
-      findBox.current?.focus();
-      findBox.current?.select();
-    }
-  }, [find.on, findFocus]);
-  React.useEffect(() => {
-    if (!find.on || !find.query) {
-      setFound(null);
-      setAt(-1);
-      return;
-    }
-    let live = true;
-    const t = window.setTimeout(() => {
-      daemonFetch(
-        `/api/session/${encodeURIComponent(sessionId)}/files/find?q=${encodeURIComponent(find.query)}&fuzzy=${find.fuzzy ? "1" : "0"}`,
-      )
-        .then((r) => (r.ok ? (r.json() as Promise<Found>) : null))
-        .catch(() => null)
-        .then((out) => {
-          if (live && out) {
-            setFound(out);
-            setAt(-1);
-          }
-        });
-    }, FIND_SETTLE_MS);
-    return () => {
-      live = false;
-      window.clearTimeout(t);
-    };
-  }, [find.on, find.query, find.fuzzy, sessionId]);
-  React.useEffect(() => {
-    if (find.on && found)
-      emitSignal(
-        Signal.EDITOR_TREE_FOUND,
-        {
-          mode: find.filter ? EditorTreeFoundMode.FILTER : EditorTreeFoundMode.HIGHLIGHT,
-          fuzzy: find.fuzzy,
-          files: found.files.length,
-          folders: found.folders.length,
-        },
-        { pane_id: paneId },
-      );
-  }, [found, find.filter]);
-  const matches = React.useMemo(
-    () => (found ? [...found.folders, ...found.files].sort() : []),
-    [found],
-  );
+  const {
+    find,
+    setFind,
+    found,
+    matches,
+    at,
+    setAt,
+    box: findBox,
+    close,
+  } = useTreeFind(sessionId, paneId, findFocus);
   const filtering = find.on && !!found && find.filter;
 
   const rows: Row[] = filtering
@@ -165,9 +105,7 @@ export function FileTree({
     );
   }, [revealAsk?.n]);
   const closeFind = () => {
-    setFind((f) => ({ ...f, on: false }));
-    setFound(null);
-    setAt(-1);
+    close();
     treeRoot.current?.focus();
   };
   const choose = (rel: string) => {

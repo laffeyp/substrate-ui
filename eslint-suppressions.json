@@ -3222,9 +3222,6 @@
     }
   },
   "web/editor/FileTree.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 5
     },
@@ -3232,10 +3229,10 @@
       "count": 1
     },
     "id-length": {
-      "count": 15
+      "count": 11
     },
     "react-hooks/exhaustive-deps": {
-      "count": 4
+      "count": 3
     }
   },
   "web/editor/Inspector.tsx": {
@@ -3563,6 +3560,11 @@
   "web/editor/tree_find.ts": {
     "id-length": {
       "count": 10
+    }
+  },
+  "web/editor/use_tree_find.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
     }
   },
   "web/editor/use_workspace_search.ts": {
