@@ -1,33 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The editor's files tree (sprint 410; roadmap 2026-11-09-code-editor r6, R4). It reads the
-// session's workspace from the server's file API (GET /api/session/<id>/files?dir=<rel>, server.py
-// session_files, which writes FILES_LISTED), one folder at a time: the top folder on mount, a
-// folder when it is first opened. Rows follow sheet frame 24a: 16 px, 12 px mono, ink from 12 + 14
-// × depth px, folders `▸ name/` or `▾ name/`. The server sorts each folder (folders first, then by
-// name without case); the tree keeps its order. The number of rows drawn goes to
-// editor/editor_drawn.ts for EDITOR_DRAWN.
-//
-// Sprint 413 (R5): a file changed against main (GET /api/session/<id>/diff,
-// daemon/workspace/routes_read.py session_diff, which writes DIFF_READ) carries one accent dot
-// after its name, as 24a draws it. Sprint 502: so does every folder above it, from its repository's
-// folder down; nothing outside a repository is marked. The server's watch stream (GET
-// /api/session/<id>/files/watch) says when files change; the tree then reads the diff and every
-// folder it has read again, so new files and dots appear as the work lands (D93). The number of
-// dots drawn goes to editor/editor_drawn.ts too.
-//
-// Sprint 437 (research RESEARCH-2026-11-10-editor-search-r2; VS Code's Explorer find,
-// explorerViewer.ts): ⌥⌘F with the tree focused opens a find by name above the rows. The server
-// finds the files and folders whose name matches over the whole workspace (GET …/files/find,
-// FILES_FOUND), so folders never opened are reached. Filter (the default) shows only the matches
-// and every folder above them; highlight keeps the tree, lights the matched letters, and badges
-// each collapsed folder with the matches below it. Fuzzy or continuous; case ignored. ↓ and ↑ step
-// through the matches (highlight opens the folders on the way), ↵ opens a file or reveals a folder,
-// Escape closes the find. Each result drawn is one EDITOR_TREE_FOUND.
+// The editor's files tree: the session's workspace one folder at a time, with a dot on each change
+// and a mark on each file an edit is on its way to. ⌥⌘F opens a find by name above the rows, which
+// either shows only the matches and the folders above them or lights the matches where they stand.
+// The counts drawn go to the pane's store for EDITOR_DRAWN.
 
 import * as React from "react";
 import { editorFor } from "./editor_pane_state";
 import { openFile } from "./tabs";
+import { TreeFindBar } from "./TreeFindBar";
 import { filterRows, matchesBelow, nameHits } from "./tree_find";
 import { foldersAbove, listedRows, type Row } from "./tree_rows";
 import { TreeRow, type ChangeDot } from "./TreeRow";
@@ -151,13 +132,6 @@ export function FileTree({
     else if (row.kind === "dir") toggle(row.rel);
     else openFile(row.rel, paneId);
   };
-  const toggleStyle = (on: boolean): React.CSSProperties => ({
-    cursor: "pointer",
-    color: on ? "#e2e5e9" : "#62676f",
-    userSelect: "none",
-    fontSize: 10,
-    flex: "none",
-  });
 
   const following = new Set(
     React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot).follow.map(
@@ -173,81 +147,14 @@ export function FileTree({
       style={{ paddingTop: 6, outline: "none" }}
     >
       {find.on && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            margin: "0 8px 4px",
-            padding: "3px 7px",
-            borderRadius: 4,
-            background: "#212327",
-            fontSize: 11,
-          }}
-        >
-          <input
-            ref={findBox}
-            data-tree-find-input="1"
-            value={find.query}
-            placeholder="find in the tree"
-            spellCheck={false}
-            onChange={(e) => setFind((f) => ({ ...f, query: e.target.value }))}
-            onKeyDown={findKeys}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              color: "#e2e5e9",
-              font: "inherit",
-              fontSize: 11,
-              padding: 0,
-            }}
-          />
-          <span
-            data-tree-find-toggle="fuzzy"
-            data-on={find.fuzzy ? "1" : "0"}
-            title="fuzzy match"
-            onClick={() => setFind((f) => ({ ...f, fuzzy: !f.fuzzy }))}
-            style={toggleStyle(find.fuzzy)}
-          >
-            fuzzy
-          </span>
-          <span
-            data-tree-find-toggle="filter"
-            data-on={find.filter ? "1" : "0"}
-            title="filter the tree to the matches (else highlight them)"
-            onClick={() => setFind((f) => ({ ...f, filter: !f.filter }))}
-            style={toggleStyle(find.filter)}
-          >
-            filter
-          </span>
-          <span
-            data-tree-find-close="1"
-            title="close (Escape)"
-            onClick={closeFind}
-            style={toggleStyle(false)}
-          >
-            ×
-          </span>
-        </div>
-      )}
-      {find.on && found && !found.files.length && !found.folders.length && (
-        <div
-          data-tree-find-none="1"
-          style={{ padding: "0 12px 4px", fontSize: 10, color: "#62676f" }}
-        >
-          no matches
-        </div>
-      )}
-      {find.on && found?.truncated && (
-        <div
-          data-tree-find-cut="1"
-          style={{ padding: "0 12px 4px", fontSize: 10, color: "#62676f" }}
-        >
-          the first {found.files.length} files only
-        </div>
+        <TreeFindBar
+          find={find}
+          setFind={setFind}
+          found={found}
+          box={findBox}
+          onKeys={findKeys}
+          onClose={closeFind}
+        />
       )}
       {rows.map((row) => (
         <TreeRow

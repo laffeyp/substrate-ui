@@ -3225,11 +3225,8 @@
     "@typescript-eslint/unbound-method": {
       "count": 5
     },
-    "complexity": {
-      "count": 1
-    },
     "id-length": {
-      "count": 11
+      "count": 7
     },
     "react-hooks/exhaustive-deps": {
       "count": 3
