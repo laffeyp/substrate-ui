@@ -114,7 +114,7 @@ import { language, setLanguageLane } from "../views/language_view_state";
 import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "../window/window_keys";
 import { streamIndexFor } from "../views/stream_index_view";
-import { appInputs, sameAppInputs, type AppInputs } from "./derive/app_inputs";
+import { appInputs, paneDriverOf, sameAppInputs, type AppInputs } from "./derive/app_inputs";
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
@@ -540,11 +540,6 @@ export class App extends React.Component<AppProps, AppState> {
     });
   }
 
-  private paneDriver(pane: AppPane): string | null {
-    const snap = snapshotOf(this.state, pane.id);
-    if (snap && snap.sessionId && snap.driver) return snap.driver;
-    return pane.driver || null;
-  }
   private driverLabelOf(driver: string | null, snap: PaneView | undefined): string {
     return driverLabel(driver, snap?.cliVersions ?? null, snap?.driverVersion ?? {});
   }
@@ -564,7 +559,7 @@ export class App extends React.Component<AppProps, AppState> {
       groups: fsnap?.driverGroups ?? [],
       roster: fsnap?.driverRoster ?? [],
       cliVersions: fsnap?.cliVersions ?? null,
-      currentDriver: this.paneDriver(p),
+      currentDriver: paneDriverOf(p, snapshotOf(this.state, p.id)),
       expandedGroups: s.driverExpandedGroups,
       expandedCli: s.driverExpandedCli,
       expandedFamily: s.driverExpandedFamily,
@@ -1577,7 +1572,7 @@ export class App extends React.Component<AppProps, AppState> {
           armed: !!p.armed,
           folder_rows: view ? view.wsRows.length : 0,
           model_rows: view ? view.modelRows.length : 0,
-          driver_shown: this.paneDriver(p),
+          driver_shown: paneDriverOf(p, snapshotOf(this.state, p.id)),
         };
       } else {
         const activity = liveActivity(snap);
@@ -1591,7 +1586,7 @@ export class App extends React.Component<AppProps, AppState> {
           state: p.runRoot ? PaneDrawnState.RECORD : PaneDrawnState.SESSION,
           connection: snap?.connection ?? PaneDrawnConnection.IDLE,
           turn_state: turn,
-          driver_shown: this.paneDriver(p),
+          driver_shown: paneDriverOf(p, snapshotOf(this.state, p.id)),
           named: !!snap?.sessionName,
           ...(snap?.sessionId ? { session_id: snap.sessionId } : {}),
         };
@@ -2024,7 +2019,7 @@ export class App extends React.Component<AppProps, AppState> {
     const state = this.state;
     const surf = pageOf(state.vs);
     const title = paneTitle(this.state, fp);
-    const driver = this.paneDriver(fp) || "";
+    const driver = paneDriverOf(fp, snapshotOf(this.state, fp.id)) || "";
     const label = this.driverLabelOf(driver, fsnap);
     const version = label.slice(driver.toLowerCase().length).trim();
     const auto = /^auto\b/.test(version);

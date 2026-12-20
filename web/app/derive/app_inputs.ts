@@ -68,7 +68,7 @@ export interface AppInputs {
   focusedInput: FocusedInput;
 }
 
-function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null {
+export function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null {
   if (snap && snap.sessionId && snap.driver) return snap.driver;
   return pane.driver || null;
 }
