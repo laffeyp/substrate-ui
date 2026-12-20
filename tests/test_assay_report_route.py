@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """`GET /api/assay/<name>` serves the report file the research wrote beside the cells file, read
-through `substrate.evaluation.assay_format.read_report`, and answers a cells file with no report
+through `substrate_assays.assay_format.read_report`, and answers a cells file with no report
 file as a missing assay (404). The daemon does not import `research`."""
 
 from __future__ import annotations

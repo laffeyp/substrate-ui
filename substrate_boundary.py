@@ -36,7 +36,7 @@ from topologies.session.workspace_access import git_rules as workspace
 from topologies.session.language_analysis import settings as language_settings
 from topologies.session.language_analysis.view import language_view
 from substrate.cli.interpreter import release_python_home
-from substrate.evaluation.assay_format import (
+from substrate_assays.assay_format import (
     ReportFile,
     read_meta,
     read_report,
