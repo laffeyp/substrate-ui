@@ -23,7 +23,8 @@ import { ActivityTab, OpenTab } from "./OpenAndActivityTabs";
 import { QuickOpen } from "./QuickOpen";
 import { EditorCentre } from "./EditorCentre";
 import { EditFollow } from "./EditFollow";
-import { foldColumn, type Column } from "./editor_layout";
+import { DIVIDER, GLYPH, Handle, LABEL, Rail, SUNK, TAB_ROW } from "./EditorColumn";
+import { foldColumn } from "./editor_layout";
 import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
 import { trackList } from "../surface/tiling";
@@ -34,7 +35,7 @@ import { ADD_HINT } from "../surface/control_notes";
 import { editorFor, showEditorFor } from "./editor_pane_state";
 import { focusGroup, groupLayout } from "./editor_groups";
 import { settings } from "../surface/viewer_settings";
-import { clampSize, loadSizes, saveSizes, type EditorSizes } from "./column_sizes";
+import { CENTRE_MIN, clampSize, loadSizes, saveSizes, type EditorSizes } from "./column_sizes";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   EditorColumnFoldedCause,
@@ -44,68 +45,6 @@ import {
 } from "../vocabulary/signals.gen";
 import { shell } from "../app/state/shell";
 
-const RAIL = 26;
-const GLYPH: React.CSSProperties = {
-  color: "#62676f",
-  fontSize: 10,
-  cursor: "pointer",
-  padding: "0 4px",
-  flex: "none",
-};
-
-function Rail({
-  column,
-  label,
-  start,
-  paneId,
-}: {
-  column: Column;
-  label: string;
-  start: boolean;
-  paneId: number;
-}): React.ReactElement {
-  return (
-    <div
-      data-editor-rail={column}
-      onClick={() => foldColumn(column, false, EditorColumnFoldedCause.RAIL, paneId)}
-      title={label.toLowerCase()}
-      style={{
-        width: RAIL,
-        flex: "none",
-        background: SUNK,
-        [start ? "borderRight" : "borderLeft"]: DIVIDER,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        cursor: "pointer",
-        minHeight: 0,
-      }}
-    >
-      <div
-        style={{
-          height: EDITOR_SIZES.tabRow,
-          display: "flex",
-          alignItems: "center",
-          color: "#62676f",
-          fontSize: 10,
-        }}
-      >
-        {start ? "▸" : "◂"}
-      </div>
-      <div
-        style={{
-          writingMode: "vertical-rl",
-          transform: start ? "rotate(180deg)" : undefined,
-          ...LABEL,
-          marginTop: 6,
-        }}
-      >
-        {label}
-      </div>
-    </div>
-  );
-}
-
 const storage = (): Storage | null => {
   try {
     return window.localStorage;
@@ -114,55 +53,7 @@ const storage = (): Storage | null => {
   }
 };
 
-function Handle({
-  column,
-  across,
-  onGrab,
-}: {
-  column: keyof EditorSizes;
-  across: boolean;
-  onGrab: (column: keyof EditorSizes, ev: React.PointerEvent) => void;
-}): React.ReactElement {
-  return (
-    <div
-      style={{
-        position: "relative",
-        flex: "none",
-        width: across ? undefined : 0,
-        height: across ? 0 : undefined,
-        zIndex: 2,
-      }}
-    >
-      <div
-        data-editor-resize={column === "side" ? "bottom" : column}
-        onPointerDown={(ev) => onGrab(column, ev)}
-        style={
-          across
-            ? { position: "absolute", left: 0, right: 0, top: -3, height: 6, cursor: "row-resize" }
-            : { position: "absolute", top: 0, bottom: 0, left: -3, width: 6, cursor: "col-resize" }
-        }
-      />
-    </div>
-  );
-}
-
-const SUNK = "#1a1c20";
 const SELECT = "#2e3138";
-const DIVIDER = "1px solid #2d2f33";
-const LABEL: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: ".08em",
-  color: "#62676f",
-  whiteSpace: "nowrap",
-};
-
-export const EDITOR_SIZES = {
-  left: 210,
-  right: 300,
-  bottom: 176,
-  tabRow: 26,
-  centreMin: 240,
-} as const;
 
 export function workspaceFoot(path: string | null, shape: string | null): string {
   const where = (path || "").replace(/^\/Users\/[^/]+/, "~");
@@ -292,7 +183,7 @@ export function EditorArea({
       >
         <div
           style={{
-            height: EDITOR_SIZES.tabRow,
+            height: TAB_ROW,
             flex: "none",
             display: "flex",
             alignItems: "center",
@@ -431,7 +322,7 @@ export function EditorArea({
       >
         <div
           style={{
-            height: EDITOR_SIZES.tabRow,
+            height: TAB_ROW,
             flex: "none",
             display: "flex",
             alignItems: "center",
@@ -646,7 +537,7 @@ export function EditorArea({
           flex: "1 1 0",
           display: "flex",
           flexDirection: "column",
-          minWidth: EDITOR_SIZES.centreMin,
+          minWidth: CENTRE_MIN,
           minHeight: 0,
           position: "relative",
         }}
@@ -721,12 +612,7 @@ function Groups({
             background: ground,
           }}
         >
-          <EditorCentre
-            paneId={paneId}
-            sessionId={sessionId}
-            tabRow={EDITOR_SIZES.tabRow}
-            group={cell.id}
-          />
+          <EditorCentre paneId={paneId} sessionId={sessionId} tabRow={TAB_ROW} group={cell.id} />
         </div>
       ))}
     </div>
