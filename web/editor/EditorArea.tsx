@@ -27,8 +27,7 @@ import { moveTab, TAB_TYPE } from "./tabs";
 import { StatusLine } from "./StatusLine";
 import { trackList } from "../surface/tiling";
 import { AnchorStrip } from "./AnchorStrip";
-import { Inspector } from "./Inspector";
-import { MetaView } from "../views/MetaView";
+import { RightColumn } from "./RightColumn";
 import { ADD_HINT } from "../surface/control_notes";
 import { editorFor, showEditorFor } from "./editor_pane_state";
 import { focusGroup, groupLayout } from "./editor_groups";
@@ -79,97 +78,26 @@ export function EditorArea({
         start={start}
       />
     );
-  const metaOpen = ed.showing === "meta";
-  const events = snap?.envelopeCount ?? 0;
   const inspectorColumn = (start: boolean) =>
     folded.right ? (
-      <Rail column="right" label={metaOpen ? "META" : "INSPECTOR"} start={start} paneId={paneId} />
+      <Rail
+        column="right"
+        label={ed.showing === "meta" ? "META" : "INSPECTOR"}
+        start={start}
+        paneId={paneId}
+      />
     ) : (
-      <div
-        data-editor-area="right"
-        data-showing={ed.showing}
-        style={{
-          flex: metaOpen ? "0 1 400px" : `0 1 ${sizes.right}px`,
-          minWidth: 0,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          background: SUNK,
-          [start ? "borderRight" : "borderLeft"]: DIVIDER,
-          minHeight: 0,
-          position: "relative",
-        }}
-      >
-        <div
-          style={{
-            height: TAB_ROW,
-            flex: "none",
-            display: "flex",
-            alignItems: "center",
-            padding: "0 14px",
-            gap: 8,
-            borderBottom: "1px solid rgba(255,255,255,.055)",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {metaOpen ? (
-            <>
-              <span style={{ fontSize: 9.5, letterSpacing: ".12em", color: "#9aa0a8" }}>META</span>
-              <span
-                data-record-name="1"
-                title={sessionId}
-                style={{
-                  fontSize: 10.5,
-                  color: "#62676f",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  minWidth: 0,
-                }}
-              >
-                {snap?.sessionName || sessionId.replace(/^s_/, "").slice(0, 7)}
-              </span>
-              <span data-record-head="1" style={{ fontSize: 10.5, color: "#62676f", flex: "none" }}>
-                · {events} events
-              </span>
-            </>
-          ) : (
-            <>
-              <span style={{ fontSize: 9.5, letterSpacing: ".12em", color: "#9aa0a8" }}>
-                INSPECTOR
-              </span>
-              {ed.active ? (
-                <span
-                  data-inspector-file="1"
-                  style={{
-                    fontSize: 10.5,
-                    color: "#62676f",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {ed.active.slice(ed.active.lastIndexOf("/") + 1)}
-                </span>
-              ) : null}
-            </>
-          )}
-          <span style={{ flex: 1 }} />
-          <span
-            data-editor-fold="right"
-            title={`fold the ${metaOpen ? "meta pane" : "inspector"} (⌥⌘R)`}
-            onClick={() => foldColumn("right", true, EditorColumnFoldedCause.RAIL, paneId)}
-            style={GLYPH}
-          >
-            {start ? "◂" : "▸"}
-          </span>
-        </div>
-        {metaOpen ? (
-          <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
-            <MetaView paneId={paneId} gutter={false} />
-          </div>
-        ) : (
-          <Inspector paneId={paneId} workspace={workspace} />
-        )}
-      </div>
+      <RightColumn
+        paneId={paneId}
+        sessionId={sessionId}
+        sessionName={snap?.sessionName ?? null}
+        eventCount={snap?.envelopeCount ?? 0}
+        workspace={workspace}
+        showing={ed.showing}
+        file={ed.active}
+        width={sizes.right}
+        start={start}
+      />
     );
   const sill = (
     <div
