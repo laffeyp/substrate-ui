@@ -1,42 +1,22 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/window_host/requests.ts
-// Sprint 680 (connection refactor, stage 3): the window host's connection to the daemon.
+// The window host's connection to the daemon: every request and stream, sent with Node `http` over
+// `daemon.sock` and ended as a typed result.
 //
-// Every request and record stream a pane makes leaves the window as a message on its port; the
-// window host carries it to the daemon with Node `http` over `daemon.sock` (design paper r5, "How a
-// host connects to the daemon"). This module is that carrying, with no window wiring: the port
-// protocol is cards 681 and 4's. The measured shape is
-// process/planning/2026-12-04-connection-architecture-refactor/prototype/window_host.cjs
-// (RESULTS.md); what differs from it is the two things the prototype tried in its place:
-//   - short requests share one keep-alive `http.Agent` and are admitted `maxSockets` at a time,
-//     where the prototype spaced each connect 2 ms apart; a request beyond the count waits in this
-//     host's own queue, in arrival order, under its own deadline. The queue is this module's and
-//     not the agent's because Node does not end a queued request when it is aborted: it emits the
-//     abort's error only once the agent hands the request a socket (measured on Node 25.9.0), so a
-//     deadline on a request queued behind held sockets would pass unanswered;
-//   - a connect the daemon refuses is retried with backoff inside the request's deadline and
-//     counted;
-//   - a request that fails with ECONNRESET on a connection an earlier request had used, before any
-//     byte of its answer, is sent once more (sprint 684): the daemon (HTTP/1.1, keep-alive) closed
-//     that idle connection as the request was sent on it, Node's documented keep-alive race. The
-//     retry takes a fresh connection.
+// There are three kinds of connection, each with its own agent, so what one holds never makes
+// another wait. Short requests share a keep-alive lane `REQUEST_SOCKET_COUNT` wide. Held requests,
+// those with no deadline, have a lane with no cap, because each is a person's act and its answer
+// takes minutes by design. Record and event streams each hold a connection of their own while they
+// are open.
 //
-// Three kinds of connection, each with its own agent, so what one holds never makes another wait
-// (sprint 675, measured in WORKING_AGREEMENT.md): short requests share one keep-alive lane
-// `REQUEST_SOCKET_COUNT` wide with a queue in arrival order; held requests (no deadline: a turn's
-// POST until the turn parks, `/language`) have a lane with no cap, since each is a person's act and
-// its answer takes minutes by design; record and event streams each hold a connection of their own
-// for as long as they are open.
+// A connect the daemon refuses is tried again with a growing pause, inside the request's deadline
+// and for `CONNECT_RETRY_BOUND_MS` at most. A request that fails with ECONNRESET on a connection
+// an earlier one had used, before any byte of its answer, is sent once more on a fresh one: the
+// daemon closed the idle connection as the request was sent on it, Node's documented keep-alive
+// race.
 //
-// A deadline is an AbortController aborted from a timer: Node's `timeout` option only adds an event
-// and aborts nothing (Node 24.22.0 `http`, see WORKING_AGREEMENT.md). A request ends as one of four
-// typed results; a deadline and a cancel are told apart by `error.cause`, which Node sets to the
-// abort's reason.
-//
-// Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are written by the page
-// (web/transport/pane_port_client.ts) from what the host tells it (electron/window_host/main.ts,
-// sprint 692): this module only produces the typed results they report.
+// With `SUBSTRATE_POOL_STATS_DIR` set, the numbers of the lanes and streams are written to
+// `host-<pid>.json` in the folder it names.
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import * as http from "node:http";
@@ -45,8 +25,6 @@ import * as path from "node:path";
 import { Lane, type LaneStats } from "./lane";
 import { Cancelled, Operation, type Ended } from "./operation";
 import { SseParser, type SseEvent } from "./sse_parser";
-
-export { Cancelled, SseParser, type SseEvent };
 
 export const REQUEST_SOCKET_COUNT = 16;
 export const HELD_FROM_DEADLINE_MS = 2 ** 31 - 1;

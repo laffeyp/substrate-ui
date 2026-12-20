@@ -15,10 +15,6 @@ import { DaemonRequests, type DaemonLike } from "./requests";
 import { routedDaemon } from "./routed_daemon";
 import { ServiceLink } from "./service_link";
 
-export { movedRequest } from "./moved_routes";
-export { NO_DEADLINE_MS } from "./page_link";
-export { ServiceLink, routedDaemon, type DaemonLike, type HostPort };
-
 interface ParentPortLike {
   on(event: "message", listener: (ev: { data: unknown; ports: HostPort[] }) => void): unknown;
   postMessage(message: unknown): void;
