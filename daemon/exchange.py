@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import unquote, urlparse
 
 import msgspec
-from session_errors import RECORD_TORN
 from signals_gen import Signal
 from substrate_boundary import api
 
@@ -28,6 +27,7 @@ if TYPE_CHECKING:
 
 
 _MAX_BODY_BYTES = 4 * 1024 * 1024
+RECORD_TORN = "record_torn"
 
 
 class BodyTooLarge(ValueError):

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The daemon's config."""
+"""The daemon's config, and the words its session routes answer an ended or deleted session with."""
 
 from __future__ import annotations
 
@@ -8,6 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from substrate_boundary import api
+
+SESSION_DELETED = "session_deleted"
+SESSION_ENDED_MID_TURN = "session_ended_mid_turn"
+FRESH_SESSION_NEVER_OPENED = "fresh_session_never_opened"
 
 
 def load_daemon_config(config_path: Path | None = None) -> dict[str, Any]:
