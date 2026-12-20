@@ -514,8 +514,10 @@
   "substrate-ui/web/window/window_keys.ts": 2,
   "substrate-ui/web/workspace/file_changes.ts": 2,
   "substrate/conftest.py": 1,
-  "substrate/examples/fanout_review/command_line.py": 2,
-  "substrate/examples/fanout_review/topology.py": 1,
+  "substrate/example_topologies/coding_flow/gate.py": 1,
+  "substrate/example_topologies/fanout_review/command_line.py": 2,
+  "substrate/example_topologies/fanout_review/topology.py": 1,
+  "substrate/example_topologies/tool_loop/events.py": 1,
   "substrate/research/assay/agency.py": 4,
   "substrate/research/assay/arm_measures.py": 1,
   "substrate/research/assay/preregistration.py": 8,
@@ -566,8 +568,6 @@
   "substrate/src/substrate/record/read_model.py": 1,
   "substrate/src/substrate/termination/policy.py": 3,
   "substrate/src/substrate/termination/recipes.py": 4,
-  "substrate/src/substrate/topologies/coding_flow/gate.py": 2,
-  "substrate/src/substrate/topologies/tool_loop/events.py": 1,
   "substrate/src/substrate/trigger/context.py": 1,
   "substrate/src/substrate/trigger/trigger.py": 1,
   "substrate/src/substrate/view/standard.py": 1,
@@ -616,10 +616,5 @@
   "substrate/tests/substrate_tools/test_read_tool_arguments.py": 9,
   "substrate/tests/substrate_tools/test_runner.py": 18,
   "substrate/tests/substrate_tools/test_tool_schemas.py": 8,
-  "substrate/tests/test_encoding.py": 1,
-  "substrate/tests/topologies/tool_loop/test_tool_context.py": 4,
-  "substrate/tests/topologies/tool_loop/test_tool_loop.py": 2,
-  "substrate/tests/topologies/tool_loop/test_tool_loop_declared.py": 1,
-  "substrate/tests/topologies/tool_loop/test_tool_output_caps.py": 2,
-  "substrate/tests/topologies/tool_loop/test_tool_progress.py": 4
+  "substrate/tests/test_encoding.py": 1
 }
