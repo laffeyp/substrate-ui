@@ -12,6 +12,9 @@ from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
+
+from example_topologies.tool_loop import ToolLoop
+from example_topologies.tool_loop.model_step import model_step
 from substrate_boundary import (
     Initial,
     ModelRequest,
@@ -24,9 +27,7 @@ from substrate_boundary import (
     Trigger,
     any_of,
     pause_await_input,
-    model_step,
     quiescence,
-    tool_loop_topology,
 )
 
 
@@ -101,8 +102,8 @@ class ScriptedCalls:
 
 def scripted_calls_topology(
     calls: list[tuple[str, dict[str, Any]]], tools: dict[str, Tool]
-) -> Topology:
-    return tool_loop_topology(
+) -> ToolLoop:
+    return ToolLoop(
         model_step=model_step(ScriptedCalls(calls), tools, "make the scripted calls"),
         tools=tools,
         deterministic=False,

@@ -83,8 +83,6 @@ from topologies.session.session_vocabulary.controls import LENGTH_DEFAULT
 from topologies.session.session_vocabulary.controls import LengthPosition
 from topologies.session.session_vocabulary.controls import TONE_DEFAULT
 from topologies.session.session_vocabulary.controls import TonePosition
-from substrate.topologies.tool_loop.model_step import model_step
-from substrate.topologies.tool_loop.topology import tool_loop_topology
 from substrate_tools.background_tasks import TaskStatus, TaskTable
 from topologies.session.child_session_delegation.delegate_tool import SESSION_ENDED_MID_DELEGATE
 from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
@@ -228,7 +226,6 @@ __all__ = [
     "language_drift",
     "language_settings",
     "language_view",
-    "model_step",
     "ollama_base_url",
     "pause_await_input",
     "prefix_context_slice",
@@ -244,6 +241,5 @@ __all__ = [
     "resolve_role_prompt",
     "session_topology",
     "threshold_count",
-    "tool_loop_topology",
     "workspace",
 ]
