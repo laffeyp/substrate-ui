@@ -1726,6 +1726,8 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'openai-compat'" },
     { name = "hypothesis", marker = "extra == 'dev'" },
     { name = "import-linter", marker = "extra == 'dev'" },
+    { name = "jinja2", marker = "extra == 'dev'", specifier = ">=3.1" },
+    { name = "jinja2", marker = "extra == 'examples'", specifier = ">=3.1" },
     { name = "msgspec", specifier = ">=0.21,<0.22" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -1740,7 +1742,7 @@ requires-dist = [
     { name = "tokenizers", specifier = ">=0.23,<0.24" },
     { name = "typing-extensions" },
 ]
-provides-extras = ["dev", "openai-compat", "swebench"]
+provides-extras = ["dev", "examples", "openai-compat", "swebench"]
 
 [[package]]
 name = "substrate-ui"
