@@ -38,7 +38,8 @@ import { readDiff, type DiffReport } from "./git";
 import { LINES_MAX, LineIndexes, readLines, type LinesReadReport } from "./lines";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
 import { BYTES_MAX, readBytes, readWhole, type FileReadReport } from "./read";
-import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
+import type { SearchReport, SearchRunner } from "./search_job";
+import { searchWorkers } from "./search_worker_pool";
 import {
   WATCH_HEAD,
   Watchers,
