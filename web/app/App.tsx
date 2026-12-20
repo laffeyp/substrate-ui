@@ -64,6 +64,7 @@ import {
   type Armed,
 } from "../window/app_state";
 import { controllerOf, paneRegistry } from "../window/pane_registry";
+import { ViewChanges } from "../window/view_changes";
 import { setTopBarActions, topBar, type TopBarActions, type TopBarState } from "../window/top_bar";
 import { workspaceCard } from "../window/top_bar";
 import {
@@ -117,26 +118,8 @@ import { appInputs, paneDriverOf, sameAppInputs, type AppInputs } from "./derive
 import { shell } from "./state/shell";
 import { onCommand } from "../surface/menu_commands";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import {
-  Surface,
-  closePage,
-  editorBase,
-  metaBase,
-  pageOf,
-  show,
-  START,
-  toggleEditor,
-  toggleMeta,
-  togglePage,
-  type Page,
-} from "../window/open_view";
-import {
-  foldColumn,
-  toggleDock,
-  toggleFocus,
-  toggleMetaPane,
-  toggleSwap,
-} from "../editor/editor_layout";
+import { Surface, closePage, editorBase, metaBase, pageOf, show, START } from "../window/open_view";
+import { foldColumn, toggleDock, toggleFocus, toggleSwap } from "../editor/editor_layout";
 import { openSearch } from "../editor/WorkspaceSearch";
 import { openQuick } from "../editor/QuickOpen";
 import { addSelection } from "../editor/selection_chip";
@@ -359,12 +342,12 @@ export class App extends React.Component<AppProps, AppState> {
   private streamMatches = 0;
   private offTopBarActs: (() => void) | null = null;
   private focusCause: PaneFocusedCause | null = null;
-  private viewCause: ViewChangedCause | null = null;
   private bindHow = new Map<number, PaneBoundHow>();
   private startPanes = new Set<number>();
   private lastDrawn = new Map<number, string>();
   private lastEditorDrawn: string | null = null;
   private lastAppInputs: AppInputs | null = null;
+  private readonly viewChanges = new ViewChanges(this);
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -974,7 +957,7 @@ export class App extends React.Component<AppProps, AppState> {
   private split(dir: SplitDir, patch?: Partial<AppPane>, then?: (id: number) => void): void {
     let madeId: number | null = null;
     if (this.state.panes.length >= MAX_PANES) return;
-    this.viewCause = ViewChangedCause.SPLIT;
+    this.viewChanges.causedBy(ViewChangedCause.SPLIT);
     const fresh = { ...this.newPane(), ...(patch || {}) };
     this.setState(
       (s) => {
@@ -1040,7 +1023,7 @@ export class App extends React.Component<AppProps, AppState> {
       }
       this.langTicks[changedPane] = tick;
       if (revealed) {
-        this.viewCause = ViewChangedCause.LANGUAGE;
+        this.viewChanges.causedBy(ViewChangedCause.LANGUAGE);
         this.setState({ controllerSnapshots: { ...snapshots }, vs: show("meta") });
       } else this.setState({ controllerSnapshots: { ...snapshots } });
       if (changedPane === focusedId && snap.sessionId !== (this.urlSessions[changedPane] ?? null)) {
@@ -1068,7 +1051,7 @@ export class App extends React.Component<AppProps, AppState> {
         const vm = paneRegistry();
         if (!vm || !r.sessionId) return;
         this.bindHow.set(this.state.focused, PaneBoundHow.ATTACH);
-        this.viewCause = ViewChangedCause.RECORDS_OPEN;
+        this.viewChanges.causedBy(ViewChangedCause.RECORDS_OPEN);
         this.setState((s) => ({
           vs: closePage(s.vs),
           panes: s.panes.map((pn) =>
@@ -1094,15 +1077,14 @@ export class App extends React.Component<AppProps, AppState> {
     );
     this.offs.push(
       onCommand((command) => {
-        if (command === "toggle-meta") this.toggleMeta(ViewChangedCause.MENU);
+        if (command === "toggle-meta") this.viewChanges.toggleMeta(ViewChangedCause.MENU);
         else if (command === "toggle-assays")
-          this.toggleSurface(Surface.Assay, ViewChangedCause.MENU);
+          this.viewChanges.togglePage(Surface.Assay, ViewChangedCause.MENU);
         else if (command === "toggle-editor")
-          this.toggleEditor(ViewChangedCause.MENU, "View > Editor");
+          this.viewChanges.toggleEditor(ViewChangedCause.MENU, "View > Editor");
         else if (command === "leave-editor") {
           if (this.state.vs.view === "editor") {
-            this.viewCause = ViewChangedCause.KEY;
-            this.setState({ vs: show("panes") });
+            this.viewChanges.show("panes", ViewChangedCause.KEY);
           }
         } else if (command === "editor-dock" && this.state.vs.view === "editor")
           toggleDock(this.state.focused);
@@ -1325,13 +1307,13 @@ export class App extends React.Component<AppProps, AppState> {
       return;
     }
     if (action.kind === "close-surface") {
-      this.viewCause = ViewChangedCause.CLOSE;
-      this.setState((st) => ({ vs: closePage(st.vs) }));
+      this.viewChanges.closePage(ViewChangedCause.CLOSE);
       return;
     }
     e.preventDefault();
-    if (action.kind === "toggle-meta") this.toggleMeta(ViewChangedCause.KEY);
-    else if (action.kind === "toggle-editor") this.toggleEditor(ViewChangedCause.KEY, name);
+    if (action.kind === "toggle-meta") this.viewChanges.toggleMeta(ViewChangedCause.KEY);
+    else if (action.kind === "toggle-editor")
+      this.viewChanges.toggleEditor(ViewChangedCause.KEY, name);
     else if (action.kind === "editor-split")
       splitGroup(s.focused, action.dir, EditorGroupOpenedHow.KEY, name);
     else if (action.kind === "fold-editor")
@@ -1366,7 +1348,7 @@ export class App extends React.Component<AppProps, AppState> {
     else if (action.kind === "toggle-find") toggleFind();
     else if (action.kind === "settings") openSettings();
     else if (action.kind === "toggle-assays")
-      this.toggleSurface(Surface.Assay, ViewChangedCause.KEY);
+      this.viewChanges.togglePage(Surface.Assay, ViewChangedCause.KEY);
     else if (action.kind === "reveal-rate") {
       const rates = settings.getSnapshot();
       const delta = action.dir === "up" ? REVEAL_RATE_STEP : -REVEAL_RATE_STEP;
@@ -1451,13 +1433,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
   private didUpdate(prevProps: AppProps, prevState: AppState): void {
     this.notePanes(prevState);
-    if (prevState.vs.view !== this.state.vs.view && this.viewCause)
-      emitSignal(Signal.VIEW_CHANGED, {
-        from: prevState.vs.view,
-        to: this.state.vs.view,
-        cause: this.viewCause,
-      });
-    this.viewCause = null;
+    this.viewChanges.noteChange(prevState, this.state);
     this.noteEditor(prevState);
     this.publish();
     this.notePaneDrawn();
@@ -1485,8 +1461,7 @@ export class App extends React.Component<AppProps, AppState> {
       this.setState({ cols, rows, colW, rowW, panes });
     }
     if (changed("view") && pv && (pv === "revealed") !== metaBase(state.vs)) {
-      this.viewCause = ViewChangedCause.TWEAK;
-      this.setState({ vs: show(pv === "revealed" ? "meta" : "panes") });
+      this.viewChanges.show(pv === "revealed" ? "meta" : "panes", ViewChangedCause.TWEAK);
     }
   }
   private notePanes(prev: AppState): void {
@@ -1600,19 +1575,6 @@ export class App extends React.Component<AppProps, AppState> {
     this.offTopBarActs?.();
   }
 
-  private toggleEditor(cause: ViewChangedCause, key: string): void {
-    const s = this.state;
-    if (s.vs.view !== "editor" && !snapshotOf(this.state, s.focused)?.sessionId) {
-      emitSignal(
-        Signal.EDITOR_KEY_REFUSED,
-        { key, reason: EditorKeyRefusedReason.NO_SESSION },
-        { pane_id: s.focused },
-      );
-      return;
-    }
-    this.viewCause = cause;
-    this.setState((st) => ({ vs: toggleEditor(st.vs) }));
-  }
   private noteEditor(prev: AppState): void {
     const s = this.state;
     const editorStore = editorFor(s.focused);
@@ -1634,8 +1596,7 @@ export class App extends React.Component<AppProps, AppState> {
       this.lastEditorDrawn = null;
     }
     if (is && !snapshotOf(this.state, s.focused)?.sessionId) {
-      this.viewCause = ViewChangedCause.CLOSE;
-      this.setState({ vs: show("panes") });
+      this.viewChanges.show("panes", ViewChangedCause.CLOSE);
       return;
     }
     if (s.vs.view !== "editor") return;
@@ -1703,26 +1664,6 @@ export class App extends React.Component<AppProps, AppState> {
         history_rows: drawn.history_rows,
       },
     });
-  }
-
-  private toggleMeta(cause: ViewChangedCause): void {
-    const s = this.state;
-    if (s.vs.view === "editor") {
-      toggleMetaPane(s.focused);
-      return;
-    }
-    if (!metaBase(s.vs) && showsPicker(s, s.focused)) return;
-    this.viewCause = cause;
-    this.setState((st) => ({ vs: toggleMeta(st.vs) }));
-  }
-  private toggleSurface(name: Page, cause: ViewChangedCause): void {
-    this.viewCause = cause;
-    this.setState((s) => ({ vs: togglePage(s.vs, name) }));
-    if (name === Surface.Records) {
-      const vm = paneRegistry();
-      vm?.loadLiveSessions().catch(() => undefined);
-      vm?.loadRecentWorkspaces().catch(() => undefined);
-    }
   }
 
   private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
@@ -1975,22 +1916,9 @@ export class App extends React.Component<AppProps, AppState> {
         );
         this.setState((s) => ({ wsFor: s.wsFor === fp.id ? null : fp.id, ddFor: null }));
       },
-      openRecords: () => this.toggleSurface(Surface.Records, ViewChangedCause.BUTTON),
-      openStudio: () => this.toggleSurface(Surface.Studio, ViewChangedCause.BUTTON),
-      toggleReveal: () => {
-        const s = this.state;
-        if (s.vs.view === "editor") {
-          this.viewCause = ViewChangedCause.BUTTON;
-          this.setState({ vs: show("panes") });
-          return;
-        }
-        if (!metaBase(s.vs)) {
-          const p = paneOf(this.state, s.focused);
-          if (p && p.unbound) return;
-        }
-        this.viewCause = ViewChangedCause.BUTTON;
-        this.setState((st) => ({ vs: toggleMeta(st.vs) }));
-      },
+      openRecords: () => this.viewChanges.togglePage(Surface.Records, ViewChangedCause.BUTTON),
+      openStudio: () => this.viewChanges.togglePage(Surface.Studio, ViewChangedCause.BUTTON),
+      toggleReveal: () => this.viewChanges.toggleMetaFromTopBar(),
     };
   }
 

@@ -166,5 +166,19 @@
       "severity": "error",
       "name": "window-only-from-entry"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/view_changes.ts",
+    "unresolvedTo": "../window/view_changes",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
   }
 ]
