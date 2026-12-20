@@ -3195,16 +3195,10 @@
     }
   },
   "web/editor/EditorArea.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 12
     },
     "complexity": {
-      "count": 1
-    },
-    "id-length": {
       "count": 1
     }
   },
