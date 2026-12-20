@@ -18,7 +18,6 @@ from substrate.models.model_capabilities import (
     ToolCallingResponder,
 )
 from substrate.models.token_count import count_tokens
-from substrate.topologies.tool_loop.events import ToolCall
 from substrate.tools.tool import Tool
 from substrate.tools.tool_arguments import describe_suite
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
@@ -37,6 +36,7 @@ from topologies.session.model_drivers.response_execution import usage_of
 from topologies.session.events import BackgroundTaskEnded
 from topologies.session.events import ModelReply
 from topologies.session.events import PromptComposed
+from topologies.session.events import ToolCall
 from topologies.session.events import TopologyRunEnded
 from topologies.session.events import TranscriptCompacted
 from topologies.session.session_vocabulary.kinds import COMPACTION_REASON_WINDOW_EXCEEDED
