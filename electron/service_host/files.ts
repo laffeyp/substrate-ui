@@ -3,20 +3,6 @@
 // electron/service_host/files.ts
 // The service host's file service: what a window host asks for over its link, and its answer.
 //
-// Sprint 713: the read group. `GET /api/session/<id>/file`, `/lines` and `/bytes` are answered here
-// with the daemon's exact JSON (`daemon/workspace/read.py` `workspace_read`, `workspace_lines`,
-// `workspace_bytes`; the daemon's `msgspec.json.encode` writes no spaces, and a Python float keeps
-// its `.0`). The window host sends `{ op: "read", id, route, session, root, query }`: `root` is the
-// session's workspace from the daemon's manifest and `query` is the request's query string, read as
-// Python's `parse_qs` reads it. The host answers only a read that succeeds. Everything the daemon
-// refuses (an unknown session, a path outside the workspace or not a file, a number that is
-// negative or not a number, a file the host cannot read) it answers `refused`, and the window host
-// asks the daemon, which gives the refusal its own text, its status and its API_REFUSED or
-// SERVER_FAULTED tag. Each success reports FILE_READ, FILE_LINES_READ or FILE_BYTES_READ, as the
-// daemon wrote them. The answer's head has the daemon's `Content-Type`, `Content-Length` and
-// `Cache-Control`; its `Server` and `Date` lines are the daemon's own software and clock, which
-// nothing reads, and are left out.
-//
 // Sprint 715: the diff group (`GET /api/session/<id>/diff`, with `?path=` one file's hunks) rides
 // the same `read` op with route `diff` and is answered by `git.ts`, the one group that runs git. A
 // `cancel` for a read aborts it (the runs of git it has started are killed); the other groups never
@@ -45,23 +31,14 @@
 // Python float, `Path.resolve`, code-point order), is in `daemon_forms.ts`, which imports nothing
 // from here or from `listing.ts`.
 
-import { createHash } from "node:crypto";
-import * as fs from "node:fs";
-import { open as openFile, readFile, realpath, stat, type FileHandle } from "node:fs/promises";
+import type * as fs from "node:fs";
+import { open as openFile, realpath, stat, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
-import { FileReadEncoding, Signal, type SignalPayloads } from "../signals.gen";
-import {
-  PyFloat,
-  decodeAny,
-  decodeWide,
-  hasUtf8Mark,
-  jsonText,
-  modifiedSeconds,
-  resolveInside,
-  type DecodedName,
-} from "./daemon_forms";
+import { Signal, type SignalPayloads } from "../signals.gen";
+import { decodeWide, jsonText } from "./daemon_forms";
 import { readDiff, type DiffReport } from "./git";
 import { findNames, listAll, listFolder, type ListingReport } from "./listing";
+import { BYTES_MAX, fileIn, readBytes, readFull, readWhole, type FileReadReport } from "./read";
 import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
 import {
   WATCH_HEAD,
@@ -90,7 +67,6 @@ export type TraceReport = { window: number } & (WatchReport | ReadReport);
 export type ReadRoute =
   "file" | "lines" | "bytes" | "files" | "list" | "find" | "diff" | "search" | "replace" | "write";
 
-export const BYTES_MAX = 256 * 1024;
 export const LINES_STEP = 1024;
 export const LINES_MAX = 2000;
 export const LINE_PIECE = 64 * 1024;
@@ -98,9 +74,8 @@ const LINE_BLOCK = 1 << 20;
 const LINE_INDEX_KEEP = 8;
 const READ_CHUNK = 256 * 1024;
 export type ReadReport =
-  | { name: Signal.FILE_READ; payload: SignalPayloads[Signal.FILE_READ] }
+  | FileReadReport
   | { name: Signal.FILE_LINES_READ; payload: SignalPayloads[Signal.FILE_LINES_READ] }
-  | { name: Signal.FILE_BYTES_READ; payload: SignalPayloads[Signal.FILE_BYTES_READ] }
   | ListingReport
   | DiffReport
   | SearchReport
@@ -123,121 +98,6 @@ export function queryValues(search: string): Map<string, string> {
 function wholeNumber(text: string | undefined, fallback: number): number | null {
   if (text === undefined) return fallback;
   return /^[+-]?[0-9]{1,15}$/.test(text) ? Number(text) : null;
-}
-
-interface Found {
-  target: string;
-  info: fs.BigIntStats;
-}
-
-async function fileIn(base: string, rel: string): Promise<Found | null> {
-  const target = await resolveInside(base, rel);
-  if (target === null) return null;
-  const info = await stat(target, { bigint: true }).catch(() => null);
-  if (info === null || !info.isFile()) return null;
-  return (await realpath(target).catch(() => null)) === target ? { target, info } : null;
-}
-
-interface Encoding {
-  api: string;
-  tag: FileReadEncoding;
-}
-const ENCODINGS: Record<"utf-8" | "utf-8-bom" | "utf-16" | "latin-1" | "binary", Encoding> = {
-  "utf-8": { api: "utf-8", tag: FileReadEncoding.UTF8 },
-  "utf-8-bom": { api: "utf-8-bom", tag: FileReadEncoding.UTF8_BOM },
-  "utf-16": { api: "utf-16", tag: FileReadEncoding.UTF16 },
-  "latin-1": { api: "latin-1", tag: FileReadEncoding.LATIN1 },
-  binary: { api: "binary", tag: FileReadEncoding.BINARY },
-};
-
-function encodingOf(decoded: { name: DecodedName } | null, data: Buffer): Encoding {
-  if (decoded === null) return ENCODINGS.binary;
-  if (decoded.name === "UTF-16") return ENCODINGS["utf-16"];
-  if (decoded.name === "Latin-1") return ENCODINGS["latin-1"];
-  return hasUtf8Mark(data) ? ENCODINGS["utf-8-bom"] : ENCODINGS["utf-8"];
-}
-
-function lineEndings(text: string): string | null {
-  const crlf = text.split("\r\n").length - 1;
-  const lf = text.split("\n").length - 1 - crlf;
-  if (crlf === 0 && lf === 0) return null;
-  if (crlf > 0 && lf > 0) return "mixed";
-  return crlf > 0 ? "crlf" : "lf";
-}
-
-export async function readWhole(
-  base: string,
-  rel: string,
-  asLatin1: boolean,
-  session: string,
-): Promise<ReadSuccess | null> {
-  const found = await fileIn(base, rel);
-  if (found === null) return null;
-  const data = await readFile(found.target).catch(() => null);
-  if (data === null) return null;
-  const decoded = decodeAny(data);
-  const encoding = encodingOf(decoded, data);
-  const binaryText = asLatin1 ? data.toString("latin1") : null;
-  const text = decoded === null ? binaryText : decoded.text;
-  const size = Number(found.info.size);
-  const body = jsonText({
-    path: found.target.slice(base === "/" ? 1 : base.length + 1),
-    size,
-    modified: new PyFloat(modifiedSeconds(found.info.mtimeNs)),
-    sha256: createHash("sha256").update(data).digest("hex"),
-    encoding: encoding.api,
-    line_endings: decoded === null ? null : lineEndings(decoded.text),
-    text,
-    read_only: decoded === null && !asLatin1,
-  });
-  return {
-    body,
-    report: {
-      name: Signal.FILE_READ,
-      payload: { session_id: session, bytes: size, encoding: encoding.tag },
-    },
-  };
-}
-
-async function readFull(handle: FileHandle, position: number, size: number): Promise<Buffer> {
-  const buffer = Buffer.alloc(size);
-  let have = 0;
-  while (have < size) {
-    const { bytesRead } = await handle.read(buffer, have, size - have, position + have);
-    if (bytesRead === 0) break;
-    have += bytesRead;
-  }
-  return buffer.subarray(0, have);
-}
-
-export async function readBytes(
-  base: string,
-  rel: string,
-  offset: number,
-  length: number,
-  session: string,
-): Promise<ReadSuccess | null> {
-  if (offset < 0 || length < 0) return null;
-  const found = await fileIn(base, rel);
-  if (found === null) return null;
-  const size = Number(found.info.size);
-  const handle = await openFile(found.target, "r").catch(() => null);
-  if (handle === null) return null;
-  try {
-    const data = await readFull(handle, Math.min(offset, size), Math.min(length, BYTES_MAX));
-    const body = jsonText({ size, offset, length: data.length, data: data.toString("base64") });
-    return {
-      body,
-      report: {
-        name: Signal.FILE_BYTES_READ,
-        payload: { session_id: session, offset, length: data.length },
-      },
-    };
-  } catch {
-    return null;
-  } finally {
-    await handle.close();
-  }
 }
 
 class Reader {
