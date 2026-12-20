@@ -166,6 +166,7 @@
 import type { IncomingHttpHeaders } from "node:http";
 import { RequestTimedOutRouteFamily } from "../signals.gen";
 import type { ReadRoute } from "../service_host/files";
+import type { HostPort } from "./host_port";
 import {
   Cancelled,
   DaemonRequests,
@@ -179,13 +180,7 @@ import {
   type StreamSpec,
 } from "./requests";
 
-export interface HostPort {
-  on(event: "message", listener: (ev: { data: unknown }) => void): unknown;
-  on(event: "close", listener: () => void): unknown;
-  postMessage(message: unknown): void;
-  start(): void;
-  close(): void;
-}
+export { type HostPort };
 
 interface ParentPortLike {
   on(event: "message", listener: (ev: { data: unknown; ports: HostPort[] }) => void): unknown;
