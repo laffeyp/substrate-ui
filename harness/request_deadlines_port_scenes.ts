@@ -8,13 +8,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { ElectronSubstrateClient, releasePaneClient } from "../web/transport/pane_port_client";
 import { ROUTE_DEADLINES_MS } from "../web/transport/route_family";
 import { RequestTimedOutRouteFamily, Signal } from "../web/vocabulary/signals.gen";
-import { DaemonRequests } from "../electron/window_host/requests";
-import {
-  attachPane,
-  attachWindow,
-  type DaemonLike,
-  type HostPort,
-} from "../electron/window_host/main";
+import { DaemonRequests, type DaemonLike } from "../electron/window_host/requests";
+import type { HostPort } from "../electron/window_host/host_port";
+import { attachPane, attachWindow } from "../electron/window_host/main";
 import { windowLinkObserverOf } from "./library/window_reading";
 
 export let failures = 0;
