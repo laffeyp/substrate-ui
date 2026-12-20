@@ -90,7 +90,7 @@
   },
   "electron/service_host/files.ts": {
     "id-length": {
-      "count": 11
+      "count": 8
     }
   },
   "electron/service_host/git.ts": {
@@ -103,22 +103,60 @@
       "count": 2
     }
   },
+  "electron/service_host/replace.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
   "electron/service_host/search.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "electron/service_host/snapshot.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "electron/window_host/lane.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "electron/window_host/main.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "electron/window_host/page_link.ts": {
+    "complexity": {
+      "count": 1
+    },
     "id-length": {
       "count": 2
     }
   },
-  "electron/window_host/main.ts": {
+  "electron/window_host/page_messages.ts": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 9
+      "count": 2
     }
   },
   "electron/window_host/requests.ts": {
     "id-length": {
-      "count": 4
+      "count": 1
+    }
+  },
+  "electron/window_host/routed_daemon.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "electron/window_host/service_link.ts": {
+    "id-length": {
+      "count": 1
     }
   },
   "harness/file_service_parity.ts": {

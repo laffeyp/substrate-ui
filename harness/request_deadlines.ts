@@ -42,7 +42,7 @@ import {
 } from "../web/transport/route_family";
 import type { RequestTimedOutRouteFamily } from "../web/vocabulary/signals.gen";
 import { CONNECT_RETRY_BOUND_MS, DaemonRequests } from "../electron/window_host/requests";
-import { NO_DEADLINE_MS } from "../electron/window_host/main";
+import { NO_DEADLINE_MS } from "../electron/window_host/page_link";
 import { scratchDir } from "./library/scratch_folders";
 import {
   Fam,

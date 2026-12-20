@@ -6,7 +6,7 @@
 //
 // The service host's event loop serves every window's watch, read, listing and diff. A search whose
 // pattern backtracks without end holds a thread for as long as it runs, so the search runs here, on
-// a thread of its own (`SearchWorkers` in `search.ts` starts it and ends it). The loop posts one
+// a thread of its own (`search_worker_pool.ts` starts it and ends it). The loop posts one
 // `SearchJob` (the route, the workspace, the request's query and body as they arrived) and this
 // thread answers `{ done }`: the success the daemon's own answer is built from, or null for
 // whatever the daemon is to answer. Nothing here knows of a cancel: the loop ends the thread with
@@ -14,7 +14,8 @@
 // the next one.
 
 import { parentPort } from "node:worker_threads";
-import { runSearchJob, type SearchJob } from "./search";
+import { runSearchJob } from "./search";
+import type { SearchJob } from "./search_job";
 
 const port = parentPort;
 if (port === null)

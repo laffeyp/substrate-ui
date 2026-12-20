@@ -1,0 +1,13 @@
+{
+  "product_imports": {
+    "add": [
+      "electron/service_host/search_pattern.ts",
+      "electron/service_host/watch.ts",
+      "electron/window_host/moved_routes.ts",
+      "electron/window_host/operation.ts",
+      "electron/window_host/routed_daemon.ts",
+      "electron/window_host/service_link.ts",
+      "electron/window_host/sse_parser.ts"
+    ]
+  }
+}

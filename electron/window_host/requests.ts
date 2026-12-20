@@ -1,47 +1,30 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// electron/window_host/requests.ts
-// Sprint 680 (connection refactor, stage 3): the window host's connection to the daemon.
+// The window host's connection to the daemon: every request and stream, sent with Node `http` over
+// `daemon.sock` and ended as a typed result.
 //
-// Every request and record stream a pane makes leaves the window as a message on its port; the
-// window host carries it to the daemon with Node `http` over `daemon.sock` (design paper r5, "How a
-// host connects to the daemon"). This module is that carrying, with no window wiring: the port
-// protocol is cards 681 and 4's. The measured shape is
-// process/planning/2026-12-04-connection-architecture-refactor/prototype/window_host.cjs
-// (RESULTS.md); what differs from it is the two things the prototype tried in its place:
-//   - short requests share one keep-alive `http.Agent` and are admitted `maxSockets` at a time,
-//     where the prototype spaced each connect 2 ms apart; a request beyond the count waits in this
-//     host's own queue, in arrival order, under its own deadline. The queue is this module's and
-//     not the agent's because Node does not end a queued request when it is aborted: it emits the
-//     abort's error only once the agent hands the request a socket (measured on Node 25.9.0), so a
-//     deadline on a request queued behind held sockets would pass unanswered;
-//   - a connect the daemon refuses is retried with backoff inside the request's deadline and
-//     counted;
-//   - a request that fails with ECONNRESET on a connection an earlier request had used, before any
-//     byte of its answer, is sent once more (sprint 684): the daemon (HTTP/1.1, keep-alive) closed
-//     that idle connection as the request was sent on it, Node's documented keep-alive race. The
-//     retry takes a fresh connection.
+// There are three kinds of connection, each with its own agent, so what one holds never makes
+// another wait. Short requests share a keep-alive lane `REQUEST_SOCKET_COUNT` wide. Held requests,
+// those with no deadline, have a lane with no cap, because each is a person's act and its answer
+// takes minutes by design. Record and event streams each hold a connection of their own while they
+// are open.
 //
-// Three kinds of connection, each with its own agent, so what one holds never makes another wait
-// (sprint 675, measured in WORKING_AGREEMENT.md): short requests share one keep-alive lane
-// `REQUEST_SOCKET_COUNT` wide with a queue in arrival order; held requests (no deadline: a turn's
-// POST until the turn parks, `/language`) have a lane with no cap, since each is a person's act and
-// its answer takes minutes by design; record and event streams each hold a connection of their own
-// for as long as they are open.
+// A connect the daemon refuses is tried again with a growing pause, inside the request's deadline
+// and for `CONNECT_RETRY_BOUND_MS` at most. A request that fails with ECONNRESET on a connection
+// an earlier one had used, before any byte of its answer, is sent once more on a fresh one: the
+// daemon closed the idle connection as the request was sent on it, Node's documented keep-alive
+// race.
 //
-// A deadline is an AbortController aborted from a timer: Node's `timeout` option only adds an event
-// and aborts nothing (Node 24.22.0 `http`, see WORKING_AGREEMENT.md). A request ends as one of four
-// typed results; a deadline and a cancel are told apart by `error.cause`, which Node sets to the
-// abort's reason.
-//
-// Nothing here emits a signal. REQUEST_TIMED_OUT and REQUEST_CANCELLED are written by the page
-// (web/transport/pane_port_client.ts) from what the host tells it (electron/window_host/main.ts,
-// sprint 692): this module only produces the typed results they report.
+// With `SUBSTRATE_POOL_STATS_DIR` set, the numbers of the lanes and streams are written to
+// `host-<pid>.json` in the folder it names.
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
+import { Lane, type LaneStats } from "./lane";
+import { Cancelled, Operation, type Ended } from "./operation";
+import { SseParser, type SseEvent } from "./sse_parser";
 
 export const REQUEST_SOCKET_COUNT = 16;
 export const HELD_FROM_DEADLINE_MS = 2 ** 31 - 1;
@@ -51,20 +34,6 @@ export const CONNECT_BACKOFF_START_MS = 10;
 export const CONNECT_BACKOFF_MAX_MS = 250;
 
 export const CONNECT_RETRY_BOUND_MS = 5_000;
-
-export class DeadlineExceeded extends Error {
-  constructor(readonly deadlineMs: number) {
-    super(`deadline of ${deadlineMs} ms exceeded`);
-    this.name = "DeadlineExceeded";
-  }
-}
-
-export class Cancelled extends Error {
-  constructor(readonly why: string) {
-    super(`cancelled: ${why}`);
-    this.name = "Cancelled";
-  }
-}
 
 export function daemonSocketPath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.SUBSTRATE_DAEMON_SOCK) return env.SUBSTRATE_DAEMON_SOCK;
@@ -76,11 +45,6 @@ export const sessionEventsPath = (sessionId: string, sinceSeq: number): string =
 
 export const recordEventsPath = (recordRoot: string, sinceSeq: number): string =>
   `/api/records/by-path/events?path=${encodeURIComponent(recordRoot)}&since_seq=${sinceSeq}`;
-
-export type Ended =
-  | { kind: "timeout"; deadlineMs: number }
-  | { kind: "cancelled"; why: string }
-  | { kind: "failed"; code: string; message: string };
 
 export type RequestResult =
   | {
@@ -136,129 +100,6 @@ export interface DaemonRequestsOptions {
   onRetry?: (info: { path: string; retry: number; delayMs: number }) => void;
 }
 
-export interface SseEvent {
-  type: string;
-  data: string;
-  lastEventId: string;
-}
-
-export class SseParser {
-  private readonly decoder = new TextDecoder();
-  private pending = "";
-  private skipLf = false;
-  private data: string[] = [];
-  private type = "message";
-  private idBuffer = "";
-  lastEventId: string;
-
-  constructor(
-    private readonly options: { onRetry?: (ms: number) => void; lastEventId?: string } = {},
-  ) {
-    this.idBuffer = options.lastEventId ?? "";
-    this.lastEventId = this.idBuffer;
-  }
-
-  push(chunk: Uint8Array): SseEvent[] {
-    let text = this.decoder.decode(chunk, { stream: true });
-    if (this.skipLf && text.startsWith("\n")) text = text.slice(1);
-    if (text !== "") this.skipLf = false;
-    const buffered = this.pending + text;
-    const lines = buffered.split(/\r\n|\n|\r/);
-    this.pending = lines.pop() ?? "";
-    if (buffered.endsWith("\r")) this.skipLf = true;
-    const out: SseEvent[] = [];
-    for (const line of lines) {
-      if (line === "") this.dispatch(out);
-      else if (!line.startsWith(":")) this.readField(line);
-    }
-    return out;
-  }
-
-  private dispatch(out: SseEvent[]): void {
-    this.lastEventId = this.idBuffer;
-    if (this.data.length > 0)
-      out.push({ type: this.type, data: this.data.join("\n"), lastEventId: this.lastEventId });
-    this.data = [];
-    this.type = "message";
-  }
-
-  private readField(line: string): void {
-    const at = line.indexOf(":");
-    const field = at < 0 ? line : line.slice(0, at);
-    const value = at < 0 ? "" : line.slice(at + 1).replace(/^ /, "");
-    if (field === "data") this.data.push(value);
-    else if (field === "event") this.type = value;
-    else if (field === "id") {
-      if (!value.includes("\u0000")) this.idBuffer = value;
-    } else if (field === "retry") {
-      if (/^[0-9]+$/.test(value)) this.options.onRetry?.(Number(value));
-    }
-  }
-}
-
-const reasonText = (reason: unknown): string =>
-  typeof reason === "string" ? reason : reason instanceof Error ? reason.message : "cancelled";
-
-class Operation {
-  readonly ac = new AbortController();
-  retries = 0;
-  private timer: NodeJS.Timeout | null;
-  private unlink: () => void = () => undefined;
-
-  constructor(deadlineMs: number, caller?: AbortSignal) {
-    this.timer = setTimeout(() => this.ac.abort(new DeadlineExceeded(deadlineMs)), deadlineMs);
-    if (caller) {
-      const onAbort = (): void => this.ac.abort(new Cancelled(reasonText(caller.reason)));
-      if (caller.aborted) onAbort();
-      else {
-        caller.addEventListener("abort", onAbort, { once: true });
-        this.unlink = () => caller.removeEventListener("abort", onAbort);
-      }
-    }
-  }
-
-  get signal(): AbortSignal {
-    return this.ac.signal;
-  }
-
-  onAbort(then: () => void): void {
-    if (this.signal.aborted) then();
-    else this.signal.addEventListener("abort", then, { once: true });
-  }
-
-  clearDeadline(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-  }
-
-  release(): void {
-    this.clearDeadline();
-    this.unlink();
-  }
-
-  typed(err: Error & { code?: string }): Ended {
-    const own: unknown = err.cause;
-    const cause =
-      own instanceof DeadlineExceeded || own instanceof Cancelled
-        ? own
-        : this.signal.aborted
-          ? (this.signal.reason as unknown)
-          : undefined;
-    if (cause instanceof DeadlineExceeded) return { kind: "timeout", deadlineMs: cause.deadlineMs };
-    if (cause instanceof Cancelled) return { kind: "cancelled", why: cause.why };
-    return { kind: "failed", code: err.code ?? err.name, message: err.message };
-  }
-}
-
-export interface LaneStats {
-  sockets: number | null;
-  admitted: number;
-  peakInFlight: number;
-  peakQueued: number;
-  peakSockets: number;
-  queueWaitMs: { p50: number | null; p99: number | null; max: number };
-}
-
 export interface PoolStats {
   pid: number;
   startedAt: number;
@@ -268,67 +109,6 @@ export interface PoolStats {
   refusedConnects: number;
   retries: number;
   resetRetries: number;
-}
-
-const percentile = (sorted: number[], at: number): number | null =>
-  sorted.length === 0
-    ? null
-    : sorted[Math.min(sorted.length - 1, Math.ceil(at * sorted.length) - 1)];
-
-const socketsHeld = (agent: http.Agent): number =>
-  [agent.sockets, agent.freeSockets].reduce(
-    (sum, byName) => sum + Object.values(byName).reduce((n, list) => n + (list?.length ?? 0), 0),
-    0,
-  );
-
-class Lane {
-  inFlight = 0;
-  readonly waiting: Array<() => void> = [];
-  readonly agent: http.Agent;
-  private admitted = 0;
-  private peakInFlight = 0;
-  private peakQueued = 0;
-  private peakSockets = 0;
-  private maxWaitMs = 0;
-  private readonly waits: number[] = [];
-
-  constructor(
-    readonly cap: number,
-    private readonly sample: boolean,
-  ) {
-    this.agent = new http.Agent({ keepAlive: true, maxSockets: cap });
-  }
-
-  admit(waitMs: number): void {
-    this.inFlight += 1;
-    this.admitted += 1;
-    this.peakInFlight = Math.max(this.peakInFlight, this.inFlight);
-    this.maxWaitMs = Math.max(this.maxWaitMs, waitMs);
-    if (this.sample) this.waits.push(waitMs);
-  }
-
-  noteQueued(): void {
-    this.peakQueued = Math.max(this.peakQueued, this.waiting.length);
-  }
-  noteSockets(): void {
-    this.peakSockets = Math.max(this.peakSockets, socketsHeld(this.agent));
-  }
-
-  stats(): LaneStats {
-    const sorted = [...this.waits].sort((a, b) => a - b);
-    return {
-      sockets: Number.isFinite(this.cap) ? this.cap : null,
-      admitted: this.admitted,
-      peakInFlight: this.peakInFlight,
-      peakQueued: this.peakQueued,
-      peakSockets: this.peakSockets,
-      queueWaitMs: {
-        p50: percentile(sorted, 0.5),
-        p99: percentile(sorted, 0.99),
-        max: this.maxWaitMs,
-      },
-    };
-  }
 }
 
 export class DaemonRequests {
@@ -660,3 +440,5 @@ export class DaemonRequests {
     attempt();
   }
 }
+
+export type DaemonLike = Pick<DaemonRequests, "request" | "openStream">;

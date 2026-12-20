@@ -9,7 +9,7 @@
 //   - the daemon, over HTTP (`GET /api/session/<id>/files/watch`);
 //   - the service host's file service (electron/service_host/files.ts), over a port as the window
 //     host speaks to it, and the window host's own routing of the page's `EventSource`
-//     (electron/window_host/main.ts `routedDaemon`), over the same service.
+//     (electron/window_host/routed_daemon.ts `routedDaemon`), over the same service.
 // Each answerer has a workspace of its own, built the same way, so the cases that change files
 // change each side's copy alike.
 //
@@ -114,14 +114,10 @@ import { MessageChannel, type MessagePort as NodePort } from "node:worker_thread
 import { setTimeout as sleep } from "node:timers/promises";
 import * as net from "node:net";
 import { isDeepStrictEqual } from "node:util";
-import {
-  FileService,
-  PING_FRAME,
-  type TraceReport,
-  type WatchFn,
-} from "../electron/service_host/files";
+import { FileService, type TraceReport } from "../electron/service_host/files";
+import { PING_FRAME, type WatchFn } from "../electron/service_host/watch";
 import { Unsupported, WRITE_TEMP_PREFIX } from "../electron/service_host/daemon_forms";
-import { compileQuery, spansOf } from "../electron/service_host/search";
+import { compileQuery, spansOf } from "../electron/service_host/search_pattern";
 import {
   daemonAppender,
   writeInWorkspace,
@@ -130,20 +126,13 @@ import {
   type RecordEdit,
 } from "../electron/service_host/write";
 import { readDiff } from "../electron/service_host/git";
-import {
-  ServiceLink,
-  movedRequest,
-  routedDaemon,
-  type HostPort,
-} from "../electron/window_host/main";
-import {
-  Cancelled,
-  DaemonRequests,
-  SseParser,
-  daemonSocketPath,
-  type SseEvent,
-  type StreamEnd,
-} from "../electron/window_host/requests";
+import type { HostPort } from "../electron/window_host/host_port";
+import { movedRequest } from "../electron/window_host/moved_routes";
+import { Cancelled } from "../electron/window_host/operation";
+import { DaemonRequests, daemonSocketPath, type StreamEnd } from "../electron/window_host/requests";
+import { routedDaemon } from "../electron/window_host/routed_daemon";
+import { ServiceLink } from "../electron/window_host/service_link";
+import { SseParser, type SseEvent } from "../electron/window_host/sse_parser";
 import { DiffReadBase, FileWrittenWritten, Signal } from "../electron/signals.gen";
 import { daemonAt } from "./library/daemon_client";
 import { scratchDir } from "./library/scratch_folders";
