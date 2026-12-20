@@ -3333,9 +3333,6 @@
     }
   },
   "web/editor/WorkspaceSearch.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 3
     },

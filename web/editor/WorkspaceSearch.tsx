@@ -21,8 +21,8 @@
 // 85"; BLACKBOARD 2026-11-11). Sprint 458: each of those rows drags the same chip to the bar.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "./editor_pane_state";
-const editor = shownEditor;
+import { editorFor } from "./editor_pane_state";
+import { BRIGHT, DIM, FAINT, TEXT, glyph } from "./search_look";
 import { nameParts, searchRows, type SearchName, type SearchResult } from "./search_rows";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
@@ -48,10 +48,6 @@ import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
 
 const CARD = "#212327";
 const SELECT = "#2e3138";
-const FAINT = "#4a4e55";
-const DIM = "#62676f";
-const TEXT = "#b9bec5";
-const BRIGHT = "#e2e5e9";
 const LIT: React.CSSProperties = {
   color: BRIGHT,
   background: "rgba(130,165,200,.25)",
@@ -371,13 +367,6 @@ export function SearchTab({
   const toggle = (on: boolean): React.CSSProperties => ({
     cursor: "pointer",
     color: on ? BRIGHT : DIM,
-    userSelect: "none",
-    fontSize: 10.5,
-    flex: "none",
-  });
-  const glyph = (dim = false): React.CSSProperties => ({
-    cursor: "pointer",
-    color: dim ? FAINT : DIM,
     userSelect: "none",
     fontSize: 10.5,
     flex: "none",
