@@ -20,7 +20,7 @@
  */
 import * as React from "react";
 import { flushSync } from "react-dom";
-import type { PaneView, SessionRow, WorkspaceRow } from "../controller";
+import type { PaneView } from "../controller";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import { buildLanguageLayout, type LanguageLayout } from "../views/language_view";
 import { jumpToLive, pauseReveal } from "../views/transcript/text_reveal";
@@ -70,23 +70,11 @@ import {
   type ValueOption,
 } from "../window/run_initials/control_lines";
 import { PickerActions } from "../window/run_initials/picker_actions";
-import { stopClick } from "../window/run_initials/stop_click";
-import {
-  lineStep,
-  tabFill,
-  workspaceRows,
-  type RowKind,
-  within,
-} from "../window/run_initials/workspace_rows";
+import { WorkspaceColumn } from "../window/run_initials/workspace_column";
+import { lineStep, tabFill, within } from "../window/run_initials/workspace_rows";
 import { treeKey, type TreeItem } from "../window/tree_keys";
 import { litModelRow, ModelColumn } from "../window/run_initials/model_column";
-import {
-  picker,
-  type ChoiceRowView,
-  type ModelRowView,
-  type PickerView,
-  type WsRowView,
-} from "./state/picker";
+import { picker, type ChoiceRowView, type ModelRowView, type PickerView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
 import { GraphMode, meta, selectSeq, setMode } from "../views/meta_state";
@@ -264,6 +252,11 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
   private readonly pickerActions = new PickerActions(this, this.paneSignals);
   private readonly modelColumn = new ModelColumn(this, this.pickerActions, this.topBarCards);
+  private readonly workspaceColumn = new WorkspaceColumn(
+    this,
+    this.pickerActions,
+    this.paneSignals,
+  );
 
   private newPane(): AppPane {
     const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
@@ -313,94 +306,6 @@ export class App extends React.Component<AppProps, AppState> {
       );
       return out ? { ...out.grid, panes: out.panes, focused: out.focused } : null;
     });
-  }
-
-  private wsPickerRows(
-    p: AppPane,
-    recent: readonly WorkspaceRow[],
-  ): (WsRowView & {
-    kind: RowKind;
-    expandable: boolean;
-    expandKey: string;
-    sessions: (WsRowView["sessions"][number] & { row: SessionRow })[];
-  })[] {
-    if (!p.unbound) return [];
-    const inheritFrom = this.state.panes.find((pp) => pp.id !== p.id && !pp.unbound && !!pp.ws);
-    const { rows } = workspaceRows({
-      recentWorkspaces: recent,
-      inherit:
-        inheritFrom && inheritFrom.ws ? { path: inheritFrom.ws, name: inheritFrom.name } : null,
-      typed: p.wsQ,
-      armed: p.armed,
-      pickerHalf: p.pickerHalf,
-      sel: p.wsSelIdx,
-      expanded: this.state.pickerExpandedWs,
-      paged: this.state.pickerPagedByWs,
-    });
-    const attach = (row: SessionRow) => {
-      const vm = paneRegistry();
-      if (!vm || !row.sessionId) return;
-      this.paneSignals.boundBy(p.id, PaneBoundHow.ATTACH);
-      patchPane(this, p.id, {
-        unbound: false,
-        ws: row.workspacePath || "",
-        shape: row.workspaceShape || "flat",
-        name: row.name || p.name,
-      });
-      void vm.attachExisting(row.sessionId);
-    };
-    const toggle = (path: string) => {
-      const was = !!this.state.pickerExpandedWs[path];
-      this.setState((st) => ({ pickerExpandedWs: { ...st.pickerExpandedWs, [path]: !was } }));
-      const vm = paneRegistry();
-      if (!was && vm && !this.state.pickerPagedByWs[path]) {
-        vm.loadSessionsByWorkspace(path, 0, 5)
-          .then((r) => {
-            this.setState((st) => ({
-              pickerPagedByWs: { ...st.pickerPagedByWs, [path]: { rows: r.rows, total: r.total } },
-            }));
-          })
-          .catch(() => undefined);
-      }
-    };
-    return rows.map((row) => ({
-      kind: row.kind,
-      path: row.path,
-      meta: row.meta,
-      key: row.key,
-      expanded: row.expanded,
-      expandable: row.expandable,
-      expandKey: row.expandKey,
-      c: row.lit ? "#e2e5e9" : "#b9bec5",
-      bg: row.lit ? "#2e3138" : "transparent",
-      litAttr: row.lit ? "1" : "0",
-      chevron: row.expandable ? (row.expanded ? "▾" : "▸") : " ",
-      toggleExpand: row.expandable
-        ? (ev?: unknown) => {
-            stopClick(ev);
-            toggle(row.expandKey);
-          }
-        : () => undefined,
-      sessions: row.sessions.map((s) => ({
-        row: s.row,
-        name: s.name,
-        driver: s.driver,
-        statusLabel: s.statusLabel,
-        dotColor: s.dotColor,
-        sessionIdShort: s.idShort,
-        pick: () => attach(s.row),
-        bg: s.lit ? "#2e3138" : "transparent",
-        litAttr: s.lit ? "1" : "0",
-      })),
-      pick: () => {
-        if (row.kind === "choose") {
-          void this.pickerActions.chooseFolder(p.id);
-          return;
-        }
-        const isDefault = row.kind === "default";
-        this.pickerActions.arm(p.id, { ws: isDefault ? "" : row.path, isDefault });
-      },
-    }));
   }
 
   private wsKey(paneId: number, ev: KeyEv): void {
@@ -530,7 +435,7 @@ export class App extends React.Component<AppProps, AppState> {
       }
       return;
     }
-    const rows = this.wsPickerRows(p, fsnap?.recentWorkspaces ?? []);
+    const rows = this.workspaceColumn.rows(p, fsnap?.recentWorkspaces ?? []);
     const flat: (TreeItem & {
       row: (typeof rows)[number];
       session: (typeof rows)[number]["sessions"][number] | null;
@@ -1121,7 +1026,7 @@ export class App extends React.Component<AppProps, AppState> {
   }
 
   private pickerView(p: AppPane, fsnap: PaneView | undefined, paneW: number): PickerView {
-    const wsRows = this.wsPickerRows(p, fsnap?.recentWorkspaces ?? []);
+    const wsRows = this.workspaceColumn.rows(p, fsnap?.recentWorkspaces ?? []);
     const rows = this.modelColumn.rows(p, fsnap);
     const sel = p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed ? litModelRow(p, rows) : -1;
     const noop = () => undefined;

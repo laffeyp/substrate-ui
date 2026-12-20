@@ -282,8 +282,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/stop_click.ts",
-    "unresolvedTo": "../window/run_initials/stop_click",
+    "to": "web/window/run_initials/workspace_column.ts",
+    "unresolvedTo": "../window/run_initials/workspace_column",
     "dependencyTypes": [
       "local",
       "import"
