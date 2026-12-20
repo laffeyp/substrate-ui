@@ -5,10 +5,10 @@
 // requests:
 //   - The editor rereads the open file and its diff (GET /file?as=latin-1, GET /diff?path=;
 //     D06, D07) on a watch message naming that file or a rise in `workspaceChangeCount`;
-//   - FileTree.tsx's watch handler re-reads every folder the tree has read and the diff on each
-//     watch message (D01, D02);
-//   - WorkspaceSearch.tsx's watch handler runs the search again 200 ms after each watch message
-//     (D09).
+//   - use_tree_listings.ts's watch handler re-reads every folder the tree has read and the diff on
+//     each watch message (D01, D02);
+//   - use_workspace_search.ts's watch handler runs the search again 200 ms after each watch
+//     message (D09).
 // Card 657's streaming turn is one bash whose result lands when the turn ends, so it never sees
 // them. This gate makes the writes the load.
 //
