@@ -30,26 +30,10 @@ import { editorFor } from "./editor_pane_state";
 import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "./tree_find";
 import { foldersAbove, listedRows, type Listing, type Row, type TreeEntry } from "./tree_rows";
+import { TreeRow, type ChangeDot } from "./TreeRow";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
-import {
-  ContextMenuOpenedSource,
-  EditorChipAddedHow,
-  EditorTreeFoundMode,
-  Signal,
-} from "../vocabulary/signals.gen";
-import {
-  addFrom,
-  addItem,
-  dragChip,
-  fileChip,
-  folderChip,
-} from "../surface/input/attachment_chips";
-import { openMenu } from "../surface/context_menu";
+import { EditorTreeFoundMode, Signal } from "../vocabulary/signals.gen";
 import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
-
-export const TREE_ROW = 16;
-export const TREE_INDENT = 14;
-export const TREE_LEFT = 12;
 
 interface Found {
   files: string[];
@@ -198,9 +182,11 @@ export function FileTree({
     : listedRows(listings, open);
   const order = filtering ? rows.filter((r) => matches.includes(r.rel)).map((r) => r.rel) : matches;
   const drawn = rows.filter((r) => r.kind !== "error").length;
-  const dots = rows.filter(
-    (r) => r.kind !== "dir" && r.kind !== "error" && changed.has(r.rel),
-  ).length;
+  const dotOf = (row: Row): ChangeDot | null => {
+    if (row.kind === "dir") return changedDirs.has(row.rel) ? "dir" : null;
+    return row.kind !== "error" && changed.has(row.rel) ? "1" : null;
+  };
+  const dots = rows.filter((row) => dotOf(row) === "1").length;
 
   React.useEffect(() => {
     editor.set({ treeRows: drawn, modifiedDots: dots });
@@ -271,18 +257,14 @@ export function FileTree({
       choose(order[at]);
     }
   };
-  const lit = (name: string): React.ReactNode => {
-    const hits = find.on && find.query ? nameHits(name, find.query, find.fuzzy) : null;
-    if (!hits) return name;
-    return Array.from(name).map((c, k) =>
-      hits.includes(k) ? (
-        <span key={k} style={{ color: "#e2e5e9", background: "rgba(130,165,200,.25)" }}>
-          {c}
-        </span>
-      ) : (
-        c
-      ),
-    );
+  const hitsIn = (name: string) =>
+    find.on && find.query ? nameHits(name, find.query, find.fuzzy) : null;
+  const matchCountOf = (row: Row): number =>
+    find.on && !filtering && row.kind === "dir" && !row.open ? matchesBelow(row.rel, matches) : 0;
+  const pick = (row: Row) => {
+    if (filtering) choose(row.rel);
+    else if (row.kind === "dir") toggle(row.rel);
+    else openFile(row.rel, paneId);
   };
   const toggleStyle = (on: boolean): React.CSSProperties => ({
     cursor: "pointer",
@@ -382,140 +364,19 @@ export function FileTree({
           the first {found.files.length} files only
         </div>
       )}
-      {rows.map((r) => (
-        <div
-          key={r.rel + (r.kind === "error" ? "#error" : "")}
-          data-tree-row={r.kind === "error" ? undefined : r.rel}
-          data-tree-kind={r.kind}
-          data-tree-depth={String(r.depth)}
-          onClick={
-            r.kind === "error"
-              ? undefined
-              : (e) => {
-                  if (e.altKey && (r.kind === "file" || r.kind === "dir")) {
-                    addFrom(
-                      paneId,
-                      r.kind === "dir" ? folderChip(r.rel) : fileChip(r.rel),
-                      EditorChipAddedHow.ALT_CLICK,
-                    );
-                    return;
-                  }
-                  if (filtering) choose(r.rel);
-                  else if (r.kind === "dir") toggle(r.rel);
-                  else openFile(r.rel, paneId);
-                }
-          }
-          onContextMenu={
-            r.kind === "file" || r.kind === "dir"
-              ? (e) =>
-                  openMenu(
-                    e,
-                    ContextMenuOpenedSource.TREE,
-                    [addItem(paneId, r.kind === "dir" ? folderChip(r.rel) : fileChip(r.rel))],
-                    paneId,
-                  )
-              : undefined
-          }
-          draggable={r.kind === "file" || r.kind === "dir"}
-          onDragStart={
-            r.kind === "file" || r.kind === "dir"
-              ? (e) => dragChip(e, r.kind === "dir" ? folderChip(r.rel) : fileChip(r.rel))
-              : undefined
-          }
-          data-tree-at={at >= 0 && order[at] === r.rel ? "1" : undefined}
-          data-tree-active={r.rel === editor.getSnapshot().active ? "1" : "0"}
-          data-follow-mark={following.has(r.rel) ? "1" : undefined}
-          title={r.rel}
-          style={{
-            height: TREE_ROW,
-            lineHeight: `${TREE_ROW}px`,
-            fontSize: 12,
-            paddingLeft: TREE_LEFT + TREE_INDENT * r.depth,
-            paddingRight: 8,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            display: "flex",
-            alignItems: "center",
-            color:
-              r.kind === "error"
-                ? "#c26058"
-                : following.has(r.rel)
-                  ? "#82a5c8"
-                  : r.kind === "dir"
-                    ? "#b9bec5"
-                    : "#9aa0a8",
-            cursor: r.kind === "error" ? "default" : "pointer",
-            background:
-              (at >= 0 && order[at] === r.rel) || r.rel === editor.getSnapshot().active
-                ? "#2e3138"
-                : undefined,
-          }}
-        >
-          <span
-            data-tree-name="1"
-            style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "pre" }}
-          >
-            {r.kind === "dir" ? (
-              <>
-                {r.open ? "▾" : "▸"} {lit(r.name)}/
-              </>
-            ) : (
-              lit(r.name)
-            )}
-          </span>
-          {find.on &&
-            !filtering &&
-            found &&
-            r.kind === "dir" &&
-            !r.open &&
-            matchesBelow(r.rel, matches) > 0 && (
-              <span
-                data-tree-badge={r.rel}
-                title={`folder holds ${matchesBelow(r.rel, matches)} matches`}
-                style={{
-                  flex: "none",
-                  marginLeft: 6,
-                  padding: "0 4px",
-                  borderRadius: 6,
-                  background: "#2e3138",
-                  color: "#9aa0a8",
-                  fontSize: 9.5,
-                }}
-              >
-                {matchesBelow(r.rel, matches)}
-              </span>
-            )}
-          {r.kind === "dir" && changedDirs.has(r.rel) && (
-            <span
-              data-tree-dot="dir"
-              style={{
-                flex: "none",
-                display: "inline-block",
-                width: 5,
-                height: 5,
-                borderRadius: "50%",
-                background: "#82a5c8",
-                marginLeft: 6,
-                verticalAlign: "middle",
-              }}
-            />
-          )}
-          {r.kind !== "dir" && r.kind !== "error" && changed.has(r.rel) && (
-            <span
-              data-tree-dot="1"
-              style={{
-                flex: "none",
-                display: "inline-block",
-                width: 5,
-                height: 5,
-                borderRadius: "50%",
-                background: "#82a5c8",
-                marginLeft: 6,
-                verticalAlign: "middle",
-              }}
-            />
-          )}
-        </div>
+      {rows.map((row) => (
+        <TreeRow
+          key={row.rel + (row.kind === "error" ? "#error" : "")}
+          paneId={paneId}
+          row={row}
+          hits={hitsIn(row.name)}
+          current={at >= 0 && order[at] === row.rel}
+          active={row.rel === editor.getSnapshot().active}
+          followed={following.has(row.rel)}
+          matchCount={matchCountOf(row)}
+          dot={dotOf(row)}
+          onPick={() => pick(row)}
+        />
       ))}
     </div>
   );

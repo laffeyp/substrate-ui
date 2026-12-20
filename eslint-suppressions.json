@@ -3229,10 +3229,10 @@
       "count": 5
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "id-length": {
-      "count": 29
+      "count": 22
     },
     "react-hooks/exhaustive-deps": {
       "count": 4
