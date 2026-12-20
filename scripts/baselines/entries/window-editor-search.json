@@ -1,5 +1,8 @@
 {
   "file_size": {
-    "substrate-ui/web/editor/WorkspaceSearch.tsx": 680
+    "substrate-ui/web/editor/WorkspaceSearch.tsx": 555
+  },
+  "names": {
+    "substrate-ui/web/editor/WorkspaceSearch.tsx": 1
   }
 }

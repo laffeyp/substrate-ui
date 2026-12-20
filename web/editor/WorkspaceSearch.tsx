@@ -24,14 +24,12 @@ import * as React from "react";
 import { editorFor } from "./editor_pane_state";
 import { BRIGHT, DIM, FAINT, TEXT, glyph } from "./search_look";
 import { nameParts, searchRows, type SearchName } from "./search_rows";
-import { searchQuery, useWorkspaceSearch } from "./use_workspace_search";
-import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { useSearchReplace } from "./use_search_replace";
+import { useWorkspaceSearch } from "./use_workspace_search";
 import {
   ContextMenuOpenedSource,
   EditorColumnFoldedCause,
   EditorFileOpenedHow,
-  EditorSearchReplacedScope,
-  Signal,
 } from "../vocabulary/signals.gen";
 import {
   addItem,
@@ -42,10 +40,8 @@ import {
 } from "../surface/input/attachment_chips";
 import { openMenu } from "../surface/context_menu";
 import { find } from "./focused_group";
-import { putBuffer, unsavedBuffers, writeBuffer } from "../app/editor/buffers";
 import { openFile } from "./tabs";
 import { foldColumn } from "./editor_layout";
-import { daemonFetch } from "../transport/daemon_requests";
 
 const CARD = "#212327";
 const SELECT = "#2e3138";
@@ -62,12 +58,6 @@ export function openSearch(paneId: number): void {
   editor.set({ leftTab: "search", searchFocus: editor.getSnapshot().searchFocus + 1 });
 }
 
-type Target = { path: string; line?: number; index?: number };
-type Done = {
-  files: { path: string; before: string; buffer: boolean; sha: string | null }[];
-  count: number;
-};
-
 export function SearchTab({
   sessionId,
   paneId,
@@ -79,11 +69,9 @@ export function SearchTab({
   const st = React.useSyncExternalStore(editor.subscribe, editor.getSnapshot, editor.getSnapshot);
   const spec = st.search;
   const { result, error, at, setAt, run } = useWorkspaceSearch(sessionId, paneId, spec);
+  const { busy, done, replace, undoReplace } = useSearchReplace(sessionId, paneId, !!result, run);
   const [shut, setShut] = React.useState<Set<string>>(new Set());
-  const [busy, setBusy] = React.useState(false);
-  const [done, setDone] = React.useState<Done | null>(null);
   const queryBox = React.useRef<HTMLInputElement>(null);
-  const sid = encodeURIComponent(sessionId);
   const set = (patch: Partial<typeof spec>) =>
     editor.set({ search: { ...editor.getSnapshot().search, ...patch } });
 
@@ -131,116 +119,6 @@ export function SearchTab({
     const k = (at + 1) % total;
     if (k < names.length) goName(k);
     else go(k - names.length);
-  };
-  const replace = async (target?: Target) => {
-    const now = editor.getSnapshot().search;
-    if (!result || busy || !now.query) return;
-    setBusy(true);
-    const scope =
-      target?.index !== undefined
-        ? EditorSearchReplacedScope.ONE
-        : target
-          ? EditorSearchReplacedScope.FILE
-          : EditorSearchReplacedScope.ALL;
-    const body = {
-      ...searchQuery(now),
-      replace: now.replace,
-      buffers: unsavedBuffers(sessionId),
-      ...target,
-    };
-    const r = await daemonFetch(`/api/session/${sid}/search/replace`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).catch(() => null);
-    const planned = r?.ok
-      ? (
-          (await r.json()) as {
-            files: {
-              path: string;
-              text: string;
-              before: string;
-              sha256: string;
-              replaced: number;
-              buffer: boolean;
-            }[];
-          }
-        ).files
-      : [];
-    let files = 0,
-      count = 0,
-      refused = 0,
-      buffers = 0;
-    const undo: Done = { files: [], count: 0 };
-    for (const f of planned) {
-      if (f.buffer) {
-        const status = await writeBuffer(sessionId, f.path, f.text);
-        if (status >= 200 && status < 300) {
-          files++;
-          buffers++;
-          count += f.replaced;
-          undo.files.push({ path: f.path, before: f.before, buffer: true, sha: null });
-        } else if (status === 409) refused++;
-        continue;
-      }
-      const wrote = await daemonFetch(
-        `/api/session/${sid}/file?path=${encodeURIComponent(f.path)}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: f.text, view: "editor", base_sha256: f.sha256 }),
-        },
-      ).catch(() => null);
-      if (wrote?.ok) {
-        files++;
-        count += f.replaced;
-        undo.files.push({
-          path: f.path,
-          before: f.before,
-          buffer: false,
-          sha: ((await wrote.json()) as { sha256: string }).sha256,
-        });
-      } else if (wrote?.status === 409) refused++;
-    }
-    undo.count = count;
-    setDone(undo.files.length ? undo : null);
-    emitSignal(
-      Signal.EDITOR_SEARCH_REPLACED,
-      { scope, files, count, refused, buffers },
-      { pane_id: paneId },
-    );
-    setBusy(false);
-    await run();
-  };
-  const undoReplace = async () => {
-    if (!done || busy) return;
-    setBusy(true);
-    let files = 0,
-      refused = 0;
-    for (const f of done.files) {
-      if (f.buffer && putBuffer(sessionId, f.path, f.before)) {
-        files++;
-        continue;
-      }
-      const wrote = await daemonFetch(
-        `/api/session/${sid}/file?path=${encodeURIComponent(f.path)}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: f.before,
-            view: "editor",
-            ...(f.sha ? { base_sha256: f.sha } : {}),
-          }),
-        },
-      ).catch(() => null);
-      if (wrote?.ok) files++;
-      else if (wrote?.status === 409) refused++;
-    }
-    setDone(null);
-    emitSignal(Signal.EDITOR_SEARCH_REPLACE_UNDONE, { files, refused }, { pane_id: paneId });
-    setBusy(false);
-    await run();
   };
   const keys = (e: React.KeyboardEvent) => {
     if (e.key !== "Enter") return;

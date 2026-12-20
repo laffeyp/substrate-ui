@@ -3337,10 +3337,10 @@
       "count": 3
     },
     "complexity": {
-      "count": 3
+      "count": 1
     },
     "id-length": {
-      "count": 33
+      "count": 30
     }
   },
   "web/editor/__tests__/bytes_rows.spec.ts": {
