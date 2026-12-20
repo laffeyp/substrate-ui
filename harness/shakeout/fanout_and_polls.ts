@@ -8,9 +8,9 @@
 //     TopologyRunStarted/Ended and re-arms every 2 s while a run runs (C12); refreshChildren runs
 //     when a `delegate` call is made and when it returns and re-arms every 500 ms while a call is
 //     open (C13). None has an in-flight guard.
-//   - each delegate child opens a pane that attaches by session (attachExisting, App.tsx
-//     openSessionPane: a stream, a manifest, a runs read, a graph read, a language read; S02) and
-//     each run opens a pane that attaches by path (attachRun, App.tsx openRunPanes,
+//   - each delegate child opens a pane that attaches by session (attachExisting, pane_grid.ts
+//     openDelegate: a stream, a manifest, a runs read, a graph read, a language read; S02) and
+//     each run opens a pane that attaches by path (attachRun, pane_grid.ts openRun,
 //     streamRecordByPath; S01). Each is one more stream in the pool of six.
 // Card 657's one bash returns at the turn's end and its sessions call no delegate or build, so it
 // loads none of these.
