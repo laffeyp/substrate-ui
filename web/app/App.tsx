@@ -44,11 +44,11 @@ import {
   patchPane,
   showsPicker,
   snapshotOf,
-  type AppPane,
   type AppState,
 } from "../window/app_state";
 import { controllerOf, paneRegistry } from "../window/pane_registry";
 import { EditorSignals } from "../window/editor_signals";
+import { PaneGrid } from "../window/pane_grid";
 import { PaneSignals } from "../window/pane_signals";
 import { TopBarCards } from "../window/top_bar_cards";
 import { TopBarControls } from "../window/top_bar_controls";
@@ -62,16 +62,6 @@ import { picker, type PickerView } from "./state/picker";
 import { stream, type StreamState } from "./state/stream";
 import { panes as panesStore, type PanesView as PanesViewModel } from "./state/panes";
 import { GraphMode, meta, selectSeq, setMode } from "../views/meta_state";
-import {
-  closePane,
-  dragCols,
-  dragRows,
-  gutterStops,
-  MAX_PANES,
-  splitPane,
-  trackList,
-  type SplitDir,
-} from "../surface/tiling";
 import { language, setLanguageLane } from "../views/language_view_state";
 import { languageKey, selectedTurn } from "../views/language_keys";
 import { ARROWS, windowKey, type KeyAction } from "../window/window_keys";
@@ -107,7 +97,6 @@ import {
   ViewChangedCause,
   PaneBoundHow,
   PaneDrawnConnection,
-  PaneFocusedCause,
 } from "../vocabulary/signals.gen";
 
 export const TWEAK_PROPS = {
@@ -200,11 +189,9 @@ export class App extends React.Component<AppProps, AppState> {
     metaSplit: meta.getSnapshot().split,
   };
 
-  private nextId = 2;
   private offs: (() => void)[] = [];
   private langTicks: Record<number, number> = {};
   private urlSessions: Record<number, string | null> = {};
-  private gut: { type: "col" | "row"; i: number } | null = null;
   private pickerViews: Record<number, PickerView> = {};
   private streamView: StreamState = {
     envelopes: [],
@@ -222,18 +209,7 @@ export class App extends React.Component<AppProps, AppState> {
   private readonly topBarCards = new TopBarCards(this);
   private readonly topBarControls = new TopBarControls(this, this.topBarCards, this.viewChanges);
   private readonly panePicker = new PanePicker(this, this.paneSignals, this.topBarCards);
-
-  private newPane(): AppPane {
-    const id = Math.max(this.nextId, ...this.state.panes.map((p) => p.id + 1));
-    this.nextId = id + 1;
-    const ctl = paneRegistry()?.spawn(id);
-    if (ctl) {
-      ctl.catalog.loadDriverRoster().catch(() => undefined);
-      ctl.catalog.loadBundleRoster().catch(() => undefined);
-      ctl.catalog.loadRecentWorkspaces().catch(() => undefined);
-    }
-    return newPaneFields(id);
-  }
+  private readonly paneGrid = new PaneGrid(this, this.paneSignals, this.viewChanges);
 
   private openKey(): void {
     const s = this.state;
@@ -255,127 +231,6 @@ export class App extends React.Component<AppProps, AppState> {
             .catch(() => undefined);
       })
       .catch(() => undefined);
-  }
-
-  private closePaneNow(paneId: number): void {
-    if (this.state.panes.length <= 1) return;
-    const vm = paneRegistry();
-    const ctl = vm?.get(paneId);
-    if (ctl && ctl.snapshot().sessionId) ctl.attach.endSession("user_close").catch(() => undefined);
-    vm?.drop(paneId);
-    this.setState((s) => {
-      const out = closePane(
-        { cols: s.cols, rows: s.rows, colW: s.colW, rowW: s.rowW },
-        s.panes,
-        paneId,
-      );
-      return out ? { ...out.grid, panes: out.panes, focused: out.focused } : null;
-    });
-  }
-
-  private openRunPanes(
-    callerPaneId: number,
-    run: { run_id?: unknown; topology?: unknown; sessions?: { record_root?: unknown }[] },
-  ): void {
-    const vm = paneRegistry();
-    for (const sess of run.sessions || []) {
-      const root = String(sess.record_root || "");
-      if (!root) continue;
-      const shown = this.state.panes.find((p) => p.runRoot === root);
-      if (shown) {
-        this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
-        this.setState({ focused: shown.id });
-        vm?.setActive(shown.id);
-        continue;
-      }
-      if (this.state.panes.length >= MAX_PANES) {
-        vm?.get(callerPaneId)?.port.appendNote(
-          `run ${String(run.run_id)}: eight panes are open; close one, then /run focus ${String(run.run_id)}`,
-          true,
-        );
-        continue;
-      }
-      this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
-      this.setState({ focused: callerPaneId }, () =>
-        this.split(
-          "right",
-          {
-            unbound: false,
-            name: `${String(run.topology)} ${String(run.run_id)}`,
-            runRoot: root,
-            ws: "",
-            shape: "flat",
-          },
-          (id) => {
-            vm?.get(id)
-              ?.attach.attachRun(root, String(run.topology || "run"), String(run.run_id || ""))
-              .catch(() => undefined);
-          },
-        ),
-      );
-    }
-  }
-  private openSessionPane(callerPaneId: number, sessionId: string): void {
-    if (!sessionId) return;
-    const vm = paneRegistry();
-    const shown = this.state.panes.find((p) => p.childSid === sessionId);
-    if (shown) {
-      this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
-      this.setState({ focused: shown.id });
-      vm?.setActive(shown.id);
-      return;
-    }
-    if (this.state.panes.length >= MAX_PANES) {
-      vm?.get(callerPaneId)?.port.appendNote(
-        `delegate child ${sessionId}: eight panes are open; close one to see it`,
-        true,
-      );
-      return;
-    }
-    this.paneSignals.focusedBy(PaneFocusedCause.OPEN);
-    this.setState({ focused: callerPaneId }, () =>
-      this.split(
-        "right",
-        {
-          unbound: false,
-          name: "delegate " + sessionId.slice(2, 10),
-          childSid: sessionId,
-          ws: "",
-          shape: "flat",
-        },
-        (id) => {
-          vm?.get(id)
-            ?.attach.attachExisting(sessionId)
-            .catch(() => undefined);
-        },
-      ),
-    );
-  }
-  private split(dir: SplitDir, patch?: Partial<AppPane>, then?: (id: number) => void): void {
-    let madeId: number | null = null;
-    if (this.state.panes.length >= MAX_PANES) return;
-    this.viewChanges.causedBy(ViewChangedCause.SPLIT);
-    const fresh = { ...this.newPane(), ...(patch || {}) };
-    this.setState(
-      (s) => {
-        if (s.panes.length >= MAX_PANES) return null;
-        const out = splitPane(
-          { cols: s.cols, rows: s.rows, colW: s.colW, rowW: s.rowW },
-          s.panes,
-          s.focused,
-          dir,
-          fresh,
-        );
-        if (!out) return null;
-        madeId = out.made.id;
-        return { ...out.grid, panes: out.panes, focused: out.made.id, vs: show("panes") };
-      },
-      () => {
-        if (madeId === null) return;
-        paneRegistry()?.setActive(madeId);
-        if (then) then(madeId);
-      },
-    );
   }
 
   override componentDidMount(): void {
@@ -518,37 +373,18 @@ export class App extends React.Component<AppProps, AppState> {
               { key: "Meta+s", reason: EditorKeyRefusedReason.NOT_EDITOR },
               { pane_id: this.state.focused },
             );
-        } else if (command === "close-pane") this.closePaneNow(this.state.focused);
+        } else if (command === "close-pane") this.paneGrid.close(this.state.focused);
         else if (command === "open") this.openKey();
       }),
     );
-    const vm = paneRegistry();
-    if (vm)
-      this.offs.push(
-        vm.onEvent((ev) => {
-          const run = (ev.payload || {}) as { t?: unknown; session_id?: unknown };
-          if (ev.tag === "RUN_STARTED") {
-            if (typeof run.t === "number" && Date.now() / 1000 - run.t > 60) return;
-            this.openRunPanes(ev.paneId, run as Parameters<App["openRunPanes"]>[1]);
-          } else if (ev.tag === "RUN_FOCUS_REQUESTED")
-            this.openRunPanes(ev.paneId, run as Parameters<App["openRunPanes"]>[1]);
-          else if (ev.tag === "DELEGATE_CHILD_STARTED")
-            this.openSessionPane(ev.paneId, String(run.session_id || ""));
-        }),
-      );
+    const registry = paneRegistry();
+    if (registry) this.offs.push(registry.onEvent((ev) => this.paneGrid.openFor(ev)));
     const outside = (ev: MouseEvent) => this.topBarCards.closeFromOutside(ev.target);
     this.listen(document, "mousedown", outside as EventListener, true);
     this.listen(window, "keydown", ((e: KeyboardEvent) => this.onKey(e)) as EventListener);
-    this.listen(window, "mousemove", ((e: MouseEvent) => {
-      const gt = this.gut;
-      if (!gt) return;
-      const s = this.state;
-      if (gt.type === "col") this.setState({ colW: dragCols(s.colW, gt.i, e.movementX, s.winW) });
-      else this.setState({ rowW: dragRows(s.rowW, gt.i, e.movementY) });
-    }) as EventListener);
-    this.listen(window, "mouseup", () => {
-      this.gut = null;
-    });
+    this.listen(window, "mousemove", ((ev: MouseEvent) =>
+      this.paneGrid.drag(ev.movementX, ev.movementY)) as EventListener);
+    this.listen(window, "mouseup", () => this.paneGrid.release());
     this.listen(window, "resize", () => this.setState({ winW: window.innerWidth }));
   }
   private listen(target: EventTarget, type: string, fn: EventListener, capture = false): void {
@@ -728,7 +564,7 @@ export class App extends React.Component<AppProps, AppState> {
       });
     } else if (action.kind === "toggle-tools") toggleToolOutputMode(ToolOutputModeSetCause.KEY);
     else if (action.kind === "toggle-thinking") toggleThinkingOpen();
-    else if (action.kind === "split") this.split(action.dir);
+    else if (action.kind === "split") this.paneGrid.split(action.dir);
     else if (action.kind === "toggle-find") toggleFind();
     else if (action.kind === "settings") openSettings();
     else if (action.kind === "toggle-assays")
@@ -795,18 +631,7 @@ export class App extends React.Component<AppProps, AppState> {
       (changed("columns") && pc && pc !== state.cols) ||
       (changed("rows") && pr && pr !== state.rows)
     ) {
-      const cols = pc || state.cols,
-        rows = pr || state.rows;
-      const need = cols * rows;
-      const panes = state.panes.slice(0, Math.max(1, need));
-      while (panes.length < need) {
-        const made = this.newPane();
-        this.paneSignals.opensAtStart(made.id);
-        panes.push(made);
-      }
-      const colW = Array.from({ length: cols }, (_, i) => state.colW[i] || 1);
-      const rowW = Array.from({ length: rows }, (_, i) => state.rowW[i] || 1);
-      this.setState({ cols, rows, colW, rowW, panes });
+      this.paneGrid.fill(pc || state.cols, pr || state.rows);
     }
     if (changed("view") && pv && (pv === "revealed") !== metaBase(state.vs)) {
       this.viewChanges.show(pv === "revealed" ? "meta" : "panes", ViewChangedCause.TWEAK);
@@ -822,7 +647,6 @@ export class App extends React.Component<AppProps, AppState> {
     const fp = focusedPane(state);
     paneRegistry()?.setActive(fp.id);
     const fsnap = snapshotOf(this.state, fp.id);
-    const session = (p: AppPane) => !!snapshotOf(this.state, p.id)?.sessionId || !p.unbound;
     this.pickerViews = this.panePicker.views();
     const envelopes = fsnap?.rawEnvelopes ?? [];
     const q = findQuery();
@@ -834,36 +658,7 @@ export class App extends React.Component<AppProps, AppState> {
       language: fsnap?.language ?? null,
     };
     const transcriptSize = fontSize(this.props.transcriptFontSize ?? 13);
-    this.panesView = {
-      cols: trackList(state.colW),
-      rows: trackList(state.rowW),
-      fontSize: transcriptSize,
-      panes: state.panes.map((p) => ({
-        id: p.id,
-        gridCol: p.col + " / span " + p.cw,
-        gridRow: p.row + " / span " + p.rh,
-        opacity: state.panes.length > 1 && p.id !== state.focused ? ".55" : "1",
-        session: session(p),
-        focus: () => {
-          this.paneSignals.focusedBy(PaneFocusedCause.CLICK);
-          this.setState({ focused: p.id });
-        },
-      })),
-      colGutters: gutterStops(state.colW).map((left, i) => ({
-        left,
-        grab: (ev?: { preventDefault(): void }) => {
-          ev?.preventDefault();
-          this.gut = { type: "col", i: i + 1 };
-        },
-      })),
-      rowGutters: gutterStops(state.rowW).map((top, i) => ({
-        top,
-        grab: (ev?: { preventDefault(): void }) => {
-          ev?.preventDefault();
-          this.gut = { type: "row", i: i + 1 };
-        },
-      })),
-    };
+    this.panesView = this.paneGrid.view(transcriptSize);
     this.topBarVals = topBarView(state, fp, fsnap);
   }
 

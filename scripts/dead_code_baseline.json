@@ -309,12 +309,6 @@
     {
       "file": "web/controller/index.ts",
       "kind": "types",
-      "symbol": "PaneEvent",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
       "symbol": "PaneRegistryDeps",
       "note": "barrel re-export; views import each name from its own file"
     },

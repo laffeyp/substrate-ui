@@ -2817,9 +2817,6 @@
     }
   },
   "web/app/App.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 4
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
@@ -2827,7 +2824,7 @@
       "count": 5
     },
     "id-length": {
-      "count": 24
+      "count": 11
     }
   },
   "web/app/__tests__/app_inputs.spec.ts": {

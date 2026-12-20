@@ -222,5 +222,19 @@
       "severity": "error",
       "name": "window-only-from-entry"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/pane_grid.ts",
+    "unresolvedTo": "../window/pane_grid",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
   }
 ]
