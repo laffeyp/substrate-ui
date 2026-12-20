@@ -23,33 +23,16 @@
 import * as React from "react";
 import { editorFor } from "./editor_pane_state";
 import { BRIGHT, DIM, FAINT, TEXT, glyph } from "./search_look";
-import { nameParts, searchRows, type SearchName } from "./search_rows";
+import { SearchResults } from "./SearchResults";
+import { searchRows, type SearchName } from "./search_rows";
 import { useSearchReplace } from "./use_search_replace";
 import { useWorkspaceSearch } from "./use_workspace_search";
-import {
-  ContextMenuOpenedSource,
-  EditorColumnFoldedCause,
-  EditorFileOpenedHow,
-} from "../vocabulary/signals.gen";
-import {
-  addItem,
-  dragChip,
-  fileChip,
-  folderChip,
-  lineChip,
-} from "../surface/input/attachment_chips";
-import { openMenu } from "../surface/context_menu";
+import { EditorColumnFoldedCause, EditorFileOpenedHow } from "../vocabulary/signals.gen";
 import { find } from "./focused_group";
 import { openFile } from "./tabs";
 import { foldColumn } from "./editor_layout";
 
 const CARD = "#212327";
-const SELECT = "#2e3138";
-const LIT: React.CSSProperties = {
-  color: BRIGHT,
-  background: "rgba(130,165,200,.25)",
-  borderRadius: 2,
-};
 
 export function openSearch(paneId: number): void {
   const editor = editorFor(paneId);
@@ -113,6 +96,11 @@ export function SearchTab({
       }
     });
   };
+  const fold = (path: string) => {
+    const next = new Set(shut);
+    if (!next.delete(path)) next.add(path);
+    setShut(next);
+  };
   const total = names.length + rows.length;
   const next = () => {
     if (!total) return;
@@ -173,7 +161,6 @@ export function SearchTab({
       : !counts
         ? "no matches"
         : `${counts}${result.truncated ? " (the first only)" : ""}`;
-  const replacing = !!spec.replace;
   return (
     <div
       data-editor-search="1"
@@ -316,213 +303,20 @@ export function SearchTab({
         </span>
       </div>
       <div data-search-results="1" style={{ flex: 1, overflow: "auto", minHeight: 0 }}>
-        {names.map((n, k) => {
-          const p = nameParts(n);
-          const lit = (text: string, spans: [number, number][]) => {
-            const out: React.ReactNode[] = [];
-            let from = 0;
-            spans.forEach(([a, b], i) => {
-              if (a > from) out.push(text.slice(from, a));
-              out.push(
-                <span key={i} style={LIT}>
-                  {text.slice(a, b)}
-                </span>,
-              );
-              from = b;
-            });
-            out.push(text.slice(from));
-            return out;
-          };
-          return (
-            <div
-              key={`${n.kind}:${n.path}`}
-              data-search-name={n.path}
-              data-kind={n.kind}
-              data-at={k === at ? "1" : "0"}
-              onClick={() => goName(k)}
-              onContextMenu={(e) =>
-                openMenu(
-                  e,
-                  ContextMenuOpenedSource.SEARCH,
-                  [addItem(paneId, n.kind === "dir" ? folderChip(n.path) : fileChip(n.path))],
-                  paneId,
-                )
-              }
-              draggable
-              onDragStart={(e) =>
-                dragChip(e, n.kind === "dir" ? folderChip(n.path) : fileChip(n.path))
-              }
-              style={{
-                display: "flex",
-                alignItems: "baseline",
-                gap: 6,
-                padding: "2px 10px",
-                cursor: "pointer",
-                fontSize: 11,
-                whiteSpace: "nowrap",
-                minWidth: 0,
-                background: k === at ? SELECT : undefined,
-              }}
-            >
-              <span style={{ color: TEXT, flex: "none" }}>
-                {lit(p.name, p.nameLit)}
-                {n.kind === "dir" ? "/" : ""}
-              </span>
-              <span
-                style={{
-                  color: FAINT,
-                  fontSize: 10,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  minWidth: 0,
-                }}
-              >
-                {lit(p.dir, p.dirLit)}
-              </span>
-            </div>
-          );
-        })}
-        {names.length > 0 && rows.length > 0 && <div style={{ height: 6 }} />}
-        {result?.files.map((f) => {
-          const open = !shut.has(f.path);
-          const slash = f.path.lastIndexOf("/");
-          const count = f.lines.reduce((n, l) => n + l.ranges.length, 0);
-          return (
-            <div key={f.path} data-search-file={f.path}>
-              <div
-                className="hover-search-row"
-                onClick={() =>
-                  setShut(
-                    open
-                      ? new Set([...shut, f.path])
-                      : new Set([...shut].filter((p) => p !== f.path)),
-                  )
-                }
-                onContextMenu={(e) =>
-                  openMenu(
-                    e,
-                    ContextMenuOpenedSource.SEARCH,
-                    [addItem(paneId, fileChip(f.path))],
-                    paneId,
-                  )
-                }
-                draggable
-                onDragStart={(e) => dragChip(e, fileChip(f.path))}
-                style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 6,
-                  padding: "2px 10px",
-                  cursor: "pointer",
-                  fontSize: 11,
-                  color: TEXT,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span style={{ color: DIM, fontSize: 9, width: 8, flex: "none" }}>
-                  {open ? "▾" : "▸"}
-                </span>
-                <span style={{ flex: "none" }}>{f.path.slice(slash + 1)}</span>
-                <span
-                  style={{
-                    color: FAINT,
-                    fontSize: 10,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    minWidth: 0,
-                  }}
-                >
-                  {slash > 0 ? f.path.slice(0, slash) : ""}
-                </span>
-                <span style={{ marginLeft: "auto", display: "flex", gap: 6, flex: "none" }}>
-                  {replacing && (
-                    <span
-                      className="hover-search-act"
-                      data-search-replace-file={f.path}
-                      title="replace in this file"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void replace({ path: f.path });
-                      }}
-                      style={glyph()}
-                    >
-                      ↵
-                    </span>
-                  )}
-                  <span data-search-count={f.path} style={{ color: DIM, fontSize: 10 }}>
-                    {count}
-                  </span>
-                </span>
-              </div>
-              {open &&
-                rows.map((row, n) => {
-                  if (row.path !== f.path) return null;
-                  const key = `${row.path}:${row.line}:${row.index}`;
-                  return (
-                    <div
-                      key={key}
-                      data-search-line={`${row.path}:${row.line}`}
-                      data-search-match={key}
-                      data-at={names.length + n === at ? "1" : "0"}
-                      className="hover-search-row"
-                      onClick={() => go(n)}
-                      onContextMenu={(e) =>
-                        openMenu(
-                          e,
-                          ContextMenuOpenedSource.SEARCH,
-                          [addItem(paneId, lineChip(row.path, row.line))],
-                          paneId,
-                        )
-                      }
-                      draggable
-                      onDragStart={(e) => dragChip(e, lineChip(row.path, row.line))}
-                      style={{
-                        display: "flex",
-                        gap: 6,
-                        padding: "1.5px 10px 1.5px 22px",
-                        cursor: "pointer",
-                        fontSize: 10.5,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        background: names.length + n === at ? SELECT : undefined,
-                      }}
-                    >
-                      <span style={{ color: FAINT, width: 18, textAlign: "right", flex: "none" }}>
-                        {row.line}
-                      </span>
-                      <span
-                        style={{
-                          color: DIM,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          minWidth: 0,
-                          flex: 1,
-                        }}
-                      >
-                        {row.text.slice(0, row.from)}
-                        <span style={LIT}>{row.text.slice(row.from, row.to)}</span>
-                        {row.text.slice(row.to)}
-                      </span>
-                      {replacing && (
-                        <span
-                          className="hover-search-act"
-                          data-search-replace-one={key}
-                          title="replace this match"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void replace({ path: row.path, line: row.line, index: row.index });
-                          }}
-                          style={glyph()}
-                        >
-                          ↵
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-          );
-        })}
+        {result && (
+          <SearchResults
+            paneId={paneId}
+            result={result}
+            rows={rows}
+            at={at}
+            shut={shut}
+            replacing={!!spec.replace}
+            onName={goName}
+            onFold={fold}
+            onRow={go}
+            onReplace={(target) => void replace(target)}
+          />
+        )}
       </div>
     </div>
   );
