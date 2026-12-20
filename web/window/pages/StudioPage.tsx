@@ -9,6 +9,7 @@
 
 import * as React from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { canvasGeometry, cardPlace } from "./studio_canvas";
 import {
   doBuild,
   doValidate,
@@ -63,110 +64,6 @@ const TERM_KINDS = [
   "any_of",
   "all_of",
 ];
-
-type Edge = { d: string; stroke: string; dash: string };
-type Label = { x: number; y: number; fill: string; text: string };
-
-function canvasGeometry(st: StudioState): {
-  edges: Edge[];
-  labels: Label[];
-  slots: { slot: string; x: number; y: number }[];
-} {
-  const posOf = (n: string) => {
-    const i = st.prods.findIndex((p) => p.name === n);
-    return st.cardPos[n] || { x: 120 + (Math.max(i, 0) % 3) * 260, y: 300 };
-  };
-  const srcOfKind = (k: string) => {
-    const p = st.prods.find((pr) =>
-      String(pr.emits)
-        .split(",")
-        .map((x) => x.trim())
-        .includes(k),
-    );
-    return p ? p.name : null;
-  };
-  const edges: Edge[] = [];
-  const labels: Label[] = [];
-  st.trigs.forEach((t) => {
-    const v = st.sviews.find((vw) => vw.name === t.view);
-    const m = v ? String(v.def).match(/of\s+(\w+)/) : null;
-    const src = m ? srcOfKind(m[1]) : null;
-    if (!src || !st.prods.find((p) => p.name === t.starts)) return;
-    const a = posOf(src),
-      b = posOf(t.starts);
-    edges.push({
-      d:
-        "M " +
-        (a.x + 140) +
-        " " +
-        (a.y + 26) +
-        " C " +
-        (a.x + 210) +
-        " " +
-        (a.y + 26) +
-        " " +
-        (b.x - 70) +
-        " " +
-        (b.y + 26) +
-        " " +
-        b.x +
-        " " +
-        (b.y + 26),
-      stroke: "#62676f",
-      dash: "",
-    });
-    labels.push({
-      x: (a.x + b.x) / 2 - 55,
-      y: (a.y + b.y) / 2 + 16,
-      fill: "#c9a0b8",
-      text: t.id + " · " + t.view + " ≥ " + t.n,
-    });
-  });
-  st.sroutes.forEach((r) => {
-    const src = srcOfKind(r.kind);
-    const tgt = String(r.slot).split(".")[0];
-    if (!src || !st.prods.find((p) => p.name === tgt)) return;
-    const a = posOf(src),
-      b = posOf(tgt);
-    edges.push({
-      d:
-        "M " +
-        (a.x + 140) +
-        " " +
-        (a.y + 10) +
-        " C " +
-        (a.x + 240) +
-        " " +
-        (a.y - 40) +
-        " " +
-        (b.x - 60) +
-        " " +
-        (b.y - 30) +
-        " " +
-        (b.x + 150) +
-        " " +
-        (b.y + 4),
-      stroke: "#a08fc9",
-      dash: "4 3",
-    });
-    labels.push({
-      x: (a.x + b.x) / 2 - 55,
-      y: Math.max(6, Math.min(a.y, b.y) - 42),
-      fill: "#a08fc9",
-      text: r.id + " · " + r.kind + " → " + r.slot,
-    });
-  });
-  const slots = st.sroutes
-    .map((r) => {
-      const tgt = String(r.slot).split(".")[0];
-      const i = st.prods.findIndex((p) => p.name === tgt);
-      if (i < 0) return null;
-      const pos = st.cardPos[tgt] || { x: 120 + (i % 3) * 260, y: 300 };
-      return { slot: String(r.slot).split(".")[1] || r.slot, x: pos.x + 150, y: pos.y - 2 };
-    })
-    .filter((x): x is { slot: string; x: number; y: number } => !!x);
-  return { edges, labels, slots };
-}
 
 export function StudioPage(): React.ReactElement {
   const st = useSyncExternalStore(studio.subscribe, studio.getSnapshot);
@@ -541,7 +438,7 @@ export function StudioPage(): React.ReactElement {
                 {geo.edges.map((ed, i) => (
                   <path
                     key={i}
-                    d={ed.d}
+                    d={ed.path}
                     stroke={ed.stroke}
                     strokeWidth="1.5"
                     fill="none"
@@ -569,7 +466,7 @@ export function StudioPage(): React.ReactElement {
                 </div>
               ))}
               {st.prods.map((p, i) => {
-                const pos = st.cardPos[p.name] || { x: 120 + (i % 3) * 260, y: 300 };
+                const pos = cardPlace(st, p.name, i);
                 return (
                   <div
                     key={i}

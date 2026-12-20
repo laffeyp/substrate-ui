@@ -1,6 +1,7 @@
 {
   "file_size": {
-    "substrate-ui/web/window/Dialogs.tsx": null
+    "substrate-ui/web/window/Dialogs.tsx": null,
+    "substrate-ui/web/window/pages/StudioPage.tsx": 616
   },
   "names": {
     "substrate-ui/web/window/Dialogs.tsx": 1
