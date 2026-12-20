@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What the window's React root draws from the pane snapshots (sprint 531; roadmap
-// 2026-11-18-window-productionizing r1, W9). App (web/app/App.tsx) subscribes to the shell store
-// and today re-renders and re-runs publish() on every pane's every snapshot. From the snapshots App
-// draws only a thin projection: for each pane whether it shows a session (showsBinding) and its
-// driver/name/connection/turn state, and for the focused pane the stream inputs computeViews reads
-// (rawEnvelopes, topologyGraph, language) and the roster/top-bar fields the picker and top bar
-// read. A non-focused pane that streams thousands of ToolProgress envelopes changes none of that.
+// What the window draws from the pane snapshots. From them App draws only a thin projection: for
+// each pane whether it shows a session and its driver, name, connection and turn state, and for the
+// focused pane the stream (rawEnvelopes, topologyGraph, language) and the fields the picker and the
+// top bar read. A pane without the focus that streams thousands of ToolProgress envelopes changes
+// none of that.
 //
-// appInputs names exactly those fields; sameAppInputs compares them so App renders only when one
-// changed. The focused pane's rawEnvelopes grows in place (sprint 723), so it compares by its
-// version, which the controller raises when a batch appends or a patch replaces the array, and by
-// reference, which changes when another session or pane's array stands in; the scalar binding
-// fields compare by value. No React import; no side effects.
+// appInputs names exactly those fields; sameAppInputs compares them, so that
+// web/window/pane_snapshots.ts changes the window's state only when one changed. The focused pane's
+// rawEnvelopes grows in place, so it compares by its version, which the controller raises when a
+// batch appends or a patch replaces the array, and by reference, which changes when another session
+// or pane's array stands in; the scalar fields compare by value. No React import; no side effects.
 
 import type { PaneView } from "../../controller/pane_view";
 import type { RecordEnvelope } from "../../controller/record_view/record_types";
@@ -68,7 +66,7 @@ export interface AppInputs {
   focusedInput: FocusedInput;
 }
 
-function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null {
+export function paneDriverOf(pane: PaneRef, snap: PaneView | undefined): string | null {
   if (snap && snap.sessionId && snap.driver) return snap.driver;
   return pane.driver || null;
 }

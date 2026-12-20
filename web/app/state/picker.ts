@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What each unbound pane's picker shows (sprint 283; plan PLAN-2026-11-04-shell-to-react-r5.md, C5,
-// C6). App owns the picker's state (the armed folder, the lit rows, the open groups) and its
-// actions; after each render it writes each unbound pane's view here, rows and handlers included,
-// built with web/window/run_initials/workspace_rows.ts and model_rows.ts.
-// web/window/RunInitialsForm.tsx draws it.
+// What each unbound pane's picker shows. App holds the picker's state (the armed folder, the lit
+// rows, the open groups); web/window/run_initials/pane_picker.ts works out each unbound pane's view
+// from it, rows and handlers included, and App writes the views here after each commit.
+// web/window/RunInitialsForm.tsx draws them.
 
 import { createStore } from "../../surface/store";
 

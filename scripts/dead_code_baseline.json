@@ -151,39 +151,21 @@
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "topologies/session/child_session_delegation/child_session.py",
-      "kind": "unused variable",
-      "symbol": "hook",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "topologies/session/model_drivers/context_window.py",
-      "kind": "unused variable",
-      "symbol": "CONTEXT_SOURCE_LIVE",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "topologies/session/session_records/session_record.py",
-      "kind": "unused property",
-      "symbol": "pairings",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "topologies/session/session_management/session_catalog/manifest.py",
-      "kind": "unused variable",
-      "symbol": "ISOLATE",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "topologies/session/session_management/session_catalog/name_index.py",
-      "kind": "unused variable",
-      "symbol": "exc_type",
+      "file": "scripts/gen_parked_session_record.py",
+      "kind": "unused attribute",
+      "symbol": "__qualname__",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
       "file": "topologies/session/build_and_review_runs/run_table.py",
       "kind": "unused method",
       "symbol": "running",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/child_session_delegation/child_session.py",
+      "kind": "unused variable",
+      "symbol": "hook",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
@@ -263,96 +245,6 @@
       "kind": "unused variable",
       "symbol": "total_tokens",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
-    },
-    {
-      "file": "topologies/session/session_vocabulary/kinds.py",
-      "kind": "unused variable",
-      "symbol": "BUNDLE_CHANGED",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "scripts/gen_parked_session_record.py",
-      "kind": "unused attribute",
-      "symbol": "__qualname__",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "web/app/App.tsx",
-      "kind": "exports",
-      "symbol": "TWEAK_PROPS",
-      "note": "no reader"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "ControllerEvent",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "FetchOpts",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "FetchResult",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "OpenSessionRequest",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "PaneEvent",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "PaneRegistryDeps",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "ProducerNode",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "StreamHandlers",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "TriggerEdge",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/controller/index.ts",
-      "kind": "types",
-      "symbol": "Unsubscribe",
-      "note": "barrel re-export; views import each name from its own file"
-    },
-    {
-      "file": "web/editor/search_rows.ts",
-      "kind": "types",
-      "symbol": "SearchSpec",
-      "note": "an interface no other file imports"
-    },
-    {
-      "file": "web/window/dialog_state.ts",
-      "kind": "exports",
-      "symbol": "openExport",
-      "note": "no caller"
     },
     {
       "file": "topologies/session/language_analysis/text_measurement/drift.py",
@@ -509,6 +401,102 @@
       "kind": "unused variable",
       "symbol": "urls",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/model_drivers/context_window.py",
+      "kind": "unused variable",
+      "symbol": "CONTEXT_SOURCE_LIVE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/session_management/session_catalog/manifest.py",
+      "kind": "unused variable",
+      "symbol": "ISOLATE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/session_management/session_catalog/name_index.py",
+      "kind": "unused variable",
+      "symbol": "exc_type",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/session_records/session_record.py",
+      "kind": "unused property",
+      "symbol": "pairings",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/session_vocabulary/kinds.py",
+      "kind": "unused variable",
+      "symbol": "BUNDLE_CHANGED",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "ControllerEvent",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "FetchOpts",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "FetchResult",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "OpenSessionRequest",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "PaneRegistryDeps",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "ProducerNode",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "StreamHandlers",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "TriggerEdge",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/controller/index.ts",
+      "kind": "types",
+      "symbol": "Unsubscribe",
+      "note": "barrel re-export; views import each name from its own file"
+    },
+    {
+      "file": "web/editor/search_rows.ts",
+      "kind": "types",
+      "symbol": "SearchSpec",
+      "note": "an interface no other file imports"
+    },
+    {
+      "file": "web/window/dialog_state.ts",
+      "kind": "exports",
+      "symbol": "openExport",
+      "note": "no caller"
     }
   ]
 }

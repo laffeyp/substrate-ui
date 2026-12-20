@@ -19,7 +19,7 @@
 // The held request. One the daemon takes a long time to answer and that does not end with the
 // session: GET /api/session/<id>/language on a record large enough that the answer takes at least
 // 10 s (the window asks it at attach). Closing a pane with a live session also sends POST .../end
-// (App.tsx closePaneNow), which would end a held POST /turn and hide the result, so the held
+// (pane_grid.ts close), which would end a held POST /turn and hide the result, so the held
 // request is not a turn. Nothing is read from ~/.substrate*: the record is generated at gate time
 // through the app's own daemon (deterministic driver, turns whose messages are long prose; the same
 // method as language_load.ts, which exports nothing and runs itself on import, so the sizing is

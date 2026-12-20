@@ -2816,29 +2816,6 @@
       "count": 24
     }
   },
-  "web/app/App.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 4
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-enum-comparison": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 12
-    },
-    "id-length": {
-      "count": 76
-    }
-  },
   "web/app/__tests__/app_inputs.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
@@ -4232,10 +4209,10 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 6
+      "count": 3
     },
     "id-length": {
-      "count": 8
+      "count": 1
     }
   },
   "web/window/FirstRun.tsx": {
@@ -4265,6 +4242,11 @@
     },
     "id-length": {
       "count": 1
+    }
+  },
+  "web/window/SettingsDialog.tsx": {
+    "@typescript-eslint/unbound-method": {
+      "count": 3
     }
   },
   "web/window/TopBar.tsx": {
@@ -4337,9 +4319,6 @@
   "web/window/pages/StudioPage.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
-    },
-    "id-length": {
-      "count": 36
     }
   },
   "web/window/pages/__tests__/records_page.spec.ts": {
@@ -4351,11 +4330,11 @@
     }
   },
   "web/window/pages/records_page.ts": {
-    "complexity": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 2
+    },
+    "complexity": {
+      "count": 1
     },
     "id-length": {
       "count": 12

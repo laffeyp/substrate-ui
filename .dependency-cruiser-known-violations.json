@@ -2,50 +2,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/ContextMenu.tsx",
-    "unresolvedTo": "../window/ContextMenu",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
     "to": "web/window/dialog_state.ts",
     "unresolvedTo": "../window/dialog_state",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/Dialogs.tsx",
-    "unresolvedTo": "../window/Dialogs",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/ErrorBoundary.tsx",
-    "unresolvedTo": "../window/ErrorBoundary",
     "dependencyTypes": [
       "local",
       "import"
@@ -72,50 +30,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/FirstRun.tsx",
-    "unresolvedTo": "../window/FirstRun",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/Footer.tsx",
-    "unresolvedTo": "../window/Footer",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
     "to": "web/window/open_view.ts",
     "unresolvedTo": "../window/open_view",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pages/AssayPage.tsx",
-    "unresolvedTo": "../window/pages/AssayPage",
     "dependencyTypes": [
       "local",
       "import"
@@ -142,76 +58,6 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/pages/RecordsPage.tsx",
-    "unresolvedTo": "../window/pages/RecordsPage",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pages/StudioPage.tsx",
-    "unresolvedTo": "../window/pages/StudioPage",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/PanesView.tsx",
-    "unresolvedTo": "../window/PanesView",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/model_rows.ts",
-    "unresolvedTo": "../window/run_initials/model_rows",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/workspace_rows.ts",
-    "unresolvedTo": "../window/run_initials/workspace_rows",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "window-only-from-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "web/app/App.tsx",
     "to": "web/window/top_bar.ts",
     "unresolvedTo": "../window/top_bar",
     "dependencyTypes": [
@@ -226,8 +72,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/TopBar.tsx",
-    "unresolvedTo": "../window/TopBar",
+    "to": "web/window/key_actions.ts",
+    "unresolvedTo": "../window/key_actions",
     "dependencyTypes": [
       "local",
       "import"
@@ -240,8 +86,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/tree_keys.ts",
-    "unresolvedTo": "../window/tree_keys",
+    "to": "web/window/WindowAreas.tsx",
+    "unresolvedTo": "../window/WindowAreas",
     "dependencyTypes": [
       "local",
       "import"
@@ -254,8 +100,8 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/window_keys.ts",
-    "unresolvedTo": "../window/window_keys",
+    "to": "web/window/app_state.ts",
+    "unresolvedTo": "../window/app_state",
     "dependencyTypes": [
       "local",
       "import"
@@ -268,8 +114,148 @@
   {
     "type": "dependency",
     "from": "web/app/App.tsx",
-    "to": "web/window/window.css",
-    "unresolvedTo": "../window/window.css",
+    "to": "web/window/pane_registry.ts",
+    "unresolvedTo": "../window/pane_registry",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/view_changes.ts",
+    "unresolvedTo": "../window/view_changes",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/pane_signals.ts",
+    "unresolvedTo": "../window/pane_signals",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/editor_signals.ts",
+    "unresolvedTo": "../window/editor_signals",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/top_bar_cards.ts",
+    "unresolvedTo": "../window/top_bar_cards",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/top_bar_view.ts",
+    "unresolvedTo": "../window/top_bar_view",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/top_bar_controls.ts",
+    "unresolvedTo": "../window/top_bar_controls",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/run_initials/pane_picker.ts",
+    "unresolvedTo": "../window/run_initials/pane_picker",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/pane_grid.ts",
+    "unresolvedTo": "../window/pane_grid",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/pane_snapshots.ts",
+    "unresolvedTo": "../window/pane_snapshots",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "window-only-from-entry"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "web/app/App.tsx",
+    "to": "web/window/window_commands.ts",
+    "unresolvedTo": "../window/window_commands",
     "dependencyTypes": [
       "local",
       "import"
