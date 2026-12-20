@@ -26,10 +26,10 @@
 // Escape closes the find. Each result drawn is one EDITOR_TREE_FOUND.
 
 import * as React from "react";
-import { editor as shownEditor, editorFor } from "./editor_pane_state";
-const editor = shownEditor;
+import { editorFor } from "./editor_pane_state";
 import { openFile } from "./tabs";
 import { filterRows, matchesBelow, nameHits } from "./tree_find";
+import { foldersAbove, listedRows, type Listing, type Row, type TreeEntry } from "./tree_rows";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {
   ContextMenuOpenedSource,
@@ -47,36 +47,16 @@ import {
 import { openMenu } from "../surface/context_menu";
 import { daemonEvents, daemonFetch } from "../transport/daemon_requests";
 
-interface Entry {
-  name: string;
-  kind: "dir" | "file" | "link";
-  size: number;
-  modified: number;
-}
-type Listing = { entries: Entry[] } | { error: string };
-
 export const TREE_ROW = 16;
 export const TREE_INDENT = 14;
 export const TREE_LEFT = 12;
 
-interface Row {
-  rel: string;
-  name: string;
-  kind: Entry["kind"] | "error";
-  depth: number;
-  open: boolean;
-}
 interface Found {
   files: string[];
   folders: string[];
   truncated: boolean;
 }
 const FIND_SETTLE_MS = 150;
-const parents = (rel: string) =>
-  rel
-    .split("/")
-    .slice(0, -1)
-    .map((_, n, a) => a.slice(0, n + 1).join("/"));
 
 export function FileTree({
   sessionId,
@@ -116,7 +96,7 @@ export function FileTree({
       )
         .then(async (r) =>
           r.ok
-            ? ((await r.json()) as { entries: Entry[] })
+            ? ((await r.json()) as { entries: TreeEntry[] })
             : {
                 error:
                   `${r.status} ${((await r.json().catch(() => ({ error: "" }))) as { error?: string }).error ?? ""}`.trim(),
@@ -141,7 +121,7 @@ export function FileTree({
         const repos = d.repos ?? [""];
         const inRepo = (dir: string) =>
           repos.some((r) => r === "" || dir === r || dir.startsWith(r + "/"));
-        setChangedDirs(new Set(d.files.flatMap((f) => parents(f.path)).filter(inRepo)));
+        setChangedDirs(new Set(d.files.flatMap((f) => foldersAbove(f.path)).filter(inRepo)));
       });
   }, [sessionId]);
 
@@ -213,24 +193,9 @@ export function FileTree({
   );
   const filtering = find.on && !!found && find.filter;
 
-  const rows: Row[] = [];
-  const walk = (rel: string, depth: number) => {
-    const listing = listings[rel];
-    if (!listing) return;
-    if ("error" in listing) {
-      rows.push({ rel, name: "cannot list: " + listing.error, kind: "error", depth, open: false });
-      return;
-    }
-    for (const e of listing.entries) {
-      if (e.name === ".git") continue;
-      const child = rel ? rel + "/" + e.name : e.name;
-      const isOpen = e.kind === "dir" && !!open[child];
-      rows.push({ rel: child, name: e.name, kind: e.kind, depth, open: isOpen });
-      if (isOpen) walk(child, depth + 1);
-    }
-  };
-  if (filtering) rows.push(...filterRows(found!.files, found!.folders));
-  else walk("", 0);
+  const rows: Row[] = filtering
+    ? filterRows(found.files, found.folders)
+    : listedRows(listings, open);
   const order = filtering ? rows.filter((r) => matches.includes(r.rel)).map((r) => r.rel) : matches;
   const drawn = rows.filter((r) => r.kind !== "error").length;
   const dots = rows.filter(
@@ -248,7 +213,7 @@ export function FileTree({
     if (now) read(rel);
   };
   const reveal = (rel: string, isDir: boolean) => {
-    const dirs = [...parents(rel), ...(isDir ? [rel] : [])];
+    const dirs = [...foldersAbove(rel), ...(isDir ? [rel] : [])];
     setOpen((was) => ({ ...was, ...Object.fromEntries(dirs.map((d) => [d, true])) }));
     for (const d of dirs) read(d);
   };
