@@ -71,7 +71,13 @@ import {
 } from "../window/run_initials/control_lines";
 import { PickerActions } from "../window/run_initials/picker_actions";
 import { stopClick } from "../window/run_initials/stop_click";
-import { lineStep, tabFill, workspaceRows } from "../window/run_initials/workspace_rows";
+import {
+  lineStep,
+  tabFill,
+  workspaceRows,
+  type RowKind,
+  within,
+} from "../window/run_initials/workspace_rows";
 import { treeKey, type TreeItem } from "../window/tree_keys";
 import { modelRows, type ModelToggle } from "../window/run_initials/model_rows";
 import {
@@ -396,7 +402,7 @@ export class App extends React.Component<AppProps, AppState> {
     p: AppPane,
     recent: readonly WorkspaceRow[],
   ): (WsRowView & {
-    kind: string;
+    kind: RowKind;
     expandable: boolean;
     expandKey: string;
     sessions: (WsRowView["sessions"][number] & { row: SessionRow })[];
@@ -538,7 +544,7 @@ export class App extends React.Component<AppProps, AppState> {
     if (p.pickerHalf === PaneDrawnPickerLine.MODEL && p.armed) {
       const opts = this.modelHalfRows(p, fsnap);
       if (!opts.length) return;
-      const at = Math.max(0, Math.min(this.modelSelIdx(p, opts), opts.length - 1));
+      const at = within(this.modelSelIdx(p, opts), opts.length);
       const row = opts[at];
       const move = (i: number) => {
         patchPane(this, paneId, { modelSelIdx: i });
@@ -625,17 +631,13 @@ export class App extends React.Component<AppProps, AppState> {
         flat.push({ row: r, session: s, expandable: false, expanded: false, parent });
     }
     if (!flat.length) return;
-    const cur = Math.max(0, Math.min(p.wsSelIdx, flat.length - 1));
+    const cur = within(p.wsSelIdx, flat.length);
     const move = (i: number) => {
       patchPane(this, paneId, { wsSelIdx: i });
       reveal('[data-ws-lit="1"]');
     };
     if (ev.key === "Tab") {
-      const fill = tabFill(
-        rows.map((r) => ({ ...r, armed: false, lit: false, sessions: [] })) as Parameters<
-          typeof tabFill
-        >[0],
-      );
+      const fill = tabFill(rows);
       if (fill !== null) {
         ev.preventDefault();
         patchPane(this, paneId, { wsQ: fill, wsSelIdx: 0 });

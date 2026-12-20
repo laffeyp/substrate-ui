@@ -187,7 +187,7 @@ export function workspaceRows(input: PickerInput): { rows: PickerRow[]; flat: Pi
   return { rows, flat };
 }
 
-export function tabFill(rows: readonly PickerRow[]): string | null {
+export function tabFill(rows: readonly Pick<PickerRow, "kind" | "path">[]): string | null {
   const first = rows.find(
     (r) => r.kind === "recent" || r.kind === "inherit" || r.kind === "sandbox",
   );
@@ -196,9 +196,11 @@ export function tabFill(rows: readonly PickerRow[]): string | null {
 
 export type LineStep = { move: number } | { pick: number } | { back: true } | null;
 
+export const within = (at: number, length: number): number => Math.max(0, Math.min(at, length - 1));
+
 export function lineStep(n: number, at: number, key: string): LineStep {
   if (n <= 0) return null;
-  const cur = Math.max(0, Math.min(at, n - 1));
+  const cur = within(at, n);
   if (key === "ArrowRight") return { move: (cur + 1) % n };
   if (key === "ArrowLeft") return { move: (cur - 1 + n) % n };
   if (key === "Enter") return { pick: cur };
