@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Searching the workspace's files by text and by name, and the replace that follows a search."""
 
@@ -6,19 +5,57 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Callable
+from functools import partial
+from operator import itemgetter
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
+
+from msgspec import Struct
 
 from backend.workspace.exceptions import SearchQueryError
-from backend.workspace.listing import workspace_files
+from backend.workspace.listing import folders_above, walk_workspace, workspace_files
 from topologies.session.workspace_access.folder import workspace_target
-
 
 WORKSPACE_SEARCH_MAX_LINES = 2000
 WORKSPACE_SEARCH_MAX_TEXT = 1000
+WORKSPACE_SEARCH_MAX_NAMES = 500
+
+LineFound = TypedDict("LineFound", {"line": int, "text": str, "ranges": list[list[int]]})
+FileFound = TypedDict("FileFound", {"path": str, "lines": list[LineFound]})
+NameFound = TypedDict("NameFound", {"path": str, "kind": str, "ranges": list[list[int]]})
+SearchAnswer = TypedDict(
+    "SearchAnswer",
+    {
+        "names": list[NameFound],
+        "files": list[FileFound],
+        "lines": int,
+        "matches": int,
+        "truncated": bool,
+        "buffers": int,
+        "unreadable": int,
+    },
+)
+ReplacedFile = TypedDict(
+    "ReplacedFile",
+    {
+        "path": str,
+        "text": str,
+        "before": str,
+        "sha256": str,
+        "replaced": int,
+        "buffer": bool,
+    },
+)
+ReplaceAnswer = TypedDict("ReplaceAnswer", {"files": list[ReplacedFile], "replaced": int})
 
 
-def _read_text(path: Path) -> tuple[str, str] | None:
+class _FileText(Struct, frozen=True):
+    text: str
+    sha256: str
+
+
+def _read_text(path: Path) -> _FileText | None:
     try:
         data = path.read_bytes()
     except OSError:
@@ -26,35 +63,95 @@ def _read_text(path: Path) -> tuple[str, str] | None:
     if b"\x00" in data:
         return None
     try:
-        return data.decode("utf-8"), hashlib.sha256(data).hexdigest()
+        return _FileText(data.decode("utf-8"), hashlib.sha256(data).hexdigest())
     except UnicodeDecodeError:
         return None
 
 
+def _text_to_replace(base: Path, path: str, buffers: dict[str, str]) -> _FileText | None:
+    on_disk = _read_text(base / path)
+    if path not in buffers:
+        return on_disk
+    return _FileText(buffers[path], on_disk.sha256 if on_disk is not None else "")
+
+
+def _word_edge(letter: str) -> str:
+    return "\\b" if re.match(r"\w", letter) else ""
+
+
 def search_regex(query: str, *, regex: bool, case: bool, word: bool) -> re.Pattern[str]:
-    src = query if regex else re.escape(query)
+    pattern = query if regex else re.escape(query)
     if word:
-        src = (
-            ("\\b" if re.match(r"\w", query[:1]) else "")
-            + f"(?:{src})"
-            + ("\\b" if re.match(r"\w", query[-1:]) else "")
-        )
+        pattern = f"{_word_edge(query[:1])}(?:{pattern}){_word_edge(query[-1:])}"
     try:
-        return re.compile(src, 0 if case else re.IGNORECASE)
+        return re.compile(pattern, 0 if case else re.IGNORECASE)
     except re.error as exc:
-        raise SearchQueryError(str(exc)) from None
+        raise SearchQueryError(str(exc)) from exc
 
 
-def utf16_index(s: str, i: int) -> int:
-    return i if s.isascii() else len(s[:i].encode("utf-16-le")) // 2
+def utf16_index(text: str, index: int) -> int:
+    return index if text.isascii() else len(text[:index].encode("utf-16-le")) // 2
 
 
 def _lines(text: str) -> list[tuple[str, str]]:
-    out: list[tuple[str, str]] = []
-    for part in text.split("\n"):
-        out.append((part[:-1], "\r\n") if part.endswith("\r") else (part, "\n"))
-    out[-1] = (out[-1][0] + ("\r" if out[-1][1] == "\r\n" else ""), "")
-    return out
+    *ended, last = text.split("\n")
+    lines = [(line[:-1], "\r\n") if line.endswith("\r") else (line, "\n") for line in ended]
+    return [*lines, (last, "")]
+
+
+def _matches(text: str, pattern: re.Pattern[str]) -> list[re.Match[str]]:
+    return [match for match in pattern.finditer(text) if match.end() > match.start()]
+
+
+def _ranges(text: str, matches: list[re.Match[str]]) -> list[list[int]]:
+    return [[utf16_index(text, match.start()), utf16_index(text, match.end())] for match in matches]
+
+
+def _line_found(number: int, line: str, matches: list[re.Match[str]]) -> LineFound:
+    text = line[:WORKSPACE_SEARCH_MAX_TEXT]
+    end = utf16_index(line, len(text))
+    shown = [place for place in _ranges(line, matches) if place[0] < end]
+    return {"line": number, "text": text, "ranges": shown}
+
+
+class _Findings:
+    def __init__(self, *, truncated: bool) -> None:
+        self.files: list[FileFound] = []
+        self.lines = 0
+        self.matches = 0
+        self.truncated = truncated
+
+    def is_full(self) -> bool:
+        return self.truncated and self.lines == WORKSPACE_SEARCH_MAX_LINES
+
+    def add(self, path: str, text: str, pattern: re.Pattern[str]) -> None:
+        found: list[LineFound] = []
+        for number, (line, _ending) in enumerate(_lines(text), 1):
+            matches = _matches(line, pattern)
+            if not matches:
+                continue
+            if self.lines == WORKSPACE_SEARCH_MAX_LINES:
+                self.truncated = True
+                break
+            found.append(_line_found(number, line, matches))
+            self.lines += 1
+            self.matches += len(matches)
+        if found:
+            self.files.append({"path": path, "lines": found})
+
+
+def _name_matches(paths: list[str], pattern: re.Pattern[str]) -> list[NameFound]:
+    folders = sorted({folder for path in paths for folder in folders_above(path)})
+    ranked: list[tuple[tuple[bool, int, str], NameFound]] = []
+    for path, kind in [*((path, "dir") for path in folders), *((path, "file") for path in paths)]:
+        matches = _matches(path, pattern)
+        if not matches:
+            continue
+        only_above = matches[-1].start() <= path.rfind("/")
+        found: NameFound = {"path": path, "kind": kind, "ranges": _ranges(path, matches)}
+        ranked.append(((only_above, len(path), path), found))
+    ranked.sort(key=itemgetter(0))
+    return [found for _rank, found in ranked[:WORKSPACE_SEARCH_MAX_NAMES]]
 
 
 def workspace_search(
@@ -67,8 +164,7 @@ def workspace_search(
     include: str = "",
     exclude: str = "",
     buffers: dict[str, str] | None = None,
-) -> dict[str, object]:
-    buffers = buffers or {}
+) -> SearchAnswer:
     if not query:
         return {
             "names": [],
@@ -79,144 +175,108 @@ def workspace_search(
             "buffers": 0,
             "unreadable": 0,
         }
-    rx = search_regex(query, regex=regex, case=case, word=word)
-    unreadable: list[str] = []
-    paths, truncated = workspace_files(root, include, exclude, unreadable)
-    names = _name_matches(paths, rx)
+    buffers = buffers or {}
+    pattern = search_regex(query, regex=regex, case=case, word=word)
+    walked = walk_workspace(root, include, exclude)
     base = root.resolve(strict=True)
-    files: list[dict[str, object]] = []
-    count = matches = from_buffers = 0
-    for rel in paths:
-        got = (buffers[rel], "") if rel in buffers else _read_text(base / rel)
-        from_buffers += rel in buffers
-        if got is None:
+    findings = _Findings(truncated=walked.truncated)
+    from_buffers = 0
+    for path in walked.files:
+        from_buffers += path in buffers
+        shown = _FileText(buffers[path], "") if path in buffers else _read_text(base / path)
+        if shown is None:
             continue
-        hits: list[dict[str, object]] = []
-        for n, (line, _end) in enumerate(_lines(got[0]), 1):
-            ranges = [
-                [utf16_index(line, m.start()), utf16_index(line, m.end())]
-                for m in rx.finditer(line)
-                if m.end() > m.start()
-            ]
-            if not ranges:
-                continue
-            if count == WORKSPACE_SEARCH_MAX_LINES:
-                truncated = True
-                break
-            text = line[:WORKSPACE_SEARCH_MAX_TEXT]
-            cap = utf16_index(line, len(text))
-            hits.append({"line": n, "text": text, "ranges": [r for r in ranges if r[0] < cap]})
-            count += 1
-            matches += len(ranges)
-        if hits:
-            files.append({"path": rel, "lines": hits})
-        if count == WORKSPACE_SEARCH_MAX_LINES and truncated:
+        findings.add(path, shown.text, pattern)
+        if findings.is_full():
             break
     return {
-        "names": names,
-        "files": files,
-        "lines": count,
-        "matches": matches,
-        "truncated": truncated,
+        "names": _name_matches(walked.files, pattern),
+        "files": findings.files,
+        "lines": findings.lines,
+        "matches": findings.matches,
+        "truncated": findings.truncated,
         "buffers": from_buffers,
-        "unreadable": len(unreadable),
+        "unreadable": walked.unreadable,
     }
 
 
-WORKSPACE_SEARCH_MAX_NAMES = 500
+_ESCAPES = {"$$": "$", "\\n": "\n", "\\t": "\t", "\\\\": "\\"}
 
 
-def _name_matches(paths: list[str], rx: re.Pattern[str]) -> list[dict[str, object]]:
-    dirs = sorted({"/".join(p.split("/")[:n]) for p in paths for n in range(1, p.count("/") + 1)})
-    found: list[tuple[int, int, str, dict[str, object]]] = []
-    for path, kind in [*((d, "dir") for d in dirs), *((f, "file") for f in paths)]:
-        at = path.rfind("/") + 1
-        spans = [(m.start(), m.end()) for m in rx.finditer(path) if m.end() > m.start()]
-        if not spans:
-            continue
-        in_name = any(start >= at for start, _ in spans)
-        found.append(
-            (
-                0 if in_name else 1,
-                len(path),
-                path,
-                {
-                    "path": path,
-                    "kind": kind,
-                    "ranges": [[utf16_index(path, a), utf16_index(path, b)] for a, b in spans],
-                },
-            )
-        )
-    found.sort(key=lambda x: (x[0], x[1], x[2]))
-    return [x[3] for x in found[:WORKSPACE_SEARCH_MAX_NAMES]]
+def _numbered_group(template: str, at: int, match: re.Match[str]) -> tuple[str, int]:
+    digits, groups = template[at + 1 : at + 3], match.re.groups
+    number = int(digits) if digits.isdigit() and int(digits) <= groups else int(digits[:1])
+    if not 0 < number <= groups:
+        return "$", 1
+    return match.group(number) or "", 1 + len(str(number))
 
 
-def _expand_replacement(template: str, m: re.Match[str]) -> str:
-    out: list[str] = []
-    i = 0
-    while i < len(template):
-        c, nxt = template[i], template[i + 1 : i + 2]
-        if c == "$" and nxt == "$":
-            out.append("$")
-            i += 2
-        elif c == "$" and nxt == "&":
-            out.append(m.group(0))
-            i += 2
-        elif c == "$" and nxt.isdigit():
-            two = template[i + 1 : i + 3]
-            k = int(two) if two.isdigit() and int(two) <= (m.re.groups or 0) else int(nxt)
-            if 0 < k <= (m.re.groups or 0):
-                out.append(m.group(k) or "")
-                i += 1 + len(str(k))
-            else:
-                out.append(c)
-                i += 1
-        elif c == "$" and nxt == "<" and ">" in template[i + 2 :]:
-            name = template[i + 2 : template.index(">", i + 2)]
-            if name in m.re.groupindex:
-                out.append(m.group(name) or "")
-                i += 3 + len(name)
-            else:
-                out.append(c)
-                i += 1
-        elif c == "\\" and nxt in ("n", "t", "\\"):
-            out.append({"n": "\n", "t": "\t", "\\": "\\"}[nxt])
-            i += 2
-        else:
-            out.append(c)
-            i += 1
-    return "".join(out)
+def _named_group(template: str, at: int, match: re.Match[str]) -> tuple[str, int]:
+    name, closed, _rest = template[at + 2 :].partition(">")
+    if not closed or name not in match.re.groupindex:
+        return "$", 1
+    return match.group(name) or "", 3 + len(name)
+
+
+def _expanded_part(template: str, at: int, match: re.Match[str]) -> tuple[str, int]:
+    pair = template[at : at + 2]
+    if pair[:1] == "$" and pair[1:].isdigit():
+        return _numbered_group(template, at, match)
+    if pair == "$<":
+        return _named_group(template, at, match)
+    if pair == "$&":
+        return match.group(0), 2
+    if pair in _ESCAPES:
+        return _ESCAPES[pair], 2
+    return template[at], 1
+
+
+def _expand_replacement(template: str, match: re.Match[str]) -> str:
+    parts: list[str] = []
+    at = 0
+    while at < len(template):
+        text, width = _expanded_part(template, at, match)
+        parts.append(text)
+        at += width
+    return "".join(parts)
+
+
+def _replaced_line(
+    line: str, pattern: re.Pattern[str], replace: Callable[[re.Match[str]], str], index: int | None
+) -> tuple[str, int]:
+    matches = _matches(line, pattern)
+    chosen = [match for place, match in enumerate(matches) if index is None or place == index]
+    parts: list[str] = []
+    at = 0
+    for match in chosen:
+        parts += [line[at : match.start()], replace(match)]
+        at = match.end()
+    return "".join([*parts, line[at:]]), len(chosen)
 
 
 def _replaced(
     text: str,
-    rx: re.Pattern[str],
-    replacement: str,
+    pattern: re.Pattern[str],
+    replace: Callable[[re.Match[str]], str],
     *,
-    regex: bool,
-    line: int | None = None,
-    index: int | None = None,
+    line: int | None,
+    index: int | None,
 ) -> tuple[str, int]:
-    out: list[str] = []
-    done = 0
-    for n, (body, end) in enumerate(_lines(text), 1):
-        if line is not None and n != line:
-            out.append(body + end)
-            continue
-        seen = 0
+    parts: list[str] = []
+    total = 0
+    for number, (body, ending) in enumerate(_lines(text), 1):
+        if line is None or number == line:
+            body, replaced = _replaced_line(body, pattern, replace, index)
+            total += replaced
+        parts.append(body + ending)
+    return "".join(parts), total
 
-        def sub(m: re.Match[str]) -> str:
-            nonlocal seen, done
-            if m.end() == m.start():
-                return m.group(0)
-            seen += 1
-            if index is not None and seen - 1 != index:
-                return m.group(0)
-            done += 1
-            return _expand_replacement(replacement, m) if regex else replacement
 
-        out.append(rx.sub(sub, body) + end)
-    return "".join(out), done
+def _replaced_paths(root: Path, path: str | None, include: str, exclude: str) -> list[str]:
+    if path is None:
+        return workspace_files(root, include, exclude)[0]
+    workspace_target(root, path)
+    return [path]
 
 
 def workspace_replace(
@@ -233,40 +293,33 @@ def workspace_replace(
     line: int | None = None,
     index: int | None = None,
     buffers: dict[str, str] | None = None,
-) -> dict[str, object]:
+) -> ReplaceAnswer:
     buffers = buffers or {}
-    rx = search_regex(query, regex=regex, case=case, word=word)
+    pattern = search_regex(query, regex=regex, case=case, word=word)
+    replace = partial(_expand_replacement, replacement) if regex else lambda _match: replacement
     base = root.resolve(strict=True)
-    if path is not None:
-        workspace_target(root, path)
-        paths = [path]
-    else:
-        paths = workspace_files(root, include, exclude)[0]
-    files: list[dict[str, object]] = []
-    total = 0
-    for rel in paths:
-        disk = _read_text(base / rel)
-        got = (buffers[rel], disk[1] if disk else "") if rel in buffers else disk
-        if got is None:
+    files: list[ReplacedFile] = []
+    for name in _replaced_paths(root, path, include, exclude):
+        shown = _text_to_replace(base, name, buffers)
+        if shown is None:
             continue
-        text, n = _replaced(got[0], rx, replacement, regex=regex, line=line, index=index)
-        if n:
+        text, replaced = _replaced(shown.text, pattern, replace, line=line, index=index)
+        if replaced:
             files.append(
                 {
-                    "path": rel,
+                    "path": name,
                     "text": text,
-                    "before": got[0],
-                    "sha256": got[1],
-                    "replaced": n,
-                    "buffer": rel in buffers,
+                    "before": shown.text,
+                    "sha256": shown.sha256,
+                    "replaced": replaced,
+                    "buffer": name in buffers,
                 }
             )
-            total += n
-    return {"files": files, "replaced": total}
+    return {"files": files, "replaced": sum(file["replaced"] for file in files)}
 
 
 def body_buffers(body: dict[str, Any]) -> dict[str, str]:
-    raw = body.get("buffers")
-    return (
-        {str(k): v for k, v in raw.items() if isinstance(v, str)} if isinstance(raw, dict) else {}
-    )
+    listed = body.get("buffers")
+    if not isinstance(listed, dict):
+        return {}
+    return {str(path): text for path, text in listed.items() if isinstance(text, str)}

@@ -19,7 +19,6 @@
   "substrate-ui/backend/workspace/routes_read.py": 7,
   "substrate-ui/backend/workspace/routes_search.py": 6,
   "substrate-ui/backend/workspace/routes_write.py": 4,
-  "substrate-ui/backend/workspace/search.py": 2,
   "substrate-ui/demo_topologies.py": 1,
   "substrate-ui/electron/main/application.ts": 1,
   "substrate-ui/electron/preload.ts": 2,
