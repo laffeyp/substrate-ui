@@ -24,7 +24,7 @@ class MissingInputError(Exception):
 
 
 class NoBuilderError(Exception):
-    def __init__(self, name: str, composite: bool = False) -> None:
+    def __init__(self, name: str, *, composite: bool = False) -> None:
         if composite:
             super().__init__(
                 f"composite application {name!r} has no builder in COMPOSITE_APP_BUILDERS"
