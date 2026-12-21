@@ -6,10 +6,9 @@ runs write to and the ids they take."""
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
+from substrate_language_models.model_call import Responder
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.tool import ToolContext
 
@@ -22,22 +21,22 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs import build
 from topologies.session.build_and_review_runs import review
+from topologies.session.build_and_review_runs.run_specification import RunDriver
 from topologies.session.build_and_review_runs.run_table import RunTable
 
 
 def run_driver(
     manifest: SessionManifest, responders: Responders, context_cache: DriverContextCache
-) -> tuple[Callable[[Path], Any], int]:
-
-    def driver_for(worktree: Path) -> Any:
+) -> RunDriver:
+    def for_worktree(worktree: Path) -> Responder:
         return responders.responder(
             manifest.driver, manifest.driver_params, workspace=str(worktree)
         )
 
-    tokens, _ = resolve_driver_context(
-        manifest.driver, driver_for(Path(manifest.workspace)), cache=context_cache
+    tokens, _source = resolve_driver_context(
+        manifest.driver, for_worktree(Path(manifest.workspace)), cache=context_cache
     )
-    return driver_for, tokens
+    return RunDriver(manifest.driver, tokens, for_worktree)
 
 
 def start_build(
@@ -51,7 +50,7 @@ def start_build(
     ollama_probe: OllamaProbe,
     context_cache: DriverContextCache,
 ) -> tuple[str, str]:
-    driver_for, tokens = run_driver(manifest, responders, context_cache)
+    driver = run_driver(manifest, responders, context_cache)
     base = state_folders.sessions_base()
     return build.start_build(
         runs,
@@ -59,9 +58,9 @@ def start_build(
         run_id=f"r_{uuid.uuid4().hex[:12]}",
         repo=Path(manifest.workspace),
         card=card,
-        driver_for=driver_for,
-        driver_name=manifest.driver,
-        driver_context_tokens=tokens,
+        driver_for=driver.for_worktree,
+        driver_name=driver.name,
+        driver_context_tokens=driver.context_tokens,
         model_class=ollama_probe.model_class(manifest.driver),
         bundle=manifest.bundle,
         worktrees=base / "wt",
@@ -82,7 +81,7 @@ def start_review(
     responders: Responders,
     context_cache: DriverContextCache,
 ) -> list[str]:
-    driver_for, tokens = run_driver(manifest, responders, context_cache)
+    driver = run_driver(manifest, responders, context_cache)
     base = state_folders.sessions_base()
     return review.start_review(
         runs,
@@ -92,9 +91,9 @@ def start_review(
         target=target,
         styles=styles,
         focus=focus,
-        driver_for=driver_for,
-        driver_name=manifest.driver,
-        driver_context_tokens=tokens,
+        driver_for=driver.for_worktree,
+        driver_name=driver.name,
+        driver_context_tokens=driver.context_tokens,
         worktrees=base / "wt",
         records=base / "runs",
         ctx=tool_context,
