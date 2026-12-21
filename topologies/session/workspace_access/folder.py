@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate import substrate_home
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 
 
 def resolve_workspace_argument(raw: str) -> str:
@@ -19,10 +20,6 @@ def resolve_workspace_argument(raw: str) -> str:
     if not path.is_absolute():
         raise ValueError(f"workspace must be an absolute path (or start with ~), got {raw!r}")
     return str(path)
-
-
-class WorkspaceEscapeError(ValueError):
-    pass
 
 
 def workspace_target(root: Path, rel: str) -> Path:

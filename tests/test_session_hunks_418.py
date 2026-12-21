@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from daemon.workspace.git import workspace_diff, workspace_hunks
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 
 
 def git(root: Path, *args: str) -> str:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 from topologies.session.workspace_access.folder import resolve_workspace_argument
 from topologies.session.workspace_access.folder import workspace_target
 

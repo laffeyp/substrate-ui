@@ -18,7 +18,7 @@ import pytest
 import server
 from daemon.workspace.read import workspace_read
 from daemon.workspace.listing import workspace_list
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 from _serving import call, serving
 
 

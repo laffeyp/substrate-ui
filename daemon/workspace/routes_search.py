@@ -16,7 +16,7 @@ from daemon.workspace.exceptions import SearchQueryError
 from daemon.workspace.listing import workspace_files, workspace_find_names
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.search import body_buffers, workspace_replace, workspace_search
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 
 
 def session_search(

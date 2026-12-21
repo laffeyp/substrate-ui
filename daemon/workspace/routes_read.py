@@ -27,7 +27,7 @@ from daemon.workspace.read import (
     workspace_lines,
     workspace_read,
 )
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 from topologies.session.workspace_access.folder import resolve_workspace_argument
 
 

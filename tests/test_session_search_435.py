@@ -18,7 +18,7 @@ import pytest
 from daemon.workspace.search import workspace_replace, workspace_search
 from daemon.workspace.exceptions import SearchQueryError
 from daemon.workspace.listing import _Glob, workspace_files
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 
 
 @pytest.fixture

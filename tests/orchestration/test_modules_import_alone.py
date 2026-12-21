@@ -154,6 +154,7 @@ _EXPECTED = {
         "topologies.session.views.projections",
         "topologies.session.views.turn_state",
         "topologies.session.workspace_access",
+        "topologies.session.workspace_access.exceptions",
         "topologies.session.workspace_access.folder",
         "topologies.session.workspace_access.git_rules",
         "topologies.session.workspace_access.recent_workspaces",

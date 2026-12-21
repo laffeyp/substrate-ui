@@ -23,7 +23,7 @@ from daemon.workspace.read import file_sha256
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.listing import WRITE_TEMP_PREFIX
 from topologies.session.turn_execution.exceptions import TornRecordOnResumeError
-from topologies.session.workspace_access.folder import WorkspaceEscapeError
+from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 from topologies.session.workspace_access.folder import workspace_target
 
 
