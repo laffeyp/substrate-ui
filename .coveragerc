@@ -1,9 +1,8 @@
-# Python coverage for substrate-ui (sprint 617), read by the CI job `server-tests`:
-#   uv run coverage run --rcfile=.coveragerc --branch -m pytest tests -q
-# Run in substrate-ui so the source paths and coverage outputs are relative to this checkout.
+# The settings of coverage.py, which the CI job `server-tests` runs from this folder.
 #
-# Include the UI modules and packages, including topologies and backend. Listing the folders of
-# scripts/ lets coverage.py report their unexecuted modules even though they have no __init__.py.
+# The folders of scripts/ are named one by one, because they have no __init__.py and coverage.py would
+# not report a module there that no test loads. `fail_under` is the total once measured, of lines and
+# branches, rounded down. It is raised when the total rises.
 [run]
 branch = True
 source =
@@ -19,7 +18,5 @@ omit =
     */.venv/*
 
 [report]
-# Total (line + branch) coverage measured 2026-12-03 on this tree: 74.415% (5021 statements, 1522
-# branches). Rounded down to a whole percent. Raise it when the total rises; a drop below it exits 2.
 fail_under = 74
 skip_empty = True

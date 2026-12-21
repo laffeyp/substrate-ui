@@ -1,37 +1,23 @@
 #!/usr/bin/env bash
-# Pre-commit hook: block any commit that would land a tsc error, a signal-vocabulary break, a status
-# compared against a string literal, an ESLint or ruff finding, or a stale generated-kinds file.
-# Ratified 2026-08-29 (Architect: zero tsc errors baseline).
+# Formats the staged files and runs the checks of .pre-commit-config.yaml on them, before each commit.
 #
-# Wired via `git config core.hooksPath .githooks` (see .githooks/README.md).
-# The list of checks is `.pre-commit-config.yaml`; this hook runs it on the staged files through
-# pre-commit, run by `uvx` at a pinned version (not a project dependency). On failure pre-commit prints
-# the failing hook and its output and the hook exits non-zero, aborting the commit. Fix the errors and
-# re-commit. Never run `pre-commit install`: git reads this directory through core.hooksPath.
+# Turned on once in a clone: git config core.hooksPath .githooks
+# `pre-commit install` is never run, because git reads this folder.
 #
-# To bypass in a genuine emergency: `git commit --no-verify`. Do so only
-# when you have already run `uvx pre-commit@4.7.0 run` and know the failure is
-# in code you are not committing. Every such use is a red flag.
-
+# The format is a script of substrate, which stands beside this repository. The checks run through
+# pre-commit, which `uvx` runs at a pinned version. A check that fails stops the commit, and its output
+# says why. `git commit --no-verify` passes over them, and CI runs them again.
 set -euo pipefail
 
-# Resolve the repo root by walking up from the hook location.
-HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_ROOT="$(cd "$HOOK_DIR/.." && pwd)"
-
-cd "$REPO_ROOT"
+cd "$(dirname "$0")/.."
 
 if ! command -v uvx >/dev/null 2>&1; then
   echo "[pre-commit] BLOCKED — uvx is not on PATH; the checks run through it (https://docs.astral.sh/uv/)." >&2
   exit 1
 fi
 
-# Wrap and format the staged Python and TypeScript files before the checks read them (one script, in the kernel repo).
 bash ../substrate/scripts/format_staged.sh
 
-# The thirteen hooks are listed in .pre-commit-config.yaml: typecheck, signals, status-literals, eslint,
-# eslint-directive-reasons, import-cycles, ruff-check, ruff-format, gen-kinds, complexity-python, dead-code, ShellCheck and gitleaks. The status-literal gate (lens audit F292) is one script kept in
-# the kernel repo, so a UI-only commit still runs it.
 echo "[pre-commit] running .pre-commit-config.yaml..." >&2
 if ! uvx pre-commit@4.7.0 run; then
   echo "" >&2

@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Sprint 634: the dependency audit (CI job `audit`), run as `npx audit-ci --config audit-ci.jsonc`.
-// audit-ci runs `npm audit --json` and fails on any advisory at high or critical that is not listed below
-// (audit-ci README, github.com/IBM/audit-ci at v7.1.0: `--high`, `--allowlist`, `--config`).
+// The settings of audit-ci, which the CI job `audit` runs as `npx audit-ci --config audit-ci.jsonc`. It
+// fails on an advisory at high or critical that is not listed here, each with its title.
 //
-// The allowlist names advisory ids of one package, tar 7.5.24, and nothing else: no module entry, no path
-// wildcard, no severity exemption.
-//   Reason: every advisory below is fixed only in tar 8 (8.0.0, or 8.0.2 for GHSA-7c32-79xj-j3jp). tar 7.5.24 is held by two parents that admit no tar 8:
-//   app-builder-lib 26.15.3 ("^7.5.7") and node-gyp 12.4.0 (via @electron/rebuild; "^7.5.4"). Forcing tar 8.1.2
-//   with an npm override breaks node-gyp: lib/install.js:233 pipes into tar.extract(...), the stream form that
-//   tar 8 removed, and fails with ERR_MISSING_ARGS (process/signal_reports/sprint-632-report.md).
-//   The 22nd tar advisory npm audit reports, GHSA-p96f-8xj2-g85p, is moderate: below `--high`, it never fails
-//   the job, and audit-ci says "Consider not allowlisting" an advisory under the threshold, so it is not listed.
-//   Revisit when: a node-gyp or app-builder-lib release whose tar range admits 8.x ships. Then
-//   upgrade to it, delete every entry here; audit-ci lists any allowlisted id the audit no longer finds
-//   (--show-not-found, default true), which marks an entry to delete.
+// Every advisory listed is of tar 7.5.24 and is fixed only in tar 8. Two packages hold it: app-builder-lib
+// 26.15.3 ("^7.5.7") and node-gyp 12.4.0 ("^7.5.4"). An npm override to tar 8 breaks node-gyp, which
+// calls `tar.extract` as a stream, a form tar 8 does not have.
+//
+// When a release of either takes tar 8, it is installed and the entries go. audit-ci names each one that
+// the audit no longer finds.
 {
   "$schema": "https://raw.githubusercontent.com/IBM/audit-ci/main/docs/schema.json",
   "high": true,

@@ -1,24 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 089 — Mac packaging config, rebuilt from Apple's docs after
-// Sprint 088's config produced a non-launchable .app.
+// How electron-builder packs the app for macOS, into dist-electron/ as an app and a disk image.
 //
-// Design anchor:
-//   process/planning/RESEARCH-2026-09-28-mac-packaging-from-apple-primary-sources-v2.md
-//   process/sprints/sprint-089-mac-packaging-per-apple-rules.md
-//
-// Boundary of this config: it produces dist-electron/*.dmg on local
-// disk. Hosting the .dmg is handed off; this config does not upload,
-// does not publish, does not autoupdate. Notarization happens
-// internally via the notarize block — Apple credentials come from
-// APPLE_API_KEY / APPLE_API_KEY_ID / APPLE_API_ISSUER in the
-// environment.
-//
-// Notary submission path (per Apple's customizing-the-notarization-
-// workflow doc): the signed .app is zipped, submitted to notary,
-// the ticket is stapled onto the .app, and then the .dmg is built
-// around the stapled .app. electron-builder handles this whole
-// sequence when `mac.notarize: true` is set.
+// It uploads, publishes and updates nothing. With `mac.notarize` it signs the app, has Apple
+// notarize it, staples the ticket to it and then makes the disk image. The credentials for
+// Apple come from APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER in the environment.
 
 const UI_COMMIT = (() => {
   if (process.env.SUBSTRATE_UI_COMMIT) return process.env.SUBSTRATE_UI_COMMIT;

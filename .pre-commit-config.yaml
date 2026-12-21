@@ -1,17 +1,18 @@
-# The list of checks a commit must pass. One list: `.githooks/pre-commit` runs it on the staged files
-# through `uvx pre-commit@4.7.0 run`; `uvx pre-commit@4.7.0 run --all-files` runs it on the whole tree.
+# The checks a commit must pass. `.githooks/pre-commit` runs them on the staged files, and CI and
+# `uvx pre-commit@4.7.0 run --all-files` run them on the whole tree.
 #
-# Every hook but ShellCheck and gitleaks (the last two entries) is `repo: local`: the tools come from this repository's own
-# lockfiles (Node tools from package-lock.json, ruff from the UI uv.lock through
-# `uv run --project .`), except vulture, which scripts/checks/check_dead_code.py runs through `uvx` at a pinned version; so pre-commit
-# installs no hook environment for them and fetches no hook repository at a floating version.
-# `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
-# command as found on the machine, in no environment of pre-commit's own.
+# Every hook but the last two is `repo: local` and runs a tool of this repository's lockfiles, or
+# vulture through `uvx` at a pinned version, so pre-commit installs no environment for it.
+# `language: unsupported` runs the command as it is found on the machine. `pass_filenames: false`
+# marks a command that names what it reads. ruff is given the staged files, and `--force-exclude`
+# makes it pass over the folders ruff.toml excludes.
 #
-# pass_filenames is false for the whole-project commands (tsc, the vocabulary parity check, ESLint over
-# src/, harness/ and scripts/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
-# staged Python file names; --force-exclude makes it honour ruff.toml's extend-exclude (_deprecated,
-# process, runs/**) for files named on the command line, as it does for a directory walk.
+# `shellcheck` comes from a PyPI package that carries the program. It passes over harness/fixtures/,
+# whose files the gates read byte for byte, and runs/, which holds records of runs.
+#
+# `gitleaks` is built by pre-commit from its tagged source. `--baseline-path` names the findings of
+# the history that are no secrets, and makes it pass over that file itself. CI scans the whole history
+# with the same release, so a commit made with --no-verify is read there.
 minimum_pre_commit_version: '4.7.0'
 repos:
   - repo: local
@@ -35,8 +36,6 @@ repos:
         language: unsupported
         pass_filenames: false
         files: \.(py|ts|tsx|js|cjs|mjs|css)$
-      # One copy of the gate, kept in the kernel repository beside this one. It fails, naming the
-      # file, when the kernel checkout is missing (the old hook skipped the gate silently).
       - id: status-literals
         name: status-literals
         description: status-literal gate
@@ -58,11 +57,6 @@ repos:
         entry: npx prettier --check --log-level warn
         language: unsupported
         types_or: [ts, tsx]
-      # Sprint 613: an `eslint-disable`, `eslint-disable-line` or `eslint-disable-next-line` comment names
-      # why the rule does not apply there: two or more `-` then text, on the same line (ESLint's comment
-      # descriptions, https://eslint.org/docs/latest/use/configure/rules). The bulk suppressions file is the
-      # one place a finding is silenced without a written reason. The TypeScript side of the kernel's
-      # `noqa: BLE001` rationale gate. harness/fixtures/ holds test inputs read as given.
       - id: eslint-directive-reasons
         name: eslint-directive-reasons
         description: every eslint-disable comment states its reason after --
@@ -75,10 +69,6 @@ repos:
           if [ -n "$bad" ]; then printf "%s\n" "$bad"; echo "eslint-directive-reasons: the comments above carry no reason; add -- <why the rule does not apply here>" >&2; exit 1; fi'
         language: unsupported
         pass_filenames: false
-      # Sprint 625: dependency-cruiser 17.4.3 (pinned in package.json) reports a circular import among the
-      # modules of src/ and harness/ (harness/fixtures/ excluded) that is not one of the four
-      # recorded in .dependency-cruiser-known-violations.json (`--ignore-known`). Its own baseline file;
-      # `npx depcruise-baseline src harness` rewrites it by hand.
       - id: import-cycles
         name: import-cycles
         description: no new circular imports (dependency-cruiser, with its known violations)
@@ -123,9 +113,6 @@ repos:
         entry: uv run --project . python scripts/generate/gen_kinds.py --check
         language: unsupported
         pass_filenames: false
-      # Sprint 610: McCabe complexity at most 10 for the top-level Python modules and scripts/*/*.py.
-      # ruff has no baseline, so scripts/checks/check_complexity.py compares ruff's C901 findings with
-      # scripts/checks/complexity_baseline.json; the gate never writes (`--prune` does, by hand).
       - id: complexity-python
         name: complexity-python
         description: Python complexity limit (C901 at 10, with a baseline)
@@ -156,45 +143,17 @@ repos:
         entry: uv run --project . python scripts/checks/check_gate_index.py
         language: unsupported
         pass_filenames: false
-      # Sprint 626 (replaces sprint 624's `vulture` hook and sprint 623's CI step for knip): one script,
-      # scripts/checks/check_dead_code.py, runs knip (6.51.0, node_modules/.bin/knip, `--reporter json`) and
-      # vulture 2.16 (through `uvx`, `--min-confidence 60`, the level where its README reports unused
-      # attributes, classes, functions, methods, properties and variables; 90% is imports, 100% arguments
-      # and unreachable code) and compares each finding, keyed by file, kind and symbol, with
-      # scripts/checks/dead_code_baseline.json. It fails on a finding the baseline does not list and on a baseline
-      # entry no finding matches; `--prune` removes stale entries and never adds. knip can hold an unused
-      # export only for a whole file, and a vulture whitelist cannot hold an unreachable-code line, so
-      # neither tool's own holds are used for those; knip.jsonc keeps only the generated `*.gen.ts` files
-      # out of the export check, and vulture_whitelist.py holds names reached by name or by string.
-      # signals_gen.py is not scanned: it is generated (523 of the 539 findings of vulture's first run).
       - id: dead-code
         name: dead-code
         description: unused TypeScript exports, files and dependencies (knip) and Python names (vulture), with a per-finding baseline
         entry: uv run --project . python scripts/checks/check_dead_code.py
         language: unsupported
         pass_filenames: false
-  # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no
-  # system install is needed here or on the CI runner. The one hook repository in this list: pinned by
-  # release tag. `types: [shell]` is pre-commit's `identify` classification, which takes the `.sh`
-  # suffix or a shell shebang, so `.githooks/pre-commit` (no suffix, `#!/usr/bin/env bash`) is covered.
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.11.0.1-1
     hooks:
       - id: shellcheck
-        # Not shell source of this repository: harness/fixtures/ holds test inputs the gates read as
-        # given (harness/fixtures/code/fetch-python-runtime.sh is an older copy of the script, kept
-        # byte-exact), and runs/ holds run records. Every other shell file is linted.
         exclude: '^(harness/fixtures/|runs/)'
-  # gitleaks, from the project's own hook definition (its .pre-commit-hooks.yaml at this tag):
-  # `gitleaks git --pre-commit --redact --staged --verbose` over the staged diff. The definition is
-  # `language: golang`, so pre-commit builds the binary from the tagged source with `go install` and
-  # fetches a Go toolchain itself when none is installed (pre-commit 3.0.0 on); nothing here depends
-  # on a gitleaks on PATH. `--redact` keeps a found secret out of the terminal and the log. CI scans
-  # the pushed history with the same release (.github/workflows/ci.yml, job `secrets`), so a commit
-  # made with --no-verify is still caught.
-  # `--baseline-path` is the history scan's baseline (gitleaks-baseline.json). Passed here too, it makes
-  # gitleaks skip that file: a staged copy of it holds the very `APPLE_API_ISSUER=` lines it baselines,
-  # and without the flag the commit that adds or refreshes it is refused by its own hook.
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:

@@ -1,16 +1,26 @@
+# Runs the tests and every check of the repository, on each push and pull request.
+#
+# substrate is checked out beside this repository, on the branch of the same name when it has one, and
+# is installed from there. Both repositories are public, so no checkout needs more than the read scope
+# that `permissions` gives every job.
+#
+# `server-tests` runs pytest under coverage. `.coveragerc` holds the floor of the total, and diff-cover
+# asks for 90 per cent of the lines a pull request changes. On a push to main that comparison has
+# nothing to read. Both of its steps need the whole history, to find the commit the branch left.
+#
+# `web` runs the list of the commit hook over the whole tree, then what is too slow for a commit: copied
+# code, the window's specs under coverage, the specs of the harness's library, and the build. A step
+# runs only while those before it passed, so the build stands last.
+#
+# `audit` and `secrets` are jobs of their own, so that a red result in one hides nothing in another.
+# `audit` fails on an advisory at high or critical that audit-ci.jsonc does not list. `secrets` reads the
+# whole history with the release of gitleaks the hook uses, checked against the sha256 of that release.
 name: CI
 
 on:
   push:
   pull_request:
 
-# Sprint 639: the token's scope is set here, at the top level, for all four jobs. Without a `permissions`
-# key a job gets the repository's default token scope, which is read-write for repositories created before
-# February 2023 (CodeQL query help, actions/missing-workflow-permissions); CodeQL reported that on this file
-# (alerts 1-3, run 47303947757). Every job only checks out code with actions/checkout and runs checks, so
-# `contents: read` is all any of them needs. Naming a scope sets every unnamed scope to none (docs.github.com/
-# en/actions/reference/workflows-and-actions/workflow-syntax, `permissions`: "If you specify the access for
-# any of these permissions, all of those that are not specified are set to none").
 permissions:
   contents: read
 
@@ -18,38 +28,11 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The console consumes substrate as a LIBRARY, through its public surfaces only. CI mirrors the
-# documented local run model: check out both repos side by side, sync the console's locked Python
-# environment, and install the sibling substrate into it as a noneditable dependency. laffeyp/substrate
-# is public, so the checkout needs no token. (The workflow used to prefer a CROSS_REPO_TOKEN secret; that PAT expired and every
-# checkout failed with "Bad credentials" while the default token would have worked.)
-#
-# UI sprint 106 (2026-10-07): every run had failed since at least 2026-09-28. The e2e job called
-# four npm scripts deleted with the classic tree on 2026-09-22; the lint job ran an unpinned
-# ruff fetched through uvx with no version, whose newer default rules reported 231 errors the project's pinned ruff does not; the
-# two checkout jobs failed on an expired CROSS_REPO_TOKEN, unneeded for a public repo. The jobs below
-# run the checks that exist.
-#
-# Sprint 604: the commit hook and CI read one list of checks, .pre-commit-config.yaml. The `web` job
-# runs it as one step over the whole tree: typecheck, signals, status-literals, eslint, ruff-check,
-# ruff-format and gen-kinds. That replaced the `lint` job (a pinned ruff check and a format check,
-# run without the kernel) and the `web` job's separate generated-kinds and vocabulary-parity steps.
-# The UI lock pins ruff (0.15.17) for both CI and the hook. Jobs: `server-tests` (pytest under coverage
-# against the real kernel), `web` (the list, the measuring steps, the build, the client specs), `secrets` (gitleaks
-# over the history, sprint 607) and `audit` (audit-ci over `npm audit`, sprints 628 and 634).
-#
-# Sprint 607: job `secrets` scans the whole history with gitleaks 8.30.1, the release the hook's `rev`
-# names, so a commit made with --no-verify is still caught on GitHub. Its own job, because it needs only
-# a full-history checkout of this repository (`fetch-depth: 0`, which actions/checkout's README gives as
-# the way to fetch all history), not the kernel, uv or Node that `web` installs.
-
 jobs:
   server-tests:
     name: server tests (real substrate.api)
     runs-on: ubuntu-latest
     steps:
-      # fetch-depth: 0 fetches all history for all branches and tags (actions/checkout's README; the
-      # default is one commit), so `origin/main` and the merge base exist for diff-cover below.
       - name: Check out substrate-ui (all history, for diff-cover)
         uses: actions/checkout@v5
         with:
@@ -80,29 +63,15 @@ jobs:
       - name: Install substrate-ui (locked Python environment)
         working-directory: substrate-ui
         run: uv sync --locked --reinstall-package substrate-kernel --python "$(cat .python-version)"
-      # tests/conftest.py gives the run a fresh SUBSTRATE_HOME and generates the demo records.
-      # Sprint 617: the suite runs under coverage.py with branch measurement. `.coveragerc` (in
-      # substrate-ui) names what is measured and holds `fail_under`; each command reads it in the
-      # UI checkout. The data file (.coverage) and coverage.xml are written there too.
       - name: substrate-ui tests (under coverage, branch)
         working-directory: substrate-ui
         run: uv run --locked coverage run --rcfile=.coveragerc --branch -m pytest tests -q
-      # Exits 2 when total (line + branch) coverage is under `fail_under` in .coveragerc.
       - name: Coverage floor (coverage report)
         working-directory: substrate-ui
         run: uv run --locked coverage report --rcfile=.coveragerc
       - name: Coverage XML
         working-directory: substrate-ui
         run: uv run --locked coverage xml --rcfile=.coveragerc
-      # Changed lines: diff-cover reads coverage.xml and the git diff of origin/main...HEAD, and exits
-      # non-zero when under 90% of the changed Python lines that the XML has data for ran in the suite.
-      # 90% is Google's "good lower threshold" for per-commit coverage (Google Testing Blog, "Code
-      # Coverage Best Practices", 2020: "per-commit coverage goals of 99% are reasonable, and 90% is a
-      # good lower threshold"). diff-cover runs in substrate-ui, the git repository whose diff it
-      # reads, and finds each changed file through the XML's <sources> entries. Staged and unstaged
-      # changes count by default (none exist in a CI checkout); untracked files do not.
-      # Pull requests only: on a push to main, origin/main is the pushed commit, so the diff is empty and
-      # the step measures nothing (run 47571149343: "No lines with coverage information in this diff").
       - name: Coverage of changed lines (diff-cover)
         if: github.event_name == 'pull_request' && github.event.pull_request.number != 17
         working-directory: substrate-ui
@@ -117,7 +86,6 @@ jobs:
     name: web (the pre-commit list, build, client specs)
     runs-on: ubuntu-latest
     steps:
-      # fetch-depth: 0 (all history, all branches) so `origin/main` exists for the diff-cover step below.
       - name: Check out substrate-ui (all history, for diff-cover)
         uses: actions/checkout@v5
         with:
@@ -155,71 +123,26 @@ jobs:
       - name: Install web deps (pinned by package-lock)
         working-directory: substrate-ui
         run: npm ci
-      # The list the commit hook runs (.pre-commit-config.yaml), over the whole tree. Its hooks call
-      # npm and uv, which the steps above installed, and read ../substrate, the checkout beside this one.
       - name: The pre-commit list (every hook, whole tree)
         working-directory: substrate-ui
         run: uvx pre-commit@4.7.0 run --all-files
-      # Sprint 621: the three measuring steps below (jscpd, client-spec coverage, LCOV diff-cover) come
-      # before the build. A step runs only while every earlier step succeeded (the default `success()`
-      # status check, docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions:
-      # "A default status check of `success()` is applied unless you include one of these functions"), so
-      # with the build ahead of them a failing build (today: mypy on server.py) kept all three from running.
-      # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in src/, harness/,
-      # the top-level Python modules and scripts/ (.jscpd.json). It exits non-zero when the share of
-      # duplicated lines is above `threshold` (8.95, the figure on 2026-12-03). The build's output
-      # (web/dist/, dist-main/) is ignored by the config, so it does not matter that it runs first.
       - name: Duplicate code (jscpd)
         working-directory: substrate-ui
         run: npm run dup
-      # The specs run under Istanbul (nyc, pinned in package.json), which counts code from the source of
-      # every file under src/renderer/, loaded by a spec or not. .nycrc.json holds the floors, the measured levels
-      # rounded down; under one, nyc exits 1. The run writes coverage/lcov.info, which diff-cover reads.
       - name: Client unit specs (under coverage, thresholds)
         working-directory: substrate-ui
         run: npm run test:unit:coverage
       - name: Harness library specs
         working-directory: substrate-ui
         run: npm run test:harness-library
-      # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
-      # source: Google Testing Blog, "Code Coverage Best Practices", 2020). nyc's LCOV lists every
-      # file under `src/renderer/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
-      # Pull requests only, as the Python step: on a push to main the diff against origin/main is empty.
       - name: Coverage of changed lines (diff-cover, LCOV)
         if: github.event_name == 'pull_request' && github.event.pull_request.number != 17
         working-directory: substrate-ui
         run: uvx diff-cover@12.0.0 coverage/lcov.info --compare-branch=origin/main --fail-under=90
-      # Sprint 626: no separate knip step. Sprint 623's step ran `npm run knip`; the `dead-code` hook in the
-      # list above now runs knip (6.51.0, pinned in package.json) and vulture 2.16 through
-      # scripts/checks/check_dead_code.py and compares each finding with scripts/checks/dead_code_baseline.json, so the
-      # step ahead of this one covers both tools over the whole tree.
       - name: Build (tsc, eslint, vite)
         working-directory: substrate-ui
         run: npm run build
 
-  # Sprint 628: the audit is its own job. Sprint 627 had it in `web` before the build; a step runs only
-  # while every earlier step succeeded (the default `success()` status check, docs.github.com/en/actions/
-  # reference/workflows-and-actions/expressions#status-check-functions), so a red audit skipped the build and
-  # everything after it. A job with no `needs` is not held by another job (docs.github.com/en/actions/
-  # reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds: `needs` lists "jobs that must complete
-  # successfully before this job will run"), so `audit` fails alone and the run still shows it red.
-  # It needs only this repository, Node 22 and `npm ci`.
-  # Sprint 634: the command is audit-ci 7.1.0 (devDependency; github.com/IBM/audit-ci, README "Options" and
-  # "Allowlisting"), which runs the same `npm audit` and takes an allowlist, because `npm audit` has none.
-  # After sprints 629-632 one package stands at high that no upgrade reaches: tar 7.5.24, 18 advisories at
-  # high fixed only in tar 8, which `app-builder-lib` (`^7.5.7`) and `node-gyp` (`^7.5.4`) do not admit; an
-  # override to 8.1.2 breaks node-gyp's `lib/install.js:233` (sprint 632). A job red for that reason on every
-  # run checks nothing. `audit-ci.jsonc` (`high: true`, the same level as before) lists those 18 advisory ids,
-  # each with its title and the reason and revisit condition in the file's header; any other advisory at high
-  # or critical still fails the job, and an allowlisted id the audit stops reporting is printed as not found.
-  # Sprint 627: `npm audit` posts the lockfile's package tree to the registry's advisory endpoint and exits
-  # non-zero when it finds a vulnerability at or above `--audit-level` (npm docs, "npm-audit", "Exit Code";
-  # the level is one of info, low, moderate, high, critical). Level `high`, over the whole tree: `electron`
-  # is a devDependency (electron-builder bundles the runtime that version names), so `--omit=dev`, which
-  # audits what `dependencies` pulls in, finds 0 vulnerabilities at every level and would not see
-  # electron's high advisory. `moderate` is left out: 19 of the 25 vulnerable packages on 2026-12-03 are
-  # moderate (minimatch, fast-uri, esbuild and the packages that depend on them in dev tooling).
-  # process/signal_reports/sprint-627-report.md lists the packages at high or critical with their fixes.
   audit:
     name: audit (audit-ci over npm audit, high and above)
     runs-on: ubuntu-latest
@@ -243,8 +166,6 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      # The release tarball, pinned by version and by the sha256 that the release's own
-      # gitleaks_8.30.1_checksums.txt lists for it, so a changed asset fails the step.
       - name: Install gitleaks 8.30.1
         run: |
           set -euo pipefail
@@ -252,8 +173,5 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$archive"
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/$archive" | sha256sum --check -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
-      # gitleaks-baseline.json holds the 42 findings the history had on 2026-12-03, each a false
-      # positive (process/signal_reports/sprint-607-report.md gives the reason per group). --redact keeps a
-      # found secret out of the log; --verbose prints each finding's rule, file and commit.
       - name: Scan the history
         run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --baseline-path gitleaks-baseline.json .'
