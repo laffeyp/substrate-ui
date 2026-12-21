@@ -143,7 +143,7 @@ class _Walk:
     def __init__(self, include: str, exclude: str) -> None:
         self._include, self._exclude = _globs(include), _globs(exclude)
         self.files: list[str] = []
-        self.unreadable: list[str] = []
+        self.unreadable = 0
         self.truncated = False
 
     def visit(self, folder: Path, place: str, rules: list[_Glob]) -> None:
@@ -151,7 +151,7 @@ class _Walk:
         try:
             entries = sorted(os.scandir(folder), key=lambda entry: entry.name)
         except OSError:
-            self.unreadable.append(place)
+            self.unreadable += 1
             return
         for entry in entries:
             if self.truncated:
@@ -198,24 +198,15 @@ class WalkedFiles(Struct, frozen=True):
     unreadable: int
 
 
-def _walk(root: Path, include: str, exclude: str) -> _Walk:
+def walk_workspace(root: Path, include: str = "", exclude: str = "") -> WalkedFiles:
     walk = _Walk(include, exclude)
     walk.visit(root.resolve(strict=True), "", [])
-    return walk
+    return WalkedFiles(sorted(walk.files), walk.truncated, walk.unreadable)
 
 
-def walk_workspace(root: Path, include: str = "", exclude: str = "") -> WalkedFiles:
-    walk = _walk(root, include, exclude)
-    return WalkedFiles(sorted(walk.files), walk.truncated, len(walk.unreadable))
-
-
-def workspace_files(
-    root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
-) -> tuple[list[str], bool]:
-    walk = _walk(root, include, exclude)
-    if unreadable is not None:
-        unreadable += walk.unreadable
-    return sorted(walk.files), walk.truncated
+def workspace_files(root: Path, include: str = "", exclude: str = "") -> tuple[list[str], bool]:
+    walked = walk_workspace(root, include, exclude)
+    return walked.files, walked.truncated
 
 
 def _name_regex(query: str, *, fuzzy: bool) -> re.Pattern[str]:
