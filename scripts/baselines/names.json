@@ -377,7 +377,7 @@
   "substrate-ui/topologies/session/build_and_review_runs/review.py": 6,
   "substrate-ui/topologies/session/build_and_review_runs/run_table.py": 2,
   "substrate-ui/topologies/session/build_and_review_runs/run_tool.py": 3,
-  "substrate-ui/topologies/session/child_session_delegation/delegate_tool.py": 5,
+  "substrate-ui/topologies/session/child_session_delegation/delegate_tool.py": 1,
   "substrate-ui/topologies/session/events.py": 3,
   "substrate-ui/topologies/session/language_analysis/producer.py": 1,
   "substrate-ui/topologies/session/language_analysis/text_measurement/drift.py": 4,
