@@ -55,6 +55,24 @@ def test_a_gate_without_an_entry_and_an_entry_without_a_file_fail(
     ]
 
 
+def test_an_entry_in_a_part_of_the_index_counts(
+    repository: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_tracked(
+        repository,
+        {
+            "package.json": '{"scripts": {}}',
+            "harness/gate_index.ts": "export const gateIndex = [...sessionGates];\n",
+            "harness/gate_index/session_gates.ts": INDEX,
+            "harness/shakeout/listed.ts": GATE,
+        },
+    )
+    assert check_gate_index.main() == 0
+    assert capsys.readouterr().out == (
+        "1 entries, 0 files without an entry, 0 entries without a file\n"
+    )
+
+
 def test_a_harness_with_no_typescript_fails_by_its_name(repository: Path) -> None:
     write_tracked(repository, {"package.json": '{"scripts": {}}', "harness/notes.md": "text\n"})
     with pytest.raises(SystemExit) as raised:

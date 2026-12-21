@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Peter Laffey
+// The gates of streams, hosts and requests under load, and the two that drive a live model.
+
+import type { GateEntry } from "./gate_entry";
+
+export const loadGates: GateEntry[] = [
+  {
+    name: "stream_resume_daemon",
+    path: "harness/shakeout/stream_resume_daemon.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
+    name: "stream_resume_controller",
+    path: "harness/shakeout/stream_resume_controller.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
+    name: "window_trace_characterization",
+    path: "harness/shakeout/window_trace_characterization.ts",
+    kind: "gate",
+    sets: ["electron", "window-trace"],
+  },
+  {
+    name: "window_host_isolation",
+    path: "harness/shakeout/window_host_isolation.ts",
+    kind: "gate",
+    sets: ["electron", "host-isolation"],
+  },
+  {
+    name: "connection_budget",
+    path: "harness/shakeout/connection_budget.ts",
+    kind: "gate",
+    sets: ["electron", "budget"],
+  },
+  {
+    name: "connection_budget_window",
+    path: "harness/shakeout/connection_budget.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { BUDGET_TURNS: "window" },
+  },
+  {
+    name: "four_windows_load",
+    path: "harness/shakeout/four_windows_load.ts",
+    kind: "gate",
+    sets: ["electron", "windows"],
+  },
+  {
+    name: "four_windows_load_window",
+    path: "harness/shakeout/four_windows_load.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { WINDOW_TURNS: "window" },
+  },
+  {
+    name: "write_rate",
+    path: "harness/shakeout/write_rate.ts",
+    kind: "gate",
+    sets: ["electron", "write-rate"],
+  },
+  {
+    name: "write_rate_window",
+    path: "harness/shakeout/write_rate.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { WRITE_TURNS: "window" },
+  },
+  {
+    name: "fanout_and_polls",
+    path: "harness/shakeout/fanout_and_polls.ts",
+    kind: "gate",
+    sets: ["electron", "fanout"],
+  },
+  {
+    name: "fanout_and_polls_window",
+    path: "harness/shakeout/fanout_and_polls.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { FANOUT_TURNS: "window" },
+  },
+  {
+    name: "signin_load",
+    path: "harness/shakeout/signin_load.ts",
+    kind: "gate",
+    sets: ["electron", "signin-load"],
+  },
+  {
+    name: "signin_load_window",
+    path: "harness/shakeout/signin_load.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { SIGNIN_TURNS: "window" },
+  },
+  {
+    name: "controls_load",
+    path: "harness/shakeout/controls_load.ts",
+    kind: "gate",
+    sets: ["electron", "controls-load"],
+  },
+  {
+    name: "controls_load_window",
+    path: "harness/shakeout/controls_load.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { CONTROLS_TURNS: "window" },
+  },
+  {
+    name: "close_and_cancel",
+    path: "harness/shakeout/close_and_cancel.ts",
+    kind: "gate",
+    sets: ["electron", "close-cancel"],
+  },
+  {
+    name: "close_and_cancel_window",
+    path: "harness/shakeout/close_and_cancel.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { CLOSE_TURNS: "window" },
+  },
+  {
+    name: "late_answer",
+    path: "harness/shakeout/late_answer.ts",
+    kind: "gate",
+    sets: ["electron", "late-answer"],
+  },
+  {
+    name: "daemon_fetch_probe",
+    path: "harness/shakeout/daemon_fetch_probe.ts",
+    kind: "gate",
+    sets: ["electron", "daemon-fetch"],
+  },
+  {
+    name: "daemon_events_probe",
+    path: "harness/shakeout/daemon_events_probe.ts",
+    kind: "gate",
+    sets: ["electron", "daemon-events"],
+  },
+  {
+    name: "main_free",
+    path: "harness/shakeout/main_free.ts",
+    kind: "gate",
+    sets: ["electron", "main-free"],
+  },
+  {
+    name: "drawing_thread_free",
+    path: "harness/shakeout/drawing_thread_free.ts",
+    kind: "gate",
+    sets: ["electron", "drawing-free"],
+  },
+  {
+    name: "language_load_off",
+    path: "harness/shakeout/language_load.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { LANGUAGE_LOAD_SWITCH: "off" },
+  },
+  {
+    name: "language_load_on",
+    path: "harness/shakeout/language_load.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { LANGUAGE_LOAD_SWITCH: "on" },
+  },
+  {
+    name: "drawing_thread_free_33700",
+    path: "harness/shakeout/drawing_thread_free.ts",
+    kind: "gate",
+    sets: ["electron"],
+    env: { LONG_TURNS: "33700" },
+  },
+  {
+    name: "handoff_live",
+    path: "harness/shakeout/handoff_live.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
+    name: "topologies_live",
+    path: "harness/shakeout/topologies_live.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+];

@@ -11,6 +11,7 @@ from pathlib import Path
 from source_files import require_files
 
 INDEX = "harness/gate_index.ts"
+INDEX_PARTS = "harness/gate_index/"
 MACHINERY = {INDEX, "harness/run_gates.ts"}
 SKIPPED_PARTS = {"lib", "library", "fixtures", ".scratch"}
 DIRECT = re.compile(r"^harness/(shakeout/)?[^/]+\.ts$")
@@ -39,6 +40,11 @@ def needs_an_entry(path: str, run_by_script: set[str]) -> bool:
     return bool(DIRECT.match(path)) and bool(MAIN.search(Path(path).read_text(errors="replace")))
 
 
+def indexed_paths(files: list[str]) -> list[str]:
+    modules = [INDEX, *(path for path in files if path.startswith(INDEX_PARTS))]
+    return [path for module in modules for path in ENTRY_PATH.findall(Path(module).read_text())]
+
+
 def files_without_an_entry(files: list[str], indexed: set[str]) -> list[str]:
     run_by_script = script_paths()
     return [path for path in files if path not in indexed and needs_an_entry(path, run_by_script)]
@@ -48,7 +54,7 @@ def main() -> int:
     files = tracked_files()
     gates = [path for path in files if path.endswith(".ts")]
     require_files("check_gate_index", "TypeScript", {"harness": gates})
-    entries = ENTRY_PATH.findall(Path(INDEX).read_text())
+    entries = indexed_paths(files)
     unlisted = files_without_an_entry(files, set(entries))
     missing = sorted(set(entries) - set(files))
     for path in unlisted:

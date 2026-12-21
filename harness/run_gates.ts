@@ -4,7 +4,8 @@
 // that failed at the end.
 
 import { spawnSync } from "node:child_process";
-import { gateIndex, knownFailing, type GateEntry } from "./gate_index";
+import { gateIndex, knownFailing } from "./gate_index";
+import type { GateEntry } from "./gate_index/gate_entry";
 import { testAppEnvironment } from "./library/app_environment";
 
 function argumentOf(flag: string): string | undefined {
