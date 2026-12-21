@@ -19,7 +19,7 @@ from pathlib import Path
 SUFFIXES = (".py", ".ts", ".tsx", ".md")
 SKIPPED_TOP = {"process", "runs", "handoffs", "BLACKBOARD.md", "KIT_DIARY.md"}
 SKIPPED_PREFIX = ("src/renderer/vocabulary/signals/",)
-SERVER_REF = re.compile(
+NAME_BESIDE_SERVER = re.compile(
     r"server\.py[ `:(,]{0,4}([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)"
 )
 
@@ -37,7 +37,7 @@ def target_names(node: ast.stmt) -> set[str]:
         targets = list(node.targets)
     elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
         targets = [node.target]
-    return {t.id for t in targets if isinstance(t, ast.Name)}
+    return {target.id for target in targets if isinstance(target, ast.Name)}
 
 
 def defined_names(source: str) -> set[str]:
@@ -56,28 +56,37 @@ def read(root: Path, path: str) -> str:
 
 
 def tracked(root: Path) -> list[str]:
-    out = subprocess.run(
+    listing = subprocess.run(
         ["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True
-    ).stdout
-    return [p for p in out.splitlines() if p.endswith(SUFFIXES) and not skipped(p)]
+    )
+    return [
+        path
+        for path in listing.stdout.splitlines()
+        if path.endswith(SUFFIXES) and not skipped(path)
+    ]
+
+
+def names_moved_to_the_backend(root: Path, paths: list[str]) -> set[str]:
+    modules = [path for path in paths if path.startswith("backend/") and path.endswith(".py")]
+    backend = {name for path in modules for name in defined_names(read(root, path))}
+    server = defined_names(read(root, "server.py")) if (root / "server.py").exists() else set()
+    return backend - server
+
+
+def names_beside_server(line: str) -> list[str]:
+    return [match.group(1).split(".")[-1] for match in NAME_BESIDE_SERVER.finditer(line)]
 
 
 def findings(root: Path) -> list[str]:
     paths = tracked(root)
-    server = defined_names(read(root, "server.py")) if (root / "server.py").exists() else set()
-    daemon: set[str] = set()
-    for path in paths:
-        if path.startswith("backend/") and path.endswith(".py"):
-            daemon |= defined_names(read(root, path))
-    moved = daemon - server
-    found = []
-    for path in paths:
-        for number, line in enumerate(read(root, path).splitlines(), 1):
-            for match in SERVER_REF.finditer(line):
-                name = match.group(1).split(".")[-1]
-                if name in moved:
-                    found.append(f"{path}:{number}: {name}")
-    return found
+    moved = names_moved_to_the_backend(root, paths)
+    return [
+        f"{path}:{number}: {name}"
+        for path in paths
+        for number, line in enumerate(read(root, path).splitlines(), 1)
+        for name in names_beside_server(line)
+        if name in moved
+    ]
 
 
 def main() -> int:

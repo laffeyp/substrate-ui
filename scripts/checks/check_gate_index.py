@@ -17,19 +17,19 @@ MAIN = re.compile(r"^(export )?(async )?function main\(", re.M)
 ENTRY_PATH = re.compile(r'^\s+path: "([^"]+)",$', re.M)
 
 
-def tracked_files():
+def tracked_files() -> list[str]:
     listing = subprocess.run(
         ["git", "ls-files", "harness"], capture_output=True, text=True, check=True
     )
-    return listing.stdout.split("\n")[:-1]
+    return listing.stdout.splitlines()
 
 
-def script_paths():
+def script_paths() -> set[str]:
     scripts = json.loads(Path("package.json").read_text())["scripts"]
     return {path for command in scripts.values() for path in SCRIPT_PATH.findall(command)}
 
 
-def qualifies(path, run_by_script):
+def needs_an_entry(path: str, run_by_script: set[str]) -> bool:
     if not path.endswith(".ts") or path in MACHINERY or SKIPPED_PARTS & set(Path(path).parts):
         return False
     if path in run_by_script:
@@ -37,13 +37,16 @@ def qualifies(path, run_by_script):
     return bool(DIRECT.match(path)) and bool(MAIN.search(Path(path).read_text(errors="replace")))
 
 
-def main():
+def files_without_an_entry(files: list[str], indexed: set[str]) -> list[str]:
+    run_by_script = script_paths()
+    return [path for path in files if path not in indexed and needs_an_entry(path, run_by_script)]
+
+
+def main() -> int:
     files = tracked_files()
     entries = ENTRY_PATH.findall(Path(INDEX).read_text())
-    indexed = set(entries)
-    run_by_script = script_paths()
-    unlisted = [path for path in files if qualifies(path, run_by_script) and path not in indexed]
-    missing = [path for path in sorted(indexed) if path not in set(files)]
+    unlisted = files_without_an_entry(files, set(entries))
+    missing = sorted(set(entries) - set(files))
     for path in unlisted:
         print(f"no entry: {path}")
     for path in missing:
