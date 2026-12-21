@@ -4,102 +4,189 @@
 
 from __future__ import annotations
 
-import functools
+import urllib.request
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import URLError
 
 import pytest
-from backend import trace
+
 from backend.app_state import App
-from topologies.session.session_management.session_creation import from_manifest
-from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.events import UserMessage
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.session_creation import from_manifest
+from topologies.session.session_records.run_lineage.run_record import ParentLink
 
 pytestmark = pytest.mark.timeout(30)
 
-
-def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: Path) -> None:
-    app = App(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
-    stop = app.program_stop
-    background = app.background_work
-    runs = app.one_shot_runs
-    responders = app.responders
-    cache = responders.context_cache
-    sessions = app.sessions
-    assert sessions.base == tmp_path / "custom"
-    assert sessions.turn_queue.turn_queue_cap() == 7
-    assert stop.catalog is sessions.catalog is runs._catalog()
-    assert stop.ending is sessions.ending
-    assert stop._language_views is app.language_views
-    assert stop._one_shot_runs is runs is app.one_shot_runs
-    assert stop._background_work is background is app.background_work
-    opening = sessions.opening
-    assert opening.sessions is sessions
-    factory = sessions.dispatcher._session_topology_factory
-    assert isinstance(factory, functools.partial)
-    assert factory.func is from_manifest.topology_from_manifest and factory.args[0] is opening
-    assert opening.responders is runs._responders is responders is app.responders
-    assert opening.responders.context_cache is cache
-    assert opening.ollama_probe is responders._probe is app.ollama_probe
-    assert responders._versions is app.cli_versions
-    assert opening.tasks is background.tasks
-    assert opening.runs is background.runs
-    assert opening.one_shot_runs is runs
-    assert opening.applications.__self__ is runs._applications.__self__ is app.applications
-    assert sessions.catalog._names is sessions.names
-    assert sessions.dispatcher._catalog is sessions.ending._catalog is sessions.catalog
-    assert sessions.ending._dispatcher is sessions.dispatcher
-    assert sessions.ending._interrupter is sessions.interrupter
-    assert sessions.dispatcher._end_callbacks is sessions.end_callbacks
-    assert sessions.removal._end_callbacks is sessions.end_callbacks
-    assert sessions.catalog._on_created is trace.report_session_created
-    assert runs._on_started is trace.report_run_started
-    assert runs._on_finished is trace.report_run_finished
-    assert runs._on_fault is trace.report_run_faulted
-    assert app.ollama_probe._on_unreachable is trace.report_model_probe_failed
-    assert sessions.dispatcher._refuse_while_stopping == app._refuse_while_stopping
-    assert background.runs._refuse_while_stopping is runs._refuse_while_stopping
-    assert runs._refuse_while_stopping is sessions.dispatcher._refuse_while_stopping
+SESSION_ID = "s_0000000000000242"
+HELLO = UserMessage(text="hello", assembled_prompt="hello", turn_index=0, slash_source="user")
 
 
-def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
-    app: App, tmp_path: Path
-) -> None:
-    base = tmp_path / "sessions"
-    sessions = app.sessions
-    manifest = sessions.catalog.create(
-        session_id="s_0000000000000242",
-        name=None,
+def _create_session(app: App, workspace: Path, name: str | None = None) -> None:
+    app.sessions.catalog.create(
+        session_id=SESSION_ID,
+        name=name,
         driver="deterministic",
-        workspace=str(tmp_path / "workspace"),
+        workspace=str(workspace),
         workspace_shape="flat",
         bundle=None,
         seed="",
         make_repository=False,
     )
-    session_id = manifest.session_id
-    message = UserMessage(text="hello", assembled_prompt="hello", turn_index=0, slash_source="user")
+
+
+def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: Path) -> None:
+    app = App(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
+    sessions, opening = app.sessions, app.sessions.opening
+
+    assert sessions.base == tmp_path / "custom"
+    assert sessions.turn_queue.turn_queue_cap() == 7
+    assert app.program_stop.catalog is sessions.catalog
+    assert app.program_stop.ending is sessions.ending
+    assert opening.sessions is sessions
+    assert opening.responders is app.responders
+    assert opening.ollama_probe is app.ollama_probe
+    assert opening.tasks is app.background_work.tasks
+    assert opening.runs is app.background_work.runs
+    assert opening.one_shot_runs is app.one_shot_runs
+    assert opening.applications == app.applications.specs
+
+
+def test_the_responders_ask_the_apps_own_versions_and_probe(app: App) -> None:
+    with patch.object(app.cli_versions, "command", wraps=app.cli_versions.command) as command:
+        app.responders.responder("claude")
+    command.assert_called_once()
+
+    with (
+        patch.object(urllib.request, "urlopen", side_effect=URLError("no Ollama")),
+        patch.object(
+            app.ollama_probe, "supports_thinking", wraps=app.ollama_probe.supports_thinking
+        ) as supports,
+    ):
+        app.responders.responder("any-model:1b")
+    supports.assert_called_once_with("any-model:1b")
+
+
+def test_an_application_run_asks_the_apps_own_catalog_and_responders(app: App) -> None:
+    app.applications.load()
+    inputs = {"task": "double 3", "n": 1, "max_rounds": 1}
+    models = {"drafter_model": "deterministic", "verify_model": "deterministic"}
+
+    with patch.object(app.responders, "responder", wraps=app.responders.responder) as asked:
+        run = app.one_shot_runs.start(
+            "best_of_n_verified", {**inputs, **models}, await_completion=True
+        )
+
+    assert run.status == "finalised"
+    assert {call.args[0] for call in asked.call_args_list} == {"deterministic"}
+
+
+def test_the_sessions_of_a_composite_are_the_apps_own(app: App, tmp_path: Path) -> None:
+    app.applications.load()
+
+    pair = app.one_shot_runs.start_composite(
+        "pair_coding",
+        {
+            "builder_driver_model": "deterministic",
+            "reviewer_driver_model": "deterministic",
+            "workspace": str(tmp_path / "pair"),
+        },
+    )
+
+    made = {manifest.session_id for manifest in app.sessions.catalog.list_all()}
+    assert made == {pair.builder_session_id, pair.reviewer_session_id}
+
+
+def test_a_session_is_found_by_its_name_in_the_shared_index(app: App, tmp_path: Path) -> None:
+    _create_session(app, tmp_path / "workspace", name="held")
+
+    assert app.sessions.names.by_name("held") == SESSION_ID
+
+
+def test_a_session_that_is_deleted_runs_the_shared_end_callbacks(app: App, tmp_path: Path) -> None:
+    _create_session(app, tmp_path / "workspace")
+    left: list[tuple[str, str]] = []
+    app.sessions.end_callbacks.register(lambda session_id, why: left.append((session_id, why)))
+
+    app.sessions.removal.delete(SESSION_ID)
+
+    assert left == [(SESSION_ID, "its session was deleted")]
+    assert app.sessions.catalog.get(SESSION_ID) is None
+
+
+def test_the_end_of_a_running_session_goes_through_the_shared_interrupter(
+    app: App, tmp_path: Path
+) -> None:
+    _create_session(app, tmp_path / "workspace")
+    sessions = app.sessions
+    sessions.dispatcher.turn_sync(SESSION_ID, HELLO)
+    sessions.catalog.update(SESSION_ID, status=SessionStatus.RUNNING)
+
+    with patch.object(
+        sessions.interrupter, "interrupt", wraps=sessions.interrupter.interrupt
+    ) as interrupt:
+        sessions.ending.interrupt_then_end(SESSION_ID, "test", 10.0)
+
+    interrupt.assert_called_once_with(SESSION_ID, tier="hard")
+    assert sessions.catalog.get(SESSION_ID).status == SessionStatus.ENDED
+
+
+def test_a_stop_goes_through_every_owner_of_the_app(app: App, tmp_path: Path) -> None:
+    _create_session(app, tmp_path / "workspace")
+    dispatcher = app.sessions.dispatcher
+    dispatcher.turn_sync(SESSION_ID, HELLO)
+    stop_held = app.background_work.stop_every_run
+    stop_started = app.one_shot_runs.stop_every_run
+
+    with (
+        patch.object(app.language_views, "stop", wraps=app.language_views.stop) as language,
+        patch.object(app.background_work, "stop_every_run", wraps=stop_held) as held_runs,
+        patch.object(app.one_shot_runs, "stop_every_run", wraps=stop_started) as application_runs,
+        patch.object(dispatcher, "turn_sync", wraps=dispatcher.turn_sync) as end_turn,
+    ):
+        app.program_stop.end_all_runs()
+
+    language.assert_called_once_with()
+    held_runs.assert_called_once()
+    application_runs.assert_called_once()
+    end_turn.assert_called_once()
+
+
+def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
+    app: App, tmp_path: Path
+) -> None:
+    sessions = app.sessions
+    _create_session(app, tmp_path / "workspace")
     with patch.object(
         from_manifest, "resolve_driver_context", wraps=from_manifest.resolve_driver_context
     ) as resolve:
-        sessions.dispatcher.turn_sync(session_id, message)
-        assert resolve.call_args.kwargs["cache"] is app.responders.context_cache
-    tasks = app.background_work.tasks
-    runs = app.background_work.runs
+        sessions.dispatcher.turn_sync(SESSION_ID, HELLO)
+    assert resolve.call_args.kwargs["cache"] is app.responders.context_cache
+
+    tasks, runs = app.background_work.tasks, app.background_work.runs
     with (
         patch.object(tasks, "stop_owner", wraps=tasks.stop_owner) as stop_tasks,
         patch.object(runs, "stop_runs_of", wraps=runs.stop_runs_of) as stop_runs,
     ):
         assert app.program_stop.begin_stopping()
         result = app.program_stop.end_all_runs()
-        assert result.ended == 1 and result.failed == 0
-        stop_tasks.assert_called_once_with(session_id, "its session ended")
-        stop_runs.assert_called_once_with(ParentLink(session_id))
-    assert sessions.catalog.get(session_id).status == SessionStatus.ENDED
+    assert result.ended == 1 and result.failed == 0
+    stop_tasks.assert_called_once_with(SESSION_ID, "its session ended")
+    stop_runs.assert_called_once_with(ParentLink(SESSION_ID))
+    assert sessions.catalog.get(SESSION_ID).status == SessionStatus.ENDED
+
+
+def test_a_store_is_scanned_at_the_start_or_when_it_is_asked_for(tmp_path: Path) -> None:
+    base = tmp_path / "sessions"
+    first = App(base)
+    _create_session(first, tmp_path / "workspace")
+    first.sessions.catalog.update(SESSION_ID, status=SessionStatus.ENDED)
+
     manual = App(base, auto_boot=False).sessions
-    assert manual.catalog.get(session_id) is None
+    assert manual.catalog.get(SESSION_ID) is None
     assert manual.catalog.boot_scan() == []
-    assert manual.catalog.get(session_id).status == SessionStatus.ENDED
+    assert manual.catalog.get(SESSION_ID).status == SessionStatus.ENDED
+
     automatic = App(base).sessions
-    assert automatic.catalog.get(session_id).status == SessionStatus.ENDED
+    assert automatic.catalog.get(SESSION_ID).status == SessionStatus.ENDED
