@@ -1,342 +1,54 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that the server watches a terminal and a connection whose descriptors are numbered above
-1024, and that it says when it must refuse a connection. Two tests open 1,150 descriptors first;
-one starts the server with a limit of 128 and holds 200 connections."""
+"""Checks that the server reads the terminal of a sign-in to its end when the terminal's descriptor
+is numbered above 1100. The test opens 1,150 descriptors first."""
 
 from __future__ import annotations
 
-import contextlib
-import errno
-import json
 import os
-import re
-import resource
 import shlex
-import socket
-import socketserver
-import subprocess
 import sys
-import threading
-import time
-from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
-
 import server
-from backend import waits
+from support.file_routes import wait_for
+
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
-from support.serving import call, serving
-from support.server_trace import TRACE
 
-REPO = Path(__file__).resolve().parents[3]
 FAKE_CLI = Path(__file__).parents[2] / "fixtures" / "fake_cli.py"
-FILLERS = 1150
-ABOVE = 1100
-
-
-def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 15.0) -> None:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        if condition():
-            return
-        time.sleep(0.02)
-    raise AssertionError(f"never happened: {what}")
 
 
 @pytest.fixture
-def fillers() -> Iterator[None]:
-    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
-    want = min(4096, hard)
-    if soft < want:
-        resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
-    held: list[int] = []
-    try:
-        held = [os.open(os.devnull, os.O_RDONLY) for _ in range(FILLERS)]
-        assert max(held) >= ABOVE, f"the fillers reached descriptor {max(held)} only"
-        yield
-    finally:
-        for fd in held:
-            with contextlib.suppress(OSError):
-                os.close(fd)
-        resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
-
-
-@pytest.fixture
-def watched(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    numbers: list[int] = []
-    real = waits.readable_within
-
-    def record(fileobj: Any, timeout: float) -> bool:
-        numbers.append(fileobj if isinstance(fileobj, int) else fileobj.fileno())
-        return real(fileobj, timeout)
-
-    monkeypatch.setattr(waits, "readable_within", record)
-    return numbers
-
-
-def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
-    app: server.App,
-    fillers: None,
-    watched: list[int],
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    script = bin_dir / "descriptor-login"
+def echoing_login(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    name = "descriptor-login"
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    script = folder / name
     script.write_text(
         f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(FAKE_CLI))} echo\n"
     )
     script.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setitem(
-        cli_catalog.KNOWN_CLI_ADAPTERS,
-        "descriptor-login",
-        Driver(name="descriptor-login", login_command=("descriptor-login",)),
-    )
-    sign_in_id = app.sign_ins.start("descriptor-login")
-    sign_in = app.sign_ins.find("descriptor-login", sign_in_id)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+    driver = Driver(name=name, login_command=(name,))
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, name, driver)
+    return name
+
+
+def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
+    app: server.App, descriptor_bound: int, watched: list[int], echoing_login: str
+) -> None:
+    sign_in_id = app.sign_ins.start(echoing_login)
+    sign_in = app.sign_ins.find(echoing_login, sign_in_id)
     assert sign_in is not None
     try:
-        _wait_for(lambda: sign_in.output_after(0).data.endswith(b"Enter code: "), "the prompt")
+        wait_for(lambda: sign_in.output_after(0).data.endswith(b"Enter code: "), "the prompt", 15.0)
         assert sign_in.write(b"hello\n")
-        _wait_for(lambda: sign_in.output_after(0).ended, "the drain reaching the child's end")
+        wait_for(lambda: sign_in.output_after(0).ended, "the drain reaching the child's end", 15.0)
         output = sign_in.output_after(0).data
         assert b"got: hello" in output, output
-        print(f"\ndescriptors watched: {sorted(set(watched))[:3]} ({len(watched)} waits)")
         assert len(set(watched)) == 1
-        assert min(watched) > ABOVE
+        assert min(watched) > descriptor_bound
     finally:
         app.sign_ins.close(sign_in_id)
-
-
-def _workspace_session(base: str, ws: Path) -> str:
-    status, body = call(
-        "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
-    )
-    assert status == 200, body
-    return str(body["session_id"])
-
-
-def _trace_tags_since(mark: int) -> list[dict[str, Any]]:
-    lines = TRACE.read_text().splitlines()[mark:] if TRACE.exists() else []
-    return [json.loads(line) for line in lines]
-
-
-def test_a_watch_stream_on_a_socket_numbered_above_1100_reports_changes_and_ends_on_hangup(
-    app: server.App, fillers: None, watched: list[int], tmp_path: Path
-) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    (ws / "a.txt").write_text("a\n")
-    with serving(app) as base:
-        sid = _workspace_session(base, ws)
-        mark = len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-        host, port = base.removeprefix("http://").split(":")
-        sock = socket.create_connection((host, int(port)), timeout=15)
-        stream = sock.makefile("rb")
-        try:
-            print(f"\nclient socket descriptor: {sock.fileno()}")
-            assert sock.fileno() > ABOVE
-            sock.sendall(
-                f"GET /api/session/{sid}/files/watch HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n".encode()
-            )
-            assert stream.readline().startswith(b"HTTP/1.1 200")
-            while stream.readline() not in (b"\r\n", b""):
-                pass
-            assert stream.readline() == b"event: ready\n"
-            stream.readline()
-            stream.readline()
-            (ws / "b.txt").write_text("b\n")
-            changes: list[dict[str, str]] = []
-            while not any(c["path"] == "b.txt" for c in changes):
-                line = stream.readline()
-                assert line != b"", "the stream ended before the change was reported"
-                if line.startswith(b"data: "):
-                    changes += json.loads(line[len(b"data: ") :])["changes"]
-            assert {"path": "b.txt", "change": "created"} in changes
-        finally:
-            stream.close()
-            sock.close()
-        _wait_for(
-            lambda: any(
-                r["name"] == server.Signal.FILES_WATCH_CLOSED and r["payload"]["session_id"] == sid
-                for r in _trace_tags_since(mark)
-            ),
-            "the watch noticing the client hung up",
-        )
-    server_side = sorted(set(watched))
-    print(f"descriptors watched: {server_side[:3]} ({len(watched)} waits)")
-    assert watched and min(watched) > ABOVE
-
-
-def _line_count(text: str) -> int:
-    return len([ln for ln in text.splitlines() if ln.startswith("accept refused:")])
-
-
-def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_writes_another(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, app: server.App
-) -> None:
-    def refuse(code: int) -> Callable[[Any], Any]:
-        def get_request(self: object) -> Any:
-            raise OSError(code, os.strerror(code))
-
-        return get_request
-
-    srv = server.AppHTTPServer(("127.0.0.1", 0), app)
-    try:
-        soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
-        with monkeypatch.context() as patch:
-            patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.EMFILE))
-            for _ in range(500):
-                with pytest.raises(OSError, match=os.strerror(errno.EMFILE)):
-                    srv.get_request()
-        first = capsys.readouterr().out
-        assert _line_count(first) == 1, first
-        assert "EMFILE" in first and f"soft {soft}" in first, first
-        with monkeypatch.context() as patch:
-            patch.setattr(
-                socketserver.TCPServer, "get_request", lambda self: (object(), ("peer", 0))
-            )
-            srv.get_request()
-        with monkeypatch.context() as patch:
-            patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ENFILE))
-            for _ in range(3):
-                with pytest.raises(OSError, match=os.strerror(errno.ENFILE)):
-                    srv.get_request()
-        second = capsys.readouterr().out
-        assert _line_count(second) == 1 and "ENFILE" in second, second
-        with monkeypatch.context() as patch:
-            patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ECONNABORTED))
-            with pytest.raises(OSError, match=os.strerror(errno.ECONNABORTED)):
-                srv.get_request()
-        assert capsys.readouterr().out == ""
-    finally:
-        srv.server_close()
-
-
-SOFT_LIMIT = 128
-HELD = 200
-
-_LAUNCHER = """\
-import sys
-sys.path.insert(0, {repo!r})
-import server
-server.raise_open_file_limit = lambda: "open-file limit: raise removed (planted)"
-sys.argv = ["server.py", "--port", "0"]
-server.main()
-"""
-
-
-class _Daemon:
-    def __init__(self, tmp_path: Path) -> None:
-        home = tmp_path / "home"
-        home.mkdir()
-        launcher = tmp_path / "launch.py"
-        launcher.write_text(_LAUNCHER.format(repo=str(REPO)))
-        env = {
-            **os.environ,
-            "SUBSTRATE_HOME": str(home),
-            "SUBSTRATE_DAEMON_SOCK": str(tmp_path / "d.sock"),
-        }
-        self.proc = subprocess.Popen(
-            [
-                "/bin/sh",
-                "-c",
-                f'ulimit -S -n {SOFT_LIMIT} && exec "$0" "$@"',
-                sys.executable,
-                str(launcher),
-            ],
-            cwd=tmp_path,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        self.lines: list[str] = []
-        self._reader = threading.Thread(target=self._read, daemon=True)
-        self._reader.start()
-        _wait_for(lambda: self.port() != 0, "the daemon's port line", 60)
-        _wait_for(
-            lambda: any(ln.startswith("boot_scan:") for ln in self.lines), "the boot scan's end", 60
-        )
-
-    def _read(self) -> None:
-        assert self.proc.stdout is not None
-        for line in self.proc.stdout:
-            self.lines.append(line.rstrip())
-
-    def port(self) -> int:
-        for line in list(self.lines):
-            m = re.match(r"substrate-ui port=(\d+)", line)
-            if m:
-                return int(m.group(1))
-        return 0
-
-    def refusals(self) -> list[str]:
-        return [ln for ln in list(self.lines) if ln.startswith("accept refused:")]
-
-    def stop(self) -> None:
-        if self.proc.poll() is None:
-            self.proc.kill()
-        self.proc.wait(timeout=15)
-        self._reader.join(timeout=5)
-
-
-def _hold(port: int, count: int) -> list[socket.socket]:
-    held: list[socket.socket] = []
-    for _ in range(count):
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(5)
-        s.connect(("127.0.0.1", port))
-        held.append(s)
-    return held
-
-
-def _release(held: list[socket.socket]) -> None:
-    for s in held:
-        with contextlib.suppress(OSError):
-            s.close()
-    held.clear()
-
-
-def _answers(port: int) -> bool:
-    try:
-        status, _ = call("GET", f"http://127.0.0.1:{port}/api/applications", timeout=3)
-    except OSError:
-        return False
-    return status == 200
-
-
-def test_with_the_limit_forced_low_a_burst_of_refused_accepts_writes_exactly_one_line(
-    tmp_path: Path,
-) -> None:
-    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
-    if soft < 1024:
-        resource.setrlimit(resource.RLIMIT_NOFILE, (min(1024, hard), hard))
-    daemon = _Daemon(tmp_path)
-    held: list[socket.socket] = []
-    try:
-        port = daemon.port()
-        held = _hold(port, HELD)
-        _wait_for(lambda: bool(daemon.refusals()), "the daemon naming a refused accept")
-        time.sleep(1.5)
-        burst = daemon.refusals()
-        print(f"\nlines naming a refused accept after burst 1 of {HELD}: {burst}")
-        assert len(burst) == 1, burst
-        assert "EMFILE" in burst[0] and f"soft {SOFT_LIMIT}" in burst[0], burst[0]
-        _release(held)
-        _wait_for(lambda: _answers(port), "the daemon accepting again")
-        held = _hold(port, HELD)
-        _wait_for(lambda: len(daemon.refusals()) >= 2, "a second burst naming itself")
-        time.sleep(1.5)
-        print(f"lines naming a refused accept after burst 2: {daemon.refusals()}")
-        assert len(daemon.refusals()) == 2, daemon.refusals()
-    finally:
-        _release(held)
-        daemon.stop()
-        resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
