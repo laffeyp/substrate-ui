@@ -62,7 +62,7 @@ def test_skill_schema_is_the_args_schema(tmp_path: Path) -> None:
     )
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
+TABLE_FOLDER = Path(__file__).resolve().parents[4] / "fixtures" / "tool_args"
 _SKILL_CASES = table_rows(TABLE_FOLDER, "skill_and_runs", "skill_cases", result=pair)
 
 

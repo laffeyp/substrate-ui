@@ -22,7 +22,7 @@ from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_
 from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
 from topologies.session.prompt_assembly.model_prompt import head_block
 
-GOLDEN = Path(__file__).parents[2] / "fixtures" / "heads"
+GOLDEN = Path(__file__).parents[4] / "fixtures" / "heads"
 SHIPPED = [
     "harness",
     "standard",

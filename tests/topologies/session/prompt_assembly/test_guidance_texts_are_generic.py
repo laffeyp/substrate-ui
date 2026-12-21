@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-SESSION = Path(__file__).resolve().parents[3] / "topologies" / "session"
+SESSION = Path(__file__).resolve().parents[4] / "topologies" / "session"
 BUNDLE_TEXTS = sorted((SESSION / "prompt_assembly" / "guidance_bundles" / "shipped").glob("*/*.md"))
 SKILL_TEXTS = sorted((SESSION / "prompt_assembly" / "model_skills" / "shipped").glob("*/SKILL.md"))
 ROLE_TEXTS = sorted((SESSION / "prompt_assembly" / "role_prompts").glob("*.md"))
