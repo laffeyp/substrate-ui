@@ -176,8 +176,6 @@
   "substrate-ui/harness/vm_smoke.ts": 8,
   "substrate-ui/harness/window_host_connection_reuse.ts": 1,
   "substrate-ui/harness/window_host_requests.ts": 1,
-  "substrate-ui/scripts/archive/assay_length_drift.py": 2,
-  "substrate-ui/scripts/archive/assay_length_drift_report.py": 1,
   "substrate-ui/scripts/checks/check_code_unchanged.py": 2,
   "substrate-ui/scripts/checks/check_server_refs.py": 1,
   "substrate-ui/scripts/archive/language_drift_table.py": 3,
