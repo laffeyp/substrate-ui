@@ -9,6 +9,7 @@ from typing import Any
 from substrate import (
     Once,
     PerEvent,
+    Predicate,
     Producer,
     ProducerCancelled,
     ProducerCompleted,
@@ -17,8 +18,9 @@ from substrate import (
     Trigger,
 )
 from topologies.session.language_analysis.producer import language_input
-from topologies.session.triggers.ending_message import ending_reason
 from topologies.session.triggers.ending_message import ends_session
+from topologies.session.triggers.ending_message import ends_session_for
+from topologies.session.predicates import TriggerPredicate
 from topologies.session.predicates import answers_reply
 from topologies.session.predicates import final_reply
 from topologies.session.predicates import phase_is
@@ -52,6 +54,25 @@ from topologies.session.session_vocabulary.kinds import SessionTriggerId
 Starter = Producer[Any, Any]
 SESSION_ENDERS = (SessionEndReason.DAEMON_SHUTDOWN, SessionEndReason.CALLER_STOP)
 
+continues_a_session: TriggerPredicate = Predicate(lambda context: is_continued(context.event))
+has_had_a_turn: TriggerPredicate = Predicate(lambda context: int(context[USER_TURNS]) > 0)
+names_a_skill: TriggerPredicate = Predicate(
+    lambda context: skill_of(turn_message(context)) is not None
+)
+never: TriggerPredicate = Predicate(lambda _context: False)
+
+
+def is_about(*kinds: SessionProducerKind) -> TriggerPredicate:
+    return Predicate(lambda context: producer_kind_of(context) in kinds)
+
+
+def changes_settings(facts: SessionFacts) -> TriggerPredicate:
+    return Predicate(lambda context: bool(pending_changes(context, facts)))
+
+
+def answers_the_last_step(turn_max_steps: int) -> TriggerPredicate:
+    return Predicate(lambda context: step_of(context) + 1 >= turn_max_steps)
+
 
 def session_started_trigger(session_started: Starter) -> Trigger[Any, Any]:
     return Trigger(
@@ -69,7 +90,7 @@ def session_prompt_change_trigger(
     return Trigger(
         on=UserMessage,
         start=session_prompt,
-        when=lambda c: not is_continued(c.event) and bool(pending_changes(c, facts)),
+        when=~continues_a_session & changes_settings(facts),
         input=lambda c: change_input(c, facts),
         name=SessionTriggerId.SESSION_PROMPT_ON_USER_MESSAGE_CHANGE,
         policy=PerEvent(),
@@ -80,9 +101,7 @@ def first_message_trigger(first_message: Starter) -> Trigger[Any, Any]:
     return Trigger(
         on=(ProducerCompleted, ProducerFailed),
         start=first_message,
-        when=lambda c: (
-            producer_kind_of(c) == SessionProducerKind.SESSION_PROMPT and int(c[USER_TURNS]) == 0
-        ),
+        when=is_about(SessionProducerKind.SESSION_PROMPT) & ~has_had_a_turn,
         input=lambda c: {},
         name=SessionTriggerId.FIRST_MESSAGE_ON_SESSION_PROMPT,
         policy=Once(),
@@ -93,7 +112,7 @@ def skill_on_message_trigger(skill_fragment: Starter, facts: SessionFacts) -> Tr
     return Trigger(
         on=UserMessage,
         start=skill_fragment,
-        when=lambda c: skill_of(c.event) is not None and not pending_changes(c, facts),
+        when=names_a_skill & ~changes_settings(facts),
         input=lambda c: {"name": skill_of(c.event)},
         name=SessionTriggerId.SKILL_FRAGMENT_ON_USER_MESSAGE,
         policy=PerEvent(),
@@ -104,10 +123,11 @@ def skill_on_prompt_trigger(skill_fragment: Starter) -> Trigger[Any, Any]:
     return Trigger(
         on=(ProducerCompleted, ProducerFailed),
         start=skill_fragment,
-        when=lambda c: (
-            phase_is(Phase.SESSION_PROMPT)(c)
-            and int(c[USER_TURNS]) > 0
-            and skill_of(turn_message(c)) is not None
+        when=(
+            is_about(SessionProducerKind.SESSION_PROMPT)
+            & phase_is(Phase.SESSION_PROMPT)
+            & has_had_a_turn
+            & names_a_skill
         ),
         input=lambda c: {"name": skill_of(turn_message(c))},
         name=SessionTriggerId.SKILL_FRAGMENT_ON_SESSION_PROMPT_CHANGE,
@@ -119,11 +139,12 @@ def model_on_prompt_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any,
     return Trigger(
         on=(ProducerCompleted, ProducerFailed),
         start=model,
-        when=lambda c: (
-            phase_is(Phase.SESSION_PROMPT)(c)
-            and int(c[USER_TURNS]) > 0
-            and skill_of(turn_message(c)) is None
-            and not ends_session(c, facts.config.max_turns)
+        when=(
+            is_about(SessionProducerKind.SESSION_PROMPT)
+            & phase_is(Phase.SESSION_PROMPT)
+            & has_had_a_turn
+            & ~names_a_skill
+            & ~ends_session(facts.config.max_turns)
         ),
         input=lambda c: first_step_input(c, facts, **driver_command_of(turn_message(c))),
         name=SessionTriggerId.MODEL_ON_SESSION_PROMPT_CHANGE,
@@ -135,8 +156,10 @@ def model_on_skill_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any, 
     return Trigger(
         on=(ProducerCompleted, ProducerFailed),
         start=model,
-        when=lambda c: (
-            phase_is(Phase.SKILL_FRAGMENT)(c) and not ends_session(c, facts.config.max_turns)
+        when=(
+            is_about(SessionProducerKind.SKILL_FRAGMENT)
+            & phase_is(Phase.SKILL_FRAGMENT)
+            & ~ends_session(facts.config.max_turns)
         ),
         input=lambda c: first_step_input(c, facts),
         name=SessionTriggerId.MODEL_ON_SKILL_FRAGMENT,
@@ -166,7 +189,7 @@ def model_on_result_trigger(
     return Trigger(
         on=ToolResult,
         start=model,
-        when=lambda c: answers_reply(c) and step_of(c) + 1 < turn_max_steps,
+        when=answers_reply & ~answers_the_last_step(turn_max_steps),
         input=lambda c: continue_input(c, facts, final=False),
         name=SessionTriggerId.MODEL_ON_TOOL_RESULT,
         policy=PerEvent(),
@@ -179,7 +202,7 @@ def wrap_up_on_result_trigger(
     return Trigger(
         on=ToolResult,
         start=model,
-        when=lambda c: answers_reply(c) and step_of(c) + 1 >= turn_max_steps,
+        when=answers_reply & answers_the_last_step(turn_max_steps),
         input=lambda c: continue_input(c, facts, final=True),
         name=SessionTriggerId.MODEL_WRAP_UP_ON_TOOL_RESULT,
         policy=PerEvent(),
@@ -201,18 +224,20 @@ def return_on_language_trigger(return_producer: Starter) -> Trigger[Any, Any]:
     return Trigger(
         on=(ProducerCompleted, ProducerFailed),
         start=return_producer,
-        when=phase_is(Phase.LANGUAGE),
+        when=is_about(SessionProducerKind.LANGUAGE) & phase_is(Phase.LANGUAGE),
         input=lambda c: {"turn_index": turn_index_of(c), "reason": ReturnReason.REPLIED},
         name=SessionTriggerId.RETURN_ON_LANGUAGE,
         policy=PerEvent(),
     )
 
 
-def return_on_reply_trigger(return_producer: Starter, language: bool) -> Trigger[Any, Any]:
+def return_on_reply_trigger(
+    return_producer: Starter, *, awaits_language: bool
+) -> Trigger[Any, Any]:
     return Trigger(
         on=ModelReply,
         start=return_producer,
-        when=lambda c: not language and final_reply(c),
+        when=never if awaits_language else final_reply,
         input=lambda c: {"turn_index": turn_index_of(c), "reason": ReturnReason.REPLIED},
         name=SessionTriggerId.RETURN_ON_REPLY,
         policy=PerEvent(),
@@ -223,7 +248,7 @@ def return_on_model_error_trigger(return_producer: Starter) -> Trigger[Any, Any]
     return Trigger(
         on=ProducerFailed,
         start=return_producer,
-        when=lambda c: producer_kind_of(c) == SessionProducerKind.MODEL and turn_open(c),
+        when=is_about(SessionProducerKind.MODEL) & turn_open,
         input=lambda c: {
             "turn_index": turn_index_of(c),
             "reason": ReturnReason.MODEL_ERROR,
@@ -238,10 +263,7 @@ def return_on_interrupt_trigger(return_producer: Starter) -> Trigger[Any, Any]:
     return Trigger(
         on=ProducerCancelled,
         start=return_producer,
-        when=lambda c: (
-            producer_kind_of(c) in (SessionProducerKind.MODEL, SessionProducerKind.TOOL)
-            and turn_open(c)
-        ),
+        when=is_about(SessionProducerKind.MODEL, SessionProducerKind.TOOL) & turn_open,
         input=lambda c: {"turn_index": turn_index_of(c), "reason": ReturnReason.INTERRUPTED},
         name=SessionTriggerId.RETURN_ON_INTERRUPT,
         policy=PerEvent(),
@@ -252,11 +274,11 @@ def model_on_message_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any
     return Trigger(
         on=UserMessage,
         start=model,
-        when=lambda c: (
-            not is_continued(c.event)
-            and skill_of(c.event) is None
-            and not pending_changes(c, facts)
-            and not ends_session(c, facts.config.max_turns)
+        when=(
+            ~continues_a_session
+            & ~names_a_skill
+            & ~changes_settings(facts)
+            & ~ends_session(facts.config.max_turns)
         ),
         input=lambda c: first_step_input(c, facts, **driver_command_of(c.event)),
         name=SessionTriggerId.MODEL_ON_USER_MESSAGE,
@@ -278,7 +300,7 @@ def end_on_exit_trigger(session_end: Starter, facts: SessionFacts) -> Trigger[An
     return Trigger(
         on=UserMessage,
         start=session_end,
-        when=lambda c: ending_reason(c, facts.config.max_turns) is SessionEndReason.USER_EXIT,
+        when=ends_session_for(SessionEndReason.USER_EXIT, facts.config.max_turns),
         input=lambda c: {
             "reason": SessionEndReason.USER_EXIT,
             "total_turns": turn_index_of(c) + 1,
@@ -292,7 +314,7 @@ def end_on_turn_cap_trigger(session_end: Starter, facts: SessionFacts) -> Trigge
     return Trigger(
         on=UserMessage,
         start=session_end,
-        when=lambda c: ending_reason(c, facts.config.max_turns) is SessionEndReason.TURN_CAP,
+        when=ends_session_for(SessionEndReason.TURN_CAP, facts.config.max_turns),
         input=lambda c: {
             "reason": SessionEndReason.TURN_CAP,
             "total_turns": int(c[USER_TURNS]) - 1,

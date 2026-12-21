@@ -72,7 +72,7 @@ def session_triggers(
     if config.language and p.language is not None:
         triggers += [language_on_reply_trigger(p.language), return_on_language_trigger(p.returned)]
     triggers += [
-        return_on_reply_trigger(p.returned, config.language),
+        return_on_reply_trigger(p.returned, awaits_language=config.language),
         return_on_model_error_trigger(p.returned),
         return_on_interrupt_trigger(p.returned),
         model_on_message_trigger(p.model, facts),

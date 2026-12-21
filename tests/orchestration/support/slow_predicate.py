@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Topology
+from substrate import Predicate, Topology
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_tools.calculator import CALCULATOR
 from topologies.session.triggers import factories as triggers
@@ -31,7 +31,7 @@ def slow_the_tool_result_predicates(monkeypatch: pytest.MonkeyPatch) -> None:
         time.sleep(SLOW_SECONDS)
         return answers_reply(context)
 
-    monkeypatch.setattr(triggers, "answers_reply", slowed)
+    monkeypatch.setattr(triggers, "answers_reply", Predicate(slowed))
 
 
 def first_message() -> UserMessage:

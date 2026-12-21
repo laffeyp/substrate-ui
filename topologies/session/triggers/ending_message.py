@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Identify the current live message that ends the session and preserve its reason."""
+"""The message that ends a session: why it does, and the Predicates that ask."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from substrate import Ctx
+from substrate import Ctx, Predicate
+from topologies.session.predicates import TriggerPredicate
 from topologies.session.triggers.inputs import field_of
 from topologies.session.triggers.inputs import is_continued
 from topologies.session.triggers.inputs import turn_message
@@ -27,5 +28,9 @@ def ending_reason(context: Ctx[Any], max_turns: int) -> SessionEndReason | None:
     return None
 
 
-def ends_session(context: Ctx[Any], max_turns: int) -> bool:
-    return ending_reason(context, max_turns) is not None
+def ends_session(max_turns: int) -> TriggerPredicate:
+    return Predicate(lambda context: ending_reason(context, max_turns) is not None)
+
+
+def ends_session_for(reason: SessionEndReason, max_turns: int) -> TriggerPredicate:
+    return Predicate(lambda context: ending_reason(context, max_turns) is reason)
