@@ -80,22 +80,22 @@ def scratch_ws(name: str) -> str:
 
 
 def record_tail_seq(record_root: Path) -> int:
-    from substrate_boundary import api
+    from substrate import read_record
 
     if not record_root.exists():
         return -1
-    return max((int(e["seq"]) for e in api.read_record(record_root)), default=-1)
+    return max((int(e["seq"]) for e in read_record(record_root)), default=-1)
 
 
 def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 10.0) -> None:
     import time
 
-    from substrate_boundary import PRODUCER_STARTED, api
+    from substrate import PRODUCER_STARTED, read_record
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            for env in api.read_record(record_root):
+            for env in read_record(record_root):
                 producer = (env.get("payload") or {}).get("producer") or {}
                 if (
                     env.get("kind") == PRODUCER_STARTED

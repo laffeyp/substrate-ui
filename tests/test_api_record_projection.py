@@ -26,15 +26,19 @@ import msgspec
 import pytest
 from _serving import serving  # noqa: E402
 from msgspec import Struct
-from substrate_boundary import (  # noqa: E402
+from substrate import (
     Initial,
     Producer,
     Runtime,
     Topology,
-    api,
+    RUN_STARTED,
+    explain_producer,
+    read_record,
+    run_graph,
+    trace_ancestry,
     pause_await_input,
     quiescence,
-)
+)  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from topologies.session.session_management import state_folders
@@ -121,7 +125,7 @@ def _wire(obj: object) -> object:
 
 
 def _old_answer(root: Path, name: str, route: str) -> object:
-    events = list(api.read_record(root, resolve_blobs=True))
+    events = list(read_record(root, resolve_blobs=True))
     out = views.PROJECTIONS[route](events)
     if route == "run_graph" and isinstance(out, dict):
         out["live"] = False
@@ -129,19 +133,15 @@ def _old_answer(root: Path, name: str, route: str) -> object:
 
 
 def _old_whole(root: Path, name: str) -> object:
-    events = list(api.read_record(root, resolve_blobs=True))
+    events = list(read_record(root, resolve_blobs=True))
     manifest = next(
-        (
-            (e.get("payload") or {}).get("topology")
-            for e in events
-            if e.get("kind") == api.RUN_STARTED
-        ),
+        ((e.get("payload") or {}).get("topology") for e in events if e.get("kind") == RUN_STARTED),
         None,
     )
     return _wire(
         {
             "name": name,
-            "status": api.run_graph(events).status,
+            "status": run_graph(events).status,
             "events": events,
             "manifest": manifest,
         }
@@ -168,7 +168,7 @@ class _BlobOpens:
 
 def test_fixture_records_hold_a_blob_stub(record_roots: dict[str, Path]) -> None:
     for root in record_roots.values():
-        raw = [e for e in api.read_record(root) if e.get("kind") == "Big"]
+        raw = [e for e in read_record(root) if e.get("kind") == "Big"]
         assert len(raw) == 1
         assert set(raw[0]["payload"]) == {"$blob", "bytes"}
 
@@ -206,8 +206,8 @@ def test_whole_run_and_explain_equal_resolved_read_and_open_blobs(
         whole = _get(base, f"/api/records/{name}")
         assert opens.take() >= 1
         assert whole == _old_whole(root, name)
-        events = list(api.read_record(root, resolve_blobs=True))
-        instances = api.run_graph(events).instances
+        events = list(read_record(root, resolve_blobs=True))
+        instances = run_graph(events).instances
         assert instances
         for inst in instances:
             producer = inst.instance
@@ -216,10 +216,8 @@ def test_whole_run_and_explain_equal_resolved_read_and_open_blobs(
             assert opens.take() >= 1
             expected = _wire(
                 {
-                    "explanation": msgspec.to_builtins(api.explain_producer(events, producer)),
-                    "ancestry": [
-                        msgspec.to_builtins(e) for e in api.trace_ancestry(events, producer)
-                    ],
+                    "explanation": msgspec.to_builtins(explain_producer(events, producer)),
+                    "ancestry": [msgspec.to_builtins(e) for e in trace_ancestry(events, producer)],
                 }
             )
             assert served == expected

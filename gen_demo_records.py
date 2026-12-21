@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
-from substrate_boundary import (
+from substrate import (
     Initial,
     Producer,
     Runtime,
@@ -41,7 +41,9 @@ from substrate_boundary import (
     threshold_count,
 )
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
-from substrate_boundary import TaskTable, Tool, file_and_shell_suite
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.tool import Tool
+from substrate_tools.suite import file_and_shell_suite
 
 from demo_topologies import resumable_topology, scripted_calls_topology
 

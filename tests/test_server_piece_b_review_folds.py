@@ -93,7 +93,7 @@ def test_sse_since_seq_non_integer_returns_400(base: str, tmp_path: Path) -> Non
 
 class _SlowResponder:
     def __init__(self, delay: float) -> None:
-        from substrate_boundary import DeterministicResponder
+        from substrate_language_models.deterministic_responder import DeterministicResponder
 
         self._inner = DeterministicResponder(seed=0)
         self._delay = delay
@@ -130,10 +130,10 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     assert not turn_thread.is_alive()
     assert turn_result.get("status") == 200, turn_result
     assert turn_result["body"]["status"] == "parked"
-    from substrate_boundary import api as substrate_api
+    from substrate import PRODUCER_CANCELLED, read_record
 
-    kinds = [e["kind"] for e in substrate_api.read_record(Path(turn_result["body"]["record"]))]
-    assert substrate_api.PRODUCER_CANCELLED in kinds
+    kinds = [e["kind"] for e in read_record(Path(turn_result["body"]["record"]))]
+    assert PRODUCER_CANCELLED in kinds
     assert delete_status == 204
     after_status, after_body = _post_json(base + f"/api/session/{sid}/turn", {"text": "should 410"})
     assert after_status == 410
@@ -143,18 +143,14 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
 def test_sse_reconnect_past_runfinalised_follows_resumed_growth(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    from substrate_boundary import api as substrate_api
+    from substrate import RUN_FINALISED, read_record
 
     created = _create(base, tmp_path / "wsp", name="past-final")
     sid = created["session_id"]
     assert _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})[0] == 200
     assert _post_json(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
     record_root = Path(app.sessions.catalog.get(sid).record_root)
-    finals = [
-        e
-        for e in substrate_api.read_record(record_root)
-        if e["kind"] == substrate_api.RUN_FINALISED
-    ]
+    finals = [e for e in read_record(record_root) if e["kind"] == RUN_FINALISED]
     assert finals, "the /end wrote no RunFinalised"
     finalised_seq = int(finals[-1]["seq"])
 

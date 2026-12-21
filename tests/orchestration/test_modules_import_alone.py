@@ -17,7 +17,6 @@ _PROGRAM = [
     "launch",
     "daemon",
     "command_line",
-    "substrate_boundary",
     "signals_gen",
 ]
 _EXPECTED = {

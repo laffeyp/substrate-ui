@@ -16,7 +16,10 @@ import msgspec
 import pytest
 
 from substrate import read_record
-from substrate_boundary import DeterministicResponder, RunSpec, session_topology
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.topology_definition import session_topology
+from topologies.session.topology_configuration import SessionConfig
 from topologies.session import events as s
 from topologies.session.events import FinalAnswer, ToolCall, ToolProgress, ToolResult
 
@@ -40,16 +43,18 @@ def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             session = session_topology(
-                driver=DeterministicResponder(0),
-                driver_name="deterministic",
-                driver_context_tokens=32768,
-                seed="",
-                tools={},
-                session_id="s_kinds",
-                workspace_path="/none",
-                bundle="session",
-                language=True,
-                run=run,
+                config=SessionConfig(
+                    driver=DeterministicResponder(0),
+                    driver_name="deterministic",
+                    driver_context_tokens=32768,
+                    seed="",
+                    tools={},
+                    session_id="s_kinds",
+                    workspace_path="/none",
+                    bundle="session",
+                    language=True,
+                    run=run,
+                )
             )
         written = {
             event_type.__name__ for producer in session.producers for event_type in producer.emits

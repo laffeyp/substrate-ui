@@ -9,7 +9,6 @@
     "launch",
     "command_line",
     "signals_gen.py",
-    "substrate_boundary.py",
     "demo_topologies.py",
     "gen_demo_records.py",
     "scripts"

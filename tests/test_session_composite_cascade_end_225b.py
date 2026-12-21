@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving, scratch_ws  # noqa: E402
-from substrate_boundary import api  # noqa: E402
+from substrate import read_record  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
@@ -78,7 +78,7 @@ def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]
     assert app.sessions.catalog.get(reviewer_id).status == SessionStatus.ENDED
     for sid in (builder_id, reviewer_id):
         record = Path(app.sessions.catalog.get(sid).record_root)
-        kinds = [str(env.get("kind", "")) for env in api.read_record(record)]
+        kinds = [str(env.get("kind", "")) for env in read_record(record)]
         assert any("SessionEnded" in k for k in kinds), (
             f"session {sid!r} missing SessionEnded on the record: {kinds!r}"
         )

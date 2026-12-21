@@ -17,7 +17,7 @@ from _serving import call
 from fixtures.workspace_builder import (
     COMMITTED,
 )
-from substrate_boundary import read_record
+from substrate import read_record
 
 from _file_routes import (
     BAD_JSON,

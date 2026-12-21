@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api
-from substrate_boundary import daemon_client
+from substrate import read_record
+from command_line import daemon_client
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
@@ -56,7 +56,7 @@ def test_a_workspace_role_prompt_rides_the_record(
     manifest = app.sessions.catalog.get(sid)
     fragments = [
         e["payload"]
-        for e in api.read_record(Path(manifest.record_root), resolve_blobs=True)
+        for e in read_record(Path(manifest.record_root), resolve_blobs=True)
         if e["kind"] == "PromptFragment" and e["payload"]["source"] == "role"
     ]
     assert len(fragments) == 1, "the role producer never ran"

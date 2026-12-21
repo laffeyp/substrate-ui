@@ -44,7 +44,7 @@ from typing import Any
 
 import server
 from signals_gen import Signal
-from substrate_boundary import api
+from substrate import read_record
 
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
@@ -75,7 +75,7 @@ def traced_refusals(mark: int) -> list[tuple[str, int]]:
 
 
 def record_frames(record_root: str | Path) -> list[dict[str, Any]]:
-    return list(api.read_record(Path(record_root), resolve_blobs=True))
+    return list(read_record(Path(record_root), resolve_blobs=True))
 
 
 def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:

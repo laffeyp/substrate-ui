@@ -26,9 +26,9 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api  # noqa: E402
+from substrate import read_record  # noqa: E402
 
-from substrate_boundary import assert_event  # noqa: E402
+from substrate_testing.assertions import assert_event  # noqa: E402
 
 import server  # noqa: E402
 
@@ -104,13 +104,13 @@ def test_two_concurrent_turns_on_same_session_serialize(
     for status, _body in outcomes:
         assert status == 200
     record_root = Path(app.sessions.catalog.get(sid).record_root)
-    user_msgs = [e for e in api.read_record(record_root) if e["kind"] == "UserMessage"]
+    user_msgs = [e for e in read_record(record_root) if e["kind"] == "UserMessage"]
     turn_by_text = {u["payload"]["text"]: u["payload"]["turn_index"] for u in user_msgs}
     assert set(turn_by_text) == {"turn A", "turn B"}
     assert set(turn_by_text.values()) == {0, 1}
     for text, ti in turn_by_text.items():
         assert_event(record_root, "UserMessage", text=text, turn_index=ti)
-    _assert_turns_serialized(list(api.read_record(record_root)), 2)
+    _assert_turns_serialized(list(read_record(record_root)), 2)
 
 
 def test_unknown_session_id_returns_404(base: str) -> None:

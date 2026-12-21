@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import pytest
-from substrate_boundary import ModelRequest
+from substrate_language_models.model_call import ModelRequest
 
 from topologies.session.model_drivers.responders import Responders
 

@@ -69,7 +69,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
 def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate_boundary import RecordGapError
+    from substrate import RecordGapError
 
     sid = "s_test_torn"
     _write_ended_manifest(tmp_path / sid)

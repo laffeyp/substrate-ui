@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from substrate_boundary import api
-from substrate_boundary import ModelRequest
+from substrate import substrate_home
+from substrate_language_models.model_call import ModelRequest
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
@@ -45,7 +45,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
         return responder
 
     monkeypatch.setattr(app.responders, "responder", spy)
-    sandbox = api.substrate_home() / "sandbox"
+    sandbox = substrate_home() / "sandbox"
     sandbox.mkdir(parents=True, exist_ok=True)
     manifest = SessionManifest(
         session_id="s_tilde159",
@@ -54,7 +54,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
         driver="claude",
         workspace="~/.substrate/sandbox",
         workspace_shape="flat",
-        record_root=str(api.substrate_home() / "sessions" / "s_tilde159" / "record"),
+        record_root=str(substrate_home() / "sessions" / "s_tilde159" / "record"),
         status=SessionStatus.PARKED,
         bundle="session",
         seed="",

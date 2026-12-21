@@ -24,20 +24,18 @@ from msgspec import Struct
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from substrate_boundary import all_completed, api
-from substrate_boundary import (
+from substrate import all_completed, Runtime
+from topologies.session.events import (
     FinalAnswer,
-    Initial,
     ModelReply,
     Park,
-    Producer,
     Returned,
     SessionWarning,
     ToolCall,
     ToolResult,
-    Topology,
     UserMessage,
 )
+from substrate import Initial, Producer, Topology
 from topologies.session.session_management.sessions import Sessions
 
 
@@ -131,7 +129,7 @@ def main() -> None:
             seed="",
         )
         asyncio.run(
-            api.Runtime(Path(manifest.record_root), persistent=True).run(
+            Runtime(Path(manifest.record_root), persistent=True).run(
                 _topology(events), name="session"
             )
         )

@@ -128,7 +128,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
         )
         return
     seq_at_start = tail_seq(Path(manifest.record_root))
-    from substrate_boundary import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, record_root_locked: Path) -> Any:
         next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)
@@ -143,7 +143,9 @@ def session_turn(h: Exchange, session_id: str) -> None:
         )
         assembled_prompt = ""
         if context_slice is not None and record_root_locked.exists():
-            from substrate_boundary import prefix_context_slice
+            from topologies.session.child_session_delegation.delegate_tool import (
+                prefix_context_slice,
+            )
 
             sliced = prefix_context_slice(record_root_locked, text, context_slice)
             assembled_prompt = sliced if sliced != text else ""

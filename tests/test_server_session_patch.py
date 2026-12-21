@@ -141,7 +141,7 @@ def test_patch_deferred_field_returns_400_naming_the_field(base: tuple[str, Path
 def test_patch_driver_composes_with_next_turn_topology_build(
     app: server.App, base: tuple[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate_boundary import DeterministicResponder
+    from substrate_language_models.deterministic_responder import DeterministicResponder
 
     url, tmp_path = base
     sid = _create(url, tmp_path / "wsp", name="composer", driver="deterministic")

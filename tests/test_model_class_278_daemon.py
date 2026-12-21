@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving
-from substrate_boundary import api
+from substrate import read_record
 
 import server
 
@@ -24,9 +24,7 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 
 def _started(app: server.App, sid: str) -> tuple[dict, list[dict]]:
-    events = list(
-        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
-    )
+    events = list(read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True))
     return next(e["payload"] for e in events if e["kind"] == "SessionStarted"), events
 
 

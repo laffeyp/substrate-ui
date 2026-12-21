@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from substrate_boundary import api
+from substrate import read_record
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -76,7 +76,7 @@ def test_sigterm_ends_the_parked_session_and_the_process_exits(tmp_path: Path) -
         manifest = json.loads((home / "sessions" / sid / "manifest.json").read_text())
         assert manifest["status"] == "ended"
         ended = [
-            e for e in api.read_record(Path(manifest["record_root"])) if e["kind"] == "SessionEnded"
+            e for e in read_record(Path(manifest["record_root"])) if e["kind"] == "SessionEnded"
         ]
         assert ended and ended[-1]["payload"]["reason"] == "daemon_shutdown"
     finally:

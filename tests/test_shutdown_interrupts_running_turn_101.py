@@ -18,11 +18,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from substrate_boundary import api  # noqa: E402
-from substrate_boundary import DeterministicResponder  # noqa: E402
+from substrate import PRODUCER_CANCELLED, read_record  # noqa: E402
+from substrate_language_models.deterministic_responder import DeterministicResponder  # noqa: E402
 from topologies.session.session_management.session_catalog.manifest import SessionManifest  # noqa: E402
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
-from substrate_boundary import UserMessage, session_topology  # noqa: E402
+from topologies.session.events import UserMessage  # noqa: E402
+from topologies.session.topology_definition import session_topology  # noqa: E402
+from topologies.session.topology_configuration import SessionConfig  # noqa: E402
 
 import server  # noqa: E402
 
@@ -44,18 +46,20 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=SessionConfig(
+                driver=responder,
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="",
+                tools={},
+                per_turn="",
+                max_turns=200,
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=None,
+                first_turn_user_message=first,
+            )
         )
 
     reg = app.install_registry(base=tmp_path)
@@ -90,7 +94,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"
     assert outcome["ended"] == 1, outcome
     worker.join(5)
-    kinds = [e["kind"] for e in api.read_record(Path(reg.catalog.get(sid).record_root))]
-    assert api.PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"
+    kinds = [e["kind"] for e in read_record(Path(reg.catalog.get(sid).record_root))]
+    assert PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"
     assert "SessionEnded" in kinds
     assert reg.catalog.get(sid).status == SessionStatus.ENDED

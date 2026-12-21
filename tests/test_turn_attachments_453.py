@@ -14,7 +14,7 @@ import pytest
 
 import server
 from _serving import call, serving
-from substrate_boundary import read_record
+from substrate import read_record
 
 CART = "export const total = 1;\nexport function add(a, b) {\n  return a + b;\n}\n"
 

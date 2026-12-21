@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlparse
 
 import msgspec
 from signals_gen import Signal
-from substrate_boundary import api
+from substrate import describe_error
 
 from daemon import waits
 from daemon.paths import WEB
@@ -140,7 +140,7 @@ class Exchange(BaseHTTPRequestHandler):
                 "where": fault_where(exc),
             },
         )
-        self.error(500, api.describe_error(exc))
+        self.error(500, describe_error(exc))
 
     def _host_ok(self) -> bool:
         if isinstance(self.server, socketserver.UnixStreamServer):

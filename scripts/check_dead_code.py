@@ -65,7 +65,6 @@ VULTURE = [
     "launch",
     "command_line",
     "demo_topologies.py",
-    "substrate_boundary.py",
     "gen_demo_records.py",
     "scripts",
     "vulture_whitelist.py",

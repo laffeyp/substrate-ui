@@ -31,12 +31,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from substrate_boundary import api  # noqa: E402
+from substrate import RUN_STARTED, read_record  # noqa: E402
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.record_status import record_state  # noqa: E402
 from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage  # noqa: E402
 from topologies.session.turn_execution.dispatcher import TornRecordOnResume  # noqa: E402
-from substrate_boundary import SessionEndRequested, UserMessage  # noqa: E402
+from topologies.session.events import SessionEndRequested, UserMessage  # noqa: E402
 
 import server  # noqa: E402
 
@@ -82,11 +82,11 @@ def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
         timeout_seconds=30.0,
     )
 
-    envs = list(api.read_record(record_root))
+    envs = list(read_record(record_root))
     assert envs, "record must have envelopes after the first turn"
     first = envs[0]
     assert first["seq"] == 0, f"first envelope must be seq=0, got {first['seq']}"
-    assert first["kind"] == api.RUN_STARTED, (
+    assert first["kind"] == RUN_STARTED, (
         f"first envelope must be substrate.RunStarted, got {first['kind']!r}. "
         f"pre-217a regression: Runtime.resume on empty record wrote UserMessage@0."
     )
@@ -144,8 +144,8 @@ def test_populated_record_uses_resume_not_run(registry: Sessions, tmp_path: Path
             ),
             timeout_seconds=30.0,
         )
-    envs = list(api.read_record(Path(registry.catalog.get(sid).record_root)))
-    starts = [e for e in envs if e["kind"] == api.RUN_STARTED]
+    envs = list(read_record(Path(registry.catalog.get(sid).record_root)))
+    starts = [e for e in envs if e["kind"] == RUN_STARTED]
     assert len(starts) == 1, (
         f"expected exactly one RunStarted after two turns; got {len(starts)}. "
         f"Two would mean turn 2 dispatched Runtime.run instead of Runtime.resume."

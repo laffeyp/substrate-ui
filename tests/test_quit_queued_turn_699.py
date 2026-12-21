@@ -21,28 +21,33 @@ import pytest
 import server
 from _serving import call, serving
 from topologies.session.session_vocabulary.refusals import Stopping
-from substrate_boundary import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_management.sessions import Sessions
-from substrate_boundary import UserMessage, read_record, session_topology
+from topologies.session.events import UserMessage
+from substrate import read_record
+from topologies.session.topology_definition import session_topology
+from topologies.session.topology_configuration import SessionConfig
 
 
 def _registry(tmp_path: Path, app: server.App) -> Sessions:
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=SessionConfig(
+                driver=DeterministicResponder(seed=0),
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="",
+                tools={},
+                per_turn="",
+                max_turns=200,
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=None,
+                first_turn_user_message=first,
+            )
         )
 
     sessions = app.install_registry(base=tmp_path / "sessions")

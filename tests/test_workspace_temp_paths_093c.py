@@ -15,21 +15,21 @@ from pathlib import Path
 
 import pytest
 
-from substrate_boundary import api  # noqa: E402
+from substrate import substrate_home  # noqa: E402
 
 from topologies.session.workspace_access import recent_workspaces as workspaces  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def _no_remembered_rows() -> Iterator[None]:
-    file = api.substrate_home() / "recent-workspaces.json"
+    file = substrate_home() / "recent-workspaces.json"
     file.unlink(missing_ok=True)
     yield
     file.unlink(missing_ok=True)
 
 
 def _remembered() -> list[str]:
-    file = api.substrate_home() / "recent-workspaces.json"
+    file = substrate_home() / "recent-workspaces.json"
     if not file.exists():
         return []
     return [row["path"] for row in json.loads(file.read_text())]
@@ -50,22 +50,30 @@ def test_temp_paths_are_refused_by_shape() -> None:
 
 
 def test_state_root_paths_are_exempt() -> None:
-    sandbox = str(api.substrate_home() / "sandbox")
+    sandbox = str(substrate_home() / "sandbox")
     workspaces.remember_workspace(sandbox)
     assert _remembered() == [sandbox]
 
 
 def test_remember_workspace_refuses_temp_paths(tmp_path: Path) -> None:
-    file = api.substrate_home() / "recent-workspaces.json"
+    file = substrate_home() / "recent-workspaces.json"
     before = file.read_bytes() if file.exists() else None
     workspaces.remember_workspace(str(tmp_path))
     after = file.read_bytes() if file.exists() else None
     assert before == after
 
 
-def test_recent_workspaces_hides_stored_temp_rows(tmp_path: Path) -> None:
-    real = Path(__file__).resolve().parent.parent
-    file = api.substrate_home() / "recent-workspaces.json"
+def test_recent_workspaces_hides_stored_temp_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = Path("/Users/someone/Documents/project")
+    is_directory = Path.is_dir
+
+    def directory_exists(path: Path) -> bool:
+        return path == real or is_directory(path)
+
+    monkeypatch.setattr(Path, "is_dir", directory_exists)
+    file = substrate_home() / "recent-workspaces.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(
         json.dumps(
@@ -84,7 +92,7 @@ def test_recent_workspaces_hides_stored_temp_rows(tmp_path: Path) -> None:
 
 
 def test_relative_paths_are_refused_and_hidden(tmp_path: Path) -> None:
-    file = api.substrate_home() / "recent-workspaces.json"
+    file = substrate_home() / "recent-workspaces.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps([{"path": ".", "shape": "path"}]))
     try:

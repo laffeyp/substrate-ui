@@ -30,8 +30,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api  # noqa: E402
-from substrate_boundary import assert_event  # noqa: E402
+from substrate import read_record  # noqa: E402
+from substrate_testing.assertions import assert_event  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management.session_creation.from_manifest import (
@@ -89,7 +89,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     for sid in (sid_a, sid_b):
         record_root = Path(app.sessions.catalog.get(sid).record_root)
         assert_event(record_root, "SessionEnded", reason="daemon_shutdown")
-        envs = list(api.read_record(record_root))
+        envs = list(read_record(record_root))
         assert any(e["kind"] == "substrate.RunFinalised" for e in envs), (
             f"RunFinalised missing on {sid}"
         )
@@ -136,7 +136,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
         "background_stopped": 0,
     }
     done_root = Path(app.sessions.catalog.get(sid_done).record_root)
-    envs = list(api.read_record(done_root))
+    envs = list(read_record(done_root))
     reasons = [e["payload"]["reason"] for e in envs if e["kind"] == "SessionEnded"]
     assert reasons == ["user_end"], reasons
 

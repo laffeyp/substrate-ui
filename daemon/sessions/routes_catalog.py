@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
-from substrate_boundary import Control
+from topologies.session.session_vocabulary.controls import Control
 from daemon.exchange import Exchange
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.status_buckets import STATUS_ORDER

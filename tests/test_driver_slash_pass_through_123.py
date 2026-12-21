@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving
-from substrate_boundary import ModelRequest, ModelResponse, ModelUsage, api
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate import read_record
 
 import server
 from topologies.session.model_drivers import cli_catalog
@@ -67,9 +68,7 @@ def test_the_command_goes_out_as_written_and_stays_out_of_history(
     call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=60)
     assert echo.prompts[0] == "/context"
     assert "/context" not in echo.prompts[1] and "ran /context" not in echo.prompts[1]
-    events = list(
-        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
-    )
+    events = list(read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True))
     first = next(e["payload"] for e in events if e["kind"] == "PromptComposed")
     assert first["text"] == "/context" and first["system"] == ""
     replies = [e["payload"]["text"] for e in events if e["kind"] == "ModelReply"]

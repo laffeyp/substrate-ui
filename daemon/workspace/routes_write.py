@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from signals_gen import FileWrittenWritten, Signal
-from substrate_boundary import api
+from substrate import RecordNotAtRestError
 
 from daemon.exchange import BodyTooLarge, Exchange
 from daemon.text_forms import WRITE_CODECS, decode_as, encode_as, written_encoding
@@ -124,7 +124,7 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
 def _append_file_written(
     h: Exchange, session_id: str, rel_path: str, old_text: str | None, new_text: str, view: str
 ) -> dict[str, Any]:
-    from substrate_boundary import FileWritten
+    from topologies.session.events import FileWritten
 
     sessions = h.app.sessions
     if sessions is None:
@@ -134,7 +134,7 @@ def _append_file_written(
             session_id,
             FileWritten(path=rel_path, old_text=old_text, new_text=new_text, view=view),
         )
-    except api.RecordNotAtRestError:
+    except RecordNotAtRestError:
         return {"written": "off_record", "seq": None}
     return written
 

@@ -12,7 +12,7 @@ from _serving import call, serving
 
 import server
 from signals_gen import ApiRefusedArea
-from substrate_boundary import language_view
+from topologies.session.language_analysis.view import language_view
 
 
 WATCHED = [

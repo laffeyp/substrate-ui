@@ -20,11 +20,13 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
-from substrate_boundary import api  # noqa: E402
-from substrate_boundary import DeterministicResponder  # noqa: E402
+from substrate import PRODUCER_CANCELLED, read_record  # noqa: E402
+from substrate_language_models.deterministic_responder import DeterministicResponder  # noqa: E402
 from topologies.session.session_management.session_catalog.manifest import SessionManifest  # noqa: E402
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
-from substrate_boundary import UserMessage, session_topology  # noqa: E402
+from topologies.session.events import UserMessage  # noqa: E402
+from topologies.session.topology_definition import session_topology  # noqa: E402
+from topologies.session.topology_configuration import SessionConfig  # noqa: E402
 
 import server  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
@@ -46,18 +48,20 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=SessionConfig(
+                driver=responder,
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="",
+                tools={},
+                per_turn="",
+                max_turns=200,
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=None,
+                first_turn_user_message=first,
+            )
         )
 
     reg = make_registry(base=tmp_path, session_topology_factory=factory)
@@ -101,8 +105,8 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
         assert elapsed < 10, f"/end waited {elapsed:.1f} s behind a running turn"
         assert body["status"] == SessionStatus.ENDED, body
         worker.join(5)
-        kinds = [e["kind"] for e in api.read_record(Path(reg.catalog.get(sid).record_root))]
-        assert api.PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"
+        kinds = [e["kind"] for e in read_record(Path(reg.catalog.get(sid).record_root))]
+        assert PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"
         assert "SessionEnded" in kinds
 
 
@@ -112,18 +116,20 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=SessionConfig(
+                driver=responder,
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="",
+                tools={},
+                per_turn="",
+                max_turns=200,
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=None,
+                first_turn_user_message=first,
+            )
         )
 
     reg = make_registry(base=tmp_path, session_topology_factory=factory)
@@ -156,7 +162,7 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
     assert time.monotonic() - t1 < 10
     assert reg.catalog.get(sid) is None
     worker.join(5)
-    assert api.PRODUCER_CANCELLED in [e["kind"] for e in api.read_record(record_root)]
+    assert PRODUCER_CANCELLED in [e["kind"] for e in read_record(record_root)]
 
 
 def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
@@ -165,18 +171,20 @@ def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=responder,
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=SessionConfig(
+                driver=responder,
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="",
+                tools={},
+                per_turn="",
+                max_turns=200,
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=None,
+                first_turn_user_message=first,
+            )
         )
 
     reg = make_registry(base=tmp_path, session_topology_factory=factory)

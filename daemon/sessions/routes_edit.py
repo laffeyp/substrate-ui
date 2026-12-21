@@ -7,7 +7,13 @@ from __future__ import annotations
 from typing import Any
 
 from signals_gen import Signal
-from substrate_boundary import Control, GuidanceLevel, api, guidance_bundle, guidance_level
+from topologies.session.session_vocabulary.controls import Control
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
+    GuidanceLevel,
+    guidance_bundle,
+    guidance_level,
+)
+from topologies.session.prompt_assembly.guidance_bundles.bundles import BundleNotFoundError
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.name_index import NameCollision
 from daemon.exchange import Exchange
@@ -162,7 +168,7 @@ def session_patch(exchange: Exchange, session_id: str) -> None:
         bundle_value = str(bundle_raw) if bundle_raw else None
         try:
             updated = exchange.app.sessions.manifest_edits.set_bundle(session_id, bundle_value)
-        except api.BundleNotFoundError as exc:
+        except BundleNotFoundError as exc:
             exchange.error(400, f"unknown bundle {bundle_value!r}: {exc}")
             return
         except ValueError as exc:

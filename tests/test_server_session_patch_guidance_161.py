@@ -11,7 +11,10 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import guidance_bundle, guidance_level
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
+    guidance_bundle,
+    guidance_level,
+)
 
 import server  # noqa: E402
 

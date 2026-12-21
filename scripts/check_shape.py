@@ -62,7 +62,6 @@ HARNESS_CHECKS = [
         None,
         ("harness/library/window_reading.ts",),
     ),
-    Check("substrate_boundary_files", re.compile(r"substrate_boundary")),
     Check(
         "main_record_reader_copies",
         re.compile(

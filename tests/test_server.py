@@ -18,7 +18,7 @@ from urllib.request import urlopen
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api  # noqa: E402
+from substrate import run_graph  # noqa: E402
 
 import server  # noqa: E402  the module under test
 from topologies.session.session_management import state_folders  # noqa: E402
@@ -87,7 +87,7 @@ def test_records_index_carries_real_run_level_status(base: str) -> None:
 
 def test_run_graph_endpoint_matches_the_projection(base: str) -> None:
     served = get(base, "/api/records/code_review/run_graph")
-    direct = api.run_graph(CODE_REVIEW_RECORD)
+    direct = run_graph(CODE_REVIEW_RECORD)
     assert served["status"] == direct.status == "finalised"
     assert len(served["instances"]) == len(direct.instances) == 6
     judge = next(i for i in served["instances"] if i["kind"] == "judge")
@@ -252,7 +252,7 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(repo), "commit", "-qm", "init"], check=True)
 
-    from substrate_boundary import workspace
+    from topologies.session.workspace_access import git_rules as workspace
 
     branch = "substrate/sess-abc"
     wt = workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc")

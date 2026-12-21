@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from substrate_boundary import api
+from substrate import substrate_home
 
 
 _WEB_SRC = Path(__file__).resolve().parent.parent / "web"
@@ -19,4 +19,4 @@ def bench_results() -> Path:
     raw = os.environ.get("BENCH_RESULTS")
     if raw:
         return Path(raw)
-    return api.substrate_home() / "bench_results"
+    return substrate_home() / "bench_results"

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import msgspec
-from substrate_boundary import api
+from substrate import RUN_FINALISED, attach, substrate_home
 
 from daemon.exchange import Exchange
 from topologies.session.session_management import state_folders
@@ -27,7 +27,7 @@ def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
         return
     allowed_roots = [
         state_folders.runs_dir().resolve(),
-        (api.substrate_home() / "sessions").resolve(),
+        (substrate_home() / "sessions").resolve(),
     ]
     ok = False
     for root in allowed_roots:
@@ -42,12 +42,12 @@ def record_events_by_path(h: Exchange, raw_path: str, since_seq: int) -> None:
         return
     h.begin_stream()
     try:
-        follower = api.attach(resolved, resolve_blobs=True)
+        follower = attach(resolved, resolve_blobs=True)
         finalised = False
         while not finalised:
             for env in follower.read_new():
                 seq = int(env.get("seq", -1))
-                is_final = env.get("kind") == api.RUN_FINALISED
+                is_final = env.get("kind") == RUN_FINALISED
                 if is_final:
                     finalised = True
                 if seq <= since_seq and not is_final:
@@ -79,7 +79,7 @@ def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
             pass
     h.begin_stream()
     try:
-        follower = api.attach(record_root, resolve_blobs=True)
+        follower = attach(record_root, resolve_blobs=True)
         last_write = time.monotonic()
         while True:
             batch = follower.read_new()
@@ -96,7 +96,7 @@ def session_events(h: Exchange, session_id: str, since_seq: int) -> None:
             last = batch[-1] if batch else None
             if (
                 last is not None
-                and last.get("kind") == api.RUN_FINALISED
+                and last.get("kind") == RUN_FINALISED
                 and int(last.get("seq", -1)) > since_seq
             ):
                 h.wfile.write(b"event: end\ndata: end\n\n")

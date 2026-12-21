@@ -9,10 +9,10 @@ Serves the substrate read API as JSON: `read_record`, the projections (`run_grap
 listener and a Unix-socket listener. The UI reads a record through this server and does not
 re-implement the runtime.
 
-Reads go through `substrate.api`. The server uses the stdlib `http.server` and `msgspec`, which
-substrate ships. The records it serves are the generated `runs/*.record` and the session records;
-a live `attach()` source goes through the same read code. It lists its own work only: the records
-under `runs/` and the applications of its catalog.
+Reads go through substrate's public names. The server uses the stdlib `http.server` and `msgspec`,
+which substrate ships. The records it serves are the generated `runs/*.record` and the session
+records; a live `attach()` source goes through the same read code. It lists its own work only: the
+records under `runs/` and the applications of its catalog.
 
 Run (from the substrate venv so `substrate` imports):
     cd substrate && uv run python ../substrate-ui/server.py
@@ -33,9 +33,9 @@ from signals_gen import (
     Signal,
     TraceOpenedProcess,
 )
-from substrate_boundary import api
+from substrate import substrate_home
 
-from substrate_boundary import release_python_home
+from substrate_command_line.interpreter import release_python_home
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from daemon.app_state import App
 from daemon.listeners import AppHTTPServer, UnixHTTPServer
@@ -52,7 +52,7 @@ from daemon.sessions.lifecycle import (
     load_daemon_config,
 )
 from daemon.trace import TRACE, install_fault_hooks
-from substrate_boundary import daemon_client as _substrate_daemon_client
+from command_line import daemon_client as _substrate_daemon_client
 
 
 HOST, PORT = _substrate_daemon_client.tcp_host_port()
@@ -127,7 +127,7 @@ def main() -> None:
     args = parser.parse_args()
     HOST = args.host
     PORT = args.port
-    store = api.substrate_home()
+    store = substrate_home()
     _claim_store(store)
     default_socket = store / "daemon.sock"
     uds_path = Path(os.environ.get("SUBSTRATE_DAEMON_SOCK", str(default_socket)))

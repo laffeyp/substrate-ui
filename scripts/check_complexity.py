@@ -47,7 +47,6 @@ LIMIT = 10
 MODULES = [
     "server.py",
     "demo_topologies.py",
-    "substrate_boundary.py",
     "signals_gen.py",
     "gen_demo_records.py",
 ]

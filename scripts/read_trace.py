@@ -51,7 +51,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from substrate_boundary import read_record  # noqa: E402
+from substrate import read_record  # noqa: E402
 
 VOCAB = ROOT / "web" / "vocabulary" / "signals" / "versions" / "current.json"
 JOINED = {"TRANSCRIPT_ROW_DRAWN"}

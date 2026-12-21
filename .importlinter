@@ -81,7 +81,6 @@ forbidden_modules =
 	substrate.topology.runtime
 	substrate.topology.topology
 	substrate.utils
-	substrate_boundary
 
 [importlinter:contract:session-layers]
 name = Session responsibility layers preserved through moves and splits
@@ -140,7 +139,6 @@ forbidden_modules =
 	daemon.application_services.owners
 	launch
 	server
-	substrate_boundary
 	topologies.session.build_and_review_runs.start
 	topologies.session.session_management.session_creation
 	topologies.session.session_management.sessions

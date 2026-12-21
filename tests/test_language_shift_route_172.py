@@ -15,7 +15,7 @@ import pytest
 
 import server
 from _serving import call, serving
-from substrate_boundary import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]
 LONG = " ".join(["This reply is much longer than every reply before it."] * 6)

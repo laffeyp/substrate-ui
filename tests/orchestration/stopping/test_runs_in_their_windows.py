@@ -28,7 +28,7 @@ from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.events import RunSession
 from topologies.session.session_vocabulary.refusals import Stopping
 from topologies.session.session_vocabulary.refusals import UnknownRun
-from substrate_boundary import Initial, Producer, Topology, quiescence
+from substrate import Initial, Producer, Topology, quiescence
 
 PARENT = ParentLink("s_00000000000000d1")
 INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}

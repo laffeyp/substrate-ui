@@ -15,20 +15,18 @@ from msgspec import Struct
 
 from example_topologies.tool_loop import ToolLoop
 from example_topologies.tool_loop.model_step import model_step
-from substrate_boundary import (
+from substrate import (
     Initial,
-    ModelRequest,
-    ModelResponse,
-    ModelUsage,
     PerEvent,
     Producer,
-    Tool,
     Topology,
     Trigger,
     any_of,
     pause_await_input,
     quiescence,
 )
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_tools.tool import Tool
 
 
 class Stage1Done(Struct, frozen=True):

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, call_raw, serving  # noqa: E402
-from substrate_boundary import api  # noqa: E402
+from substrate import read_record  # noqa: E402
 
 import server  # noqa: E402
 from daemon.sessions.lifecycle import SESSION_DELETED  # noqa: E402
@@ -72,14 +72,14 @@ def test_delete_leaves_the_record_directory_intact(base: str, tmp_path: Path) ->
     _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
     record_root = tmp_path / sid / "record"
     assert record_root.exists()
-    envs_before = list(api.read_record(record_root))
+    envs_before = list(read_record(record_root))
     assert envs_before, "expected the turn to have written at least one envelope"
 
     _status, _ = _delete(base + f"/api/session/{sid}")
 
     assert not (tmp_path / sid / "manifest.json").exists()
     assert record_root.exists()
-    envs_after = list(api.read_record(record_root))
+    envs_after = list(read_record(record_root))
     assert envs_after == envs_before
 
 

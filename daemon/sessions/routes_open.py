@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from signals_gen import SessionCreatedContinuedFrom
-from substrate_boundary import Control, guidance_bundle, guidance_level
+from topologies.session.session_vocabulary.controls import Control
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
+    guidance_bundle,
+    guidance_level,
+)
 from topologies.session.session_management.session_catalog.name_index import NameCollision
 from daemon.exchange import Exchange
 from topologies.session.session_management import state_folders
@@ -69,7 +73,7 @@ def session_create(h: Exchange) -> None:
         bundle = guidance_bundle(guidance_level(h.app.ollama_probe.model_class(driver)))
     role = str(body.get("role") or "default")
     try:
-        from substrate_boundary import resolve_role_prompt
+        from topologies.session.prompt_assembly.roles import resolve_role_prompt
 
         resolve_role_prompt(role, repo_root=Path(workspace))
     except Exception as exc:  # noqa: BLE001 — RegistrationError forwarded as 400

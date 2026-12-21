@@ -87,7 +87,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
         except NameCollision as exc:
             session_id = exc.existing_session_id
 
-    from substrate_boundary import UserMessage as SessionUserMessage
+    from topologies.session.events import UserMessage as SessionUserMessage
 
     def _build(_manifest: Any, _record_root: Path) -> Any:
         next_turn_index = cast(Sessions, h.app.sessions).turn_queue.next_turn_index(session_id)

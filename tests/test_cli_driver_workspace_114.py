@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api
+from substrate import read_record
 
 import server  # noqa: E402
 
@@ -36,7 +36,7 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> st
 def _reply(app: server.App, sid: str) -> str:
     replies = [
         e["payload"]["text"]
-        for e in api.read_record(Path(app.sessions.catalog.get(sid).record_root))
+        for e in read_record(Path(app.sessions.catalog.get(sid).record_root))
         if e["kind"] == "ModelReply"
     ]
     assert replies, "no ModelReply on the record"

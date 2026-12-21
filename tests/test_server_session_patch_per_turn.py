@@ -92,12 +92,12 @@ def test_per_turn_reaches_the_next_turns_prompt_once(
     _patch(url + f"/api/session/{sid}", {"per_turn": "PREFIX::"})
     _post(url + f"/api/session/{sid}/turn", {"text": "hello"})
 
-    from substrate_boundary import api
+    from substrate import read_record
 
     record_root = Path(app.sessions.catalog.get(sid).record_root)
     prompts = [
         e["payload"]["text"]
-        for e in api.read_record(record_root, resolve_blobs=True)
+        for e in read_record(record_root, resolve_blobs=True)
         if e["kind"] == "PromptComposed"
     ]
     assert prompts, "no PromptComposed on the record after /turn"

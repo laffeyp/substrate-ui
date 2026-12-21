@@ -20,9 +20,11 @@ import pytest
 import server
 from daemon import process
 from daemon.application_services import shutdown as stopping
-from substrate_boundary import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.sessions import Sessions
-from substrate_boundary import UserMessage, session_topology
+from topologies.session.events import UserMessage
+from topologies.session.topology_definition import session_topology
+from topologies.session.topology_configuration import SessionConfig
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
@@ -59,18 +61,20 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
 ) -> None:
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return session_topology(
-            driver=DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=4096,
-            seed="",
-            tools={},
-            per_turn="",
-            max_turns=200,
-            turn_max_steps=4,
-            session_id=m.session_id,
-            workspace_path=m.workspace,
-            script=None,
-            first_turn_user_message=first,
+            config=SessionConfig(
+                driver=DeterministicResponder(seed=0),
+                driver_name="deterministic",
+                driver_context_tokens=4096,
+                seed="",
+                tools={},
+                per_turn="",
+                max_turns=200,
+                turn_max_steps=4,
+                session_id=m.session_id,
+                workspace_path=m.workspace,
+                script=None,
+                first_turn_user_message=first,
+            )
         )
 
     reg = app.install_registry(base=tmp_path / "sessions")

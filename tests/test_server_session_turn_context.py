@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api  # noqa: E402
+from substrate import read_record  # noqa: E402
 
 import server  # noqa: E402
 
@@ -54,7 +54,7 @@ def test_turn_with_context_prefixes_assembled_prompt(
     _post_json(base + f"/api/session/{sid}/turn", {"text": "compute (2+3)*4"})
     manifest = app.sessions.catalog.get(sid)
     record_root = Path(manifest.record_root)
-    envs = list(api.read_record(record_root))
+    envs = list(read_record(record_root))
     max_seq = max(int(e["seq"]) for e in envs)
     status, _body = _post_json(
         base + f"/api/session/{sid}/turn",
@@ -64,7 +64,7 @@ def test_turn_with_context_prefixes_assembled_prompt(
         },
     )
     assert status == 200
-    envs = list(api.read_record(record_root))
+    envs = list(read_record(record_root))
     user_msgs = [e for e in envs if e["kind"] == "UserMessage"]
     assert len(user_msgs) == 2
     turn_2 = user_msgs[1]["payload"]

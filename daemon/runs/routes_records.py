@@ -11,7 +11,17 @@ from urllib.parse import parse_qs, urlparse
 
 import msgspec
 from substrate import CRCMismatchError, RecordGapError
-from substrate_boundary import api
+from substrate import (
+    ProducerNotFoundError,
+    RUN_STARTED,
+    SequenceOutOfRangeError,
+    describe_error,
+    explain_producer,
+    first_divergence,
+    read_record,
+    run_graph,
+    trace_ancestry,
+)
 from daemon.exchange import Exchange
 from daemon.paths import bench_results
 from topologies.session.workspace_access.git_rules import session_worktree_diff
@@ -29,7 +39,7 @@ if TYPE_CHECKING:
 
 
 def _assays_index() -> list[dict[str, object]]:
-    from substrate_boundary import read_meta, read_rows
+    from substrate_assays.assay_format import read_meta, read_rows
 
     out: list[dict[str, object]] = []
     br = bench_results()
@@ -56,7 +66,7 @@ def _assays_index() -> list[dict[str, object]]:
 
 
 def _assay_report(app: App, name: str) -> dict[str, object]:
-    from substrate_boundary import read_report, report_path
+    from substrate_assays.assay_format import read_report, report_path
 
     cells = bench_results() / f"{name}.jsonl"
     missing: dict[str, object] = {"error": f"no assay {name!r}"}
@@ -103,7 +113,7 @@ def record_get(h: Exchange, rest: str) -> None:
         return
     route = parts[1] if len(parts) > 1 else ""
     try:
-        events = list(api.read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
+        events = list(read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
     except (RecordGapError, CRCMismatchError) as exc:
         h.record_torn(damage_words(exc, PLAIN_RECORD))
         return
@@ -112,11 +122,11 @@ def record_get(h: Exchange, rest: str) -> None:
             (
                 (e.get("payload") or {}).get("topology")
                 for e in events
-                if e.get("kind") == api.RUN_STARTED
+                if e.get("kind") == RUN_STARTED
             ),
             None,
         )
-        g = api.run_graph(events)
+        g = run_graph(events)
         h.json(
             {
                 "name": name,
@@ -146,7 +156,7 @@ def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
     if pa is None or pb is None:
         h.error(404, f"unknown record(s): {a!r} / {b!r}")
         return
-    div = api.first_divergence(pa, pb)
+    div = first_divergence(pa, pb)
     if div is None:
         h.json({"a": a, "b": b, "equivalent": True})
     else:
@@ -155,9 +165,9 @@ def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
 
 def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: str) -> None:
     try:
-        exp = api.explain_producer(events, producer)
-        chain = api.trace_ancestry(events, producer)
-    except (api.ProducerNotFoundError, api.SequenceOutOfRangeError) as exc:
+        exp = explain_producer(events, producer)
+        chain = trace_ancestry(events, producer)
+    except (ProducerNotFoundError, SequenceOutOfRangeError) as exc:
         h.error(404, str(exc))
         return
     h.json(
@@ -187,7 +197,7 @@ def worktree_diff_get(h: Exchange) -> None:
     try:
         h.json(session_worktree_diff(Path(wt)))
     except Exception as exc:  # noqa: BLE001 — not a worktree / git issue -> typed error
-        h.json({"error": api.describe_error(exc), "diff": "", "files": []})
+        h.json({"error": describe_error(exc), "diff": "", "files": []})
 
 
 def assays_list(h: Exchange) -> None:

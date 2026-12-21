@@ -22,15 +22,17 @@ from typing import Any
 import pytest
 from _serving import call, serving  # noqa: E402
 from msgspec import Struct
-from substrate_boundary import (  # noqa: E402
+from substrate import (
     Initial,
     PerEvent,
     Producer,
     Topology,
     Trigger,
-    api,
+    RUN_FINALISED,
+    RUN_STARTED,
+    read_record,
     quiescence,
-)
+)  # noqa: E402
 from launch import one_shot_runs  # noqa: E402
 
 import server  # noqa: E402
@@ -82,10 +84,10 @@ def test_best_of_n_verified_dispatch_writes_a_finalised_record(base: str) -> Non
     assert body["status"] == "finalised"
     assert body["application"] == "best_of_n_verified"
     record_root = Path(body["record_root"])
-    envelopes = list(api.read_record(record_root))
+    envelopes = list(read_record(record_root))
     assert envelopes, "record has no envelopes after finalise"
-    assert envelopes[0]["kind"] == api.RUN_STARTED
-    assert any(env["kind"] == api.RUN_FINALISED for env in envelopes)
+    assert envelopes[0]["kind"] == RUN_STARTED
+    assert any(env["kind"] == RUN_FINALISED for env in envelopes)
 
 
 def test_unknown_application_returns_404(base: str) -> None:
@@ -143,7 +145,7 @@ def _held_topology(gate: threading.Event) -> Topology:
 
 
 def _record_kinds(record_root: Path) -> list[str]:
-    return [str(envelope["kind"]) for envelope in api.read_record(record_root)]
+    return [str(envelope["kind"]) for envelope in read_record(record_root)]
 
 
 def test_clear_during_an_awaited_run_keeps_the_record_being_written(
@@ -196,7 +198,7 @@ def test_clear_during_an_awaited_run_keeps_the_record_being_written(
         caller.join(timeout=30)
     assert answers and answers[0][0] == 200, answers
     assert answers[0][1]["status"] == "finalised"
-    assert api.RUN_FINALISED in _record_kinds(Path(answers[0][1]["record_root"]))
+    assert RUN_FINALISED in _record_kinds(Path(answers[0][1]["record_root"]))
     done_status, _ = call(
         "GET",
         base + f"/api/topology/best_of_n_verified/status?run_id={answers[0][1]['run_id']}",

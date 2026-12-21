@@ -135,7 +135,7 @@ def test_worktree_diff_refuses_a_repository_outside_the_session_worktrees(
 
 def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_path: Path) -> None:
     repo = _repo(tmp_path / "repo")
-    from substrate_boundary import workspace
+    from topologies.session.workspace_access import git_rules as workspace
 
     wt = workspace.make_worktree(
         repo, "substrate/s_sec", state_folders.sessions_base() / "wt" / "s_sec"

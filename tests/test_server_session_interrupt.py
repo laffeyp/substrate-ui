@@ -28,17 +28,11 @@ from pathlib import Path
 import pytest
 from _serving import call, serving  # noqa: E402
 from msgspec import Struct
-from substrate_boundary import api  # noqa: E402
-from substrate_boundary import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
-from substrate_boundary import PerEvent, any_of, pause_await_input, quiescence  # noqa: E402
-from substrate_boundary import (  # noqa: E402
-    Initial,
-    Producer,
-    ProducerCancelled,
-    Topology,
-    Trigger,
-    UserMessage,
-)
+from substrate import read_record  # noqa: E402
+from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
+from substrate import PerEvent, any_of, pause_await_input, quiescence  # noqa: E402
+from substrate import Initial, Producer, ProducerCancelled, Topology, Trigger  # noqa: E402
+from topologies.session.events import UserMessage  # noqa: E402
 
 import server  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
@@ -49,7 +43,7 @@ class SlowReply(Struct, frozen=True):
 
 
 def _interruptible_topology() -> object:
-    from substrate_boundary import Park  # noqa: E402
+    from topologies.session.events import Park  # noqa: E402
 
     async def _slow_model(_inp: object) -> AsyncIterator[SlowReply]:
         await asyncio.sleep(5.0)
@@ -129,7 +123,7 @@ def _wait_for_model_started(record_root: Path, timeout: float = 5.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            for env in api.read_record(record_root):
+            for env in read_record(record_root):
                 if env.get("kind") != PRODUCER_STARTED:
                     continue
                 producer = (env.get("payload") or {}).get("producer") or {}
@@ -173,7 +167,7 @@ def test_interrupt_parks_the_session_with_producer_cancelled_and_provenance(
     body = turn_result["body"]
     assert body["status"] == "parked"
 
-    envs = list(api.read_record(record_root))
+    envs = list(read_record(record_root))
 
     cancelled = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
     assert len(cancelled) == 1

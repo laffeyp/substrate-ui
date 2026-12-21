@@ -26,7 +26,7 @@ from urllib.request import urlopen
 import pytest
 from _serving import call, serving  # noqa: E402
 
-from substrate_boundary import assert_event, assert_no_event  # noqa: E402
+from substrate_testing.assertions import assert_event, assert_no_event  # noqa: E402
 
 import server  # noqa: E402
 
@@ -128,9 +128,9 @@ def test_sse_streams_new_events_as_a_turn_lands(app: server.App, base: str, tmp_
     sid = _create(base, tmp_path / "wsp")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "warmup"})
     manifest = app.sessions.catalog.get(sid)
-    from substrate_boundary import api as substrate_api
+    from substrate import read_record
 
-    envs = list(substrate_api.read_record(Path(manifest.record_root)))
+    envs = list(read_record(Path(manifest.record_root)))
     tail_seq = max(int(e["seq"]) for e in envs)
 
     collected: list[dict] = []

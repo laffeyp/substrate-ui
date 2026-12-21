@@ -19,8 +19,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from substrate_boundary import api
-from substrate_boundary import CommandLineResponder, ModelRequest
+from substrate import read_record
+from substrate_language_models.command_line.responder import CommandLineResponder
+from substrate_language_models.model_call import ModelRequest
 
 import server
 from topologies.session.model_drivers import cli_catalog
@@ -251,7 +252,7 @@ def test_a_commit_through_the_claude_driver_has_no_trailer(
         )
         assert status == 200, body
         record = Path(app.sessions.catalog.get(sid).record_root)
-    started = next(e for e in api.read_record(record) if e["kind"] == "SessionStarted")
+    started = next(e for e in read_record(record) if e["kind"] == "SessionStarted")
     assert started["payload"]["driver_command"][:6] == [
         "claude",
         "-p",

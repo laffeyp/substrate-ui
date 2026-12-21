@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from substrate_boundary import CommandLineResponder
+from substrate_language_models.command_line.responder import CommandLineResponder
 
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.responders import Responders

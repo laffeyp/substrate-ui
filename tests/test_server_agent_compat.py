@@ -17,7 +17,7 @@ from urllib.parse import quote
 import pytest
 from _serving import call, serving  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
-from substrate_boundary import api  # noqa: E402
+from substrate import read_record  # noqa: E402
 
 import server  # noqa: E402
 
@@ -55,7 +55,7 @@ def test_second_call_same_session_reuses_it(app: server.App, base: tuple[str, Pa
     _, second = _post(url + "/api/agent?session=demo&task=again")
     assert first["session_id"] == second["session_id"]
     record_root = Path(app.sessions.catalog.get(first["session_id"]).record_root)
-    ums = [e for e in api.read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
+    ums = [e for e in read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
     assert len(ums) == 2, f"expected two UserMessages, got {len(ums)}"
 
 
@@ -91,7 +91,7 @@ def test_concurrent_same_session_serializes(app: server.App, base: tuple[str, Pa
     assert len(results) == 2
     assert results[0]["session_id"] == results[1]["session_id"]
     record_root = Path(app.sessions.catalog.get(results[0]["session_id"]).record_root)
-    ums = [e for e in api.read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
+    ums = [e for e in read_record(record_root) if "UserMessage" in str(e.get("kind", ""))]
     assert len(ums) == 2
 
 

@@ -25,8 +25,8 @@ from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
-from substrate_boundary import api  # noqa: E402
-from substrate_boundary import assert_event  # noqa: E402
+from substrate import read_record  # noqa: E402
+from substrate_testing.assertions import assert_event  # noqa: E402
 
 import server  # noqa: E402
 
@@ -59,7 +59,7 @@ def test_end_finalises_the_session_and_writes_session_ended(base: str, tmp_path:
     assert body["status"] == "ended"
     record_root = Path(body["record"])
     assert_event(record_root, "SessionEnded", reason="user_end")
-    envs = list(api.read_record(record_root))
+    envs = list(read_record(record_root))
     assert any(e["kind"] == "substrate.RunFinalised" for e in envs), (
         "RunFinalised missing — the topology's threshold_count did not fire"
     )

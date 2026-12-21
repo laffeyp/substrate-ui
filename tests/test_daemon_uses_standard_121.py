@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 from _serving import call, serving
-from substrate_boundary import api
-from substrate_boundary import DeterministicResponder
+from substrate import read_record
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 import server
 
@@ -24,9 +24,7 @@ def base(app: server.App, tmp_path: Path) -> str:
 
 
 def _events(app: server.App, sid: str) -> list[dict[str, Any]]:
-    return list(
-        api.read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True)
-    )
+    return list(read_record(Path(app.sessions.catalog.get(sid).record_root), resolve_blobs=True))
 
 
 def test_a_new_session_opens_on_standard(app: server.App, base: str) -> None:

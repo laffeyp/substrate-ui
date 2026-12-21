@@ -22,7 +22,7 @@ import server
 from _serving import call, serving
 from fixtures.workspace_builder import COMMITTED, build_repo_workspace
 from signals_gen import FileWrittenWritten
-from substrate_boundary import read_record
+from substrate import read_record
 
 TRACE = Path(__import__("os").environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
