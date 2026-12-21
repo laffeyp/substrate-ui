@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from topologies.session.workspace_access.git_rules import ensure_repository
+from topologies.session.workspace_access.git_rules import make_detached_worktree
 from topologies.session.workspace_access.git_rules import make_worktree
 from topologies.session.workspace_access.git_rules import worktree_diff
 from support.registry_build import make_registry
@@ -78,6 +79,21 @@ def test_a_worktree_on_its_own_branch_and_its_diff(tmp_path: Path) -> None:
     assert _git(wt, "status", "--porcelain") == before
     with pytest.raises(ValueError, match="not a git repository"):
         make_worktree(tmp_path / "nope", "b", tmp_path / "wt" / "nope")
+
+
+def test_a_detached_worktree_stands_at_its_ref_and_is_given_back(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    ensure_repository(repo)
+    place = tmp_path / "wt" / "r_2"
+
+    added = make_detached_worktree(repo, "HEAD", place)
+
+    assert _git(added, "rev-parse", "HEAD") == _git(repo, "rev-parse", "HEAD")
+    assert _git(added, "branch", "--show-current") == ""
+    assert make_detached_worktree(repo, "HEAD", place) == added
+    with pytest.raises(RuntimeError, match="git worktree add .* at no_such_ref failed"):
+        make_detached_worktree(repo, "no_such_ref", tmp_path / "wt" / "r_3")
 
 
 def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request(

@@ -285,7 +285,7 @@
   "substrate-ui/tests/orchestration/support/sandbox.py": 9,
   "substrate-ui/tests/orchestration/tools/test_substrate_tools_comprehension_real_model.py": 5,
   "substrate-ui/tests/orchestration/workspace/test_plain_folder.py": 2,
-  "substrate-ui/tests/orchestration/workspace/test_workspace.py": 6,
+  "substrate-ui/tests/orchestration/workspace/test_workspace.py": 7,
   "substrate-ui/tests/test_api_record_projection.py": 3,
   "substrate-ui/tests/test_app_cli_folder_115.py": 1,
   "substrate-ui/tests/test_attachment_images_460.py": 5,

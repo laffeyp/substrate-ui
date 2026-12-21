@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from topologies.session.session_management import state_folders
@@ -76,7 +77,9 @@ def _init_with_first_commit(path: Path) -> bool:
     return True
 
 
-def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
+def _add_worktree(
+    repo: Path, dest: Path, starting_at: Callable[[Path], tuple[tuple[str, ...], str]], words: str
+) -> Path:
     repo = Path(repo).expanduser().resolve()
     dest = Path(dest).expanduser().resolve()
     if not repo.is_dir() or not is_inside_repository(repo):
@@ -84,16 +87,23 @@ def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
     if dest.exists():
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    exists = _git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}").returncode == 0
-    add = (
-        ("worktree", "add", str(dest), branch)
-        if exists
-        else ("worktree", "add", "-b", branch, str(dest), "HEAD")
-    )
-    result = _git(repo, *add)
+    options, start = starting_at(repo)
+    result = _git(repo, "worktree", "add", *options, str(dest), start)
     if result.returncode != 0:
-        raise RuntimeError(f"git worktree add {dest} failed: {result.stderr.strip()}")
+        raise RuntimeError(f"git worktree add {dest}{words} failed: {result.stderr.strip()}")
     return dest
+
+
+def make_worktree(repo: Path, branch: str, dest: Path) -> Path:
+    def on_the_branch(found: Path) -> tuple[tuple[str, ...], str]:
+        known = _git(found, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}")
+        return ((), branch) if known.returncode == 0 else (("-b", branch), "HEAD")
+
+    return _add_worktree(repo, dest, on_the_branch, "")
+
+
+def make_detached_worktree(repo: Path, ref: str, dest: Path) -> Path:
+    return _add_worktree(repo, dest, lambda _: (("--detach",), ref), f" at {ref}")
 
 
 def worktree_diff(wt: Path) -> dict[str, object]:
@@ -111,20 +121,6 @@ def worktree_diff(wt: Path) -> dict[str, object]:
         diff = _git(wt, "diff", env=env).stdout
         names = _git(wt, "diff", "--name-status", env=env).stdout
     return {"diff": diff, "files": names.strip().splitlines()}
-
-
-def make_detached_worktree(repo: Path, ref: str, dest: Path) -> Path:
-    repo = Path(repo).expanduser().resolve()
-    dest = Path(dest).expanduser().resolve()
-    if not repo.is_dir() or not is_inside_repository(repo):
-        raise ValueError(f"{repo} is not a git repository")
-    if dest.exists():
-        return dest
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    result = _git(repo, "worktree", "add", "--detach", str(dest), ref)
-    if result.returncode != 0:
-        raise RuntimeError(f"git worktree add {dest} at {ref} failed: {result.stderr.strip()}")
-    return dest
 
 
 def session_worktree_diff(wt: Path) -> dict[str, object]:
