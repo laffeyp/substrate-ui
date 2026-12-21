@@ -46,24 +46,36 @@ class Turn(Struct, frozen=True):
         return turn_pairings([(text, stop) for _seq, text, stop in self.replies])
 
 
-class _TurnBuilder:
-    __slots__ = ("index", "user_text", "replies", "thinking", "final")
+_EVENTS_OF_A_TURN = (ModelReply.__name__, FinalAnswer.__name__, ModelThinking.__name__)
 
+
+class _TurnBuilder:
     def __init__(self, index: int, user_text: str) -> None:
-        self.index = index
-        self.user_text = user_text
-        self.replies: list[tuple[int, str, str | None]] = []
-        self.thinking: list[str] = []
-        self.final: tuple[int, str] | None = None
+        self._index = index
+        self._user_text = user_text
+        self._replies: list[tuple[int, str, str | None]] = []
+        self._thinking: list[str] = []
+        self._final_seq: int | None = None
+        self._final_text = ""
+
+    def take(self, kind: str, seq: int, payload: Mapping[str, Any]) -> None:
+        if kind == ModelThinking.__name__:
+            self._thinking.append(str(payload.get("chunk", "")))
+            return
+        text = str(payload.get("text", ""))
+        if kind == ModelReply.__name__:
+            self._replies.append((seq, text, payload.get("stop_reason")))
+        if is_final_reply(kind, payload):
+            self._final_seq, self._final_text = seq, text
 
     def build(self) -> Turn:
         return Turn(
-            index=self.index,
-            user_text=self.user_text,
-            replies=tuple(self.replies),
-            thinking=tuple(self.thinking),
-            final_reply_seq=None if self.final is None else self.final[0],
-            final_reply_text="" if self.final is None else self.final[1],
+            index=self._index,
+            user_text=self._user_text,
+            replies=tuple(self._replies),
+            thinking=tuple(self._thinking),
+            final_reply_seq=self._final_seq,
+            final_reply_text=self._final_text,
         )
 
 
@@ -71,7 +83,7 @@ class SessionRecord(Record):
     @classmethod
     def of(cls, source: Record | Path | str | Iterable[Mapping[str, Any]]) -> SessionRecord:
         if isinstance(source, Record) and not isinstance(source, cls):
-            return cls(source.root, source._frames)
+            return cls(source.root, list(source.events_raw()))
         return cast(
             "SessionRecord",
             super().of(cast("Record | Path | str | Iterable[dict[str, Any]]", source)),
@@ -86,42 +98,18 @@ class SessionRecord(Record):
 
     def turns(self) -> list[Turn]:
         builders: list[_TurnBuilder] = []
-        cur: _TurnBuilder | None = None
-
-        def _open_implicit() -> _TurnBuilder:
-            b = _TurnBuilder(index=len(builders), user_text="")
-            builders.append(b)
-            return b
-
-        for env in self._envelopes():
-            kind = env.get("kind")
-            payload_raw = env.get("payload") or {}
-            payload: Mapping[str, Any] = payload_raw if isinstance(payload_raw, Mapping) else {}
+        for envelope in self._envelopes():
+            kind = str(envelope.get("kind"))
+            held = envelope.get("payload")
+            payload: Mapping[str, Any] = held if isinstance(held, Mapping) else {}
             if kind == UserMessage.__name__:
-                cur = _TurnBuilder(
-                    index=int(payload.get("turn_index", len(builders))),
-                    user_text=str(payload.get("text", "")),
-                )
-                builders.append(cur)
-            elif kind == ModelReply.__name__:
-                if cur is None:
-                    cur = _open_implicit()
-                seq = int(env.get("seq", -1))
-                text = str(payload.get("text", ""))
-                cur.replies.append((seq, text, payload.get("stop_reason")))
-                if is_final_reply(kind, payload):
-                    cur.final = (seq, text)
-            elif kind == FinalAnswer.__name__:
-                if cur is None:
-                    cur = _open_implicit()
-                if is_final_reply(kind, payload):
-                    cur.final = (int(env.get("seq", -1)), str(payload.get("text", "")))
-            elif kind == ModelThinking.__name__:
-                if cur is None:
-                    cur = _open_implicit()
-                cur.thinking.append(str(payload.get("chunk", "")))
-
-        return [b.build() for b in builders]
+                index = int(payload.get("turn_index", len(builders)))
+                builders.append(_TurnBuilder(index, str(payload.get("text", ""))))
+            elif kind in _EVENTS_OF_A_TURN:
+                if not builders:
+                    builders.append(_TurnBuilder(0, ""))
+                builders[-1].take(kind, int(envelope.get("seq", -1)), payload)
+        return [builder.build() for builder in builders]
 
 
 def turn_replies(events: Iterable[Mapping[str, Any]]) -> list[tuple[int, str]]:

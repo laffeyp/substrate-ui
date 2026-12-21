@@ -82,11 +82,6 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/session_records/session_record.py",
-      "function": "SessionRecord.turns",
-      "complexity": 12
-    },
-    {
       "path": "topologies/session/workspace_access/recent_workspaces.py",
       "function": "recent_workspaces",
       "complexity": 18
