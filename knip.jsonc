@@ -54,43 +54,11 @@
   // uses, inside or outside, is still reported.
   "ignoreExportsUsedInFile": true,
 
-  // Unused files (29): harness scripts that no package.json script runs. Each is run by hand with
-  // `npx tsx <file>`, or is a helper of one that is.
+  // The probes, which a person runs with `npx tsx <file>`, and a sample the colours gate reads by its path.
   "ignoreFiles": [
-    // Live gates and probes: need a real model or Claude Code on this machine (the file's header says which).
-    "harness/shakeout/attachments_by_reference_live.ts",
-    "harness/shakeout/handoff_live.ts",
-    "harness/shakeout/image_chip_claude.ts",
-    "harness/shakeout/reply_code_claude.ts",
-    "harness/shakeout/tool_output_claude.ts",
-    "harness/shakeout/topologies_live.ts",
-    // Diagnosis probes, not gates (harness/probes/).
     "harness/probes/choose_folder_live.ts",
     "harness/probes/edit_menu.ts",
     "harness/probes/editor_vim_mode.ts",
-    // Measurements of the running app, run by hand (window, startup, memory, quit key, type metrics, line spacing, two installs).
-    "harness/measurements/measure_window.ts",
-    "harness/measurements/quit_key_latency.ts",
-    "harness/measurements/replay_memory.ts",
-    "harness/startup_timing.ts",
-    "harness/shakeout/type_metrics.ts",
-    "harness/shakeout/transcript_spacing.ts",
-    "harness/shakeout/two_installs.ts",
-    // Gates written for one sprint's question and never added to the `gates:electron` chain.
-    "harness/measurements/editor_colours_seen.ts",
-    "harness/shakeout/editor_large_text.ts",
-    "harness/measurements/editor_open_frames.ts",
-    "harness/shakeout/long_session_open.ts",
-    "harness/shakeout/message_refused_order.ts",
-    "harness/shakeout/narrow_text.ts",
-    "harness/shakeout/renderer_crash_recovery.ts",
-    "harness/shakeout/sent_message_chips.ts",
-    "harness/shakeout/session_hunks.ts",
-    "harness/shakeout/trace_inherit.ts",
-    // Design-sheet frame renderer (sprint 403), run by hand.
-    "scripts/generate/render_design_frames.ts",
-    // Helpers and fixtures of the files above: library/long_session_fixture.ts is imported only by long_session_open.ts; fixtures/code/bytes.ts is a sample file the colours gate reads by path.
-    "harness/library/long_session_fixture.ts",
     "harness/fixtures/code/bytes.ts"
   ],
 

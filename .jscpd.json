@@ -16,13 +16,7 @@
     "jsx",
     "python"
   ],
-  "ignore": [
-    "**/harness/fixtures/**",
-    "**/node_modules/**",
-    "**/web/dist/**",
-    "**/dist-main/**",
-    "**/_deprecated/**"
-  ],
+  "ignore": ["**/harness/fixtures/**"],
   "threshold": 8.95,
   "reporters": [
     "console",

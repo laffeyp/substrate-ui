@@ -1,7 +1,7 @@
 {
   "all": true,
   "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx"],
-  "exclude": ["**/__tests__/**", "web/dist/**", "**/*.gen.ts", "**/*.d.ts"],
+  "exclude": ["**/__tests__/**", "**/*.gen.ts"],
   "extension": [".ts", ".tsx"],
   "parserPlugins": ["typescript", "jsx", "classProperties", "dynamicImport", "importMeta"],
   "reporter": ["text-summary", "lcovonly"],

@@ -117,6 +117,6 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", "web/dist/**", "_deprecated/**", "harness/fixtures/**", "harness/shakeout/.scratch/**", "harness/.scratch/**", "app/**"],
+    ignores: ["node_modules/**", "web/dist/**", "_deprecated/**", "harness/fixtures/**", "harness/shakeout/.scratch/**", "harness/.scratch/**"],
   },
 ];

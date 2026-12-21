@@ -31,8 +31,6 @@ _.scans
 
 _.background_stopped
 
-_.deterministic
-
 _.request_queue_size
 
 _.protocol_version

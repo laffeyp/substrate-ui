@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "tap",
   "tap": {
-    "testFiles": ["src/renderer/app/__tests__/*.spec.ts", "src/renderer/window/__tests__/*.spec.ts", "src/renderer/window/pages/__tests__/*.spec.ts", "src/renderer/window/run_initials/__tests__/*.spec.ts", "src/renderer/surface/__tests__/*.spec.ts", "src/renderer/surface/input/__tests__/*.spec.ts", "src/renderer/views/__tests__/*.spec.ts", "src/renderer/views/transcript/__tests__/*.spec.ts", "src/renderer/editor/__tests__/*.spec.ts", "src/renderer/editor/codemirror/__tests__/*.spec.ts", "src/renderer/editor/instrumentation/__tests__/*.spec.ts", "src/renderer/controller/__tests__/*.spec.ts"],
+    "testFiles": ["src/renderer/app/__tests__/*.spec.ts", "src/renderer/window/__tests__/*.spec.ts", "src/renderer/window/pages/__tests__/*.spec.ts", "src/renderer/window/run_initials/__tests__/*.spec.ts", "src/renderer/surface/__tests__/*.spec.ts", "src/renderer/surface/input/__tests__/*.spec.ts", "src/renderer/views/__tests__/*.spec.ts", "src/renderer/views/transcript/__tests__/*.spec.ts", "src/renderer/editor/__tests__/*.spec.ts", "src/renderer/editor/codemirror/__tests__/*.spec.ts", "src/renderer/editor/instrumentation/__tests__/*.spec.ts", "src/renderer/controller/__tests__/*.spec.ts", "src/renderer/workspace/__tests__/*.spec.ts"],
     "nodeArgs": ["--test-reporter=tap", "--import", "tsx"]
   },
   "checkers": ["typescript"],
@@ -10,7 +10,7 @@
   "mutate": ["src/renderer/**/*.ts", "!src/renderer/**/__tests__/**", "!src/renderer/**/*.spec.ts", "!src/renderer/**/*.gen.ts"],
   "reporters": ["clear-text", "progress", "html"],
   "clearTextReporter": { "logTests": true, "maxTestsToLog": 3, "reportTests": false, "reportMutants": true, "reportScoreTable": true },
-  "ignorePatterns": ["/runs", "/captures", "/screenshots", "/build", "/dist-electron", "/dist-main", "/coverage", "/reports", "/worktrees", "/process", "/docs", "/web/dist", "/_deprecated"],
+  "ignorePatterns": ["/runs", "/captures", "/build", "/dist-electron", "/dist-main", "/coverage", "/reports", "/process", "/docs", "/web/dist", "/_deprecated"],
   "disableTypeChecks": "src/renderer/**/*.{ts,tsx}",
   "timeoutMS": 10000
 }
