@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Build program owners once, then install the session owners for the selected store.
-The dispatcher first uses the opening when a turn arrives, after construction is complete."""
+"""`Sessions`: the owners of a program's sessions, each built once and given what it needs.
+
+The dispatcher uses the opening when a turn arrives, after every owner is built."""
 
 from __future__ import annotations
 
@@ -24,15 +25,13 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.session_catalog.manifest_edits import ManifestEdits
 from topologies.session.session_management.session_catalog.name_index import NameIndex
 from topologies.session.session_management.ending import SessionEnding
+from topologies.session.session_management.program_dependencies import SessionProgram
 from topologies.session.session_management.removal import SessionRemoval
 from topologies.session.session_management.state_folders import sessions_base
 from topologies.session.turn_execution.dispatcher import SessionTopologyFactory
 from topologies.session.turn_execution.dispatcher import TurnDispatcher
 from topologies.session.turn_execution.handles import RunningTurns
 from topologies.session.turn_execution.queue import TurnQueue
-
-
-from topologies.session.session_management.program_dependencies import SessionProgram
 
 
 class Sessions:
@@ -56,17 +55,8 @@ class Sessions:
         self.running_turns = RunningTurns()
         self.turn_queue = TurnQueue(turn_queue_cap, self._record_root_of)
         self.interrupter = Interrupter(self.running_turns)
-        self.opening: SessionOpening | None = None
-        if program is not None:
-            self.opening = SessionOpening(
-                responders=program.responders,
-                ollama_probe=program.ollama_probe,
-                tasks=program.background_work.tasks,
-                runs=program.background_work.runs,
-                applications=program.applications.specs,
-                one_shot_runs=program.one_shot_runs,
-                sessions=self,
-            )
+        self.opening = self._opening_for(program) if program is not None else None
+        if self.opening is not None:
             session_topology_factory = functools.partial(topology_from_manifest, self.opening)
         self.dispatcher = TurnDispatcher(
             catalog=self.catalog,
@@ -81,22 +71,34 @@ class Sessions:
         self.removal = SessionRemoval(
             self.catalog, self.interrupter, self.turn_queue, self.end_callbacks
         )
-        self.ending: SessionEnding = SessionEnding(
-            self.catalog, self.interrupter, self.dispatcher, self.removal
-        )
+        self.ending = SessionEnding(self.catalog, self.interrupter, self.dispatcher, self.removal)
         self.base.mkdir(parents=True, exist_ok=True)
         if auto_boot:
-            try:
-                self.catalog.boot_scan()
-            except OSError as exc:
-                warnings.warn(
-                    f"Sessions(base={self.base!r}): auto-boot scan failed "
-                    f"({type(exc).__name__}: {exc}). The in-memory catalog is "
-                    "empty; call `.catalog.boot_scan()` explicitly once the underlying "
-                    "issue is resolved. Pass `auto_boot=False` to suppress this "
-                    "path and take manual control of hydration timing.",
-                    stacklevel=2,
-                )
+            self._scan_at_boot()
+
+    def _opening_for(self, program: SessionProgram) -> SessionOpening:
+        return SessionOpening(
+            responders=program.responders,
+            ollama_probe=program.ollama_probe,
+            tasks=program.background_work.tasks,
+            runs=program.background_work.runs,
+            applications=program.applications.specs,
+            one_shot_runs=program.one_shot_runs,
+            sessions=self,
+        )
+
+    def _scan_at_boot(self) -> None:
+        try:
+            self.catalog.boot_scan()
+        except OSError as exc:
+            warnings.warn(
+                f"Sessions(base={self.base!r}): auto-boot scan failed "
+                f"({type(exc).__name__}: {exc}). The in-memory catalog is "
+                "empty; call `.catalog.boot_scan()` explicitly once the underlying "
+                "issue is resolved. Pass `auto_boot=False` to suppress this "
+                "path and take manual control of hydration timing.",
+                stacklevel=3,
+            )
 
     def _record_root_of(self, session_id: str) -> Path | None:
         manifest = self.catalog.get(session_id)
