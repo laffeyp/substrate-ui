@@ -6,16 +6,16 @@ is still loading ends the turn."""
 from __future__ import annotations
 
 import json
-import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import pytest
-from support.serving import call, serving
-from substrate import read_record
-
 import server
+from support.file_routes import open_session
+from support.record_frames import frames_of_kind, read_frames
+from support.serving import call
 
 _WORDS = (
     "the window counts each turn before it sends the prompt and the record holds every event "
@@ -81,80 +81,76 @@ def _session_file(path: Path, turns: int) -> None:
     path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
 
 
-def _status(base: str, sid: str) -> str:
-    _code, body = call("GET", base + f"/api/session/{sid}")
-    return str(body.get("status"))
+def _open_long_session(base: str, tmp_path: Path) -> str:
+    session_file = tmp_path / "long-session.jsonl"
+    _session_file(session_file, turns=2500)
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    return open_session(
+        base,
+        workspace,
+        make_repository=False,
+        continue_from={"tool": "claude_code", "path": str(session_file)},
+    )
+
+
+def _status(session: str) -> str:
+    return str(call("GET", session)[1].get("status"))
+
+
+def _interrupt_while_running(session: str) -> tuple[Any, Any]:
+    with ThreadPoolExecutor(max_workers=1) as threads:
+        turn = threads.submit(call, "POST", session + "/turn", {"text": "second"}, timeout=240)
+        deadline = time.monotonic() + 30
+        while _status(session) != "running" and time.monotonic() < deadline:
+            time.sleep(0.005)
+        interrupt = call("POST", session + "/interrupt?max_wait_ms=60000", {}, timeout=90)
+        return interrupt, turn.result(240)
+
+
+def _frames_of_the_last_turn(record_root: Path) -> list[dict[str, Any]]:
+    frames = read_frames(record_root)
+    last = max(place for place, frame in enumerate(frames) if frame["kind"] == "UserMessage")
+    return frames[last:]
+
+
+def _assert_the_model_was_cancelled_while_it_loaded(frames: list[dict[str, Any]]) -> None:
+    kinds = [frame["kind"] for frame in frames]
+    cancelled = frames_of_kind(frames, "substrate.ProducerCancelled")
+    assert len(cancelled) == 1, kinds
+    model = cancelled[0]["payload"]["producer"]
+    assert model["kind"] == "model"
+    assert cancelled[0]["payload"]["caller"] == "daemon:interrupt-hard"
+    started = next(
+        place
+        for place, frame in enumerate(frames)
+        if frame["kind"] == "substrate.ProducerStarted"
+        and frame["payload"]["producer"]["instance"] == model["instance"]
+    )
+    assert "PromptComposed" not in kinds[started : kinds.index("substrate.ProducerCancelled")]
+    assert kinds[-2:] == ["Returned", "substrate.TerminationMatched"], kinds
+    assert frames[-2]["payload"]["reason"] == "interrupted"
 
 
 @pytest.mark.timeout(300)
-def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None:
-    session_file = tmp_path / "long-session.jsonl"
-    _session_file(session_file, turns=2500)
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    with serving(app) as base:
-        code, body = call(
-            "POST",
-            base + "/api/session",
-            {
-                "driver": "deterministic",
-                "workspace": str(ws),
-                "make_repository": False,
-                "continue_from": {"tool": "claude_code", "path": str(session_file)},
-            },
-        )
-        assert code == 200, body
-        sid = str(body["session_id"])
-        code, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "first"}, timeout=240)
-        assert code == 200, body
-        record_root = Path(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
-        envelopes = sum(1 for _ in read_record(record_root))
-        assert envelopes > 10_000
+def test_esc_while_a_long_session_loads(app: server.App, base: str, tmp_path: Path) -> None:
+    session_id = _open_long_session(base, tmp_path)
+    session = f"{base}/api/session/{session_id}"
+    status, answer = call("POST", session + "/turn", {"text": "first"}, timeout=240)
+    assert status == 200, answer
+    record_root = Path(app.sessions.catalog.get(session_id).record_root)
+    assert len(read_frames(record_root)) > 10_000
 
-        turn: dict[str, Any] = {}
+    (interrupt_status, interrupt), (turn_status, turn) = _interrupt_while_running(session)
+    assert (interrupt_status, turn_status) == (200, 200), (interrupt, turn)
+    assert interrupt["interrupted"] is True and interrupt["landed"] is True, interrupt
+    _assert_the_model_was_cancelled_while_it_loaded(_frames_of_the_last_turn(record_root))
+    assert _status(session) == "parked"
 
-        def second() -> None:
-            turn["code"], turn["body"] = call(
-                "POST", base + f"/api/session/{sid}/turn", {"text": "second"}, timeout=240
-            )
-
-        thread = threading.Thread(target=second)
-        thread.start()
-        deadline = time.monotonic() + 30
-        while _status(base, sid) != "running" and time.monotonic() < deadline:
-            time.sleep(0.005)
-        code, esc = call(
-            "POST", base + f"/api/session/{sid}/interrupt?max_wait_ms=60000", {}, timeout=90
-        )
-        thread.join(240)
-        assert not thread.is_alive(), "the turn never came back"
-        assert code == 200 and turn["code"] == 200, (esc, turn)
-        assert esc["interrupted"] is True and esc["landed"] is True, esc
-
-        events = list(read_record(record_root))
-        last_message = max(i for i, e in enumerate(events) if e["kind"] == "UserMessage")
-        turn_events = events[last_message:]
-        kinds = [e["kind"] for e in turn_events]
-        cancelled = [e for e in turn_events if e["kind"] == "substrate.ProducerCancelled"]
-        assert len(cancelled) == 1, kinds
-        model = cancelled[0]["payload"]["producer"]
-        assert model["kind"] == "model"
-        assert cancelled[0]["payload"]["caller"] == "daemon:interrupt-hard"
-        started = next(
-            i
-            for i, e in enumerate(turn_events)
-            if e["kind"] == "substrate.ProducerStarted"
-            and e["payload"]["producer"]["instance"] == model["instance"]
-        )
-        assert "PromptComposed" not in kinds[started : kinds.index("substrate.ProducerCancelled")]
-        assert kinds[-2:] == ["Returned", "substrate.TerminationMatched"], kinds
-        assert turn_events[-2]["payload"]["reason"] == "interrupted"
-        assert _status(base, sid) == "parked"
-
-        code, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "third"}, timeout=240)
-        assert code == 200, body
-        replies = [e for e in read_record(record_root) if e["kind"] == "ModelReply"]
-        assert replies[-1]["payload"]["turn_index"] == 2
+    status, answer = call("POST", session + "/turn", {"text": "third"}, timeout=240)
+    assert status == 200, answer
+    replies = frames_of_kind(read_frames(record_root), "ModelReply")
+    assert replies[-1]["payload"]["turn_index"] == 2
 
     outcome = app.program_stop.end_all_runs()
     assert outcome.ended == 1 and outcome.busy == 0 and outcome.deferred == 0

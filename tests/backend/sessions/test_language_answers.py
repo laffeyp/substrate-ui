@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 from support.reread import Busy, record_frames
 from support.server_trace import trace_mark, traced_refusals
@@ -33,125 +36,131 @@ WATCHED = [
     "format_list_items",
 ]
 
+MESSAGE_FIELDS = [
+    "topology",
+    "session_id",
+    "driver_model",
+    "model_class",
+    "workspace_shape",
+    "setting_bundle",
+    "setting_driver",
+    "setting_handoff",
+    "setting_length",
+    "setting_tone",
+    "seq",
+    "t",
+    "stream",
+    "guidance_sha256",
+    "library",
+    "preprocessing",
+    "instrument_sha256",
+    "params",
+    "minimums",
+    "lexicons",
+    "compressor",
+    "values",
+    "partials",
+    "turn",
+    "slash_source",
+]
+ONE_WORD = {
+    "tokens": 1,
+    "words": 1,
+    "sentences": 1,
+    "paragraphs": 1,
+    "ttr": 1.0,
+    "sentence_length_mean": 1.0,
+    "compression_ratio": 5.0,
+    "flesch_reading_ease": 121.22000000000003,
+    "flesch_kincaid_grade": -3.3999999999999986,
+    "mattr": None,
+    "entropy": None,
+}
 
-def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> None:
-    status, view = call("GET", busy.url("language"))
+
+@pytest.fixture(scope="module")
+def language(busy: Busy) -> dict[str, Any]:
+    status, answer = call("GET", busy.url("language"))
     assert status == 200
-    assert list(view) == ["lines", "lanes", "shifts", "changes", "warmup", "last_seq"]
-    assert view == json.loads(json.dumps(language_view(busy.record_root)))
-    frames = busy.frames
-    assert view["last_seq"] == max(f["seq"] for f in frames) == frames[-1]["seq"]
-    assert view["warmup"] == 20
-    assert view["shifts"] == []
-    (changed,) = frames_of_kind(frames, "SessionChanged")
-    assert view["changes"] == [
+    assert isinstance(answer, dict)
+    return answer
+
+
+def _seqs(entries: list[dict[str, Any]]) -> list[int]:
+    return [entry["seq"] for entry in entries]
+
+
+def _lines_of(language: dict[str, Any], stream: str) -> list[dict[str, Any]]:
+    return [line for line in language["lines"] if line["stream"] == stream]
+
+
+def test_language_answers_the_kernels_view_of_the_record_whole(
+    busy: Busy, language: dict[str, Any]
+) -> None:
+    assert list(language) == ["lines", "lanes", "shifts", "changes", "warmup", "last_seq"]
+    assert language == json.loads(json.dumps(language_view(busy.record_root)))
+    assert language["last_seq"] == max(_seqs(busy.frames)) == busy.frames[-1]["seq"]
+    assert language["warmup"] == 20
+    assert language["shifts"] == []
+    (changed,) = frames_of_kind(busy.frames, "SessionChanged")
+    assert language["changes"] == [
         {"seq": changed["seq"], "turn": 1, "field": "length", "new": "terse", "old": "normal"}
     ]
 
-    def turn(index: int, pairs: int) -> list[tuple[str, int | None, str | None]]:
-        return [
-            ("user", index, None),
-            *[x for _ in range(pairs) for x in (("composed", None, None), ("model", index, None))],
-            ("relation", index, "final"),
-            ("relation", index, "turn"),
-        ]
 
-    lines = view["lines"]
-    assert [(x["stream"], x.get("turn"), x.get("pairing")) for x in lines] == turn(0, 7) + turn(
-        1, 2
-    )
-    by_seq = {f["seq"]: f for f in frames}
-    seqs = {
-        stream: [x["seq"] for x in lines if x["stream"] == stream]
-        for stream in ("user", "composed", "model", "relation")
-    }
-    assert seqs["user"] == [f["seq"] for f in frames_of_kind(frames, "UserMessage")]
-    assert seqs["composed"] == [f["seq"] for f in frames_of_kind(frames, "PromptComposed")]
-    assert seqs["model"] == [f["seq"] for f in frames_of_kind(frames, "ModelReply")]
-    relations = [
-        f["payload"]
-        for f in frames_of_kind(frames, "LanguageProfile")
-        if f["payload"]["stream"] == "relation"
+def _turn_lines(turn: int, steps: int) -> list[tuple[str, int | None, str | None]]:
+    step = [("composed", None, None), ("model", turn, None)]
+    relations = [("relation", turn, "final"), ("relation", turn, "turn")]
+    return [("user", turn, None), *step * steps, *relations]
+
+
+def test_language_has_a_line_for_each_text_and_each_relation(
+    busy: Busy, language: dict[str, Any]
+) -> None:
+    shown = [(line["stream"], line.get("turn"), line.get("pairing")) for line in language["lines"]]
+    assert shown == _turn_lines(0, 7) + _turn_lines(1, 2)
+    for stream, kind in (
+        ("user", "UserMessage"),
+        ("composed", "PromptComposed"),
+        ("model", "ModelReply"),
+    ):
+        assert _seqs(_lines_of(language, stream)) == _seqs(frames_of_kind(busy.frames, kind))
+    profiles = [frame["payload"] for frame in frames_of_kind(busy.frames, "LanguageProfile")]
+    relations = [profile for profile in profiles if profile["stream"] == "relation"]
+    assert [
+        (line["seq"], line["turn"], line["pairing"]) for line in _lines_of(language, "relation")
+    ] == [
+        (profile["source_seq"], profile["turn_index"], profile["pairing"]) for profile in relations
     ]
-    assert seqs["relation"] == [p["source_seq"] for p in relations]
-    assert [(x["turn"], x["pairing"]) for x in lines if x["stream"] == "relation"] == [
-        (p["turn_index"], p["pairing"]) for p in relations
-    ]
-    for line in lines:
-        assert line["t"] == by_seq[line["seq"]]["t"]
-        assert (line["session_id"], line["topology"], line["driver_model"]) == (
-            busy.sid,
-            "session",
-            "deterministic",
-        )
-        assert (line["setting_length"], line["setting_bundle"]) == (
-            "normal" if line["seq"] < changed["seq"] else "terse",
-            "standard",
-        )
-    first = lines[0]
-    assert list(first) == [
-        "topology",
-        "session_id",
-        "driver_model",
-        "model_class",
-        "workspace_shape",
-        "setting_bundle",
-        "setting_driver",
-        "setting_handoff",
-        "setting_length",
-        "setting_tone",
-        "seq",
-        "t",
-        "stream",
-        "guidance_sha256",
-        "library",
-        "preprocessing",
-        "instrument_sha256",
-        "params",
-        "minimums",
-        "lexicons",
-        "compressor",
-        "values",
-        "partials",
-        "turn",
-        "slash_source",
-    ]
+
+
+def test_each_line_has_its_time_its_session_and_the_settings_it_was_written_under(
+    busy: Busy, language: dict[str, Any]
+) -> None:
+    times = {frame["seq"]: frame["t"] for frame in busy.frames}
+    (changed,) = frames_of_kind(busy.frames, "SessionChanged")
+    for line in language["lines"]:
+        assert line["t"] == times[line["seq"]]
+        assert line["session_id"] == busy.sid
+        assert (line["topology"], line["driver_model"]) == ("session", "deterministic")
+        length = "normal" if line["seq"] < changed["seq"] else "terse"
+        assert (line["setting_length"], line["setting_bundle"]) == (length, "standard")
+
+
+def test_a_line_of_a_message_has_its_fields_and_its_measures(language: dict[str, Any]) -> None:
+    first = language["lines"][0]
+    assert list(first) == MESSAGE_FIELDS
     assert (first["turn"], first["slash_source"], first["library"]) == (0, "daemon", "0.2.1")
     assert list(first["values"]) == ["text", "window"]
-    text = first["values"]["text"]
-    assert len(text) == 74 and len(first["values"]["window"]) == 76
-    keep = (
-        "tokens",
-        "words",
-        "sentences",
-        "paragraphs",
-        "ttr",
-        "sentence_length_mean",
-        "compression_ratio",
-        "flesch_reading_ease",
-        "flesch_kincaid_grade",
-        "mattr",
-        "entropy",
-    )
-    assert {k: text[k] for k in keep} == {
-        "tokens": 1,
-        "words": 1,
-        "sentences": 1,
-        "paragraphs": 1,
-        "ttr": 1.0,
-        "sentence_length_mean": 1.0,
-        "compression_ratio": 5.0,
-        "flesch_reading_ease": 121.22000000000003,
-        "flesch_kincaid_grade": -3.3999999999999986,
-        "mattr": None,
-        "entropy": None,
-    }
-    assert {k: v for k, v in first["values"]["window"].items() if k.startswith("window_")} == {
-        "window_words": 1,
-        "window_texts": 1,
-    }
-    relation = next(x for x in lines if x["stream"] == "relation")
-    assert list(relation["values"]) == [
+    text, window = first["values"]["text"], first["values"]["window"]
+    assert (len(text), len(window)) == (74, 76)
+    assert {measure: text[measure] for measure in ONE_WORD} == ONE_WORD
+    sizes = {name: value for name, value in window.items() if name.startswith("window_")}
+    assert sizes == {"window_words": 1, "window_texts": 1}
+
+
+def test_a_line_of_a_relation_has_its_measures(language: dict[str, Any]) -> None:
+    assert list(_lines_of(language, "relation")[0]["values"]) == [
         "length_ratio",
         "lexical_echo",
         "phrase_copy_shared",
@@ -161,23 +170,33 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
         "lsm",
         "window_lsm",
     ]
-    assert list(view["lanes"]) == ["user", "model"]
+
+
+def test_the_lanes_follow_the_watched_measures_of_each_side(language: dict[str, Any]) -> None:
+    lanes = language["lanes"]
+    assert list(lanes) == ["user", "model"]
     for stream in ("user", "model"):
-        assert list(view["lanes"][stream]) == WATCHED
-    assert view["lanes"]["user"]["words"] == {
+        assert list(lanes[stream]) == WATCHED
+    messages = _seqs(_lines_of(language, "user"))
+    assert lanes["user"]["words"] == {
         "warmup_span": None,
         "warmup_end_seq": None,
         "mean": None,
         "sd": None,
         "points": [
-            {"seq": seqs["user"][0], "turn": 0, "value": 1.0, "window": 1.0, "deviation": None},
-            {"seq": seqs["user"][1], "turn": 1, "value": 1.0, "window": 1.0, "deviation": None},
+            {"seq": messages[0], "turn": 0, "value": 1.0, "window": 1.0, "deviation": None},
+            {"seq": messages[1], "turn": 1, "value": 1.0, "window": 1.0, "deviation": None},
         ],
     }
-    finals = [x for x in lines if x["stream"] == "model" and x["stop_reason"] == "end_turn"]
-    points = view["lanes"]["model"]["words"]["points"]
-    assert [(p["seq"], p["turn"]) for p in points] == [(x["seq"], x["turn"]) for x in finals]
-    assert [p["value"] for p in points] == [float(x["values"]["text"]["words"]) for x in finals]
+    replies = _lines_of(language, "model")
+    finals = [line for line in replies if line["stop_reason"] == "end_turn"]
+    points = lanes["model"]["words"]["points"]
+    assert [(point["seq"], point["turn"]) for point in points] == [
+        (line["seq"], line["turn"]) for line in finals
+    ]
+    assert [point["value"] for point in points] == [
+        float(line["values"]["text"]["words"]) for line in finals
+    ]
 
 
 def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_path: Path) -> None:
