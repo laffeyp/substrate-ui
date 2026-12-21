@@ -1,18 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Tests where an event from outside lands on a session's record: at rest, live, once or never."""
 
 from __future__ import annotations
 
 import asyncio
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from substrate import Decision, RecordNotAtRestError, read_record
+from substrate import Decision, RecordNotAtRestError, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import FileWritten
 from topologies.session.events import SessionEndRequested
@@ -22,6 +23,7 @@ from topologies.session.session_management.session_catalog.record_status import 
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.turn_execution.handles import TurnHandle
 from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 from support.registry_build import make_registry
@@ -99,6 +101,7 @@ def test_between_turns_the_edit_is_appended_and_the_session_stays_parked(tmp_pat
     assert out["written"] == "at_rest"
     envs = list(read_record(root))
     assert envs[out["seq"]]["kind"] == "FileWritten"
+    assert envs[out["seq"]]["producer"]["kind"] == "session_input"
     assert envs[out["seq"]]["payload"] == {
         "path": "a.py",
         "old_text": "x = 1\n",
@@ -136,19 +139,23 @@ def test_an_edit_on_an_ended_session_reaches_the_record_as_the_next_run(tmp_path
     added = after[len(before) :]
     assert [e["kind"] for e in added] == [
         "substrate.RunStarted",
+        "substrate.TriggerFired",
+        "substrate.ProducerStarted",
         "FileWritten",
+        "substrate.ProducerCompleted",
         "substrate.TerminationMatched",
     ]
+    assert added[0]["payload"]["topology"] == previous_run["payload"]["topology"]
     assert added[0]["payload"]["previous_run_id"] == previous_run["payload"]["run_id"]
     assert added[0]["payload"]["run_id"] != previous_run["payload"]["run_id"]
-    assert out == {"written": "at_rest", "seq": added[1]["seq"]}
-    assert added[1]["payload"] == {
+    assert out == {"written": "at_rest", "seq": added[3]["seq"]}
+    assert added[3]["payload"] == {
         "path": "a.py",
         "old_text": "x = 1\n",
         "new_text": "x = 2\n",
         "view": "editor",
     }
-    assert added[2]["payload"]["decision"] == Decision.PAUSE_AWAIT_INPUT.value
+    assert added[-1]["payload"]["decision"] == Decision.PAUSE_AWAIT_INPUT.value
     assert scan_record_status(root) == SessionStatus.PARKED
     assert reg.catalog.get(session_id).status == SessionStatus.PARKED
     reg.catalog.boot_scan()
@@ -190,58 +197,99 @@ def test_during_a_turn_the_edit_goes_through_the_live_run(tmp_path: Path) -> Non
     edit = kinds.index("FileWritten")
     returned = [i for i, k in enumerate(kinds) if k == "Returned"][1]
     assert second < edit < returned, "the edit is inside the second turn"
-    assert envs[edit]["producer"] is None
+    assert envs[edit]["producer"]["kind"] == "session_input"
 
 
-class _RecordingRuntime:
-    def __init__(self) -> None:
-        self.events: list[Any] = []
+class _BlocksTheLoop(DeterministicResponder):
+    respond = arespond_respond_to
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__(seed=0)
+        self.has_begun = threading.Event()
+        self._seconds = seconds
+
+    async def arespond(self, prompt: str) -> str:
+        if "HOLD" in prompt:
+            self.has_begun.set()
+            time.sleep(self._seconds)
+        return self._canned(prompt)
+
+
+def _while_the_loop_is_blocked(
+    tmp_path: Path, seconds: float, act: Callable[[Sessions, str], None]
+) -> list[dict[str, Any]]:
+    responder = _BlocksTheLoop(seconds)
+    reg = _registry(tmp_path, responder)
+    session_id = _create(reg, tmp_path)
+    _turn(reg, session_id, "first")
+    turn = threading.Thread(target=lambda: _turn(reg, session_id, "HOLD second"))
+    turn.start()
+    try:
+        assert responder.has_begun.wait(30)
+        act(reg, session_id)
+    finally:
+        turn.join(60)
+    record_root = Path(reg.catalog.get(session_id).record_root)
+    return [event for event in read_record(record_root) if event["kind"] == "FileWritten"]
+
+
+def test_an_edit_made_while_the_loop_is_busy_is_written_once(tmp_path: Path) -> None:
+    answers: list[dict[str, Any]] = []
+
+    written = _while_the_loop_is_blocked(
+        tmp_path,
+        2.4,
+        lambda reg, session_id: answers.append(reg.appender.append_event(session_id, _EDIT)),
+    )
+
+    assert [answer["written"] for answer in answers] in (["live"], ["at_rest"])
+    assert [event["payload"]["path"] for event in written] == ["a.py"]
+
+
+def test_an_edit_the_caller_gave_up_on_is_never_written(tmp_path: Path) -> None:
+    def give_up(reg: Sessions, session_id: str) -> None:
+        with pytest.raises(TimeoutError):
+            reg.appender.append_event(session_id, _EDIT, timeout_seconds=0.3)
+
+    assert _while_the_loop_is_blocked(tmp_path, 2.4, give_up) == []
+
+
+class _PausesFirst(Runtime):
+    def __init__(self, record_root: Path, end_the_turn: Callable[[], None]) -> None:
+        super().__init__(record_root)
+        self._end_the_turn = end_the_turn
 
     def is_running(self) -> bool:
         return True
 
-    def inject_event(self, event: Any) -> None:
-        self.events.append(event)
+    def start_producer(self, _initial: object) -> str:
+        self._end_the_turn()
+        return "01M000000000000000000NEVER"
 
 
-def _busy_run(reg: Sessions, session_id: str, loop: asyncio.AbstractEventLoop) -> _RecordingRuntime:
-    runtime = _RecordingRuntime()
-    reg.running_turns.get = lambda _session_id: SimpleNamespace(runtime=runtime, loop=loop)  # type: ignore[method-assign,assignment,return-value]
-    assert reg.turn_queue.lock_for(session_id).acquire(blocking=False)
-    return runtime
-
-
-def test_an_edit_made_while_the_loop_is_busy_is_written_once(tmp_path: Path) -> None:
+def test_an_edit_whose_turn_pauses_first_is_written_at_rest(tmp_path: Path) -> None:
     reg = _registry(tmp_path, DeterministicResponder(seed=0))
     session_id = _create(reg, tmp_path)
+    _, record_root = _turn(reg, session_id, "first")
+    turn_lock = reg.turn_queue.lock_for(session_id)
+
+    def end_the_turn() -> None:
+        reg.running_turns.leave(session_id)
+        turn_lock.release()
+
     loop = asyncio.new_event_loop()
-    faults: list[dict[str, Any]] = []
-    loop.set_exception_handler(lambda _loop, context: faults.append(context))
-    runtime = _busy_run(reg, session_id, loop)
-    loop.call_soon(time.sleep, 2.4)
+    handle = TurnHandle()
+    handle.loop, handle.runtime = loop, _PausesFirst(record_root, end_the_turn)
     worker = threading.Thread(target=loop.run_forever)
     worker.start()
+    turn_lock.acquire()
+    reg.running_turns.enter(session_id, handle)
     try:
-        out = reg.appender.append_event(session_id, _EDIT)
-        asyncio.run_coroutine_threadsafe(asyncio.sleep(0.1), loop).result(10)
+        answer = reg.appender.append_event(session_id, _EDIT)
     finally:
         loop.call_soon_threadsafe(loop.stop)
         worker.join(10)
         loop.close()
-    assert out == {"written": "live", "seq": None}
-    assert runtime.events == [_EDIT]
-    assert faults == []
 
-
-def test_an_edit_the_caller_gave_up_on_is_never_written(tmp_path: Path) -> None:
-    reg = _registry(tmp_path, DeterministicResponder(seed=0))
-    session_id = _create(reg, tmp_path)
-    loop = asyncio.new_event_loop()
-    runtime = _busy_run(reg, session_id, loop)
-    try:
-        with pytest.raises(TimeoutError):
-            reg.appender.append_event(session_id, _EDIT, timeout_seconds=0.3)
-        loop.run_until_complete(asyncio.sleep(0.05))
-    finally:
-        loop.close()
-    assert runtime.events == []
+    (written,) = [event for event in read_record(record_root) if event["kind"] == "FileWritten"]
+    assert answer == {"written": "at_rest", "seq": written["seq"]}
