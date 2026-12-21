@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Every one-text measure of a text, with the parameters, preprocessing and lexicon versions it
-was computed under (: a stored value names everything needed to recompute it)."""
+"""Every measure of one text, with the parameters, the preprocessing and the versions of the word
+lists it was computed under, so that a stored value names all that computing it again needs."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import hashlib
 import json
 import zlib
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from functools import cache
 from typing import Any, Final
@@ -142,69 +143,94 @@ def lexicon_names() -> list[str]:
     return sorted({lex for lex, _ in RATES.values()} | {LIWC2007, CONTRACTIONS})
 
 
-def profile(text: str, params: Params | None = None, parsed: Parsed | None = None) -> Profile:
-    p = params or Params()
-    doc = parsed or parse(text)
-    ws = words(doc)
-    lengths = [sum(1 for t in s if t.kind is TokenKind.WORD) for s in doc.sentences]
-    runs = word_runs(doc.units)
-    n = len(ws)
+def _prefixed(prefix: str, values: Mapping[str, float | None]) -> dict[str, float | None]:
+    return {f"{prefix}_{name}": value for name, value in values.items()}
 
-    counts: dict[str, int] = _index().count(runs)
-    freq = Counter(ws)
-    counts[CONTRACTIONS] = sum(c for w, c in freq.items() if is_contraction(w))
-    edge = p.padding_edge_sentences
-    first, last = word_runs(doc.sentences[:edge]), word_runs(doc.sentences[-edge:])
-    opening, closing = _padding_index().count(first), _padding_index().count(last)
-    for name in OPENING:
-        counts[f"{name}_opening"] = opening[name]
-    for name in CLOSING:
-        counts[f"{name}_closing"] = closing[name]
 
-    out: dict[str, Any] = {
-        "tokens": len(doc.tokens),
-        "words": n,
-        "sentences": len(doc.sentences),
-        "paragraphs": doc.format.paragraphs,
-        **{f"sentence_length_{k}": v for k, v in m.rhythm(lengths).items()},
-        "ttr": m.ttr(ws),
-        "mattr": m.mattr(ws, p.mattr_window),
-        "mtld": m.mtld(ws, p.mtld_threshold) if n >= m.MIN_WORDS_MTLD else None,
-        "hdd": m.hdd(ws, p.hdd_draws),
-        **{
-            f"zipf_{k}": (v if n >= m.MIN_WORDS_ZIPF else None)
-            for k, v in m.zipf(ws, p.zipf_xmin).items()
-        },
-        **{
-            f"heaps_{k}": (v if n >= m.MIN_WORDS_HEAPS else None)
-            for k, v in m.heaps(ws, p.heaps_points, p.heaps_start).items()
-        },
-        "entropy": m.entropy(ws) if n >= m.MIN_WORDS_ENTROPY else None,
-        "compression_ratio": m.compression_ratio(text, p.zlib_level),
-        "repeated_ngram_rate": m.repeated_ngram_rate(runs, p.ngram),
-        **{f"burstiness_{k}": v for k, v in m.burstiness(ws, p.burst_min_occurrences).items()},
-        "dfa_alpha": (
-            m.dfa([float(x) for x in lengths]) if len(lengths) >= m.MIN_SENTENCES_DFA else None
-        ),
-        **{f"format_{k}": v for k, v in m.format_rates(doc.format, n).items()},
-        **m.readability(ws, len(doc.sentences)),
-        **{f"rate_{k}": (1000 * v / n if n else None) for k, v in counts.items()},
+def _unless_below(
+    minimum: int, size: int, values: dict[str, float | None]
+) -> dict[str, float | None]:
+    return values if size >= minimum else dict.fromkeys(values)
+
+
+def _lexicon_counts(
+    parsed: Parsed, runs: list[list[str]], frequencies: Counter[str], edge: int
+) -> dict[str, int]:
+    opening = _padding_index().count(word_runs(parsed.sentences[:edge]))
+    closing = _padding_index().count(word_runs(parsed.sentences[-edge:]))
+    return {
+        **_index().count(runs),
+        CONTRACTIONS: sum(count for word, count in frequencies.items() if is_contraction(word)),
+        **{f"{name}_opening": opening[name] for name in OPENING},
+        **{f"{name}_closing": closing[name] for name in CLOSING},
     }
-    instrument = Instrument(
-        params=asdict(p),
+
+
+def _vocabulary_measures(text_words: Sequence[str], settings: Params) -> dict[str, float | None]:
+    count = len(text_words)
+    zipf = m.zipf(text_words, settings.zipf_xmin)
+    heaps = m.heaps(text_words, settings.heaps_points, settings.heaps_start)
+    return {
+        "ttr": m.ttr(text_words),
+        "mattr": m.mattr(text_words, settings.mattr_window),
+        "mtld": (
+            m.mtld(text_words, settings.mtld_threshold) if count >= m.MIN_WORDS_MTLD else None
+        ),
+        "hdd": m.hdd(text_words, settings.hdd_draws),
+        **_prefixed("zipf", _unless_below(m.MIN_WORDS_ZIPF, count, zipf)),
+        **_prefixed("heaps", _unless_below(m.MIN_WORDS_HEAPS, count, heaps)),
+        "entropy": m.entropy(text_words) if count >= m.MIN_WORDS_ENTROPY else None,
+    }
+
+
+def _instrument(settings: Params) -> Instrument:
+    return Instrument(
+        params=asdict(settings),
         minimums=dict(m.MINIMUMS),
         lexicons=provenance(lexicon_names()),
         compressor=f"zlib {zlib.ZLIB_VERSION}",
     )
+
+
+def profile(text: str, params: Params | None = None, parsed: Parsed | None = None) -> Profile:
+    settings = params or Params()
+    split = parsed or parse(text)
+    text_words = words(split)
+    count = len(text_words)
+    runs = word_runs(split.units)
+    frequencies = Counter(text_words)
+    lexicon = _lexicon_counts(split, runs, frequencies, settings.padding_edge_sentences)
+    lengths = [
+        sum(1 for token in sentence if token.kind is TokenKind.WORD) for sentence in split.sentences
+    ]
+    long_enough = len(lengths) >= m.MIN_SENTENCES_DFA
+    burstiness = m.burstiness(text_words, settings.burst_min_occurrences)
     return Profile(
         library=LIBRARY_VERSION,
         preprocessing=PREPROCESSING,
-        instrument=instrument,
-        measures=out,
+        instrument=_instrument(settings),
+        measures={
+            "tokens": len(split.tokens),
+            "words": count,
+            "sentences": len(split.sentences),
+            "paragraphs": split.format.paragraphs,
+            **_prefixed("sentence_length", m.rhythm(lengths)),
+            **_vocabulary_measures(text_words, settings),
+            "compression_ratio": m.compression_ratio(text, settings.zlib_level),
+            "repeated_ngram_rate": m.repeated_ngram_rate(runs, settings.ngram),
+            **_prefixed("burstiness", burstiness),
+            "dfa_alpha": m.dfa([float(length) for length in lengths]) if long_enough else None,
+            **_prefixed("format", m.format_rates(split.format, count)),
+            **m.readability(text_words, len(split.sentences)),
+            **{
+                f"rate_{name}": 1000 * found / count if count else None
+                for name, found in lexicon.items()
+            },
+        },
         partials={
-            "freq": dict(freq),
+            "freq": dict(frequencies),
             "sentence_lengths": lengths,
-            "lexicon": counts,
-            "format": asdict(doc.format),
+            "lexicon": lexicon,
+            "format": asdict(split.format),
         },
     )
