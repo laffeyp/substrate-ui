@@ -1,9 +1,9 @@
 {
   "substrate-ui/backend/process.py": 2,
   "substrate-ui/command_line/daemon.py": 1,
-  "substrate-ui/tests/test_file_lines_469.py": 1,
-  "substrate-ui/tests/test_hunks_any_encoding_466.py": 1,
-  "substrate-ui/tests/test_session_search_435.py": 1,
+  "substrate-ui/tests/backend/workspace/test_file_lines.py": 1,
+  "substrate-ui/tests/backend/workspace/test_hunks_any_encoding.py": 1,
+  "substrate-ui/tests/backend/workspace/test_search_without_git.py": 1,
   "substrate-ui/topologies/session/language_analysis/child_process.py": 1,
   "substrate/research/tests/swebench/test_assay_swebench.py": 2,
   "substrate/research/tests/swebench/test_assay_swebench_agent.py": 4,
