@@ -3,12 +3,11 @@
 """Fail when a source file is over 500 lines at 100 columns and the baseline does not hold it, or
 when the baseline holds a file that has shrunk well below it."""
 
-import json
 import math
 import sys
 from pathlib import Path
 
-from baselines.entries import entries_without_files, merged
+from baselines.entries import entries_without_files, merged, read_counts, write_baseline
 from source_files import absolute, source_files
 
 BASELINE = Path(__file__).resolve().parent / "baselines" / "file_size.json"
@@ -28,7 +27,7 @@ def oversized() -> dict[str, int]:
     return {path: size for path, size in sizes.items() if size > LIMIT}
 
 
-def stale(held: dict[str, int], current: dict[str, int]) -> list[str]:
+def held_too_high(held: dict[str, int], current: dict[str, int]) -> list[str]:
     problems = []
     for path, count in sorted(held.items()):
         if not absolute(Path(path)).is_file():
@@ -46,18 +45,26 @@ def stale(held: dict[str, int], current: dict[str, int]) -> list[str]:
     return problems
 
 
-def main(arguments: list[str]) -> int:
-    current = oversized()
-    if "--update" in arguments:
-        BASELINE.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
-    held = merged(NAME, shared)
-    problems = entries_without_files(held) + stale(held, current)
+def over_the_limit(held: dict[str, int], current: dict[str, int]) -> list[str]:
+    problems = []
     for path, size in sorted(current.items()):
         if path not in held:
             problems.append(f"{path}: {size} lines at {COLUMNS} columns, over {LIMIT}")
         elif size > held[path]:
             problems.append(f"{path}: {size} lines at {COLUMNS} columns, baseline {held[path]}")
+    return problems
+
+
+def main(arguments: list[str]) -> int:
+    current = oversized()
+    if "--update" in arguments:
+        write_baseline(BASELINE, current)
+    held = merged(NAME, read_counts(BASELINE))
+    problems = [
+        *entries_without_files(held),
+        *held_too_high(held, current),
+        *over_the_limit(held, current),
+    ]
     for problem in problems:
         print(problem)
     if not problems:

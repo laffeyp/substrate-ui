@@ -8,12 +8,19 @@ import re
 import sys
 from pathlib import Path
 
-from baselines.entries import entries_without_files, merged
+from baselines.entries import (
+    entries_without_files,
+    files_over_baseline,
+    merged,
+    read_counts,
+    write_baseline,
+)
 from source_files import absolute, source_files
 
 HERE = Path(__file__).resolve().parent
 BASELINE = HERE / "baselines" / "names.json"
 NAME = "names"
+OWN_REPOSITORY = "substrate-ui"
 ABBREVIATIONS = frozenset(json.loads((HERE / "abbreviations.json").read_text(encoding="utf-8")))
 NAMES_SET_OUTSIDE = frozenset({"tmp_path", "tmp_path_factory"})
 WORD_BREAK = re.compile(r"[_$]|(?<=[a-z0-9])(?=[A-Z])")
@@ -94,41 +101,39 @@ def retired_findings(path: Path, retired: frozenset[str]) -> list[tuple[int, str
     return sorted((line, name) for line, name in declared if retired_words(name, retired))
 
 
-def report_retired(words: str, folders: list[str]) -> int:
-    retired = frozenset(word.lower() for word in words.split(",") if word)
-    prefix = "substrate-ui/"
-    found = 0
+def stands_in(relative: str, folders: list[str]) -> bool:
+    return any(
+        relative == folder or relative.startswith(f"{folder.rstrip('/')}/") for folder in folders
+    )
+
+
+def names_with_retired_words(retired: frozenset[str], folders: list[str]) -> list[str]:
+    found = []
     for path in source_files():
-        relative = path.as_posix().removeprefix(prefix)
-        if not path.as_posix().startswith(prefix):
-            continue
-        if not any(
-            relative == folder or relative.startswith(f"{folder.rstrip('/')}/")
-            for folder in folders
-        ):
-            continue
-        for line, name in retired_findings(path, retired):
-            print(f"{relative}:{line} {name}")
-            found += 1
-    print(f"check_names: {found} names hold a retired word", file=sys.stderr)
-    return 0
+        relative = Path(*path.parts[1:]).as_posix()
+        if path.parts[0] == OWN_REPOSITORY and stands_in(relative, folders):
+            found += [f"{relative}:{line} {name}" for line, name in retired_findings(path, retired)]
+    return found
+
+
+def report_retired(words: str, folders: list[str]) -> None:
+    retired = frozenset(word.lower() for word in words.split(",") if word)
+    found = names_with_retired_words(retired, folders)
+    for line in found:
+        print(line)
+    print(f"check_names: {len(found)} names hold a retired word", file=sys.stderr)
 
 
 def main(arguments: list[str]) -> int:
     if "--retired" in arguments:
         position = arguments.index("--retired")
-        return report_retired(arguments[position + 1], arguments[position + 2 :])
-    current = {path.as_posix(): findings(path) for path in source_files()}
-    counts = {path: len(found) for path, found in current.items() if found}
+        report_retired(arguments[position + 1], arguments[position + 2 :])
+        return 0
+    found = {path.as_posix(): findings(path) for path in source_files()}
     if "--update" in arguments:
-        BASELINE.write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
-    held = merged(NAME, shared)
-    problems = entries_without_files(held)
-    for path, count in sorted(counts.items()):
-        if count > held.get(path, 0):
-            problems.append(f"{path}: {count} abbreviated names, baseline {held.get(path, 0)}")
-            problems.extend(f"  {path}:{line} {name}" for line, name in current[path])
+        write_baseline(BASELINE, {path: len(names) for path, names in found.items() if names})
+    held = merged(NAME, read_counts(BASELINE))
+    problems = entries_without_files(held) + files_over_baseline(held, found, "abbreviated names")
     for problem in problems:
         print(problem)
     if not problems:
