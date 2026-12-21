@@ -70,7 +70,7 @@ class SessionEnding:
         if manifest is not None and manifest.status == SessionStatus.RUNNING:
             try:
                 self._interrupter.interrupt(session_id, tier="hard")
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 — the end goes on; the turn lock still guards it
                 traceback.print_exception(exc)
         return self._dispatcher.turn_sync(
             session_id,
@@ -85,38 +85,17 @@ class SessionEnding:
             raise KeyError(f"unknown session_id {session_id!r}")
         for descendant in parent_links.descendants(self._catalog.list_all(), session_id):
             self._end_descendant(descendant.session_id)
-        seq_at_start = tail_seq(Path(manifest.record_root))
+        seq = tail_seq(Path(manifest.record_root))
         try:
-            updated, root_after = self.interrupt_then_end(session_id, source, SESSION_END_SECONDS)
-        except SessionEndedMidTurnError:
-            return EndResult(
-                EndKind.ENDED_MID_TURN,
-                SessionStatus.ENDED,
-                seq_at_start,
-                seq_at_start,
-                manifest.record_root,
-            )
-        except FreshSessionRequiresUserMessageError:
-            self._catalog.update(session_id, status=SessionStatus.ENDED)
-            return EndResult(
-                EndKind.FRESH,
-                SessionStatus.ENDED,
-                seq_at_start,
-                seq_at_start,
-                manifest.record_root,
-            )
-        except TornRecordOnResumeError as exc:
-            return EndResult(
-                EndKind.TORN,
-                SessionStatus.INTERRUPTED,
-                seq_at_start,
-                seq_at_start,
-                manifest.record_root,
-                str(exc),
-            )
-        return EndResult(
-            EndKind.ENDED, updated.status, seq_at_start, tail_seq(root_after), str(root_after)
-        )
+            ended, record_root = self.interrupt_then_end(session_id, source, SESSION_END_SECONDS)
+        except (
+            SessionEndedMidTurnError,
+            FreshSessionRequiresUserMessageError,
+            TornRecordOnResumeError,
+        ) as error:
+            kind, status, detail = self._outcome_of(session_id, error)
+            return EndResult(kind, status, seq, seq, manifest.record_root, detail)
+        return EndResult(EndKind.ENDED, ended.status, seq, tail_seq(record_root), str(record_root))
 
     def delete_with_descendants(self, session_id: str) -> tuple[str, ...]:
         removed: list[str] = []
@@ -129,10 +108,18 @@ class SessionEnding:
         self._removal.delete(session_id)
         return (*removed, session_id)
 
+    def _outcome_of(self, session_id: str, error: Exception) -> tuple[EndKind, SessionStatus, str]:
+        if isinstance(error, TornRecordOnResumeError):
+            return EndKind.TORN, SessionStatus.INTERRUPTED, str(error)
+        if isinstance(error, SessionEndedMidTurnError):
+            return EndKind.ENDED_MID_TURN, SessionStatus.ENDED, ""
+        self._catalog.update(session_id, status=SessionStatus.ENDED)
+        return EndKind.FRESH, SessionStatus.ENDED, ""
+
     def _end_descendant(self, session_id: str) -> None:
         try:
             self.interrupt_then_end(session_id, DESCENDANT_END_SOURCE, DESCENDANT_END_SECONDS)
         except FreshSessionRequiresUserMessageError:
             self._catalog.update(session_id, status=SessionStatus.ENDED)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 — a child's failure does not stop its parent's end
             traceback.print_exc()

@@ -12,6 +12,8 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.turn_execution.queue import TurnQueue
 
+TURN_LOCK_SECONDS = 30
+
 
 class SessionRemoval:
     def __init__(
@@ -32,16 +34,16 @@ class SessionRemoval:
             raise KeyError(f"unknown session_id {session_id!r}")
         if manifest.status == SessionStatus.RUNNING:
             self._interrupter.interrupt(session_id, tier="hard")
-        threading_lock = self._turn_queue.lock_for(session_id)
-        if not threading_lock.acquire(timeout=30.0):
+        turn_lock = self._turn_queue.lock_for(session_id)
+        if not turn_lock.acquire(timeout=TURN_LOCK_SECONDS):
             raise TimeoutError(
                 f"delete({session_id!r}): per-session lock not acquired within "
-                f"30s (an in-flight turn is still running)"
+                f"{TURN_LOCK_SECONDS}s (an in-flight turn is still running)"
             )
         try:
             manifest = self._catalog.remove(session_id)
             self._turn_queue.discard_lock(session_id)
         finally:
-            threading_lock.release()
+            turn_lock.release()
         self._end_callbacks.run(session_id, "its session was deleted")
         return manifest
