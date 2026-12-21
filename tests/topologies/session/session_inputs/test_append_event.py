@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import threading
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -215,7 +214,7 @@ class _BlocksTheLoop(DeterministicResponder):
     async def arespond(self, prompt: str) -> str:
         if "HOLD" in prompt:
             self.has_begun.set()
-            time.sleep(self._seconds)
+            await asyncio.sleep(self._seconds)
         return self._canned(prompt)
 
 

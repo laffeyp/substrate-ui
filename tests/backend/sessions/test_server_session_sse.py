@@ -114,7 +114,7 @@ def test_sse_streams_new_events_as_a_turn_lands(app: server.App, base: str, tmp_
                 opened=opened,
             )
             collected.extend(frames)
-        except BaseException as exc:  # noqa: BLE001
+        except BaseException as exc:  # noqa: BLE001 — a thread: the test asserts on it
             reader_error.append(exc)
 
     reader_thread = threading.Thread(target=_reader, daemon=True)

@@ -80,7 +80,7 @@ def test_two_turns_on_one_session_never_overlap_and_take_turn_indexes_in_order(
     def turn(text: str) -> None:
         try:
             run_turn(registry, SESSION_ID, text, timeout=30.0)
-        except BaseException as exc:  # noqa: BLE001
+        except BaseException as exc:  # noqa: BLE001 — a thread: the test asserts on it
             errors.append(exc)
 
     threads = [threading.Thread(target=turn, args=(f"message {i}",)) for i in range(3)]

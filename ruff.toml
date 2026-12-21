@@ -31,9 +31,5 @@ max-doc-length = 100
 # Frozen files the editor gates open as they are: two modules copied from an earlier substrate, whose
 # bytes the gates compare. They keep these codes for good.
 "harness/fixtures/code/**" = ["W505", "PLC0415", "ANN401", "N818"]
-# Tests assert, run text they write, name scratch paths and open local URLs by design. The codes from
-# S110 on name findings that are still there, until the cards of the tests mend them.
-"tests/**" = [
-  "INP001", "S101", "S102", "S108", "S310",
-  "S110", "BLE001", "N806", "ASYNC251", "ANN401", "SLF001",
-]
+# Tests assert, run text they write, name scratch paths and open local URLs by design.
+"tests/**" = ["INP001", "S101", "S102", "S108", "S310"]

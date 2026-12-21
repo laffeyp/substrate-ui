@@ -88,7 +88,7 @@ def test_a_session_that_vanishes_while_its_turn_waits_for_the_lock_ends_the_turn
     def waiting_turn() -> None:
         try:
             dispatcher.turn_sync(SESSION_ID, message("hello"))
-        except BaseException as exc:  # noqa: BLE001
+        except BaseException as exc:  # noqa: BLE001 — a thread: the test asserts on it
             raised.append(exc)
 
     thread = threading.Thread(target=waiting_turn)

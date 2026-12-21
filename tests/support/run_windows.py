@@ -67,7 +67,7 @@ def capture(raised: list[BaseException], work: Callable[[], object]) -> Callable
     def run() -> None:
         try:
             work()
-        except BaseException as exc:  # noqa: BLE001
+        except BaseException as exc:  # noqa: BLE001 — a thread: the test asserts on it
             raised.append(exc)
 
     return run
