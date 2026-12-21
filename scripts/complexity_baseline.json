@@ -172,11 +172,6 @@
       "complexity": 15
     },
     {
-      "path": "topologies/session/turn_execution/dispatcher.py",
-      "function": "TurnDispatcher.turn_sync",
-      "complexity": 17
-    },
-    {
       "path": "topologies/session/views/projections.py",
       "function": "TurnHistory.update",
       "complexity": 11

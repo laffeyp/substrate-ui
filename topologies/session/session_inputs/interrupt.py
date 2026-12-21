@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from topologies.session.turn_execution.handles import RunningTurns
+from topologies.session.turn_execution.threads import once_the_turn_has_begun
 from topologies.session.events import InterruptRequested
 
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
@@ -119,8 +120,9 @@ def schedule_cancel(
     record_root: str | None = None,
 ) -> "concurrent.futures.Future[dict[str, Any] | None] | None":
     fut: concurrent.futures.Future[dict[str, Any] | None] = concurrent.futures.Future()
+    stop = _cancel_step(session_id, runtime, tier, record_root, fut)
     try:
-        loop.call_soon_threadsafe(_cancel_step(session_id, runtime, tier, record_root, fut))
+        loop.call_soon_threadsafe(once_the_turn_has_begun, runtime, stop)
     except RuntimeError:
         return None
     return fut

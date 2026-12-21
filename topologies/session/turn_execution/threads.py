@@ -10,10 +10,12 @@ import threading
 import time
 from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from substrate import Runtime
+from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from topologies.session.turn_execution.runtime_setup import create_runtime
 from topologies.session.turn_execution.handles import TurnHandle
 
@@ -44,15 +46,22 @@ def _ask(loop: asyncio.AbstractEventLoop, callback: Callable[[], object]) -> boo
     return True
 
 
+def once_the_turn_has_begun(runtime: Runtime, stop: Callable[[], None]) -> None:
+    if set(runtime.live_instances().values()) == {SessionProducerKind.SESSION_INPUT}:
+        asyncio.get_running_loop().call_soon(once_the_turn_has_begun, runtime, stop)
+    else:
+        stop()
+
+
 def _cancel_live(runtime: Runtime | None, cause: str, caller: str) -> Callable[[], None]:
+    if runtime is None:
+        return lambda: None
 
     def cancel() -> None:
-        if runtime is None:
-            return
         for instance in list(runtime.live_instances()):
             runtime.cancel_producer(instance, cause=cause, caller=caller)
 
-    return cancel
+    return partial(once_the_turn_has_begun, runtime, cancel)
 
 
 def _ask_every(
