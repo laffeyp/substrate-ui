@@ -7,38 +7,64 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import sys
-import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from example_topologies.prompts import prompt_environment
+from example_topologies.research_sweep import Finding, Gaps, ResearchSweep, Synthesis
+from example_topologies.research_sweep.command_line import read_document
+from substrate_language_models.ollama.responder import OllamaResponder
 
-from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
-
-from example_topologies.prompts import prompt_environment  # noqa: E402
-from example_topologies.research_sweep import ResearchSweep  # noqa: E402
-from example_topologies.research_sweep.command_line import read_document  # noqa: E402
-from substrate import RunStatus, read_record  # noqa: E402
+from utils import EventLines, exit_code, print_report, record_folder
 
 
-async def _run(args: argparse.Namespace) -> int:
-    paths: list[str | Path]
-    if args.dir:
-        paths = sorted(str(p) for p in Path(args.dir).glob(args.glob))
-    else:
-        paths = list(args.paths or [])
+def finding_line(finding: Finding) -> str:
+    return f"  → {finding.source}: {finding.note[:110]}"
+
+
+def gaps_line(gaps: Gaps) -> str:
+    return f"  ? gaps: {gaps.note[:150]}"
+
+
+def synthesis_line(synthesis: Synthesis) -> str:
+    return f"\n  ✓ synthesis:\n{synthesis.text}"
+
+
+EVENT_LINES: EventLines = {Finding: finding_line, Gaps: gaps_line, Synthesis: synthesis_line}
+
+
+def parser() -> argparse.ArgumentParser:
+    command = argparse.ArgumentParser(
+        description="fan readers over a document set, critique gaps, synthesize"
+    )
+    command.add_argument("--question", required=True, help="the research question")
+    command.add_argument("--dir", default=None, help="a folder of documents to sweep")
+    command.add_argument("--glob", default="*.md", help="glob within --dir (default: *.md)")
+    command.add_argument("--paths", nargs="*", help="explicit document paths (instead of --dir)")
+    command.add_argument(
+        "--model", default="kimi-k2.6:cloud", help="the model for reader/critic/synthesizer"
+    )
+    command.add_argument("--record", default=None, help="record root (default: a temp dir)")
+    return command
+
+
+def document_paths(folder: str | None, pattern: str, paths: list[str] | None) -> list[str]:
+    if folder:
+        return sorted(str(path) for path in Path(folder).glob(pattern))
+    return list(paths or [])
+
+
+def main() -> int:
+    given = parser().parse_args()
+    paths = document_paths(given.dir, given.glob, given.paths)
     if not paths:
         print("no documents (use --dir <folder> [--glob '*.md'] or --paths a.md b.md)")
         return 1
     documents = [read_document(Path(path).expanduser()) for path in paths]
-    record = Path(args.record) if args.record else Path(tempfile.mkdtemp()) / "research_sweep"
-    print(
-        f"question={args.question!r}\ndocuments={[document.source for document in documents]}  model={args.model}\n"
-    )
-
-    model = OllamaResponder(args.model)
-    topo = ResearchSweep(
-        args.question,
+    sources = [document.source for document in documents]
+    print(f"question={given.question!r}\ndocuments={sources}  model={given.model}\n")
+    model = OllamaResponder(given.model)
+    topology = ResearchSweep(
+        given.question,
         documents,
         reader=model,
         critic=model,
@@ -46,35 +72,9 @@ async def _run(args: argparse.Namespace) -> int:
         prompts=prompt_environment("example_topologies.research_sweep"),
         deterministic=False,
     )
-    result = await topo.run(record)
-
-    print(f"status: {result.status}")
-    for e in read_record(record):
-        k, p = e["kind"], e.get("payload", {})
-        if k == "Finding":
-            print(f"  → {p['source']}: {str(p['note'])[:110]}")
-        elif k == "Gaps":
-            print(f"  ? gaps: {str(p['note'])[:150]}")
-        elif k == "Synthesis":
-            print(f"\n  ✓ synthesis:\n{p['text']}")
-    print(f"\nfull replayable record: {record}")
-    print("view it: uv run --project . python server.py --port 8799  →  http://127.0.0.1:8799/")
-    return 0 if result.status == RunStatus.FINALISED else 1
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(
-        description="fan readers over a document set, critique gaps, synthesize"
-    )
-    ap.add_argument("--question", required=True, help="the research question")
-    ap.add_argument("--dir", default=None, help="a folder of documents to sweep")
-    ap.add_argument("--glob", default="*.md", help="glob within --dir (default: *.md)")
-    ap.add_argument("--paths", nargs="*", help="explicit document paths (instead of --dir)")
-    ap.add_argument(
-        "--model", default="kimi-k2.6:cloud", help="the model for reader/critic/synthesizer"
-    )
-    ap.add_argument("--record", default=None, help="record root (default: a temp dir)")
-    return asyncio.run(_run(ap.parse_args()))
+    result = asyncio.run(topology.run(record_folder(given.record, "research_sweep")))
+    print_report(result, EVENT_LINES)
+    return exit_code(result)
 
 
 if __name__ == "__main__":
