@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/development/read_trace.py (plan 2026-11-05-sdd-signals item 6, sprint 378): the merge
-across a launch's files and the join to a session's kernel record, on fixture files. The window's
-wall times are set before the server's, so a merge by wall time alone would put the window's acks
-first."""
+"""The listing of a launch's signals: the merge across its files and the join to a session's record,
+on fixture files. The window's wall times are set before the server's, so a merge by wall time alone
+would put the window's acks first."""
 
 from __future__ import annotations
 
@@ -152,14 +151,14 @@ def home(tmp_path: Path) -> Path:
 
 
 def test_merge_keeps_each_file_in_order_and_the_server_before_the_window(home: Path) -> None:
-    recs = read_trace.merge(read_trace.load_boot(home / "electron" / "logs" / "traces" / "b1"))
-    names = [r["name"] for r in recs]
+    records = read_trace.Launch(home / "electron" / "logs" / "traces" / "b1").records
+    names = [record.name for record in records]
     assert names.index("SERVER_SPAWNED") < names.index("SERVER_STARTED")
     assert names.index("WINDOW_OPENED") < names.index("WINDOW_BOOTED")
     assert names.index("SESSION_CREATED") < names.index("SESSION_OPEN_ACKED")
     assert names.index("TURN_ACCEPTED") < names.index("TURN_ACK")
     for proc in ("main", "server", "window"):
-        seqs = [r["proc_seq"] for r in recs if r["process"] == proc]
+        seqs = [record.proc_seq for record in records if record.process == proc]
         assert seqs == sorted(seqs)
 
 

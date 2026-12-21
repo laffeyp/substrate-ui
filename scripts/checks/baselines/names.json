@@ -182,7 +182,6 @@
   "substrate-ui/scripts/checks/check_server_refs.py": 1,
   "substrate-ui/scripts/archive/language_drift_table.py": 3,
   "substrate-ui/scripts/archive/language_window_minimums.py": 13,
-  "substrate-ui/scripts/development/read_trace.py": 2,
   "substrate-ui/scripts/development/run_best_of_n_verified.py": 1,
   "substrate-ui/scripts/development/run_fanout_review.py": 1,
   "substrate-ui/scripts/development/run_research_sweep.py": 1,
