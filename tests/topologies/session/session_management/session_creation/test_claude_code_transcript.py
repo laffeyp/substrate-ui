@@ -14,7 +14,7 @@ import pytest
 
 from topologies.session.session_management.session_creation import claude_code_transcript
 
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "claude_code_session_494.jsonl"
+FIXTURE = Path(__file__).resolve().parents[4] / "fixtures" / "claude_code_session_494.jsonl"
 
 
 def test_the_reader_takes_the_last_summary_and_what_follows() -> None:

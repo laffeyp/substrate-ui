@@ -4,7 +4,8 @@
 // what you see): an attachment that went as its reference line, not its content, is marked. The
 // server writes that line (orchestration/inputs/attachments.py `_attachment_text`, sprint 446)
 // opening with one of the two phrases below, the same constants there (ATTACH_NOT_INLINED,
-// ATTACH_NOT_FOUND); tests/test_attachment_marks_452.py holds the two copies equal. No I/O.
+// ATTACH_NOT_FOUND); tests/topologies/session/session_inputs/test_attachment_marks.py holds the two
+// copies equal. No I/O.
 
 export const NOT_INLINED = "(not inlined: ";
 export const NOT_FOUND = "(not found when the message was sent: ";

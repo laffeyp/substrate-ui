@@ -43,7 +43,7 @@ from topologies.session.session_records.session_record import turn_replies
 from topologies.session.session_vocabulary.kinds import LanguagePairing
 from topologies.session.session_vocabulary.kinds import StopReason
 
-_FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+_FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
     "parked_session": _FIXTURES / "parked_session.record",
     "session_ci_mode": _FIXTURES / "records/session/ci_mode.record",

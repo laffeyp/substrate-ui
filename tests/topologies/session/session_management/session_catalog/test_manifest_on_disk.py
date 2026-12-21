@@ -22,7 +22,7 @@ from topologies.session.session_management.session_catalog.name_index import Nam
 from topologies.session.session_records.run_lineage import parent_links
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 
-COMMITTED = Path(__file__).parents[2] / "fixtures" / "sessions"
+COMMITTED = Path(__file__).parents[4] / "fixtures" / "sessions"
 IDS = ("s_tree_root", "s_tree_middle", "s_tree_leaf_a", "s_tree_leaf_b")
 
 

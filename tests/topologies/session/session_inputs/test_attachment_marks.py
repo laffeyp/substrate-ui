@@ -12,7 +12,7 @@ from pathlib import Path
 from topologies.session.session_inputs import attachments
 
 PAGE = (
-    Path(__file__).resolve().parent.parent
+    Path(__file__).resolve().parents[4]
     / "src"
     / "renderer"
     / "views"
