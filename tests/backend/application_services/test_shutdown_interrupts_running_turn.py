@@ -4,31 +4,32 @@
 
 from __future__ import annotations
 
-from support.serving import record_tail_seq, wait_model_started
-
 import asyncio
 import threading
 import time
 from pathlib import Path
 
-from substrate import PRODUCER_CANCELLED, read_record  # noqa: E402
-from substrate_language_models.deterministic_responder import DeterministicResponder  # noqa: E402
-from topologies.session.session_management.session_catalog.manifest import SessionManifest  # noqa: E402
-from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
-from topologies.session.events import UserMessage  # noqa: E402
-from topologies.session.topology import SessionTopology  # noqa: E402
-from topologies.session.configuration import SessionConfig  # noqa: E402
+import server
+from substrate import PRODUCER_CANCELLED, read_record
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, ModelResponse
+from support.registry_build import build_registry, run_turn
+from support.serving import record_tail_seq, wait_model_started
 
-import server  # noqa: E402
-from substrate import Topology
+from backend.application_services.shutdown import ProgramStop
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+
+SESSION_ID = "s_0123456789abcdef"
 
 
-class _Thinks(DeterministicResponder):
-    calls = 0
+class SlowSecondReply(DeterministicResponder):
+    def __init__(self) -> None:
+        super().__init__(seed=0)
+        self._calls = 0
 
-    async def respond(self, request):
-        type(self).calls += 1
-        if type(self).calls == 2:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        self._calls += 1
+        if self._calls == 2:
             await asyncio.sleep(30)
         return await super().respond(request)
 
@@ -36,59 +37,39 @@ class _Thinks(DeterministicResponder):
 def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     app: server.App, tmp_path: Path
 ) -> None:
-    responder = _Thinks(seed=0)
-
-    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
-        return SessionTopology(
-            config=SessionConfig(
-                driver=responder,
-                driver_name="deterministic",
-                driver_context_tokens=4096,
-                seed="",
-                tools={},
-                per_turn="",
-                max_turns=200,
-                turn_max_steps=4,
-                session_id=m.session_id,
-                workspace_path=m.workspace,
-                script=None,
-                first_turn_user_message=first,
-            )
-        )
-
-    reg = app.sessions
-    reg.dispatcher._session_topology_factory = factory
-    sid = reg.catalog.create(
-        session_id="s_0123456789abcdef",
+    sessions = build_registry(tmp_path / "held", SlowSecondReply())
+    stop = ProgramStop(
+        app.language_views,
+        app.background_work,
+        app.one_shot_runs,
+        sessions.catalog,
+        sessions.ending,
+    )
+    manifest = sessions.catalog.create(
+        session_id=SESSION_ID,
         name=None,
         driver="deterministic",
         workspace=str(tmp_path / "ws"),
         workspace_shape="flat",
         bundle=None,
         seed="",
-    ).session_id
+    )
+    record_root = Path(manifest.record_root)
+    run_turn(sessions, SESSION_ID, "first")
+    tail = record_tail_seq(record_root)
+    second = threading.Thread(target=run_turn, args=(sessions, SESSION_ID, "second"), daemon=True)
+    second.start()
+    wait_model_started(record_root, after_seq=tail)
+    assert sessions.catalog.get(SESSION_ID).status == SessionStatus.RUNNING
 
-    def turn(text: str, i: int) -> None:
-        reg.dispatcher.turn_sync(
-            sid, UserMessage(text=text, turn_index=i, assembled_prompt=text, slash_source="user")
-        )
-
-    turn("first", 0)
-
-    tail = record_tail_seq(Path(reg.catalog.get(sid).record_root))
-    worker = threading.Thread(target=lambda: turn("second", 1), daemon=True)
-    worker.start()
-    wait_model_started(Path(reg.catalog.get(sid).record_root), after_seq=tail)
-    assert reg.catalog.get(sid).status == SessionStatus.RUNNING
-
-    t1 = time.monotonic()
-    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
-    elapsed = time.monotonic() - t1
+    started = time.monotonic()
+    outcome = stop.end_all_runs(per_session_timeout=10.0)
+    elapsed = time.monotonic() - started
+    second.join(5)
 
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"
-    assert outcome.ended == 1, outcome
-    worker.join(5)
-    kinds = [e["kind"] for e in read_record(Path(reg.catalog.get(sid).record_root))]
+    assert outcome.ended == 1, vars(outcome)
+    kinds = [event["kind"] for event in read_record(record_root)]
     assert PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"
     assert "SessionEnded" in kinds
-    assert reg.catalog.get(sid).status == SessionStatus.ENDED
+    assert sessions.catalog.get(SESSION_ID).status == SessionStatus.ENDED

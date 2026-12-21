@@ -11,51 +11,22 @@ from typing import Any
 
 import pytest
 import server
-from support.serving import call, serving
-from topologies.session.exceptions import StoppingError
-from substrate_language_models.deterministic_responder import DeterministicResponder
-from topologies.session.session_management.session_catalog.manifest import SessionManifest
-from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from topologies.session.session_management.sessions import Sessions
-from topologies.session.events import UserMessage
 from substrate import read_record
-from topologies.session.topology import SessionTopology
-from topologies.session.configuration import SessionConfig
-from substrate import Topology
+from support.serving import call, serving
+
+from topologies.session.events import UserMessage
+from topologies.session.exceptions import StoppingError
+from topologies.session.session_management.session_catalog.manifest import (
+    SessionManifest,
+    SessionStatus,
+)
+
+SESSION_ID = "s_00000000000000c7"
 
 
-def _registry(app: server.App) -> Sessions:
-    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
-        return SessionTopology(
-            config=SessionConfig(
-                driver=DeterministicResponder(seed=0),
-                driver_name="deterministic",
-                driver_context_tokens=4096,
-                seed="",
-                tools={},
-                per_turn="",
-                max_turns=200,
-                turn_max_steps=4,
-                session_id=m.session_id,
-                workspace_path=m.workspace,
-                script=None,
-                first_turn_user_message=first,
-            )
-        )
-
-    sessions = app.sessions
-    sessions.dispatcher._session_topology_factory = factory
-    return sessions
-
-
-@pytest.mark.timeout(30)
-def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
-    app: server.App, tmp_path: Path
-) -> None:
-    reg = _registry(app)
-    sid = "s_00000000000000c7"
-    reg.catalog.create(
-        session_id=sid,
+def _open_session(app: server.App, tmp_path: Path) -> None:
+    app.sessions.catalog.create(
+        session_id=SESSION_ID,
         name=None,
         driver="deterministic",
         workspace=str(tmp_path / "ws"),
@@ -64,37 +35,42 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
         seed="",
         make_repository=False,
     )
-    reg.dispatcher.turn_sync(
-        sid, UserMessage(text="hello", turn_index=0, assembled_prompt="hello", slash_source="user")
-    )
-    lock = reg.turn_queue.lock_for(sid)
-    lock.acquire()
+    message = UserMessage(text="hello", turn_index=0, assembled_prompt="hello", slash_source="user")
+    app.sessions.dispatcher.turn_sync(SESSION_ID, message)
+
+
+@pytest.mark.timeout(30)
+def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
+    app: server.App, tmp_path: Path
+) -> None:
+    _open_session(app, tmp_path)
     built: list[int] = []
-    raised: list[BaseException] = []
+    refused: list[StoppingError] = []
+
+    def build(_manifest: SessionManifest, _record_root: Path) -> UserMessage:
+        built.append(1)
+        return UserMessage(
+            text="and then this", turn_index=1, assembled_prompt="", slash_source="daemon"
+        )
 
     def queued_post() -> None:
-        def build(_manifest: SessionManifest, _root: Path) -> UserMessage:
-            built.append(1)
-            return UserMessage(
-                text="and then this", turn_index=1, assembled_prompt="", slash_source="daemon"
-            )
-
         try:
-            reg.dispatcher.turn_sync(sid, resume_event_builder=build)
-        except BaseException as exc:  # noqa: BLE001 - the test reads what the queued POST got
-            raised.append(exc)
+            app.sessions.dispatcher.turn_sync(SESSION_ID, resume_event_builder=build)
+        except StoppingError as error:
+            refused.append(error)
 
     waiting = threading.Thread(target=queued_post)
-    waiting.start()
-    app.program_stop.begin_stopping()
-    lock.release()
+    with app.sessions.turn_queue.lock_for(SESSION_ID):
+        waiting.start()
+        app.program_stop.begin_stopping()
     waiting.join(timeout=10)
+
     assert not waiting.is_alive()
     assert built == []
-    assert len(raised) == 1 and isinstance(raised[0], StoppingError)
+    assert len(refused) == 1
     outcome = app.program_stop.end_all_runs(per_session_timeout=2.0, deadline_s=10.0)
     assert outcome.busy == 0 and outcome.ended == 1
-    manifest = reg.catalog.get(sid)
+    manifest = app.sessions.catalog.get(SESSION_ID)
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 
 
@@ -106,32 +82,32 @@ def test_a_turn_before_the_shutdown_is_not_refused(app: server.App) -> None:
 def test_a_post_queued_behind_the_lock_is_refused_once_the_stop_has_begun(
     app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    turn_queue = app.sessions.turn_queue
+    enqueue = turn_queue.try_enqueue_turn
+    queued = threading.Event()
+
+    def enqueue_and_say_so(session_id: str) -> tuple[bool, int]:
+        queued.set()
+        return enqueue(session_id)
+
     with serving(app) as base:
         _status, made = call("POST", base + "/api/session", {"driver": "deterministic"})
-        sid = made["session_id"]
-        assert call("POST", f"{base}/api/session/{sid}/turn", {"text": "hello"})[0] == 200
-        lock = app.sessions.turn_queue.lock_for(sid)
-        lock.acquire()
-        queued = threading.Event()
-        real_enqueue = app.sessions.turn_queue.try_enqueue_turn
-
-        def enqueue(session_id: str) -> tuple[bool, int]:
-            queued.set()
-            return real_enqueue(session_id)
-
-        monkeypatch.setattr(app.sessions.turn_queue, "try_enqueue_turn", enqueue)
+        session_id = made["session_id"]
+        turn = f"{base}/api/session/{session_id}/turn"
+        assert call("POST", turn, {"text": "hello"})[0] == 200
+        monkeypatch.setattr(turn_queue, "try_enqueue_turn", enqueue_and_say_so)
         answer: list[tuple[int, Any]] = []
         post = threading.Thread(
-            target=lambda: answer.append(
-                call("POST", f"{base}/api/session/{sid}/turn", {"text": "and then this"})
-            )
+            target=lambda: answer.append(call("POST", turn, {"text": "and then this"}))
         )
-        post.start()
-        assert queued.wait(10)
-        time.sleep(0.3)
-        assert app.program_stop.begin_stopping()
-        lock.release()
+        with turn_queue.lock_for(session_id):
+            post.start()
+            assert queued.wait(10)
+            time.sleep(0.3)
+            assert app.program_stop.begin_stopping()
         post.join(10)
+
     assert answer == [(503, {"error": "the daemon is shutting down"})]
-    kinds = [e["kind"] for e in read_record(Path(app.sessions.catalog.get(sid).record_root))]  # type: ignore[union-attr]
+    record_root = Path(app.sessions.catalog.get(session_id).record_root)
+    kinds = [event["kind"] for event in read_record(record_root)]
     assert kinds.count("UserMessage") == 1

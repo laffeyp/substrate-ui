@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
-from typing import Any
 
 import pytest
 from topologies.session.session_management.background_work import BackgroundWork
+from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from backend.application_services.shutdown import RUNS_STOP_WAIT_S
 from backend.application_services.shutdown import ProgramStop
@@ -32,7 +32,7 @@ class Language:
 
 
 class NoRuns:
-    def __init__(self, *, flying: bool = False, ending: Any = None) -> None:
+    def __init__(self, *, flying: bool = False, ending: Ending | None = None) -> None:
         self.flying = flying
         self.ending = ending
         self.limits: list[float] = []
@@ -65,13 +65,7 @@ class Ending:
             raise failure
 
 
-def _stop(
-    tmp_path: Path,
-    outcomes: dict[str, BaseException | None],
-    statuses: dict[str, SessionStatus],
-    *,
-    flying: bool = False,
-) -> tuple[ProgramStop, Ending, Language, Any]:
+def _catalog(tmp_path: Path, statuses: dict[str, SessionStatus]) -> SessionCatalog:
     catalog = make_registry(base=tmp_path / "sessions").catalog
     for session_id, status in statuses.items():
         catalog.create(
@@ -85,14 +79,20 @@ def _stop(
             make_repository=False,
         )
         catalog.update(session_id, status=status)
+    return catalog
+
+
+def _stop(
+    tmp_path: Path,
+    outcomes: dict[str, BaseException | None],
+    statuses: dict[str, SessionStatus],
+    *,
+    flying: bool = False,
+) -> tuple[ProgramStop, Ending, Language, SessionCatalog]:
+    catalog = _catalog(tmp_path, statuses)
     ending, language = Ending(outcomes), Language()
-    stop = ProgramStop(
-        language,
-        BackgroundWork(),
-        NoRuns(flying=flying, ending=ending),
-        catalog,
-        ending,  # type: ignore[arg-type]
-    )
+    runs = NoRuns(flying=flying, ending=ending)
+    stop = ProgramStop(language, BackgroundWork(), runs, catalog, ending)  # type: ignore[arg-type]
     return stop, ending, language, catalog
 
 
@@ -218,13 +218,13 @@ def test_the_sessions_keep_the_whole_deadline_when_no_run_is_in_flight(tmp_path:
 
 
 def test_the_runs_are_stopped_after_every_session_has_been_asked_to_end(tmp_path: Path) -> None:
-    stop, ending, _, _ = _stop(
-        tmp_path,
-        {},
-        {"s_00000000000fb03": SessionStatus.PARKED, "s_00000000000fb04": SessionStatus.PARKED},
-        flying=True,
-    )
-    runs = stop._one_shot_runs
+    parked = ("s_00000000000fb03", "s_00000000000fb04")
+    catalog = _catalog(tmp_path, dict.fromkeys(parked, SessionStatus.PARKED))
+    ending = Ending({})
+    runs = NoRuns(flying=True, ending=ending)
+    stop = ProgramStop(Language(), BackgroundWork(), runs, catalog, ending)  # type: ignore[arg-type]
+
     stop.end_all_runs(per_session_timeout=1.0, deadline_s=100.0)
+
     assert runs.limits == [RUNS_STOP_WAIT_S]
     assert runs.sessions_ended_before == [2]
