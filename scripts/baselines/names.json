@@ -4,7 +4,6 @@
   "substrate-ui/backend/listeners.py": 1,
   "substrate-ui/backend/paths.py": 1,
   "substrate-ui/backend/process.py": 2,
-  "substrate-ui/backend/runs/routes_topology.py": 2,
   "substrate-ui/backend/trace.py": 1,
   "substrate-ui/demo_topologies.py": 1,
   "substrate-ui/electron/main/application.ts": 1,
