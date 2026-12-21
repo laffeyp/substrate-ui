@@ -19,7 +19,6 @@ WINDOW_EDITOR = (
     "src/renderer/views",
     "src/renderer/surface",
 )
-GLOBALTHIS_ALLOWED = "tools/globalthis_allowed.txt"
 LINES_AT_LIMIT = 500
 COLUMNS = 100
 
@@ -33,7 +32,6 @@ class Check(NamedTuple):
     roots: tuple = HARNESS
     on_name: bool = False
     allowed_lines: tuple = ()
-    allowed_file: str | None = None
 
 
 HARNESS_CHECKS = [
@@ -201,7 +199,6 @@ WINDOW_EDITOR_CHECKS = [
         "globalthis_outside_allowed_list",
         re.compile(r"globalThis"),
         roots=WINDOW_EDITOR,
-        allowed_file=GLOBALTHIS_ALLOWED,
     ),
     Check(
         "pane_hard_coded",
@@ -246,12 +243,6 @@ def in_scope(path, check):
     return not any(path.startswith(e) for e in check.excluded)
 
 
-def allowed_paths(check):
-    if check.allowed_file is None:
-        return set()
-    return {line for line in Path(check.allowed_file).read_text().splitlines() if line}
-
-
 def text_without_allowed_lines(path, check):
     lines = Path(path).read_text(errors="replace").split("\n")
     for allowed_path, allowed in check.allowed_lines:
@@ -262,11 +253,10 @@ def text_without_allowed_lines(path, check):
 
 def count_of(check, part):
     count = 0
-    allowed = allowed_paths(check)
     for path in tracked_files(check.roots):
         if part is not None and path not in part:
             continue
-        if not in_scope(path, check) or path in allowed:
+        if not in_scope(path, check):
             continue
         if check.on_name:
             matched = check.pattern.search(Path(path).name)
