@@ -39,112 +39,43 @@ def _write(folder: Path, name: str, recs: list[dict]) -> None:
     (folder / name).write_text("".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8")
 
 
+APP = {"app_commit": "a", "kernel_commit": "k", "vocab_version": "0.23"}
+CREATED = {"session_id": "s1", "driver": "d", "workspace_shape": "sandbox"}
+OPENED = {"session_id": "s1", "name": None, "driver": "d"}
+LAUNCH: dict[str, list[tuple[str, str, dict[str, object], int | None, int | None]]] = {
+    "main": [
+        ("APP_BOOTED", "00.000", APP, None, None),
+        ("SERVER_SPAWNED", "00.100", {"pid": 1, "packaged": False}, None, None),
+        ("WINDOW_OPENED", "00.300", {"cause": "boot"}, 1, None),
+    ],
+    "server": [
+        ("SERVER_STARTED", "00.050", {"port": 9}, None, None),
+        ("SESSION_CREATED", "02.000", CREATED, None, None),
+        ("TURN_ACCEPTED", "04.000", {"session_id": "s1", "turn_index": 0}, None, None),
+    ],
+    "window": [
+        ("WINDOW_BOOTED", "00.200", {"vocab_version": "0.23"}, 1, None),
+        ("SESSION_OPEN_ACKED", "01.000", OPENED, 1, 1),
+        ("TURN_ACK", "03.000", {"session_id": "s1"}, 1, 1),
+        ("TRANSCRIPT_ROW_DRAWN", "03.100", {"seq": 1, "kind": "ModelReply"}, 1, 1),
+        ("TRANSCRIPT_ROW_DRAWN", "03.200", {"seq": 7, "kind": "ModelReply"}, 1, 1),
+    ],
+}
+FILES = {"main": "main.jsonl", "server": "server.jsonl", "window": "window-1.jsonl"}
+
+
 @pytest.fixture
 def home(tmp_path: Path) -> Path:
-    boot = tmp_path / "electron" / "logs" / "traces" / "b1"
-    _write(
-        boot,
-        "main.jsonl",
-        [
-            _rec(
-                "main",
-                0,
-                "APP_BOOTED",
-                "2026-11-08T10:00:00.000Z",
-                {"app_commit": "a", "kernel_commit": "k", "vocab_version": "0.23"},
-            ),
-            _rec(
-                "main",
-                1,
-                "SERVER_SPAWNED",
-                "2026-11-08T10:00:00.100Z",
-                {"pid": 1, "packaged": False},
-            ),
-            _rec(
-                "main",
-                2,
-                "WINDOW_OPENED",
-                "2026-11-08T10:00:00.300Z",
-                {"cause": "boot"},
-                window_id=1,
-            ),
-        ],
-    )
-    _write(
-        boot,
-        "server.jsonl",
-        [
-            _rec("server", 0, "SERVER_STARTED", "2026-11-08T10:00:00.050Z", {"port": 9}),
-            _rec(
-                "server",
-                1,
-                "SESSION_CREATED",
-                "2026-11-08T10:00:02.000Z",
-                {"session_id": "s1", "driver": "d", "workspace_shape": "sandbox"},
-            ),
-            _rec(
-                "server",
-                2,
-                "TURN_ACCEPTED",
-                "2026-11-08T10:00:04.000Z",
-                {"session_id": "s1", "turn_index": 0},
-            ),
-        ],
-    )
-    _write(
-        boot,
-        "window-1.jsonl",
-        [
-            _rec(
-                "window",
-                0,
-                "WINDOW_BOOTED",
-                "2026-11-08T10:00:00.200Z",
-                {"vocab_version": "0.23"},
-                window_id=1,
-            ),
-            _rec(
-                "window",
-                1,
-                "SESSION_OPEN_ACKED",
-                "2026-11-08T10:00:01.000Z",
-                {"session_id": "s1", "name": None, "driver": "d"},
-                window_id=1,
-                pane_id=1,
-            ),
-            _rec(
-                "window",
-                2,
-                "TURN_ACK",
-                "2026-11-08T10:00:03.000Z",
-                {"session_id": "s1"},
-                window_id=1,
-                pane_id=1,
-            ),
-            _rec(
-                "window",
-                3,
-                "TRANSCRIPT_ROW_DRAWN",
-                "2026-11-08T10:00:03.100Z",
-                {"seq": 1, "kind": "ModelReply"},
-                window_id=1,
-                pane_id=1,
-            ),
-            _rec(
-                "window",
-                4,
-                "TRANSCRIPT_ROW_DRAWN",
-                "2026-11-08T10:00:03.200Z",
-                {"seq": 7, "kind": "ModelReply"},
-                window_id=1,
-                pane_id=1,
-            ),
-        ],
-    )
-    record = tmp_path / "sessions" / "s1" / "record"
-    (tmp_path / "sessions" / "s1").mkdir(parents=True)
-    (tmp_path / "sessions" / "s1" / "manifest.json").write_text(
-        json.dumps({"session_id": "s1", "record_root": str(record)}), encoding="utf-8"
+    for process, rows in LAUNCH.items():
+        records = [
+            _rec(process, number, name, f"2026-11-08T10:00:{second}Z", payload, window_id, pane_id)
+            for number, (name, second, payload, window_id, pane_id) in enumerate(rows)
+        ]
+        _write(tmp_path / "electron" / "logs" / "traces" / "b1", FILES[process], records)
+    session = tmp_path / "sessions" / "s1"
+    session.mkdir(parents=True)
+    (session / "manifest.json").write_text(
+        json.dumps({"session_id": "s1", "record_root": str(session / "record")}), encoding="utf-8"
     )
     return tmp_path
 
