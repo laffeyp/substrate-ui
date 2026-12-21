@@ -3,11 +3,16 @@
 """Fail when a Python module imports another module's private name and the baseline lacks it."""
 
 import ast
-import json
 import sys
 from pathlib import Path
 
-from baselines.entries import entries_without_files, merged
+from baselines.entries import (
+    entries_without_files,
+    files_over_baseline,
+    merged,
+    read_counts,
+    write_baseline,
+)
 from source_files import absolute, source_files
 
 BASELINE = Path(__file__).resolve().parent / "baselines" / "private_imports.json"
@@ -64,17 +69,11 @@ def findings(path: Path) -> list[tuple[int, str]]:
 
 
 def main(arguments: list[str]) -> int:
-    current = {path.as_posix(): findings(path) for path in source_files() if path.suffix == ".py"}
-    counts = {path: len(found) for path, found in current.items() if found}
+    found = {path.as_posix(): findings(path) for path in source_files() if path.suffix == ".py"}
     if "--update" in arguments:
-        BASELINE.write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    shared = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
-    held = merged(NAME, shared)
-    problems = entries_without_files(held)
-    for path, count in sorted(counts.items()):
-        if count > held.get(path, 0):
-            problems.append(f"{path}: {count} private imports, baseline {held.get(path, 0)}")
-            problems.extend(f"  {path}:{line} {text}" for line, text in current[path])
+        write_baseline(BASELINE, {path: len(uses) for path, uses in found.items() if uses})
+    held = merged(NAME, read_counts(BASELINE))
+    problems = entries_without_files(held) + files_over_baseline(held, found, "private imports")
     for problem in problems:
         print(problem)
     if not problems:
