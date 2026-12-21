@@ -28,12 +28,14 @@ from __future__ import annotations
 
 import ast
 import json
-import os
 import subprocess
 import sys
+from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 SUFFIXES = (".py", ".ts", ".tsx")
 STATUS_REASONS = {"A": "added", "D": "deleted", "C": "added"}
+CODE_CHANGED = "code changed"
 RENAMED_CHANGED = "renamed with changed code"
 
 NODE_PROGRAM = """
@@ -54,11 +56,21 @@ const differing = pairs
 process.stdout.write(JSON.stringify(differing));
 """
 
-DEF_NODES = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+DOCUMENTED = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 
 
-def git(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+class Change(NamedTuple):
+    status: str
+    old_path: str
+    path: str
+
+    @property
+    def is_renamed(self) -> bool:
+        return self.old_path != self.path
+
+
+def git(*arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *arguments], capture_output=True, text=True, check=False)
 
 
 def revision_known(base: str) -> bool:
@@ -67,24 +79,21 @@ def revision_known(base: str) -> bool:
     return git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}").returncode == 0
 
 
-def changed_entries(base: str) -> list[tuple[str, list[str]]]:
-    out = git("diff", "--name-status", "-M", base).stdout
-    entries = []
-    for line in out.splitlines():
-        fields = line.split("\t")
-        paths = fields[1:]
-        if any(p.endswith(SUFFIXES) for p in paths):
-            entries.append((fields[0][0], paths))
-    return entries
+def source_changes(base: str) -> list[Change]:
+    changes = []
+    for line in git("diff", "--name-status", "-M", base).stdout.splitlines():
+        status, *paths = line.split("\t")
+        if any(path.endswith(SUFFIXES) for path in paths):
+            changes.append(Change(status[0], old_path=paths[0], path=paths[-1]))
+    return changes
 
 
-def base_text(base: str, path: str) -> str:
-    return git("show", f"{base}:{path}").stdout
+def base_text(base: str, change: Change) -> str:
+    return git("show", f"{base}:{change.old_path}").stdout
 
 
-def work_text(path: str) -> str:
-    with open(path, encoding="utf-8") as handle:
-        return handle.read()
+def work_text(change: Change) -> str:
+    return Path(change.path).read_text(encoding="utf-8")
 
 
 def strip_docstring(node: ast.AST) -> None:
@@ -104,26 +113,34 @@ def strip_docstring(node: ast.AST) -> None:
 def python_code_dump(text: str) -> str:
     tree = ast.parse(text)
     for node in ast.walk(tree):
-        if isinstance(node, DEF_NODES):
+        if isinstance(node, DOCUMENTED):
             strip_docstring(node)
     return ast.dump(tree)
 
 
-def python_failure(base: str, old_path: str, path: str) -> str | None:
+def failure_by_path(change: Change) -> str | None:
+    if change.status in STATUS_REASONS:
+        return STATUS_REASONS[change.status]
+    if PurePosixPath(change.old_path).suffix != PurePosixPath(change.path).suffix:
+        return RENAMED_CHANGED
+    return None
+
+
+def python_failure(base: str, change: Change) -> str | None:
     try:
-        before = python_code_dump(base_text(base, old_path))
-        after = python_code_dump(work_text(path))
-    except SyntaxError as err:
-        return f"parse error: {err}"
-    return None if before == after else "code changed"
+        before = python_code_dump(base_text(base, change))
+        after = python_code_dump(work_text(change))
+    except SyntaxError as error:
+        return f"parse error: {error}"
+    return None if before == after else CODE_CHANGED
 
 
-def typescript_failures(base: str, moves: list[tuple[str, str]]) -> dict[str, str]:
-    if not moves:
+def typescript_failures(base: str, changes: list[Change]) -> dict[str, str]:
+    if not changes:
         return {}
-    paths = [new for _, new in moves]
     pairs = [
-        {"path": new, "base": base_text(base, old), "work": work_text(new)} for old, new in moves
+        {"path": change.path, "base": base_text(base, change), "work": work_text(change)}
+        for change in changes
     ]
     run = subprocess.run(
         ["node", "-e", NODE_PROGRAM],
@@ -133,35 +150,34 @@ def typescript_failures(base: str, moves: list[tuple[str, str]]) -> dict[str, st
         check=False,
     )
     if run.returncode != 0:
-        return {p: f"node failed: {run.stderr.strip()}" for p in paths}
-    return {p: "code changed" for p in json.loads(run.stdout)}
+        return {change.path: f"node failed: {run.stderr.strip()}" for change in changes}
+    return dict.fromkeys(json.loads(run.stdout), CODE_CHANGED)
 
 
-def renamed_reason(status: str, reason: str) -> str:
-    return RENAMED_CHANGED if status == "R" and reason == "code changed" else reason
+def failures_by_code(base: str, changes: list[Change]) -> dict[str, str]:
+    python = [change for change in changes if change.path.endswith(".py")]
+    typescript = [change for change in changes if not change.path.endswith(".py")]
+    found = {
+        change.path: failure
+        for change in python
+        if (failure := python_failure(base, change)) is not None
+    }
+    found |= typescript_failures(base, typescript)
+    renamed = {change.path for change in changes if change.is_renamed}
+    return {
+        path: RENAMED_CHANGED if path in renamed and failure == CODE_CHANGED else failure
+        for path, failure in found.items()
+    }
 
 
-def collect_failures(base: str, entries: list[tuple[str, list[str]]]) -> tuple[dict[str, str], int]:
-    failures: dict[str, str] = {}
-    ts_moves: list[tuple[str, str]] = []
-    for status, paths in entries:
-        old_path, path = paths[0], paths[-1]
-        if status in STATUS_REASONS:
-            failures[path] = STATUS_REASONS[status]
-        elif os.path.splitext(old_path)[1] != os.path.splitext(path)[1]:
-            failures[path] = RENAMED_CHANGED
-        elif path.endswith(".py"):
-            reason = python_failure(base, old_path, path)
-            if reason:
-                failures[path] = renamed_reason(status, reason)
-        else:
-            ts_moves.append((old_path, path))
-    ts_failures = typescript_failures(base, ts_moves)
-    renamed = {new for (old, new) in ts_moves if old != new}
-    failures.update(
-        {p: renamed_reason("R" if p in renamed else "M", r) for p, r in ts_failures.items()}
-    )
-    return failures, len(entries)
+def collect_failures(base: str, changes: list[Change]) -> dict[str, str]:
+    by_path = {
+        change.path: failure
+        for change in changes
+        if (failure := failure_by_path(change)) is not None
+    }
+    comparable = [change for change in changes if change.path not in by_path]
+    return by_path | failures_by_code(base, comparable)
 
 
 def main() -> int:
@@ -172,12 +188,13 @@ def main() -> int:
     if not revision_known(base):
         print(f"unknown git revision: {base}")
         return 2
-    failures, checked = collect_failures(base, changed_entries(base))
+    changes = source_changes(base)
+    failures = collect_failures(base, changes)
     if failures:
-        for path, reason in sorted(failures.items()):
-            print(f"{path}: {reason}")
+        for path, failure in sorted(failures.items()):
+            print(f"{path}: {failure}")
         return 1
-    print(f"code unchanged in {checked} file(s)")
+    print(f"code unchanged in {len(changes)} file(s)")
     return 0
 
 
