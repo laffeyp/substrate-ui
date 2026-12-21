@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 import sysconfig
-from importlib import metadata, util
+from importlib import import_module, metadata, util
 from pathlib import Path
 
 
@@ -52,28 +52,34 @@ def installed_origin(source: Path) -> Path:
     return loaded
 
 
-def main() -> None:
-    sys.argv.pop(0)
-    server = Path(sys.argv[0]).resolve()
-    library = (server.parent.parent / "substrate").resolve()
-    source = (library / "src" / "substrate").resolve(strict=True)
-    sys.path.insert(0, str(server.parent))
-    expected = installed_origin(source)
-    import substrate
-
-    loaded = Path(substrate.__file__).resolve()
+def load_from(expected: Path) -> None:
+    loaded = Path(str(import_module("substrate").__file__)).resolve()
     if loaded != expected:
         raise ImportError(f"loaded {loaded}, expected {expected}")
-    if shutil.which("claude") != str(Path.cwd() / "bin" / "claude"):
-        raise RuntimeError("expected only the scratch claude stand-in")
+
+
+def write_sources(server: Path, library: Path, module: Path, source: Path) -> None:
     sources = {
-        "module": str(loaded),
+        "module": str(module),
         "ui_commit": revision(server.parent),
         "substrate_source": str(source),
         "substrate_commit": revision(library),
         "editable": False,
     }
     Path("sources.json").write_text(json.dumps(sources))
+
+
+def main() -> None:
+    sys.argv.pop(0)
+    server = Path(sys.argv[0]).resolve()
+    library = (server.parent.parent / "substrate").resolve()
+    source = (library / "src" / "substrate").resolve(strict=True)
+    sys.path.insert(0, str(server.parent))
+    module = installed_origin(source)
+    load_from(module)
+    if shutil.which("claude") != str(Path.cwd() / "bin" / "claude"):
+        raise RuntimeError("expected only the scratch claude stand-in")
+    write_sources(server, library, module, source)
     runpy.run_path(str(server), run_name="__main__")
 
 
