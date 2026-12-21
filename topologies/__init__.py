@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The topologies this program runs: the session, a conversation with a model."""
 
-
-# NOTE: Same thing in here - why is init empty? What python standards are being trashed here?
+__all__ = ["session"]
