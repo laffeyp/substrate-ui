@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from _quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan
-from scene import parsed_stream
+from scene import Answer, parsed_stream
 from scenes_runs import application_inputs
 from scene_report import first_difference, shown
 
@@ -45,7 +45,7 @@ class Launch:
         self.evidence = evidence
         self.expected: list[tuple[str, str, str]] = []
 
-    def call(self, path: str, body: dict[str, Any] | None = None) -> Any:
+    def call(self, path: str, body: dict[str, Any] | None = None) -> Answer:
         method = "GET" if body is None else "POST"
         status, response = self.daemon.call(method, path, body)
         answer = parsed_stream(response)
@@ -225,6 +225,44 @@ def record_files(root: Path) -> dict[str, str]:
     }
 
 
+def write_two_sessions(writer: Launch) -> tuple[Session, Session, Events]:
+    resumed = writer.create("resumed")
+    other = writer.create("other")
+    writer.turn(resumed, FIRST_TEXT)
+    writer.end(resumed)
+    writer.turn(other, "another session from main")
+    writer.end(other)
+    return resumed, other, writer.events(resumed)
+
+
+def go_on_with_the_store(
+    editor: Launch, resumed: Session, other: Session, first: Events
+) -> tuple[dict[str, str], Events]:
+    editor.turn(resumed, SECOND_TEXT)
+    final_sequence = editor.end(resumed)
+    editor.application()
+    parent, child = editor.delegate()
+    sessions = editor.sessions()
+    created = (resumed, other, parent, child)
+    compare_sessions({item.identity: item.record for item in created}, sessions)
+    complete = editor.events(resumed)
+    verify_runs(first, complete, final_sequence)
+    return sessions, complete
+
+
+def read_the_store(
+    reader: Launch, sessions: dict[str, str], resumed: Session, complete: Events
+) -> None:
+    compare_sessions(sessions, reader.sessions())
+    compare_events(resumed, complete, reader.events(resumed))
+
+
+def compare_files(before: dict[str, str], after: dict[str, str]) -> None:
+    if before != after:
+        difference = first_difference(before, after)
+        raise AssertionError(f"main changed stored files: {difference}")
+
+
 def play_shared_store(
     main: Path, branch: Path, main_python: str, branch_python: str
 ) -> dict[str, Any]:
@@ -234,35 +272,18 @@ def play_shared_store(
         try:
             phase = "main_write"
             with launch(root, phase, main, main_python, recording) as writer:
-                resumed = writer.create("resumed")
-                other = writer.create("other")
-                writer.turn(resumed, FIRST_TEXT)
-                writer.end(resumed)
-                writer.turn(other, "another session from main")
-                writer.end(other)
-                first = writer.events(resumed)
+                resumed, other, first = write_two_sessions(writer)
             phase = "branch"
             with launch(root, phase, branch, branch_python, recording) as editor:
-                editor.turn(resumed, SECOND_TEXT)
-                final_sequence = editor.end(resumed)
-                editor.application()
-                parent, child = editor.delegate()
-                sessions = editor.sessions()
-                created = (resumed, other, parent, child)
-                compare_sessions({item.identity: item.record for item in created}, sessions)
-                complete = editor.events(resumed)
-                verify_runs(first, complete, final_sequence)
+                sessions, complete = go_on_with_the_store(editor, resumed, other, first)
             before = recording["before"] = record_files(root / "state")
             if not any(name.endswith(".jsonl") for name in before):
                 raise AssertionError("no record segments found")
             phase = "main_read"
             with launch(root, phase, main, main_python, recording) as reader:
-                compare_sessions(sessions, reader.sessions())
-                compare_events(resumed, complete, reader.events(resumed))
+                read_the_store(reader, sessions, resumed, complete)
             after = recording["after"] = record_files(root / "state")
-            if before != after:
-                difference = first_difference(before, after)
-                raise AssertionError(f"main changed stored files: {difference}")
-        except Exception as error:  # noqa: BLE001
+            compare_files(before, after)
+        except Exception as error:  # noqa: BLE001 — a hand-over that fails is a result of the run
             recording["failed"] = f"{phase}: {type(error).__name__}: {error}"
     return recording
