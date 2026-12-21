@@ -26,8 +26,8 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForExpression } from "../library/window_reading";
-import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
-import { Signal, TranscriptScrolledCause } from "../../web/vocabulary/signals.gen";
+import { EnvelopeKind } from "../../src/renderer/vocabulary/envelope_kinds.gen";
+import { Signal, TranscriptScrolledCause } from "../../src/renderer/vocabulary/signals.gen";
 
 const SCROLLER = '[data-vm-transcript-scroller="1"]';
 const fails: string[] = [];

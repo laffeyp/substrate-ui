@@ -31,7 +31,7 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } fro
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { Signal } from "../web/vocabulary/signals.gen";
+import { Signal } from "../src/renderer/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "./library/launch";
 import { waitForApp, waitForExpression } from "./library/window_reading";
 import { scratchDir } from "./library/scratch_folders";

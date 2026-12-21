@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
 import { buildLongRecord } from "../library/long_record_build";
 import { waitForApp } from "../library/window_reading";

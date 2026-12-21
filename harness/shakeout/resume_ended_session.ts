@@ -30,7 +30,7 @@
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { bindPaneAsUser } from "../library/binding";
-import { SessionStatus } from "../../web/vocabulary/statuses.gen";
+import { SessionStatus } from "../../src/renderer/vocabulary/statuses.gen";
 import { daemonOf } from "../library/daemon_client";
 
 const TARGET = process.env.SHAKEOUT_APP ? "packaged" : "source";

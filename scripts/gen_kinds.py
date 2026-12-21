@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate web/vocabulary/envelope_kinds.gen.ts from the kernel (Sprint 096).
+"""Generate src/renderer/vocabulary/envelope_kinds.gen.ts from the kernel (Sprint 096).
 
 The client used to hand-copy envelope kind strings (the client's `kinds.ts`); the copy drifted
 (`"RunFinalised"` for the kernel's `"substrate.RunFinalised"`, Sep 23 to Oct 1) and the client
@@ -25,11 +25,25 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "envelope_kinds.gen.ts"
-STATUS_OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "statuses.gen.ts"
-CONTROLS_OUT = Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "controls.gen.ts"
+OUT = (
+    Path(__file__).resolve().parent.parent
+    / "src"
+    / "renderer"
+    / "vocabulary"
+    / "envelope_kinds.gen.ts"
+)
+STATUS_OUT = (
+    Path(__file__).resolve().parent.parent / "src" / "renderer" / "vocabulary" / "statuses.gen.ts"
+)
+CONTROLS_OUT = (
+    Path(__file__).resolve().parent.parent / "src" / "renderer" / "vocabulary" / "controls.gen.ts"
+)
 LANGUAGE_OUT = (
-    Path(__file__).resolve().parent.parent / "web" / "vocabulary" / "language_measures.gen.ts"
+    Path(__file__).resolve().parent.parent
+    / "src"
+    / "renderer"
+    / "vocabulary"
+    / "language_measures.gen.ts"
 )
 
 

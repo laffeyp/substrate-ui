@@ -13,7 +13,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { scratchDir } from "../library/scratch_folders";
 

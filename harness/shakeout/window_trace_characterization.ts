@@ -51,7 +51,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { windowRecords, type WindowRecord } from "../library/trace_reading";
@@ -192,7 +192,7 @@ function readTrace(file: string): Trace {
   const stray = trace.entries.find((entry) => !known.has(entry.tag));
   if (stray)
     throw new Error(
-      `${file} holds the tag ${stray.tag}, which web/vocabulary/signals.gen.ts does not name`,
+      `${file} holds the tag ${stray.tag}, which src/renderer/vocabulary/signals.gen.ts does not name`,
     );
   return trace;
 }

@@ -1,6 +1,5 @@
 {
   "path": [
-    "web",
     "src",
     "harness",
     "server.py",

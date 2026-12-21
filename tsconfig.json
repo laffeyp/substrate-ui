@@ -17,5 +17,5 @@
     "forceConsistentCasingInFileNames": true,
     "jsx": "react-jsx"
   },
-  "include": ["web", "tools", "src/main/__tests__"]
+  "include": ["src/renderer", "tools", "src/main/__tests__"]
 }

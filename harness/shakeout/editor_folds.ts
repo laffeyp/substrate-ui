@@ -26,7 +26,7 @@ import { bootedPayload, buildKind, windowRecords } from "../library/trace_readin
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { lowestHorizontalDivider, verticalDividerPositions } from "../pixel/screenshot_colours";
-import type { Anchor } from "../../web/editor/instrumentation/pixel_anchor";
+import type { Anchor } from "../../src/renderer/editor/instrumentation/pixel_anchor";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 

@@ -43,7 +43,7 @@ import {
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon } from "../library/daemon_relay";
 import { writesNotAtDaemon } from "../library/service_host_route_checks";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { revealByWheel } from "../library/transcript_reveal";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";

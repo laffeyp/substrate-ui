@@ -20,7 +20,7 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { Signal, SeqSelectedHow } from "../../web/vocabulary/signals.gen";
+import { Signal, SeqSelectedHow } from "../../src/renderer/vocabulary/signals.gen";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";

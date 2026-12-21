@@ -46,7 +46,7 @@ Open a file in a folder the index marks closed only when a current document poin
 - `src/main/index.ts`, `src/main/` (among them `backend_process.ts`, which spawns the backend), `src/shared/menu_commands.ts`, `src/preload/index.ts`
 - `server.py`, `backend/`
 - `topologies/session/`, `backend/applications/`, `command_line/`
-- `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/`, `web/controller/`, `web/views/transcript/`
+- `src/renderer/reveal.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/`, `src/renderer/controller/`, `src/renderer/views/transcript/`
 - `harness/shakeout/`, `harness/run_gates.ts`, `harness/gate_index.ts`
 - `tests/`
 
@@ -70,13 +70,13 @@ Open a file in a folder the index marks closed only when a current document poin
 | --- | --- |
 | Electron main | `src/main/index.ts` (compiled into `dist-main/`) |
 | Backend | `server.py`, `backend/` |
-| Window source | `web/` |
+| Window source | `src/renderer/` |
 | Window built | `web/dist/` |
 | Backend tests | `tests/` |
 | Check list (commit hook and CI) | `.pre-commit-config.yaml`, run by `.githooks/pre-commit` |
 | CI | `.github/workflows/ci.yml` (jobs `server-tests`, `web`, `audit`, `secrets`) |
 | Baselines | `eslint-suppressions.json`, `scripts/complexity_baseline.json`, `scripts/dead_code_baseline.json`, `scripts/baselines/file_size.json`, `scripts/baselines/names.json`, `scripts/baselines/private_imports.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
-| Client specs | the `__tests__/*.spec.ts` folders `package.json` `test:unit` names: under `web/app`, `web/window`, `web/window/pages`, `web/window/run_initials`, `web/surface`, `web/surface/input`, `web/views`, `web/views/transcript`, `web/editor`, `web/editor/codemirror`, `web/editor/instrumentation`, `web/controller`, `web/workspace`, and `src/main` |
+| Client specs | the `__tests__/*.spec.ts` folders `package.json` `test:unit` names: under `src/renderer/app`, `src/renderer/window`, `src/renderer/window/pages`, `src/renderer/window/run_initials`, `src/renderer/surface`, `src/renderer/surface/input`, `src/renderer/views`, `src/renderer/views/transcript`, `src/renderer/editor`, `src/renderer/editor/codemirror`, `src/renderer/editor/instrumentation`, `src/renderer/controller`, `src/renderer/workspace`, and `src/main` |
 | Harness library specs | `harness/library/*.spec.ts` |
 | Gates | `harness/shakeout/*.ts` |
 | Local bundle (unsigned) | `dist-electron/mac-arm64/Substrate.app` |
@@ -133,7 +133,7 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 1 | `uv run --project . ruff check .` | 0 | Lint. The hook `ruff-check` runs the same command on staged files. |
 | 2 | `uv run --project . ruff format --check .` | 0 | Formatter. Fails if any file is out of format. The hook `ruff-format` runs it on staged files. |
 | 3 | `uv run --project . python scripts/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
-| 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p src` into a cleared `dist-main/`, mypy on `server.py daemon topologies command_line`, `eslint web/ harness/ src/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
+| 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p src` into a cleared `dist-main/`, mypy on `server.py daemon topologies command_line`, `eslint src/ harness/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
 | 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test` over the client-spec folders of chapter 2. CI runs the specs as `npm run test:unit:coverage` (nyc) under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project . python -m pytest tests/ -q -p no:cacheprovider`. |
@@ -252,7 +252,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 ## 7. Day-to-day development
 
 - `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/backend_process.ts`, the unpackaged branch).
-- Window source: edit under `web/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
+- Window source: edit under `src/renderer/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `backend/`, `topologies/`, `backend/applications/`, `command_line/`. Restart `npm run electron`.
 - Library source: edit `../substrate/src/substrate/`, then `bash scripts/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
 - After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
@@ -291,8 +291,8 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | `typecheck` | `tsc --noEmit` | none | `npm run --silent typecheck` |
 | `signals` | every `emit` names a tag of the locked vocabulary | none | `npm run --silent signals` |
 | `comments` | a file holds no comment below the one at its top | none | `uv run --project . python ../substrate/scripts/strip_comments.py --check` |
-| `status-literals` | no status compared to a string literal; fails, naming it, when the kernel's gate script is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py daemon topologies command_line scripts web` |
-| `eslint` | `eslint web/ harness/ src/ scripts/` | `eslint-suppressions.json` | `npm run --silent lint` |
+| `status-literals` | no status compared to a string literal; fails, naming it, when the kernel's gate script is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py daemon topologies command_line scripts src/renderer` |
+| `eslint` | `eslint src/ harness/ scripts/` | `eslint-suppressions.json` | `npm run --silent lint` |
 | `prettier` | staged `.ts` and `.tsx` files are formatted | none | `npx prettier --check` (prettier 3.10.2) |
 | `eslint-directive-reasons` | every `eslint-disable` comment states its reason after `--` | none | grep, in the hook entry |
 | `import-cycles` | no circular import beyond the known four | `.dependency-cruiser-known-violations.json` | `npm run --silent cycles` (dependency-cruiser 17.4.3) |
@@ -327,14 +327,14 @@ A step runs only while every earlier step in its job succeeded; `audit` and `sec
 
 | Command | What it does | Baseline | Pinned |
 | --- | --- | --- | --- |
-| `bash scripts/mutate_changed.sh` | Mutation testing of the files changed against `origin/main`: TypeScript under `web/` through StrykerJS (`stryker.config.json`, tap runner), Python through mutmut (`setup.cfg`). Too slow for a hook or CI. | none; it prints a mutation score and the survivors | StrykerJS 10.1.1; mutmut 3.10.0 |
+| `bash scripts/mutate_changed.sh` | Mutation testing of the files changed against `origin/main`: TypeScript under `src/renderer/` through StrykerJS (`stryker.config.json`, tap runner), Python through mutmut (`setup.cfg`). Too slow for a hook or CI. | none; it prints a mutation score and the survivors | StrykerJS 10.1.1; mutmut 3.10.0 |
 | `npm run knip` | knip alone, without the baseline comparison | `knip.jsonc` | knip 6.51.0 |
 | `npm run dup`, `npm run cycles`, `npm run lint`, `npm run signals`, `npm run typecheck` | One check each, as the list or CI runs it | as in 8A.1 and 8A.2 | as in 8A.1 and 8A.2 |
 | `npm run test:unit:coverage` | The client specs under nyc with the thresholds; run under Node 22 | thresholds in `.nycrc.json` | nyc 18.0.0 |
 | `npm run test:unit`, `npm run test:py` | The specs and pytest without coverage | none | none |
 | `npm run gates:electron` | Electron gates against source; `csp_holds` and `electron_security` (the four window settings, sprint 637) are in the chain | none | Electron `^44.9.1` |
 | `uv run --project . python scripts/check_complexity.py --prune`, `... check_dead_code.py --prune` | Rewrite a baseline without its stale entries; never add one | their baseline files | this repository's `uv.lock` |
-| `npx eslint web/ --prune-suppressions` | Remove unused ESLint suppressions (the form `eslint.config.mjs` gives; `npm run lint` covers `web/ harness/`) | `eslint-suppressions.json` | `eslint` `^10.11.0` |
+| `npx eslint src/renderer/ --prune-suppressions` | Remove unused ESLint suppressions (the form `eslint.config.mjs` gives; `npm run lint` covers `src/ harness/ scripts/`) | `eslint-suppressions.json` | `eslint` `^10.11.0` |
 
 ### 8A.4 Rules the chapter's checks follow
 
@@ -455,7 +455,7 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
 10. src/main/index.ts, src/main/, src/shared/menu_commands.ts, src/preload/index.ts, server.py, backend/
 11. topologies/session/, backend/applications/, command_line/
-12. web/reveal.html, web/window/, web/app/, web/editor/, web/controller/, web/views/transcript/
+12. src/renderer/reveal.html, src/renderer/window/, src/renderer/app/, src/renderer/editor/, src/renderer/controller/, src/renderer/views/transcript/
 13. harness/shakeout/, harness/gate_index.ts, tests/
 14. scripts/release.sh, scripts/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml
 ```

@@ -9,13 +9,13 @@
 // reads them where the page hands them over, whatever process then runs them: the methods on
 // ElectronSubstrateClient's prototype (`fetchJson`, `streamRecord`, `streamRecordByPath`, every
 // pane's client shares them) and the window link's port (`windowFetch` and `openWindowEvents` of
-// web/transport/window_link.ts, whose only exit is `port.postMessage` and whose only entry is the
-// port's messages). Each lands in the same `Tracked` list, with its sender (`page`, `pane N`,
-// `window`), method, path, send time, first answer and settle time.
+// src/renderer/transport/window_link.ts, whose only exit is `port.postMessage` and whose only entry
+// is the port's messages). Each lands in the same `Tracked` list, with its sender (`page`, `pane
+// N`, `window`), method, path, send time, first answer and settle time.
 //
 // The window link's queue (sprint 707). A request the page makes before the window's port arrives
-// waits in web/transport/window_link.ts's queue, and the port's `postMessage`, where the tracker
-// reads the others, has not run for it. The page's module puts its observer on
+// waits in src/renderer/transport/window_link.ts's queue, and the port's `postMessage`, where the
+// tracker reads the others, has not run for it. The page's module puts its observer on
 // `window.__windowLinkObserver` (card 692); the tracker wraps its two methods, so a queued request
 // is in the list from the call (`queued` true, its age counted from the call, as its deadline is)
 // and says how it left: sent on the port, timed out or aborted.

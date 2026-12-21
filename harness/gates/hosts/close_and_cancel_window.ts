@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { ElectronApplication, Page } from "playwright";
-import { routeFamily } from "../../../web/transport/route_family";
+import { routeFamily } from "../../../src/renderer/transport/route_family";
 import {
   RequestCancelledReason,
   RequestTimedOutRouteFamily,
   Signal,
-} from "../../../web/vocabulary/signals.gen";
+} from "../../../src/renderer/vocabulary/signals.gen";
 import { grow, languagePath } from "../../library/language_record_sizing";
 import type { Launch } from "../../library/launch";
 import { clickMenuItem, setHandleContentSize } from "../../library/main_process_driving";

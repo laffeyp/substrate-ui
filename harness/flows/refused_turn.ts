@@ -4,7 +4,7 @@
 // controller sees a network failure and fires TURN_REFUSED. Restart
 // the server on exit so downstream flows have a live one.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 

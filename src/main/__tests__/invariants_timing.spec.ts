@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../../web/vocabulary/envelope_kinds.gen";
+import { EnvelopeKind } from "../../renderer/vocabulary/envelope_kinds.gen";
 import { clocked, main, srv, win, type Broken, type Rec } from "./invariants_support";
 
 test("answers inside their windows break no timing rule", () => {

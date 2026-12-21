@@ -63,7 +63,7 @@
 
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication } from "playwright";
-import { CliLoginFinishedOutcome, Signal } from "../../web/vocabulary/signals.gen";
+import { CliLoginFinishedOutcome, Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { windowRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { standInCli } from "../library/scripted_cli_fixture";

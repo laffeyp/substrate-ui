@@ -11,9 +11,12 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vocabulary/language_measures.gen";
-import { fmt, fmtSigned, niceCeil } from "../../web/views/language_series";
-import { LANE_W } from "../../web/views/language_view";
+import {
+  LANGUAGE_MEASURES,
+  LANGUAGE_WATCHED,
+} from "../../src/renderer/vocabulary/language_measures.gen";
+import { fmt, fmtSigned, niceCeil } from "../../src/renderer/views/language_series";
+import { LANE_W } from "../../src/renderer/views/language_view";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";

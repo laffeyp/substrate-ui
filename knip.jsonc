@@ -11,26 +11,26 @@
   // "Remove redundant pattern ... entry" hints, one for each, so they are not repeated here. A harness script
   // dropped from package.json becomes an unused file, as the 29 below are.
   "entry": [
-    "web/window/boot.ts",
+    "src/renderer/window/boot.ts",
     "src/main/index.ts",
     "src/preload/index.ts",
     // Sprint 677: utility-process entries main forks by path (utilityProcess.fork), not by import.
     "src/*_host/main.ts",
     // Sprint 718: the Worker thread entry `SearchWorkers` starts by path (`new Worker`), not by import.
     "src/service_host/search_worker.ts",
-    "web/app/__tests__/*.spec.ts",
-    "web/window/__tests__/*.spec.ts",
-    "web/window/pages/__tests__/*.spec.ts",
-    "web/window/run_initials/__tests__/*.spec.ts",
-    "web/surface/__tests__/*.spec.ts",
-    "web/surface/input/__tests__/*.spec.ts",
-    "web/views/__tests__/*.spec.ts",
-    "web/views/transcript/__tests__/*.spec.ts",
-    "web/editor/__tests__/*.spec.ts",
-    "web/editor/codemirror/__tests__/*.spec.ts",
-    "web/editor/instrumentation/__tests__/*.spec.ts",
-    "web/controller/__tests__/*.spec.ts",
-    "web/workspace/__tests__/*.spec.ts",
+    "src/renderer/app/__tests__/*.spec.ts",
+    "src/renderer/window/__tests__/*.spec.ts",
+    "src/renderer/window/pages/__tests__/*.spec.ts",
+    "src/renderer/window/run_initials/__tests__/*.spec.ts",
+    "src/renderer/surface/__tests__/*.spec.ts",
+    "src/renderer/surface/input/__tests__/*.spec.ts",
+    "src/renderer/views/__tests__/*.spec.ts",
+    "src/renderer/views/transcript/__tests__/*.spec.ts",
+    "src/renderer/editor/__tests__/*.spec.ts",
+    "src/renderer/editor/codemirror/__tests__/*.spec.ts",
+    "src/renderer/editor/instrumentation/__tests__/*.spec.ts",
+    "src/renderer/controller/__tests__/*.spec.ts",
+    "src/renderer/workspace/__tests__/*.spec.ts",
     "src/main/__tests__/*.spec.ts",
     "harness/*.ts",
     "harness/flows/attach_existing.ts",
@@ -47,7 +47,7 @@
     "harness/measurements/*.ts",
     "harness/shakeout/*.ts"
   ],
-  "project": ["web/**/*.{ts,tsx}", "src/**/*.ts", "harness/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "harness/**/*.ts"],
 
   // An export that its own file also uses is not reported (knip's `ignoreExportsUsedInFile`). The first run
   // without it listed 62 unused exports and 162 unused types; 7 and 28 remain with it. An export no file
@@ -98,7 +98,7 @@
   "ignoreDependencies": [
     // Run by the commit hook, through substrate's scripts/format_staged.sh.
     "prettier",
-    // Pinned by the Dependency policy in WORKING_AGREEMENT.md (sprints 347, 419); no file in web/ imports them.
+    // Pinned by the Dependency policy in WORKING_AGREEMENT.md (sprints 347, 419); no file in src/renderer/ imports them.
     // @codemirror/language-data loads the lang-* grammars itself, by name, inside that package.
     "@codemirror/lang-css",
     "@codemirror/lang-html",
@@ -112,7 +112,7 @@
     // Declared beside typescript-eslint 8.70.1, which depends on it; eslint.config.mjs imports only
     // @typescript-eslint/parser and the typescript-eslint package. No file uses it by name.
     "@typescript-eslint/eslint-plugin",
-    // Imported directly by web/editor/EditorCentre.tsx and web/views/transcript/ToolText.tsx but not declared
+    // Imported directly by src/renderer/editor/EditorCentre.tsx and src/renderer/views/transcript/ToolText.tsx but not declared
     // in package.json; it arrives through @codemirror/language. A finding to fix by declaring it.
     "@lezer/highlight"
   ],

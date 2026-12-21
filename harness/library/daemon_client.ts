@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // A gate's own reads and writes of the daemon, from the gate's process (sprint 706).
 //
-// The app ships a Content-Security-Policy with `connect-src 'none'` (web/reveal.html, sprint 693):
-// the page opens no connection, so a gate that called `fetch` or `EventSource` inside
+// The app ships a Content-Security-Policy with `connect-src 'none'` (src/renderer/reveal.html,
+// sprint 693): the page opens no connection, so a gate that called `fetch` or `EventSource` inside
 // `win.evaluate` for its own reads would be refused by the policy the app ships (and would fail at
 // stage 8, when the page loads from `file://` and a relative URL has no daemon). A gate that needs
 // a session made, a manifest read, a file saved by hand or a watch opened for its own purposes

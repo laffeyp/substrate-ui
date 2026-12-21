@@ -82,11 +82,11 @@ class DisposableInstall:
         write(self.ui / "package-lock.json", "{}")
         write(self.ui / "server.py", "# shipping entry\n")
         write(self.ui / "build/entitlements.mac.plist", "signed entitlements")
-        write(self.ui / "web/.gitignore", "/ignored.ts\n")
+        write(self.ui / "src/renderer/.gitignore", "/ignored.ts\n")
         write(self.ui / ".gitignore", "/.venv/\n/build/python/\n__pycache__/\n")
         self.head = commit(self.ui)
         write(self.ui / "runs/notes.md", "nonshipping evidence")
-        write(self.ui / "web/__pycache__/ignored.pyc", "generated cache")
+        write(self.ui / "src/renderer/__pycache__/ignored.pyc", "generated cache")
 
         wheel = f"[tool.hatch.build.targets.wheel]\npackages = {json.dumps(PACKAGES)}\n"
         write(self.kernel / "pyproject.toml", f'[project]\nversion = "2.0.0"\n{wheel}')
@@ -433,7 +433,7 @@ def test_refuses_different_installed_ui_before_build(install, key):
     (
         "server.py build/entitlements.mac.plist package-lock.json root_application.py "
         "topologies/new.py backend/applications/new.py backend/new.py command_line/new.py src/new.ts "
-        "web/ignored.ts harness/new.ts scripts/new.sh uv.lock .python-version"
+        "src/renderer/ignored.ts harness/new.ts scripts/new.sh uv.lock .python-version"
     ).split(),
 )
 def test_refuses_dirty_shipping_inputs(install, path):

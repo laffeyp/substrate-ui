@@ -10,8 +10,9 @@ from pathlib import Path
 from substrate import substrate_home
 
 
-_WEB_SRC = Path(__file__).resolve().parent.parent / "web"
-_WEB_DIST = _WEB_SRC / "dist"
+_ROOT = Path(__file__).resolve().parent.parent
+_WEB_SRC = _ROOT / "src" / "renderer"
+_WEB_DIST = _ROOT / "web" / "dist"
 WEB = _WEB_DIST if _WEB_DIST.is_dir() else _WEB_SRC
 
 

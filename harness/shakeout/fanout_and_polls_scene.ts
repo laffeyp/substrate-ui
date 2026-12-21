@@ -5,7 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ElectronApplication, Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection } from "../../src/renderer/vocabulary/signals.gen";
 import { waitForApp } from "../library/window_reading";
 import { scratchDir } from "../library/scratch_folders";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";

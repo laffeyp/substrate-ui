@@ -9,7 +9,7 @@
 # command as found on the machine, in no environment of pre-commit's own.
 #
 # pass_filenames is false for the whole-project commands (tsc, the vocabulary parity check, ESLint over
-# web/ and harness/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
+# src/, harness/ and scripts/, gen_kinds --check and the status-literal gate, which name their own inputs). ruff takes the
 # staged Python file names; --force-exclude makes it honour ruff.toml's extend-exclude (_deprecated,
 # process, runs/**) for files named on the command line, as it does for a directory walk.
 minimum_pre_commit_version: '4.7.0'
@@ -43,12 +43,12 @@ repos:
         entry: >-
           bash -c 'gate=../substrate/scripts/check_status_literals.sh;
           [ -f "$gate" ] || { echo "status-literals: missing $gate (the kernel checkout beside this repository)" >&2; exit 1; };
-          bash "$gate" *.py backend topologies command_line scripts web'
+          bash "$gate" *.py backend topologies command_line scripts src/renderer'
         language: unsupported
         pass_filenames: false
       - id: eslint
         name: eslint
-        description: eslint (web/, harness/ and src/)
+        description: eslint (src/, harness/ and scripts/)
         entry: npm run --silent lint
         language: unsupported
         pass_filenames: false
@@ -68,15 +68,15 @@ repos:
         description: every eslint-disable comment states its reason after --
         entry: >-
           bash -c 'bad=$(grep -rnE --include="*.ts" --include="*.tsx" --include="*.mts" --include="*.js" --include="*.mjs" --include="*.cjs"
-          --exclude-dir=node_modules --exclude-dir=dist "(//|/[*])[[:space:]]*eslint-disable" web harness src
-          | grep -vE "^(harness/fixtures/|web/dist/)" | grep -vE "[[:space:]]-{2,}[[:space:]]+[^[:space:]]");
+          --exclude-dir=node_modules --exclude-dir=dist "(//|/[*])[[:space:]]*eslint-disable" harness src
+          | grep -vE "^harness/fixtures/" | grep -vE "[[:space:]]-{2,}[[:space:]]+[^[:space:]]");
           if [ -n "$bad" ]; then printf "%s\n" "$bad"; echo "eslint-directive-reasons: the comments above carry no reason; add -- <why the rule does not apply here>" >&2; exit 1; fi'
         language: unsupported
         pass_filenames: false
       # Sprint 625: dependency-cruiser 17.4.3 (pinned in package.json) reports a circular import among the
-      # modules of web/, src/ and harness/ (harness/fixtures/ excluded) that is not one of the four
+      # modules of src/ and harness/ (harness/fixtures/ excluded) that is not one of the four
       # recorded in .dependency-cruiser-known-violations.json (`--ignore-known`). Its own baseline file;
-      # `npx depcruise-baseline web src harness` rewrites it by hand.
+      # `npx depcruise-baseline src harness` rewrites it by hand.
       - id: import-cycles
         name: import-cycles
         description: no new circular imports (dependency-cruiser, with its known violations)

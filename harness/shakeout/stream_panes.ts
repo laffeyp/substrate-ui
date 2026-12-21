@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection } from "../../src/renderer/vocabulary/signals.gen";
 import { paneState, sendFromPane, splitLargest, startAttach } from "../library/pane_driving";
 import { READ_BOUND, pollUntil, type Steps } from "../library/step_verdicts";
 import { ATTACH_BOUND, type Session, type TurnStart } from "../library/streaming_sessions";

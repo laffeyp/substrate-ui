@@ -10,9 +10,9 @@ The routes, all under `/api/cli/<name>/pty/`: POST `start` (spawn the CLI's `log
 pseudo-terminal, answer `{"sid", "cli"}`), GET `stream/<sid>` (Server-Sent Events: each `data:`
 frame holds the child's new bytes in base64; a last `event: exit` frame holds `{"exit_code"}`), POST
 `stdin/<sid>` (the body's bytes go to the pty), POST `close/<sid>` (kill the child, drop the
-session). `web/views/transcript/SignInTerminal.tsx` is the one caller: it reads `sid` from the
-start answer, decodes each frame's base64, ends on the `exit` event, posts each key as a raw stdin
-body, and posts close when the card goes.
+session). `src/renderer/views/transcript/SignInTerminal.tsx` is the one caller: it reads `sid` from
+the start answer, decodes each frame's base64, ends on the `exit` event, posts each key as a raw
+stdin body, and posts close when the card goes.
 
 The CLI is a script the test writes on PATH under the test's own name (`tests/fixtures/fake_cli.py`
 behind a one-line wrapper), registered in `cli_catalog.KNOWN_CLI_ADAPTERS` for the test and put

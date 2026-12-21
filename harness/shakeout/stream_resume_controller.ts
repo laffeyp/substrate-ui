@@ -14,7 +14,7 @@
 // drew the new envelopes once, not a replay leaning on seenSeqs. The server's side of the cursor
 // is stream_resume_daemon.ts.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { ServerHandle } from "../flows/test_server";
 

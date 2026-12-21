@@ -35,7 +35,11 @@ function missingFrom(left: string[], right: string[]): string[] {
 }
 
 function pageReads(word: string): string[] {
-  const found = spawnSync("grep", ["-rn", `"${word}"`, "web"], { cwd: ROOT, encoding: "utf8" });
+  const folders = ["src/renderer", "web/dist"];
+  const found = spawnSync("grep", ["-rn", `"${word}"`, ...folders], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
   return found.stdout.split("\n").filter((line) => line !== "");
 }
 

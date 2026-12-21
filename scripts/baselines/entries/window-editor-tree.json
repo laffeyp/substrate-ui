@@ -1,5 +1,5 @@
 {
   "file_size": {
-    "substrate-ui/web/editor/FileTree.tsx": null
+    "substrate-ui/src/renderer/editor/FileTree.tsx": null
   }
 }

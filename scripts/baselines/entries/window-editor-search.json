@@ -1,8 +1,8 @@
 {
   "file_size": {
-    "substrate-ui/web/editor/WorkspaceSearch.tsx": null
+    "substrate-ui/src/renderer/editor/WorkspaceSearch.tsx": null
   },
   "names": {
-    "substrate-ui/web/editor/WorkspaceSearch.tsx": 1
+    "substrate-ui/src/renderer/editor/WorkspaceSearch.tsx": 1
   }
 }

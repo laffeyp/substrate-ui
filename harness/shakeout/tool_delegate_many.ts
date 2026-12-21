@@ -8,7 +8,7 @@
 // Verifies the sprint 245 substrate-side change end-to-end through the
 // daily driver.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { pickRealDriver } from "../flows/driver_choice";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";

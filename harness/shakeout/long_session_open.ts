@@ -16,7 +16,7 @@ import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { writeSessionFile, buildToolScript } from "../library/long_session_fixture";
-import { SessionStatus } from "../../web/vocabulary/statuses.gen";
+import { SessionStatus } from "../../src/renderer/vocabulary/statuses.gen";
 
 const SESSION_TURNS = 2500;
 const MIN_ENVELOPES = 20_000;

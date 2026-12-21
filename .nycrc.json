@@ -1,6 +1,6 @@
 {
   "all": true,
-  "include": ["web/**/*.ts", "web/**/*.tsx"],
+  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx"],
   "exclude": ["**/__tests__/**", "web/dist/**", "**/*.gen.ts", "**/*.d.ts"],
   "extension": [".ts", ".tsx"],
   "parserPlugins": ["typescript", "jsx", "classProperties", "dynamicImport", "importMeta"],

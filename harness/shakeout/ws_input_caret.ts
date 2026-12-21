@@ -3,7 +3,7 @@
 // The pane picker's typed path keeps its caret (sprint 287; plan
 // PLAN-2026-11-04-shell-to-react-r5.md, C5). The box is a React input whose value App also holds; a
 // controlled input given its value a render late puts the caret at the end, so the box keeps its
-// own copy of the text (web/window/RunInitialsForm.tsx, WsInput).
+// own copy of the text (src/renderer/window/RunInitialsForm.tsx, WsInput).
 //
 // Steps: in the unbound pane's box type "abc", press ← once, type "X": the box reads "abXc", the
 // caret sits after the X, and the typed row at the top of the workspace column names "abXc".

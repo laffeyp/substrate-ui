@@ -9,7 +9,7 @@
 # mutates only a change's covered lines at review time for the same reason (Petrovic and Ivankovic,
 # "State of Mutation Testing at Google", ICSE-SEIP 2018).
 #
-# TypeScript: the files under web/ changed against origin/main, committed, staged, unstaged or untracked
+# TypeScript: the files under src/renderer/ changed against origin/main, committed, staged, unstaged or untracked
 # (spec files, __tests__ directories and *.gen.ts excluded), mutated by StrykerJS (stryker.config.json) with
 # the client specs. Prints StrykerJS's clear-text report: the survivors and a score table.
 #
@@ -36,7 +36,7 @@ changed_paths() {
 }
 
 changed_ts() {
-  changed_paths | grep -E '^web/.*\.tsx?$' | grep -vE '(^|/)__tests__/|\.spec\.tsx?$|\.gen\.ts$' || true
+  changed_paths | grep -E '^src/renderer/.*\.tsx?$' | grep -vE '(^|/)__tests__/|\.spec\.tsx?$|\.gen\.ts$' || true
 }
 
 changed_py() {
@@ -54,7 +54,7 @@ while IFS= read -r f; do
 done < <(changed_py)
 
 if [ "${#ts_files[@]}" -eq 0 ] && [ "${#py_files[@]}" -eq 0 ]; then
-  echo "[mutate] no changed TypeScript files under web/ and no changed Python modules against origin/main; nothing to mutate."
+  echo "[mutate] no changed TypeScript files under src/renderer/ and no changed Python modules against origin/main; nothing to mutate."
   exit 0
 fi
 

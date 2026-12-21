@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../../web/vocabulary/envelope_kinds.gen";
+import { EnvelopeKind } from "../../renderer/vocabulary/envelope_kinds.gen";
 import { broken, picked, RECENT, srv, started, win, type Rec } from "./invariants_support";
 
 test("a pane's normal run breaks no rule", () => {

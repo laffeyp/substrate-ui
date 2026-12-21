@@ -12,7 +12,12 @@ from check_names import findings
 
 LIBRARY = "harness/library/"
 HARNESS = ("harness",)
-WINDOW_EDITOR = ("web/window", "web/editor", "web/views", "web/surface")
+WINDOW_EDITOR = (
+    "src/renderer/window",
+    "src/renderer/editor",
+    "src/renderer/views",
+    "src/renderer/surface",
+)
 GLOBALTHIS_ALLOWED = "tools/globalthis_allowed.txt"
 LINES_AT_LIMIT = 500
 COLUMNS = 100
@@ -171,7 +176,7 @@ WINDOW_EDITOR_CHECKS = [
         "save_outside_document",
         re.compile(r'method: "PUT"'),
         None,
-        ("web/editor/document.ts",),
+        ("src/renderer/editor/document.ts",),
         (),
         WINDOW_EDITOR,
     ),
@@ -187,8 +192,8 @@ WINDOW_EDITOR_CHECKS = [
         "module_maps_outside_registry",
         re.compile(r"^export const [A-Z_]+ = new (Map|Set)", re.M),
         None,
-        ("web/editor/document_registry.ts",),
-        ("web/editor/",),
+        ("src/renderer/editor/document_registry.ts",),
+        ("src/renderer/editor/",),
         WINDOW_EDITOR,
     ),
     Check(
@@ -202,11 +207,19 @@ WINDOW_EDITOR_CHECKS = [
         re.compile(r"\.get\(1\)|spawn\(1\)"),
         None,
         (),
-        ("web/window/", "web/editor/"),
+        ("src/renderer/window/", "src/renderer/editor/"),
         WINDOW_EDITOR,
-        allowed_lines=(("web/window/boot.ts", re.compile(r"spawn\(1\)")),),
+        allowed_lines=(("src/renderer/window/boot.ts", re.compile(r"spawn\(1\)")),),
     ),
-    Check("old_folder_files", re.compile(""), None, (), (), ("web/app", "web/reveal"), True),
+    Check(
+        "old_folder_files",
+        re.compile(""),
+        None,
+        (),
+        (),
+        ("src/renderer/app", "src/renderer/reveal"),
+        True,
+    ),
 ]
 
 NAMES_WITHIN = (

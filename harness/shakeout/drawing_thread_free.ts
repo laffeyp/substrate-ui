@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 // The drawing-thread-free gate (sprint 667; connection-architecture refactor, stage 1). The window
 // turns every envelope into rows and folds on its one thread: `RunController.drainBatch`
-// (web/controller/run_controller.ts), time-sliced per frame (BATCH_FRAME_BUDGET_MS), with no Web
-// Worker under web/. The design paper's stage 7 moves that derivation to the window host. This gate
-// measures whether the drawing thread stays free while the heaviest derivation runs.
+// (src/renderer/controller/run_controller.ts), time-sliced per frame (BATCH_FRAME_BUDGET_MS), with
+// no Web Worker under src/renderer/. The design paper's stage 7 moves that derivation to the window
+// host. This gate measures whether the drawing thread stays free while the heaviest derivation
+// runs.
 //
 // What it drives (one window, Electron from source): pane 1 is a session whose turn streams a line
 // every 0.2 s (the shape library/streaming_sessions.ts builds), with the editor open on its

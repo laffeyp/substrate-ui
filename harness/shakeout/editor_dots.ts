@@ -31,7 +31,7 @@ import { settled, waitForApp } from "../library/window_reading";
 import { buildKind, windowRecords, fileServiceRecords } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { readPixels, type Pixels } from "../pixel/editor_anchor_reading";
 import { commitAll, git, scratchRepository } from "../library/scratch_repository";
 import { scratchDir } from "../library/scratch_folders";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/vm_smoke.ts — drives web/controller/RunController against a real server.
+// harness/vm_smoke.ts — drives src/renderer/controller/RunController against a real server.
 //
 // Verifies the Presentation Model does what its public API says without any
 // shell in the loop. Runs in Node (fetch + a tiny SSE reader over http).
@@ -11,7 +11,7 @@
 // envelope stream carries UserMessage, ModelReply and Park, the slash commands
 // act, and endSession leaves the session ended on the server.
 
-import { RunController } from "../web/controller/run_controller";
+import { RunController } from "../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "./flows/node_substrate_client";
 import { ServerHandle } from "./flows/test_server";
 

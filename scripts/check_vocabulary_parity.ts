@@ -5,13 +5,13 @@
  * scripts/check_vocabulary_parity.ts
  *
  * The vocabulary linter for the whole app. The code names tags through the generated `Signal`
- * (web/vocabulary/signals.gen.ts, src/shared/signals.gen.ts, signals_gen.py; sprint 363). Walks the
- * window's
+ * (src/renderer/vocabulary/signals.gen.ts, src/shared/signals.gen.ts, signals_gen.py; sprint 363).
+ * Walks the window's
  * code, Electron main (src/) and the server (server.py). Checks:
  *   - no emit call passes a tag as a raw string;
  *   - every declared live tag is the first argument of an emit call as Signal.<TAG>, or is listed
- *     in web/vocabulary/signals/unemitted.json (the tags whose emit sites a later plan item
- *     writes); a listed tag that is emitted fails too, so the list only shrinks;
+ *     in src/renderer/vocabulary/signals/unemitted.json (the tags whose emit sites a later plan
+ *     item writes); a listed tag that is emitted fails too, so the list only shrinks;
  *   - every declared field has a field_types entry the generator reads, and no field carries a name
  *     evidence rule E1 bans.
  * Fails with a typed report.
@@ -48,26 +48,45 @@ type Lock = {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const REPO_ROOT = join(__dirname, "..");
-const LOCK_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "versions", "current.json");
+const LOCK_PATH = join(
+  REPO_ROOT,
+  "src",
+  "renderer",
+  "vocabulary",
+  "signals",
+  "versions",
+  "current.json",
+);
 const SCAN_PATHS = [
-  join(REPO_ROOT, "web", "controller"),
-  join(REPO_ROOT, "web", "transport"),
-  join(REPO_ROOT, "web", "instrumentation"),
-  join(REPO_ROOT, "web", "vocabulary"),
-  join(REPO_ROOT, "web", "display_settings"),
-  join(REPO_ROOT, "web", "window"),
-  join(REPO_ROOT, "web", "app"),
-  join(REPO_ROOT, "web", "surface"),
-  join(REPO_ROOT, "web", "editor"),
-  join(REPO_ROOT, "web", "views"),
-  join(REPO_ROOT, "src"),
+  join(REPO_ROOT, "src", "renderer", "controller"),
+  join(REPO_ROOT, "src", "renderer", "transport"),
+  join(REPO_ROOT, "src", "renderer", "instrumentation"),
+  join(REPO_ROOT, "src", "renderer", "vocabulary"),
+  join(REPO_ROOT, "src", "renderer", "display_settings"),
+  join(REPO_ROOT, "src", "renderer", "window"),
+  join(REPO_ROOT, "src", "renderer", "app"),
+  join(REPO_ROOT, "src", "renderer", "surface"),
+  join(REPO_ROOT, "src", "renderer", "editor"),
+  join(REPO_ROOT, "src", "renderer", "views"),
+  join(REPO_ROOT, "src", "main"),
+  join(REPO_ROOT, "src", "preload"),
+  join(REPO_ROOT, "src", "window_host"),
+  join(REPO_ROOT, "src", "service_host"),
+  join(REPO_ROOT, "src", "shared"),
   join(REPO_ROOT, "server.py"),
   join(REPO_ROOT, "backend"),
   join(REPO_ROOT, "topologies"),
   join(REPO_ROOT, "command_line"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);
-const UNEMITTED_PATH = join(REPO_ROOT, "web", "vocabulary", "signals", "unemitted.json");
+const UNEMITTED_PATH = join(
+  REPO_ROOT,
+  "src",
+  "renderer",
+  "vocabulary",
+  "signals",
+  "unemitted.json",
+);
 const TYPE_RE =
   /^(int|float|string|bool|object|list\b.*|enum [a-z0-9_]+( \| [a-z0-9_]+)*)( or null)?$/;
 const BANNED_FIELDS = new Set([
@@ -87,7 +106,7 @@ const EMIT_CALL = `\\b(?:${EMIT_FUNCTIONS.join("|")})\\s*\\(\\s*`;
 const NAMED_RE = new RegExp(`${EMIT_CALL}Signal\\.([A-Z][A-Z0-9_]*)\\b`, "g");
 const RAW_RE = new RegExp(`${EMIT_CALL}["']([A-Z][A-Z0-9_]*)["']`, "g");
 const GENERATED = new Set([
-  "web/vocabulary/signals.gen.ts",
+  "src/renderer/vocabulary/signals.gen.ts",
   "src/shared/signals.gen.ts",
   "signals_gen.py",
 ]);
@@ -272,7 +291,7 @@ function main(): void {
       for (const s of d.sites) console.error(`    at ${s}`);
     }
     console.error(
-      `[vm-vocab-parity] Add to web/vocabulary/signals/versions/current.json (via proposal + version bump) or remove the emit.`,
+      `[vm-vocab-parity] Add to src/renderer/vocabulary/signals/versions/current.json (via proposal + version bump) or remove the emit.`,
     );
     process.exit(1);
   }

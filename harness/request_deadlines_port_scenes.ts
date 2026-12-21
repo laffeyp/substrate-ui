@@ -5,9 +5,12 @@
 import type * as http from "node:http";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { setTimeout as sleep } from "node:timers/promises";
-import { ElectronSubstrateClient, releasePaneClient } from "../web/transport/pane_port_client";
-import { ROUTE_DEADLINES_MS } from "../web/transport/route_family";
-import { RequestTimedOutRouteFamily, Signal } from "../web/vocabulary/signals.gen";
+import {
+  ElectronSubstrateClient,
+  releasePaneClient,
+} from "../src/renderer/transport/pane_port_client";
+import { ROUTE_DEADLINES_MS } from "../src/renderer/transport/route_family";
+import { RequestTimedOutRouteFamily, Signal } from "../src/renderer/vocabulary/signals.gen";
 import { DaemonRequests, type DaemonLike } from "../src/window_host/requests";
 import type { HostPort } from "../src/window_host/host_port";
 import { attachPane, attachWindow } from "../src/window_host/main";
@@ -308,7 +311,7 @@ const isAbortError = (err: unknown): boolean =>
   err instanceof DOMException && err.name === "AbortError";
 
 export async function windowChecks(context: Context): Promise<void> {
-  const { windowFetch, windowLinkObserver } = await import("../web/transport/window_link");
+  const { windowFetch, windowLinkObserver } = await import("../src/renderer/transport/window_link");
   const calls: string[] = [];
   const timedBefore = written(Signal.REQUEST_TIMED_OUT).length;
   const original = { queued: windowLinkObserver.queued, dequeued: windowLinkObserver.dequeued };

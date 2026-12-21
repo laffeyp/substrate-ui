@@ -3,9 +3,9 @@
 // The settings and end-session dialogs (sprint 202; plan PLAN-2026-11-04-shell-to-react-r4.md, A8).
 //
 // Settings: ⌘, opens it; + raises the type size by 1px; Escape closes it; after a window reload ⌘,
-// shows the raised size (web/surface/viewer_settings.ts keeps it in localStorage). End session:
-// after one turn, /exit opens the dialog, which names the session the footer names (F351); "cancel
-// esc" closes it and ends nothing; /exit again and "end session" close it, and
+// shows the raised size (src/renderer/surface/viewer_settings.ts keeps it in localStorage). End
+// session: after one turn, /exit opens the dialog, which names the session the footer names (F351);
+// "cancel esc" closes it and ends nothing; /exit again and "end session" close it, and
 // SESSION_END_REQUESTED then SESSION_ENDED_LOCAL fire.
 //
 // Sprint 365: window-1.jsonl holds each dialog's DIALOG_OPENED and DIALOG_CLOSED, in the order the

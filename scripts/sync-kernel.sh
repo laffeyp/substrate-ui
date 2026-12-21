@@ -30,14 +30,14 @@ REPO = Path(sys.argv[1])
 KERNEL = (REPO / "../substrate").resolve()
 SHIPPING = (
     ":(top,glob)*.py", "topologies", "backend", "command_line",
-    "src", "web", "harness", "scripts", "build", "electron-builder.config.js",
+    "src", "harness", "scripts", "build", "electron-builder.config.js",
     "package.json", "package-lock.json", ".npmrc", ".node-version", ".nvmrc",
     ".python-version", "pyproject.toml", "uv.lock", "setup.cfg", "mypy.ini",
     "eslint.config.mjs", "eslint-suppressions.json", "tsconfig.json", "vite.config.ts",
     ".gitignore", ".gitattributes",
 )
 GENERATED = (
-    "build/python", "build/python-native", "web/dist", "harness/.scratch",
+    "build/python", "build/python-native", "harness/.scratch",
     "harness/shakeout/.scratch",
 )
 QUIT_TIMEOUT = 60

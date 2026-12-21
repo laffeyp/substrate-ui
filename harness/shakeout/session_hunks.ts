@@ -21,7 +21,7 @@ import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });

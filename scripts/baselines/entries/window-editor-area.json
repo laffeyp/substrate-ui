@@ -1,8 +1,8 @@
 {
   "file_size": {
-    "substrate-ui/web/editor/EditorArea.tsx": null
+    "substrate-ui/src/renderer/editor/EditorArea.tsx": null
   },
   "names": {
-    "substrate-ui/web/editor/EditorArea.tsx": 1
+    "substrate-ui/src/renderer/editor/EditorArea.tsx": 1
   }
 }

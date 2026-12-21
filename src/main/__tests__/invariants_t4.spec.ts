@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
-import { EnvelopeKind } from "../../../web/vocabulary/envelope_kinds.gen";
+import { EnvelopeKind } from "../../renderer/vocabulary/envelope_kinds.gen";
 import { clocked, win, type Broken, type Rec } from "./invariants_support";
 
 test("T4: a backlog that keeps draining breaks nothing, even when a row's own draw lags past the window", () => {

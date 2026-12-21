@@ -2849,7 +2849,7 @@
       "count": 1
     }
   },
-  "web/app/__tests__/app_inputs.spec.ts": {
+  "src/renderer/app/__tests__/app_inputs.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
     },
@@ -2857,7 +2857,7 @@
       "count": 13
     }
   },
-  "web/app/derive/app_inputs.ts": {
+  "src/renderer/app/derive/app_inputs.ts": {
     "complexity": {
       "count": 3
     },
@@ -2865,12 +2865,12 @@
       "count": 4
     }
   },
-  "web/app/editor/buffers.ts": {
+  "src/renderer/app/editor/buffers.ts": {
     "id-length": {
       "count": 10
     }
   },
-  "web/app/editor/centre/use_save.ts": {
+  "src/renderer/app/editor/centre/use_save.ts": {
     "complexity": {
       "count": 2
     },
@@ -2878,7 +2878,7 @@
       "count": 4
     }
   },
-  "web/app/editor/save_for_send.ts": {
+  "src/renderer/app/editor/save_for_send.ts": {
     "complexity": {
       "count": 1
     },
@@ -2886,7 +2886,7 @@
       "count": 6
     }
   },
-  "web/controller/__tests__/assay_loads.spec.ts": {
+  "src/renderer/controller/__tests__/assay_loads.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -2894,7 +2894,7 @@
       "count": 7
     }
   },
-  "web/controller/__tests__/batch_fold.spec.ts": {
+  "src/renderer/controller/__tests__/batch_fold.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -2908,7 +2908,7 @@
       "count": 7
     }
   },
-  "web/controller/__tests__/before_turn.spec.ts": {
+  "src/renderer/controller/__tests__/before_turn.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -2925,12 +2925,12 @@
       "count": 8
     }
   },
-  "web/controller/__tests__/client_error.spec.ts": {
+  "src/renderer/controller/__tests__/client_error.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   },
-  "web/controller/__tests__/echo_identity.spec.ts": {
+  "src/renderer/controller/__tests__/echo_identity.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -2947,7 +2947,7 @@
       "count": 4
     }
   },
-  "web/controller/__tests__/envelope_append.spec.ts": {
+  "src/renderer/controller/__tests__/envelope_append.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -2958,12 +2958,12 @@
       "count": 2
     }
   },
-  "web/controller/__tests__/fold_cost_flat.spec.ts": {
+  "src/renderer/controller/__tests__/fold_cost_flat.spec.ts": {
     "id-length": {
       "count": 7
     }
   },
-  "web/controller/__tests__/harness_tool_rows.spec.ts": {
+  "src/renderer/controller/__tests__/harness_tool_rows.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -2974,27 +2974,27 @@
       "count": 11
     }
   },
-  "web/controller/__tests__/language_fetch_order.spec.ts": {
+  "src/renderer/controller/__tests__/language_fetch_order.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   },
-  "web/controller/__tests__/model_error.spec.ts": {
+  "src/renderer/controller/__tests__/model_error.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   },
-  "web/controller/__tests__/reply_fragments.spec.ts": {
+  "src/renderer/controller/__tests__/reply_fragments.spec.ts": {
     "id-length": {
       "count": 7
     }
   },
-  "web/controller/__tests__/reply_interleave.spec.ts": {
+  "src/renderer/controller/__tests__/reply_interleave.spec.ts": {
     "id-length": {
       "count": 5
     }
   },
-  "web/controller/__tests__/sdd_send_loss.spec.ts": {
+  "src/renderer/controller/__tests__/sdd_send_loss.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -3002,7 +3002,7 @@
       "count": 4
     }
   },
-  "web/controller/__tests__/signal_cap.spec.ts": {
+  "src/renderer/controller/__tests__/signal_cap.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -3010,7 +3010,7 @@
       "count": 1
     }
   },
-  "web/controller/__tests__/think_switch.spec.ts": {
+  "src/renderer/controller/__tests__/think_switch.spec.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3021,7 +3021,7 @@
       "count": 3
     }
   },
-  "web/controller/__tests__/tool_output_mode.spec.ts": {
+  "src/renderer/controller/__tests__/tool_output_mode.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -3035,7 +3035,7 @@
       "count": 2
     }
   },
-  "web/controller/__tests__/turn_state.spec.ts": {
+  "src/renderer/controller/__tests__/turn_state.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -3046,7 +3046,7 @@
       "count": 12
     }
   },
-  "web/controller/attach.ts": {
+  "src/renderer/controller/attach.ts": {
     "@typescript-eslint/require-await": {
       "count": 1
     },
@@ -3057,17 +3057,17 @@
       "count": 1
     }
   },
-  "web/controller/binding/pane_registry.ts": {
+  "src/renderer/controller/binding/pane_registry.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "web/controller/catalog/catalog.ts": {
+  "src/renderer/controller/catalog/catalog.ts": {
     "id-length": {
       "count": 11
     }
   },
-  "web/controller/catalog/catalog_wire.ts": {
+  "src/renderer/controller/catalog/catalog_wire.ts": {
     "complexity": {
       "count": 3
     },
@@ -3075,7 +3075,7 @@
       "count": 13
     }
   },
-  "web/controller/input/input.ts": {
+  "src/renderer/controller/input/input.ts": {
     "complexity": {
       "count": 2
     },
@@ -3083,7 +3083,7 @@
       "count": 2
     }
   },
-  "web/controller/input/manifest_edit.ts": {
+  "src/renderer/controller/input/manifest_edit.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3091,22 +3091,22 @@
       "count": 1
     }
   },
-  "web/controller/input/slash_commands.ts": {
+  "src/renderer/controller/input/slash_commands.ts": {
     "id-length": {
       "count": 7
     }
   },
-  "web/controller/projections/projection_types.ts": {
+  "src/renderer/controller/projections/projection_types.ts": {
     "id-length": {
       "count": 8
     }
   },
-  "web/controller/record_view/model_error_summary.ts": {
+  "src/renderer/controller/record_view/model_error_summary.ts": {
     "complexity": {
       "count": 1
     }
   },
-  "web/controller/record_view/notice_rows.ts": {
+  "src/renderer/controller/record_view/notice_rows.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 24
     },
@@ -3117,7 +3117,7 @@
       "count": 2
     }
   },
-  "web/controller/record_view/tool_rows.ts": {
+  "src/renderer/controller/record_view/tool_rows.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 9
     },
@@ -3128,7 +3128,7 @@
       "count": 3
     }
   },
-  "web/controller/record_view/turn_rows.ts": {
+  "src/renderer/controller/record_view/turn_rows.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 11
     },
@@ -3139,7 +3139,7 @@
       "count": 1
     }
   },
-  "web/controller/run_record/run_listing.ts": {
+  "src/renderer/controller/run_record/run_listing.ts": {
     "complexity": {
       "count": 1
     },
@@ -3147,12 +3147,12 @@
       "count": 3
     }
   },
-  "web/controller/run_record/session_form.ts": {
+  "src/renderer/controller/run_record/session_form.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     }
   },
-  "web/controller/run_record/session_lifecycle.ts": {
+  "src/renderer/controller/run_record/session_lifecycle.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -3163,7 +3163,7 @@
       "count": 3
     }
   },
-  "web/controller/stream_fold.ts": {
+  "src/renderer/controller/stream_fold.ts": {
     "complexity": {
       "count": 1
     },
@@ -3171,12 +3171,12 @@
       "count": 1
     }
   },
-  "web/editor/AnchorStrip.tsx": {
+  "src/renderer/editor/AnchorStrip.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     }
   },
-  "web/editor/BytesView.tsx": {
+  "src/renderer/editor/BytesView.tsx": {
     "@typescript-eslint/no-unused-expressions": {
       "count": 1
     },
@@ -3193,7 +3193,7 @@
       "count": 3
     }
   },
-  "web/editor/EditFollow.tsx": {
+  "src/renderer/editor/EditFollow.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -3204,7 +3204,7 @@
       "count": 2
     }
   },
-  "web/editor/EditorArea.tsx": {
+  "src/renderer/editor/EditorArea.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 9
     },
@@ -3212,7 +3212,7 @@
       "count": 1
     }
   },
-  "web/editor/EditorCentre.tsx": {
+  "src/renderer/editor/EditorCentre.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 10
     },
@@ -3226,12 +3226,12 @@
       "count": 4
     }
   },
-  "web/editor/EditorGroups.tsx": {
+  "src/renderer/editor/EditorGroups.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     }
   },
-  "web/editor/FileTree.tsx": {
+  "src/renderer/editor/FileTree.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 5
     },
@@ -3242,7 +3242,7 @@
       "count": 3
     }
   },
-  "web/editor/Inspector.tsx": {
+  "src/renderer/editor/Inspector.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3259,7 +3259,7 @@
       "count": 3
     }
   },
-  "web/editor/InspectorFind.tsx": {
+  "src/renderer/editor/InspectorFind.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -3270,7 +3270,7 @@
       "count": 3
     }
   },
-  "web/editor/LinesView.tsx": {
+  "src/renderer/editor/LinesView.tsx": {
     "complexity": {
       "count": 1
     },
@@ -3278,7 +3278,7 @@
       "count": 17
     }
   },
-  "web/editor/MarkdownView.tsx": {
+  "src/renderer/editor/MarkdownView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -3289,7 +3289,7 @@
       "count": 13
     }
   },
-  "web/editor/OpenAndActivityTabs.tsx": {
+  "src/renderer/editor/OpenAndActivityTabs.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 9
     },
@@ -3297,7 +3297,7 @@
       "count": 1
     }
   },
-  "web/editor/QuickOpen.tsx": {
+  "src/renderer/editor/QuickOpen.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -3311,7 +3311,7 @@
       "count": 1
     }
   },
-  "web/editor/StatusLine.tsx": {
+  "src/renderer/editor/StatusLine.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
@@ -3325,12 +3325,12 @@
       "count": 1
     }
   },
-  "web/editor/Tab.tsx": {
+  "src/renderer/editor/Tab.tsx": {
     "id-length": {
       "count": 4
     }
   },
-  "web/editor/WorkspaceSearch.tsx": {
+  "src/renderer/editor/WorkspaceSearch.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -3338,7 +3338,7 @@
       "count": 7
     }
   },
-  "web/editor/__tests__/bytes_rows.spec.ts": {
+  "src/renderer/editor/__tests__/bytes_rows.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 7
     },
@@ -3346,7 +3346,7 @@
       "count": 3
     }
   },
-  "web/editor/__tests__/column_sizes.spec.ts": {
+  "src/renderer/editor/__tests__/column_sizes.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -3354,7 +3354,7 @@
       "count": 6
     }
   },
-  "web/editor/__tests__/editor_groups.spec.ts": {
+  "src/renderer/editor/__tests__/editor_groups.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -3362,12 +3362,12 @@
       "count": 4
     }
   },
-  "web/editor/__tests__/markdown_links.spec.ts": {
+  "src/renderer/editor/__tests__/markdown_links.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     }
   },
-  "web/editor/__tests__/quick_open_match.spec.ts": {
+  "src/renderer/editor/__tests__/quick_open_match.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -3375,7 +3375,7 @@
       "count": 5
     }
   },
-  "web/editor/__tests__/search_rows.spec.ts": {
+  "src/renderer/editor/__tests__/search_rows.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -3383,12 +3383,12 @@
       "count": 1
     }
   },
-  "web/editor/__tests__/status_line_text.spec.ts": {
+  "src/renderer/editor/__tests__/status_line_text.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "web/editor/__tests__/tree_find.spec.ts": {
+  "src/renderer/editor/__tests__/tree_find.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -3396,12 +3396,12 @@
       "count": 1
     }
   },
-  "web/editor/bytes_rows.ts": {
+  "src/renderer/editor/bytes_rows.ts": {
     "id-length": {
       "count": 9
     }
   },
-  "web/editor/centre/centre_extensions.ts": {
+  "src/renderer/editor/centre/centre_extensions.ts": {
     "complexity": {
       "count": 1
     },
@@ -3409,7 +3409,7 @@
       "count": 5
     }
   },
-  "web/editor/centre/use_find.ts": {
+  "src/renderer/editor/centre/use_find.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3420,7 +3420,7 @@
       "count": 11
     }
   },
-  "web/editor/centre/use_shown_file.ts": {
+  "src/renderer/editor/centre/use_shown_file.ts": {
     "@typescript-eslint/no-unsafe-enum-comparison": {
       "count": 4
     },
@@ -3437,12 +3437,12 @@
       "count": 1
     }
   },
-  "web/editor/codemirror/__tests__/preserve_case.spec.ts": {
+  "src/renderer/editor/codemirror/__tests__/preserve_case.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "web/editor/codemirror/change_marks.ts": {
+  "src/renderer/editor/codemirror/change_marks.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
     },
@@ -3450,22 +3450,22 @@
       "count": 12
     }
   },
-  "web/editor/codemirror/code_look.ts": {
+  "src/renderer/editor/codemirror/code_look.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/editor/codemirror/find.ts": {
+  "src/renderer/editor/codemirror/find.ts": {
     "id-length": {
       "count": 11
     }
   },
-  "web/editor/codemirror/follow_marks.ts": {
+  "src/renderer/editor/codemirror/follow_marks.ts": {
     "id-length": {
       "count": 12
     }
   },
-  "web/editor/codemirror/outline.ts": {
+  "src/renderer/editor/codemirror/outline.ts": {
     "complexity": {
       "count": 1
     },
@@ -3473,17 +3473,17 @@
       "count": 1
     }
   },
-  "web/editor/codemirror/preserve_case.ts": {
+  "src/renderer/editor/codemirror/preserve_case.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "web/editor/column_sizes.ts": {
+  "src/renderer/editor/column_sizes.ts": {
     "id-length": {
       "count": 5
     }
   },
-  "web/editor/editor_groups.ts": {
+  "src/renderer/editor/editor_groups.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
@@ -3491,17 +3491,17 @@
       "count": 10
     }
   },
-  "web/editor/editor_layout.ts": {
+  "src/renderer/editor/editor_layout.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/editor/editor_pane_state.ts": {
+  "src/renderer/editor/editor_pane_state.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "web/editor/instrumentation/__tests__/pixel_anchor.spec.ts": {
+  "src/renderer/editor/instrumentation/__tests__/pixel_anchor.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -3509,7 +3509,7 @@
       "count": 6
     }
   },
-  "web/editor/instrumentation/pixel_anchor.ts": {
+  "src/renderer/editor/instrumentation/pixel_anchor.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
     },
@@ -3517,7 +3517,7 @@
       "count": 41
     }
   },
-  "web/editor/link_follow.ts": {
+  "src/renderer/editor/link_follow.ts": {
     "complexity": {
       "count": 1
     },
@@ -3525,7 +3525,7 @@
       "count": 1
     }
   },
-  "web/editor/markdown_links.ts": {
+  "src/renderer/editor/markdown_links.ts": {
     "complexity": {
       "count": 1
     },
@@ -3533,17 +3533,17 @@
       "count": 4
     }
   },
-  "web/editor/quick_open_match.ts": {
+  "src/renderer/editor/quick_open_match.ts": {
     "id-length": {
       "count": 9
     }
   },
-  "web/editor/search_rows.ts": {
+  "src/renderer/editor/search_rows.ts": {
     "id-length": {
       "count": 9
     }
   },
-  "web/editor/selection_chip.ts": {
+  "src/renderer/editor/selection_chip.ts": {
     "complexity": {
       "count": 1
     },
@@ -3551,12 +3551,12 @@
       "count": 2
     }
   },
-  "web/editor/status_line_text.ts": {
+  "src/renderer/editor/status_line_text.ts": {
     "id-length": {
       "count": 4
     }
   },
-  "web/editor/tabs.ts": {
+  "src/renderer/editor/tabs.ts": {
     "complexity": {
       "count": 1
     },
@@ -3564,22 +3564,22 @@
       "count": 7
     }
   },
-  "web/editor/tree_find.ts": {
+  "src/renderer/editor/tree_find.ts": {
     "id-length": {
       "count": 10
     }
   },
-  "web/editor/use_tree_find.ts": {
+  "src/renderer/editor/use_tree_find.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "web/editor/use_workspace_search.ts": {
+  "src/renderer/editor/use_workspace_search.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 2
     }
   },
-  "web/instrumentation/signal_emitter.ts": {
+  "src/renderer/instrumentation/signal_emitter.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3590,12 +3590,12 @@
       "count": 1
     }
   },
-  "web/instrumentation/vocabulary_loader.ts": {
+  "src/renderer/instrumentation/vocabulary_loader.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "web/surface/FindBar.tsx": {
+  "src/renderer/surface/FindBar.tsx": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
@@ -3606,7 +3606,7 @@
       "count": 1
     }
   },
-  "web/surface/__tests__/store.spec.ts": {
+  "src/renderer/surface/__tests__/store.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -3617,7 +3617,7 @@
       "count": 6
     }
   },
-  "web/surface/__tests__/tiling.spec.ts": {
+  "src/renderer/surface/__tests__/tiling.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -3625,7 +3625,7 @@
       "count": 1
     }
   },
-  "web/surface/appearance/look.ts": {
+  "src/renderer/surface/appearance/look.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
@@ -3633,22 +3633,22 @@
       "count": 3
     }
   },
-  "web/surface/appearance/terminal_typography.ts": {
+  "src/renderer/surface/appearance/terminal_typography.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "web/surface/context_menu.ts": {
+  "src/renderer/surface/context_menu.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/surface/find.ts": {
+  "src/renderer/surface/find.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/surface/input/InputBar.tsx": {
+  "src/renderer/surface/input/InputBar.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3662,7 +3662,7 @@
       "count": 6
     }
   },
-  "web/surface/input/__tests__/input_chips.spec.ts": {
+  "src/renderer/surface/input/__tests__/input_chips.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -3670,7 +3670,7 @@
       "count": 3
     }
   },
-  "web/surface/input/__tests__/slash.spec.ts": {
+  "src/renderer/surface/input/__tests__/slash.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -3678,7 +3678,7 @@
       "count": 3
     }
   },
-  "web/surface/input/attachment_chips.ts": {
+  "src/renderer/surface/input/attachment_chips.ts": {
     "complexity": {
       "count": 1
     },
@@ -3686,7 +3686,7 @@
       "count": 2
     }
   },
-  "web/surface/input/input_draft.ts": {
+  "src/renderer/surface/input/input_draft.ts": {
     "complexity": {
       "count": 1
     },
@@ -3694,17 +3694,17 @@
       "count": 6
     }
   },
-  "web/surface/input/slash_menu.ts": {
+  "src/renderer/surface/input/slash_menu.ts": {
     "id-length": {
       "count": 11
     }
   },
-  "web/surface/store.ts": {
+  "src/renderer/surface/store.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "web/surface/tiling.ts": {
+  "src/renderer/surface/tiling.ts": {
     "complexity": {
       "count": 1
     },
@@ -3712,7 +3712,7 @@
       "count": 15
     }
   },
-  "web/surface/viewer_settings.ts": {
+  "src/renderer/surface/viewer_settings.ts": {
     "complexity": {
       "count": 1
     },
@@ -3720,37 +3720,37 @@
       "count": 1
     }
   },
-  "web/transport/pane_port_client.ts": {
+  "src/renderer/transport/pane_port_client.ts": {
     "id-length": {
       "count": 10
     }
   },
-  "web/transport/window_link.ts": {
+  "src/renderer/transport/window_link.ts": {
     "id-length": {
       "count": 10
     }
   },
-  "web/views/InputOutputView.tsx": {
+  "src/renderer/views/InputOutputView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
     }
   },
-  "web/views/LanguageView.tsx": {
+  "src/renderer/views/LanguageView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 6
     }
   },
-  "web/views/MetaView.tsx": {
+  "src/renderer/views/MetaView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
     }
   },
-  "web/views/SceneView.tsx": {
+  "src/renderer/views/SceneView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
     }
   },
-  "web/views/SessionBarLine.tsx": {
+  "src/renderer/views/SessionBarLine.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -3761,12 +3761,12 @@
       "count": 2
     }
   },
-  "web/views/StreamSideGraph.tsx": {
+  "src/renderer/views/StreamSideGraph.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 5
     }
   },
-  "web/views/StreamView.tsx": {
+  "src/renderer/views/StreamView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 6
     },
@@ -3774,7 +3774,7 @@
       "count": 7
     }
   },
-  "web/views/StructureView.tsx": {
+  "src/renderer/views/StructureView.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
     },
@@ -3782,7 +3782,7 @@
       "count": 8
     }
   },
-  "web/views/__tests__/activity_view.spec.ts": {
+  "src/renderer/views/__tests__/activity_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -3790,7 +3790,7 @@
       "count": 2
     }
   },
-  "web/views/__tests__/ansi_terminal.spec.ts": {
+  "src/renderer/views/__tests__/ansi_terminal.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -3798,7 +3798,7 @@
       "count": 1
     }
   },
-  "web/views/__tests__/event_time.spec.ts": {
+  "src/renderer/views/__tests__/event_time.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -3806,7 +3806,7 @@
       "count": 4
     }
   },
-  "web/views/__tests__/file_history_view.spec.ts": {
+  "src/renderer/views/__tests__/file_history_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 10
     },
@@ -3814,7 +3814,7 @@
       "count": 5
     }
   },
-  "web/views/__tests__/follow_view.spec.ts": {
+  "src/renderer/views/__tests__/follow_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -3822,17 +3822,17 @@
       "count": 11
     }
   },
-  "web/views/__tests__/input_output_and_scene_view.spec.ts": {
+  "src/renderer/views/__tests__/input_output_and_scene_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "web/views/__tests__/language_keys.spec.ts": {
+  "src/renderer/views/__tests__/language_keys.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "web/views/__tests__/language_view.spec.ts": {
+  "src/renderer/views/__tests__/language_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 20
     },
@@ -3840,17 +3840,17 @@
       "count": 50
     }
   },
-  "web/views/__tests__/language_view_switch.spec.ts": {
+  "src/renderer/views/__tests__/language_view_switch.spec.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "web/views/__tests__/markdown.spec.ts": {
+  "src/renderer/views/__tests__/markdown.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 18
     }
   },
-  "web/views/__tests__/meta_state.spec.ts": {
+  "src/renderer/views/__tests__/meta_state.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     },
@@ -3858,17 +3858,17 @@
       "count": 1
     }
   },
-  "web/views/__tests__/record_folds.spec.ts": {
+  "src/renderer/views/__tests__/record_folds.spec.ts": {
     "id-length": {
       "count": 14
     }
   },
-  "web/views/__tests__/scroll_follow.spec.ts": {
+  "src/renderer/views/__tests__/scroll_follow.spec.ts": {
     "id-length": {
       "count": 5
     }
   },
-  "web/views/__tests__/session_bar_line.spec.ts": {
+  "src/renderer/views/__tests__/session_bar_line.spec.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -3894,12 +3894,12 @@
       "count": 18
     }
   },
-  "web/views/__tests__/stream_index_view.spec.ts": {
+  "src/renderer/views/__tests__/stream_index_view.spec.ts": {
     "id-length": {
       "count": 13
     }
   },
-  "web/views/__tests__/stream_lanes.spec.ts": {
+  "src/renderer/views/__tests__/stream_lanes.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 7
     },
@@ -3907,7 +3907,7 @@
       "count": 14
     }
   },
-  "web/views/__tests__/structure_view.spec.ts": {
+  "src/renderer/views/__tests__/structure_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -3918,7 +3918,7 @@
       "count": 5
     }
   },
-  "web/views/activity_view.ts": {
+  "src/renderer/views/activity_view.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -3929,7 +3929,7 @@
       "count": 28
     }
   },
-  "web/views/ansi_terminal.ts": {
+  "src/renderer/views/ansi_terminal.ts": {
     "complexity": {
       "count": 4
     },
@@ -3937,12 +3937,12 @@
       "count": 20
     }
   },
-  "web/views/event_time.ts": {
+  "src/renderer/views/event_time.ts": {
     "id-length": {
       "count": 5
     }
   },
-  "web/views/file_activity_view.ts": {
+  "src/renderer/views/file_activity_view.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 7
     },
@@ -3953,7 +3953,7 @@
       "count": 4
     }
   },
-  "web/views/file_history_view.ts": {
+  "src/renderer/views/file_history_view.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 6
     },
@@ -3967,7 +3967,7 @@
       "count": 22
     }
   },
-  "web/views/follow_view.ts": {
+  "src/renderer/views/follow_view.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
@@ -3978,7 +3978,7 @@
       "count": 18
     }
   },
-  "web/views/input_output_view.ts": {
+  "src/renderer/views/input_output_view.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -3986,17 +3986,17 @@
       "count": 1
     }
   },
-  "web/views/language_keys.ts": {
+  "src/renderer/views/language_keys.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/views/language_series.ts": {
+  "src/renderer/views/language_series.ts": {
     "id-length": {
       "count": 34
     }
   },
-  "web/views/language_view.ts": {
+  "src/renderer/views/language_view.ts": {
     "complexity": {
       "count": 4
     },
@@ -4004,7 +4004,7 @@
       "count": 21
     }
   },
-  "web/views/line_diff.ts": {
+  "src/renderer/views/line_diff.ts": {
     "complexity": {
       "count": 1
     },
@@ -4012,7 +4012,7 @@
       "count": 18
     }
   },
-  "web/views/markdown.ts": {
+  "src/renderer/views/markdown.ts": {
     "complexity": {
       "count": 3
     },
@@ -4020,17 +4020,17 @@
       "count": 2
     }
   },
-  "web/views/meta_state.ts": {
+  "src/renderer/views/meta_state.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "web/views/record_index_view.ts": {
+  "src/renderer/views/record_index_view.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "web/views/scene_view.ts": {
+  "src/renderer/views/scene_view.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -4041,7 +4041,7 @@
       "count": 2
     }
   },
-  "web/views/session_bar_line.ts": {
+  "src/renderer/views/session_bar_line.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
     },
@@ -4061,12 +4061,12 @@
       "count": 1
     }
   },
-  "web/views/stream_index_view.ts": {
+  "src/renderer/views/stream_index_view.ts": {
     "id-length": {
       "count": 6
     }
   },
-  "web/views/stream_lanes.ts": {
+  "src/renderer/views/stream_lanes.ts": {
     "complexity": {
       "count": 4
     },
@@ -4074,7 +4074,7 @@
       "count": 14
     }
   },
-  "web/views/stream_rows.ts": {
+  "src/renderer/views/stream_rows.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 5
     },
@@ -4088,7 +4088,7 @@
       "count": 4
     }
   },
-  "web/views/structure_view.ts": {
+  "src/renderer/views/structure_view.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
@@ -4099,12 +4099,12 @@
       "count": 19
     }
   },
-  "web/views/transcript/ModelReply.tsx": {
+  "src/renderer/views/transcript/ModelReply.tsx": {
     "id-length": {
       "count": 6
     }
   },
-  "web/views/transcript/SignInTerminal.tsx": {
+  "src/renderer/views/transcript/SignInTerminal.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -4118,7 +4118,7 @@
       "count": 14
     }
   },
-  "web/views/transcript/ToolCard.tsx": {
+  "src/renderer/views/transcript/ToolCard.tsx": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2
     },
@@ -4132,7 +4132,7 @@
       "count": 1
     }
   },
-  "web/views/transcript/ToolCardBody.tsx": {
+  "src/renderer/views/transcript/ToolCardBody.tsx": {
     "complexity": {
       "count": 1
     },
@@ -4140,7 +4140,7 @@
       "count": 7
     }
   },
-  "web/views/transcript/ToolText.tsx": {
+  "src/renderer/views/transcript/ToolText.tsx": {
     "complexity": {
       "count": 3
     },
@@ -4151,7 +4151,7 @@
       "count": 1
     }
   },
-  "web/views/transcript/TranscriptRow.tsx": {
+  "src/renderer/views/transcript/TranscriptRow.tsx": {
     "complexity": {
       "count": 2
     },
@@ -4162,7 +4162,7 @@
       "count": 2
     }
   },
-  "web/views/transcript/TranscriptView.tsx": {
+  "src/renderer/views/transcript/TranscriptView.tsx": {
     "complexity": {
       "count": 1
     },
@@ -4170,37 +4170,37 @@
       "count": 3
     }
   },
-  "web/views/transcript/__tests__/sent_attachments.spec.ts": {
+  "src/renderer/views/transcript/__tests__/sent_attachments.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     }
   },
-  "web/views/transcript/__tests__/text_reveal.spec.ts": {
+  "src/renderer/views/transcript/__tests__/text_reveal.spec.ts": {
     "id-length": {
       "count": 4
     }
   },
-  "web/views/transcript/__tests__/tool_text_format.spec.ts": {
+  "src/renderer/views/transcript/__tests__/tool_text_format.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 12
     }
   },
-  "web/views/transcript/__tests__/transcript_row_index.spec.ts": {
+  "src/renderer/views/transcript/__tests__/transcript_row_index.spec.ts": {
     "id-length": {
       "count": 39
     }
   },
-  "web/views/transcript/__tests__/use_scroll_anchor.spec.ts": {
+  "src/renderer/views/transcript/__tests__/use_scroll_anchor.spec.ts": {
     "id-length": {
       "count": 31
     }
   },
-  "web/views/transcript/sent_attachments.ts": {
+  "src/renderer/views/transcript/sent_attachments.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/views/transcript/tool_text_format.ts": {
+  "src/renderer/views/transcript/tool_text_format.ts": {
     "complexity": {
       "count": 6
     },
@@ -4208,12 +4208,12 @@
       "count": 21
     }
   },
-  "web/views/transcript/transcript_row_index.ts": {
+  "src/renderer/views/transcript/transcript_row_index.ts": {
     "id-length": {
       "count": 11
     }
   },
-  "web/views/transcript/use_scroll_anchor.ts": {
+  "src/renderer/views/transcript/use_scroll_anchor.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -4224,12 +4224,12 @@
       "count": 1
     }
   },
-  "web/views/workspace_calls.ts": {
+  "src/renderer/views/workspace_calls.ts": {
     "id-length": {
       "count": 7
     }
   },
-  "web/window/ContextMenu.tsx": {
+  "src/renderer/window/ContextMenu.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -4237,7 +4237,7 @@
       "count": 5
     }
   },
-  "web/window/Dialogs.tsx": {
+  "src/renderer/window/Dialogs.tsx": {
     "@typescript-eslint/no-unsafe-enum-comparison": {
       "count": 1
     },
@@ -4248,12 +4248,12 @@
       "count": 1
     }
   },
-  "web/window/FirstRun.tsx": {
+  "src/renderer/window/FirstRun.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 9
     }
   },
-  "web/window/Footer.tsx": {
+  "src/renderer/window/Footer.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 12
     },
@@ -4261,7 +4261,7 @@
       "count": 1
     }
   },
-  "web/window/PanesView.tsx": {
+  "src/renderer/window/PanesView.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -4269,7 +4269,7 @@
       "count": 4
     }
   },
-  "web/window/RunInitialsForm.tsx": {
+  "src/renderer/window/RunInitialsForm.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
@@ -4277,17 +4277,17 @@
       "count": 1
     }
   },
-  "web/window/SettingsDialog.tsx": {
+  "src/renderer/window/SettingsDialog.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     }
   },
-  "web/window/TopBar.tsx": {
+  "src/renderer/window/TopBar.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 3
     }
   },
-  "web/window/__tests__/first_run.spec.ts": {
+  "src/renderer/window/__tests__/first_run.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -4295,22 +4295,22 @@
       "count": 3
     }
   },
-  "web/window/__tests__/footer.spec.ts": {
+  "src/renderer/window/__tests__/footer.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 6
     }
   },
-  "web/window/__tests__/open_view.spec.ts": {
+  "src/renderer/window/__tests__/open_view.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 6
     }
   },
-  "web/window/__tests__/top_bar.spec.ts": {
+  "src/renderer/window/__tests__/top_bar.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
     }
   },
-  "web/window/__tests__/tree_keys.spec.ts": {
+  "src/renderer/window/__tests__/tree_keys.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -4318,7 +4318,7 @@
       "count": 1
     }
   },
-  "web/window/__tests__/window_keys.spec.ts": {
+  "src/renderer/window/__tests__/window_keys.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
     },
@@ -4326,22 +4326,22 @@
       "count": 2
     }
   },
-  "web/window/boot.ts": {
+  "src/renderer/window/boot.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "web/window/first_run.ts": {
+  "src/renderer/window/first_run.ts": {
     "id-length": {
       "count": 6
     }
   },
-  "web/window/open_view.ts": {
+  "src/renderer/window/open_view.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "web/window/pages/RecordsPage.tsx": {
+  "src/renderer/window/pages/RecordsPage.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 9
     },
@@ -4349,12 +4349,12 @@
       "count": 1
     }
   },
-  "web/window/pages/StudioPage.tsx": {
+  "src/renderer/window/pages/StudioPage.tsx": {
     "@typescript-eslint/unbound-method": {
       "count": 2
     }
   },
-  "web/window/pages/__tests__/records_page.spec.ts": {
+  "src/renderer/window/pages/__tests__/records_page.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -4362,7 +4362,7 @@
       "count": 3
     }
   },
-  "web/window/pages/records_page.ts": {
+  "src/renderer/window/pages/records_page.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 2
     },
@@ -4373,7 +4373,7 @@
       "count": 12
     }
   },
-  "web/window/pages/studio_page.ts": {
+  "src/renderer/window/pages/studio_page.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
     },
@@ -4387,7 +4387,7 @@
       "count": 32
     }
   },
-  "web/window/run_initials/__tests__/model_rows.spec.ts": {
+  "src/renderer/window/run_initials/__tests__/model_rows.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -4395,7 +4395,7 @@
       "count": 4
     }
   },
-  "web/window/run_initials/__tests__/workspace_rows.spec.ts": {
+  "src/renderer/window/run_initials/__tests__/workspace_rows.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 7
     },
@@ -4403,7 +4403,7 @@
       "count": 7
     }
   },
-  "web/window/run_initials/model_rows.ts": {
+  "src/renderer/window/run_initials/model_rows.ts": {
     "complexity": {
       "count": 2
     },
@@ -4411,7 +4411,7 @@
       "count": 3
     }
   },
-  "web/window/run_initials/workspace_rows.ts": {
+  "src/renderer/window/run_initials/workspace_rows.ts": {
     "complexity": {
       "count": 2
     },
@@ -4419,17 +4419,17 @@
       "count": 6
     }
   },
-  "web/window/tree_keys.ts": {
+  "src/renderer/window/tree_keys.ts": {
     "complexity": {
       "count": 1
     }
   },
-  "web/window/window_keys.ts": {
+  "src/renderer/window/window_keys.ts": {
     "complexity": {
       "count": 1
     }
   },
-  "web/workspace/file_changes.ts": {
+  "src/renderer/workspace/file_changes.ts": {
     "complexity": {
       "count": 1
     },

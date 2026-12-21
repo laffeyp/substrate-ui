@@ -27,7 +27,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection } from "../../src/renderer/vocabulary/signals.gen";
 import { backendPids } from "../library/process_lookup";
 import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";

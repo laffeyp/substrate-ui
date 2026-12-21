@@ -10,8 +10,11 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import { LANGUAGE_MEASURES, LANGUAGE_WATCHED } from "../../web/vocabulary/language_measures.gen";
-import { fmt } from "../../web/views/language_series";
+import {
+  LANGUAGE_MEASURES,
+  LANGUAGE_WATCHED,
+} from "../../src/renderer/vocabulary/language_measures.gen";
+import { fmt } from "../../src/renderer/views/language_series";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";

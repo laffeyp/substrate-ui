@@ -5,8 +5,8 @@
 //
 // In the side direction the graph scrolls across and the stream's rows scroll down, each in
 // proportion to the other: the graph's left edge is the stream's top, its right edge the stream's
-// bottom. D3 moved the graph to React, with the link through web/app/state/stream.ts; no gate held
-// the link before.
+// bottom. D3 moved the graph to React, with the link through src/renderer/app/state/stream.ts; no
+// gate held the link before.
 //
 // Steps: a 900px window (the graph's 540px track then overflows meta's half); bind pane 1
 // (deterministic); ⌘M; send turns until the stream overflows; → side. The stream scrolled to its

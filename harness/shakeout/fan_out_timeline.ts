@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
-import { TaskStatus } from "../../web/vocabulary/statuses.gen";
+import { PaneDrawnConnection, Signal } from "../../src/renderer/vocabulary/signals.gen";
+import { TaskStatus } from "../../src/renderer/vocabulary/statuses.gen";
 import { vmTapeScript } from "../library/window_reading";
 import { median } from "../library/statistics";
 import { Network, type Tracked } from "../library/request_tracker";

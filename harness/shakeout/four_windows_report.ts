@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import type { Launch } from "../library/launch";
 import { BOOT_BOUND } from "./window_boot_measure";
 import { isTurnPost, type Network } from "../library/request_tracker";

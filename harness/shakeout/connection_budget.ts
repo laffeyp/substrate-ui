@@ -50,7 +50,7 @@
 
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { windowRecords, fileServiceRecords } from "../library/trace_reading";

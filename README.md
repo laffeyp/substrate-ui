@@ -70,9 +70,9 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 | `topologies/session/` | The complete session graph, its turns, children, language analysis, records and workspace mechanisms, composed with the installed Substrate library. |
 | `backend/applications/` | The applications a session's tools and the server's routes start: their manifests and bundles, their builders and their runs. The example topologies they run are installed with substrate. |
 | `command_line/` | The verbs of `python -m command_line`. |
-| `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
-| `web/controller/` | Per-pane controller. Signal vocabulary at `web/vocabulary/signals/versions/current.json`. |
-| `web/views/transcript/` | The transcript's React tree. |
+| `src/renderer/reveal.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
+| `src/renderer/controller/` | Per-pane controller. Signal vocabulary at `src/renderer/vocabulary/signals/versions/current.json`. |
+| `src/renderer/views/transcript/` | The transcript's React tree. |
 | `harness/shakeout/*.ts` | Playwright `_electron.launch` gates. |
 | `harness/observation/` | A tool, not a gate: plays scenes against a served daemon of a checkout and writes what it answered, traced and recorded; `observe.py --compare A B` names each step two checkouts disagree on. |
 | `tests/*.py` | pytest on the backend. |

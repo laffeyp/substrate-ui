@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // One frame of a long session's fold, profiled (sprint 723). The controller folds a live stream a
-// frame at a time (`RunController.drainBatch`, web/controller/run_controller.ts); this tool opens
-// the long session's record in pane 1 (the record harness/shakeout/drawing_thread_free.ts builds
-// and keeps, DRAWFREE_RECORD=<folder>), waits for the whole record to be folded, then feeds
-// PROFILE_FRAMES frames of FRAME_CHUNKS live envelopes (a tool call, its streaming chunks, its
-// result and a reply) one frame at a time under Chromium's CPU profiler (the Profiler domain over
-// Playwright's CDP session). The pane is the focused, drawn one, so a frame includes the listeners
-// and the transcript's React render and commit, which the tool waits for (an animation frame, then
-// a macrotask). It prints each frame's time from the first envelope's arrival to that draw, and the
-// profile's functions by self time and by time on the stack.
+// frame at a time (`RunController.drainBatch`, src/renderer/controller/run_controller.ts); this
+// tool opens the long session's record in pane 1 (the record
+// harness/shakeout/drawing_thread_free.ts builds and keeps, DRAWFREE_RECORD=<folder>), waits for
+// the whole record to be folded, then feeds PROFILE_FRAMES frames of FRAME_CHUNKS live envelopes (a
+// tool call, its streaming chunks, its result and a reply) one frame at a time under Chromium's CPU
+// profiler (the Profiler domain over Playwright's CDP session). The pane is the focused, drawn one,
+// so a frame includes the listeners and the transcript's React render and commit, which the tool
+// waits for (an animation frame, then a macrotask). It prints each frame's time from the first
+// envelope's arrival to that draw, and the profile's functions by self time and by time on the
+// stack.
 //
 // Sprint 724: PROFILE_VIEW=<view> opens one of the views that read the focused pane's whole record
 // before the frames run, so a frame includes that view's listeners and render (the views are named

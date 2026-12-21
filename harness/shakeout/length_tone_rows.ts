@@ -13,7 +13,7 @@ import type { Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
+import { EnvelopeKind } from "../../src/renderer/vocabulary/envelope_kinds.gen";
 import { daemonOf } from "../library/daemon_client";
 
 type Vm = {

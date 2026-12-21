@@ -14,7 +14,7 @@
 // browser EventSource fires onError under that shape. Killing the
 // process is the shape the reconnect code exists to handle.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { ServerHandle } from "../flows/test_server";
 import { sessionDriver } from "../flows/driver_choice";

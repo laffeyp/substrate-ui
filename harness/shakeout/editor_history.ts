@@ -28,8 +28,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { EnvelopeKind } from "../../web/vocabulary/envelope_kinds.gen";
-import { Signal, UndoRoutedDirection, UndoRoutedTo } from "../../web/vocabulary/signals.gen";
+import { EnvelopeKind } from "../../src/renderer/vocabulary/envelope_kinds.gen";
+import {
+  Signal,
+  UndoRoutedDirection,
+  UndoRoutedTo,
+} from "../../src/renderer/vocabulary/signals.gen";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";

@@ -4,9 +4,9 @@
 //
 // Playwright's `scrollIntoViewIfNeeded` (and the scroll `click` and `screenshot` do first) sets
 // `scrollTop` from the protocol, which is no input. Since sprint 709 the transcript stops following
-// the bottom only on the person's input (`web/views/transcript/use_scroll_anchor.ts`): a scroll
-// that comes from nowhere is put back where the mode says, the bottom while following. A gate that
-// revealed a tool card that way was undone at once and its screenshot read 0 ink pixels
+// the bottom only on the person's input (`src/renderer/views/transcript/use_scroll_anchor.ts`): a
+// scroll that comes from nowhere is put back where the mode says, the bottom while following. A
+// gate that revealed a tool card that way was undone at once and its screenshot read 0 ink pixels
 // (`tool_output_formatted`, 2026-12-05).
 //
 // `revealByWheel` scrolls the way a person does: the pointer over the element's scroller, then

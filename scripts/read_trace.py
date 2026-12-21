@@ -53,7 +53,7 @@ sys.path.insert(0, str(ROOT))
 
 from substrate import read_record  # noqa: E402
 
-VOCAB = ROOT / "web" / "vocabulary" / "signals" / "versions" / "current.json"
+VOCAB = ROOT / "src" / "renderer" / "vocabulary" / "signals" / "versions" / "current.json"
 JOINED = {"TRANSCRIPT_ROW_DRAWN"}
 
 

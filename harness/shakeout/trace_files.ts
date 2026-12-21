@@ -145,7 +145,17 @@ async function main(): Promise<void> {
     const vocab = (
       JSON.parse(
         readFileSync(
-          join(__dirname, "..", "..", "web", "vocabulary", "signals", "versions", "current.json"),
+          join(
+            __dirname,
+            "..",
+            "..",
+            "src",
+            "renderer",
+            "vocabulary",
+            "signals",
+            "versions",
+            "current.json",
+          ),
           "utf8",
         ),
       ) as { vocabulary_version: string }

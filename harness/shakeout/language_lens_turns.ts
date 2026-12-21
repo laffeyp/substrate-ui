@@ -13,10 +13,10 @@ import type { Page } from "playwright";
 import {
   LANGUAGE_LSM_MIN_WORDS,
   LANGUAGE_RELATION_LANES,
-} from "../../web/vocabulary/language_measures.gen";
-import { niceCeil } from "../../web/views/language_series";
-import { LANE_W } from "../../web/views/language_view";
-import type { LanguageView } from "../../web/controller/projections/projection_types";
+} from "../../src/renderer/vocabulary/language_measures.gen";
+import { niceCeil } from "../../src/renderer/views/language_series";
+import { LANE_W } from "../../src/renderer/views/language_view";
+import type { LanguageView } from "../../src/renderer/controller/projections/projection_types";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";

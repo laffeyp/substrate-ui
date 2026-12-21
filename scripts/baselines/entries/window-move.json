@@ -1,0 +1,10 @@
+{
+  "file_size": {
+    "substrate-ui/web/app/App.tsx": null,
+    "substrate-ui/web/editor/EditorArea.tsx": null,
+    "substrate-ui/web/editor/FileTree.tsx": null,
+    "substrate-ui/web/editor/WorkspaceSearch.tsx": null,
+    "substrate-ui/web/window/Dialogs.tsx": null,
+    "substrate-ui/web/window/pages/StudioPage.tsx": null
+  }
+}

@@ -75,8 +75,8 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
-import { GraphMode } from "../../web/views/meta_state";
+import { PaneDrawnConnection } from "../../src/renderer/vocabulary/signals.gen";
+import { GraphMode } from "../../src/renderer/views/meta_state";
 import {
   daemonLanguage,
   heldMs,

@@ -48,8 +48,8 @@
 //   - The turn runs on a real model: the app's own default driver
 //     (`default` in /api/models; SMOKE_DRIVER overrides) and parks.
 //   - After the turn, the pane's topologyGraph holds producers: the field meta's structure lens
-//     draws (web/views/StructureView.tsx, "no topology loaded" when empty). Review 2026-09-28,
-//     postmortem § 11.
+//     draws (src/renderer/views/StructureView.tsx, "no topology loaded" when empty). Review
+//     2026-09-28, postmortem § 11.
 //   - Launched with launchd's PATH (/usr/bin:/bin:/usr/sbin:/sbin), as a
 //     Finder launch is, every CLI driver found on the harness's own PATH
 //     still appears in the driver roster (review § F2).
@@ -113,7 +113,15 @@ type BuilderConfig = {
   mac?: { icon?: string; entitlements?: string };
 };
 
-const BUILD_SOURCES = ["src", "scripts/fetch-python-runtime.sh"];
+const BUILD_SOURCES = [
+  "src/main",
+  "src/preload",
+  "src/window_host",
+  "src/service_host",
+  "src/shared",
+  "src/tsconfig.json",
+  "scripts/fetch-python-runtime.sh",
+];
 
 function bundleInputs(): string[] {
   const config = createRequire(__filename)(CONFIG_PATH) as BuilderConfig;

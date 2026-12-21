@@ -39,8 +39,12 @@ _SCANNED = {
     ROOT / "topologies": 100,
     ROOT / "backend": 25,
     ROOT / "command_line": 8,
-    ROOT / "src": 20,
-    ROOT / "web": 150,
+    ROOT / "src" / "main": 20,
+    ROOT / "src" / "preload": 1,
+    ROOT / "src" / "window_host": 1,
+    ROOT / "src" / "service_host": 1,
+    ROOT / "src" / "shared": 1,
+    ROOT / "src" / "renderer": 150,
 }
 _SUFFIXES = {".py", ".md", ".toml", ".ts", ".tsx"}
 

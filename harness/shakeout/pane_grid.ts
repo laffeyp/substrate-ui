@@ -7,14 +7,14 @@
 // drag or what a close hands to the neighbour. Steps, in a 1200×800 window: ⌘D splits pane 1 right;
 // ⌘⇧D splits pane 2 down; the three panes tile the grid (pane 1 the left half, 2 and 3 the right
 // half's top and bottom). Dragging the column gutter 120px right widens pane 1 by the gutter's rule
-// (web/surface/tiling.ts, `dragCols`). Close Pane on pane 3 gives its space to pane 2, which then
-// runs the full height. A close focuses the first pane left, so a second Close Pane closes pane 1
-// and leaves pane 2 the whole grid and no gutter.
+// (src/renderer/surface/tiling.ts, `dragCols`). Close Pane on pane 3 gives its space to pane 2,
+// which then runs the full height. A close focuses the first pane left, so a second Close Pane
+// closes pane 1 and leaves pane 2 the whole grid and no gutter.
 
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
-import { dragCols } from "../../web/surface/tiling";
+import { dragCols } from "../../src/renderer/surface/tiling";
 
 type Box = { x: number; y: number; w: number; h: number };
 const PANES = `Array.from(document.querySelectorAll("[data-pane]")).filter((e) => e.offsetParent !== null)`;

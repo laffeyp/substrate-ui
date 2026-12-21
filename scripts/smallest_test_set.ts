@@ -9,7 +9,6 @@ import { posix } from "node:path";
 import { gateIndex } from "../harness/gate_index";
 
 const PRODUCT_ROOTS = [
-  "web/",
   "src/",
   "backend/",
   "topologies/",
@@ -19,7 +18,7 @@ const PRODUCT_ROOTS = [
   "tests/support/",
   "tests/orchestration/support/",
 ];
-const TS_ROOTS = ["web", "src", "harness"];
+const TS_ROOTS = ["src", "harness"];
 const PY_SEARCH_ROOTS = ["", "tests", "tests/orchestration", "scripts"];
 const PY_TREE_SCANS = [
   "tests/orchestration/session/test_trigger_names.py",

@@ -3,7 +3,7 @@
 // Refused open: stop the server, try to open a session, watch for
 // SESSION_OPEN_REFUSED with a non-empty failure_class and detail.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 

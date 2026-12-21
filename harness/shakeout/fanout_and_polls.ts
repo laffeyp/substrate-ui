@@ -37,11 +37,11 @@
 // FANOUT_STAGE=7 the gate also fails when any /tasks, /runs or /children request leaves the window.
 // Exit 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending.
 //
-// The window holds at most eight panes (web/surface/tiling.ts MAX_PANES). The fan-out needs
-// PANES + 1 + 3 + 2, so with PANES above 2 the app itself refuses the panes that do not fit ("eight
-// panes are open; close one", a line in the caller's transcript). The gate counts the panes the app
-// could open and asserts on those; the refusals are reported, not asserted. Run with PANES=1..4 to
-// see where the pool of six first runs out.
+// The window holds at most eight panes (src/renderer/surface/tiling.ts MAX_PANES). The fan-out
+// needs PANES + 1 + 3 + 2, so with PANES above 2 the app itself refuses the panes that do not fit
+// ("eight panes are open; close one", a line in the caller's transcript). The gate counts the panes
+// the app could open and asserts on those; the refusals are reported, not asserted. Run with
+// PANES=1..4 to see where the pool of six first runs out.
 //
 // T4 (src/main/invariants) breaks for each pane the editor hides while it folds (BLACKBOARD
 // 2026-12-05, card 667); the editor is opened in pane 1, so a T4 for any other pane is counted and
@@ -54,7 +54,7 @@
 
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication } from "playwright";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { windowRecords, fileServiceRecords } from "../library/trace_reading";
 import { launchArgs, type Launch } from "../library/launch";
 import { runFolder } from "../library/run_folder";

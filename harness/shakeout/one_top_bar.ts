@@ -4,7 +4,8 @@
 //
 // Before sprint 136 the terminal view drew a header on every pane, and the reveal view drew a
 // second, larger bar with the same controls. Now one bar sits at the window's top edge in every
-// view, under the window buttons (the 78px inset, web/window/boot.ts), and panes carry no bar.
+// view, under the window buttons (the 78px inset, src/renderer/window/boot.ts), and panes carry no
+// bar.
 //
 // Run against the installed app: SHAKEOUT_APP=/Applications/Substrate.app (own user-data dir and
 // SUBSTRATE_HOME, so the user's running app and ~/.substrate are untouched).

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The editor view read from a screenshot of the running window (sprints 411, 413; Addendum A2): the
-// pixel anchor the view paints (web/editor/instrumentation/pixel_anchor.ts), and per 16 px row band
-// of the files tree inside its visible box, whether the band holds ink and whether it holds the
-// accent dot (#82a5c8).
+// pixel anchor the view paints (src/renderer/editor/instrumentation/pixel_anchor.ts), and per 16 px
+// row band of the files tree inside its visible box, whether the band holds ink and whether it
+// holds the accent dot (#82a5c8).
 
 import { readFileSync } from "node:fs";
 import type { Page } from "playwright";
@@ -19,7 +19,7 @@ import {
   type Anchor,
   type Anchor2,
   type Anchor3,
-} from "../../web/editor/instrumentation/pixel_anchor";
+} from "../../src/renderer/editor/instrumentation/pixel_anchor";
 
 const ROW = 16;
 

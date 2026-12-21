@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import type { ElectronApplication, Page } from "playwright";
-import { Signal } from "../../../web/vocabulary/signals.gen";
+import { Signal } from "../../../src/renderer/vocabulary/signals.gen";
 import { grow, languagePath } from "../../library/language_record_sizing";
 import type { Launch } from "../../library/launch";
 import { clickMenuItem } from "../../library/main_process_driving";

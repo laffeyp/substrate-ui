@@ -3,7 +3,7 @@
 // Cold boot flow: build a controller, run the four bootloaders, read
 // the tag trace. No session opened. No turn submitted.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 

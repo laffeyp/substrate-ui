@@ -7,10 +7,10 @@
 // (`Network.requestWillBeSent`, with its resource type) and every server-sent message Chromium
 // receives (`Network.eventSourceMessageReceived`) from the launch's first pane to its last step. In
 // the Electron shell `daemonEvents` runs its streams in the window host
-// (web/transport/daemon_requests.ts, window_link.ts), so the page starts none: no request of type
-// `EventSource`, none to a watch or pty-stream route, and no message received by one. What the page
-// did with the streams is proved by what it drew, so the probe cannot pass by the streams being
-// absent:
+// (src/renderer/transport/daemon_requests.ts, window_link.ts), so the page starts none: no request
+// of type `EventSource`, none to a watch or pty-stream route, and no message received by one. What
+// the page did with the streams is proved by what it drew, so the probe cannot pass by the streams
+// being absent:
 //   - the sign-in card (E03): a stand-in `codex` (tests/fixtures/fake_cli.py, as
 //     harness/shakeout/signin_load.ts uses it) is picked in pane 1; the card draws, its pty stream
 //     delivers the prompt, twenty typed bytes echo (each echo timed from its keydown), Enter ends

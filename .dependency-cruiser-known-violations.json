@@ -1,8 +1,8 @@
 [
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/dialog_state.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/dialog_state.ts",
     "unresolvedTo": "../window/dialog_state",
     "dependencyTypes": [
       "local",
@@ -15,8 +15,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/first_run.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/first_run.ts",
     "unresolvedTo": "../window/first_run",
     "dependencyTypes": [
       "local",
@@ -29,8 +29,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/open_view.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/open_view.ts",
     "unresolvedTo": "../window/open_view",
     "dependencyTypes": [
       "local",
@@ -43,8 +43,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pages/records_page.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/pages/records_page.ts",
     "unresolvedTo": "../window/pages/records_page",
     "dependencyTypes": [
       "local",
@@ -57,8 +57,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/top_bar.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/top_bar.ts",
     "unresolvedTo": "../window/top_bar",
     "dependencyTypes": [
       "local",
@@ -71,8 +71,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/key_actions.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/key_actions.ts",
     "unresolvedTo": "../window/key_actions",
     "dependencyTypes": [
       "local",
@@ -85,8 +85,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/WindowAreas.tsx",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/WindowAreas.tsx",
     "unresolvedTo": "../window/WindowAreas",
     "dependencyTypes": [
       "local",
@@ -99,8 +99,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/app_state.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/app_state.ts",
     "unresolvedTo": "../window/app_state",
     "dependencyTypes": [
       "local",
@@ -113,8 +113,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pane_registry.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/pane_registry.ts",
     "unresolvedTo": "../window/pane_registry",
     "dependencyTypes": [
       "local",
@@ -127,8 +127,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/view_changes.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/view_changes.ts",
     "unresolvedTo": "../window/view_changes",
     "dependencyTypes": [
       "local",
@@ -141,8 +141,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pane_signals.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/pane_signals.ts",
     "unresolvedTo": "../window/pane_signals",
     "dependencyTypes": [
       "local",
@@ -155,8 +155,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/editor_signals.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/editor_signals.ts",
     "unresolvedTo": "../window/editor_signals",
     "dependencyTypes": [
       "local",
@@ -169,8 +169,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/top_bar_cards.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/top_bar_cards.ts",
     "unresolvedTo": "../window/top_bar_cards",
     "dependencyTypes": [
       "local",
@@ -183,8 +183,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/top_bar_view.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/top_bar_view.ts",
     "unresolvedTo": "../window/top_bar_view",
     "dependencyTypes": [
       "local",
@@ -197,8 +197,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/top_bar_controls.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/top_bar_controls.ts",
     "unresolvedTo": "../window/top_bar_controls",
     "dependencyTypes": [
       "local",
@@ -211,8 +211,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/run_initials/pane_picker.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/run_initials/pane_picker.ts",
     "unresolvedTo": "../window/run_initials/pane_picker",
     "dependencyTypes": [
       "local",
@@ -225,8 +225,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pane_grid.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/pane_grid.ts",
     "unresolvedTo": "../window/pane_grid",
     "dependencyTypes": [
       "local",
@@ -239,8 +239,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/pane_snapshots.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/pane_snapshots.ts",
     "unresolvedTo": "../window/pane_snapshots",
     "dependencyTypes": [
       "local",
@@ -253,8 +253,8 @@
   },
   {
     "type": "dependency",
-    "from": "web/app/App.tsx",
-    "to": "web/window/window_commands.ts",
+    "from": "src/renderer/app/App.tsx",
+    "to": "src/renderer/window/window_commands.ts",
     "unresolvedTo": "../window/window_commands",
     "dependencyTypes": [
       "local",

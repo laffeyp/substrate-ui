@@ -4,7 +4,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ElectronApplication, Locator, Page } from "playwright";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
 import type { Launch } from "../library/launch";
 import { printVerdicts, POLL_MS, Steps, sleep } from "../library/step_verdicts";

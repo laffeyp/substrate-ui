@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// ESLint flat config for web/, harness/ and src/. It holds:
+// ESLint flat config for src/, harness/ and scripts/. It holds:
 //   1. `id-length` — no short names except `_`.
 //   2. `max-len` — no line over 100 columns (URLs and strings excepted).
 //   3. `complexity` — cyclomatic complexity at most 10.
@@ -12,7 +12,7 @@
 // wave of style rules that fight the existing codebase.
 //
 // typescript-eslint's `recommended-type-checked` and the React hooks plugin's
-// `rules-of-hooks` and `exhaustive-deps` are on for web/**. The type-aware rules read the
+// `rules-of-hooks` and `exhaustive-deps` are on for src/renderer/**. The type-aware rules read the
 // TypeScript program through `parserOptions.projectService` (typescript-eslint.io/getting-started/typed-linting);
 // the reports that stood on the day this landed are the baseline in eslint-suppressions.json.
 
@@ -20,20 +20,20 @@ import tsParser from "@typescript-eslint/parser";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
-const webFiles = ["web/**/*.ts", "web/**/*.tsx"];
+const webFiles = ["src/renderer/**/*.ts", "src/renderer/**/*.tsx"];
 const harnessFiles = ["harness/**/*.ts", "scripts/**/*.ts"];
 const electronFiles = ["src/{main,preload,window_host,service_host,shared}/**/*.ts"];
 const checkedFiles = [...webFiles, ...harnessFiles, ...electronFiles];
 
 import { readFileSync } from "node:fs";
 const restrictedKindLiterals = [
-  ...readFileSync(new URL("./web/vocabulary/envelope_kinds.gen.ts", import.meta.url), "utf8")
+  ...readFileSync(new URL("./src/renderer/vocabulary/envelope_kinds.gen.ts", import.meta.url), "utf8")
     .matchAll(/^\s+\w+: "([^"]+)",$/gm),
 ].map((m) => m[1].replace(/[.]/g, "\\."));
 
 const envelopeKindBan = {
   selector: `Literal[value=/^(${restrictedKindLiterals.join("|")})$/]`,
-  message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See web/vocabulary/envelope_kinds.gen.ts.",
+  message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See src/renderer/vocabulary/envelope_kinds.gen.ts.",
 };
 const callingInitialiser = ":matches(CallExpression, AwaitExpression, NewExpression[callee.name!=/^(Map|Set)$/])";
 const initialiserMessage = "A top-level initialiser under src/main/ is a literal, a new Map or Set, or a function; the call goes into a function that startApplication calls.";
@@ -111,8 +111,8 @@ export default [
     rules: {
       "no-restricted-globals": [
         "error",
-        { name: "fetch", message: "Reach the daemon through web/transport/daemon_requests.ts (daemonFetch) or SubstrateClient." },
-        { name: "EventSource", message: "Open daemon streams through web/transport/daemon_requests.ts (daemonEvents) or SubstrateClient." },
+        { name: "fetch", message: "Reach the daemon through src/renderer/transport/daemon_requests.ts (daemonFetch) or SubstrateClient." },
+        { name: "EventSource", message: "Open daemon streams through src/renderer/transport/daemon_requests.ts (daemonEvents) or SubstrateClient." },
       ],
     },
   },

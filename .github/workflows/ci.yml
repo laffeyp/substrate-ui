@@ -165,7 +165,7 @@ jobs:
       # status check, docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions:
       # "A default status check of `success()` is applied unless you include one of these functions"), so
       # with the build ahead of them a failing build (today: mypy on server.py) kept all three from running.
-      # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in web/, src/, harness/,
+      # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in src/, harness/,
       # the top-level Python modules and scripts/ (.jscpd.json). It exits non-zero when the share of
       # duplicated lines is above `threshold` (8.95, the figure on 2026-12-03). The build's output
       # (web/dist/, dist-main/) is ignored by the config, so it does not matter that it runs first.
@@ -173,7 +173,7 @@ jobs:
         working-directory: substrate-ui
         run: npm run dup
       # The specs run under Istanbul (nyc, pinned in package.json), which counts code from the source of
-      # every file under web/, loaded by a spec or not. .nycrc.json holds the floors, the measured levels
+      # every file under src/renderer/, loaded by a spec or not. .nycrc.json holds the floors, the measured levels
       # rounded down; under one, nyc exits 1. The run writes coverage/lcov.info, which diff-cover reads.
       - name: Client unit specs (under coverage, thresholds)
         working-directory: substrate-ui
@@ -183,7 +183,7 @@ jobs:
         run: npm run test:harness-library
       # Changed TypeScript lines, gated at the same 90% as the Python step in `server-tests` (sprint 617;
       # source: Google Testing Blog, "Code Coverage Best Practices", 2020). nyc's LCOV lists every
-      # file under `web/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
+      # file under `src/renderer/`, so a changed line in a file no spec imports counts as missing here (sprint 622).
       # Pull requests only, as the Python step: on a push to main the diff against origin/main is empty.
       - name: Coverage of changed lines (diff-cover, LCOV)
         if: github.event_name == 'pull_request' && github.event.pull_request.number != 17

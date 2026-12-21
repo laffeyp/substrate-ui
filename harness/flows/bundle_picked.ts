@@ -5,7 +5,7 @@
 // UI sprint 107: the flow picked `roster[0].slug`, a field BundleRow does not have, so it picked
 // `undefined` and passed on the tag alone; no gate type-checked harness/ until UI sprint 107.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "./node_substrate_client";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 

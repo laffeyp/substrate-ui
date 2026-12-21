@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
-import { PaneDrawnConnection } from "../../web/vocabulary/signals.gen";
+import { PaneDrawnConnection } from "../../src/renderer/vocabulary/signals.gen";
 import { paneState, sendFromPane, splitPane, startAttach } from "./pane_driving";
 import { scratchDir } from "./scratch_folders";
 import { pollUntil, READ_BOUND, type Steps } from "./step_verdicts";

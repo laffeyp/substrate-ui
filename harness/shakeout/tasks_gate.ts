@@ -16,7 +16,7 @@
 import { _electron as electron, type ElectronApplication } from "playwright";
 import { launchArgs } from "../library/launch";
 import { backendPids, descendantsMatching } from "../library/process_lookup";
-import { TaskStatus } from "../../web/vocabulary/statuses.gen";
+import { TaskStatus } from "../../src/renderer/vocabulary/statuses.gen";
 import { daemonOf } from "../library/daemon_client";
 
 const DRIVER_OVERRIDE = process.env.TASKS_DRIVER || "";

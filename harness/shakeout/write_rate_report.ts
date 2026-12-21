@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { windowRecords, fileServiceRecords } from "../library/trace_reading";
 import type { Launch } from "../library/launch";
 import type { Network, Tracked } from "../library/request_tracker";

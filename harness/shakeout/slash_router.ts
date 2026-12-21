@@ -6,7 +6,7 @@
 // would pass for a command that does not exist. Unknown commands must fire SLASH_UNKNOWN; known
 // ones must not.
 
-import { RunController } from "../../web/controller/run_controller";
+import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { sessionDriver } from "../flows/driver_choice";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "../flows/flow";

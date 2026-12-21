@@ -24,7 +24,7 @@ import {
   Signal,
   SessionRenamedOutcome,
   WorkspaceAddedOutcome,
-} from "../../web/vocabulary/signals.gen";
+} from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";

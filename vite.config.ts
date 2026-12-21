@@ -4,14 +4,14 @@ import { defineConfig } from "vite";
 import { resolve } from "path";
 
 export default defineConfig({
-  root: "web",
+  root: "src/renderer",
   build: {
     target: "es2020",
-    outDir: "dist",
+    outDir: resolve(__dirname, "web/dist"),
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        reveal: resolve(__dirname, "web/reveal.html"),
+        reveal: resolve(__dirname, "src/renderer/reveal.html"),
       },
     },
   },

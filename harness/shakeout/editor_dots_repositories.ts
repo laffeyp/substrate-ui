@@ -32,7 +32,7 @@ import { settled, waitForApp, waitForExpression } from "../library/window_readin
 import { buildKind, windowRecords, fileServiceRecords } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
-import { Signal } from "../../web/vocabulary/signals.gen";
+import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { scratchDir } from "../library/scratch_folders";
