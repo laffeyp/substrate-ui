@@ -58,7 +58,7 @@ from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 
-_FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+_FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
     "parked_session": _FIXTURES / "parked_session.record",
     "ci_mode": _FIXTURES / "records" / "session" / "ci_mode.record",

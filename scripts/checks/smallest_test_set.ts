@@ -27,7 +27,7 @@ const PY_SEARCH_ROOTS = [
   "scripts/release",
 ];
 const PY_TREE_SCANS = [
-  "tests/orchestration/session/test_trigger_names.py",
+  "tests/topologies/session/session_vocabulary/test_trigger_names.py",
   "tests/orchestration/test_modules_import_alone.py",
   "tests/harness/test_harness_embedded_python.py",
   "tests/harness/test_harness_session_shapes_fixture.py",

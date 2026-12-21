@@ -24,7 +24,7 @@ from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.views.projections import SESSION_VIEWS
 from topologies.session.views.projections import SessionViewName
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SCRIPTED = ROOT / "harness/fixtures/golden_master/records/scripted-session/record"
 PARKED = ROOT / "tests/fixtures/parked_session.record"
 VIEWS = {view.name: view for view in SESSION_VIEWS}

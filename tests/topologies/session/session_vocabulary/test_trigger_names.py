@@ -26,7 +26,7 @@ from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
-_PACKAGE = Path(__file__).resolve().parents[3] / "topologies" / "session"
+_PACKAGE = Path(__file__).resolve().parents[4] / "topologies" / "session"
 _NAMES = _PACKAGE / "vocabulary"
 
 
