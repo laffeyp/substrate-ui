@@ -5,6 +5,10 @@ length."""
 
 from __future__ import annotations
 
+import re
+
+ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|noreply@openai", re.I)
+
 _WORDS = (
     "the record holds every event the session writes and the window counts each turn before "
     "it sends the prompt to the model which reads tool output files replies and messages"

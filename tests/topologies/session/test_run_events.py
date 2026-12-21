@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Checks that the events of a run are read back as they were written."""
+
+from __future__ import annotations
+
+import msgspec
+
+from topologies.session.events import ReportWritten
+from topologies.session.events import TopologyRunEnded
+from topologies.session.events import TopologyRunStarted
+from topologies.session.events import RunSession
+from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.session_vocabulary.kinds import RunRole
+
+
+def test_the_events_round_trip() -> None:
+    report = ReportWritten(
+        outcome=RunOutcome.DONE,
+        reply="added b.txt",
+        files=["b.txt"],
+        branch="build/r_1",
+        commits=["abc1234"],
+    )
+    started = TopologyRunStarted(
+        run_id="r_1",
+        topology="build",
+        call_seq=12,
+        sessions=[RunSession(session_id="s_r_1", role=RunRole.WORKER, record_root="/x")],
+    )
+    ended = TopologyRunEnded(
+        run_id="r_1", topology="build", outcome=RunOutcome.DONE, report_seq=20, report=report
+    )
+    for event in (report, started, ended):
+        assert msgspec.json.decode(msgspec.json.encode(event), type=type(event)) == event
+    assert msgspec.to_builtins(started)["sessions"][0] == {
+        "session_id": "s_r_1",
+        "role": "worker",
+        "record_root": "/x",
+    }

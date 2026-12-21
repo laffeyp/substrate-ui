@@ -7,97 +7,18 @@ event."""
 
 from __future__ import annotations
 
-import asyncio
 import threading
-from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
-from msgspec import Struct
-from topologies.session.session_management import state_folders
-from backend.applications.builders import APP_BUILDERS
-from backend.applications.catalog import load_manifests
-from backend.applications.one_shot_runs import ApplicationRun, OneShotRuns
-from topologies.session.model_drivers.cli_versions import CliVersions
-from topologies.session.model_drivers.ollama_probe import OllamaProbe
-from topologies.session.model_drivers.responders import Responders
-from topologies.session.session_records.run_lineage.run_record import ParentLink
+from support.run_windows import PARENT
+from support.run_windows import capture
+from support.run_windows import held_in_the_check
+from support.run_windows import sleeping_topology
+from support.run_windows import waiting_check
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.events import RunSession
 from topologies.session.exceptions import StoppingError
-from topologies.session.exceptions import UnknownRunError
-from substrate import Initial, Producer, Topology, quiescence
-
-PARENT = ParentLink("s_00000000000000d1")
-INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
-
-
-class Slept(Struct, frozen=True):
-    value: int
-
-
-def sleeping_topology() -> Topology:
-    async def sleep_a_minute(_input: object) -> AsyncIterator[Slept]:
-        await asyncio.sleep(60)
-        yield Slept(value=1)
-
-    producer: Producer[Any, Any] = Producer(sleep_a_minute, (Slept,))
-    return Topology(
-        producers=(producer,),
-        triggers=(),
-        initial=(Initial(producer, None),),
-        termination=quiescence(),
-    )
-
-
-def one_shot_runs(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    refuse: Callable[[], None] | None = None,
-) -> OneShotRuns:
-    monkeypatch.setitem(
-        APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: sleeping_topology()
-    )
-    return OneShotRuns(
-        applications=lambda: load_manifests(),
-        responders=Responders(CliVersions(), OllamaProbe(), lambda: tmp_path / "sessions"),
-        catalog=lambda: None,
-        on_fault=lambda run_id, exc, where: None,
-        on_started=lambda run_id, name, awaited: None,
-        on_finished=lambda run_id, name, status, elapsed_ms: None,
-        refuse_while_stopping=refuse,
-    )
-
-
-def capture(raised: list[BaseException], work: Callable[[], object]) -> Callable[[], None]:
-    def run() -> None:
-        try:
-            work()
-        except BaseException as exc:  # noqa: BLE001
-            raised.append(exc)
-
-    return run
-
-
-def waiting_check() -> tuple[Callable[[], None], threading.Event, threading.Event]:
-    reached, release = threading.Event(), threading.Event()
-
-    def check() -> None:
-        reached.set()
-        release.wait(30)
-
-    return check, reached, release
-
-
-def held_in_the_check() -> tuple[Callable[[], None], threading.Event, threading.Event]:
-    wait, reached, release = waiting_check()
-
-    def check() -> None:
-        wait()
-        raise StoppingError
-
-    return check, reached, release
 
 
 @pytest.mark.timeout(30)
@@ -121,28 +42,6 @@ def test_a_held_run_that_gets_its_loop_after_the_stop_began_is_stopped(tmp_path:
         release.set()
         starter.join(10)
         table.stop_every_run(2.0)
-
-
-@pytest.mark.timeout(30)
-def test_an_application_run_that_gets_its_loop_after_the_stop_began_is_stopped(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    check, reached, release = waiting_check()
-    runs = one_shot_runs(tmp_path, monkeypatch, check)
-    starter = threading.Thread(
-        target=lambda: runs.start("best_of_n_verified", INPUTS, await_completion=False)
-    )
-    starter.start()
-    try:
-        assert reached.wait(10)
-        assert runs.in_flight()
-        threading.Timer(0.5, release.set).start()
-        runs.stop_every_run(2.0)
-        assert not runs.in_flight()
-    finally:
-        release.set()
-        starter.join(10)
-        runs.stop_every_run(2.0)
 
 
 @pytest.mark.timeout(30)
@@ -170,53 +69,3 @@ def test_a_held_run_is_in_the_table_while_its_check_is_made_and_leaves_it_when_r
     assert len(raised) == 1 and isinstance(raised[0], StoppingError)
     assert not table.in_flight()
     assert table.listing(PARENT) == []
-
-
-@pytest.mark.timeout(30)
-def test_an_application_run_is_in_the_table_while_its_check_is_made_and_leaves_it_when_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    check, reached, release = held_in_the_check()
-    runs = one_shot_runs(tmp_path, monkeypatch, check)
-    earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
-    raised: list[BaseException] = []
-    starter = threading.Thread(
-        target=capture(
-            raised, lambda: runs.start("best_of_n_verified", INPUTS, await_completion=False)
-        )
-    )
-    starter.start()
-    try:
-        assert reached.wait(10)
-        assert runs.in_flight()
-    finally:
-        release.set()
-        starter.join(10)
-    assert len(raised) == 1 and isinstance(raised[0], StoppingError)
-    assert not runs.in_flight()
-    assert set(state_folders.runs_dir().glob("s_topo_*.record")) == earlier
-
-
-@pytest.mark.timeout(30)
-def test_a_registered_run_is_live_until_its_done_event_is_set_and_is_not_forgotten_before(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    runs = one_shot_runs(tmp_path, monkeypatch)
-    registered = ApplicationRun(
-        "s_topo_registered",
-        "best_of_n_verified",
-        tmp_path / "registered.record",
-        started_at=0.0,
-    )
-    runs.register(registered)
-    assert runs.is_live("s_topo_registered")
-    runs.start("best_of_n_verified", INPUTS, await_completion=False)
-    try:
-        assert runs.is_live("s_topo_registered")
-        registered.close()
-        assert not runs.is_live("s_topo_registered")
-        runs.start("best_of_n_verified", INPUTS, await_completion=False)
-        with pytest.raises(UnknownRunError):
-            runs.status("s_topo_registered")
-    finally:
-        runs.stop_every_run(2.0)

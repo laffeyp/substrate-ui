@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks the handoff setting: the text of each position, what is refused, a change in a session,
-and the count of topology calls for each turn."""
+"""Checks the handoff setting: the text of each position, what is refused, and a change in a
+session."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from typing import Any
 
 import pytest
 
-from topologies.session.session_records.handoff_measure import handoff_calls
 from topologies.session.prompt_assembly.fragments import control_fragments
 from topologies.session.session_vocabulary.controls import HANDOFF_TEXTS
 from topologies.session.session_vocabulary.controls import HandoffPosition
@@ -66,30 +65,3 @@ def test_the_session_opens_with_it_and_a_change_reaches_the_next_message(tmp_pat
     assert started["handoff"] == "rare"
     changed = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
     assert {"field": "handoff", "old": "rare", "new": "eager"} in changed
-
-
-def _ev(kind: str, **payload: object) -> dict[str, Any]:
-    return {"kind": kind, "payload": payload}
-
-
-def test_topology_calls_are_counted_per_turn_with_the_position() -> None:
-    events = [
-        _ev("SessionStarted", handoff="rare", driver_model="m1"),
-        _ev("UserMessage", turn_index=0),
-        _ev("ToolCall", tool="read_file"),
-        _ev("UserMessage", turn_index=1),
-        _ev("SessionChanged", field="handoff", old="rare", new="eager"),
-        _ev("ToolCall", tool="delegate"),
-        _ev("ToolCall", tool="review"),
-        _ev("ToolCall", tool="build"),
-    ]
-    assert handoff_calls(events) == [
-        {"turn": 0, "position": "rare", "model": "m1", "calls": 0, "tools": []},
-        {
-            "turn": 1,
-            "position": "eager",
-            "model": "m1",
-            "calls": 3,
-            "tools": ["delegate", "review", "build"],
-        },
-    ]

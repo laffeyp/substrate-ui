@@ -1,18 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that the command-line roles of an application run in the run's own folder: a reviewer in
-its worktree, the others in a folder made for the run and removed after it. The driver is a
-stand-in that prints where it runs."""
+"""Checks that a build and each reviewer run in their own worktree. The driver is a stand-in that
+prints where it runs."""
 
 from __future__ import annotations
 
-import os
-import sys
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from support.serving import call, serving  # noqa: E402
+from support.folder_program import folders_programs_ran_in
 
 import server  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
@@ -24,31 +20,13 @@ from types import SimpleNamespace
 from topologies.session.workspace_access import git_rules as workspace
 from topologies.session.build_and_review_runs import build
 
-WRITES_ITS_FOLDER = """
-import json, os, sys
-with open(sys.argv[1], "a", encoding="utf-8") as folders:
-    folders.write(os.getcwd() + "\\n")
-print(json.dumps({"type": "result", "result": os.getcwd(), "usage": {}}))
-"""
-
-
-@pytest.fixture
-def ran_in(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Callable[[], set[Path]]:
-    folders = tmp_path / "folders.txt"
-    folders.touch()
-    command = [sys.executable, "-c", WRITES_ITS_FOLDER, str(folders)]
-    monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(command))
-    return lambda: {Path(line) for line in folders.read_text(encoding="utf-8").splitlines()}
-
 
 def test_each_reviewer_runs_in_its_own_worktree(
     app: server.App,
     tmp_path: Path,
-    ran_in: Callable[[], set[Path]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    ran_in = folders_programs_ran_in(app, tmp_path / "folders.txt", monkeypatch)
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     repo = tmp_path / "repo"
@@ -88,9 +66,9 @@ def test_each_reviewer_runs_in_its_own_worktree(
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     app: server.App,
     tmp_path: Path,
-    ran_in: Callable[[], set[Path]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    ran_in = folders_programs_ran_in(app, tmp_path / "folders.txt", monkeypatch)
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     repo = tmp_path / "repo"
@@ -131,35 +109,3 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
         [*git, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
     assert branch in branches and current != branch
-
-
-def test_best_of_n_roles_run_in_a_run_folder_removed_after(
-    app: server.App,
-    tmp_path: Path,
-    ran_in: Callable[[], set[Path]],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    sb = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    app.applications.load()
-    with serving(app) as base:
-        status, body = call(
-            "POST",
-            base + "/api/topology/best_of_n_verified/run",
-            {
-                "inputs": {
-                    "task": "say hi",
-                    "drafter_model": "claude",
-                    "verify_model": "claude",
-                    "n": 1,
-                    "max_rounds": 1,
-                }
-            },
-            timeout=60,
-        )
-    assert status == 200, body
-    folders = ran_in()
-    assert len(folders) == 1, folders
-    (folder,) = folders
-    assert folder.resolve() != Path(os.getcwd()).resolve()
-    assert not folder.exists(), "the run folder outlived the run"

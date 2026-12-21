@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from command_line.__main__ import main
@@ -62,3 +63,32 @@ def test_wizard_unknown_template_exits_config(bundles_root: Path) -> None:
     result = CliRunner().invoke(main, ["bundle", "create", "x", "--wizard=no-such-template"])
     assert result.exit_code == EXIT_CONFIG
     assert "template" in result.output.lower()
+
+
+@pytest.mark.parametrize(
+    "template_name,piped_answers",
+    [
+        ("code_review", ["the rubric text", "blunt", "y", "y"]),
+        ("pair_coding", ["every-edit", "one-line note", "y"]),
+        ("best_of_n_verified", ["strict", "add a comment about the bug", "y"]),
+        ("research_sweep", ["read", "one-page", "y"]),
+        ("writing", ["plain", "the reader", "y", "keep it under 400 words"]),
+    ],
+)
+def test_wizard_writes_valid_bundle_for_each_template(
+    template_name: str,
+    piped_answers: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
+    bundle_name = f"{template_name}-wizard-test"
+    piped = "\n".join(piped_answers)
+    result = CliRunner().invoke(
+        main,
+        ["bundle", "create", bundle_name, f"--wizard={template_name}"],
+        input=piped,
+    )
+    assert result.exit_code == 0, result.output
+    bundle = load_bundle(bundle_name, bundles_root=tmp_path / "bundles")
+    assert bundle.name == bundle_name

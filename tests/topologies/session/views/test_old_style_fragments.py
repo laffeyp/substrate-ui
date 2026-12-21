@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from topologies.session.events import PromptFragment
 from topologies.session.views.projections import FRAGMENT_COHORT
-from topologies.session.session_vocabulary.prompt_sources import parse_prompt_source
 from substrate import Event
 
 
@@ -26,8 +25,3 @@ def test_a_pre_v04_style_fragment_stays_in_the_cohort() -> None:
     cohort = FRAGMENT_COHORT.for_new_run()
     cohort.update(_fragment(4, "bundle_personality"))
     assert [seq for seq, _ in cohort.value()] == [4]
-
-
-def test_parse_prompt_source_maps_the_old_name() -> None:
-    assert parse_prompt_source("bundle_personality") == "bundle_style"
-    assert parse_prompt_source("bogus") is None

@@ -10,10 +10,6 @@ from importlib.resources import files
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner
-
-from command_line.__main__ import main
-from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
 from topologies.session.prompt_assembly.guidance_bundles.template import render
 
@@ -68,29 +64,3 @@ def test_template_body_renders_with_declared_slots_only(name: str) -> None:
             f"template {name!r} did not render slot {slot['name']!r} — the {{{{{slot['name']}}}}} "
             f"reference is missing or misspelled in the body"
         )
-
-
-@pytest.mark.parametrize(
-    "template_name,piped_answers",
-    [
-        ("code_review", ["the rubric text", "blunt", "y", "y"]),
-        ("pair_coding", ["every-edit", "one-line note", "y"]),
-        ("best_of_n_verified", ["strict", "add a comment about the bug", "y"]),
-        ("research_sweep", ["read", "one-page", "y"]),
-        ("writing", ["plain", "the reader", "y", "keep it under 400 words"]),
-    ],
-)
-def test_wizard_writes_valid_bundle_for_each_template(
-    template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
-    bundle_name = f"{template_name}-wizard-test"
-    piped = "\n".join(piped_answers)
-    result = CliRunner().invoke(
-        main,
-        ["bundle", "create", bundle_name, f"--wizard={template_name}"],
-        input=piped,
-    )
-    assert result.exit_code == 0, result.output
-    bundle = load_bundle(bundle_name, bundles_root=tmp_path / "bundles")
-    assert bundle.name == bundle_name

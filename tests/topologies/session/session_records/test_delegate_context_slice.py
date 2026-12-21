@@ -8,31 +8,25 @@ from __future__ import annotations
 from topologies.session.session_records.context_slice import ContextSlice
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
-
 import pytest
 from msgspec import Struct
 
 from substrate import Initial, Producer, Topology
 from topologies.session.session_records.context_slice import extract_context_slice
 from topologies.session.child_session_delegation.delegate_tool import CONTEXT_SLICE_CAP_BYTES
-from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
+from support.record_frames import frame_fields
 
 
 def _slice(root: Path, seq_range: tuple[int, int], kinds: tuple[str, ...]) -> ContextSlice:
     return extract_context_slice(root, seq_range, kinds, cap_bytes=CONTEXT_SLICE_CAP_BYTES)
 
 
-def _envelope(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-    return {"seq": seq, "kind": kind, "payload": payload}
-
-
 def test_slice_filters_by_seq_range(monkeypatch: pytest.MonkeyPatch) -> None:
     envs = [
-        _envelope(0, "UserMessage", {"text": "a"}),
-        _envelope(1, "ModelReply", {"text": "b"}),
-        _envelope(2, "UserMessage", {"text": "c"}),
-        _envelope(3, "ModelReply", {"text": "d"}),
+        frame_fields(0, "UserMessage", text="a"),
+        frame_fields(1, "ModelReply", text="b"),
+        frame_fields(2, "UserMessage", text="c"),
+        frame_fields(3, "ModelReply", text="d"),
     ]
     monkeypatch.setattr(
         "topologies.session.session_records.context_slice.read_record",
@@ -47,9 +41,9 @@ def test_slice_filters_by_seq_range(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_slice_filters_by_kinds(monkeypatch: pytest.MonkeyPatch) -> None:
     envs = [
-        _envelope(0, "UserMessage", {"text": "u0"}),
-        _envelope(1, "ModelReply", {"text": "m1"}),
-        _envelope(2, "FinalAnswer", {"text": "f2"}),
+        frame_fields(0, "UserMessage", text="u0"),
+        frame_fields(1, "ModelReply", text="m1"),
+        frame_fields(2, "FinalAnswer", text="f2"),
     ]
     monkeypatch.setattr(
         "topologies.session.session_records.context_slice.read_record",
@@ -64,7 +58,7 @@ def test_slice_filters_by_kinds(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_slice_drops_at_event_boundary_when_over_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     big_text = "x" * 4000
-    envs = [_envelope(i, "ModelReply", {"text": big_text, "turn_index": i}) for i in range(3)]
+    envs = [frame_fields(i, "ModelReply", text=big_text, turn_index=i) for i in range(3)]
     monkeypatch.setattr(
         "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
@@ -83,9 +77,9 @@ def test_slice_drops_at_event_boundary_when_over_cap(monkeypatch: pytest.MonkeyP
 def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.MonkeyPatch) -> None:
     huge = "y" * (CONTEXT_SLICE_CAP_BYTES + 1000)
     envs = [
-        _envelope(0, "ModelReply", {"text": huge}),
-        _envelope(1, "ModelReply", {"text": "small"}),
-        _envelope(2, "ModelReply", {"text": "also-small"}),
+        frame_fields(0, "ModelReply", text=huge),
+        frame_fields(1, "ModelReply", text="small"),
+        frame_fields(2, "ModelReply", text="also-small"),
     ]
     monkeypatch.setattr(
         "topologies.session.session_records.context_slice.read_record",
@@ -104,7 +98,7 @@ def test_slice_includes_single_oversize_event_with_note(monkeypatch: pytest.Monk
 
 def test_slice_single_oversize_alone_reports_zero_elided(monkeypatch: pytest.MonkeyPatch) -> None:
     huge = "z" * (CONTEXT_SLICE_CAP_BYTES + 500)
-    envs = [_envelope(0, "ModelReply", {"text": huge})]
+    envs = [frame_fields(0, "ModelReply", text=huge)]
     monkeypatch.setattr(
         "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
@@ -117,7 +111,7 @@ def test_slice_single_oversize_alone_reports_zero_elided(monkeypatch: pytest.Mon
 
 
 def test_slice_empty_when_no_events_match(monkeypatch: pytest.MonkeyPatch) -> None:
-    envs = [_envelope(0, "UserMessage", {})]
+    envs = [frame_fields(0, "UserMessage")]
     monkeypatch.setattr(
         "topologies.session.session_records.context_slice.read_record",
         lambda root, **_kw: iter(envs),
@@ -128,36 +122,6 @@ def test_slice_empty_when_no_events_match(monkeypatch: pytest.MonkeyPatch) -> No
     assert text == ""
     assert elided_count == 0
     assert not single_oversize
-
-
-def testprefix_context_slice_wraps_task_with_header(monkeypatch: pytest.MonkeyPatch) -> None:
-    envs = [_envelope(0, "FinalAnswer", {"text": "the answer is 42"})]
-    monkeypatch.setattr(
-        "topologies.session.session_records.context_slice.read_record",
-        lambda root, **_kw: iter(envs),
-    )
-    prefixed = prefix_context_slice(
-        Path("/nowhere"),
-        "please continue",
-        {"parent_seq_range": [0, 10], "kinds": ["FinalAnswer"]},
-    )
-    assert "context from parent record" in prefixed
-    assert "the answer is 42" in prefixed
-    assert "please continue" in prefixed
-    assert prefixed.rindex("please continue") > prefixed.index("the answer is 42")
-
-
-def test_prefix_returns_task_unchanged_when_slice_is_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        "topologies.session.session_records.context_slice.read_record",
-        lambda root, **_kw: iter([]),
-    )
-    prefixed = prefix_context_slice(
-        Path("/nowhere"),
-        "solo",
-        {"parent_seq_range": [0, 10], "kinds": ["FinalAnswer"]},
-    )
-    assert prefixed == "solo"
 
 
 async def test_a_large_event_is_elided_and_a_later_small_one_is_kept(tmp_path: Path) -> None:

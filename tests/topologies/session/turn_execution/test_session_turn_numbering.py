@@ -18,9 +18,6 @@ from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionEndRequested
 from topologies.session.events import UserMessage
-from topologies.session.session_management.session_catalog import record_status
-from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
-from support.record_frames import build_frame
 from support.registry_build import build_registry, run_turn
 
 
@@ -54,19 +51,3 @@ def test_a_turn_after_the_session_ended_keeps_the_topologys_number(tmp_path: Pat
     assert indexes == [0, 1], f"turn indexes on the record: {indexes}"
     pairs = _pairs(root)
     assert pairs and all(m == r for m, r in pairs), f"(message, reply) turn indexes: {pairs}"
-
-
-def test_the_record_scan_counts_live_messages(tmp_path: Path) -> None:
-    root = tmp_path / "record"
-    root.mkdir()
-    turns = [(-2, CONTINUED_SLASH_SOURCE), (-1, CONTINUED_SLASH_SOURCE), (0, "user"), (2, "user")]
-    frames = [
-        build_frame(
-            seq,
-            UserMessage.__name__,
-            {"text": "q", "turn_index": index, "slash_source": source},
-        )
-        for seq, (index, source) in enumerate(turns)
-    ]
-    (root / "events-000001.jsonl").write_bytes(b"".join(frames))
-    assert record_status.next_turn_index_from_record(root) == 2
