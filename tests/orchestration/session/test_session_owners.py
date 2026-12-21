@@ -17,8 +17,9 @@ from topologies.session.events import UserMessage
 
 
 def test_installation_shares_every_owner_and_registers_the_daemon_callbacks(
-    app: App, tmp_path: Path
+    tmp_path: Path,
 ) -> None:
+    app = App()
     stop = app.program_stop
     background = app.background_work
     runs = app.one_shot_runs
@@ -69,7 +70,7 @@ def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
     app: App, tmp_path: Path
 ) -> None:
     base = tmp_path / "sessions"
-    sessions = app.install_registry(base)
+    sessions = app.sessions
     manifest = sessions.catalog.create(
         session_id="s_0000000000000242",
         name=None,

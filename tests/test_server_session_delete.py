@@ -30,8 +30,7 @@ from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> str:
     with serving(app) as base:
         yield base
 
@@ -58,7 +57,7 @@ def test_delete_returns_204_and_removes_manifest(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
     sid = _create(base, tmp_path / "wsp", name="deletable")
-    manifest_path = tmp_path / sid / "manifest.json"
+    manifest_path = tmp_path / "sessions" / sid / "manifest.json"
     assert manifest_path.exists()
     status, _body = _delete(base + f"/api/session/{sid}")
     assert status == 204
@@ -70,14 +69,14 @@ def test_delete_returns_204_and_removes_manifest(
 def test_delete_leaves_the_record_directory_intact(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp", name="audited")
     _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
-    record_root = tmp_path / sid / "record"
+    record_root = tmp_path / "sessions" / sid / "record"
     assert record_root.exists()
     envs_before = list(read_record(record_root))
     assert envs_before, "expected the turn to have written at least one envelope"
 
     _status, _ = _delete(base + f"/api/session/{sid}")
 
-    assert not (tmp_path / sid / "manifest.json").exists()
+    assert not (tmp_path / "sessions" / sid / "manifest.json").exists()
     assert record_root.exists()
     envs_after = list(read_record(record_root))
     assert envs_after == envs_before

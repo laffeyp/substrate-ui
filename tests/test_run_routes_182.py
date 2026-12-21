@@ -32,10 +32,8 @@ def test_the_caller_lists_and_stops_a_running_build(
     from topologies.session.workspace_access import git_rules as workspace
 
     sb = tmp_path / "sessions"
-    sb.mkdir()
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_SLEEPS))
-    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")

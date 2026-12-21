@@ -66,7 +66,6 @@ class Damaged:
 def damaged(app: server.App, tmp_path: Path) -> Iterator[Damaged]:
     workspace = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
     sessions_folder = tmp_path / "sessions"
-    app.install_registry(sessions_folder)
     with serving(app) as base:
         status, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(workspace)}
@@ -162,7 +161,6 @@ def two_records(app: server.App, tmp_path: Path) -> Iterator[tuple[str, Damaged]
         shutil.copytree(FIXTURE_RECORD, runs / f"{name}.record")
     _flip_middle_line(next((runs / "broken.record").glob("events-*.open.jsonl")))
     workspace = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(workspace)}

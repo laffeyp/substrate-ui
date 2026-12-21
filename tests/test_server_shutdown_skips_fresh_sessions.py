@@ -44,8 +44,8 @@ from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def registry(app: server.App, tmp_path: Path) -> Sessions:
-    return app.install_registry(base=tmp_path)
+def registry(app: server.App) -> Sessions:
+    return app.sessions
 
 
 _COUNTER = 0
@@ -97,7 +97,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
     assert registry.catalog.get(sid).status == "ended"
 
     fresh = make_registry(
-        base=tmp_path,
+        base=app.sessions.base,
         session_topology_factory=functools.partial(topology_from_manifest, app.opening),
     )
     fresh.catalog.boot_scan()

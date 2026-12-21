@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import inspect
 from importlib.resources import as_file, files
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -40,10 +39,9 @@ def test_the_applications_package_holds_every_shipped_manifest() -> None:
         assert list(load_manifests(root=root, on_error=OnError.RAISE)) == _SHIPPED_NAMES
 
 
-def test_applications_route_preserves_shipped_manifest_order(app: App, tmp_path: Path) -> None:
+def test_applications_route_preserves_shipped_manifest_order(app: App) -> None:
     from _serving import call, serving
 
-    app.install_registry(base=tmp_path)
     app.applications.load(on_error=OnError.RAISE)
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/applications")

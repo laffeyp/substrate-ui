@@ -55,8 +55,6 @@ class HeldVocabulary(StrEnum):
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     _sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
-    state_folders.sessions_base().mkdir(parents=True)
-    app.install_registry(base=state_folders.sessions_base())
     app.applications.load()
     with serving(app) as base:
         yield base

@@ -52,9 +52,8 @@ def test_each_encoding_reads_as_its_text_and_is_named(
 
 
 def test_file_read_names_the_encoding_and_the_write_still_refuses_latin_1(
-    app: server.App, tmp_path: Path, ws: Path
+    app: server.App, ws: Path
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

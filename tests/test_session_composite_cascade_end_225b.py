@@ -28,10 +28,9 @@ from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> tuple[str, Path]:
     with serving(app) as base:
-        yield base, tmp_path
+        yield base, app.sessions.base
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
@@ -116,9 +115,7 @@ def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[st
     assert registry.catalog.get(other_id).status != SessionStatus.ENDED
 
 
-def test_the_parent_link_survives_boot_scan(
-    app: server.App, base: tuple[str, Path], tmp_path: Path
-) -> None:
+def test_the_parent_link_survives_boot_scan(app: server.App, base: tuple[str, Path]) -> None:
     _url, base_path = base
     _builder_id, reviewer_id = _create_pair(app.sessions)
 

@@ -41,8 +41,6 @@ def test_a_background_run_that_raises_writes_run_faulted(
 ) -> None:
     sessions = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
-    sessions.mkdir(parents=True)
-    app.install_registry(base=sessions)
     app.applications.load()
 
     class Planted:

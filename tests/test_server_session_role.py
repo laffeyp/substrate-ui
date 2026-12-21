@@ -20,10 +20,9 @@ from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> tuple[str, Path]:
     with serving(app) as base:
-        yield base, tmp_path
+        yield base, app.sessions.base
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
@@ -62,7 +61,7 @@ def test_unknown_role_returns_400(base: tuple[str, Path]) -> None:
     assert "does-not-exist-xyz" in combined
 
 
-def test_role_survives_boot_scan(app: server.App, base: tuple[str, Path], tmp_path: Path) -> None:
+def test_role_survives_boot_scan(app: server.App, base: tuple[str, Path]) -> None:
     url, base_path = base
     status, body = _post(url + "/api/session", {"driver": "deterministic", "role": "default"})
     assert status == 200

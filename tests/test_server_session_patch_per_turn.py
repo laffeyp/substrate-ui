@@ -20,10 +20,9 @@ from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> tuple[str, Path]:
     with serving(app) as base:
-        yield base, tmp_path
+        yield base, app.sessions.base
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
@@ -67,9 +66,7 @@ def test_per_turn_invalid_type_returns_400(base: tuple[str, Path]) -> None:
     assert "per_turn" in json.dumps(body)
 
 
-def test_per_turn_survives_boot_scan(
-    app: server.App, base: tuple[str, Path], tmp_path: Path
-) -> None:
+def test_per_turn_survives_boot_scan(app: server.App, base: tuple[str, Path]) -> None:
     url, base_path = base
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "carry-me"})

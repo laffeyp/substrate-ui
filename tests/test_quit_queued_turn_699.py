@@ -31,7 +31,7 @@ from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 
 
-def _registry(tmp_path: Path, app: server.App) -> Sessions:
+def _registry(app: server.App) -> Sessions:
     def factory(m: SessionManifest, first: Any = None) -> Any:
         return SessionTopology(
             config=SessionConfig(
@@ -50,7 +50,7 @@ def _registry(tmp_path: Path, app: server.App) -> Sessions:
             )
         )
 
-    sessions = app.install_registry(base=tmp_path / "sessions")
+    sessions = app.sessions
     sessions.dispatcher._session_topology_factory = factory
     return sessions
 
@@ -59,7 +59,7 @@ def _registry(tmp_path: Path, app: server.App) -> Sessions:
 def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     app: server.App, tmp_path: Path
 ) -> None:
-    reg = _registry(tmp_path, app)
+    reg = _registry(app)
     sid = "s_00000000000000c7"
     reg.catalog.create(
         session_id=sid,
@@ -111,9 +111,8 @@ def test_a_turn_before_the_shutdown_is_not_refused(app: server.App) -> None:
 
 @pytest.mark.timeout(30)
 def test_a_post_queued_behind_the_lock_is_refused_once_the_stop_has_begun(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
     assert app.sessions is not None
     with serving(app) as base:
         _status, made = call("POST", base + "/api/session", {"driver": "deterministic"})

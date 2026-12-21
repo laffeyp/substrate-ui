@@ -179,7 +179,6 @@ def test_language_answers_the_kernels_view_of_the_record_whole(busy: Busy) -> No
 
 
 def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_path: Path) -> None:
-    app.install_registry(base=tmp_path / "sessions")
     with serving(app) as base:
         _s, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(tmp_path)}
@@ -222,10 +221,9 @@ def test_language_shifts_name_the_text_that_broke_a_series(app: server.App, tmp_
 
 
 def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(
-    app: server.App, tmp_path: Path
+    app: server.App,
 ) -> None:
     empty = {"lines": [], "lanes": {}, "shifts": [], "changes": [], "last_seq": -1}
-    app.install_registry(base=tmp_path / "sessions")
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         sid = made["session_id"]
@@ -238,10 +236,7 @@ def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(
         assert call("GET", f"{base}/api/session/{sid}/language") == (200, empty)
 
 
-def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(
-    app: server.App, tmp_path: Path
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(app: server.App) -> None:
     mark = trace_mark()
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/language")

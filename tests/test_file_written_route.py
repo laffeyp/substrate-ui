@@ -43,7 +43,6 @@ class Daemon:
 @pytest.fixture
 def daemon(app: server.App, tmp_path: Path) -> Iterator[Daemon]:
     ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, made = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

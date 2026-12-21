@@ -56,7 +56,6 @@ def test_each_reviewer_runs_in_its_own_worktree(
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -105,7 +104,6 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
 
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    app.install_registry(base=sb)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -151,8 +149,6 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
 ) -> None:
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
-    sb.mkdir()
-    app.install_registry(base=sb)
     app.applications.load()
     with serving(app) as base:
         status, body = call(

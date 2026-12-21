@@ -60,10 +60,7 @@ def _file_entries(app: server.App, sid: str) -> list[dict[str, Any]]:
     return [e for e in read_record(root) if e["kind"] == "FileWritten"]
 
 
-def test_a_write_goes_on_the_record_and_then_changes_the_file(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_a_write_goes_on_the_record_and_then_changes_the_file(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws)
         mark = _mark()
@@ -129,7 +126,6 @@ def test_a_write_goes_on_the_record_and_then_changes_the_file(
 def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         status, body = call(
@@ -151,8 +147,7 @@ def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
     assert not [p for p in (ws / "src").iterdir() if p.name.startswith(".substrate-write-")]
 
 
-def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path, ws: Path) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_the_watch_writes_its_open_and_its_close(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws, turn=False)
         mark = _mark()
@@ -182,9 +177,8 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, tmp_path: Path
 
 
 def test_fresh_saves_are_off_record_and_ended_saves_continue_the_record(
-    app: server.App, tmp_path: Path, ws: Path
+    app: server.App, ws: Path
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         fresh = _session(base, ws, turn=False)
         mark = _mark()

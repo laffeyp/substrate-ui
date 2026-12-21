@@ -47,10 +47,7 @@ def test_a_large_file_that_is_not_text_is_named_binary_and_a_large_text_file_is_
     ).read_bytes().decode("latin-1")
 
 
-def test_the_route_sends_slices_of_any_size_and_names_each_read(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_the_route_sends_slices_of_any_size_and_names_each_read(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

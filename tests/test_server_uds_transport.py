@@ -37,10 +37,9 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
 
 
 @pytest.fixture
-def dual_transport(app: server.App, tmp_path: Path) -> tuple[str, str]:
+def dual_transport(app: server.App) -> tuple[str, str]:
     import uuid
 
-    app.install_registry(base=tmp_path)
     tcp_srv = server.AppHTTPServer(("127.0.0.1", 0), app)
     threading.Thread(target=tcp_srv.serve_forever, daemon=True).start()
     uds_path = Path(f"/tmp/substrate-test-{uuid.uuid4().hex[:8]}.sock")

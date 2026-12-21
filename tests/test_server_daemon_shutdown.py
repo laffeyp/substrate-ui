@@ -41,10 +41,9 @@ from support.registry_build import make_registry  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> tuple[str, Path]:
     with serving(app) as base:
-        yield base, tmp_path
+        yield base, app.sessions.base
 
 
 def _post_json(url: str, body: dict) -> tuple[int, dict]:

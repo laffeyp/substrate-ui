@@ -151,7 +151,6 @@ def test_a_watch_stream_on_a_socket_numbered_above_1100_reports_changes_and_ends
     ws = tmp_path / "ws"
     ws.mkdir()
     (ws / "a.txt").write_text("a\n")
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         sid = _workspace_session(base, ws)
         mark = len(TRACE.read_text().splitlines()) if TRACE.exists() else 0

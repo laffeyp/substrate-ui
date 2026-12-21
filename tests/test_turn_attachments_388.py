@@ -61,10 +61,7 @@ def _user_messages(app: server.App, sid: str) -> list[dict[str, Any]]:
     return [e["payload"] for e in read_record(root) if e["kind"] == "UserMessage"]
 
 
-def test_attachments_reach_the_record_with_their_text(
-    app: server.App, tmp_path: Path, ws: Path
-) -> None:
-    app.install_registry(tmp_path / "sessions")
+def test_attachments_reach_the_record_with_their_text(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws)
         first = _user_messages(app, sid)[0]
@@ -122,7 +119,6 @@ def test_attachments_reach_the_record_with_their_text(
 def test_a_bad_attachment_is_refused_before_the_turn(
     app: server.App, tmp_path: Path, ws: Path, attachment: dict[str, Any], says: str
 ) -> None:
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         sid = _session(base, ws)
         mark = _mark()

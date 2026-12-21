@@ -107,10 +107,12 @@ def _restore_server_state() -> object:
 
 
 @pytest.fixture
-def app() -> object:
+def app(tmp_path: Path) -> "server.App":
     import server
 
-    return server.App()
+    app = server.App()
+    app.install_registry(tmp_path / "sessions")
+    return app
 
 
 @pytest.fixture

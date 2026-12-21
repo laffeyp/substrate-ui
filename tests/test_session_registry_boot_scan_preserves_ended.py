@@ -48,13 +48,11 @@ def _write_ended_manifest(session_dir: Path) -> None:
     (session_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
 
-def test_boot_scan_preserves_ended_when_no_record_dir_exists(
-    app: server.App, tmp_path: Path
-) -> None:
+def test_boot_scan_preserves_ended_when_no_record_dir_exists(tmp_path: Path) -> None:
     sid = "s_test_abc"
     _write_ended_manifest(tmp_path / sid)
 
-    reg = app.install_registry(base=tmp_path)
+    reg = server.App().install_registry(base=tmp_path)
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
     assert manifest is not None
@@ -67,7 +65,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(
 
 
 def test_boot_scan_preserves_ended_when_record_dir_is_torn(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from substrate import RecordGapError
 
@@ -82,7 +80,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
 
     monkeypatch.setattr(record_status, "read_record", _raise_read)
 
-    reg = app.install_registry(base=tmp_path)
+    reg = server.App().install_registry(base=tmp_path)
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
     assert manifest is not None

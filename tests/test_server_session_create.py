@@ -26,8 +26,7 @@ import server  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> str:
     with serving(app) as base:
         yield base
 
@@ -47,14 +46,14 @@ def test_post_session_creates_a_manifest(base: str, tmp_path: Path) -> None:
     assert body["name"] == "reviewer"
     assert body["workspace_shape"] == "flat"
     assert body["record"].endswith("/record")
-    manifest_path = tmp_path / body["session_id"] / "manifest.json"
+    manifest_path = tmp_path / "sessions" / body["session_id"] / "manifest.json"
     assert manifest_path.exists()
     raw = json.loads(manifest_path.read_text())
     assert raw["name"] == "reviewer"
     assert raw["driver"] == "deterministic"
 
 
-def test_post_session_second_name_collision_returns_409(base: str, tmp_path: Path) -> None:
+def test_post_session_second_name_collision_returns_409(base: str) -> None:
     _post_json(base + "/api/session", {"driver": "deterministic", "name": "planner"})
     status, body = _post_json(base + "/api/session", {"driver": "deterministic", "name": "planner"})
     assert status == 409

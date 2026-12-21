@@ -25,7 +25,6 @@ from backend.drivers import login  # noqa: E402
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    app.install_registry(tmp_path / "sessions")
     monkeypatch.setattr(state_folders, "sessions_base", lambda: tmp_path / "sessions")
     with serving(app) as url:
         yield url

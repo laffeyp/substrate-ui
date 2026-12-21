@@ -48,8 +48,6 @@ def _since(mark: int) -> list[tuple[str, dict[str, Any]]]:
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     sessions = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
-    sessions.mkdir(parents=True)
-    app.install_registry(base=sessions)
     app.applications.load()
     with serving(app) as url:
         yield url

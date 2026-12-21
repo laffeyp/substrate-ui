@@ -31,7 +31,7 @@ def message(text: str) -> UserMessage:
 
 
 def open_session(app: server.App, tmp_path: Path) -> Sessions:
-    sessions = app.install_registry(tmp_path / "sessions", auto_boot=False)
+    sessions = app.sessions
     sessions.catalog.create(
         session_id=SESSION_ID,
         name=None,

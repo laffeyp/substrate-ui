@@ -22,8 +22,7 @@ import server  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> str:
     with serving(app) as base:
         yield base
 
@@ -175,7 +174,7 @@ def test_workspace_create_parity(base: str, tmp_path: Path) -> None:
         _end(base, sid_b)
 
 
-def test_isolate_create_parity(base: str, tmp_path: Path) -> None:
+def test_isolate_create_parity(base: str) -> None:
     sid_a = _create_session(base, isolate=True)
     sid_b = _create_session(base, isolate=True)
     try:
@@ -190,7 +189,7 @@ def test_isolate_create_parity(base: str, tmp_path: Path) -> None:
         _end(base, sid_b)
 
 
-def test_isolate_worktree_mutex_parity(base: str, tmp_path: Path) -> None:
+def test_isolate_worktree_mutex_parity(base: str) -> None:
     body = {"driver": "deterministic", "isolate": True, "workspace_shape": "worktree"}
     status, payload = _http(f"{base}/api/session", "POST", body)
     assert status == 400

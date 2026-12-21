@@ -115,12 +115,11 @@ def test_a_line_sent_in_part_is_cut_on_a_whole_character(ws: Path) -> None:
 
 
 def test_the_route_reads_lines_names_each_read_and_holds_paths_to_the_workspace(
-    app: server.App, tmp_path: Path, ws: Path
+    app: server.App, ws: Path
 ) -> None:
     (ws / "million.txt").write_text(
         "".join(f"line {k:07d} of the million\n" for k in range(1_000_000))
     )
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

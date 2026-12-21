@@ -28,8 +28,14 @@ from backend.sessions import lifecycle  # noqa: E402
 
 
 @pytest.fixture
-def base_cap3(app: server.App, tmp_path: Path) -> str:
-    app.install_registry(base=tmp_path, turn_queue_cap=3)
+def app(tmp_path: Path) -> server.App:
+    app = server.App()
+    app.install_registry(tmp_path / "sessions", turn_queue_cap=3)
+    return app
+
+
+@pytest.fixture
+def base_cap3(app: server.App) -> str:
     with serving(app) as base:
         yield base
 

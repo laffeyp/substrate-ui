@@ -48,7 +48,6 @@ def test_the_watch_route_streams_ready_then_changes(app: server.App, tmp_path: P
     ws = tmp_path / "ws"
     ws.mkdir()
     (ws / "a.txt").write_text("a")
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

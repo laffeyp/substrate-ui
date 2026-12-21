@@ -20,10 +20,9 @@ import server  # noqa: E402
 
 
 @pytest.fixture
-def base(app: server.App, tmp_path: Path) -> tuple[str, Path]:
-    app.install_registry(base=tmp_path)
+def base(app: server.App) -> tuple[str, Path]:
     with serving(app) as base:
-        yield base, tmp_path
+        yield base, app.sessions.base
 
 
 def _delete(url: str) -> int:

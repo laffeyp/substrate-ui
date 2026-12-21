@@ -95,10 +95,7 @@ def test_tasks_answer_one_row_per_background_command_in_start_order(busy: Busy) 
     }
 
 
-def test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
-    app: server.App, tmp_path: Path
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know(app: server.App) -> None:
     mark = trace_mark()
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
@@ -154,10 +151,8 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sessions = tmp_path / "sessions"
-    sessions.mkdir()
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_SLEEPS))
-    app.install_registry(base=sessions)
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
@@ -206,10 +201,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
     app.background_work.runs.drain_ended(ParentLink("s_caller_654"))
 
 
-def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(
-    app: server.App, tmp_path: Path
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_runs_of_a_session_with_none_and_of_one_the_daemon_does_not_know(app: server.App) -> None:
     mark = trace_mark()
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})
@@ -244,10 +236,7 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
     assert (status, own) == (200, {"children": []})
 
 
-def test_children_of_an_unknown_session_and_of_one_with_none(
-    app: server.App, tmp_path: Path
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_children_of_an_unknown_session_and_of_one_with_none(app: server.App) -> None:
     mark = trace_mark()
     with serving(app) as base:
         _s, made = call("POST", base + "/api/session", {"driver": "deterministic"})

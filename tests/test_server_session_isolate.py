@@ -17,11 +17,10 @@ from topologies.session.session_management import state_folders  # noqa: E402
 
 @pytest.fixture
 def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Path]:
-    _sb = tmp_path
+    _sb = app.sessions.base
     monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
-    app.install_registry(base=tmp_path)
     with serving(app) as base:
-        yield base, tmp_path
+        yield base, app.sessions.base
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:

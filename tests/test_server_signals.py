@@ -71,10 +71,7 @@ def test_area_of_every_route(path: str, area: str) -> None:
     assert api_area(path) == area
 
 
-def test_create_turn_refusal_and_fault(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    app.install_registry(base=tmp_path / "sessions")
+def test_create_turn_refusal_and_fault(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
     with serving(app) as base:
         mark = _mark()
         status, body = call(

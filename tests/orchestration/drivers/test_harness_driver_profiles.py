@@ -232,7 +232,6 @@ def test_a_commit_through_the_claude_driver_has_no_trailer(
     ):
         subprocess.run(cmd, cwd=ws, check=True)
     (ws / "a.txt").write_text("a\n", encoding="utf-8")
-    app.install_registry(tmp_path / "sessions")
     with serving(app) as base:
         status, body = call(
             "POST",

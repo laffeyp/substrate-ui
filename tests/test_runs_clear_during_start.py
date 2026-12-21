@@ -10,7 +10,6 @@ registered first now, and the clear asks `is_live` just before each delete.
 from __future__ import annotations
 
 import threading
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -22,9 +21,8 @@ from backend.applications.one_shot_runs import OneShotRuns, StartedRun
 
 @pytest.mark.timeout(60)
 def test_a_clear_keeps_the_record_of_a_run_held_between_its_folder_and_its_start(
-    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    app.install_registry(base=tmp_path / "sessions")
     app.applications.load()
     reached, release = threading.Event(), threading.Event()
     forget_finished = OneShotRuns._forget_finished
