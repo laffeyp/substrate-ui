@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The Runtime of a session's turn, and how long one of its Predicates may take."""
+
 from __future__ import annotations
 
 from pathlib import Path
+
 from substrate import Runtime
 
 

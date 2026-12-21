@@ -33,22 +33,22 @@ def _new_envelopes(follower: LiveRecord) -> list[dict[str, Any]]:
         return []
 
 
-def _cancels_instance(envelope: dict[str, Any], instance: str) -> bool:
-    producer = (envelope.get("payload") or {}).get("producer")
-    return isinstance(producer, dict) and producer.get("instance") == instance
+def _is_cancel_of(envelope: dict[str, Any], instance: str | None) -> bool:
+    if envelope.get("kind") != PRODUCER_CANCELLED:
+        return False
+    cancelled = (envelope.get("payload") or {}).get("producer") or {}
+    return instance is None or cancelled.get("instance") == instance
 
 
-def _wait_for_cancel(
-    record_root: Path, cursor: int, pending: bool, instance: str, max_wait: float
-) -> bool:
+def _wait_for_cancel(record_root: Path, cursor: int, instance: str | None, max_wait: float) -> bool:
     follower = attach(record_root)
     deadline = time.monotonic() + max_wait
     while True:
-        for envelope in _new_envelopes(follower):
-            if envelope.get("kind") != PRODUCER_CANCELLED or int(envelope["seq"]) <= cursor:
-                continue
-            if pending or _cancels_instance(envelope, instance):
-                return True
+        if any(
+            int(envelope["seq"]) > cursor and _is_cancel_of(envelope, instance)
+            for envelope in _new_envelopes(follower)
+        ):
+            return True
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return False
@@ -74,7 +74,6 @@ def cancel_and_wait(
     signal = reference.get("kind") == "signal"
     landed = signal
     if not signal and max_wait > 0:
-        landed = _wait_for_cancel(
-            record_root, cursor, pending, str(reference.get("instance", "")), max_wait
-        )
+        instance = None if pending else str(reference.get("instance", ""))
+        landed = _wait_for_cancel(record_root, cursor, instance, max_wait)
     return CancelOutcome(reference, landed, pending, signal)
