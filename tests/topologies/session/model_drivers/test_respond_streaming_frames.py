@@ -8,13 +8,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Any
 
 from substrate import BlobStore, current_record_root, read_record
 from substrate_language_models.model_capabilities import VisionCapable
-from substrate_language_models.ollama.responder import OllamaResponder, ToolStreamEvent
+from substrate_language_models.ollama.responder import ToolStreamEvent
+from support.scripted_ollama import Script, ScriptedOllama
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import image_payloads
@@ -46,32 +47,14 @@ def _chunks(reply_deltas: list[str]) -> list[dict[str, Any]]:
     ]
 
 
-class _ScriptedOllama(OllamaResponder):
-    def __init__(self, script: list[dict[str, Any]], *, sees_images: bool = False) -> None:
-        super().__init__("scripted-respond", think=True)
-        self.script = script
-        self.sees_images = sees_images
-        self.seen: list[tuple[list[dict[str, object]] | None, str, tuple[str, ...]]] = []
+class _CountsBlockingCalls(ScriptedOllama):
+    def __init__(self, name: str, scripts: Sequence[Script]) -> None:
+        super().__init__(name, scripts)
         self.blocking_calls = 0
 
-    def vision_capable(self) -> bool:
-        return self.sees_images
-
-    async def respond(self, request: Any) -> Any:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         self.blocking_calls += 1
         return await super().respond(request)
-
-    async def astream_chat(
-        self,
-        prompt: str,
-        tools: list[dict[str, object]] | None = None,
-        system: str = "",
-        images: tuple[str, ...] = (),
-    ) -> AsyncIterator[dict[str, object]]:
-        self.seen.append((tools, system, images))
-        for chunk in self.script:
-            await asyncio.sleep(0.02)
-            yield dict(chunk)
 
 
 class _TextModeStreamer:
@@ -131,11 +114,11 @@ def _shape(frames: list[dict[str, Any]]) -> list[tuple[str, int, bool]]:
 
 
 def test_a_plain_respond_turn_streams_frames_before_its_terminal_reply(tmp_path: Path) -> None:
-    driver = _ScriptedOllama(_chunks(REPLY))
+    driver = _CountsBlockingCalls("scripted-respond", [_chunks(REPLY)])
     envs = _run(tmp_path, driver, {})
 
     assert driver.blocking_calls == 0
-    assert len(driver.seen) == 1
+    assert len(driver.calls) == 1
 
     thinking = frames_of_kind(envs, "ModelThinking")
     assert _shape(thinking) == [

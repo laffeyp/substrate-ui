@@ -39,42 +39,8 @@ from substrate import (
     terminal_output,
 )
 from substrate_testing.tool_arguments import run_decoded
+from stub_runs import Started, StubRuns
 from support.registry_build import make_registry
-
-
-class _Started:
-    def __init__(self, run_id: str, record_root: Path, status: str) -> None:
-        self.run_id = run_id
-        self.record_root = record_root
-        self.status = status
-
-
-class _StubRuns:
-    def __init__(self) -> None:
-        self.calls: list[tuple[str, tuple]] = []
-        self.started: Any = None
-        self.report: Any = None
-
-    def is_composite(self, name: str) -> bool:
-        return False
-
-    def start(
-        self,
-        name: str,
-        inputs: dict[str, Any],
-        *,
-        await_completion: bool,
-        timeout_seconds: float | None = None,
-    ) -> Any:
-        self.calls.append(("start", (name, inputs, await_completion, timeout_seconds)))
-        return self.started
-
-    def start_composite(self, name: str, inputs: dict[str, Any]) -> object:
-        raise AssertionError("no composite here")
-
-    def status(self, run_id: str) -> Any:
-        self.calls.append(("status", (run_id,)))
-        return self.report
 
 
 class Verdict(Struct, frozen=True):
@@ -101,8 +67,7 @@ def _fake_record(tmp_path: Path) -> Path:
 
 def test_run_topology_sync_flattens_to_output_child_root_run_id(tmp_path: Path) -> None:
     record = _fake_record(tmp_path)
-    runs = _StubRuns()
-    runs.started = _Started("s_topo_abc", record, "finalised")
+    runs = StubRuns(started=Started("s_topo_abc", record, "finalised"))
     tool = make_run_topology(runs)
     result = run_decoded(
         tool,
@@ -120,8 +85,7 @@ def test_run_topology_sync_flattens_to_output_child_root_run_id(tmp_path: Path) 
 
 
 def test_run_topology_async_returns_running_shape(tmp_path: Path) -> None:
-    runs = _StubRuns()
-    runs.started = _Started("s_topo_async", tmp_path / "any", "running")
+    runs = StubRuns(started=Started("s_topo_async", tmp_path / "any", "running"))
     tool = make_run_topology(runs)
     result = run_decoded(
         tool,
@@ -142,8 +106,7 @@ def test_run_topology_async_returns_running_shape(tmp_path: Path) -> None:
 
 
 def test_run_topology_does_not_offer_bundle_baseline_or_context(tmp_path: Path) -> None:
-    runs = _StubRuns()
-    runs.started = _Started("s_topo_x", tmp_path, "running")
+    runs = StubRuns(started=Started("s_topo_x", tmp_path, "running"))
     tool = make_run_topology(runs)
     assert list(tool.schema["properties"]) == [  # type: ignore[index]
         "name",
@@ -169,8 +132,7 @@ def test_run_topology_does_not_offer_bundle_baseline_or_context(tmp_path: Path) 
 
 
 def test_run_topology_poll_answers_the_status_of_the_run(tmp_path: Path) -> None:
-    runs = _StubRuns()
-    runs.report = RunReport("s_topo_p", "finalised", tmp_path, 12.5, {"answer": "42"})
+    runs = StubRuns(report=RunReport("s_topo_p", "finalised", tmp_path, 12.5, {"answer": "42"}))
     tool = make_run_topology_poll(runs)
     result = run_decoded(tool, [{"name": "code_review", "run_id": "s_topo_p"}])
     assert result == {
@@ -184,28 +146,28 @@ def test_run_topology_poll_answers_the_status_of_the_run(tmp_path: Path) -> None
 
 
 def test_run_topology_missing_name_raises_typed_valueerror() -> None:
-    tool = make_run_topology(_StubRuns())
+    tool = make_run_topology(StubRuns())
     with pytest.raises(ValueError, match=r"run_topology: missing required argument 'name'"):
         run_decoded(tool, [{"inputs": {"repo": "."}}])
 
 
 def test_run_topology_missing_inputs_raises_typed_valueerror() -> None:
-    tool = make_run_topology(_StubRuns())
+    tool = make_run_topology(StubRuns())
     with pytest.raises(ValueError, match=r"run_topology: missing required argument 'inputs'"):
         run_decoded(tool, [{"name": "code_review"}])
 
 
 def test_run_topology_poll_missing_run_id_raises_typed_valueerror() -> None:
-    tool = make_run_topology_poll(_StubRuns())
+    tool = make_run_topology_poll(StubRuns())
     with pytest.raises(ValueError, match=r"run_topology_poll: missing required argument 'run_id'"):
         run_decoded(tool, [{"name": "code_review"}])
 
 
 def test_run_topology_schema_is_declared_on_the_tool() -> None:
-    tool = make_run_topology(_StubRuns())
+    tool = make_run_topology(StubRuns())
     assert tool.schema is not None
     assert tool.schema["required"] == ["name", "inputs"]
-    poll = make_run_topology_poll(_StubRuns())
+    poll = make_run_topology_poll(StubRuns())
     assert poll.schema["required"] == ["name", "run_id"]
 
 

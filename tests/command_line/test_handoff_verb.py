@@ -11,15 +11,7 @@ from click.testing import CliRunner
 
 from command_line.__main__ import main
 from session_records import run_turn
-from substrate_testing.responders import plain_respond_to
-
-
-class Capture:
-    name = "capture"
-    respond = plain_respond_to
-
-    def _reply(self, prompt: str) -> str:
-        return "ok"
+from support.session_turns import Capture
 
 
 def test_the_command_prints_a_line_per_turn(tmp_path: Path) -> None:

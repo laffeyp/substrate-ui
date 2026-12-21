@@ -14,18 +14,7 @@ from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import session_changed_line
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
-from support.session_turns import record_events
-
-
-class Capture:
-    name = "capture"
-
-    def __init__(self) -> None:
-        self.prompts: list[str] = []
-
-    def respond(self, prompt: str) -> str:
-        self.prompts.append(prompt)
-        return "ok"
+from support.session_turns import Capture, record_events
 
 
 def _turn(root: Path, text: str, turn_index: int, *, bundle: str) -> None:

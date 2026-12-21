@@ -5,22 +5,17 @@ first and in one range, and the current turn stays."""
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Initial, read_record
-from topologies.session.events import UserMessage
-from topologies.session.topology import SessionTopology
+from substrate import read_record
 from substrate_language_models.token_count import count_tokens
 from topologies.session.prompt_assembly.history_window import plan_window
 from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.prompt_assembly.model_prompt import group_by_turn
 from topologies.session.prompt_assembly.model_prompt import head_block
-from topologies.session.session_inputs.input_producer import SESSION_INPUT
-from substrate_testing.responders import plain_respond_to
-from support.session_build import session_config
+from long_session import run_long_session
 
 
 def _turns(n: int, words: int = 1) -> list[dict[str, Any]]:
@@ -100,40 +95,9 @@ def test_the_current_turn_stays_even_when_alone_it_overflows() -> None:
     assert len(compaction) == 1
 
 
-class _Echo:
-    name = "echo"
-    respond = plain_respond_to
-
-    def _reply(self, prompt: str) -> str:
-        return "a reply " + "word " * 200
-
-
 def test_a_session_that_overflows_records_the_compaction(tmp_path: Path) -> None:
     root = tmp_path / "record"
-    for i in range(20):
-        um = UserMessage(
-            text=f"turn {i} " + "word " * 100,
-            turn_index=i,
-            assembled_prompt="",
-            slash_source="chat",
-        )
-        topo = SessionTopology(
-            config=session_config(
-                driver=_Echo(),
-                driver_name="echo",
-                driver_context_tokens=8_192,
-                seed="SEED",
-                tools={},
-                session_id="s_window",
-                workspace_path=str(tmp_path),
-                first_turn_user_message=um if i == 0 else None,
-            )
-        )
-        asyncio.run(
-            topo.run(root, name="session", persistent=True)
-            if i == 0
-            else topo.resume(root, Initial(SESSION_INPUT, um))
-        )
+    run_long_session(root)
     compactions = [e for e in read_record(root) if e["kind"] == "TranscriptCompacted"]
     assert compactions, "twenty 300-word exchanges at an 8,192-token window recorded no compaction"
     for e in compactions:

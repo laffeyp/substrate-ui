@@ -18,21 +18,8 @@ from topologies.session.prompt_assembly.model_skills.skills import list_skills
 from topologies.session.prompt_assembly.model_skills.skills import make_skill_tool
 from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
-from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
-from support.session_turns import record_events
-
-
-class Capture:
-    name = "capture"
-    respond = plain_respond_to
-
-    def __init__(self) -> None:
-        self.prompts: list[str] = []
-
-    def _reply(self, prompt: str) -> str:
-        self.prompts.append(prompt)
-        return "rewritten"
+from support.session_turns import Capture, record_events
 
 
 def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = "chat") -> None:

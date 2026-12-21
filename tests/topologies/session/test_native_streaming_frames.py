@@ -5,12 +5,11 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
 from substrate import read_record
-from substrate_language_models.ollama.responder import OllamaResponder
+from support.scripted_ollama import ScriptedOllama
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
@@ -50,27 +49,8 @@ CALL_2 = [
 ]
 
 
-class _ScriptedOllama(OllamaResponder):
-    def __init__(self) -> None:
-        super().__init__("scripted-stream", think=True)
-        self.calls = 0
-
-    async def astream_chat(
-        self,
-        prompt: str,
-        tools: list[dict[str, object]] | None = None,
-        system: str = "",
-        images: tuple[str, ...] = (),
-    ) -> AsyncIterator[dict[str, object]]:
-        script = CALL_1 if self.calls == 0 else CALL_2
-        self.calls += 1
-        for chunk in script:
-            await asyncio.sleep(0.02)
-            yield dict(chunk)
-
-
 def _run(tmp_path: Path) -> list[dict[str, Any]]:
-    driver = _ScriptedOllama()
+    driver = ScriptedOllama("scripted-stream", [CALL_1, CALL_2])
     topo = SessionTopology(
         config=session_config(
             driver=driver,
@@ -85,7 +65,7 @@ def _run(tmp_path: Path) -> list[dict[str, Any]]:
     )
     root = tmp_path / "record"
     asyncio.run(topo.run(root, name="session"))
-    assert driver.calls == 2
+    assert len(driver.calls) == 2
     return list(read_record(root, resolve_blobs=True))
 
 

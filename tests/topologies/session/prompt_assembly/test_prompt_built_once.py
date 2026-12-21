@@ -14,24 +14,11 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
-from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
+from support.session_turns import Capture
 
 SEED = "SEED-TEXT"
 PER_TURN = "PER-TURN-TEXT"
-
-
-class Capture:
-    name = "capture"
-    respond = plain_respond_to
-
-    def __init__(self, replies: list[str]) -> None:
-        self.prompts: list[str] = []
-        self._replies = list(replies)
-
-    def _reply(self, prompt: str) -> str:
-        self.prompts.append(prompt)
-        return self._replies.pop(0) if self._replies else "done"
 
 
 def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[str, Any]) -> None:

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,12 +22,17 @@ class Capture:
     name = "capture"
     respond = plain_respond_to
 
-    def __init__(self) -> None:
+    def __init__(self, replies: Sequence[str] = ()) -> None:
         self.calls: list[tuple[str, str]] = []
+        self._replies = list(replies)
+
+    @property
+    def prompts(self) -> list[str]:
+        return [prompt for prompt, _system in self.calls]
 
     def _reply(self, prompt: str) -> str:
         self.calls.append((prompt, ""))
-        return "ok"
+        return self._replies.pop(0) if self._replies else "ok"
 
 
 def run_turn(root: Path, driver: Capture, text: str, turn_index: int, **settings: object) -> None:

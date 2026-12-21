@@ -24,22 +24,11 @@ from topologies.session.session_vocabulary.prompt_sources import PromptSource
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 from support.registry_build import make_registry
-from support.session_turns import record_events
+from support.session_turns import Capture, record_events
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]
 BLUNT = TONE_TEXTS[TonePosition.BLUNT]
 FORMAL = TONE_TEXTS[TonePosition.FORMAL]
-
-
-class Capture:
-    name = "capture"
-
-    def __init__(self) -> None:
-        self.prompts: list[str] = []
-
-    def respond(self, prompt: str) -> str:
-        self.prompts.append(prompt)
-        return "ok"
 
 
 def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: str | None) -> None:

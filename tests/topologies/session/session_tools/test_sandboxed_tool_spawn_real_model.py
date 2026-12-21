@@ -6,12 +6,11 @@ daemon client."""
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any
 
 import pytest
 
 from backend.applications.one_shot_runs import RunReport
+from stub_runs import Started, StubRuns
 from topologies.session.session_tools.run_topology import make_run_topology
 from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -129,51 +128,12 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     )
 
 
-class _StubRuns:
-    def __init__(self, *, record_dir: Path) -> None:
-        self.run_topology_calls: list[dict] = []
-        self.topology_status_calls: list[dict] = []
-        self._record_dir = record_dir
-
-    def is_composite(self, name: str) -> bool:
-        return False
-
-    def start(
-        self,
-        name: str,
-        inputs: dict[str, Any],
-        *,
-        await_completion: bool,
-        timeout_seconds: float | None = None,
-    ) -> Any:
-        self.run_topology_calls.append(
-            {"application_name": name, "inputs": inputs, "await_completion": await_completion}
-        )
-        return SimpleNamespace(
-            run_id="run_1234",
-            status="running",
-            record_root=self._record_dir / f"{name}-run_1234.record",
-        )
-
-    def start_composite(self, name: str, inputs: dict[str, Any]) -> object:
-        raise AssertionError("no composite here")
-
-    def status(self, run_id: str) -> Any:
-        self.topology_status_calls.append({"run_id": run_id})
-        return RunReport(
-            run_id=run_id,
-            status="finalised",
-            record_root=self._record_dir / "run_1234.record",
-            elapsed_seconds=0.0,
-            output={"answer": "42"},
-        )
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_run_topology_dispatches_via_stub_runs(tmp_path: Path) -> None:
     require_models(_DRIVER)
-    stub = _StubRuns(record_dir=tmp_path / "records")
+    record_root = tmp_path / "records" / "code_review-run_1234.record"
+    stub = StubRuns(started=Started("run_1234", record_root, "running"))
     tools = {"run_topology": make_run_topology(stub)}
     _ws, factory = _open(
         tmp_path=tmp_path,
@@ -190,10 +150,10 @@ async def test_run_topology_dispatches_via_stub_runs(tmp_path: Path) -> None:
     tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful run_topology: {[r['payload'] for r in tr]}"
-    assert stub.run_topology_calls, "the stub runs owner was not called"
-    call = stub.run_topology_calls[-1]
-    assert call["application_name"] == "code_review", call
-    assert call["inputs"].get("pr") == 1, call
+    assert stub.calls, "the stub runs owner was not called"
+    _kind, (name, inputs, *_settings) = stub.calls[-1]
+    assert name == "code_review", stub.calls
+    assert isinstance(inputs, dict) and inputs.get("pr") == 1, stub.calls
     assert "run_1234" in last_reply(envs), last_reply(envs)
 
 
@@ -201,7 +161,8 @@ async def test_run_topology_dispatches_via_stub_runs(tmp_path: Path) -> None:
 @pytest.mark.timeout(60)
 async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
     require_models(_DRIVER)
-    stub = _StubRuns(record_dir=tmp_path / "records")
+    record_root = tmp_path / "records" / "run_1234.record"
+    stub = StubRuns(report=RunReport("run_abcd", "finalised", record_root, 0.0, {"answer": "42"}))
     tools = {"run_topology_poll": make_run_topology_poll(stub)}
     _ws, factory = _open(
         tmp_path=tmp_path,
@@ -220,9 +181,8 @@ async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
     tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful poll: {[r['payload'] for r in tr]}"
-    assert stub.topology_status_calls, "stub daemon poll was not called"
-    call = stub.topology_status_calls[-1]
-    assert call["run_id"] == "run_abcd", call
+    assert stub.calls, "the stub runs owner was not asked"
+    assert stub.calls[-1] == ("status", ("run_abcd",)), stub.calls
     assert "finalised" in last_reply(envs).lower() or "final" in last_reply(envs).lower(), (
         f"parent must name the finalised status; got {last_reply(envs)!r}"
     )
