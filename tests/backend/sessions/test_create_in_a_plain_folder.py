@@ -9,17 +9,11 @@ from pathlib import Path
 
 import server
 from support.serving import call, serving
-
-
-def _folder_of_repositories(tmp_path: Path) -> Path:
-    root = tmp_path / "projects"
-    (root / "one" / ".git").mkdir(parents=True)
-    (root / "notes.md").write_text("loose material\n")
-    return root
+from support.workspace_folders import folder_of_repositories
 
 
 def test_a_plain_folder_stays_plain(app: server.App, tmp_path: Path) -> None:
-    root = _folder_of_repositories(tmp_path)
+    root = folder_of_repositories(tmp_path)
     with serving(app) as base:
         status, body = call(
             "POST",
@@ -47,7 +41,7 @@ def test_the_default_still_makes_a_repository(app: server.App, tmp_path: Path) -
 
 
 def test_make_repository_must_be_a_bool(app: server.App, tmp_path: Path) -> None:
-    root = _folder_of_repositories(tmp_path)
+    root = folder_of_repositories(tmp_path)
     with serving(app) as base:
         status, body = call(
             "POST",

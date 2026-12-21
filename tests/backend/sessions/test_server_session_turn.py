@@ -15,6 +15,7 @@ from substrate_testing.assertions import assert_event  # noqa: E402
 import server  # noqa: E402
 from support.serving import create_session
 from support.serving import post
+from support.session_turns import assert_turns_serialized
 
 
 def test_first_turn_lands_a_user_message_with_slash_source_daemon(
@@ -74,7 +75,7 @@ def test_two_concurrent_turns_on_same_session_serialize(
     assert set(turn_by_text.values()) == {0, 1}
     for text, ti in turn_by_text.items():
         assert_event(record_root, "UserMessage", text=text, turn_index=ti)
-    _assert_turns_serialized(list(read_record(record_root)), 2)
+    assert_turns_serialized(list(read_record(record_root)), 2)
 
 
 def test_unknown_session_id_returns_404(base: str) -> None:
@@ -88,12 +89,3 @@ def test_missing_text_returns_400(base: str, tmp_path: Path) -> None:
     status, body = post(base + f"/api/session/{sid}/turn", {})
     assert status == 400
     assert "requires body" in body["error"]
-
-
-def _assert_turns_serialized(envs: list[dict], n_turns: int) -> None:
-    marks = [e for e in envs if e["kind"] in ("UserMessage", "Returned")]
-    assert [e["kind"] for e in marks] == ["UserMessage", "Returned"] * n_turns, [
-        e["kind"] for e in marks
-    ]
-    indexes = [e["payload"]["turn_index"] for e in marks if e["kind"] == "UserMessage"]
-    assert indexes == list(range(indexes[0], indexes[0] + n_turns)), indexes

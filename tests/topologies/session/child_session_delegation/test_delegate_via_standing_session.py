@@ -22,6 +22,7 @@ from topologies.session.child_session_delegation.delegate_tool import make_deleg
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry, scratch_ws
+from support.session_turns import assert_turns_serialized
 from collections.abc import AsyncIterator
 from msgspec import Struct
 from topologies.session.events import UserMessage as SessionUserMessage
@@ -248,13 +249,4 @@ async def test_two_parents_delegating_to_same_reviewer_serialize(tmp_path: Path)
     assert len(user_msgs) == 3
     texts = {u["payload"]["text"] for u in user_msgs[1:]}
     assert texts == {"review diff A", "review diff B"}
-    _assert_turns_serialized(list(read_record(reviewer_record)), 3)
-
-
-def _assert_turns_serialized(envs: list[dict], n_turns: int) -> None:
-    marks = [e for e in envs if e["kind"] in ("UserMessage", "Returned")]
-    assert [e["kind"] for e in marks] == ["UserMessage", "Returned"] * n_turns, [
-        e["kind"] for e in marks
-    ]
-    indexes = [e["payload"]["turn_index"] for e in marks if e["kind"] == "UserMessage"]
-    assert indexes == list(range(indexes[0], indexes[0] + n_turns)), indexes
+    assert_turns_serialized(list(read_record(reviewer_record)), 3)

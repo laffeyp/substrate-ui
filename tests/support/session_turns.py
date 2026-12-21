@@ -68,3 +68,11 @@ def whole_prompt(call: tuple[str, str]) -> str:
 def last_reply(events: list[dict[str, Any]]) -> str:
     replies = turn_replies(events)
     return replies[-1][1] if replies else ""
+
+
+def assert_turns_serialized(events: list[dict[str, Any]], turns: int) -> None:
+    marks = [event for event in events if event["kind"] in ("UserMessage", "Returned")]
+    kinds = [mark["kind"] for mark in marks]
+    assert kinds == ["UserMessage", "Returned"] * turns, kinds
+    indexes = [mark["payload"]["turn_index"] for mark in marks if mark["kind"] == "UserMessage"]
+    assert indexes == list(range(indexes[0], indexes[0] + turns)), indexes

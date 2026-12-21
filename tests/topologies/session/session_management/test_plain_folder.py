@@ -12,6 +12,7 @@ import pytest
 
 from topologies.session.session_management.sessions import Sessions
 from support.registry_build import make_registry
+from support.workspace_folders import folder_of_repositories
 
 
 def _create(reg: Sessions, sid: str, ws: Path, **kw: object) -> SessionManifest:
@@ -27,16 +28,9 @@ def _create(reg: Sessions, sid: str, ws: Path, **kw: object) -> SessionManifest:
     )
 
 
-def _folder_of_repositories(tmp_path: Path) -> Path:
-    root = tmp_path / "projects"
-    (root / "one" / ".git").mkdir(parents=True)
-    (root / "notes.md").write_text("loose material\n")
-    return root
-
-
 def test_a_plain_folder_stays_plain(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
-    root = _folder_of_repositories(tmp_path)
+    root = folder_of_repositories(tmp_path)
     manifest = _create(reg, "s_00000000000000d1", root, make_repository=False)
     assert manifest.workspace == str(root) and manifest.workspace_shape == "flat"
     assert not (root / ".git").exists()
@@ -53,7 +47,7 @@ def test_the_default_still_makes_a_repository(tmp_path: Path) -> None:
 
 def test_a_branch_needs_a_repository(tmp_path: Path) -> None:
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=lambda *a, **k: None)
-    root = _folder_of_repositories(tmp_path)
+    root = folder_of_repositories(tmp_path)
     with pytest.raises(ValueError, match="a branch needs a repository"):
         _create(reg, "s_00000000000000d3", root, make_repository=False, branch="b")
     assert not (root / ".git").exists()
