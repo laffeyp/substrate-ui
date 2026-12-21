@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The type as drawn (the Architect, 2026-11-11: the substrate terminal pane "looks like it's like
-// 1.5 spaced"). Launches the app with the deterministic driver, sends one message, opens a file in
-// the editor, and prints, for each text block, the computed font family, size, line height and
-// their ratio. A capture, not a gate: it reports, it asserts nothing. SHAKEOUT_APP=<Substrate.app>
-// runs the bundle.
+// The type as drawn. Launches the app with the deterministic driver, sends one message, opens a
+// file in the editor, and prints, for each text block, the computed font family, size, line height
+// and their ratio. A capture, not a gate: it reports, it asserts nothing.
+// SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { commitAll, initRepository } from "../library/scratch_repository";
 import { settled, waitForApp } from "../library/window_reading";
 
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const returned = (win: Page) =>
   win.evaluate(
     () =>
@@ -50,13 +47,9 @@ const metrics = (win: Page, scope: string) =>
 
 async function main(): Promise<void> {
   const repo = join(__dirname, ".scratch", "type-metrics-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main");
-  git(repo, "config", "user.email", "gate@example.invalid");
-  git(repo, "config", "user.name", "gate");
+  initRepository(repo);
   writeFileSync(join(repo, "main.rs"), "fn main() {\n    let total = 42;\n}\n");
-  git(repo, "add", "-A");
-  git(repo, "commit", "-q", "-m", "base");
+  commitAll(repo);
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   try {
