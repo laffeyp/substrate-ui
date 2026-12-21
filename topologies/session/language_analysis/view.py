@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import statistics
+from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -23,42 +24,44 @@ from topologies.session.events import UserMessage
 
 
 def _series_lines(lines: list[dict[str, Any]], stream: LanguageStream) -> list[dict[str, Any]]:
+    of_stream = [line for line in lines if line["stream"] == stream]
     if stream is LanguageStream.USER:
-        return [x for x in lines if x["stream"] == LanguageStream.USER]
-    by_turn: dict[int, list[dict[str, Any]]] = {}
-    for x in lines:
-        if x["stream"] == LanguageStream.MODEL:
-            by_turn.setdefault(int(x["turn"]), []).append(x)
-    out = []
-    for turn in sorted(by_turn):
-        replies = by_turn[turn]
-        finals = [x for x in replies if is_closing_stop_reason(x.get("stop_reason"))]
-        out.append((finals or replies)[-1])
-    return out
+        return of_stream
+    by_turn: defaultdict[int, list[dict[str, Any]]] = defaultdict(list)
+    for line in of_stream:
+        by_turn[int(line["turn"])].append(line)
+    return [_final_line(by_turn[turn]) for turn in sorted(by_turn)]
+
+
+def _final_line(replies: list[dict[str, Any]]) -> dict[str, Any]:
+    finals = [line for line in replies if is_closing_stop_reason(line.get("stop_reason"))]
+    return (finals or replies)[-1]
 
 
 def _lane(series: list[dict[str, Any]], measure: str) -> dict[str, Any]:
-    points = [(x, float(v)) for x in series if (v := x["values"]["text"].get(measure)) is not None]
-    values = [v for _, v in points]
+    points = [
+        (line, float(value))
+        for line in series
+        if (value := line["values"]["text"].get(measure)) is not None
+    ]
+    values = [value for _, value in points]
     span = warmup_span(values, DEFAULT_DRIFT.warmup)
-    mean = sd = None
-    if span is not None:
-        mean = statistics.fmean(values[:span])
-        sd = statistics.stdev(values[:span])
+    mean = statistics.fmean(values[:span]) if span is not None else None
+    deviation = statistics.stdev(values[:span]) if span is not None else None
     return {
         "warmup_span": span,
         "warmup_end_seq": points[span - 1][0]["seq"] if span is not None else None,
         "mean": mean,
-        "sd": sd,
+        "sd": deviation,
         "points": [
             {
-                "seq": x["seq"],
-                "turn": x["turn"],
-                "value": v,
-                "window": _window_value(x, measure),
-                "deviation": (v - mean) / sd if mean is not None and sd else None,
+                "seq": line["seq"],
+                "turn": line["turn"],
+                "value": value,
+                "window": _window_value(line, measure),
+                "deviation": (value - mean) / deviation if mean is not None and deviation else None,
             }
-            for x, v in points
+            for line, value in points
         ],
     }
 
@@ -76,33 +79,42 @@ def _window_value(line: Mapping[str, Any], measure: str) -> float | None:
 def language_view(record: Path) -> dict[str, Any]:
     events = list(read_record(record, resolve_blobs=True))
     lines = list(language_lines(events))
-    turn = -1
-    shifts: list[dict[str, Any]] = []
-    changes: list[dict[str, Any]] = []
-    turn_of_seq: dict[int, int] = {}
-    for e in events:
-        if e["kind"] == UserMessage.__name__:
-            turn = int(e["payload"]["turn_index"])
-        turn_of_seq[int(e["seq"])] = turn
-        if e["kind"] == SessionChanged.__name__:
-            changes.append({"seq": e["seq"], "turn": turn, **_payload(e)})
-    for e in events:
-        if e["kind"] == LanguageDrift.__name__:
-            p = _payload(e)
-            shifts.append({"seq": e["seq"], "turn": turn_of_seq.get(int(p["source_seq"]), -1), **p})
-    lanes = {
-        str(stream): {m: _lane(_series_lines(lines, stream), m) for m in WATCHED}
-        for stream in (LanguageStream.USER, LanguageStream.MODEL)
-    }
+    turns = _turn_by_seq(events)
     return {
         "lines": lines,
-        "lanes": lanes,
-        "shifts": shifts,
-        "changes": changes,
+        "lanes": _lanes(lines),
+        "shifts": [
+            {
+                "seq": event["seq"],
+                "turn": turns.get(int(event["payload"]["source_seq"]), -1),
+                **event["payload"],
+            }
+            for event in events
+            if event["kind"] == LanguageDrift.__name__
+        ],
+        "changes": [
+            {"seq": event["seq"], "turn": turns[int(event["seq"])], **event["payload"]}
+            for event in events
+            if event["kind"] == SessionChanged.__name__
+        ],
         "warmup": DEFAULT_DRIFT.warmup,
         "last_seq": int(events[-1]["seq"]) if events else -1,
     }
 
 
-def _payload(e: Mapping[str, Any]) -> dict[str, Any]:
-    return dict(e["payload"]) if isinstance(e["payload"], Mapping) else {}
+def _turn_by_seq(events: list[dict[str, Any]]) -> dict[int, int]:
+    turn = -1
+    turns: dict[int, int] = {}
+    for event in events:
+        if event["kind"] == UserMessage.__name__:
+            turn = int(event["payload"]["turn_index"])
+        turns[int(event["seq"])] = turn
+    return turns
+
+
+def _lanes(lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    lanes: dict[str, dict[str, Any]] = {}
+    for stream in (LanguageStream.USER, LanguageStream.MODEL):
+        series = _series_lines(lines, stream)
+        lanes[str(stream)] = {measure: _lane(series, measure) for measure in WATCHED}
+    return lanes
