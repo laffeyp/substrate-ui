@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 import server
 from _serving import call, serving
-from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.exceptions import StoppingError
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
@@ -98,7 +98,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     waiting.join(timeout=10)
     assert not waiting.is_alive()
     assert built == []
-    assert len(raised) == 1 and isinstance(raised[0], Stopping)
+    assert len(raised) == 1 and isinstance(raised[0], StoppingError)
     outcome = app.program_stop.end_all_runs(per_session_timeout=2.0, deadline_s=10.0)
     assert outcome["busy"] == 0 and outcome["ended"] == 1
     manifest = reg.catalog.get(sid)

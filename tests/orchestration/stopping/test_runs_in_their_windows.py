@@ -26,8 +26,8 @@ from topologies.session.model_drivers.responders import Responders
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.events import RunSession
-from topologies.session.session_vocabulary.refusals import Stopping
-from topologies.session.session_vocabulary.refusals import UnknownRun
+from topologies.session.exceptions import StoppingError
+from topologies.session.exceptions import UnknownRunError
 from substrate import Initial, Producer, Topology, quiescence
 
 PARENT = ParentLink("s_00000000000000d1")
@@ -96,7 +96,7 @@ def held_in_the_check() -> tuple[Callable[[], None], threading.Event, threading.
     def check() -> None:
         reached.set()
         release.wait(30)
-        raise Stopping
+        raise StoppingError
 
     return check, reached, release
 
@@ -183,7 +183,7 @@ def test_a_held_run_is_in_the_table_while_its_check_is_made_and_leaves_it_when_r
     finally:
         release.set()
         starter.join(10)
-    assert len(raised) == 1 and isinstance(raised[0], Stopping)
+    assert len(raised) == 1 and isinstance(raised[0], StoppingError)
     assert not table.in_flight()
     assert table.listing(PARENT) == []
 
@@ -206,7 +206,7 @@ def test_an_application_run_is_in_the_table_while_its_check_is_made_and_leaves_i
     finally:
         release.set()
         starter.join(10)
-    assert len(raised) == 1 and isinstance(raised[0], Stopping)
+    assert len(raised) == 1 and isinstance(raised[0], StoppingError)
     assert not runs.in_flight()
     assert set(state_folders.runs_dir().glob("s_topo_*.record")) == earlier
 
@@ -233,7 +233,7 @@ def test_a_registered_run_is_live_until_its_done_event_is_set_and_is_not_forgott
         done.set()
         assert not runs.is_live("s_topo_registered")
         runs.start("best_of_n_verified", INPUTS, False)
-        with pytest.raises(UnknownRun):
+        with pytest.raises(UnknownRunError):
             runs.status("s_topo_registered")
     finally:
         runs.stop_every_run(2.0)

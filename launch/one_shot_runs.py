@@ -28,13 +28,13 @@ from topologies.session.turn_execution.threads import QUIT_CALLER
 from topologies.session.turn_execution.threads import QUIT_CAUSE
 from topologies.session.turn_execution.threads import RunInFlight
 from topologies.session.turn_execution.threads import stop_in_flight
-from topologies.session.session_vocabulary.refusals import BuilderFailed
-from topologies.session.session_vocabulary.refusals import MissingInput
-from topologies.session.session_vocabulary.refusals import NoBuilder
-from topologies.session.session_vocabulary.refusals import SessionApplication
-from topologies.session.session_vocabulary.refusals import Stopping
-from topologies.session.session_vocabulary.refusals import UnknownApplication
-from topologies.session.session_vocabulary.refusals import UnknownRun
+from topologies.session.exceptions import BuilderFailedError
+from topologies.session.exceptions import MissingInputError
+from topologies.session.exceptions import NoBuilderError
+from topologies.session.exceptions import SessionApplicationError
+from topologies.session.exceptions import StoppingError
+from topologies.session.exceptions import UnknownApplicationError
+from topologies.session.exceptions import UnknownRunError
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
 
 _LINGER_SECONDS = 3600.0
@@ -130,13 +130,13 @@ class OneShotRuns:
         resolved = self._resolved(spec, inputs)
         builder = APP_BUILDERS.get(name)
         if builder is None:
-            raise NoBuilder(name)
+            raise NoBuilderError(name)
         folder = Path(tempfile.mkdtemp(prefix=f"substrate-{name}-"))
         try:
             topology_factory = builder(self._responders, resolved, folder)
         except Exception as exc:
             shutil.rmtree(folder, ignore_errors=True)
-            raise BuilderFailed(describe_error(exc)) from exc
+            raise BuilderFailedError(describe_error(exc)) from exc
         run_id = f"s_topo_{uuid.uuid4().hex[:20]}"
         record_root = state_folders.runs_dir() / f"{run_id}.record"
         handle: dict[str, Any] = {
@@ -167,11 +167,11 @@ class OneShotRuns:
         resolved = self._resolved(spec, inputs)
         builder = COMPOSITE_APP_BUILDERS.get(name)
         if builder is None:
-            raise NoBuilder(name, composite=True)
+            raise NoBuilderError(name, composite=True)
         try:
             builder_manifest, reviewer_manifest = builder(self._catalog(), resolved)
         except Exception as exc:
-            raise BuilderFailed(describe_error(exc)) from exc
+            raise BuilderFailedError(describe_error(exc)) from exc
         return StartedComposite(
             application=name,
             builder_session_id=builder_manifest.session_id,
@@ -183,7 +183,7 @@ class OneShotRuns:
     def status(self, run_id: str) -> RunReport:
         handle = self._runs.get(run_id)
         if handle is None or handle.get("awaited"):
-            raise UnknownRun(run_id)
+            raise UnknownRunError(run_id)
         record_root = Path(handle["record_root"])
         status, ended, output = self._read_tail(record_root)
         if not ended and handle["done"].is_set():
@@ -236,15 +236,15 @@ class OneShotRuns:
     def _spec(self, name: str) -> Any:
         spec = self._applications().get(name)
         if spec is None:
-            raise UnknownApplication(name)
+            raise UnknownApplicationError(name)
         if spec.runs == "session":
-            raise SessionApplication(name)
+            raise SessionApplicationError(name)
         return spec
 
     def _resolved(self, spec: Any, inputs: dict[str, Any]) -> dict[str, Any]:
         missing = validate_topology_inputs(spec, inputs)
         if missing:
-            raise MissingInput(missing)
+            raise MissingInputError(missing)
         return _with_defaults(spec, inputs)
 
     def _run_to_end(
@@ -275,7 +275,7 @@ class OneShotRuns:
                 else:
                     box["error"] = failure
                 abandoned = box.get("abandoned", False)
-            if failure is None or isinstance(failure, Stopping):
+            if failure is None or isinstance(failure, StoppingError):
                 return
             if abandoned:
                 self._on_fault(run_id, failure, work.__name__)
@@ -311,7 +311,7 @@ class OneShotRuns:
         def _run_background() -> None:
             try:
                 self._execute(run_id, handle, record_root, topology_factory, name)
-            except Stopping:
+            except StoppingError:
                 pass
             except Exception as exc:  # noqa: BLE001 — background worker; the error is kept
                 traceback.print_exc()
@@ -338,9 +338,9 @@ class OneShotRuns:
             self._report_finished(run_id, name, result.status, handle["started_at"])
             return result
         except asyncio.CancelledError:
-            handle["error"] = str(Stopping())
+            handle["error"] = str(StoppingError())
             self._report_finished(run_id, name, RunStatus.INCOMPLETE, handle["started_at"])
-            raise Stopping from None
+            raise StoppingError from None
         except Exception as exc:
             handle["error"] = describe_error(exc)
             raise

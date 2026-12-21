@@ -17,7 +17,7 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.ending import SessionEnding
 from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
 from topologies.session.turn_execution.dispatcher import SessionBusy
-from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.exceptions import StoppingError
 
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
 PER_SESSION_TIMEOUT_S = 10.0
@@ -60,7 +60,7 @@ class ProgramStop:
 
     def refuse_while_stopping(self) -> None:
         if self._begun.is_set():
-            raise Stopping
+            raise StoppingError
 
     def end_all_runs(
         self,

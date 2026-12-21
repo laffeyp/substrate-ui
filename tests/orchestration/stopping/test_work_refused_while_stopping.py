@@ -16,7 +16,7 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
-from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.exceptions import StoppingError
 
 SESSION_ID = "s_00000000000000c1"
 APPLICATION_INPUTS = {
@@ -50,7 +50,7 @@ def test_a_turn_started_after_the_stop_has_begun_is_refused_before_anything_is_w
 ) -> None:
     sessions = open_session(app, tmp_path)
     app.program_stop.begin_stopping()
-    with pytest.raises(Stopping, match="the daemon is shutting down"):
+    with pytest.raises(StoppingError, match="the daemon is shutting down"):
         sessions.dispatcher.turn_sync(SESSION_ID, message("late"))
     manifest = sessions.catalog.get(SESSION_ID)
     assert manifest is not None and not Path(manifest.record_root).exists()
@@ -67,7 +67,7 @@ def test_a_turn_built_by_its_caller_is_refused_before_the_caller_builds_it(
         built.append(1)
         return message("late")
 
-    with pytest.raises(Stopping):
+    with pytest.raises(StoppingError):
         sessions.dispatcher.turn_sync(SESSION_ID, resume_event_builder=build)
     assert built == []
 
@@ -87,7 +87,7 @@ def test_a_held_run_started_after_the_stop_has_begun_is_refused_and_not_held(
 ) -> None:
     app.program_stop.begin_stopping()
     runs = app.background_work.runs
-    with pytest.raises(Stopping):
+    with pytest.raises(StoppingError):
         runs.start(
             ParentLink(SESSION_ID), "r_late", "build", [], cast(Any, None), tmp_path / "record"
         )
@@ -100,7 +100,7 @@ def test_an_application_run_started_after_the_stop_has_begun_is_refused_and_not_
     app.applications.load()
     app.program_stop.begin_stopping()
     earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
-    with pytest.raises(Stopping):
+    with pytest.raises(StoppingError):
         app.one_shot_runs.start("best_of_n_verified", APPLICATION_INPUTS, False)
     assert not app.one_shot_runs.in_flight()
     assert set(state_folders.runs_dir().glob("s_topo_*.record")) == earlier
@@ -108,5 +108,5 @@ def test_an_application_run_started_after_the_stop_has_begun_is_refused_and_not_
 
 def test_a_composite_started_after_the_stop_has_begun_is_refused(app: server.App) -> None:
     app.program_stop.begin_stopping()
-    with pytest.raises(Stopping):
+    with pytest.raises(StoppingError):
         app.one_shot_runs.start_composite("no_such_application", {})

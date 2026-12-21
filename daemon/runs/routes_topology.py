@@ -6,23 +6,23 @@ from __future__ import annotations
 
 from daemon.exchange import Exchange
 from launch.one_shot_runs import StartedRun
-from topologies.session.session_vocabulary.refusals import BuilderFailed
-from topologies.session.session_vocabulary.refusals import MissingInput
-from topologies.session.session_vocabulary.refusals import NoBuilder
-from topologies.session.session_vocabulary.refusals import SessionApplication
-from topologies.session.session_vocabulary.refusals import Stopping
-from topologies.session.session_vocabulary.refusals import UnknownApplication
-from topologies.session.session_vocabulary.refusals import UnknownRun
+from topologies.session.exceptions import BuilderFailedError
+from topologies.session.exceptions import MissingInputError
+from topologies.session.exceptions import NoBuilderError
+from topologies.session.exceptions import SessionApplicationError
+from topologies.session.exceptions import StoppingError
+from topologies.session.exceptions import UnknownApplicationError
+from topologies.session.exceptions import UnknownRunError
 
 
 def topology_run(h: Exchange, application_name: str) -> None:
     runs = h.app.one_shot_runs
     try:
         composite = runs.is_composite(application_name)
-    except UnknownApplication as exc:
+    except UnknownApplicationError as exc:
         h.error(404, str(exc))
         return
-    except SessionApplication as exc:
+    except SessionApplicationError as exc:
         h.error(400, str(exc))
         return
     try:
@@ -40,20 +40,20 @@ def topology_run(h: Exchange, application_name: str) -> None:
         else:
             await_completion = body.get("await_completion", True)
             h.json(_started_answer(runs.start(application_name, inputs, await_completion)))
-    except MissingInput as exc:
+    except MissingInputError as exc:
         h.error(400, str(exc))
-    except NoBuilder as exc:
+    except NoBuilderError as exc:
         h.error(501, str(exc))
-    except BuilderFailed as exc:
+    except BuilderFailedError as exc:
         h.error(400, str(exc))
-    except Stopping as exc:
+    except StoppingError as exc:
         h.error(503, str(exc))
 
 
 def topology_status(h: Exchange, application_name: str, run_id: str) -> None:
     try:
         report = h.app.one_shot_runs.status(run_id)
-    except UnknownRun as exc:
+    except UnknownRunError as exc:
         h.error(404, str(exc))
         return
     h.json(report.answer(application_name))

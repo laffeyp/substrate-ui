@@ -16,7 +16,7 @@ from daemon.application_services.shutdown import RUNS_STOP_WAIT_S
 from daemon.application_services.shutdown import ProgramStop
 from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
 from topologies.session.turn_execution.dispatcher import SessionBusy
-from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.exceptions import StoppingError
 from support.registry_build import make_registry
 
 
@@ -113,7 +113,7 @@ def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
     stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
     stop.refuse_while_stopping()
     stop.begin_stopping()
-    with pytest.raises(Stopping, match="the daemon is shutting down"):
+    with pytest.raises(StoppingError, match="the daemon is shutting down"):
         stop.refuse_while_stopping()
 
 

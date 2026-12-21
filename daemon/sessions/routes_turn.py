@@ -19,7 +19,7 @@ from topologies.session.session_inputs.attachments import resolve_attachments
 from topologies.session.session_management.sessions import Sessions
 from daemon.exchange import Exchange
 from topologies.session.session_records.record_tail import tail_seq
-from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.exceptions import StoppingError
 from daemon.trace import TRACE
 
 
@@ -27,7 +27,7 @@ _SKILL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
 
 def answer_turn_refusal(h: Exchange, exc: Exception) -> None:
-    if isinstance(exc, Stopping):
+    if isinstance(exc, StoppingError):
         h.error(503, str(exc))
         return
     h.json(
@@ -162,7 +162,7 @@ def session_turn(h: Exchange, session_id: str) -> None:
             updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
                 session_id, resume_event_builder=_build
             )
-        except (Stopping, SessionEndedMidTurn) as refusal:
+        except (StoppingError, SessionEndedMidTurn) as refusal:
             answer_turn_refusal(h, refusal)
             return
         except TornRecordOnResume as exc:

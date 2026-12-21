@@ -14,16 +14,22 @@ from msgspec import UNSET, Struct
 from substrate import RunStatus, terminal_output
 from substrate_tools.tool import Tool, ToolContext
 from substrate_tools.utils import require_argument
-from topologies.session.session_vocabulary.refusals import BuilderFailed
-from topologies.session.session_vocabulary.refusals import MissingInput
-from topologies.session.session_vocabulary.refusals import NoBuilder
-from topologies.session.session_vocabulary.refusals import SessionApplication
-from topologies.session.session_vocabulary.refusals import UnknownApplication
-from topologies.session.session_vocabulary.refusals import UnknownRun
+from topologies.session.exceptions import BuilderFailedError
+from topologies.session.exceptions import MissingInputError
+from topologies.session.exceptions import NoBuilderError
+from topologies.session.exceptions import SessionApplicationError
+from topologies.session.exceptions import UnknownApplicationError
+from topologies.session.exceptions import UnknownRunError
 
 TOOL_NAME_RUN_TOPOLOGY: Final[str] = "run_topology"
 TOOL_NAME_RUN_TOPOLOGY_POLL: Final[str] = "run_topology_poll"
-REFUSALS = (UnknownApplication, SessionApplication, MissingInput, NoBuilder, BuilderFailed)
+REFUSALS = (
+    UnknownApplicationError,
+    SessionApplicationError,
+    MissingInputError,
+    NoBuilderError,
+    BuilderFailedError,
+)
 
 
 class StartedRunView(Protocol):
@@ -137,7 +143,7 @@ def _run_topology_poll_impl(
     run_id = str(require_argument(args.run_id, "run_id", TOOL_NAME_RUN_TOPOLOGY_POLL))
     try:
         report = runs.status(run_id)
-    except UnknownRun as exc:
+    except UnknownRunError as exc:
         raise ValueError(str(exc)) from None
     return report.answer(name)
 

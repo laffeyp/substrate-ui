@@ -132,7 +132,7 @@ _EXPECTED = {
         "topologies.session.session_vocabulary.controls",
         "topologies.session.session_vocabulary.kinds",
         "topologies.session.session_vocabulary.prompt_sources",
-        "topologies.session.session_vocabulary.refusals",
+        "topologies.session.exceptions",
         "topologies.session.termination",
         "topologies.session.topology_configuration",
         "topologies.session.topology_definition",

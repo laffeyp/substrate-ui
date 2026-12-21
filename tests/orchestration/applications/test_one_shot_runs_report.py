@@ -25,7 +25,7 @@ from launch.one_shot_runs import (
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
-from topologies.session.session_vocabulary.refusals import Stopping
+from topologies.session.exceptions import StoppingError
 
 _INPUTS = {"task": "held", "drafter_model": "deterministic", "verify_model": "deterministic"}
 
@@ -299,7 +299,7 @@ def test_a_run_the_stop_refuses_writes_no_start_tag(tmp_path: Path, finishing: N
     started: list[tuple[str, str, bool]] = []
 
     def refuse() -> None:
-        raise Stopping
+        raise StoppingError
 
     runs = OneShotRuns(
         applications=lambda: load_manifests(),
@@ -310,7 +310,7 @@ def test_a_run_the_stop_refuses_writes_no_start_tag(tmp_path: Path, finishing: N
         on_finished=lambda run_id, name, status, elapsed_ms: None,
         refuse_while_stopping=refuse,
     )
-    with pytest.raises(Stopping):
+    with pytest.raises(StoppingError):
         runs.start("best_of_n_verified", _INPUTS, False)
     assert started == []
 
@@ -330,7 +330,7 @@ def test_a_run_whose_task_is_cancelled_closes_as_incomplete_and_not_as_a_fault(
     monkeypatch.setattr(one_shot_runs, "Runtime", _CancelledRuntime)
     runs, started, finished, faulted = _closings(tmp_path)
     if awaited:
-        with pytest.raises(Stopping):
+        with pytest.raises(StoppingError):
             runs.start("best_of_n_verified", _INPUTS, True)
     else:
         runs.start("best_of_n_verified", _INPUTS, False)

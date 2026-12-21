@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The refusals a one-shot application run and a turn raise, for a caller to map to its own
-answer."""
+"""The errors a one-shot application run and a turn are refused with, which the server's routes and
+the session's tools each map to an answer of their own."""
 
 from __future__ import annotations
 
 
-class UnknownApplication(Exception):
+class UnknownApplicationError(Exception):
     def __init__(self, name: str) -> None:
         super().__init__(f"unknown application {name!r}")
 
 
-class SessionApplication(Exception):
+class SessionApplicationError(Exception):
     def __init__(self, name: str) -> None:
         super().__init__(
             f"application {name!r} has runs='session'; open it via "
@@ -19,11 +19,11 @@ class SessionApplication(Exception):
         )
 
 
-class MissingInput(Exception):
+class MissingInputError(Exception):
     pass
 
 
-class NoBuilder(Exception):
+class NoBuilderError(Exception):
     def __init__(self, name: str, composite: bool = False) -> None:
         if composite:
             super().__init__(
@@ -36,15 +36,15 @@ class NoBuilder(Exception):
             )
 
 
-class BuilderFailed(Exception):
+class BuilderFailedError(Exception):
     pass
 
 
-class UnknownRun(Exception):
+class UnknownRunError(Exception):
     def __init__(self, run_id: str) -> None:
         super().__init__(f"unknown run_id {run_id!r} (started via await_completion=false?)")
 
 
-class Stopping(Exception):
+class StoppingError(Exception):
     def __init__(self) -> None:
         super().__init__("the daemon is shutting down")
