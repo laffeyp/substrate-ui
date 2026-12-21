@@ -3,7 +3,7 @@
 """Sprint 702: the daemon watches descriptors numbered above 1024, and names a refused accept.
 
 `select.select` raises `ValueError` for a descriptor of `FD_SETSIZE` (1024) or more, and the daemon
-called it on a pty master (`cli_pty_start._drain`) and on a watch stream's socket
+called it on a pty master (`SignIn` of `backend/drivers/login.py`) and on a watch stream's socket
 (`session_files_watch`). Sprint 698 capped the open-file limit at 1024 to keep every descriptor
 below the bound; sprint 702 waits on `selectors.DefaultSelector` (`kqueue` on macOS) and lifts the
 cap to 10240.
@@ -45,7 +45,6 @@ import server
 from backend import waits
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
-from backend.drivers import login
 from _serving import call, serving
 
 REPO = Path(__file__).resolve().parent.parent
@@ -115,21 +114,20 @@ def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
         "descriptor-login",
         Driver(name="descriptor-login", login_command=("descriptor-login",)),
     )
-    sid = login.cli_pty_start(app, "descriptor-login")
-    session = app.cli_pty_sessions[sid]
+    sign_in_id = app.sign_ins.start("descriptor-login")
+    sign_in = app.sign_ins.find("descriptor-login", sign_in_id)
+    assert sign_in is not None
     try:
-        master_fd = session["master_fd"]
-        print(f"\npty master descriptor: {master_fd}")
-        assert master_fd > ABOVE
-        _wait_for(lambda: bytes(session["output_bytes"]).endswith(b"Enter code: "), "the prompt")
-        assert login.cli_pty_write(app, sid, b"hello\n")
-        _wait_for(lambda: session["closed"], "the drain reaching the child's end")
-        output = bytes(session["output_bytes"])
+        _wait_for(lambda: sign_in.output_after(0).data.endswith(b"Enter code: "), "the prompt")
+        assert sign_in.write(b"hello\n")
+        _wait_for(lambda: sign_in.output_after(0).ended, "the drain reaching the child's end")
+        output = sign_in.output_after(0).data
         assert b"got: hello" in output, output
-        print(f"descriptors watched: {sorted(set(watched))[:3]} ({len(watched)} waits)")
-        assert watched and set(watched) == {master_fd}
+        print(f"\ndescriptors watched: {sorted(set(watched))[:3]} ({len(watched)} waits)")
+        assert len(set(watched)) == 1
+        assert min(watched) > ABOVE
     finally:
-        login.cli_pty_close(app, sid)
+        app.sign_ins.close(sign_in_id)
 
 
 def _workspace_session(base: str, ws: Path) -> str:

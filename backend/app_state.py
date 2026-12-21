@@ -4,9 +4,7 @@
 
 from __future__ import annotations
 
-import threading
 from pathlib import Path
-from typing import Any
 
 from backend.trace import (
     report_model_probe_failed,
@@ -16,6 +14,7 @@ from backend.trace import (
     report_session_created,
 )
 from backend.application_services.owners import ProgramOwners
+from backend.drivers.login import SignIns
 from substrate_command_line.interpreter import own_interpreter_env
 
 
@@ -35,8 +34,7 @@ class App(ProgramOwners):
             on_session_created=report_session_created,
             refuse_while_stopping=self._refuse_while_stopping,
         )
-        self.cli_pty_lock = threading.Lock()
-        self.cli_pty_sessions: dict[str, dict[str, Any]] = {}
+        self.sign_ins = SignIns()
         self.assay_cache: dict[str, tuple[float, dict[str, object]]] = {}
 
     def _refuse_while_stopping(self) -> None:

@@ -163,8 +163,8 @@ def base(app: server.App) -> Iterator[str]:
 @pytest.fixture(autouse=True)
 def _reap(app: server.App) -> Iterator[None]:
     yield
-    for sid in list(app.cli_pty_sessions):
-        login.cli_pty_close(app, sid)
+    for sign_in_id in app.sign_ins:
+        app.sign_ins.close(sign_in_id)
 
 
 @pytest.fixture

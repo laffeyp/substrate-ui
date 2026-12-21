@@ -11,7 +11,9 @@ headers); RFC 9110 §9.2.1 (GET is safe).
 
 from __future__ import annotations
 
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -20,7 +22,8 @@ from _serving import call, call_raw, serving  # noqa: E402
 import server  # noqa: E402
 from backend import exchange  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
-from backend.drivers import login  # noqa: E402
+from topologies.session.model_drivers import cli_catalog  # noqa: E402
+from topologies.session.model_drivers.driver import Driver  # noqa: E402
 
 
 @pytest.fixture
@@ -178,16 +181,18 @@ def test_a_request_cannot_name_its_own_cli_argv(base: str) -> None:
     assert not marker.exists(), "the request's own argv ran"
 
 
-def test_a_closed_login_pty_leaves_the_table(app: server.App) -> None:
-    proc = subprocess.Popen(["sleep", "30"], start_new_session=True)
-    sid = "pty_test_110"
-    with app.cli_pty_lock:
-        app.cli_pty_sessions[sid] = {"proc": proc, "cli": "claude"}
-    try:
-        assert login.cli_pty_close(app, sid) is True
-        assert sid not in app.cli_pty_sessions
-        assert login.cli_pty_close(app, sid) is False
-        proc.wait(timeout=5)
-    finally:
-        if proc.poll() is None:
-            proc.kill()
+def test_a_closed_login_pty_leaves_the_table(
+    app: server.App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sleeper = Driver(name="sleeper", login_command=("sleep", "30"))
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "sleeper", sleeper)
+    sign_in_id = app.sign_ins.start("sleeper")
+    sign_in = app.sign_ins.find("sleeper", sign_in_id)
+    assert sign_in is not None
+    assert app.sign_ins.close(sign_in_id) is True
+    assert app.sign_ins.find("sleeper", sign_in_id) is None
+    assert app.sign_ins.close(sign_in_id) is False
+    deadline = time.monotonic() + 5
+    while not sign_in.output_after(0).ended and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert sign_in.output_after(0).exit_code == -signal.SIGTERM

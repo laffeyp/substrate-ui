@@ -1,6 +1,4 @@
 {
-  "substrate-ui/backend/drivers/login.py": 7,
-  "substrate-ui/backend/drivers/routes.py": 12,
   "substrate-ui/backend/exchange.py": 2,
   "substrate-ui/backend/handler.py": 80,
   "substrate-ui/backend/listeners.py": 1,

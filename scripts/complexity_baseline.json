@@ -2,16 +2,6 @@
   "limit": 10,
   "functions": [
     {
-      "path": "backend/drivers/login.py",
-      "function": "cli_pty_start",
-      "complexity": 15
-    },
-    {
-      "path": "backend/drivers/login.py",
-      "function": "cli_pty_start._drain",
-      "complexity": 11
-    },
-    {
       "path": "backend/sessions/routes_agent.py",
       "function": "agent_turn",
       "complexity": 11
