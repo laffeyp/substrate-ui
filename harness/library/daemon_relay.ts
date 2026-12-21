@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// How a gate stubs or waits for a request (sprint 704). Playwright's `win.route`, `waitForRequest`
-// and `page.on("request")` act on the page's network, which has carried none of the window's
-// requests since cards 681 to 691: a route never fires and a wait never resolves. The daemon relay
-// (`watchDaemon`, sprint 697) sits where the requests now run, in front of the daemon's socket, so
-// a gate does there what it did on the page: `stub` answers a method and path with a given status
-// and body, rewrites the daemon's answer, holds it, or passes the request on; `waitFor` resolves
-// when a matching request has been sent or answered. `GATE_PLANT_NO_STUB=<gate>` removes a gate's
-// stubs and waits, to show the gate fails on the step they serve.
+// How a gate stubs or waits for a request of the window. The window's requests run in its window
+// host, so the page's network carries none of them, and Playwright's `win.route`, `waitForRequest`
+// and `page.on("request")` never see one. The relay (`watchDaemon`) sits in front of the daemon's
+// socket, where they arrive: `stub` answers a method and path with a given status and body,
+// rewrites the daemon's answer, holds it, or passes the request on; `waitFor` resolves when a
+// matching request has been sent or answered. `GATE_PLANT_NO_STUB=<gate>` removes a gate's stubs
+// and waits, to show the gate fails on the step they serve.
 
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import * as net from "node:net";

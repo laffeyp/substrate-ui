@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// A gate's own reads and writes of the daemon, from the gate's process (sprint 706).
+// A gate's own reads and writes of the daemon, from the gate's process.
 //
-// The app ships a Content-Security-Policy with `connect-src 'none'` (src/renderer/index.html,
-// sprint 693): the page opens no connection, so a gate that called `fetch` or `EventSource` inside
-// `win.evaluate` for its own reads would be refused by the policy the app ships (and would fail at
-// stage 8, when the page loads from `file://` and a relative URL has no daemon). A gate that needs
-// a session made, a manifest read, a file saved by hand or a watch opened for its own purposes
-// calls the daemon here, in Node, at the origin of the window it launched. It sends the `Origin`
-// header the daemon checks on writes, as `harness/library/daemon_client.ts` `daemonAt` always
-// has (sprint 704); `sessionApi` is this helper under its older name.
+// The page opens no connection: the app's Content-Security-Policy is `connect-src 'none'`
+// (src/renderer/index.html), and it refuses a `fetch` or an `EventSource` that a gate makes inside
+// `win.evaluate`. A gate that needs a session made, a manifest read, a file saved by hand or a
+// watch opened for its own purposes calls the daemon here, in Node, at the origin of the window it
+// launched. It sends the `Origin` header the daemon checks on writes.
 //
-// What the page does for itself (the app's own requests through the window host) is not touched: a
-// gate still drives the window and reads the window. This file is for the requests a gate made
-// through the page only because the page was at hand.
+// What the page does for itself, its requests through the window host, is not touched: a gate still
+// drives the window and reads the window.
 
 import * as http from "node:http";
 import type { Page } from "playwright";
