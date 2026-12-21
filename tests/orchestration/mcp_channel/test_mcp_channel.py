@@ -246,7 +246,7 @@ def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None
             )
             call = await asyncio.wait_for(channel.calls.get(), timeout=10)
             channel.pending["c1"] = call.reply
-            channels.deliver(SID, "c1", True, "delivered")
+            channels.deliver(SID, "c1", "delivered", ok=True)
             return await waiting, call
 
     reply, call = asyncio.run(during_a_step())

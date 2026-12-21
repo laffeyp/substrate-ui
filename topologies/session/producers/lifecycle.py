@@ -130,7 +130,7 @@ def answer_text(result: ToolResult) -> str:
 def deliver_to_channel(config: SessionConfig, result: ToolResult) -> None:
     if result.origin != ToolCallOrigin.MCP or config.channels is None:
         return
-    config.channels.deliver(config.session_id, result.call_id, result.ok, answer_text(result))
+    config.channels.deliver(config.session_id, result.call_id, answer_text(result), ok=result.ok)
 
 
 type ToolBody = Callable[[object], AsyncIterator[ToolProgress | ToolResult]]

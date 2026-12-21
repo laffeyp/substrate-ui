@@ -1,18 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The MCP channel: a harness driver calls the session's tools as registered tools (K284, K286).
+"""The MCP channel, over which a driver's program calls the tools of its session.
 
-While a harness driver's model step runs, the step opens a channel for its session. The daemon's
-MCP endpoint hands each JSON-RPC message to `handle_jsonrpc`. `tools/list` answers from the
-session's tools. `tools/call` puts the call on the channel and waits. The model step takes it off
-the channel and records it as Substrate's own `ToolCall` with `origin = mcp`; the session's tool
-producer runs it like any other call and writes the `ToolResult`, then `deliver` hands that result
-back to the waiting request. Each event has its own writer, and the tool producer's rules apply.
-An MCP call's result starts no model step: the harness that asked is still running and reads it
-over MCP (session vocabulary § Q.6).
-
-MCP's JSON-RPC shapes (`initialize`, `notifications/initialized`, `tools/list`, `tools/call`) are
-written here; no MCP library is needed for three methods.
+While a driver's model step runs, the step holds a channel open for its session, and the server's
+MCP route hands each JSON-RPC message to `handle_jsonrpc`. A `tools/call` is put on the channel and
+waits. The model step takes it off and records it as a `ToolCall` of origin `mcp`; the `tool`
+Producer runs it like any other call and writes the `ToolResult`, and `deliver` hands that result to
+the request that waits. The result starts no model step: the program that asked is still running,
+and reads it over MCP.
 """
 
 from __future__ import annotations
@@ -65,12 +60,16 @@ class McpChannel:
     pending: dict[str, concurrent.futures.Future[tuple[bool, str]]] = field(default_factory=dict)
 
 
-def _ok(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
-    return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+def _answered(message_id: object, result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": message_id, "result": result}
 
 
-def _err(msg_id: Any, code: int, message: str) -> dict[str, Any]:
-    return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
+def _refused(message_id: object, code: int, reason: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": message_id, "error": {"code": code, "message": reason}}
+
+
+def _no_running_step(message_id: object, session_id: str) -> dict[str, Any]:
+    return _refused(message_id, _NO_RUNNING_STEP, f"session {session_id} has no running model step")
 
 
 class McpChannels:
@@ -100,65 +99,82 @@ class McpChannels:
             channel.pending.clear()
 
     def tool_list(self, tools: dict[str, Tool]) -> list[dict[str, Any]]:
+        functions = [described["function"] for described in ollama_tools(tools)]
         return [
             {
-                "name": t["function"]["name"],
-                "description": t["function"]["description"],
-                "inputSchema": t["function"]["parameters"],
+                "name": function["name"],
+                "description": function["description"],
+                "inputSchema": function["parameters"],
             }
-            for t in ollama_tools(tools)
+            for function in functions
         ]
 
-    def deliver(self, session_id: str, call_id: str, ok: bool, output: str) -> None:
+    def _open_channel(self, session_id: str) -> McpChannel | None:
         with self._lock:
-            channel = self._channels.get(session_id)
+            return self._channels.get(session_id)
+
+    def deliver(self, session_id: str, call_id: str, output: str, *, ok: bool) -> None:
+        channel = self._open_channel(session_id)
         if channel is None:
             return
-        future = channel.pending.pop(call_id, None)
-        if future is not None and not future.done():
-            future.set_result((ok, output))
+        reply = channel.pending.pop(call_id, None)
+        if reply is not None and not reply.done():
+            reply.set_result((ok, output))
 
     def handle_jsonrpc(self, session_id: str, message: dict[str, Any]) -> dict[str, Any] | None:
         method = message.get("method")
-        msg_id = message.get("id")
-        if method == "initialize":
-            return _ok(
-                msg_id,
-                {
-                    "protocolVersion": MCP_PROTOCOL_VERSION,
-                    "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": SUBSTRATE_MCP_SERVER, "version": "1"},
-                },
-            )
+        message_id = message.get("id")
         if isinstance(method, str) and method.startswith("notifications/"):
             return None
+        if method == "tools/call":
+            return self._answer_call(session_id, message_id, message.get("params") or {})
+        result = self._result_of(method, session_id)
+        if result is None:
+            return _refused(message_id, _METHOD_NOT_FOUND, f"method not found: {method}")
+        return _answered(message_id, result)
+
+    def _result_of(self, method: object, session_id: str) -> dict[str, Any] | None:
+        if method == "initialize":
+            return {
+                "protocolVersion": MCP_PROTOCOL_VERSION,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": SUBSTRATE_MCP_SERVER, "version": "1"},
+            }
         if method == "ping":
-            return _ok(msg_id, {})
-        with self._lock:
-            channel = self._channels.get(session_id)
+            return {}
         if method == "tools/list":
-            return _ok(msg_id, {"tools": self.tool_list(channel.tools) if channel else []})
-        if method != "tools/call":
-            return _err(msg_id, _METHOD_NOT_FOUND, f"method not found: {method}")
+            channel = self._open_channel(session_id)
+            return {"tools": self.tool_list(channel.tools) if channel else []}
+        return None
+
+    def _answer_call(
+        self, session_id: str, message_id: object, asked: dict[str, Any]
+    ) -> dict[str, Any]:
+        channel = self._open_channel(session_id)
         if channel is None:
-            return _err(msg_id, _NO_RUNNING_STEP, f"session {session_id} has no running model step")
-        params = message.get("params") or {}
-        name = params.get("name")
-        arguments = params.get("arguments") or {}
+            return _no_running_step(message_id, session_id)
+        name = asked.get("name")
+        arguments = asked.get("arguments") or {}
         if not isinstance(name, str) or not isinstance(arguments, dict):
-            return _err(msg_id, _INVALID_PARAMS, "tools/call takes a name and an arguments object")
+            return _refused(
+                message_id, _INVALID_PARAMS, "tools/call takes a name and an arguments object"
+            )
         call = McpCall(tool=name, arguments=arguments)
-        enqueue = channel.calls.put(call)
+        putting = channel.calls.put(call)
         try:
-            asyncio.run_coroutine_threadsafe(enqueue, channel.loop)
+            asyncio.run_coroutine_threadsafe(putting, channel.loop)
         except RuntimeError:
-            enqueue.close()
-            return _err(msg_id, _NO_RUNNING_STEP, f"session {session_id} has no running model step")
+            putting.close()
+            return _no_running_step(message_id, session_id)
         try:
             ok, output = call.reply.result(timeout=_CALL_WAIT_SECONDS)
         except concurrent.futures.TimeoutError:
-            return _err(msg_id, _NO_RUNNING_STEP, f"{name}: the model step did not run the call")
-        return _ok(msg_id, {"content": [{"type": "text", "text": output}], "isError": not ok})
+            return _refused(
+                message_id, _NO_RUNNING_STEP, f"{name}: the model step did not run the call"
+            )
+        return _answered(
+            message_id, {"content": [{"type": "text", "text": output}], "isError": not ok}
+        )
 
 
 __all__ = [
