@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// src/preload/index.ts
-// Sprint 078 — tiny placeholder for the Electron wrapping's
-// preload. Exposes window.native so the renderer can detect it is
-// running inside Electron. Sprint 080 grows this to carry menu-
-// command events; Sprint 081 grows it to carry deep-link events.
+// The preload script: what the sandboxed page may reach of the app, as `window.native`. It hands on
+// the menu's commands, the deep links and the ports main posts, and sends the page's records and
+// asks to main.
 //
-// Under sandbox: true (webPreferences), this file imports only
-// `electron` and Electron's small sandboxed allowlist — nothing
-// under node:fs, node:child_process, or the wider Node built-in
-// set. contextBridge.exposeInMainWorld is the only way to reach
-// the renderer.
+// Under `sandbox: true` it can require only `electron` and Electron's small allowlist, no Node
+// built-in module and no module of the project. The menu's words are therefore imported as a type
+// and spelled out here. `contextBridge.exposeInMainWorld` is the only way to reach the page.
 
 import { contextBridge, ipcRenderer } from "electron";
 import type { MenuCommand } from "../shared/menu_commands";

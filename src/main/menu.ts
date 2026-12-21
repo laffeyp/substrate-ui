@@ -1,22 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// src/main/menu.ts
-// Sprint 080 — native macOS menu bar.
+// The macOS menu bar. An item that carries a command sends `menu:<command>` to the focused window,
+// whose preload script hands it to the page; the other items use Electron's built-in roles.
 //
-// Every menu item that carries a command (File · View items with an
-// id starting with "menu-") dispatches to the focused window's renderer
-// via webContents.send("menu:<command>", payload). The renderer's
-// preload exposes window.native.onMenuCommand for the shell to
-// subscribe. Standard Edit / Window / Help entries use Electron's
-// built-in roles. UI sprint 147 checked the bar against Apple's HIG
-// ("The menu bar", "Keyboards"); the card lists each item and the
-// deviations kept (⌘M toggles meta, not Minimize).
-//
-// One owner per key. The renderer's keydown owns ⌘M, ⌘, ⌘D, ⌘E, ⌘F and ⌘3;
-// the menu owns ⌘N, ⌘O, ⌘S, ⌘W, ⇧⌘W, ⌘Z, ⇧⌘Z and ⌃⌘F. Meta, Assays and Settings… carry no
-// accelerator: on macOS Electron cannot show a key without registering
-// it (registerAccelerator is Linux/Windows only), and a registered one
-// would compete with the renderer's handler for the same press.
+// One owner per key. The renderer's keydown owns ⌘M, ⌘, ⌘D, ⌘E, ⌘F and ⌘3; the menu owns ⌘N, ⌘O,
+// ⌘S, ⌘W, ⇧⌘W, ⌘Z, ⇧⌘Z and ⌃⌘F. ⌘M toggles Meta, so Minimize carries no key. Meta, Assays and
+// Settings… carry no accelerator: on macOS Electron cannot show a key without registering it
+// (registerAccelerator is Linux/Windows only), and a registered one would compete with the
+// renderer's handler for the same press.
 
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
 import type { MenuCommand } from "../shared/menu_commands";
