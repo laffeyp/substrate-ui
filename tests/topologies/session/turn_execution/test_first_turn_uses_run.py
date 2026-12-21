@@ -28,6 +28,7 @@ branch fails a named test rather than a downstream one.
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 
 import pytest
@@ -46,13 +47,11 @@ def registry(app: server.App) -> Sessions:
     return app.sessions
 
 
-_COUNTER = 0
+SESSION_NUMBERS = itertools.count(1)
 
 
 def _create_deterministic(registry: Sessions, tmp_path: Path) -> str:
-    global _COUNTER
-    _COUNTER += 1
-    sid = f"s_test_{_COUNTER:03d}"
+    sid = f"s_test_{next(SESSION_NUMBERS):03d}"
     m = registry.catalog.create(
         session_id=sid,
         name=None,

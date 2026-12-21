@@ -28,6 +28,7 @@ Regressions this catches:
 from __future__ import annotations
 
 import functools
+import itertools
 
 from support.serving import serving
 
@@ -51,13 +52,11 @@ def registry(app: server.App) -> Sessions:
     return app.sessions
 
 
-_COUNTER = 0
+SESSION_NUMBERS = itertools.count(1)
 
 
 def _create_fresh(registry: Sessions, tmp_path: Path, name: str) -> str:
-    global _COUNTER
-    _COUNTER += 1
-    sid = f"s_shut_{_COUNTER:03d}"
+    sid = f"s_shut_{next(SESSION_NUMBERS):03d}"
     m = registry.catalog.create(
         session_id=sid,
         name=name,
