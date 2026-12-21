@@ -14,7 +14,8 @@ from typing import Any
 from signals_gen import FileWrittenWritten, Signal
 from substrate import RecordNotAtRestError
 
-from daemon.exchange import BodyTooLarge, Exchange
+from daemon.exceptions import BodyTooLargeError
+from daemon.exchange import Exchange
 from daemon.text_forms import WRITE_CODECS, decode_as, encode_as, written_encoding
 from daemon.trace import TRACE
 from daemon.workspace.read import WorkspaceConflictError, file_sha256
@@ -81,7 +82,7 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(tmp)
             raise
-    except BodyTooLarge as exc:
+    except BodyTooLargeError as exc:
         h.error(413, str(exc))
         return
     except TornRecordOnResume as exc:

@@ -18,6 +18,7 @@ from signals_gen import Signal
 from substrate import describe_error
 
 from daemon import waits
+from daemon.exceptions import BadContentLengthError, BodyTooLargeError
 from daemon.paths import WEB
 from daemon.trace import TRACE, api_area, call_site, fault_where
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
@@ -28,14 +29,6 @@ if TYPE_CHECKING:
 
 _MAX_BODY_BYTES = 4 * 1024 * 1024
 RECORD_TORN = "record_torn"
-
-
-class BodyTooLarge(ValueError):
-    pass
-
-
-class BadContentLength(ValueError):
-    pass
 
 
 _CT = {
@@ -74,7 +67,7 @@ class Exchange(BaseHTTPRequestHandler):
             return True
         try:
             declared = self.declared_length()
-        except BadContentLength:
+        except BadContentLengthError:
             return True
         return declared > 0 and not self.body_read
 
@@ -83,7 +76,7 @@ class Exchange(BaseHTTPRequestHandler):
         try:
             return int(raw)
         except ValueError:
-            raise BadContentLength(f"Content-Length is not an integer: {raw!r}") from None
+            raise BadContentLengthError(f"Content-Length is not an integer: {raw!r}") from None
 
     def begin_stream(self) -> None:
         self.send_response(200)
@@ -168,7 +161,7 @@ class Exchange(BaseHTTPRequestHandler):
         )
         try:
             declared = self.declared_length()
-        except BadContentLength as exc:
+        except BadContentLengthError as exc:
             self.close_connection = True
             self.error(400, str(exc))
             return True
@@ -183,7 +176,7 @@ class Exchange(BaseHTTPRequestHandler):
         if length <= 0:
             return {}
         if capped and length > _MAX_BODY_BYTES:
-            raise BodyTooLarge(length)
+            raise BodyTooLargeError(length)
         raw = self.rfile.read(length)
         self.body_read = True
         try:

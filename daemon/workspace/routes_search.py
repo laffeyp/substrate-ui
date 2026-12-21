@@ -9,7 +9,8 @@ from typing import Any, cast
 
 from signals_gen import FilesReplacePreparedScope, Signal
 
-from daemon.exchange import BodyTooLarge, Exchange
+from daemon.exceptions import BodyTooLargeError
+from daemon.exchange import Exchange
 from daemon.trace import TRACE
 from daemon.workspace.listing import SearchQueryError, workspace_files, workspace_find_names
 from daemon.workspace.routes_read import session_workspace_root
@@ -63,7 +64,7 @@ def session_search(
 def session_search_posted(h: Exchange, session_id: str) -> None:
     try:
         body = h.read_json_body()
-    except (BodyTooLarge, ValueError) as exc:
+    except (BodyTooLargeError, ValueError) as exc:
         h.error(400, str(exc))
         return
     args = {
@@ -134,7 +135,7 @@ def session_search_replace(h: Exchange, session_id: str) -> None:
             index=index if isinstance(index, int) else None,
             buffers=body_buffers(body),
         )
-    except BodyTooLarge as exc:
+    except BodyTooLargeError as exc:
         h.error(413, str(exc))
         return
     except (SearchQueryError, WorkspaceEscapeError) as exc:
