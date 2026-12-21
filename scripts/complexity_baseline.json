@@ -127,11 +127,6 @@
       "complexity": 12
     },
     {
-      "path": "topologies/session/session_tools/listings.py",
-      "function": "_make_list_records_impl",
-      "complexity": 15
-    },
-    {
       "path": "topologies/session/workspace_access/recent_workspaces.py",
       "function": "recent_workspaces",
       "complexity": 18

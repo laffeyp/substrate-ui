@@ -8,6 +8,8 @@ import json
 import time
 from pathlib import Path
 
+import pytest
+
 from topologies.session.session_tools.listings import make_list_applications
 from topologies.session.session_tools.listings import make_list_records
 from topologies.session.session_tools.listings import make_list_sessions
@@ -132,3 +134,32 @@ def test_missing_records_root_returns_empty(tmp_path: Path) -> None:
     tool = make_list_records(tmp_path / "does-not-exist")
     out = run_decoded(tool, [{}])
     assert out == {"records": [], "count": 0}
+
+
+def _write_manifest(root: Path, session_id: str, text: str) -> None:
+    (root / session_id).mkdir()
+    (root / session_id / "manifest.json").write_text(text, encoding="utf-8")
+
+
+def test_a_record_of_another_status_is_passed_over_before_its_time_is_read(tmp_path: Path) -> None:
+    _write_manifest(tmp_path, "s_ended", '{"created_at": "soon", "status": "ended"}')
+
+    listed = run_decoded(make_list_records(tmp_path), [{"status": "parked", "since_ts": 1}])
+
+    assert listed["count"] == 0
+
+
+def test_a_manifest_that_cannot_be_read_is_left_out(tmp_path: Path) -> None:
+    _write_manifest(tmp_path, "s_torn", '{"status": ')
+    _write_manifest(tmp_path, "s_whole", '{"status": "parked"}')
+
+    listed = run_decoded(make_list_records(tmp_path), [{}])
+
+    assert [row["session_id"] for row in listed["records"]] == ["s_whole"]
+
+
+def test_a_manifest_that_holds_null_fails_the_call(tmp_path: Path) -> None:
+    _write_manifest(tmp_path, "s_null", "null")
+
+    with pytest.raises(AttributeError, match="'NoneType' object has no attribute 'get'"):
+        run_decoded(make_list_records(tmp_path), [{}])

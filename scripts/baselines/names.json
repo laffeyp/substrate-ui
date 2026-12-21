@@ -401,7 +401,7 @@
   "substrate-ui/topologies/session/session_management/session_catalog/manifest_file.py": 2,
   "substrate-ui/topologies/session/session_records/context_slice.py": 2,
   "substrate-ui/topologies/session/session_records/session_record.py": 5,
-  "substrate-ui/topologies/session/session_tools/listings.py": 12,
+  "substrate-ui/topologies/session/session_tools/listings.py": 13,
   "substrate-ui/topologies/session/session_tools/run_topology.py": 6,
   "substrate-ui/topologies/session/triggers/inputs.py": 1,
   "substrate-ui/topologies/session/views/projections.py": 1,

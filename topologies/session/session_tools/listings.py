@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import json
+import time
 from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
@@ -13,6 +15,7 @@ from msgspec import UNSET, Struct
 from substrate import run_name
 from substrate_tools.tool import Tool, ToolContext
 from substrate_tools.utils import positive_integer
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
 TOOL_NAME_LIST_RECORDS: Final[str] = "list_records"
 TOOL_NAME_LIST_SESSIONS: Final[str] = "list_sessions"
@@ -61,70 +64,69 @@ _LIST_APPLICATIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 _LIST_SESSIONS_SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 
 
+def _manifest_of(folder: Path) -> dict[str, Any]:
+    path = folder / "manifest.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+def _modified_at(folder: Path) -> float:
+    try:
+        return folder.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _topology_of(record_root: Path, manifest: dict[str, Any]) -> str | None:
+    recorded = run_name(str(record_root)) if record_root.exists() else None
+    if recorded is not None:
+        return recorded
+    named = manifest.get("topology")
+    return named if isinstance(named, str) else None
+
+
+def _record_row(folder: Path) -> dict[str, Any] | None:
+    try:
+        manifest = _manifest_of(folder)
+    except (OSError, ValueError):
+        return None
+    record_root = folder / "record" if (folder / "record").exists() else folder
+    created_at = manifest.get("created_at")
+    return {
+        "session_id": folder.name,
+        "record_root": str(record_root) if record_root.exists() else None,
+        "created_at": _modified_at(folder) if created_at is None else created_at,
+        "status": manifest.get("status"),
+        "name": manifest.get("name"),
+        "topology": _topology_of(record_root, manifest),
+    }
+
+
+def _created_at(row: dict[str, Any]) -> float:
+    return float(row["created_at"] or 0.0)
+
+
+def _is_wanted(row: dict[str, Any], args: ListRecordsArgs, since: float | None) -> bool:
+    if args.status is not None and row["status"] != args.status:
+        return False
+    if since is not None and _created_at(row) < since:
+        return False
+    wanted = {"topology": args.topology, "name": args.session_name}
+    return all(value is None or row[key] == value for key, value in wanted.items())
+
+
 def _make_list_records_impl(
     records_root: Path, args: ListRecordsArgs, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
-    import json
-    import time
-
-    status_want = args.status
-    since_ts = float(args.since_ts) if args.since_ts is not UNSET else None
-    topology_want = args.topology
-    session_name_want = args.session_name
+    since = float(args.since_ts) if args.since_ts is not UNSET else None
     limit = positive_integer(args.limit, "limit", 20)
-
-    rows: list[dict[str, Any]] = []
     if not records_root.is_dir():
         return {"records": [], "count": 0}
-    for entry in records_root.iterdir():
-        if not entry.is_dir():
-            continue
-        manifest_path = entry / "manifest.json"
-        record_root_path = entry / "record" if (entry / "record").exists() else entry
-        manifest_topology: Any = None
-        row: dict[str, Any] = {
-            "session_id": entry.name,
-            "record_root": str(record_root_path) if record_root_path.exists() else None,
-            "created_at": None,
-            "status": None,
-            "name": None,
-            "topology": None,
-        }
-        if manifest_path.exists():
-            try:
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                row["created_at"] = manifest.get("created_at")
-                row["status"] = manifest.get("status")
-                row["name"] = manifest.get("name")
-                manifest_topology = manifest.get("topology")
-            except (OSError, ValueError):
-                continue
-        if row["created_at"] is None:
-            try:
-                row["created_at"] = entry.stat().st_mtime
-            except OSError:
-                row["created_at"] = 0.0
-        if record_root_path.exists():
-            row["topology"] = run_name(str(record_root_path))
-        if row["topology"] is None and isinstance(manifest_topology, str):
-            row["topology"] = manifest_topology
-        rows.append(row)
-
-    def _include(row: dict[str, Any]) -> bool:
-        if status_want is not None and row["status"] != status_want:
-            return False
-        if since_ts is not None and float(row.get("created_at") or 0.0) < since_ts:
-            return False
-        if topology_want is not None and row.get("topology") != topology_want:
-            return False
-        if session_name_want is not None and row.get("name") != session_name_want:
-            return False
-        return True
-
-    rows = [row for row in rows if _include(row)]
-    rows.sort(key=lambda r: float(r.get("created_at") or 0.0), reverse=True)
-    rows = rows[:limit]
-    return {"records": rows, "count": len(rows), "generated_at": time.time()}
+    rows = [_record_row(folder) for folder in records_root.iterdir() if folder.is_dir()]
+    wanted = [row for row in rows if row is not None and _is_wanted(row, args, since)]
+    newest = sorted(wanted, key=_created_at, reverse=True)[:limit]
+    return {"records": newest, "count": len(newest), "generated_at": time.time()}
 
 
 def _make_list_topologies_impl(
@@ -153,8 +155,6 @@ def _make_list_sessions_impl(
     _args: ListSessionsArgs,
     ctx: ToolContext | None = None,
 ) -> dict[str, Any]:
-    from topologies.session.session_management.session_catalog.manifest import SessionStatus
-
     live: list[dict[str, Any]] = []
     parked: list[dict[str, Any]] = []
     for manifest in catalog.list_all():
