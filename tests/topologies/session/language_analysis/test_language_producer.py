@@ -26,7 +26,7 @@ from substrate_testing.assertions import normalize, pin_frames
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
-_FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "characterization"
+_FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
 
 def _mask_instrument(value: Any) -> Any:

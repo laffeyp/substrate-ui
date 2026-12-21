@@ -26,7 +26,7 @@ from topologies.session.topology import SessionTopology
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 REPLIES = [
     "The service listens on port 8080. The config file sets it.",
     "The host is localhost. You can change it in the same file, next to the port.",

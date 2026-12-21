@@ -14,7 +14,7 @@ from topologies.session.language_analysis.text_measurement.profile import profil
 from topologies.session.language_analysis.text_measurement import words
 from topologies.session.language_analysis.text_measurement import relation as rel
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[5]
 REPLIES = [
     json.loads(line)["text"]
     for line in (

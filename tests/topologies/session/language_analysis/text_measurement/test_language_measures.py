@@ -35,7 +35,7 @@ from topologies.session.language_analysis.text_measurement.lexicon import load
 from topologies.session.language_analysis.text_measurement.lexicon import word_runs
 from topologies.session.language_analysis.text_measurement.profile import Params
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[5]
 FIXTURES = json.loads(
     (ROOT / "tests/fixtures/language/substrate-text-1.json").read_text(encoding="utf-8")
 )
