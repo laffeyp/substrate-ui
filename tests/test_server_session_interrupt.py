@@ -239,3 +239,20 @@ def test_a_pending_interrupt_says_so(
     status, body = _post_json(base + f"/api/session/{sid}/interrupt?max_wait_ms=200", None)
     assert status == 200
     assert body["interrupted"] is True and body["pending"] is True and body["landed"] is False
+
+
+@pytest.mark.parametrize(
+    ("query", "refusal"),
+    [
+        ("max_wait_ms=soon", "max_wait_ms must be an integer, got 'soon'"),
+        ("max_wait_ms=soon&tier=loud", "max_wait_ms must be an integer, got 'soon'"),
+        ("tier=loud", "tier must be 'soft' or 'hard', got 'loud'"),
+    ],
+)
+def test_an_interrupt_names_what_it_cannot_read(
+    base: str, tmp_path: Path, query: str, refusal: str
+) -> None:
+    asked = {"driver": "deterministic", "workspace": str(tmp_path / "workspace")}
+    created = call("POST", base + "/api/session", asked)[1]
+    interrupt = f"{base}/api/session/{created['session_id']}/interrupt?{query}"
+    assert call("POST", interrupt) == (400, {"error": refusal})
