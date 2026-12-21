@@ -3,7 +3,7 @@
 
 import { app, BrowserWindow } from "electron";
 import { AppQuitRequestedCause, Signal } from "../shared/signals.gen";
-import { daemonRunning, stopDaemonGroup, whenDaemonExits } from "./daemon_process";
+import { daemonRunning, stopDaemonGroup, whenDaemonExits } from "./backend_process";
 import { askBackendStopped } from "./dialogs";
 import { stopAllHosts, stopHostsAfterWindows } from "./hosts/host_supervisor";
 import { currentServiceHost } from "./hosts/service_host";

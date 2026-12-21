@@ -9,8 +9,8 @@ import {
   markDaemonUp,
   spawnDaemon,
   stopDaemonGroup,
-} from "./daemon_process";
-import { HEALTH_TIMEOUT_MS, pollHealth, waitForPortReadback } from "./daemon_readiness";
+} from "./backend_process";
+import { HEALTH_TIMEOUT_MS, pollHealth, waitForPortReadback } from "./backend_readiness";
 import { registerNativeChannels } from "./channels/native_channels";
 import { registerDeepLinks } from "./deep_links";
 import { configureTestDialogs, showStartupFailed } from "./dialogs";

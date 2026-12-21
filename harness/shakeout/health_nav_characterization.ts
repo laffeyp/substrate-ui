@@ -9,7 +9,7 @@
 // what it changed and show the rest unchanged. Nothing here is a wish: every assertion states what
 // src/main/ and web/reveal.html do now.
 //
-// 1. The health probe (src/main/daemon_readiness.ts pollHealth). A fake daemon stands in for `uv
+// 1. The health probe (src/main/backend_readiness.ts pollHealth). A fake daemon stands in for `uv
 //    run python server.py` (a `uv` on PATH and a SHELL that reports that PATH, both written by this
 //    gate; the app is launched from source). It answers GET / with 503, 404, a redirect, no answer
 //    at all, 500, and then 200. Held:
@@ -59,9 +59,8 @@
 //      - a data: image loads.
 //
 // Plants (NAV_PLANT=<name>; the gate must fail, and runs only the part that holds the plant):
-//   is-external  a copy of dist-main/main/daemon_process.js in which isOutsideApp returns false
-//                (part 2);
-//   health       a copy of dist-main/main/daemon_readiness.js in which pollHealth treats any status
+//   is-external  backend_process.js with isOutsideApp false (part 2);
+//   health       backend_readiness.js copy in which pollHealth treats any status
 //                as up (part 1, first run);
 //   csp          the launch bypasses the CSP (part 3).
 // The copy lives in a scratch folder whose layout matches the repository's (symlinks to everything
@@ -101,7 +100,7 @@ function selectedParts(): (() => Promise<Step>)[] {
         PLANT === "health"
           ? plantedHost(
               "health-plant-",
-              "main/daemon_readiness.js",
+              "main/backend_readiness.js",
               "if (res.statusCode === 200)",
               "if (true)",
             )
@@ -115,7 +114,7 @@ function selectedParts(): (() => Promise<Step>)[] {
         PLANT === "is-external"
           ? plantedHost(
               "is-external-plant-",
-              "main/daemon_process.js",
+              "main/backend_process.js",
               "function isOutsideApp(url) {",
               "function isOutsideApp(url) { return false;",
             )

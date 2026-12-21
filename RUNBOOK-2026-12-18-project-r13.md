@@ -43,7 +43,7 @@ Open a file in a folder the index marks closed only when a current document poin
 
 ### 1.4 The code
 
-- `src/main/index.ts`, `src/main/` (among them `daemon_process.ts`, which spawns the backend), `src/shared/menu_commands.ts`, `src/preload/index.ts`
+- `src/main/index.ts`, `src/main/` (among them `backend_process.ts`, which spawns the backend), `src/shared/menu_commands.ts`, `src/preload/index.ts`
 - `server.py`, `backend/`
 - `topologies/session/`, `backend/applications/`, `command_line/`
 - `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/`, `web/controller/`, `web/views/transcript/`
@@ -251,7 +251,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 ## 7. Day-to-day development
 
-- `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/daemon_process.ts`, the unpackaged branch).
+- `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/backend_process.ts`, the unpackaged branch).
 - Window source: edit under `web/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `backend/`, `topologies/`, `backend/applications/`, `command_line/`. Restart `npm run electron`.
 - Library source: edit `../substrate/src/substrate/`, then `bash scripts/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.

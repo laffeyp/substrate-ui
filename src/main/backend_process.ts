@@ -7,7 +7,7 @@ import type { Readable } from "node:stream";
 import * as path from "node:path";
 import { Signal } from "../shared/signals.gen";
 import { distMain } from "./install_identity";
-import { READBACK_TIMEOUT_MS } from "./daemon_readiness";
+import { READBACK_TIMEOUT_MS } from "./backend_readiness";
 import { log } from "./log_file";
 import { atAppOrigin } from "./sender_check";
 import {

@@ -8,7 +8,7 @@ import {
   RendererRecoveryOfferedReason,
   Signal,
 } from "../../shared/signals.gen";
-import { appPageUrlWithoutRestore } from "../daemon_process";
+import { appPageUrlWithoutRestore } from "../backend_process";
 import { traceEmit } from "../trace/trace";
 import { asEnum } from "../trace/vocabulary_spellings";
 

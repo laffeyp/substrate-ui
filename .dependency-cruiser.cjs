@@ -124,7 +124,7 @@ module.exports = {
       severity: "error",
       from: { path: "^src/main/trace/" },
       to: {
-        path: "^src/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|daemon_process|application)",
+        path: "^src/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|backend_process|application)",
       },
     },
     {

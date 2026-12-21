@@ -12,7 +12,7 @@ import {
   WindowHostStoppedReason,
   WindowOpenedCause,
 } from "../../shared/signals.gen";
-import { appPageUrl, daemonUp } from "../daemon_process";
+import { appPageUrl, daemonUp } from "../backend_process";
 import { dropHeldRequests, flushHeldRequests } from "../hosts/held_requests";
 import { windowHostWiring, type HostSurroundings } from "../hosts/host_supervisor";
 import { forkWindowHost, stopWindowHost } from "../hosts/window_hosts";

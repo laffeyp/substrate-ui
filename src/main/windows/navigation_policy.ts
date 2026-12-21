@@ -3,7 +3,7 @@
 
 import { shell, type BrowserWindow } from "electron";
 import { NavigationBlockedTargetKind, Signal } from "../../shared/signals.gen";
-import { isOutsideApp } from "../daemon_process";
+import { isOutsideApp } from "../backend_process";
 import { traceEmit } from "../trace/trace";
 
 export function watchNavigation(win: BrowserWindow) {

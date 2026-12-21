@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { BrowserWindow } from "electron";
-import { daemonPort } from "../daemon_process";
+import { daemonPort } from "../backend_process";
 import { trustedSender } from "../sender_check";
 import { openWindows } from "../windows/window_table";
 

@@ -8,7 +8,7 @@ import {
   PortOpenedHost,
   PortOpenedReason,
 } from "../../shared/signals.gen";
-import { isAppUrl } from "../daemon_process";
+import { isAppUrl } from "../backend_process";
 import { currentServiceHost } from "../hosts/service_host";
 import { windowHostOf } from "../hosts/window_hosts";
 import { log } from "../log_file";
