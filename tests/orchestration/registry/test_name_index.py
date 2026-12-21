@@ -137,3 +137,18 @@ def test_a_claim_whose_block_fails_leaves_the_lookup_without_the_name(tmp_path: 
         with index.claim("reviewer", "s_one"):
             raise RuntimeError("the manifest write failed")
     assert index.by_name("reviewer") is None
+
+
+@pytest.mark.parametrize("damaged", ["{not json", "[]", ""])
+def test_a_damaged_file_reads_as_no_name_and_is_written_whole_again(
+    tmp_path: Path, damaged: str
+) -> None:
+    (tmp_path / "by-name.json").write_text(damaged, encoding="utf-8")
+    index = NameIndex(tmp_path)
+
+    index.merge_from_disk()
+    with index.claim("reviewer", "s_one"):
+        pass
+
+    assert index.by_name("reviewer") == "s_one"
+    assert written(tmp_path) == {"reviewer": "s_one"}

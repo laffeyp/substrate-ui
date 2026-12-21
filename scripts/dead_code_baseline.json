@@ -177,6 +177,12 @@
     {
       "file": "topologies/session/events.py",
       "kind": "unused variable",
+      "symbol": "call_seq",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
       "symbol": "cleared_through_seq",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
@@ -201,6 +207,18 @@
     {
       "file": "topologies/session/events.py",
       "kind": "unused variable",
+      "symbol": "precedence",
+      "note": "a field of PromptFragment; read by consumers of the record"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "report_seq",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
       "symbol": "series_length",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
@@ -214,24 +232,6 @@
       "file": "topologies/session/events.py",
       "kind": "unused variable",
       "symbol": "steps",
-      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
-    },
-    {
-      "file": "topologies/session/events.py",
-      "kind": "unused variable",
-      "symbol": "total_turns",
-      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
-    },
-    {
-      "file": "topologies/session/events.py",
-      "kind": "unused variable",
-      "symbol": "call_seq",
-      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
-    },
-    {
-      "file": "topologies/session/events.py",
-      "kind": "unused variable",
-      "symbol": "report_seq",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
     {
@@ -256,6 +256,12 @@
       "file": "topologies/session/events.py",
       "kind": "unused variable",
       "symbol": "total_tokens",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "total_turns",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
     {
@@ -433,16 +439,16 @@
       "note": "a field of the JSON answer of /api/models"
     },
     {
+      "file": "topologies/session/model_drivers/context_window.py",
+      "kind": "unused variable",
+      "symbol": "LIVE",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
       "file": "topologies/session/model_drivers/ollama_probe.py",
       "kind": "unused variable",
       "symbol": "can_disable",
       "note": "a field of the JSON answer of /api/models"
-    },
-    {
-      "file": "topologies/session/events.py",
-      "kind": "unused variable",
-      "symbol": "precedence",
-      "note": "a field of PromptFragment; read by consumers of the record"
     },
     {
       "file": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
@@ -451,21 +457,9 @@
       "note": "a field of Bundle; nothing reads it"
     },
     {
-      "file": "topologies/session/model_drivers/context_window.py",
-      "kind": "unused variable",
-      "symbol": "LIVE",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
       "file": "topologies/session/session_management/session_catalog/manifest.py",
       "kind": "unused variable",
       "symbol": "ISOLATE",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "topologies/session/session_management/session_catalog/name_index.py",
-      "kind": "unused variable",
-      "symbol": "exc_type",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
