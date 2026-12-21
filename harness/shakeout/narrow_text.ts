@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Text in narrow columns wraps, and nothing is cut (sprint 461; roadmap r13 E12; BLACKBOARD
-// 2026-11-09 deferred). The deterministic driver, bound to a folder whose name has no break point
-// (underscores, no hyphens), so its path is one unbreakable run longer than the column. After
-// "hello", in two layouts:
+// Text in narrow columns wraps, and nothing is cut. The deterministic driver, bound to a folder
+// whose name has no break point (underscores, no hyphens), so its path is one unbreakable run
+// longer than the column. After "hello", in two layouts:
 //   the editor with the terminal docked right (View ▸ Dock Terminal Right) at 1512 points;
 //   the panes view at the window's minimum width;
 // these agree in each: the session's first line and the bar line lie inside their element
@@ -17,7 +16,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const FOLDER = `narrow_text_${process.pid}_` + "abcdefghij".repeat(6);
@@ -43,22 +42,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-async function until<T>(
-  win: Page,
-  what: string,
-  read: () => Promise<T>,
-  ok: (v: T) => boolean,
-  ms = 15_000,
-): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) {
-    await settled(win);
-    v = await read();
-  }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 const fit = (win: Page, column: string, line: string) =>
   win.evaluate(`(function () {
   var col = document.querySelector(${JSON.stringify(column)}); var el = col && col.querySelector(${JSON.stringify(line)});
@@ -116,7 +99,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(
+    await untilSettled(
       win,
       "hello's Returned",
       () => returned(win),
@@ -127,20 +110,20 @@ async function main(): Promise<void> {
     await menu(app, "menu-toggle-editor");
     await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
     await menu(app, "menu-editor-dock");
-    await until(
+    await untilSettled(
       win,
       "the terminal docked right",
       () => win.locator('[data-editor-area="bottom"][data-editor-dock="right"]').count(),
       (n) => n === 1,
     );
     const term = '[data-editor-area="bottom"]';
-    const dStart = await until(
+    const dStart = await untilSettled(
       win,
       "the docked session line",
       () => fit(win, term, "[data-session-start-line]"),
       (f) => f.found,
     );
-    const dBar = await until(
+    const dBar = await untilSettled(
       win,
       "the docked bar line",
       () => fit(win, term, "[data-session-bar-line]"),
@@ -150,7 +133,7 @@ async function main(): Promise<void> {
     check("docked right", dStart, dBar);
     await menu(app, "menu-editor-dock");
     await menu(app, "menu-toggle-editor");
-    await until(
+    await untilSettled(
       win,
       "the panes view",
       () => win.locator("[data-editor-view]").count(),
@@ -161,20 +144,20 @@ async function main(): Promise<void> {
       const w = BrowserWindow.getAllWindows()[0];
       w.setContentSize(300, 900);
     });
-    const width = await until(
+    const width = await untilSettled(
       win,
       "the minimum width",
       () => win.evaluate(() => window.innerWidth),
       (w) => w < 700,
     );
     const pane = "[data-pane]";
-    const pStart = await until(
+    const pStart = await untilSettled(
       win,
       "the pane's session line",
       () => fit(win, pane, "[data-session-start-line]"),
       (f) => f.found,
     );
-    const pBar = await until(
+    const pBar = await untilSettled(
       win,
       "the pane's bar line",
       () => fit(win, pane, "[data-session-bar-line]"),

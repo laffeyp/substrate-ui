@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// A refused message stays where it was and its draft comes back (sprint 451; roadmap r13 E10.2;
-// ADD-TO-MESSAGE-2026-11-10-r3, the prototype's faults: the Architect saw "what is that", refused,
-// refused, "what is this", "what is this"). The deterministic driver. "hello" is sent; then "what
-// is this" with a chip naming a path outside the workspace (put in the bar's store: the tree offers
-// no such path), which the server refuses (400). These agree:
+// A refused message stays where it was and its draft comes back. The deterministic driver. "hello"
+// is sent; then "what is this" with a chip naming a path outside the workspace (put in the bar's
+// store: the tree offers no such path), which the server refuses (400). These agree:
 //   the bar holds "what is this" and the chip again; INPUT_DRAFT_RESTORED chips 1;
 //   the chip removed with its ×, the message sent again: the transcript reads the refused echo, its
 //   warning, then "what is this" from the record (a seq ≥ 0), and the reply after it;
@@ -17,7 +15,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 
 const ASK = "what is this";
@@ -43,22 +41,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-async function until<T>(
-  win: Page,
-  what: string,
-  read: () => Promise<T>,
-  ok: (v: T) => boolean,
-  ms = 15_000,
-): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) {
-    await settled(win);
-    v = await read();
-  }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
@@ -72,7 +54,7 @@ async function main(): Promise<void> {
     const box = win.locator("textarea[data-input-bar]").filter({ visible: true }).first();
     await box.fill("hello");
     await win.keyboard.press("Enter");
-    await until(
+    await untilSettled(
       win,
       "hello's Returned",
       () => returned(win),
@@ -103,7 +85,7 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill(ASK);
     await win.keyboard.press("Enter");
-    await until(
+    await untilSettled(
       win,
       "TURN_REFUSED",
       () =>
@@ -115,7 +97,7 @@ async function main(): Promise<void> {
         ),
       (n) => n === 1,
     );
-    await until(
+    await untilSettled(
       win,
       "the draft back in the bar",
       async () => [await box.inputValue(), await win.locator(`[data-chip="${OUTSIDE}"]`).count()],
@@ -125,14 +107,14 @@ async function main(): Promise<void> {
     await win.locator(`[data-chip-x="${OUTSIDE}"]`).first().click();
     await box.click();
     await win.keyboard.press("Enter");
-    await until(
+    await untilSettled(
       win,
       "the second message's Returned",
       () => returned(win),
       (n) => n >= 2,
       30_000,
     );
-    const rows = await until(
+    const rows = await untilSettled(
       win,
       "the record's message drawn",
       () => transcript(win),
