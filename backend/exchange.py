@@ -29,6 +29,15 @@ if TYPE_CHECKING:
 
 _MAX_BODY_BYTES = 4 * 1024 * 1024
 RECORD_TORN = "record_torn"
+_UNCAPPED_ROUTES = {
+    "PUT": re.compile(r"/api/session/[^/]+/file"),
+    "POST": re.compile(r"/api/session/[^/]+/file/written"),
+}
+
+
+def _is_uncapped(method: str, route: str) -> bool:
+    pattern = _UNCAPPED_ROUTES.get(method)
+    return pattern is not None and pattern.fullmatch(route) is not None
 
 
 _CT = {
@@ -75,8 +84,8 @@ class Exchange(BaseHTTPRequestHandler):
         raw = self.headers.get("Content-Length", "0") or "0"
         try:
             return int(raw)
-        except ValueError:
-            raise BadContentLengthError(f"Content-Length is not an integer: {raw!r}") from None
+        except ValueError as error:
+            raise BadContentLengthError(f"Content-Length is not an integer: {raw!r}") from error
 
     def begin_stream(self) -> None:
         self.send_response(200)
@@ -156,22 +165,19 @@ class Exchange(BaseHTTPRequestHandler):
             self.error(403, "cross-origin request refused")
             return True
         route = unquote(urlparse(self.path).path)
-        saving = (self.command == "PUT" and re.fullmatch(r"/api/session/[^/]+/file", route)) or (
-            self.command == "POST" and re.fullmatch(r"/api/session/[^/]+/file/written", route)
-        )
         try:
             declared = self.declared_length()
         except BadContentLengthError as exc:
             self.close_connection = True
             self.error(400, str(exc))
             return True
-        if not saving and declared > _MAX_BODY_BYTES:
+        if declared > _MAX_BODY_BYTES and not _is_uncapped(self.command, route):
             self.close_connection = True
             self.error(413, f"request body over {_MAX_BODY_BYTES} bytes")
             return True
         return False
 
-    def read_json_body(self, capped: bool = True) -> dict[str, Any]:
+    def read_json_body(self, *, capped: bool = True) -> dict[str, Any]:
         length = self.declared_length()
         if length <= 0:
             return {}

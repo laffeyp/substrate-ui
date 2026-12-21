@@ -5,10 +5,13 @@
 from __future__ import annotations
 
 import selectors
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from _typeshed import FileDescriptorLike
 
 
-def readable_within(fileobj: Any, timeout: float) -> bool:
+def readable_within(fileobj: FileDescriptorLike, timeout: float) -> bool:
     with selectors.DefaultSelector() as selector:
         selector.register(fileobj, selectors.EVENT_READ)
         return bool(selector.select(timeout))
