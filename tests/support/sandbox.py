@@ -202,6 +202,7 @@ def stub_urlopen(handler: Callable[[str], bytes]) -> Iterator[None]:
     class _Response:
         def __init__(self, body: bytes) -> None:
             self._body = body
+            self.headers = {"Content-Length": str(len(body))}
 
         def read(self, amt: int | None = None) -> bytes:
             if amt is None:

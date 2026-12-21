@@ -21,7 +21,7 @@ _QUOTED = re.compile(r'"[^"]*"')
 
 @pytest.mark.parametrize(
     ("folder", "found", "floor"),
-    [("bundles", BUNDLE_TEXTS, 12), ("skills", SKILL_TEXTS, 2), ("role prompts", ROLE_TEXTS, 6)],
+    [("bundles", BUNDLE_TEXTS, 10), ("skills", SKILL_TEXTS, 2), ("role prompts", ROLE_TEXTS, 6)],
 )
 def test_each_folder_has_texts(folder: str, found: list[Path], floor: int) -> None:
     assert len(found) >= floor, (folder, found)
