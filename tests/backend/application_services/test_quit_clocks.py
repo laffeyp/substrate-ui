@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 import server
@@ -27,6 +26,7 @@ from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from substrate import Topology
 
 MAIN_TS = Path(__file__).resolve().parents[3] / "src" / "main" / "backend_process.ts"
 
@@ -59,7 +59,7 @@ def _session(reg: Sessions, sid: str, tmp_path: Path) -> None:
 def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     app: server.App, tmp_path: Path
 ) -> None:
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=SessionConfig(
                 driver=DeterministicResponder(seed=0),

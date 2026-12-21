@@ -17,7 +17,6 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Any
 from urllib.request import Request, urlopen
 
 from substrate import PRODUCER_CANCELLED, read_record  # noqa: E402
@@ -30,6 +29,7 @@ from topologies.session.configuration import SessionConfig  # noqa: E402
 
 import server  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
+from substrate import Topology
 
 
 class _Thinks(DeterministicResponder):
@@ -46,7 +46,7 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
     _Thinks.calls = 0
     responder = _Thinks(seed=0)
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=SessionConfig(
                 driver=responder,
@@ -114,7 +114,7 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
     _Thinks.calls = 0
     responder = _Thinks(seed=0)
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=SessionConfig(
                 driver=responder,
@@ -169,7 +169,7 @@ def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
     _Thinks.calls = 0
     responder = _Thinks(seed=0)
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=SessionConfig(
                 driver=responder,

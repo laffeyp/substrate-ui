@@ -39,7 +39,7 @@ class Slept(Struct, frozen=True):
 
 
 def sleeping_topology() -> Topology:
-    async def sleep_a_minute(_input: Any) -> AsyncIterator[Slept]:
+    async def sleep_a_minute(_input: object) -> AsyncIterator[Slept]:
         await asyncio.sleep(60)
         yield Slept(value=1)
 
@@ -144,7 +144,7 @@ def test_an_application_run_that_gets_its_loop_after_the_stop_began_is_stopped(
     release = threading.Event()
     real = OneShotRuns._execute
 
-    def late(self: OneShotRuns, *arguments: Any) -> Any:
+    def late(self: OneShotRuns, *arguments: object) -> Any:
         release.wait(30)
         return real(self, *arguments)
 

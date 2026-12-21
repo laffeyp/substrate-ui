@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
 
 from substrate import Initial, PRODUCER_COMPLETED, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -26,13 +25,14 @@ from substrate_tools.calculator import CALCULATOR
 
 from support.text import varied_text
 from support.session_build import session_config
+from substrate import Topology
 
 
 def _um(text: str, turn_index: int = 0) -> UserMessage:
     return UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
 
 
-def _topo(tmp_path: Path, **kw: Any) -> Any:
+def _topo(tmp_path: Path, **kw: object) -> Topology:
     return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),

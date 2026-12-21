@@ -116,10 +116,10 @@ def test_missing_required_input_returns_400_naming_the_field(base: str) -> None:
 
 
 def _held_topology(gate: threading.Event) -> Topology:
-    async def first(_input: Any) -> Any:
+    async def first(_input: object) -> Any:
         yield HeldFirst(value=1)
 
-    async def second(_input: Any) -> Any:
+    async def second(_input: object) -> Any:
         await asyncio.to_thread(gate.wait, 30)
         yield HeldSecond(value=2)
 

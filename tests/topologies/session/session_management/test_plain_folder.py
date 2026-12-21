@@ -17,7 +17,7 @@ from topologies.session.session_management.sessions import Sessions
 from support.registry_build import make_registry
 
 
-def _create(reg: Sessions, sid: str, ws: Path, **kw: Any) -> Any:
+def _create(reg: Sessions, sid: str, ws: Path, **kw: object) -> Any:
     return reg.catalog.create(
         session_id=sid,
         name=None,

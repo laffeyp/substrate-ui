@@ -41,6 +41,7 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 import json
 from support.live_models import require_models
+from substrate import Topology
 
 pytestmark = pytest.mark.realmodel
 
@@ -93,7 +94,7 @@ class _Observed(OllamaResponder):
             yield chunk
 
 
-def _topology(first: UserMessage | None, workspace: Path) -> Any:
+def _topology(first: UserMessage | None, workspace: Path) -> Topology:
     return SessionTopology(
         config=session_config(
             driver=_Observed(_MODEL, num_ctx=_WINDOW, max_tokens=800, temperature=0),

@@ -225,7 +225,7 @@ def test_step_and_turn_index_track_the_record() -> None:
                 assert state.turn_index == int(pl["turn_index"]), name
 
 
-def _ev(kind: str, **payload: Any) -> Event:
+def _ev(kind: str, **payload: object) -> Event:
     return Event(seq=0, kind=kind, schema="", producer=None, t=0.0, payload=payload)
 
 

@@ -24,6 +24,7 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from substrate_testing.claude_token_texts import CODE, PROSE, SEED
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 FAKE_CLAUDE = """
 import json, sys
@@ -43,7 +44,9 @@ def _claude_session(
         [sys.executable, str(script)], name="claude", stream_format="claude-stream-json"
     )
 
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=driver,

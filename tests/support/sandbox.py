@@ -210,10 +210,10 @@ def stub_urlopen(handler: Callable[[str], bytes]) -> Iterator[None]:
         def __enter__(self) -> "_Response":
             return self
 
-        def __exit__(self, *_exc: Any) -> None:
+        def __exit__(self, *_exc: object) -> None:
             return None
 
-    def _stub(request: Any, *_args: Any, **_kwargs: Any) -> _Response:
+    def _stub(request: Any, *_args: object, **_kwargs: object) -> _Response:
         url = request.full_url if hasattr(request, "full_url") else str(request)
         return _Response(handler(url))
 

@@ -23,7 +23,7 @@ captured: dict[str, Any] = {}
 make_app = app_state.App.__init__
 
 
-def make_and_capture(self: Any, *arguments: Any, **keywords: Any) -> None:
+def make_and_capture(self: Any, *arguments: object, **keywords: object) -> None:
     make_app(self, *arguments, **keywords)
     captured["app"] = self
 

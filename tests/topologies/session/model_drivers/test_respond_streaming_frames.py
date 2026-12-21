@@ -183,7 +183,7 @@ def test_a_text_tool_mode_turn_still_parses_its_tool_call_from_streamed_text(
     assert len(frames_of_kind(envs, "Returned")) == 1
 
 
-def _look(args: Any, ctx: Any) -> dict[str, Any]:
+def _look(args: object, ctx: object) -> dict[str, Any]:
     root = current_record_root()
     assert root is not None, "the tool ran outside a run"
     ref = BlobStore(root).put(IMAGE_BYTES)

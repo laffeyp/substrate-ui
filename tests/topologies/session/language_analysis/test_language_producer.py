@@ -155,7 +155,7 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
 def test_a_failed_measurement_still_returns_the_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def broken(*_: Any, **__: Any) -> Any:
+    def broken(*_: object, **__: object) -> Any:
         raise RuntimeError("measure failed")
 
     monkeypatch.setattr(lp, "profile", broken)

@@ -28,7 +28,7 @@ _CHAT: dict[str, Any] = {
 
 def _capture_server(recorded: list[dict[str, Any]]) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *args: Any) -> None:
+        def log_message(self, *args: object) -> None:
             pass
 
         def _reply(self, body: dict[str, Any]) -> None:

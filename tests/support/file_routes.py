@@ -72,13 +72,13 @@ class Daemon:
     def url(self, rest: str) -> str:
         return f"{self.base}/api/session/{self.sid}/{rest}"
 
-    def get(self, rest: str, **kw: Any) -> tuple[int, Any]:
+    def get(self, rest: str, **kw: object) -> tuple[int, Any]:
         return call("GET", self.url(rest), **kw)
 
-    def put(self, rest: str, body: object, **kw: Any) -> tuple[int, Any]:
+    def put(self, rest: str, body: object, **kw: object) -> tuple[int, Any]:
         return call("PUT", self.url(rest), body, **kw)
 
-    def post(self, rest: str, body: object, **kw: Any) -> tuple[int, Any]:
+    def post(self, rest: str, body: object, **kw: object) -> tuple[int, Any]:
         return call("POST", self.url(rest), body, **kw)
 
 

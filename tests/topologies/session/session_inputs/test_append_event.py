@@ -27,6 +27,7 @@ from topologies.session.turn_execution.handles import TurnHandle
 from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 
 class _HoldsOnCue(DeterministicResponder):
@@ -45,7 +46,9 @@ class _HoldsOnCue(DeterministicResponder):
 
 
 def _registry(tmp_path: Path, responder: DeterministicResponder) -> Sessions:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=responder,

@@ -27,7 +27,7 @@ class Capture:
         return "ok"
 
 
-def run_turn(root: Path, driver: Capture, text: str, turn_index: int, **settings: Any) -> None:
+def run_turn(root: Path, driver: Capture, text: str, turn_index: int, **settings: object) -> None:
     slash = settings.pop("slash_source", "chat")
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source=slash)
     topo = SessionTopology(

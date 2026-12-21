@@ -28,13 +28,14 @@ from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
 from support.session_turns import last_reply
 from support.live_models import require_models
+from substrate import Topology
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
 _DRIVER = "qwen2.5:7b-instruct"
 
 
-def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
+def _open(*, tmp_path: Path, tools: dict, first_text: str) -> tuple[Path, Topology]:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, SessionTopology(
@@ -67,7 +68,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     workspace = tmp_path / "workspace"
     workspace.mkdir()
 
-    def _child(m: SessionManifest, first: Any = None) -> Any:
+    def _child(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=session_config(
                 seed="",

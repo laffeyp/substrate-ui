@@ -22,6 +22,7 @@ from topologies.session.events import SessionWarning
 from topologies.session.prompt_assembly import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
 from substrate_testing.assertions import normalize, pin_frames
+import pytest
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
@@ -33,14 +34,16 @@ def _read_kinds(record_root: Path) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
-def _raise_in(monkeypatch: Any, name: str) -> None:
-    def _raising(*_a: Any, **_k: Any) -> Any:
+def _raise_in(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    def _raising(*_a: object, **_k: object) -> Any:
         raise RuntimeError(f"simulated {name} failure")
 
     monkeypatch.setattr(sp, name, _raising)
 
 
-def test_fragment_failure_surfaces_as_session_warning(tmp_path: Path, monkeypatch: Any) -> None:
+def test_fragment_failure_surfaces_as_session_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:
@@ -62,7 +65,9 @@ def test_fragment_failure_surfaces_as_session_warning(tmp_path: Path, monkeypatc
     assert kinds.get("PromptComposed"), "the model never recorded a prompt after the failure"
 
 
-def test_one_failed_source_keeps_the_others(tmp_path: Path, monkeypatch: Any) -> None:
+def test_one_failed_source_keeps_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _raise_in(monkeypatch, "role_fragments")
 
     async def _run() -> None:
@@ -85,7 +90,7 @@ def test_one_failed_source_keeps_the_others(tmp_path: Path, monkeypatch: Any) ->
 
 
 def test_session_runs_to_completion_despite_fragment_failure(
-    tmp_path: Path, monkeypatch: Any
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _raise_in(monkeypatch, "tools_suite_fragments")
 
@@ -98,7 +103,9 @@ def test_session_runs_to_completion_despite_fragment_failure(
     assert _read_kinds(tmp_path / "ci").get("SessionEnded"), "SessionEnded never fired"
 
 
-def test_fragment_failure_frame_stream_is_pinned(tmp_path: Path, monkeypatch: Any) -> None:
+def test_fragment_failure_frame_stream_is_pinned(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _raise_in(monkeypatch, "tools_suite_fragments")
 
     async def _run() -> None:

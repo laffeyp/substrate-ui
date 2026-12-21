@@ -79,7 +79,7 @@ class _Client:
             status=self.run_response["status"],
         )
 
-    def start_composite(self, name: str, inputs: Any) -> object:
+    def start_composite(self, name: str, inputs: object) -> object:
         raise AssertionError("no composite here")
 
     def status(self, run_id: str) -> Any:

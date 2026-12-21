@@ -29,6 +29,8 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_testing.background_task_start import start_background_task
 from support.session_build import session_config
 from support.registry_build import make_registry
+from collections.abc import Iterator
+from substrate import Topology
 
 _TABLES: list[TaskTable] = []
 
@@ -38,7 +40,7 @@ def _registry(
 ) -> tuple[Sessions, TaskTable]:
     tasks = TaskTable(substrate_home() / "bash")
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         suite = file_and_shell_suite(
             Path(m.workspace),
             owner=m.session_id,
@@ -65,7 +67,7 @@ def _registry(
 
 
 @pytest.fixture(autouse=True)
-def _cleanup() -> Any:
+def _cleanup() -> Iterator[None]:
     yield
     while _TABLES:
         _TABLES.pop().stop_all("test teardown")

@@ -30,6 +30,7 @@ from topologies.session.session_vocabulary.prompt_sources import PromptSource
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 
 def _turns(n: int) -> list[dict[str, Any]]:
@@ -74,7 +75,7 @@ def _old_form_session(
     text += "\n".join(render_turns(group_by_turn(continued["turns"])))
     original = session_pkg.session_prompt_sources
 
-    def with_old_fragment(**kw: Any) -> Any:
+    def with_old_fragment(**kw: object) -> Any:
         sources = original(**kw)
         sources[PromptSource.CONTINUED_SESSION] = lambda: [
             PromptFragment(source="continued_session", text=text, precedence=30, provenance={})
@@ -83,7 +84,9 @@ def _old_form_session(
 
     responder = DeterministicResponder(seed=0)
 
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         first = first_turn_user_message is not None
         return SessionTopology(
             config=session_config(

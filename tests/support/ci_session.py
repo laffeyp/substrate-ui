@@ -5,12 +5,11 @@
 
 from __future__ import annotations
 
-from typing import Any
 
 from substrate_tools.calculator import CALCULATOR
 from substrate import Topology
 from fixtures.session_ci_topology import ci_session_topology
 
 
-def calculator_ci_session(**options: Any) -> Topology:
+def calculator_ci_session(**options: object) -> Topology:
     return ci_session_topology(tools=CALCULATOR, **options)

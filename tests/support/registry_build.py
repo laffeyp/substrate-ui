@@ -14,12 +14,13 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.turn_execution.dispatcher import SessionTopologyFactory
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
+from substrate import Topology
 
 
 def make_registry(
     base: Path,
     session_topology_factory: SessionTopologyFactory | None = None,
-    **construction: Any,
+    **construction: object,
 ) -> Sessions:
     return Sessions(
         base=base,
@@ -38,8 +39,10 @@ def delegate_owners(sessions: Sessions) -> dict[str, Any]:
     }
 
 
-def build_registry(tmp_path: Path, responder: Any, **config_overrides: Any) -> Sessions:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+def build_registry(tmp_path: Path, responder: Any, **config_overrides: object) -> Sessions:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         continued = (
             json.loads(Path(manifest.continued_session).read_text(encoding="utf-8"))
             if manifest.continued_session
@@ -67,7 +70,7 @@ def run_turn(
     session_id: str,
     text: str,
     timeout: float | None = None,
-    **turn_kwargs: Any,
+    **turn_kwargs: object,
 ) -> Any:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(

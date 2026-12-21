@@ -17,6 +17,7 @@ from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from topologies.session.exceptions import StoppingError
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
 pytestmark = pytest.mark.timeout(30)
 
@@ -65,7 +66,7 @@ def test_a_turn_built_by_its_caller_is_refused_before_the_caller_builds_it(
     app.program_stop.begin_stopping()
     built: list[int] = []
 
-    def build(_manifest: Any, _record_root: Path) -> Any:
+    def build(_manifest: SessionManifest, _record_root: Path) -> Any:
         built.append(1)
         return message("late")
 

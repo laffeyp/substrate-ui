@@ -26,6 +26,7 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 
 def _turns(n: int, size: int = 40) -> list[dict[str, Any]]:
@@ -68,7 +69,9 @@ def test_the_turns_become_history_events_numbered_before_zero() -> None:
 def _registry(tmp_path: Path, context_tokens: int) -> Sessions:
     responder = DeterministicResponder(seed=0)
 
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         continued = (
             json.loads(Path(manifest.continued_session).read_text(encoding="utf-8"))
             if manifest.continued_session

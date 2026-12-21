@@ -25,6 +25,7 @@ from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing import runtime_faults
 from support.registry_build import build_registry
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
 SESSION_ID = "s_00000000000000c1"
 TURNS_IMPORTED = 5100
@@ -102,7 +103,7 @@ def _session(tmp_path: Path, turns: int) -> tuple[Sessions, Slow, Path]:
 
 
 def _turn(registry: Sessions, text: str) -> None:
-    def build(_manifest: Any, _root: Path) -> UserMessage:
+    def build(_manifest: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,
             turn_index=registry.turn_queue.next_turn_index(SESSION_ID),
@@ -129,7 +130,7 @@ def _spy_on_reads(monkeypatch: pytest.MonkeyPatch) -> tuple[list[int], list[int]
     polls: list[int] = []
     attach = cancel_wait.attach
 
-    def spying(root: Path | str, **keywords: Any) -> Any:
+    def spying(root: Path | str, **keywords: object) -> Any:
         follower = attach(root, **keywords)
         read_new = follower.read_new
 

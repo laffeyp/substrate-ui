@@ -28,6 +28,8 @@ from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 from substrate_testing.tool_arguments import positional
 from support.registry_build import make_registry
+from collections.abc import Iterator
+from substrate import Topology
 
 
 class _Recording(DeterministicResponder):
@@ -45,7 +47,7 @@ class _Recording(DeterministicResponder):
 def _registry(tmp_path: Path, responder: Any, script: Any = None) -> tuple[Sessions, TaskTable]:
     tasks = TaskTable(substrate_home() / "bash")
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         suite = file_and_shell_suite(
             Path(m.workspace),
             owner=m.session_id,
@@ -108,7 +110,7 @@ _TABLES: list[TaskTable] = []
 
 
 @pytest.fixture(autouse=True)
-def _cleanup() -> Any:
+def _cleanup() -> Iterator[None]:
     yield
     while _TABLES:
         _TABLES.pop().stop_all("test teardown")

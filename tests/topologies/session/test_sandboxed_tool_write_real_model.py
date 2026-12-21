@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -18,13 +17,14 @@ from support.session_build import session_config
 from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
 from support.live_models import require_models
+from substrate import Topology
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
 _DRIVER = "qwen2.5:7b-instruct"
 
 
-def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
+def _open(*, tmp_path: Path, tools: dict, first_text: str) -> tuple[Path, Topology]:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
     return workspace, SessionTopology(

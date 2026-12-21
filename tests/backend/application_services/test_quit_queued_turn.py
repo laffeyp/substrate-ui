@@ -29,10 +29,11 @@ from topologies.session.events import UserMessage
 from substrate import read_record
 from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
+from substrate import Topology
 
 
 def _registry(app: server.App) -> Sessions:
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=SessionConfig(
                 driver=DeterministicResponder(seed=0),
@@ -80,7 +81,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     raised: list[BaseException] = []
 
     def queued_post() -> None:
-        def build(_manifest: Any, _root: Path) -> Any:
+        def build(_manifest: SessionManifest, _root: Path) -> UserMessage:
             built.append(1)
             return UserMessage(
                 text="and then this", turn_index=1, assembled_prompt="", slash_source="daemon"

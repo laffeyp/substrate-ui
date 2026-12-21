@@ -23,7 +23,7 @@ def run_turn(
     *,
     session_id: str,
     slash_source: str = "chat",
-    **settings: Any,
+    **settings: object,
 ) -> None:
     message = UserMessage(
         text=text, turn_index=turn_index, assembled_prompt="", slash_source=slash_source

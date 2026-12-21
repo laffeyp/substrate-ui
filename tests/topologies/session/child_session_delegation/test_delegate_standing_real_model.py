@@ -72,7 +72,7 @@ def _reviewer_factory(
     reviewer_ws = tmp_path / "reviewer_workspace"
     reviewer_ws.mkdir(parents=True, exist_ok=True)
 
-    def factory(manifest: Any, first_turn_user_message: Any = None) -> Any:
+    def factory(manifest: Any, first_turn_user_message: UserMessage | None = None) -> Topology:
         del manifest, first_turn_user_message
         return SessionTopology(
             config=session_config(

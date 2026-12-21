@@ -34,10 +34,10 @@ class _FailingRuntime:
     started = threading.Event()
     fail = threading.Event()
 
-    def __init__(self, record_root: Path, **settings: Any) -> None:
+    def __init__(self, record_root: Path, **settings: object) -> None:
         pass
 
-    async def run(self, factory: Any, name: str | None = None) -> Any:
+    async def run(self, factory: object, name: str | None = None) -> Any:
         _FailingRuntime.started.set()
         await asyncio.to_thread(_FailingRuntime.fail.wait, 10)
         raise ValueError("the run failed")
@@ -143,10 +143,10 @@ def test_a_started_composite_and_a_run_report_say_their_answers() -> None:
 
 
 class _FinishingRuntime:
-    def __init__(self, record_root: Path, **settings: Any) -> None:
+    def __init__(self, record_root: Path, **settings: object) -> None:
         pass
 
-    async def run(self, factory: Any, name: str | None = None) -> Any:
+    async def run(self, factory: object, name: str | None = None) -> Any:
         return SimpleNamespace(status=RunStatus.FINALISED)
 
 
@@ -196,10 +196,10 @@ class _RaisingRuntime:
     release = threading.Event()
     wait_first = False
 
-    def __init__(self, record_root: Path, **settings: Any) -> None:
+    def __init__(self, record_root: Path, **settings: object) -> None:
         pass
 
-    async def run(self, factory: Any, name: str | None = None) -> Any:
+    async def run(self, factory: object, name: str | None = None) -> Any:
         if _RaisingRuntime.wait_first:
             await asyncio.to_thread(_RaisingRuntime.release.wait, 10)
         raise ValueError("the run raised")
@@ -281,7 +281,7 @@ def test_an_awaited_run_that_ends_well_after_its_caller_left_closes_as_finished(
     gate = threading.Event()
 
     class Slow(_FinishingRuntime):
-        async def run(self, factory: Any, name: str | None = None) -> Any:
+        async def run(self, factory: object, name: str | None = None) -> Any:
             await asyncio.to_thread(gate.wait, 10)
             return SimpleNamespace(status=RunStatus.FINALISED)
 
@@ -316,10 +316,10 @@ def test_a_run_the_stop_refuses_writes_no_start_tag(tmp_path: Path, finishing: N
 
 
 class _CancelledRuntime:
-    def __init__(self, record_root: Path, **settings: Any) -> None:
+    def __init__(self, record_root: Path, **settings: object) -> None:
         pass
 
-    async def run(self, factory: Any, name: str | None = None) -> Any:
+    async def run(self, factory: object, name: str | None = None) -> Any:
         raise asyncio.CancelledError
 
 
@@ -343,11 +343,11 @@ class _Number(Struct, frozen=True):
     value: int
 
 
-async def _one_number(_input: Any) -> Any:
+async def _one_number(_input: object) -> Any:
     yield _Number(1)
 
 
-def _break(_state: None, _event: Any) -> None:
+def _break(_state: None, _event: object) -> None:
     raise ValueError("the view broke")
 
 

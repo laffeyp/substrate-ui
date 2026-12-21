@@ -69,7 +69,7 @@ def test_the_session_opens_with_it_and_a_change_reaches_the_next_message(tmp_pat
     assert {"field": "handoff", "old": "rare", "new": "eager"} in changed
 
 
-def _ev(kind: str, **payload: Any) -> dict[str, Any]:
+def _ev(kind: str, **payload: object) -> dict[str, Any]:
     return {"kind": kind, "payload": payload}
 
 

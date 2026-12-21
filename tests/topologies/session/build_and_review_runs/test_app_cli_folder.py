@@ -41,7 +41,7 @@ def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, A
     real = app.responders.responder
     seen: list[tuple[str, Any]] = []
 
-    def spy(name: str, params: Any = None, **kw: Any) -> Any:
+    def spy(name: str, params: Any = None, **kw: object) -> Any:
         responder = real(name, params, **kw)
         seen.append((name, responder))
         return responder

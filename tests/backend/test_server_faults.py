@@ -36,10 +36,10 @@ def test_a_background_run_that_raises_writes_run_faulted(
     app.applications.load()
 
     class Planted:
-        def __init__(self, _root: Any, **_keywords: Any) -> None:
+        def __init__(self, _root: object, **_keywords: object) -> None:
             pass
 
-        async def run(self, *_a: Any, **_k: Any) -> Any:
+        async def run(self, *_a: object, **_k: object) -> Any:
             raise RuntimeError("planted by test_server_faults")
 
     monkeypatch.setattr(one_shot_runs, "Runtime", Planted)

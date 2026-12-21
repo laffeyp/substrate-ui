@@ -25,6 +25,7 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 
 def test_the_history_view_scales_by_the_first_call() -> None:
@@ -71,7 +72,9 @@ print(json.dumps({"type": "result", "result": "ok", "usage": dict(usage, input_t
 
 
 def _registry(tmp_path: Path, driver: CommandLineResponder) -> Sessions:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=driver,

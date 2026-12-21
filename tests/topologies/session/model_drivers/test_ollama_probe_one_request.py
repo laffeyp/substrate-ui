@@ -23,7 +23,7 @@ _SHOW: dict[str, Any] = {
 
 def _counting_server(shown: list[str]) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *arguments: Any) -> None:
+        def log_message(self, *arguments: object) -> None:
             pass
 
         def do_POST(self) -> None:

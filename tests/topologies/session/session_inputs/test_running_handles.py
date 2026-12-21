@@ -29,13 +29,16 @@ from topologies.session.turn_execution.handles import TurnHandle
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 PARENT = "s_00000000000000a1"
 CHILD = "s_00000000000000a2"
 
 
 def _registry(tmp_path: Path) -> tuple[Sessions, dict[str, SessionManifest]]:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),

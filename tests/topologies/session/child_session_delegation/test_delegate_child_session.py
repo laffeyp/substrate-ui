@@ -31,11 +31,12 @@ from support.registry_build import delegate_owners, make_registry
 from collections.abc import AsyncIterator
 import asyncio
 from msgspec import Struct
+from topologies.session.events import UserMessage
 
 CHILD_SCRIPT: list[tuple[str, list[Any]]] = [("list_dir", ["."])] * 8
 
 
-def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
+def _factory(m: SessionManifest, first_turn_user_message: UserMessage | None = None) -> Topology:
     suite = file_and_shell_suite(
         Path(m.workspace),
         owner=m.session_id,
@@ -58,7 +59,7 @@ def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
     )
 
 
-def _registry(tmp_path: Path, **parent: Any) -> Sessions:
+def _registry(tmp_path: Path, **parent: object) -> Sessions:
     ws = tmp_path / "ws"
     ws.mkdir()
     (ws / "a.txt").write_text("a\n")
@@ -123,7 +124,7 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
     class ParentReply(Struct, frozen=True):
         text: str
 
-    async def _emit(_inp: Any) -> AsyncIterator[ParentReply]:
+    async def _emit(_inp: object) -> AsyncIterator[ParentReply]:
         yield ParentReply(text="parent said HELLO WORLD")
 
     emitter = Producer(_emit, (ParentReply,), deterministic=True)

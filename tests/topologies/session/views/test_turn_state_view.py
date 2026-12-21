@@ -5,7 +5,6 @@ because it listens to every event that moves the turn."""
 
 from __future__ import annotations
 
-from typing import Any
 
 import pytest
 
@@ -19,7 +18,7 @@ from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 
 
-def _event(kind: str, **payload: Any) -> Event:
+def _event(kind: str, **payload: object) -> Event:
     return Event(seq=0, kind=kind, schema="", producer=None, t=0.0, payload=payload)
 
 

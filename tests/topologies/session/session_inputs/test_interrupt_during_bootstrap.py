@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -18,6 +17,7 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
 from support.registry_build import make_registry
+from substrate import Topology
 
 
 @pytest.fixture
@@ -26,7 +26,9 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
 
 
 def _registry(tmp_path: Path) -> Sessions:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),

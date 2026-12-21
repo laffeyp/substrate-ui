@@ -35,12 +35,13 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
+from substrate import Topology
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 SLOW = [("bash", ["sleep 30"])]
 
 
-def _factory(tmp_path: Path, script: list[tuple[str, list[Any]]], sid: str = "s_run") -> Any:
+def _factory(tmp_path: Path, script: list[tuple[str, list[Any]]], sid: str = "s_run") -> Topology:
     repo = tmp_path / "repo"
     repo.mkdir(exist_ok=True)
     (repo / "a.txt").write_text("a\n")
@@ -150,7 +151,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     run_root = tmp_path / "run"
     factory = _factory(tmp_path, WRITE_AND_COMMIT)
 
-    def _start(_args: Any, ctx: ToolContext | None = None) -> dict[str, Any]:
+    def _start(_args: object, ctx: ToolContext | None = None) -> dict[str, Any]:
         table.start(
             ParentLink("s_caller"),
             "r_5",
@@ -166,7 +167,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
         "start_run": Tool(name="start_run", describe="start_run()", deterministic=False, run=_start)
     }
 
-    def caller(script: list[tuple[str, list[Any]]]) -> Any:
+    def caller(script: list[tuple[str, list[Any]]]) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),

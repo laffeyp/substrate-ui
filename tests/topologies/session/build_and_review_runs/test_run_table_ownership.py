@@ -37,6 +37,8 @@ from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import make_registry
+from collections.abc import Iterator
+from substrate import Topology
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 SLOW = [("bash", ["sleep 30"])]
@@ -49,7 +51,7 @@ def _registry(
 ) -> tuple[Sessions, run_table.RunTable]:
     runs = run_table.RunTable()
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         tools[m.session_id] = run_tool.make_run_tool(ParentLink(m.session_id), runs)
         return SessionTopology(
             config=session_config(
@@ -70,7 +72,7 @@ def _registry(
 
 
 @pytest.fixture(autouse=True)
-def _cleanup() -> Any:
+def _cleanup() -> Iterator[None]:
     yield
     while _TABLES:
         runs = _TABLES.pop()

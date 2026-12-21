@@ -28,10 +28,11 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from support.session_build import session_config
 from support.registry_build import make_registry
+from topologies.session.events import UserMessage
 
 
 def _session_factory(
-    manifest: SessionManifest, first_turn_user_message: Any = None
+    manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
 ) -> Callable[[Any], None]:
     del first_turn_user_message
     return SessionTopology(

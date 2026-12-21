@@ -22,6 +22,7 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import resolve_driver_context
 import types
+from pathlib import Path
 
 
 class _StubResponse:
@@ -77,7 +78,7 @@ def test_ttl_expiry_re_fetches(monkeypatch: pytest.MonkeyPatch, cache: DriverCon
 
 
 def test_introspection_failure_falls_back_to_config_default(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any, cache: DriverContextCache
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, cache: DriverContextCache
 ) -> None:
     calls: list[dict[str, Any]] = []
     fake = _fake_httpx({}, calls)

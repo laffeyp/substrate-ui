@@ -76,7 +76,7 @@ def test_create_turn_refusal_and_fault(app: server.App, monkeypatch: pytest.Monk
         status, _ = call("POST", f"{base}/api/session/s_nope/turn", {"text": "hello"})
         assert status == 404
 
-        def planted(*_a: Any, **_k: Any) -> Any:
+        def planted(*_a: object, **_k: object) -> Any:
             raise RuntimeError("planted by test_server_signals")
 
         monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", planted)

@@ -198,7 +198,7 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, app: server.App
 ) -> None:
     def refuse(code: int) -> Callable[[Any], Any]:
-        def get_request(self: Any) -> Any:
+        def get_request(self: object) -> Any:
             raise OSError(code, os.strerror(code))
 
         return get_request

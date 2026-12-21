@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.shell_tool import Bash, bash
@@ -16,10 +15,11 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from support.registry_build import make_registry
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from substrate import Topology
 
 
 def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> None:
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),

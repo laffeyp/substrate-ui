@@ -15,7 +15,7 @@ from topologies.session.turn_execution import threads
 def plant_before_worker(monkeypatch: pytest.MonkeyPatch, action: Callable[[], object]) -> None:
     run_on_worker = threads.run_on_worker
 
-    def run_after_action(*arguments: Any, **keywords: Any) -> Any:
+    def run_after_action(*arguments: object, **keywords: object) -> Any:
         action()
         return run_on_worker(*arguments, **keywords)
 

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -52,7 +51,7 @@ def test_one_file_uses_no_scratch_index(tmp_path: Path, monkeypatch: pytest.Monk
     (root / "new.ts").write_text("x\ny\n")
     (root / "skip.txt").write_text("ignored\n")
 
-    def no_scratch(*a: Any, **k: Any) -> None:
+    def no_scratch(*a: object, **k: object) -> None:
         raise AssertionError("a scratch index was built for one file")
 
     monkeypatch.setattr(workspace_git, "_scratch_index", no_scratch)

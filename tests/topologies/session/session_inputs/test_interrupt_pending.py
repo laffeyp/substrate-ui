@@ -32,12 +32,15 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from support.session_build import session_config
 from support.turn_threads import plant_before_worker
 from support.registry_build import make_registry
+from substrate import Topology
 
 SID = "s_00000000000000d1"
 
 
 def _session(tmp_path: Path) -> tuple[Sessions, SessionManifest]:
-    def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
+    def factory(
+        manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
+    ) -> Topology:
         return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
@@ -130,7 +133,7 @@ class _HeldTool:
         self.has_begun = threading.Event()
         self.may_end = threading.Event()
 
-    def run(self, _arguments: list[Any], _context: Any = None) -> str:
+    def run(self, _arguments: list[Any], _context: object = None) -> str:
         self.has_begun.set()
         assert self.may_end.wait(30)
         return "held"

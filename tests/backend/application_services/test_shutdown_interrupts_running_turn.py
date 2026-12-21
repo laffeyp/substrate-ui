@@ -16,7 +16,6 @@ import asyncio
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 from substrate import PRODUCER_CANCELLED, read_record  # noqa: E402
 from substrate_language_models.deterministic_responder import DeterministicResponder  # noqa: E402
@@ -27,6 +26,7 @@ from topologies.session.topology import SessionTopology  # noqa: E402
 from topologies.session.configuration import SessionConfig  # noqa: E402
 
 import server  # noqa: E402
+from substrate import Topology
 
 
 class _Thinks(DeterministicResponder):
@@ -44,7 +44,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
 ) -> None:
     responder = _Thinks(seed=0)
 
-    def factory(m: SessionManifest, first: Any = None) -> Any:
+    def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         return SessionTopology(
             config=SessionConfig(
                 driver=responder,

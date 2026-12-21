@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -24,6 +23,7 @@ from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly import fragments as fragment_sources
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
+from substrate import Topology
 
 
 def _bundle(name: str, extends: tuple[str, ...], methodology: str) -> Bundle:
@@ -45,7 +45,7 @@ def _um(text: str, i: int) -> UserMessage:
     return UserMessage(text=text, turn_index=i, assembled_prompt="", slash_source="chat")
 
 
-def _topo(tmp_path: Path, first: UserMessage | None) -> Any:
+def _topo(tmp_path: Path, first: UserMessage | None) -> Topology:
     return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),

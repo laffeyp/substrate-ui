@@ -55,12 +55,12 @@ class Note(Struct, frozen=True):
     n: int
 
 
-async def _writer(_inp: Any) -> Any:
+async def _writer(_inp: object) -> Any:
     yield Big(text=BIG)
     yield Note(n=1)
 
 
-async def _small(_inp: Any) -> Any:
+async def _small(_inp: object) -> Any:
     yield Note(n=2)
 
 
@@ -152,7 +152,7 @@ class _BlobOpens:
         self.paths: list[str] = []
         real = os.open
 
-        def counting(path: Any, *args: Any, **kwargs: Any) -> int:
+        def counting(path: Any, *args: object, **kwargs: object) -> int:
             if "/blobs/sha256/" in os.fspath(path):
                 self.paths.append(os.fspath(path))
             return real(path, *args, **kwargs)

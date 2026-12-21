@@ -188,7 +188,7 @@ def _dispatch(
     calls: list[tuple[str, tuple[Any, ...]]] = []
 
     def recorder(name: str) -> Any:
-        def record(*args: Any) -> None:
+        def record(*args: object) -> None:
             calls.append((name, args[1:]))
 
         return record

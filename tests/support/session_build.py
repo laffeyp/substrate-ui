@@ -27,5 +27,5 @@ _COMMON: dict[str, Any] = {
 }
 
 
-def session_config(**overrides: Any) -> SessionConfig:
+def session_config(**overrides: object) -> SessionConfig:
     return SessionConfig(**{**_COMMON, **overrides})

@@ -291,7 +291,7 @@ def _shape(topology: Topology) -> dict[str, Any]:
     }
 
 
-def _config(**settings: Any) -> SessionConfig:
+def _config(**settings: object) -> SessionConfig:
     return session_config(
         driver=DeterministicResponder(seed=0),
         tools=dict(CALCULATOR),

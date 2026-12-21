@@ -25,7 +25,7 @@ from support.registry_build import delegate_owners, make_registry
 
 
 def _reviewer_factory(
-    manifest: SessionManifest, first_turn_user_message: Any = None
+    manifest: SessionManifest, first_turn_user_message: UserMessage | None = None
 ) -> Callable[[Any], None]:
     del first_turn_user_message
     return SessionTopology(

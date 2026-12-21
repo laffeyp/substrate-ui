@@ -226,7 +226,7 @@ def test_other_requests_are_not_slowed_while_a_view_is_computed(
 
 
 class _InThisInterpreter:
-    def view(self, record_root: Path, abandoned: Any, wait_seconds: float) -> dict[str, Any]:
+    def view(self, record_root: Path, abandoned: object, wait_seconds: float) -> dict[str, Any]:
         busy_work(SORTS)
         return language_view(record_root)  # type: ignore[no-any-return]
 

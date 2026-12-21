@@ -282,7 +282,7 @@ _WRONG_SHAPE: list[tuple[str, dict[str, Any], tuple[str, Any], list[dict[str, An
 
 def _recording(monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]]) -> None:
     def fake_child(
-        catalog: Any, dispatcher: Any, interrupter: Any, parent: Any, **kw: Any
+        catalog: object, dispatcher: object, interrupter: object, parent: object, **kw: object
     ) -> ChildOutcome:
         kw = dict(kw)
         registrar = kw.pop("register_cancel", None)

@@ -29,7 +29,7 @@ class _ScriptedHarness:
     def __init__(self, lines: list[str]) -> None:
         self.lines = lines
 
-    async def respond(self, request: Any) -> Any:
+    async def respond(self, request: object) -> Any:
         raise AssertionError("a harness driver must take the streaming path")
 
     async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]:
