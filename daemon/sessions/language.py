@@ -9,7 +9,7 @@ from pathlib import Path
 from substrate import CRCMismatchError, RecordGapError
 
 from daemon.exchange import Exchange
-from topologies.session.language_analysis.child_process import ChildAbandoned
+from topologies.session.language_analysis.exceptions import ChildAbandonedError
 from topologies.session.session_records.damage import damage_words
 from topologies.session.language_analysis.views_cache import empty_language_view
 
@@ -31,7 +31,7 @@ def session_language(h: Exchange, session_id: str) -> None:
         view = h.app.language_views.view(
             Path(manifest.record_root), h.client_hung_up, LANGUAGE_WAIT_S
         )
-    except ChildAbandoned:
+    except ChildAbandonedError:
         return
     except (RecordGapError, CRCMismatchError) as exc:
         h.record_torn(damage_words(exc))

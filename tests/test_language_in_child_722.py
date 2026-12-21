@@ -132,7 +132,7 @@ def test_a_child_that_ends_without_an_answer_is_a_500_that_says_so(
     monkeypatch.setattr(child_process, "child_command", stand_in(tmp_path, exit_code=3).command)
     status, body = call("GET", base + f"/api/session/{sid}/language")
     assert status == 500
-    assert body["error"].startswith("ChildDied: the language child ended with code 3")
+    assert body["error"].startswith("ChildDiedError: the language child ended with code 3")
 
 
 def _record_root(app: server.App, sid: str) -> Path:

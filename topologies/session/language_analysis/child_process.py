@@ -37,6 +37,11 @@ from typing import Any, cast
 import msgspec
 from substrate import CRCMismatchError, RecordGapError, SegmentDamagedError
 
+from topologies.session.language_analysis.exceptions import (
+    ChildAbandonedError,
+    ChildDiedError,
+    ChildrenStoppedError,
+)
 from topologies.session.language_analysis.view import language_view
 
 LANGUAGE_IN_PROCESS_MAX_BYTES = 500_000
@@ -49,18 +54,6 @@ PARENT_POLL_S = 0.5
 CAUSE_LEVELS = 3
 STDERR_TAIL_BYTES = 2000
 DAMAGED_EXIT = 2
-
-
-class ChildAbandoned(Exception):  # noqa: N818 — a signal to the caller, not an error to report
-    pass
-
-
-class ChildrenStopped(Exception):  # noqa: N818 — as above: the daemon is stopping
-    pass
-
-
-class ChildDied(Exception):
-    pass
 
 
 def child_command(record_root: Path) -> list[str]:
@@ -93,7 +86,7 @@ def _collect(proc: subprocess.Popen[bytes], abandoned: Callable[[], bool]) -> tu
             if time.monotonic() - asked >= POLL_S:
                 asked = time.monotonic()
                 if abandoned():
-                    raise ChildAbandoned("the request for the language view is gone")
+                    raise ChildAbandonedError("the request for the language view is gone")
     return bytes(stdout), bytes(stderr)
 
 
@@ -137,7 +130,7 @@ def _answer(code: int, stdout: bytes, stderr: bytes) -> dict[str, Any]:
     if code == 1:
         raise _rebuild(msgspec.json.decode(stdout))
     tail = stderr[-STDERR_TAIL_BYTES:].decode("utf-8", errors="replace").strip()
-    raise ChildDied(f"the language child ended with code {code}: {tail}")
+    raise ChildDiedError(f"the language child ended with code {code}: {tail}")
 
 
 class LanguageChildren:
@@ -157,7 +150,7 @@ class LanguageChildren:
         finally:
             self._finish(proc)
         if code < 0 and self._stopped:
-            raise ChildrenStopped("the daemon is stopping")
+            raise ChildrenStoppedError("the daemon is stopping")
         return _answer(code, stdout, stderr)
 
     def stop_all(self) -> int:
@@ -177,7 +170,7 @@ class LanguageChildren:
     def _start(self, record_root: Path) -> subprocess.Popen[bytes]:
         with self._lock:
             if self._stopped:
-                raise ChildrenStopped("the daemon is stopping")
+                raise ChildrenStoppedError("the daemon is stopping")
             proc = subprocess.Popen(  # noqa: S603 — this daemon's own interpreter and this file
                 child_command(record_root),
                 stdin=subprocess.DEVNULL,

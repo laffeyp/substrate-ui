@@ -38,6 +38,7 @@ _EXPECTED = {
         "topologies.session.events",
         "topologies.session.language_analysis",
         "topologies.session.language_analysis.child_process",
+        "topologies.session.language_analysis.exceptions",
         "topologies.session.language_analysis.lines",
         "topologies.session.language_analysis.producer",
         "topologies.session.language_analysis.settings",

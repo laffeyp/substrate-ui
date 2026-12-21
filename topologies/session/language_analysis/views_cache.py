@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
-from topologies.session.language_analysis.child_process import ChildAbandoned
+from topologies.session.language_analysis.exceptions import ChildAbandonedError
 from topologies.session.language_analysis.child_process import LanguageChildren
 
 
@@ -55,7 +55,7 @@ class LanguageViews:
                     lambda: abandoned() and self._abandon(record_root, size, flight),
                 )
             )
-        except ChildAbandoned:
+        except ChildAbandonedError:
             self._settle(record_root, size, flight, None, None)
             raise
         except BaseException as exc:
@@ -78,7 +78,7 @@ class LanguageViews:
             if abandoned():
                 with self._lock:
                     flight.joiners -= 1
-                raise ChildAbandoned("the request for the language view is gone")
+                raise ChildAbandonedError("the request for the language view is gone")
         if flight.error is not None:
             raise flight.error
         return cast(dict[str, Any], flight.view)
