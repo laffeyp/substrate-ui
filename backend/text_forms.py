@@ -8,37 +8,36 @@ from topologies.session.session_inputs.attachments import ATTACH_BINARY_SNIFF
 from signals_gen import FileReadEncoding, FileWrittenEncoding
 
 
+WRITE_CODECS = ("utf-8", "utf-8-bom", "utf-16", "latin-1")
+
+_PYTHON_CODECS = {"utf-8-bom": "utf-8-sig"}
+
+_WRITTEN_ENCODINGS = {
+    "utf-8": FileWrittenEncoding.UTF8,
+    "utf-8-bom": FileWrittenEncoding.UTF8_BOM,
+    "utf-16": FileWrittenEncoding.UTF16,
+    "latin-1": FileWrittenEncoding.LATIN1,
+}
+
+
 def line_endings(text: str) -> str | None:
     crlf = text.count("\r\n")
     lf = text.count("\n") - crlf
-    if not crlf and not lf:
-        return None
-    return "mixed" if crlf and lf else "crlf" if crlf else "lf"
-
-
-WRITE_CODECS = ("utf-8", "utf-8-bom", "utf-16", "latin-1")
+    if crlf and lf:
+        return "mixed"
+    if crlf:
+        return "crlf"
+    return "lf" if lf else None
 
 
 def written_encoding(encoding: str, data: bytes) -> FileWrittenEncoding:
-    if encoding == "latin-1":
-        return (
-            FileWrittenEncoding.BYTES
-            if b"\x00" in data[:ATTACH_BINARY_SNIFF]
-            else FileWrittenEncoding.LATIN1
-        )
-    return {
-        "utf-8": FileWrittenEncoding.UTF8,
-        "utf-8-bom": FileWrittenEncoding.UTF8_BOM,
-        "utf-16": FileWrittenEncoding.UTF16,
-    }[encoding]
+    if encoding == "latin-1" and b"\x00" in data[:ATTACH_BINARY_SNIFF]:
+        return FileWrittenEncoding.BYTES
+    return _WRITTEN_ENCODINGS[encoding]
 
 
 def decode_as(data: bytes, encoding: str) -> str:
-    if encoding == "utf-8-bom":
-        return data.decode("utf-8-sig")
-    if encoding == "utf-16":
-        return data.decode("utf-16")
-    return data.decode(encoding)
+    return data.decode(_PYTHON_CODECS.get(encoding, encoding))
 
 
 def encode_as(text: str, encoding: str, old: bytes) -> bytes:
