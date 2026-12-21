@@ -2,11 +2,6 @@
   "limit": 10,
   "functions": [
     {
-      "path": "backend/sessions/routes_edit.py",
-      "function": "session_patch",
-      "complexity": 36
-    },
-    {
       "path": "gen_demo_records.py",
       "function": "main",
       "complexity": 12

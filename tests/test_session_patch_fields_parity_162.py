@@ -1,33 +1,47 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 162: PATCH /api/session/<id> keeps two lists of its fields, the allow-list
-(`_PATCHABLE`) and the `if "<field>" in body` branches that handle them. U161 added a branch for
-`guidance` and not the allow-list entry, so every `/guidance` was refused as an unknown field. This
-test reads both from the source and holds them equal.
-"""
+"""Each field of a session that a person may change is taken by the route and is changed by it. A
+field the route took as known and did not handle, or handled and did not know, fails here."""
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
+from collections.abc import Iterator
 
-SOURCE = (
-    Path(__file__).resolve().parents[1] / "backend" / "sessions" / "routes_edit.py"
-).read_text()
+import pytest
+from _serving import call, serving
 
-
-def _patch_section() -> str:
-    start = SOURCE.index("_PATCHABLE = {")
-    end = SOURCE.index("exchange.json(", SOURCE.index('if "driver_params" in body:', start))
-    return SOURCE[start:end]
+import server
 
 
-def test_every_handled_field_is_patchable_and_every_patchable_field_is_handled() -> None:
-    section = _patch_section()
-    allow_block = section[: section.index("}") + 1]
-    allowed = set(re.findall(r'^\s+"(\w+)",', allow_block, re.MULTILINE))
-    handled = set(re.findall(r'if "(\w+)" in body', section))
-    assert allowed == handled, (
-        f"allow-list only: {allowed - handled}; handled only: {handled - allowed}"
-    )
-    assert "*Control," in allow_block and "control in body for control in Control" in section
+@pytest.fixture
+def base(app: server.App) -> Iterator[str]:
+    with serving(app) as url:
+        yield f"{url}/api/session"
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "attribute", "kept"),
+    [
+        ("driver", "claude", "driver", "claude"),
+        ("name", "renamed", "name", "renamed"),
+        ("tools", ["bash"], "tools", ("bash",)),
+        ("per_turn", "be brief", "per_turn", "be brief"),
+        ("bundle", "harness", "bundle", "harness"),
+        ("guidance", "low", "bundle", "standard-low"),
+        ("language", False, "language", False),
+        ("length", "terse", "length", "terse"),
+        ("tone", "blunt", "tone", "blunt"),
+        ("handoff", "rare", "handoff", "rare"),
+        ("driver_params", {"max_tokens": 5}, "driver_params", {"max_tokens": 5}),
+    ],
+)
+def test_every_handled_field_is_patchable_and_every_patchable_field_is_handled(
+    app: server.App, base: str, field: str, value: object, attribute: str, kept: object
+) -> None:
+    session_id = call("POST", base, {"bundle": None})[1]["session_id"]
+    before = app.sessions.catalog.get(session_id)
+    status, answer = call("PATCH", f"{base}/{session_id}", {field: value})
+    assert status == 200, answer
+    after = app.sessions.catalog.get(session_id)
+    assert getattr(before, attribute) != kept
+    assert getattr(after, attribute) == kept
