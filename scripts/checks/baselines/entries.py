@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A card's baseline changes, read from `entries/<card>.json` and applied over the shared files."""
+"""The baselines of the checks: each shared file, with the changes of `entries/<card>.json` applied
+over it."""
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 from source_files import absolute
@@ -18,14 +20,23 @@ def load_entries() -> list[dict]:
     return [json.loads(path.read_text(encoding="utf-8")) for path in entry_files()]
 
 
-def apply_counts(shared: dict[str, int], changes: dict[str, int | None]) -> dict[str, int]:
-    result = dict(shared)
-    for path, count in changes.items():
-        if count is None:
-            result.pop(path, None)
-        else:
-            result[path] = count
-    return result
+def read_counts(path: Path) -> dict[str, int]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def read_products(path: Path) -> list[str]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def write_baseline(path: Path, held: dict[str, int] | list[str]) -> None:
+    path.write_text(json.dumps(held, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def apply_changes[Value](
+    shared: Mapping[str, Value], changes: Mapping[str, Value | None]
+) -> dict[str, Value]:
+    changed = {**shared, **changes}
+    return {key: value for key, value in changed.items() if value is not None}
 
 
 def apply_products(shared: list[str], changes: dict[str, list[str]]) -> list[str]:
@@ -33,19 +44,17 @@ def apply_products(shared: list[str], changes: dict[str, list[str]]) -> list[str
     return sorted((set(shared) - removed) | set(changes.get("add", [])))
 
 
-def merged(name: str, shared: dict[str, int]) -> dict[str, int]:
+def merged[Value](name: str, shared: Mapping[str, Value]) -> dict[str, Value]:
     result = dict(shared)
     for entry in load_entries():
-        result = apply_counts(result, entry.get(name, {}))
+        result = apply_changes(result, entry.get(name, {}))
     return result
 
 
-def merged_keyed(
-    name: str, shared: dict[tuple[str, ...], int | str], parts: int
-) -> dict[tuple[str, ...], int | str]:
-    flat: dict = {"::".join(key): value for key, value in shared.items()}
-    for entry in load_entries():
-        flat = apply_counts(flat, entry.get(name, {}))
+def merged_keyed[Value](
+    name: str, shared: Mapping[tuple[str, ...], Value], parts: int
+) -> dict[tuple[str, ...], Value]:
+    flat = merged(name, {"::".join(key): value for key, value in shared.items()})
     return {tuple(key.split("::", parts - 1)): value for key, value in flat.items()}
 
 
