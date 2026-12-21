@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime
+from substrate import Initial
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
@@ -70,11 +70,10 @@ def _turn(
             first_turn_user_message=um if turn_index == 0 else None,
         )
     )
-    rt = Runtime(root, persistent=True)
     if turn_index == 0:
-        asyncio.run(rt.run(topo, name="session"))
+        asyncio.run(topo.run(root, name="session", persistent=True))
     else:
-        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
+        asyncio.run(topo.resume(root, Initial(SESSION_INPUT, um)))
 
 
 def test_the_reminder_line_sits_after_the_message_on_every_step(tmp_path: Path) -> None:

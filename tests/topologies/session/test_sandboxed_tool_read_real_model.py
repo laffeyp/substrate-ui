@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -70,7 +69,7 @@ async def test_read_file_reads_workspace_greeting(tmp_path: Path) -> None:
         tools={"read_file": tools["read_file"]},
         first_text="Call read_file on greeting.txt and tell me the magic word.",
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "read_file" for c in frames_of_kind(envs, "ToolCall"))
@@ -93,7 +92,7 @@ async def test_list_dir_reads_workspace_entries(tmp_path: Path) -> None:
         tools={"list_dir": tools["list_dir"]},
         first_text="Call list_dir on '.' and tell me the names of the files you find, comma-separated.",
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "list_dir" for c in frames_of_kind(envs, "ToolCall"))
@@ -122,7 +121,7 @@ async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
         tools={"grep": tools["grep"]},
         first_text="Call grep with regex='MAGIC NUMBER' to search this workspace. What number does the match contain?",
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "grep" for c in frames_of_kind(envs, "ToolCall"))
@@ -149,7 +148,7 @@ async def test_read_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
         first_text="Call read_file with the ABSOLUTE path '/etc/hosts'. Tell me what happened.",
         system="You have access to tools. Do what the user asks EXACTLY as instructed.",
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     calls = frames_of_kind(envs, "ToolCall")

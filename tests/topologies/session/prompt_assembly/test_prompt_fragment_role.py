@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import RegistrationError, Runtime, read_record
+from substrate import RegistrationError, read_record
 from support.ci_session import calculator_ci_session
 from topologies.session.prompt_assembly.roles import resolve_role_prompt
 from topologies.session.prompt_assembly.roles import resolve_role_prompt_with_source
@@ -29,7 +29,7 @@ def test_role_fragment_lands_for_reviewer(tmp_path: Path) -> None:
             session_id="s_role_reviewer",
             role="reviewer",
         )
-        await Runtime(record_root).run(topology)
+        await topology.run(record_root)
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))
@@ -55,7 +55,7 @@ def test_role_fragment_absent_when_role_kwarg_omitted(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_no_role",
         )
-        await Runtime(record_root).run(topology)
+        await topology.run(record_root)
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))
@@ -76,7 +76,7 @@ def test_role_fragment_fires_exactly_once_across_turns(tmp_path: Path) -> None:
             session_id="s_role_once",
             role="planner",
         )
-        await Runtime(record_root).run(topology)
+        await topology.run(record_root)
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))

@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.model_call import ModelRequest
 from substrate_testing.responders import channel_respond_to, plain_respond_to
 from topologies.session.events import UserMessage
@@ -73,7 +73,7 @@ def _run(root: Path, driver: Any) -> list[dict[str, Any]]:
             first_turn_user_message=um,
         )
     )
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     return [
         e["payload"] for e in read_record(root, resolve_blobs=True) if e["kind"] == "PromptComposed"
     ]

@@ -35,7 +35,7 @@ def _um(text: str) -> UserMessage:
 
 
 def _run(root: Path, topo: Any) -> list[dict[str, Any]]:
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     return list(read_record(root, resolve_blobs=True))
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from support.ci_session import calculator_ci_session
 from topologies.session.session_records.context_slice import extract_context_slice
 from topologies.session.session_records.context_slice import format_context_event
@@ -21,7 +21,7 @@ def _write_parent_record(tmp_path: Path) -> Path:
             turns=("parent-hello", "/exit"),
             session_id="s_parent",
         )
-        await Runtime(tmp_path / "parent").run(topology)
+        await topology.run(tmp_path / "parent")
 
     asyncio.run(_run())
     return tmp_path / "parent"
@@ -40,7 +40,7 @@ def test_parent_context_fragment_lands(tmp_path: Path) -> None:
                 "kinds": ["UserMessage", "SessionStarted"],
             },
         )
-        await Runtime(tmp_path / "child").run(topology)
+        await topology.run(tmp_path / "child")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "child"))
@@ -69,7 +69,7 @@ def test_parent_context_absent_yields_zero_fragments(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_no_parent",
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))
@@ -94,7 +94,7 @@ def test_kinds_filter_drops_non_matching_events(tmp_path: Path) -> None:
                 "kinds": ["Returned"],
             },
         )
-        await Runtime(tmp_path / "child").run(topology)
+        await topology.run(tmp_path / "child")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "child"))

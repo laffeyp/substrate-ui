@@ -10,7 +10,7 @@ from msgspec import Struct
 
 from topologies.session.session_tools.listings import LIST_RECORDS_SCHEMA
 from topologies.session.session_tools.listings import make_list_records
-from substrate import Initial, Producer, Runtime, Topology, quiescence, read_record
+from substrate import Initial, Producer, Topology, quiescence, read_record
 from substrate_testing.tool_arguments import run_decoded
 from substrate_tools.record_tools import INSPECT_RECORD_SCHEMA, make_inspect_record
 
@@ -56,7 +56,7 @@ _topo = Topology(
 @pytest.mark.asyncio
 async def test_inspect_record_pages_by_limit(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_topo)
+    await _topo.run(root)
     tool = make_inspect_record(driver_context_tokens=1_000_000)
     page = run_decoded(
         tool, [{"record": str(root), "format": "events", "filter": {"kinds": ["Tick"]}, "limit": 2}]
@@ -72,7 +72,7 @@ async def test_run_name_is_recorded_and_list_records_filters_on_it(tmp_path: Pat
     sessions = tmp_path / "sessions"
     for sid, name in (("s_a", "game_of_life"), ("s_b", None)):
         root = sessions / sid / "record"
-        await Runtime(root).run(_topo, name=name)
+        await _topo.run(root, name=name)
     assert next(iter(read_record(sessions / "s_a" / "record")))["payload"]["name"] == "game_of_life"
     assert "name" not in next(iter(read_record(sessions / "s_b" / "record")))["payload"]
     out = run_decoded(make_list_records(sessions), [{"topology": "game_of_life"}])

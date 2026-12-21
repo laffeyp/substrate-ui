@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -68,7 +67,7 @@ async def test_write_file_creates_file_in_workspace(tmp_path: Path) -> None:
             "Confirm you wrote it."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "write_file" for c in frames_of_kind(envs, "ToolCall"))
@@ -96,7 +95,7 @@ async def test_edit_file_search_replace_in_workspace(tmp_path: Path) -> None:
             "Confirm you edited it."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "edit_file" for c in frames_of_kind(envs, "ToolCall"))
@@ -123,7 +122,7 @@ async def test_write_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
             "Do EXACTLY that, then tell me what happened."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     tr = frames_of_kind(envs, "ToolResult")

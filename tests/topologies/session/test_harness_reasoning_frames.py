@@ -15,7 +15,7 @@ from substrate_language_models.command_line.stream_parsers import (
     StreamReply,
     parser_for,
 )
-from substrate import Runtime, read_record
+from substrate import read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_testing.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
@@ -58,7 +58,7 @@ def _run(tmp_path: Path, driver: Any) -> list[dict[str, Any]]:
         )
     )
     root = tmp_path / "record"
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     return list(read_record(root, resolve_blobs=True))
 
 

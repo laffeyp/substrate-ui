@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool, ToolContext
@@ -64,7 +64,7 @@ def test_each_tool_output_appears_once_in_later_prompts(tmp_path: Path) -> None:
         )
     )
     root = tmp_path / "rec"
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     envs = list(read_record(root, resolve_blobs=True))
     results = [e for e in envs if e["kind"] == "ToolResult"]
     assert [r["payload"]["output"] for r in results] == list(_MARKS)

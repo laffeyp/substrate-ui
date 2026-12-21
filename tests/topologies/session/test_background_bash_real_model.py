@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -86,7 +86,7 @@ async def _one_try(tmp_path: Path) -> tuple[list[str], list[dict[str, Any]], boo
         )
     )
     try:
-        await Runtime(tmp_path / "record", persistent=True).run(topo)
+        await topo.run(tmp_path / "record", persistent=True)
         envs = list(read_record(tmp_path / "record", resolve_blobs=True))
         calls = [e["payload"] for e in envs if e["kind"] == "ToolCall"]
         results = [e["payload"] for e in envs if e["kind"] == "ToolResult"]

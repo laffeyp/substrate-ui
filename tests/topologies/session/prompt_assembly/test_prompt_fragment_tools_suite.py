@@ -8,7 +8,6 @@ import asyncio
 from pathlib import Path
 
 from substrate import read_record
-from substrate import Runtime
 from support.ci_session import calculator_ci_session
 
 
@@ -19,7 +18,7 @@ def test_tools_suite_fragment_lands_at_session_open(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_tools_suite",
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))
@@ -44,7 +43,7 @@ def test_prompt_orders_per_turn_tools_then_message(tmp_path: Path) -> None:
             session_id="s_prompt_order",
             per_turn="PT-LINE",
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))

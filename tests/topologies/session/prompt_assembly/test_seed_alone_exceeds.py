@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Producer, Runtime, Topology, read_record
+from substrate import Initial, Producer, Topology, read_record
 from substrate.record.replay import assert_replayable
 from substrate.termination.recipes import threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -83,7 +83,7 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
     )
 
     record_root = tmp_path / "sess-warn"
-    await Runtime(record_root).run(solo_topo)
+    await solo_topo.run(record_root)
     payload_kinds = [
         e["kind"] for e in read_record(record_root) if not e["kind"].startswith("substrate.")
     ]

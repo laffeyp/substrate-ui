@@ -46,9 +46,7 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
     turns = _load_turns()
     assert turns == ("say hi", "count to five", "/exit"), f"fixture drifted: {turns}"
     record_root = tmp_path / "test-piece-a"
-    result = await Runtime(record_root).run(
-        calculator_ci_session(turns=turns, session_id="test-piece-a")
-    )
+    result = await calculator_ci_session(turns=turns, session_id="test-piece-a").run(record_root)
     assert result.status == "finalised"
 
     envelopes = read_frames(record_root)
@@ -104,8 +102,8 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> None:
     record_root = tmp_path / "test-piece-a-lifecycle"
-    await Runtime(record_root).run(
-        calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-lifecycle")
+    await calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-lifecycle").run(
+        record_root
     )
     envelopes = read_frames(record_root)
     started_kinds = {
@@ -138,8 +136,8 @@ async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> N
 @pytest.mark.asyncio
 async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) -> None:
     record_root = tmp_path / "test-piece-a-termination"
-    await Runtime(record_root).run(
-        calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-termination")
+    await calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-termination").run(
+        record_root
     )
     envelopes = read_frames(record_root)
     term_events = [e for e in envelopes if e["kind"] == "substrate.TerminationMatched"]
@@ -151,8 +149,8 @@ async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) ->
 @pytest.mark.asyncio
 async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
     record_root = tmp_path / "test-piece-a-replay"
-    await Runtime(record_root).run(
-        calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-replay")
+    await calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-replay").run(
+        record_root
     )
     assert_replayable(record_root, "3a")
 

@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -60,7 +60,7 @@ def _run_turn(tmp_path: Path) -> tuple[_ScriptedDriver, list[dict[str, Any]]]:
         )
     )
     root = tmp_path / "record"
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     return driver, list(read_record(root, resolve_blobs=True))
 
 

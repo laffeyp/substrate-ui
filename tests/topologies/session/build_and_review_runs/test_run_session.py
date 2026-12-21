@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.build_and_review_runs.report import write_report
@@ -66,7 +66,7 @@ def _run(
         )
     )
     root = tmp_path / "record"
-    result = asyncio.run(Runtime(root).run(topo, name="session"))
+    result = asyncio.run(topo.run(root, name="session"))
     assert result.status == "finalised"
     return list(read_record(root, resolve_blobs=True))
 

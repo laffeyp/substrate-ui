@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import Initial, Runtime
+from substrate import Initial
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import session_changed_line
@@ -43,11 +43,10 @@ def _turn(root: Path, text: str, turn_index: int, *, bundle: str) -> None:
             bundle=bundle,
         )
     )
-    rt = Runtime(root, persistent=True)
     if turn_index == 0:
-        asyncio.run(rt.run(topo, name="session"))
+        asyncio.run(topo.run(root, name="session", persistent=True))
     else:
-        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
+        asyncio.run(topo.resume(root, Initial(SESSION_INPUT, um)))
 
 
 def test_a_level_change_names_the_levels() -> None:

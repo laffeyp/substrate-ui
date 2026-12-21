@@ -103,8 +103,7 @@ def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
 def test_no_injection_yields_no_interrupt_fragment(tmp_path):
 
     async def _run() -> None:
-        runtime = Runtime(tmp_path / "rec")
-        await runtime.run(_minimal_interrupt_topology())
+        await _minimal_interrupt_topology().run(tmp_path / "rec")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "rec"))

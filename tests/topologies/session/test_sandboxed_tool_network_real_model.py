@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -82,7 +81,7 @@ async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> Non
         ),
     )
     with stub_urlopen(handler):
-        result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+        result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "web_fetch" for c in frames_of_kind(envs, "ToolCall"))

@@ -49,11 +49,10 @@ def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[st
             first_turn_user_message=um if turn_index == 0 else None,
         )
     )
-    rt = Runtime(root, persistent=True)
     if turn_index == 0:
-        asyncio.run(rt.run(topo, name="session"))
+        asyncio.run(topo.run(root, name="session", persistent=True))
     else:
-        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
+        asyncio.run(topo.resume(root, Initial(SESSION_INPUT, um)))
 
 
 def _composed(root: Path) -> list[str]:

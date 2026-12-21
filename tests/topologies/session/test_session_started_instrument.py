@@ -7,7 +7,6 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import Runtime
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionStarted
 from topologies.session.events import UserMessage
@@ -40,8 +39,7 @@ def _drive_session(tmp_path: Path) -> Path:
                 first_turn_user_message=first_turn,
             )
         )
-        rt = Runtime(record_root=record_root, persistent=True)
-        await rt.run(topo)
+        await topo.run(record_root, persistent=True)
 
     asyncio.run(_go())
     return tmp_path / "record"

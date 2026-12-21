@@ -70,7 +70,7 @@ def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
 
 def test_session_open_writes_thirteen_envelopes_and_keeps_each_source(tmp_path: Path) -> None:
     root = tmp_path / "rec"
-    asyncio.run(Runtime(root).run(_topo(tmp_path), name="session"))
+    asyncio.run(_topo(tmp_path).run(root, name="session"))
     envs = list(read_record(root))
     first = next(i for i, e in enumerate(envs) if e["kind"] == "UserMessage")
     assert first == 13, [e["kind"] for e in envs[:first]]
@@ -109,7 +109,7 @@ def test_a_large_seed_warns_from_the_session_prompt_before_the_first_message(
             first_turn_user_message=_um("hello"),
         )
     )
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     domain = [e for e in read_record(root) if not e["kind"].startswith("substrate.")]
     assert [e["kind"] for e in domain[:3]] == ["SessionStarted", "SessionWarning", "UserMessage"]
     assert domain[1]["payload"]["kind"] == "seed_alone_exceeds"
@@ -135,7 +135,7 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
 
 def test_a_resume_writes_no_second_first_message(tmp_path: Path) -> None:
     root = tmp_path / "rec"
-    asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path), name="session"))
+    asyncio.run(_topo(tmp_path).run(root, name="session", persistent=True))
     asyncio.run(
         Runtime(root, persistent=True).resume_with(
             _topo(tmp_path), Initial(SESSION_INPUT, _um("and again", 1))
@@ -151,7 +151,7 @@ def test_a_resume_writes_no_second_first_message(tmp_path: Path) -> None:
 
 def test_the_parent_slice_takes_v03_replies_for_final_answer(tmp_path: Path) -> None:
     parent = tmp_path / "parent"
-    asyncio.run(Runtime(parent).run(calculator_ci_session(turns=("what is 2+2", "/exit"))))
+    asyncio.run(calculator_ci_session(turns=("what is 2+2", "/exit")).run(parent))
     replies = [
         e["seq"]
         for e in read_record(parent)
@@ -160,13 +160,11 @@ def test_the_parent_slice_takes_v03_replies_for_final_answer(tmp_path: Path) -> 
     assert replies
     child = tmp_path / "child"
     asyncio.run(
-        Runtime(child).run(
-            calculator_ci_session(
-                turns=("hi", "/exit"),
-                session_id="s263c",
-                parent_context={"parent_record_root": str(parent), "kinds": ["FinalAnswer"]},
-            )
-        )
+        calculator_ci_session(
+            turns=("hi", "/exit"),
+            session_id="s263c",
+            parent_context={"parent_record_root": str(parent), "kinds": ["FinalAnswer"]},
+        ).run(child)
     )
     frag = next(
         e["payload"]

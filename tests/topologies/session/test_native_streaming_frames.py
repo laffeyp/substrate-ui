@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -84,7 +84,7 @@ def _run(tmp_path: Path) -> list[dict[str, Any]]:
         )
     )
     root = tmp_path / "record"
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     assert driver.calls == 2
     return list(read_record(root, resolve_blobs=True))
 

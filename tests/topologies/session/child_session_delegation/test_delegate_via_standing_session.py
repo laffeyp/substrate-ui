@@ -140,7 +140,7 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
         termination=threshold_count("Tick", 46),
     )
 
-    await Runtime(parent_record).run(parent_topology)
+    await parent_topology.run(parent_record)
 
     d = make_delegate(
         **delegate_owners(registry),

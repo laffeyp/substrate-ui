@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Producer, Runtime, Topology, read_record
+from substrate import Initial, Producer, Topology, read_record
 from substrate.termination.recipes import threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
@@ -133,7 +133,7 @@ def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> No
     )
 
     parent_root = tmp_path / "parent-record"
-    asyncio.run(Runtime(parent_root).run(parent_topology))
+    asyncio.run(parent_topology.run(parent_root))
     reg = _registry(tmp_path)
     result = run_decoded(
         make_delegate(

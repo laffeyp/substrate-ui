@@ -9,7 +9,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.history_window import plan_history
@@ -132,11 +132,10 @@ def _session(root: Path, turns: int) -> None:
                 first_turn_user_message=um if i == 0 else None,
             )
         )
-        rt = Runtime(root, persistent=True)
         asyncio.run(
-            rt.run(topo, name="session")
+            topo.run(root, name="session", persistent=True)
             if i == 0
-            else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+            else topo.resume(root, Initial(SESSION_INPUT, um))
         )
 
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
 from topologies.session.prompt_assembly import fragments
@@ -25,7 +25,7 @@ def test_bundle_methodology_fragment_lands_for_shipped_session_bundle(tmp_path: 
             session_id="s_bundle_meth",
             bundle="session",
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))
@@ -52,7 +52,7 @@ def test_bundle_style_empty_for_shipped_harness_bundle(tmp_path: Path) -> None:
             session_id="s_bundle_pers_empty",
             bundle="session",
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))
@@ -100,7 +100,7 @@ def test_no_bundle_kwarg_yields_zero_bundle_fragments(tmp_path: Path) -> None:
             turns=("hi", "/exit"),
             session_id="s_no_bundle",
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     envs = list(read_record(tmp_path / "ci"))

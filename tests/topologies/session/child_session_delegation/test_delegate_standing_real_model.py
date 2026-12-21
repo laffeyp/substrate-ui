@@ -143,7 +143,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
             ),
         )
     )
-    result = await Runtime(parent_record, persistent=True).run(parent_factory)
+    result = await parent_factory.run(parent_record, persistent=True)
     assert result.status == "paused", f"parent expected paused, got {result.status}"
 
     parent_envs = list(read_record(parent_record))

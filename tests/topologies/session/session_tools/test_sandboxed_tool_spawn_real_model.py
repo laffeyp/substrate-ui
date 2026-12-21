@@ -12,7 +12,6 @@ from typing import Any
 import pytest
 
 from backend.applications.one_shot_runs import RunReport
-from substrate import Runtime
 from topologies.session.session_tools.run_topology import make_run_topology
 from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -108,7 +107,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
             "Then reply with the child_root path the tool returned, in one short sentence."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "delegate" for c in frames_of_kind(envs, "ToolCall"))
@@ -184,7 +183,7 @@ async def test_run_topology_dispatches_via_stub_runs(tmp_path: Path) -> None:
             "Then tell me the run_id it returned."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(c["payload"].get("tool") == "run_topology" for c in frames_of_kind(envs, "ToolCall"))
@@ -212,7 +211,7 @@ async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
             "Tell me the status."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     assert any(

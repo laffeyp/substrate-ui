@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import Initial, Runtime
+from substrate import Initial
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.language_analysis.lines import line_json
 from topologies.session.session_vocabulary.kinds import LanguagePairing as Pairing
@@ -60,11 +60,10 @@ def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length
             tone="neutral",
         )
     )
-    rt = Runtime(root, persistent=True)
     asyncio.run(
-        rt.run(topo, name="session")
+        topo.run(root, name="session", persistent=True)
         if turn == 0
-        else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+        else topo.resume(root, Initial(SESSION_INPUT, um))
     )
 
 

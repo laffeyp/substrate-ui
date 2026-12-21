@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from substrate import read_record
-from substrate import Runtime
 from substrate import first_divergence
 from substrate.record.replay import assert_replayable
 from substrate_testing.assertions import assert_event, assert_sequence
@@ -24,7 +23,7 @@ _COMMITTED_RECORD = (
 @pytest.mark.asyncio
 async def test_bundled_session_runs_to_finalised(tmp_path: Path) -> None:
     root = tmp_path / "sess-bundled"
-    result = await Runtime(root).run(calculator_ci_session())
+    result = await calculator_ci_session().run(root)
     assert result.status == "finalised"
     assert_event(root, "UserMessage", turn_index=0)
     assert_event(root, "UserMessage", turn_index=1)
@@ -42,7 +41,7 @@ async def test_bundled_session_matches_committed_record(tmp_path: Path) -> None:
         "`uv run python scripts/gen_topology_records.py`"
     )
     root = tmp_path / "sess-bundled"
-    await Runtime(root).run(calculator_ci_session())
+    await calculator_ci_session().run(root)
     divergence = first_divergence(root, _COMMITTED_RECORD)
     assert divergence is None, (
         f"bundled session run diverges from committed CI record at seq {divergence}"

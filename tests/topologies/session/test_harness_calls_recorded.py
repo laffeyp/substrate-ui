@@ -9,7 +9,7 @@ from pathlib import Path
 
 from substrate_tools.calculator import CALCULATOR
 from substrate_language_models.command_line.stream_parsers import CURSOR_STREAM_JSON
-from substrate import Runtime, read_record
+from substrate import read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_testing.harness_stream_replay import replaying
@@ -31,7 +31,7 @@ def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
             first_turn_user_message=um,
         )
     )
-    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session", persistent=True))
     events = list(read_record(root, resolve_blobs=True))
     kinds = [e["kind"] for e in events]
     calls = [e["payload"] for e in events if e["kind"] == "HarnessToolCall"]

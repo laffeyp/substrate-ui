@@ -8,7 +8,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Initial, Runtime
+from substrate import Initial
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
@@ -41,8 +41,7 @@ def run_turn(
             **settings,
         )
     )
-    runtime = Runtime(root, persistent=True)
     if turn_index == 0:
-        asyncio.run(runtime.run(topology, name="session"))
+        asyncio.run(topology.run(root, name="session", persistent=True))
     else:
-        asyncio.run(runtime.resume_with(topology, Initial(SESSION_INPUT, message)))
+        asyncio.run(topology.resume(root, Initial(SESSION_INPUT, message)))

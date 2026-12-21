@@ -14,7 +14,7 @@ from msgspec import Struct
 from topologies.session.session_management import state_folders
 from topologies.session.session_records import catalog as record_catalog
 from topologies.session.session_records.catalog import RecordCatalog
-from substrate import Initial, Producer, Runtime, Topology, threshold_count
+from substrate import Initial, Producer, Topology, threshold_count
 
 
 def test_the_records_index_rereads_only_a_changed_record(
@@ -35,7 +35,7 @@ def test_the_records_index_rereads_only_a_changed_record(
 
     runs = tmp_path / "runs"
     for name in ("one", "two"):
-        asyncio.run(Runtime(runs / f"{name}.record").run(topo))
+        asyncio.run(topo.run(runs / f"{name}.record"))
     monkeypatch.setattr(state_folders, "runs_dir", lambda: runs)
     catalog = RecordCatalog()
 

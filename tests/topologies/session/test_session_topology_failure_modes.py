@@ -98,7 +98,7 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
         session_id="s_fail",
         workspace=str(tmp_path / "ws"),
     )
-    result_1 = await Runtime(root, persistent=True).run(fail_topology)
+    result_1 = await fail_topology.run(root, persistent=True)
     assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
 
     envelopes = read_frames(root)
@@ -234,7 +234,7 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
         workspace=str(tmp_path / "ws"),
         max_turns=2,
     )
-    result_1 = await Runtime(root, persistent=True).run(topo_1)
+    result_1 = await topo_1.run(root, persistent=True)
     assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
 
     topo_next = _build(
@@ -323,7 +323,7 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
             )
         )
 
-    r1 = await Runtime(root, persistent=True).run(_build_boom(first_text="try once"))
+    r1 = await _build_boom(first_text="try once").run(root, persistent=True)
     assert r1.status == "paused", f"turn 1 expected paused, got {r1.status}"
     envs_1 = read_frames(root)
     tool_results_1 = frames_of_kind(envs_1, "ToolResult")

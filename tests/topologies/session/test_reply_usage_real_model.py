@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -40,7 +40,7 @@ async def test_each_call_records_the_providers_counts(tmp_path: Path) -> None:
         )
     )
     root = tmp_path / "record"
-    result = await Runtime(root, persistent=True).run(topo, name="session")
+    result = await topo.run(root, name="session", persistent=True)
     assert result.status == "paused"
     envs = list(read_record(root, resolve_blobs=True))
     replies = [e["payload"] for e in envs if e["kind"] == "ModelReply"]

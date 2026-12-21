@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -48,7 +48,7 @@ def _reply(root: Path, length: str, tone: str) -> str:
             tone=tone,
         )
     )
-    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session", persistent=True))
     events: list[dict[str, Any]] = list(read_record(root, resolve_blobs=True))
     replies = [
         e["payload"]["text"] for e in events if e["kind"] == "ModelReply" and e["payload"]["text"]

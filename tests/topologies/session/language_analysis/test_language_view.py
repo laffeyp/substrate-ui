@@ -9,7 +9,7 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, read_record
 from topologies.session.language_analysis.view import language_view
 from topologies.session.language_analysis.text_measurement.drift import DEFAULT_DRIFT
 from topologies.session.events import LanguageDrift
@@ -56,11 +56,10 @@ def _turn(root: Path, driver: Any, turn: int, *, language: bool, length: str) ->
             tone="neutral",
         )
     )
-    rt = Runtime(root, persistent=True)
     asyncio.run(
-        rt.run(topo, name="session")
+        topo.run(root, name="session", persistent=True)
         if turn == 0
-        else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+        else topo.resume(root, Initial(SESSION_INPUT, um))
     )
 
 

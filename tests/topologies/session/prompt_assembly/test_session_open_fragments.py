@@ -64,7 +64,7 @@ def test_every_link_of_a_bundle_chain_reaches_the_prompt_across_a_resume(
     ]
     monkeypatch.setattr(fragment_sources, "resolve_chain", lambda _name: chain)
     root = tmp_path / "rec"
-    asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path, _um("one", 0))))
+    asyncio.run(_topo(tmp_path, _um("one", 0)).run(root, persistent=True))
     asyncio.run(
         Runtime(root, persistent=True).resume_with(
             _topo(tmp_path, None), Initial(SESSION_INPUT, _um("two", 1))

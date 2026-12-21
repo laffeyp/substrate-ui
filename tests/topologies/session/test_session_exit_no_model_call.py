@@ -110,7 +110,7 @@ async def test_ending_message_never_calls_the_model(
     driver = CountingResponder()
     config = replace(scripted_config(tmp_path, driver), max_turns=max_turns)
 
-    opened = await Runtime(root, persistent=True).run(SessionTopology(config))
+    opened = await SessionTopology(config).run(root, persistent=True)
     assert opened.status == "paused"
     assert driver.calls == 1
     assert any(event["kind"] == "ModelReply" for event in read_record(root))
@@ -165,7 +165,7 @@ async def test_imported_exit_leaves_the_first_live_turn_available(tmp_path: Path
         continued_session={"turns": [{"kind": "UserMessage", "payload": {"text": "/exit"}}]},
     )
 
-    result = await Runtime(root, persistent=True).run(SessionTopology(config))
+    result = await SessionTopology(config).run(root, persistent=True)
 
     events = list(read_record(root))
     messages = [event["payload"] for event in events if event["kind"] == "UserMessage"]

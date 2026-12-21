@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from substrate import BlobStore, Runtime, current_record_root, read_record
+from substrate import BlobStore, current_record_root, read_record
 from substrate_language_models.model_capabilities import VisionCapable
 from substrate_language_models.ollama.responder import OllamaResponder, ToolStreamEvent
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
@@ -122,7 +122,7 @@ def _run(tmp_path: Path, driver: Any, tools: dict[str, Any]) -> list[dict[str, A
         )
     )
     root = tmp_path / "record"
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     return list(read_record(root, resolve_blobs=True))
 
 

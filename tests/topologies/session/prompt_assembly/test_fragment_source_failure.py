@@ -9,7 +9,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from topologies.session.events import SessionWarning
 from topologies.session.prompt_assembly import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
@@ -40,7 +40,7 @@ def test_fragment_failure_surfaces_as_session_warning(
 
     async def _run() -> None:
         topology = calculator_ci_session(turns=("hi", "/exit"), session_id="s_frag_fail_tools")
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     kinds = _read_kinds(tmp_path / "ci")
@@ -66,7 +66,7 @@ def test_one_failed_source_keeps_the_others(
         topology = calculator_ci_session(
             turns=("hi", "/exit"), session_id="s_frag_fail_role", role="reviewer", bundle="session"
         )
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     kinds = _read_kinds(tmp_path / "ci")
@@ -88,7 +88,7 @@ def test_session_runs_to_completion_despite_fragment_failure(
 
     async def _run() -> None:
         topology = calculator_ci_session(turns=("hi", "/exit"), session_id="s_frag_fail_completes")
-        result = await Runtime(tmp_path / "ci").run(topology)
+        result = await topology.run(tmp_path / "ci")
         assert result.status == "finalised"
 
     asyncio.run(_run())
@@ -102,7 +102,7 @@ def test_fragment_failure_frame_stream_is_pinned(
 
     async def _run() -> None:
         topology = calculator_ci_session(turns=("hi", "/exit"), session_id="s_frag_fail_pin_361")
-        await Runtime(tmp_path / "ci").run(topology)
+        await topology.run(tmp_path / "ci")
 
     asyncio.run(_run())
     fresh = normalize(list(read_record(tmp_path / "ci")), workspace_paths=(str(tmp_path),))

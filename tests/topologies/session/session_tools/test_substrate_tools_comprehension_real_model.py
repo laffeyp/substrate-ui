@@ -9,7 +9,6 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -76,7 +75,7 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
         tools=tools,
         first_text="list the substrate topologies available on this box. Then tell me one of them.",
     )
-    result = await Runtime(record_root, persistent=True).run(factory)
+    result = await factory.run(record_root, persistent=True)
     assert result.status == "paused", f"expected paused, got {result.status}"
 
     envs = read_frames(record_root)
@@ -124,7 +123,7 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
         tools=tools,
         first_text="list the substrate applications available. Then tell me the name of one.",
     )
-    result = await Runtime(record_root, persistent=True).run(factory)
+    result = await factory.run(record_root, persistent=True)
     assert result.status == "paused", f"expected paused, got {result.status}"
 
     envs = read_frames(record_root)
@@ -171,7 +170,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
             "then say how many there are, in one short sentence."
         ),
     )
-    result = await Runtime(record_root, persistent=True).run(factory)
+    result = await factory.run(record_root, persistent=True)
     assert result.status == "paused"
 
     envs = read_frames(record_root)
@@ -230,7 +229,7 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
             "list the substrate sessions and tell me how many are LIVE and how many PARKED."
         ),
     )
-    result = await Runtime(record_root, persistent=True).run(factory)
+    result = await factory.run(record_root, persistent=True)
     assert result.status == "paused"
 
     envs = read_frames(record_root)
@@ -256,8 +255,8 @@ async def test_inspect_record_summary_read_back_by_model(
 ) -> None:
     require_models(_DRIVER)
     seeded_root = tmp_path / "seeded"
-    await Runtime(seeded_root, persistent=True).run(
-        ci_session_topology(tools={}, turns=("hi", "/exit"), session_id="s_seed")
+    await ci_session_topology(tools={}, turns=("hi", "/exit"), session_id="s_seed").run(
+        seeded_root, persistent=True
     )
 
     tools = {"inspect_record": make_inspect_record(driver_context_tokens=8192)}
@@ -270,7 +269,7 @@ async def test_inspect_record_summary_read_back_by_model(
             "Then tell me whether the record finalised."
         ),
     )
-    result = await Runtime(record_root, persistent=True).run(factory)
+    result = await factory.run(record_root, persistent=True)
     assert result.status == "paused"
 
     envs = read_frames(record_root)

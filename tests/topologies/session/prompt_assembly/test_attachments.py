@@ -10,7 +10,7 @@ from pathlib import Path
 
 import msgspec
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import Attachment
 from topologies.session.events import UserMessage
@@ -69,7 +69,7 @@ def test_the_record_holds_the_attachments_and_the_model_reads_their_text(tmp_pat
         )
     )
     root = tmp_path / "record"
-    asyncio.run(Runtime(root).run(topo))
+    asyncio.run(topo.run(root))
     events = list(read_record(root, resolve_blobs=True))
     um = next(e for e in events if e["kind"] == "UserMessage")
     assert um["payload"]["attachments"] == [

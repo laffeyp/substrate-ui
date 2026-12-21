@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_testing.responders import channel_respond_to
@@ -101,7 +101,7 @@ def test_the_session_records_it_and_sends_it_on_the_system_channel(tmp_path: Pat
             baseline=baseline,
         )
     )
-    asyncio.run(Runtime(root).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session"))
     envs = list(read_record(root))
     started = next(e["payload"] for e in envs if e["kind"] == "SessionStarted")
     assert started["baseline"] == baseline

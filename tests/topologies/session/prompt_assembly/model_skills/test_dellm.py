@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from substrate_testing.tool_arguments import run_decoded
-from substrate import Initial, Runtime
+from substrate import Initial
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
@@ -49,11 +49,10 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = 
             first_turn_user_message=um if turn_index == 0 else None,
         )
     )
-    rt = Runtime(root, persistent=True)
     if turn_index == 0:
-        asyncio.run(rt.run(topo, name="session"))
+        asyncio.run(topo.run(root, name="session", persistent=True))
     else:
-        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
+        asyncio.run(topo.resume(root, Initial(SESSION_INPUT, um)))
 
 
 def test_dellm_ships_and_lists() -> None:

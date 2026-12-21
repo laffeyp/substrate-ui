@@ -105,7 +105,7 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
         return [e for e in read_record(root) if e["kind"] == "TranscriptCompacted"]
 
     first = UserMessage(text=_turn_text(0), turn_index=0, assembled_prompt="", slash_source="test")
-    result = await Runtime(root, persistent=True).run(_topology(first, workspace))
+    result = await _topology(first, workspace).run(root, persistent=True)
     assert result.status == "paused", result.status
     turns_after_compaction = 0
     for i in range(1, _MAX_TURNS):

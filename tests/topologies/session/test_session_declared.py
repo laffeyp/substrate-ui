@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate import Runtime, Topology, all_divergences, read_record
+from substrate import Topology, all_divergences, read_record
 from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from substrate_tools.calculator import CALCULATOR
@@ -96,7 +96,7 @@ def test_only_the_tool_producer_is_stateful() -> None:
 async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
     committed = _GOLDEN / "records" / "session" / "ci_mode.record"
     new_root = tmp_path / "session"
-    result = await Runtime(new_root).run(calculator_ci_session())
+    result = await calculator_ci_session().run(new_root)
     assert result.status == "finalised"
 
     started = {
@@ -114,6 +114,6 @@ async def test_run_is_reproducible(tmp_path: Path) -> None:
     roots = []
     for i in range(2):
         root = tmp_path / f"run{i}"
-        await Runtime(root).run(calculator_ci_session())
+        await calculator_ci_session().run(root)
         roots.append(root)
     assert all_divergences(str(roots[0]), str(roots[1]), {}) == []

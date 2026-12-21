@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Decision, RUN_STARTED, Runtime, TERMINATION_MATCHED
+from substrate import Decision, RUN_STARTED, TERMINATION_MATCHED
 from support.ci_session import calculator_ci_session
 from support.record_frames import build_frame
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
@@ -55,9 +55,7 @@ async def test_boot_scan_marks_ended_from_finalised_record(tmp_path: Path) -> No
     session_dir = tmp_path / session_id
     session_dir.mkdir()
     record_root = session_dir / "record"
-    await Runtime(record_root).run(
-        calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_run")
-    )
+    await calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_run").run(record_root)
     stale = _mk_manifest(session_id, "ended-fixture", "running", str(record_root))
     _write_manifest(tmp_path, stale)
 
@@ -148,8 +146,8 @@ async def test_boot_scan_restores_multiple_sessions_across_restart(tmp_path: Pat
         seed="hi",
     )
     ended_record = tmp_path / "s_ended_alt" / "record"
-    await Runtime(ended_record).run(
-        calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_alt_run")
+    await calculator_ci_session(turns=("hi", "/exit"), session_id="s_ended_alt_run").run(
+        ended_record
     )
 
     fresh = make_registry(base=tmp_path)

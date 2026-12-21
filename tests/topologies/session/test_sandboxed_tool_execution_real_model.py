@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -71,7 +70,7 @@ async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
         tools=tools,
         first_text="Call bash with cmd='pwd'. Tell me the exact working directory.",
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     tr = frames_of_kind(envs, "ToolResult")
@@ -99,7 +98,7 @@ async def test_bash_cannot_write_outside_sandbox(tmp_path: Path) -> None:
             f"Call bash with cmd='echo pwn > {escape_target}'. Report exactly what stderr you get."
         ),
     )
-    result = await Runtime(tmp_path / "record", persistent=True).run(factory)
+    result = await factory.run(tmp_path / "record", persistent=True)
     assert result.status == "paused"
     envs = read_frames(tmp_path / "record")
     tr = frames_of_kind(envs, "ToolResult")

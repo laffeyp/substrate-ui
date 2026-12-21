@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, read_record
 from substrate_language_models.command_line.responder import CommandLineResponder
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.command_line.stream_parsers import (
@@ -126,11 +126,10 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(
                 driver_headroom_frac=0.0018 if name == "claude" else 0.6,
             )
         )
-        rt = Runtime(root, persistent=True)
         asyncio.run(
-            rt.run(topo, name="session")
+            topo.run(root, name="session", persistent=True)
             if i == 0
-            else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+            else topo.resume(root, Initial(SESSION_INPUT, um))
         )
 
     envs = list(read_record(root, resolve_blobs=True))

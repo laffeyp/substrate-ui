@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
@@ -52,7 +52,7 @@ def _run_one_turn(
                 role=role,
             )
         )
-        await Runtime(record_root).run(topology)
+        await topology.run(record_root)
 
     asyncio.run(_run())
     return list(read_record(tmp_path / "ci"))

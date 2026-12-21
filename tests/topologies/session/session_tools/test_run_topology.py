@@ -32,7 +32,6 @@ from substrate import (
     Initial,
     PerEvent,
     Producer,
-    Runtime,
     Topology,
     Trigger,
     quiescence,
@@ -96,7 +95,7 @@ _verdict_topology = Topology(
 
 def _fake_record(tmp_path: Path) -> Path:
     record = tmp_path / "fake-record"
-    asyncio.run(Runtime(record).run(_verdict_topology))
+    asyncio.run(_verdict_topology.run(record))
     return record
 
 

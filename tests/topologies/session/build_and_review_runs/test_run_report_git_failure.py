@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
@@ -74,7 +74,7 @@ def test_a_run_whose_worktree_is_gone_writes_the_failure_into_its_report(tmp_pat
         )
     )
     root = tmp_path / "record"
-    result = asyncio.run(Runtime(root).run(topology, name="session"))
+    result = asyncio.run(topology.run(root, name="session"))
     assert result.status == "finalised"
     events: list[dict[str, Any]] = list(read_record(root, resolve_blobs=True))
     (report,) = [e["payload"] for e in events if e["kind"] == "ReportWritten"]

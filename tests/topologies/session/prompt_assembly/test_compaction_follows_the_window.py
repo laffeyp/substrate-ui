@@ -9,7 +9,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, read_record
 from substrate_testing.responders import plain_respond_to
 from topologies.session.topology import SessionTopology
 from topologies.session.events import UserMessage
@@ -44,11 +44,10 @@ def _record(root: Path, *, window: int, seed: str, turns: int) -> list[dict[str,
                 first_turn_user_message=message if index == 0 else None,
             )
         )
-        runtime = Runtime(root, persistent=True)
         asyncio.run(
-            runtime.run(topology, name="session")
+            topology.run(root, name="session", persistent=True)
             if index == 0
-            else runtime.resume_with(topology, Initial(SESSION_INPUT, message))
+            else topology.resume(root, Initial(SESSION_INPUT, message))
         )
     return list(read_record(root, resolve_blobs=True))
 

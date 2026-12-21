@@ -10,7 +10,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_language_models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
     StreamReply,
@@ -106,7 +106,7 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
         )
     )
     (tmp_path / "ws").mkdir()
-    asyncio.run(Runtime(root, persistent=True).run(topo, name="session"))
+    asyncio.run(topo.run(root, name="session", persistent=True))
     return list(read_record(root, resolve_blobs=True))
 
 

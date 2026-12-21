@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, PRODUCER_FAILED, Runtime, TRIGGER_FIRED
+from substrate import Initial, PRODUCER_FAILED, TRIGGER_FIRED
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.events import LanguageDrift
 from topologies.session.events import LanguageProfile
@@ -77,11 +77,10 @@ def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = Tru
             language=language,
         )
     )
-    rt = Runtime(root, persistent=True)
     asyncio.run(
-        rt.run(topo, name="session")
+        topo.run(root, name="session", persistent=True)
         if turn == 0
-        else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+        else topo.resume(root, Initial(SESSION_INPUT, um))
     )
 
 

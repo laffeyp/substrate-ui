@@ -21,7 +21,6 @@ from msgspec import Struct
 from substrate import (
     Initial,
     Producer,
-    Runtime,
     Topology,
     RUN_STARTED,
     explain_producer,
@@ -95,7 +94,7 @@ def record_roots() -> Iterator[dict[str, Path]]:
         if root.exists():
             shutil.rmtree(root)
         root.parent.mkdir(parents=True, exist_ok=True)
-        asyncio.run(Runtime(root, persistent=persistent).run(topo))
+        asyncio.run(topo.run(root, persistent=persistent))
         for lock in root.rglob(".lock"):
             lock.unlink()
         out[name] = root

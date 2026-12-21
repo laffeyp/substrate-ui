@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Initial, Runtime
+from substrate import Initial
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.fragments import control_fragments
@@ -58,11 +58,10 @@ def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: s
             tone=tone,
         )
     )
-    rt = Runtime(root, persistent=True)
     if turn_index == 0:
-        asyncio.run(rt.run(topo, name="session"))
+        asyncio.run(topo.run(root, name="session", persistent=True))
     else:
-        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
+        asyncio.run(topo.resume(root, Initial(SESSION_INPUT, um)))
 
 
 def test_each_position_writes_its_text_and_the_defaults_write_nothing() -> None:

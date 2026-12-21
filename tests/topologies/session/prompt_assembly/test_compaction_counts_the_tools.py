@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.token_count import count_tokens
 from substrate_tools.tool import Tool, ToolContext
@@ -88,11 +88,10 @@ def _session(root: Path, requests: list[str], calls_a_turn: int) -> list[dict[st
                 first_turn_user_message=message if index == 0 else None,
             )
         )
-        runtime = Runtime(root, persistent=True)
         asyncio.run(
-            runtime.run(topology, name="session")
+            topology.run(root, name="session", persistent=True)
             if index == 0
-            else runtime.resume_with(topology, Initial(SESSION_INPUT, message))
+            else topology.resume(root, Initial(SESSION_INPUT, message))
         )
     return list(read_record(root, resolve_blobs=True))
 
