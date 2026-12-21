@@ -2,17 +2,19 @@
 # Copyright (C) 2026 Peter Laffey
 """Report reading-list files that have no row in a layer plan."""
 
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
 
-def main(argv):
-    if len(argv) != 3:
+def main(arguments: list[str]) -> int:
+    if len(arguments) != 2:
         print("usage: check_layer_plan_rows.py <reading list> <layer plan>")
         return 2
-    paths = Path(argv[1]).read_text().split()
-    plan = Path(argv[2]).read_text()
-    unmapped = [p for p in paths if f"| `{p}` |" not in plan]
+    reading_list, layer_plan = (Path(argument).read_text() for argument in arguments)
+    paths = reading_list.split()
+    unmapped = [path for path in paths if f"| `{path}` |" not in layer_plan]
     print(f"{len(paths)} files {len(unmapped)} unmapped")
     for path in unmapped:
         print(path)
@@ -20,4 +22,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(main(sys.argv[1:]))
