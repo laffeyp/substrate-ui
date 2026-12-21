@@ -20,17 +20,8 @@ from fixtures.workspace_builder import (
     COMMITTED,
 )
 
-from support.file_routes import (
-    BAD_JSON,
-    FILES,
-    Daemon,
-    traced_events,
-    trace_mark,
-    trace_records,
-    traced_refusals,
-    sha256_hex,
-    workspace_files,
-)
+from support.file_routes import BAD_JSON, FILES, Daemon, traced_events, sha256_hex, workspace_files
+from support.server_trace import trace_mark, trace_records, traced_refusals
 from urllib.error import HTTPError
 from urllib.request import Request
 from urllib.request import urlopen

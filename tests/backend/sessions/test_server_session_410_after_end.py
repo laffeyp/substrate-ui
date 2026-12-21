@@ -14,22 +14,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, call_raw, serving  # noqa: E402
+from support.serving import call_raw  # noqa: E402
 
 import server  # noqa: E402
 from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
-
-
-def _post_json(url: str, body: dict | None) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=30)
-    return status, payload
+from support.serving import create_session
+from support.serving import post
 
 
 def _delete(url: str) -> int:
@@ -37,19 +27,11 @@ def _delete(url: str) -> int:
     return status
 
 
-def _create(base: str, workspace: Path, name: str) -> str:
-    _s, body = _post_json(
-        base + "/api/session",
-        {"driver": "deterministic", "name": name, "workspace": str(workspace)},
-    )
-    return body["session_id"]
-
-
 def test_turn_after_delete_returns_410_not_404(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp", "gone")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
+    sid = create_session(base, tmp_path / "wsp", "gone")
+    post(base + f"/api/session/{sid}/turn", {"text": "priming"})
     assert _delete(base + f"/api/session/{sid}") == 204
-    status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "too late"})
+    status, body = post(base + f"/api/session/{sid}/turn", {"text": "too late"})
     assert status == 410
     assert body == {
         "ok": False,
@@ -59,16 +41,16 @@ def test_turn_after_delete_returns_410_not_404(base: str, tmp_path: Path) -> Non
 
 
 def test_turn_after_end_resumes_the_session(app: server.App, base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp", "ended")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
-    _post_json(base + f"/api/session/{sid}/end", None)
-    status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "again"})
+    sid = create_session(base, tmp_path / "wsp", "ended")
+    post(base + f"/api/session/{sid}/turn", {"text": "priming"})
+    post(base + f"/api/session/{sid}/end", None)
+    status, body = post(base + f"/api/session/{sid}/turn", {"text": "again"})
     assert status == 200, body
     assert body.get("status") == "parked", body
     assert app.sessions.catalog.get(sid).status == "parked"
 
 
 def test_turn_on_never_existed_session_still_returns_404(base: str) -> None:
-    status, body = _post_json(base + "/api/session/s_never_born/turn", {"text": "hi"})
+    status, body = post(base + "/api/session/s_never_born/turn", {"text": "hi"})
     assert status == 404
     assert "unknown session_id" in body["error"]

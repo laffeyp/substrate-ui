@@ -9,8 +9,7 @@ import functools
 import json
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management.session_creation.from_manifest import (
@@ -18,12 +17,6 @@ from topologies.session.session_management.session_creation.from_manifest import
 )  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 from substrate import read_record
-
-
-@pytest.fixture
-def base(app: server.App) -> tuple[str, Path]:
-    with serving(app) as base:
-        yield base, app.sessions.base
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
@@ -42,16 +35,16 @@ def _create(url: str) -> str:
     return body["session_id"]
 
 
-def test_per_turn_set_lands_on_manifest(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_per_turn_set_lands_on_manifest(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     sid = _create(url)
     status, body = _patch(url + f"/api/session/{sid}", {"per_turn": "Think step by step."})
     assert status == 200, body
     assert app.sessions.catalog.get(sid).per_turn == "Think step by step."
 
 
-def test_per_turn_null_clears_the_prefix(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_per_turn_null_clears_the_prefix(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "before"})
     status, body = _patch(url + f"/api/session/{sid}", {"per_turn": None})
@@ -59,16 +52,16 @@ def test_per_turn_null_clears_the_prefix(app: server.App, base: tuple[str, Path]
     assert app.sessions.catalog.get(sid).per_turn == ""
 
 
-def test_per_turn_invalid_type_returns_400(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_per_turn_invalid_type_returns_400(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     sid = _create(url)
     status, body = _patch(url + f"/api/session/{sid}", {"per_turn": 42})
     assert status == 400, body
     assert "per_turn" in json.dumps(body)
 
 
-def test_per_turn_survives_boot_scan(app: server.App, base: tuple[str, Path]) -> None:
-    url, base_path = base
+def test_per_turn_survives_boot_scan(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, base_path = base_and_store
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "carry-me"})
 
@@ -83,9 +76,9 @@ def test_per_turn_survives_boot_scan(app: server.App, base: tuple[str, Path]) ->
 
 
 def test_per_turn_reaches_the_next_turns_prompt_once(
-    app: server.App, base: tuple[str, Path]
+    app: server.App, base_and_store: tuple[str, Path]
 ) -> None:
-    url, _ = base
+    url, _ = base_and_store
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "PREFIX::"})
     _post(url + f"/api/session/{sid}/turn", {"text": "hello"})

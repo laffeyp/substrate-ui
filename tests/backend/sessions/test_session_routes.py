@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 import pytest
-from support.serving import call, call_raw, serving, wait_model_started  # noqa: E402
+from support.serving import call, call_raw, wait_model_started  # noqa: E402
 
 import server  # noqa: E402
 from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402
@@ -26,17 +26,7 @@ from substrate import read_record
 from substrate import RUN_FINALISED
 from substrate_language_models.deterministic_responder import DeterministicResponder
 import asyncio
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
-
-
-def _post_json(url: str, body: dict, timeout: float = 30) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=timeout)
-    return status, payload
+from support.serving import post
 
 
 def _delete(url: str) -> tuple[int, bytes]:
@@ -47,7 +37,7 @@ def _delete(url: str) -> tuple[int, bytes]:
 def _create(base: str, workspace: Path, name: str | None = None, **extra: object) -> dict:
     body: dict = {"driver": "deterministic", "name": name, "workspace": str(workspace)}
     body.update(extra)
-    _s, out = _post_json(base + "/api/session", body)
+    _s, out = post(base + "/api/session", body)
     return out
 
 
@@ -60,7 +50,7 @@ def test_delete_on_a_sub_resource_returns_404_and_leaves_session_alive(
     assert status == 404
     payload = json.loads(body) if body else {}
     assert "no delete endpoint" in payload.get("error", "")
-    turn_status, turn_body = _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
+    turn_status, turn_body = post(base + f"/api/session/{sid}/turn", {"text": "hi"})
     assert turn_status == 200
     assert turn_body["status"] in ("parked", "ended")
 
@@ -77,8 +67,8 @@ def test_seed_text_alias_is_persisted_on_the_manifest(
 def test_turn_response_carries_pre_turn_seq(base: str, tmp_path: Path) -> None:
     created = _create(base, tmp_path / "wsp", name="paged")
     sid = created["session_id"]
-    _first_status, first = _post_json(base + f"/api/session/{sid}/turn", {"text": "one"})
-    _second_status, second = _post_json(base + f"/api/session/{sid}/turn", {"text": "two"})
+    _first_status, first = post(base + f"/api/session/{sid}/turn", {"text": "one"})
+    _second_status, second = post(base + f"/api/session/{sid}/turn", {"text": "two"})
     assert "seq" in first
     assert "seq" in second
     assert isinstance(second["seq"], int)
@@ -118,7 +108,7 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     turn_result: dict = {}
 
     def _turn() -> None:
-        turn_result["status"], turn_result["body"] = _post_json(
+        turn_result["status"], turn_result["body"] = post(
             base + f"/api/session/{sid}/turn", {"text": "stay green"}, timeout=60
         )
 
@@ -133,7 +123,7 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     kinds = [e["kind"] for e in read_record(Path(turn_result["body"]["record"]))]
     assert PRODUCER_CANCELLED in kinds
     assert delete_status == 204
-    after_status, after_body = _post_json(base + f"/api/session/{sid}/turn", {"text": "should 410"})
+    after_status, after_body = post(base + f"/api/session/{sid}/turn", {"text": "should 410"})
     assert after_status == 410
     assert after_body["error"] == SESSION_DELETED
 
@@ -143,8 +133,8 @@ def test_sse_reconnect_past_runfinalised_follows_resumed_growth(
 ) -> None:
     created = _create(base, tmp_path / "wsp", name="past-final")
     sid = created["session_id"]
-    assert _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})[0] == 200
-    assert _post_json(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
+    assert post(base + f"/api/session/{sid}/turn", {"text": "priming"})[0] == 200
+    assert post(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
     record_root = Path(app.sessions.catalog.get(sid).record_root)
     finals = [e for e in read_record(record_root) if e["kind"] == RUN_FINALISED]
     assert finals, "the /end wrote no RunFinalised"
@@ -174,7 +164,7 @@ def test_sse_reconnect_past_runfinalised_follows_resumed_growth(
     reader_thread.start()
     assert opened.wait(5), "SSE reader never connected"
     assert reader_thread.is_alive(), "the stream closed on a RunFinalised at since_seq"
-    status, _ = _post_json(base + f"/api/session/{sid}/turn", {"text": "resumed past the end"})
+    status, _ = post(base + f"/api/session/{sid}/turn", {"text": "resumed past the end"})
     assert status == 200
     reader_thread.join(timeout=15)
     assert b"resumed past the end" in b"".join(chunks), b"".join(chunks)[:400]

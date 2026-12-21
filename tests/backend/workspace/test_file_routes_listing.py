@@ -24,16 +24,8 @@ from fixtures.workspace_builder import (
     build_plain_workspace,
 )
 
-from support.file_routes import (
-    FILES,
-    SESSION,
-    Daemon,
-    traced_events,
-    trace_mark,
-    trace_records,
-    traced_refusals,
-    open_session,
-)
+from support.file_routes import FILES, SESSION, Daemon, traced_events, open_session
+from support.server_trace import trace_mark, trace_records, traced_refusals
 
 
 def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -> None:

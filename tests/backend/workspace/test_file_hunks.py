@@ -9,19 +9,13 @@ written.
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from backend.workspace.git import workspace_diff, workspace_hunks
 from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
-
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, check=True
-    ).stdout
+from support.git_commands import git
 
 
 @pytest.fixture

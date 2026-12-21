@@ -10,37 +10,41 @@ and yield the same replies.
 
 from __future__ import annotations
 
-from typing import Any
 
 from topologies.session.prompt_assembly import model_prompt as t
 from topologies.session.events import TURN_END_KINDS
 from topologies.session.session_records.session_record import turn_replies
-
-
-def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:
-    return {"seq": seq, "kind": kind, "payload": payload}
+from support.record_frames import frame_fields
 
 
 OLD = [
-    _env(10, "UserMessage", text="add 2 and 3", turn_index=0, assembled_prompt="add 2 and 3"),
-    _env(11, "ToolCall", call_id="c0", tool="add", args=[2, 3], step=0),
-    _env(12, "ToolResult", call_id="c0", tool="add", output=5, step=0, ok=True, error=""),
-    _env(13, "ModelReply", text="It is 5.", model_usage={}, turn_index=0),
-    _env(14, "FinalAnswer", text="It is 5.", steps=1),
-    _env(15, "Park", awaiting="UserMessage", turn_index=0, reason="final_answer", detail=""),
-    _env(16, "UserMessage", text="thanks", turn_index=1, assembled_prompt="thanks"),
-    _env(17, "ModelReply", text="Any time.", model_usage={}, turn_index=1),
-    _env(18, "FinalAnswer", text="Any time.", steps=0),
-    _env(19, "Park", awaiting="UserMessage", turn_index=1, reason="final_answer", detail=""),
+    frame_fields(
+        10, "UserMessage", text="add 2 and 3", turn_index=0, assembled_prompt="add 2 and 3"
+    ),
+    frame_fields(11, "ToolCall", call_id="c0", tool="add", args=[2, 3], step=0),
+    frame_fields(12, "ToolResult", call_id="c0", tool="add", output=5, step=0, ok=True, error=""),
+    frame_fields(13, "ModelReply", text="It is 5.", model_usage={}, turn_index=0),
+    frame_fields(14, "FinalAnswer", text="It is 5.", steps=1),
+    frame_fields(
+        15, "Park", awaiting="UserMessage", turn_index=0, reason="final_answer", detail=""
+    ),
+    frame_fields(16, "UserMessage", text="thanks", turn_index=1, assembled_prompt="thanks"),
+    frame_fields(17, "ModelReply", text="Any time.", model_usage={}, turn_index=1),
+    frame_fields(18, "FinalAnswer", text="Any time.", steps=0),
+    frame_fields(
+        19, "Park", awaiting="UserMessage", turn_index=1, reason="final_answer", detail=""
+    ),
 ]
 
 _USAGE = {"input_tokens": 9, "output_tokens": 3, "wall_ms": 40, "model": "m", "estimated": False}
 NEW = [
-    _env(10, "UserMessage", text="add 2 and 3", turn_index=0),
-    _env(11, "ModelReply", text="", stop_reason="tool_use", usage=_USAGE, turn_index=0, step=0),
-    _env(12, "ToolCall", call_id="c0", tool="add", args=[2, 3], step=0),
-    _env(13, "ToolResult", call_id="c0", tool="add", output=5, step=0, ok=True, error=""),
-    _env(
+    frame_fields(10, "UserMessage", text="add 2 and 3", turn_index=0),
+    frame_fields(
+        11, "ModelReply", text="", stop_reason="tool_use", usage=_USAGE, turn_index=0, step=0
+    ),
+    frame_fields(12, "ToolCall", call_id="c0", tool="add", args=[2, 3], step=0),
+    frame_fields(13, "ToolResult", call_id="c0", tool="add", output=5, step=0, ok=True, error=""),
+    frame_fields(
         14,
         "ModelReply",
         text="It is 5.",
@@ -49,9 +53,9 @@ NEW = [
         turn_index=0,
         step=1,
     ),
-    _env(15, "Returned", turn_index=0, reason="replied", detail=""),
-    _env(16, "UserMessage", text="thanks", turn_index=1),
-    _env(
+    frame_fields(15, "Returned", turn_index=0, reason="replied", detail=""),
+    frame_fields(16, "UserMessage", text="thanks", turn_index=1),
+    frame_fields(
         17,
         "ModelReply",
         text="Any time.",
@@ -60,7 +64,7 @@ NEW = [
         turn_index=1,
         step=0,
     ),
-    _env(18, "Returned", turn_index=1, reason="replied", detail=""),
+    frame_fields(18, "Returned", turn_index=1, reason="replied", detail=""),
 ]
 
 
@@ -78,9 +82,9 @@ def test_both_shapes_yield_the_same_replies() -> None:
 
 def test_a_bail_answer_that_differs_from_the_reply_is_the_turns_reply() -> None:
     bail = [
-        _env(1, "UserMessage", text="go", turn_index=0),
-        _env(2, "FinalAnswer", text="stopped: tool failed", steps=3),
-        _env(3, "Park", awaiting="UserMessage", turn_index=0, reason="final_answer"),
+        frame_fields(1, "UserMessage", text="go", turn_index=0),
+        frame_fields(2, "FinalAnswer", text="stopped: tool failed", steps=3),
+        frame_fields(3, "Park", awaiting="UserMessage", turn_index=0, reason="final_answer"),
     ]
     assert [text for _seq, text in turn_replies(bail)] == ["stopped: tool failed"]
 

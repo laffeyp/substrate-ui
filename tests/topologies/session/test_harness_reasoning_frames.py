@@ -18,6 +18,7 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_testing.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
 
 
 class _ScriptedHarness:
@@ -59,10 +60,6 @@ def _run(tmp_path: Path, driver: Any) -> list[dict[str, Any]]:
     return list(read_record(root, resolve_blobs=True))
 
 
-def _of(envs: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [e for e in envs if e["kind"] == kind]
-
-
 def _shape(frames: list[dict[str, Any]]) -> list[tuple[str, int, bool]]:
     return [(f["payload"]["chunk"], f["payload"]["offset"], f["payload"]["eof"]) for f in frames]
 
@@ -72,8 +69,8 @@ def test_a_claude_harness_turn_records_thinking_and_reply_frames_before_its_one_
 ) -> None:
     envs = _run(tmp_path, _ScriptedHarness(CLAUDE_LINES))
 
-    thinking = _of(envs, "ModelThinking")
-    fragments = _of(envs, "ModelReplyFragment")
+    thinking = frames_of_kind(envs, "ModelThinking")
+    fragments = frames_of_kind(envs, "ModelReplyFragment")
     assert _shape(thinking) == [(THINKING, 0, False), ("", len(THINKING), True)]
     assert _shape(fragments) == [(INTERIM, 0, False), ("", len(INTERIM), True)]
     assert len({f["t"] for f in thinking + fragments}) > 1
@@ -81,12 +78,12 @@ def test_a_claude_harness_turn_records_thinking_and_reply_frames_before_its_one_
         assert set(f["payload"]) == {"chunk", "offset", "eof", "turn_index", "step"}
         assert (f["payload"]["turn_index"], f["payload"]["step"]) == (0, 0)
 
-    (call,) = _of(envs, "HarnessToolCall")
-    (result,) = _of(envs, "HarnessToolResult")
+    (call,) = frames_of_kind(envs, "HarnessToolCall")
+    (result,) = frames_of_kind(envs, "HarnessToolResult")
     assert (call["payload"]["tool"], result["payload"]["output"]) == ("Bash", "a.txt")
     assert thinking[0]["seq"] < fragments[0]["seq"] < call["seq"] < result["seq"]
 
-    (reply,) = _of(envs, "ModelReply")
+    (reply,) = frames_of_kind(envs, "ModelReply")
     assert reply["payload"]["text"] == FINAL
     assert reply["payload"]["stop_reason"] == "end_turn"
     assert reply["payload"]["usage"]["prompt_tokens"] == 5
@@ -94,7 +91,7 @@ def test_a_claude_harness_turn_records_thinking_and_reply_frames_before_its_one_
     assert reply["payload"]["usage"]["estimated"] is False
     assert all(f["seq"] < reply["seq"] for f in thinking + fragments)
 
-    (returned,) = _of(envs, "Returned")
+    (returned,) = frames_of_kind(envs, "Returned")
     assert returned["payload"]["reason"] == "replied"
     assert returned["seq"] > reply["seq"]
     assert "ToolCall" not in [e["kind"] for e in envs]
@@ -106,8 +103,8 @@ def test_a_harness_stream_with_no_interim_thinking_records_no_thinking_frames(
     lines = [CLAUDE_LINES[0], *CLAUDE_LINES[3:]]
     envs = _run(tmp_path, _ScriptedHarness(lines))
 
-    assert _of(envs, "ModelThinking") == []
-    assert _of(envs, "ModelReplyFragment") == []
-    (reply,) = _of(envs, "ModelReply")
+    assert frames_of_kind(envs, "ModelThinking") == []
+    assert frames_of_kind(envs, "ModelReplyFragment") == []
+    (reply,) = frames_of_kind(envs, "ModelReply")
     assert reply["payload"]["text"] == FINAL
-    assert len(_of(envs, "Returned")) == 1
+    assert len(frames_of_kind(envs, "Returned")) == 1

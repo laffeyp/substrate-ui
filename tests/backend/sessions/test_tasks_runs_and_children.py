@@ -12,7 +12,9 @@ import time
 from pathlib import Path
 
 import pytest
-from support.reread import Busy, trace_mark, frames_of_kind, traced_refusals, wait_for
+from support.reread import Busy, wait_for
+from support.server_trace import trace_mark, traced_refusals
+from support.record_frames import frames_of_kind
 from support.serving import call, serving
 
 import server

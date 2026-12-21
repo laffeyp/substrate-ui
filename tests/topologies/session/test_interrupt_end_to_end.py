@@ -32,6 +32,7 @@ from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool, ToolContext
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
+from support.record_frames import read_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "characterization"
 
@@ -91,13 +92,9 @@ async def _run_and_inject(tmp_path):
     return root
 
 
-def _envs(root):
-    return list(read_record(root))
-
-
 def test_an_interrupt_lands_on_the_record_from_the_sessions_input(tmp_path):
     root = asyncio.run(_run_and_inject(tmp_path))
-    marks = [e for e in _envs(root) if e.get("kind") == "InterruptRequested"]
+    marks = [e for e in read_frames(root) if e.get("kind") == "InterruptRequested"]
     assert len(marks) == 1, f"expected 1 InterruptRequested, got {len(marks)}"
     assert marks[0]["producer"]["kind"] == "session_input"
     assert marks[0]["payload"]["tier"] == "soft"
@@ -108,7 +105,7 @@ def test_interrupt_fragment_lands_with_directive(tmp_path):
     root = asyncio.run(_run_and_inject(tmp_path))
     fragments = [
         e
-        for e in _envs(root)
+        for e in read_frames(root)
         if e.get("kind") == "PromptFragment" and e["payload"].get("source") == "interrupt"
     ]
     assert len(fragments) == 1, f"expected 1 interrupt fragment, got {len(fragments)}"
@@ -120,7 +117,7 @@ def test_interrupt_fragment_lands_with_directive(tmp_path):
 
 def test_composer_refires_on_tool_result_with_interrupt_pending(tmp_path):
     root = asyncio.run(_run_and_inject(tmp_path))
-    envs = _envs(root)
+    envs = read_frames(root)
 
     composed_events = [e for e in envs if e.get("kind") == "PromptComposed"]
     tool_results = [e for e in envs if e.get("kind") == "ToolResult"]
@@ -153,7 +150,7 @@ def test_composer_refires_on_tool_result_with_interrupt_pending(tmp_path):
 
 def test_the_model_step_after_the_interrupt_records_its_own_prompt(tmp_path):
     root = asyncio.run(_run_and_inject(tmp_path))
-    envs = _envs(root)
+    envs = read_frames(root)
     tool_results = [e for e in envs if e.get("kind") == "ToolResult"]
     assert tool_results, "test scaffolding: expected at least one ToolResult"
     tr_seq = tool_results[0]["seq"]
@@ -179,7 +176,7 @@ def test_interrupt_frame_stream_is_pinned(tmp_path):
 def test_fragment_cohort_clears_the_interrupt_on_the_composed_prompt(tmp_path):
 
     root = asyncio.run(_run_and_inject(tmp_path))
-    envs = _envs(root)
+    envs = read_frames(root)
     composed_events = [e for e in envs if e.get("kind") == "PromptComposed"]
 
     interrupt_frags = [

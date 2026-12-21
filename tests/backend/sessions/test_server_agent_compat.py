@@ -15,17 +15,11 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 from substrate import read_record  # noqa: E402
 
 import server  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> tuple[str, Path]:
-    with serving(app) as base:
-        yield base, app.sessions.base
 
 
 def _post(url: str) -> tuple[int, dict]:
@@ -35,9 +29,9 @@ def _post(url: str) -> tuple[int, dict]:
 
 
 def test_first_call_creates_session_and_returns_record(
-    app: server.App, base: tuple[str, Path]
+    app: server.App, base_and_store: tuple[str, Path]
 ) -> None:
-    url, _ = base
+    url, _ = base_and_store
     status, body = _post(url + "/api/agent?session=demo&task=hello")
     assert status == 200, body
     assert body["ok"] is True
@@ -48,8 +42,10 @@ def test_first_call_creates_session_and_returns_record(
     assert m.name == "demo"
 
 
-def test_second_call_same_session_reuses_it(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_second_call_same_session_reuses_it(
+    app: server.App, base_and_store: tuple[str, Path]
+) -> None:
+    url, _ = base_and_store
     _, first = _post(url + "/api/agent?session=demo&task=hello")
     _, second = _post(url + "/api/agent?session=demo&task=again")
     assert first["session_id"] == second["session_id"]
@@ -58,23 +54,25 @@ def test_second_call_same_session_reuses_it(app: server.App, base: tuple[str, Pa
     assert len(ums) == 2, f"expected two UserMessages, got {len(ums)}"
 
 
-def test_model_param_maps_to_driver(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_model_param_maps_to_driver(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     _, body = _post(url + "/api/agent?session=det&task=hi&model=deterministic")
     m = app.sessions.catalog.get(body["session_id"])
     assert m.driver == "deterministic"
 
 
-def test_legacy_true_gets_the_bridge(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_legacy_true_gets_the_bridge(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(url + "/api/agent?legacy=true&model=deterministic")
     assert status == 200, body
     assert "deprecated" not in body and "name" not in body
     assert body["session_id"].startswith("s_") and body["status"] == "parked"
 
 
-def test_concurrent_same_session_serializes(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_concurrent_same_session_serializes(
+    app: server.App, base_and_store: tuple[str, Path]
+) -> None:
+    url, _ = base_and_store
     results: list[dict] = []
 
     def _hit(text: str) -> None:
@@ -95,15 +93,17 @@ def test_concurrent_same_session_serializes(app: server.App, base: tuple[str, Pa
 
 
 @pytest.mark.parametrize("name", ["..", "a/b", "/abs", ".hidden", "a b"])
-def test_session_name_must_be_one_path_component(base: tuple[str, Path], name: str) -> None:
-    url, _ = base
+def test_session_name_must_be_one_path_component(
+    base_and_store: tuple[str, Path], name: str
+) -> None:
+    url, _ = base_and_store
     status, body = call("POST", url + f"/api/agent?session={quote(name, safe='')}&task=hi")
     assert status == 400, body
     assert "session" in body.get("error", ""), body
 
 
-def test_traversal_name_makes_no_folder_outside_the_base(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_traversal_name_makes_no_folder_outside_the_base(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     leaf = f"escape-{uuid.uuid4().hex[:8]}"
     escaped = (state_folders.sessions_base() / f"../../{leaf}").resolve()
     status, body = call("POST", url + f"/api/agent?session=../../{leaf}&task=hi")
@@ -111,8 +111,8 @@ def test_traversal_name_makes_no_folder_outside_the_base(base: tuple[str, Path])
     assert not escaped.exists()
 
 
-def test_refused_workspace_gets_the_create_routes_answer(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_refused_workspace_gets_the_create_routes_answer(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     created_status, created = call(
         "POST", url + "/api/session", {"workspace": "relative/dir", "driver": "deterministic"}
     )
@@ -141,7 +141,7 @@ def test_refused_workspace_gets_the_create_routes_answer(base: tuple[str, Path])
     ],
 )
 def test_a_refused_request_is_told_why(
-    app: server.App, base: tuple[str, Path], query: str, refusal: str
+    app: server.App, base_and_store: tuple[str, Path], query: str, refusal: str
 ) -> None:
-    assert call("POST", f"{base[0]}/api/agent?{query}") == (400, {"error": refusal})
+    assert call("POST", f"{base_and_store[0]}/api/agent?{query}") == (400, {"error": refusal})
     assert app.sessions.catalog.list_all() == []

@@ -8,7 +8,6 @@ FILE_READ names the encoding. The files are written here by hand."""
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -16,8 +15,7 @@ import pytest
 import server
 from backend.workspace.read import workspace_read
 from support.serving import call, serving
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
+from support.server_trace import TRACE
 
 
 @pytest.fixture

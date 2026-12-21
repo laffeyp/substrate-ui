@@ -7,17 +7,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_tools.assembly import narrowed_suite  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> tuple[str, Path]:
-    with serving(app) as base:
-        yield base, app.sessions.base
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:
@@ -25,8 +18,10 @@ def _post(url: str, body: dict) -> tuple[int, dict]:
     return status, payload
 
 
-def test_tools_named_list_lands_on_manifest(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_tools_named_list_lands_on_manifest(
+    app: server.App, base_and_store: tuple[str, Path]
+) -> None:
+    url, _ = base_and_store
     status, body = _post(
         url + "/api/session",
         {"driver": "deterministic", "tools": ["read_file", "grep"]},
@@ -37,24 +32,26 @@ def test_tools_named_list_lands_on_manifest(app: server.App, base: tuple[str, Pa
     assert manifest.tools == ("read_file", "grep")
 
 
-def test_tools_empty_list_stores_none(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_tools_empty_list_stores_none(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(url + "/api/session", {"driver": "deterministic", "tools": []})
     assert status == 200, body
     manifest = app.sessions.catalog.get(body["session_id"])
     assert manifest.tools is None
 
 
-def test_tools_absent_stores_none(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_tools_absent_stores_none(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(url + "/api/session", {"driver": "deterministic"})
     assert status == 200, body
     manifest = app.sessions.catalog.get(body["session_id"])
     assert manifest.tools is None
 
 
-def test_tool_filter_binds_only_the_named_tools(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_tool_filter_binds_only_the_named_tools(
+    app: server.App, base_and_store: tuple[str, Path]
+) -> None:
+    url, _ = base_and_store
     status, body = _post(
         url + "/api/session",
         {"driver": "deterministic", "tools": ["read_file", "grep"]},
@@ -67,8 +64,8 @@ def test_tool_filter_binds_only_the_named_tools(app: server.App, base: tuple[str
     assert "bash" not in session_tools
 
 
-def test_tools_invalid_element_returns_400(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_tools_invalid_element_returns_400(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(
         url + "/api/session",
         {"driver": "deterministic", "tools": ["read_file", 123]},

@@ -10,8 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from topologies.session.session_records.session_record import turn_replies
-from substrate import Runtime, read_record
+from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -21,6 +20,9 @@ from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.sandbox import stub_urlopen
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
+from support.session_turns import last_reply
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -63,19 +65,6 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     )
 
 
-def _events(root: Path) -> list[dict]:
-    return list(read_record(root))
-
-
-def _by_kind(envs: list[dict], kind: str) -> list[dict]:
-    return [e for e in envs if e["kind"] == kind]
-
-
-def _last_answer(envs: list[dict]) -> str:
-    finals = turn_replies(envs)
-    return finals[-1][1] if finals else ""
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> None:
@@ -105,11 +94,11 @@ async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> Non
     with stub_urlopen(handler):
         result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "web_fetch" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "web_fetch" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful web_fetch: {[r['payload'] for r in tr]}"
     assert calls_seen, "the stub was never invoked — real network may have leaked through"
     assert calls_seen[0].startswith("https://example.invalid/"), calls_seen
-    assert "MAGIC_TOKEN_42" in _last_answer(envs), _last_answer(envs)
+    assert "MAGIC_TOKEN_42" in last_reply(envs), last_reply(envs)

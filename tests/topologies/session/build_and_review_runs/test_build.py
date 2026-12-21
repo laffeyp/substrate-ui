@@ -6,7 +6,6 @@ and nothing grades it."""
 
 from __future__ import annotations
 
-import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -27,6 +26,7 @@ from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.prompt_assembly.notices import run_notice
 from topologies.session.workspace_access.git_rules import ensure_repository
+from support.git_commands import git_value
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
@@ -35,19 +35,13 @@ WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && g
 CALLER = ParentLink("caller")
 
 
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
-    ).stdout.strip()
-
-
 def _repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "a.txt").write_text("a\n")
     ensure_repository(repo)
-    _git(repo, "config", "user.name", "tester")
-    _git(repo, "config", "user.email", "tester@localhost.invalid")
+    git_value(repo, "config", "user.name", "tester")
+    git_value(repo, "config", "user.email", "tester@localhost.invalid")
     return repo
 
 
@@ -89,13 +83,13 @@ def test_a_bare_task_builds_on_its_branch_and_reports(
     (home / "memory" / "MEMORY.md").write_text("- a note the builder must not read\n")
     monkeypatch.setenv("SUBSTRATE_HOME", str(home))
     repo = _repo(tmp_path)
-    head = _git(repo, "rev-parse", "HEAD")
+    head = git_value(repo, "rev-parse", "HEAD")
     table, run_id = _build(tmp_path, repo, Card(task="add b.txt"))
     (ended,) = table.drain_ended(CALLER)
     report = ended.report
     assert ended.outcome is RunOutcome.DONE and report is not None
     assert report.branch == "build/r_b" and report.files == ["b.txt"] and len(report.commits) == 1
-    assert _git(repo, "rev-parse", "HEAD") == head and not (repo / "b.txt").exists()
+    assert git_value(repo, "rev-parse", "HEAD") == head and not (repo / "b.txt").exists()
     events = _events(tmp_path)
     first = next(e for e in events if e["kind"] == "UserMessage")["payload"]["text"]
     assert "build/r_b" in first and "Task: add b.txt" in first and "Files:" not in first
@@ -177,7 +171,7 @@ def test_build_handoff_outcome_reaches_the_caller(
     if files and outcome == "failed":
         worktree = tmp_path / "wt" / "r_b"
         assert (worktree / "b.txt").read_text() == "pending\n"
-        assert _git(worktree, "status", "--porcelain")
+        assert git_value(worktree, "status", "--porcelain")
 
 
 def test_the_tool_takes_a_task_alone_or_a_card(tmp_path: Path) -> None:

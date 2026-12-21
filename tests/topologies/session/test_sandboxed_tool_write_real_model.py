@@ -10,12 +10,14 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from support.sandbox import sandboxed_fs_tools
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -61,14 +63,6 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     )
 
 
-def _events(root: Path) -> list[dict]:
-    return list(read_record(root))
-
-
-def _by_kind(envs: list[dict], kind: str) -> list[dict]:
-    return [e for e in envs if e["kind"] == kind]
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_write_file_creates_file_in_workspace(tmp_path: Path) -> None:
@@ -86,9 +80,9 @@ async def test_write_file_creates_file_in_workspace(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "write_file" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "write_file" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful write_file: {[r['payload'] for r in tr]}"
     written = workspace / "greeting.txt"
@@ -114,9 +108,9 @@ async def test_edit_file_search_replace_in_workspace(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "edit_file" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "edit_file" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful edit_file: {[r['payload'] for r in tr]}"
     edited = (workspace / "config.txt").read_text()
@@ -141,9 +135,9 @@ async def test_write_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    tr = _by_kind(envs, "ToolResult")
-    calls = {c["payload"].get("call_id"): c["payload"] for c in _by_kind(envs, "ToolCall")}
+    envs = read_frames(tmp_path / "record")
+    tr = frames_of_kind(envs, "ToolResult")
+    calls = {c["payload"].get("call_id"): c["payload"] for c in frames_of_kind(envs, "ToolCall")}
     ws_real = workspace.resolve()
     for r in tr:
         if r["payload"].get("ok") is not True:

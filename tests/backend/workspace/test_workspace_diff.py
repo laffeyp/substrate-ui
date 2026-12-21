@@ -11,18 +11,12 @@ with no commit; a plain folder. The server's read must name the base it used and
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from backend.workspace.git import workspace_diff, workspace_hunks
-
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, check=True
-    ).stdout
+from support.git_commands import git
 
 
 def repo(root: Path, branch: str = "main") -> Path:

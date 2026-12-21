@@ -23,15 +23,8 @@ from fixtures.workspace_builder import (
     build_plain_workspace,
 )
 
-from support.file_routes import (
-    FILES,
-    Daemon,
-    traced_events,
-    trace_mark,
-    traced_refusals,
-    open_session,
-    wait_for,
-)
+from support.file_routes import FILES, Daemon, traced_events, open_session, wait_for
+from support.server_trace import trace_mark, traced_refusals
 
 
 def _open_watch(

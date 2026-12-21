@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 from substrate import run_graph  # noqa: E402
 
 import server  # noqa: E402  the module under test
@@ -51,12 +51,6 @@ def _code_review_record() -> Iterator[None]:
     shutil.copytree(CODE_REVIEW_RECORD, target)
     yield
     shutil.rmtree(target, ignore_errors=True)
-
-
-@pytest.fixture
-def base(app: server.App) -> object:
-    with serving(app) as base:
-        yield base
 
 
 def get(base: str, path: str) -> object:

@@ -13,14 +13,8 @@ from signals_gen import (
 )
 from support.serving import call
 
-from support.file_routes import (
-    FILES,
-    SESSION,
-    Daemon,
-    trace_mark,
-    traced_refusals,
-    workspace_files,
-)
+from support.file_routes import FILES, SESSION, Daemon, workspace_files
+from support.server_trace import trace_mark, traced_refusals
 
 
 def test_the_file_routes_have_one_method_each_and_other_methods_are_refused(daemon: Daemon) -> None:

@@ -13,26 +13,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
 from substrate import read_record  # noqa: E402
 
 import server  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
-
-
-def _post_json(url: str, body: dict, timeout: float = 30) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=timeout)
-    return status, payload
+from support.serving import post
 
 
 def _create(base: str, workspace: Path) -> str:
-    _s, body = _post_json(
+    _s, body = post(
         base + "/api/session",
         {"driver": "deterministic", "workspace": str(workspace)},
     )
@@ -41,7 +29,7 @@ def _create(base: str, workspace: Path) -> str:
 
 def test_turn_without_context_unchanged(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
-    status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "hello"})
+    status, body = post(base + f"/api/session/{sid}/turn", {"text": "hello"})
     assert status == 200
     assert body["status"] == "parked"
 
@@ -50,12 +38,12 @@ def test_turn_with_context_prefixes_assembled_prompt(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
     sid = _create(base, tmp_path / "wsp")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "compute (2+3)*4"})
+    post(base + f"/api/session/{sid}/turn", {"text": "compute (2+3)*4"})
     manifest = app.sessions.catalog.get(sid)
     record_root = Path(manifest.record_root)
     envs = list(read_record(record_root))
     max_seq = max(int(e["seq"]) for e in envs)
-    status, _body = _post_json(
+    status, _body = post(
         base + f"/api/session/{sid}/turn",
         {
             "text": "continue that thought",
@@ -74,7 +62,7 @@ def test_turn_with_context_prefixes_assembled_prompt(
 
 def test_turn_malformed_context_returns_400(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
-    status, body = _post_json(
+    status, body = post(
         base + f"/api/session/{sid}/turn",
         {"text": "hi", "context": "not-an-object"},
     )
@@ -84,7 +72,7 @@ def test_turn_malformed_context_returns_400(base: str, tmp_path: Path) -> None:
 
 def test_turn_context_missing_seq_range_returns_400(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
-    status, body = _post_json(
+    status, body = post(
         base + f"/api/session/{sid}/turn",
         {"text": "hi", "context": {"kinds": ["UserMessage"]}},
     )

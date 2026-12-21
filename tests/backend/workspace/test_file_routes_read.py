@@ -19,15 +19,8 @@ from fixtures.workspace_builder import (
     IGNORED,
 )
 
-from support.file_routes import (
-    FILES,
-    SESSION,
-    Daemon,
-    traced_events,
-    trace_mark,
-    traced_refusals,
-    sha256_hex,
-)
+from support.file_routes import FILES, SESSION, Daemon, traced_events, sha256_hex
+from support.server_trace import trace_mark, traced_refusals
 
 
 def test_file_reads_text_with_its_facts_and_its_encoding(daemon: Daemon) -> None:

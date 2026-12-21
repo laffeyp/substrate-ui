@@ -52,7 +52,8 @@ import gen_demo_records  # noqa: E402
 import server  # noqa: E402
 from fixtures.workspace_builder import build_repo_workspace  # noqa: E402
 from support.file_routes import Daemon, open_session  # noqa: E402
-from support.reread import SCRIPT, Busy, frames_of_kind, record_frames, wait_for  # noqa: E402
+from support.reread import SCRIPT, Busy, record_frames, wait_for  # noqa: E402
+from support.record_frames import frames_of_kind  # noqa: E402
 from support.serving import call, serving  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink  # noqa: E402
 

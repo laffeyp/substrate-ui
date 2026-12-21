@@ -10,16 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from support.serving import call, serving
+from support.serving import call
 from substrate import read_record
 
 import server
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as url:
-        yield url
 
 
 def _started(app: server.App, sid: str) -> tuple[dict, list[dict]]:

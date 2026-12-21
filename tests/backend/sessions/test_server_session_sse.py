@@ -23,32 +23,14 @@ import threading
 from pathlib import Path
 from urllib.request import urlopen
 
-import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 
 from substrate_testing.assertions import assert_event, assert_no_event  # noqa: E402
 
 import server  # noqa: E402
 from substrate import read_record
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
-
-
-def _post_json(url: str, body: dict, timeout: float = 30) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=timeout)
-    return status, payload
-
-
-def _create(base: str, workspace: Path, name: str | None = None) -> str:
-    _s, body = _post_json(
-        base + "/api/session",
-        {"driver": "deterministic", "name": name, "workspace": str(workspace)},
-    )
-    return body["session_id"]
+from support.serving import create_session
+from support.serving import post
 
 
 def _read_sse_frames(
@@ -90,8 +72,8 @@ def _read_sse_frames(
 
 
 def test_sse_streams_backlog_when_session_already_has_events(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "hello"})
+    sid = create_session(base, tmp_path / "wsp")
+    post(base + f"/api/session/{sid}/turn", {"text": "hello"})
     frames = _read_sse_frames(
         base + f"/api/session/{sid}/events?since_seq=-1",
         max_frames=200,
@@ -104,8 +86,8 @@ def test_sse_streams_backlog_when_session_already_has_events(base: str, tmp_path
 
 
 def test_sse_since_seq_filters_backlog(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "prior"})
+    sid = create_session(base, tmp_path / "wsp")
+    post(base + f"/api/session/{sid}/turn", {"text": "prior"})
     all_frames = _read_sse_frames(
         base + f"/api/session/{sid}/events?since_seq=-1",
         max_frames=200,
@@ -125,8 +107,8 @@ def test_sse_since_seq_filters_backlog(base: str, tmp_path: Path) -> None:
 
 
 def test_sse_streams_new_events_as_a_turn_lands(app: server.App, base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "warmup"})
+    sid = create_session(base, tmp_path / "wsp")
+    post(base + f"/api/session/{sid}/turn", {"text": "warmup"})
     manifest = app.sessions.catalog.get(sid)
     envs = list(read_record(Path(manifest.record_root)))
     tail_seq = max(int(e["seq"]) for e in envs)
@@ -150,7 +132,7 @@ def test_sse_streams_new_events_as_a_turn_lands(app: server.App, base: str, tmp_
     reader_thread = threading.Thread(target=_reader, daemon=True)
     reader_thread.start()
     assert opened.wait(5), "SSE reader never connected"
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "streamed turn"})
+    post(base + f"/api/session/{sid}/turn", {"text": "streamed turn"})
     reader_thread.join(timeout=15)
     assert not reader_error, f"reader failed: {reader_error[0]!r}"
     assert_event(collected, "UserMessage", text="streamed turn")
@@ -180,11 +162,11 @@ def _stream_text(url: str, until: bytes, timeout: float = 10.0) -> tuple[bytes, 
 def test_a_resumed_session_streams_past_its_earlier_ends(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    sid = _create(base, tmp_path / "wsp", name="twice-ended")
+    sid = create_session(base, tmp_path / "wsp", name="twice-ended")
     for text in ("first", "second"):
-        assert _post_json(base + f"/api/session/{sid}/turn", {"text": text})[0] == 200
-        assert _post_json(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
-    assert _post_json(base + f"/api/session/{sid}/turn", {"text": "third after two ends"})[0] == 200
+        assert post(base + f"/api/session/{sid}/turn", {"text": text})[0] == 200
+        assert post(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
+    assert post(base + f"/api/session/{sid}/turn", {"text": "third after two ends"})[0] == 200
 
     raw, closed = _stream_text(
         base + f"/api/session/{sid}/events?since_seq=-1", b"third after two ends"
@@ -195,9 +177,9 @@ def test_a_resumed_session_streams_past_its_earlier_ends(
 
 
 def test_an_ended_session_stream_ends_with_an_end_event(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp", name="ended-once")
-    assert _post_json(base + f"/api/session/{sid}/turn", {"text": "only"})[0] == 200
-    assert _post_json(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
+    sid = create_session(base, tmp_path / "wsp", name="ended-once")
+    assert post(base + f"/api/session/{sid}/turn", {"text": "only"})[0] == 200
+    assert post(base + f"/api/session/{sid}/end", {"source": "user_end"})[0] == 200
 
     raw, closed = _stream_text(base + f"/api/session/{sid}/events?since_seq=-1", b"\x00never")
     assert closed

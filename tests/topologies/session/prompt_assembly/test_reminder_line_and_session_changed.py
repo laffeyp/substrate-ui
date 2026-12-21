@@ -16,13 +16,14 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, Runtime
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
+from support.session_turns import record_events
 
 REMINDER = "REMINDER-LINE"
 
@@ -81,10 +82,6 @@ def _turn(
         asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
-def _events(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root, resolve_blobs=True))
-
-
 def test_the_reminder_line_sits_after_the_message_on_every_step(tmp_path: Path) -> None:
     root = tmp_path / "record"
     driver = Capture(['{"name": "add", "arguments": {"a": 1, "b": 2}}', "three"])
@@ -94,7 +91,7 @@ def test_the_reminder_line_sits_after_the_message_on_every_step(tmp_path: Path) 
         assert prompt.count(REMINDER) == 1, prompt
         assert prompt.index("USER: HELLO") < prompt.index(REMINDER), prompt
         assert prompt.index("SEED") < prompt.index("USER: HELLO")
-    frags = [e["payload"] for e in _events(root) if e["kind"] == "PromptFragment"]
+    frags = [e["payload"] for e in record_events(root) if e["kind"] == "PromptFragment"]
     assert [(f["source"], f["provenance"]) for f in frags if f["source"] == "per_turn"] == [
         ("per_turn", {"from": "manifest"})
     ]
@@ -116,7 +113,7 @@ def test_a_driver_change_is_recorded_and_told(tmp_path: Path) -> None:
     driver = Capture(["one", "two"])
     _turn(root, driver, "FIRST", 0, driver_name="glm-5.2:cloud")
     _turn(root, driver, "SECOND", 1, driver_name="claude")
-    changes = [e["payload"] for e in _events(root) if e["kind"] == "SessionChanged"]
+    changes = [e["payload"] for e in record_events(root) if e["kind"] == "SessionChanged"]
     assert changes == [{"field": "driver", "old": "glm-5.2:cloud", "new": "claude"}]
     line = "Environment update: driver changed from glm-5.2:cloud to claude."
     second = driver.prompts[1]
@@ -129,7 +126,7 @@ def test_no_change_writes_nothing(tmp_path: Path) -> None:
     driver = Capture(["one", "two"])
     _turn(root, driver, "FIRST", 0, per_turn=REMINDER)
     _turn(root, driver, "SECOND", 1, per_turn=REMINDER)
-    assert not [e for e in _events(root) if e["kind"] == "SessionChanged"]
+    assert not [e for e in record_events(root) if e["kind"] == "SessionChanged"]
 
 
 def test_a_bundle_change_writes_its_sources_again(
@@ -143,7 +140,7 @@ def test_a_bundle_change_writes_its_sources_again(
     _turn(root, driver, "FIRST", 0, bundle="b1")
     _turn(root, driver, "SECOND", 1, bundle="b2")
     _turn(root, driver, "THIRD", 2, bundle="b2")
-    events = _events(root)
+    events = record_events(root)
     changes = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
     assert changes == [
         {"field": "bundle", "old": "b1", "new": "b2"},

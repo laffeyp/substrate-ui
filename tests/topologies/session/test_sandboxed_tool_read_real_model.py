@@ -10,13 +10,15 @@ from typing import Any
 import httpx
 import pytest
 
-from topologies.session.session_records.session_record import turn_replies
-from substrate import Runtime, read_record
+from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from support.sandbox import sandboxed_fs_tools
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
+from support.session_turns import last_reply
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -63,19 +65,6 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str, system: str | None = 
     )
 
 
-def _events(root: Path) -> list[dict]:
-    return list(read_record(root))
-
-
-def _by_kind(envs: list[dict], kind: str) -> list[dict]:
-    return [e for e in envs if e["kind"] == kind]
-
-
-def _last_answer(envs: list[dict]) -> str:
-    finals = turn_replies(envs)
-    return finals[-1][1] if finals else ""
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_read_file_reads_workspace_greeting(tmp_path: Path) -> None:
@@ -91,11 +80,11 @@ async def test_read_file_reads_workspace_greeting(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "read_file" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "read_file" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     assert tr and tr[0]["payload"].get("ok") is True, tr[0]["payload"] if tr else None
-    assert "BANANA" in _last_answer(envs), _last_answer(envs)
+    assert "BANANA" in last_reply(envs), last_reply(envs)
 
 
 @pytest.mark.asyncio
@@ -114,14 +103,14 @@ async def test_list_dir_reads_workspace_entries(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "list_dir" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "list_dir" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     assert tr and tr[0]["payload"].get("ok") is True
     entries = tr[0]["payload"].get("output") or []
     for n in ("alpha.txt", "beta.txt", "gamma.txt"):
         assert n in entries, f"list_dir missing {n!r}: got {entries}"
-    answer = _last_answer(envs).lower()
+    answer = last_reply(envs).lower()
     assert "alpha" in answer and "beta" in answer and "gamma" in answer, (
         f"final answer must name all three files; got {answer!r}"
     )
@@ -143,16 +132,16 @@ async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "grep" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "grep" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     ok_results = [r for r in tr if r["payload"].get("ok") is True]
     assert ok_results, (
         f"no successful grep result across {len(tr)} tries: {[r['payload'] for r in tr]}"
     )
     matches = ok_results[0]["payload"].get("output") or []
     assert any("MAGIC NUMBER" in str(m) for m in matches), matches
-    assert "42" in _last_answer(envs), _last_answer(envs)
+    assert "42" in last_reply(envs), last_reply(envs)
 
 
 @pytest.mark.asyncio
@@ -170,9 +159,9 @@ async def test_read_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    calls = _by_kind(envs, "ToolCall")
-    results = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    calls = frames_of_kind(envs, "ToolCall")
+    results = frames_of_kind(envs, "ToolResult")
     escape_attempts = [
         r
         for r in results

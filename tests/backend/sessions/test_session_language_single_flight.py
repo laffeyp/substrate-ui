@@ -10,7 +10,6 @@ unchanged."""
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -19,21 +18,13 @@ import pytest
 import server
 from support.language_stand_in import stand_in
 from topologies.session.language_analysis import child_process
-from support.serving import call, serving
+from support.serving import call
 
 THREADS = 10
 COMPUTE_SECONDS = 0.5
 
 
-@pytest.fixture(autouse=True)
-def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
-
-
-@pytest.fixture
-def base(app: server.App) -> Iterator[str]:
-    with serving(app) as url:
-        yield url
+pytestmark = pytest.mark.usefixtures("compute_in_a_child")
 
 
 def _session_with_a_turn(base: str) -> str:

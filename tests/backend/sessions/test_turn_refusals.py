@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import json
-import os
 import socket
 import struct
 import time
@@ -19,8 +18,8 @@ from support.serving import call, serving
 from signals_gen import Signal
 
 import server
+from support.server_trace import TRACE
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 NO_TEXT = "POST /api/session/<id>/turn requires body {'text': '...'}"
 BAD_RANGE = "context.parent_seq_range must be [lo, hi] with two integers"
 BAD_KINDS = "context.kinds must be a list of strings"

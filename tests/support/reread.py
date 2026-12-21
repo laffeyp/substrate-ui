@@ -34,8 +34,6 @@ Each answer's refusals are pinned with the server's trace (API_REFUSED, its area
 
 from __future__ import annotations
 
-import json
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -43,11 +41,7 @@ from pathlib import Path
 from typing import Any
 
 import server
-from signals_gen import Signal
 from substrate import read_record
-
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 
 
 def wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) -> None:
@@ -59,27 +53,8 @@ def wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) ->
     raise AssertionError(f"never happened: {what}")
 
 
-def trace_mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def traced_refusals(mark: int) -> list[tuple[str, int]]:
-    if not TRACE.exists():
-        return []
-    records = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
-    return [
-        (r["payload"]["area"], r["payload"]["status"])
-        for r in records
-        if r["name"] == Signal.API_REFUSED
-    ]
-
-
 def record_frames(record_root: str | Path) -> list[dict[str, Any]]:
     return list(read_record(Path(record_root), resolve_blobs=True))
-
-
-def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [f for f in frames if f["kind"] == kind]
 
 
 SCRIPT: list[list[Any]] = [

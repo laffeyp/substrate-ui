@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, PRODUCER_FAILED, Runtime, TRIGGER_FIRED, read_record
+from substrate import Initial, PRODUCER_FAILED, Runtime, TRIGGER_FIRED
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.events import LanguageDrift
 from topologies.session.events import LanguageProfile
@@ -27,6 +27,7 @@ from substrate_testing.assertions import normalize, pin_frames
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 import topologies.session.language_analysis.producer as lp
+from support.session_turns import record_events
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
@@ -84,10 +85,6 @@ def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = Tru
     )
 
 
-def _events(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root, resolve_blobs=True))
-
-
 REPLIES = ["The service listens on port 8080. The config sets it.", "The host is localhost."]
 
 
@@ -96,7 +93,7 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
     driver = Scripted(lambda n: REPLIES[n])
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
-    events = _events(root)
+    events = record_events(root)
     for turn in (0, 1):
         reply = next(
             e
@@ -130,7 +127,7 @@ def test_live_values_equal_the_command(tmp_path: Path) -> None:
     _turn(root, driver, "And the host?", 1)
     lines = list(language_lines(root))
     by_seq = {(x["seq"], x["stream"]): x for x in lines if x["stream"] in ("user", "model")}
-    live = [e for e in _events(root) if e["kind"] == LanguageProfile.__name__]
+    live = [e for e in record_events(root) if e["kind"] == LanguageProfile.__name__]
     for e in live:
         p = e["payload"]
         if p["stream"] == "relation":
@@ -151,7 +148,7 @@ def test_live_values_equal_the_command(tmp_path: Path) -> None:
 def test_language_off_records_no_language_event(tmp_path: Path) -> None:
     root = tmp_path / "record"
     _turn(root, Scripted(lambda n: REPLIES[n]), "What port does it use?", 0, language=False)
-    kinds = {e["kind"] for e in _events(root)}
+    kinds = {e["kind"] for e in record_events(root)}
     assert LanguageProfile.__name__ not in kinds and Returned.__name__ in kinds
 
 
@@ -164,7 +161,7 @@ def test_a_failed_measurement_still_returns_the_turn(
     monkeypatch.setattr(lp, "profile", broken)
     root = tmp_path / "record"
     _turn(root, Scripted(lambda n: REPLIES[n]), "What port does it use?", 0)
-    events = _events(root)
+    events = record_events(root)
     failed = [e for e in events if e["kind"] == PRODUCER_FAILED]
     assert failed and "measure failed" in str(failed[0]["payload"])
     assert any(e["kind"] == Returned.__name__ for e in events)
@@ -177,7 +174,7 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
     driver = Scripted(lambda n: short[n % 3] if n < 22 else long_reply)
     for turn in range(26):
         _turn(root, driver, f"Question {turn}?", turn)
-    drifts = [e for e in _events(root) if e["kind"] == LanguageDrift.__name__]
+    drifts = [e for e in record_events(root) if e["kind"] == LanguageDrift.__name__]
     words = [
         e["payload"]
         for e in drifts
@@ -186,7 +183,7 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
     assert words and words[0]["direction"] == "up"
     jump = next(
         e["seq"]
-        for e in _events(root)
+        for e in record_events(root)
         if e["kind"] == ModelReply.__name__ and e["payload"]["turn_index"] == 22
     )
     assert words[0]["source_seq"] == jump
@@ -197,7 +194,7 @@ def test_language_frame_stream_is_pinned(tmp_path: Path) -> None:
     driver = Scripted(lambda n: REPLIES[n])
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
-    fresh = _mask_instrument(normalize(_events(root), workspace_paths=(str(tmp_path),)))
+    fresh = _mask_instrument(normalize(record_events(root), workspace_paths=(str(tmp_path),)))
     diffs = pin_frames(fresh, _FIXTURE_DIR / "language_producer.frames.json")
     assert diffs == [], f"language frame stream diverged from the committed fixture: {diffs[:5]}"
 
@@ -208,5 +205,5 @@ def test_a_model_error_turn_is_not_measured(tmp_path: Path) -> None:
 
     root = tmp_path / "record"
     _turn(root, Scripted(fail), "What port does it use?", 0)
-    kinds = [e["kind"] for e in _events(root)]
+    kinds = [e["kind"] for e in record_events(root)]
     assert LanguageProfile.__name__ not in kinds and Returned.__name__ in kinds

@@ -29,7 +29,6 @@ import os
 import re
 import shlex
 import sys
-import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -41,11 +40,12 @@ import server
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
 from backend.drivers import login
-from support.serving import serving
 from signals_gen import ApiRefusedArea
+from support.file_routes import wait_for
+from support.server_trace import trace_mark
+from support.server_trace import TRACE
 
 FAKE_CLI = Path(__file__).parents[2] / "fixtures" / "fake_cli.py"
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 CLI = ApiRefusedArea.CLI
 BUFFER_BYTES = 512 * 1024
 SID = re.compile(r"[0-9a-f]{32}")
@@ -55,10 +55,6 @@ def _exit(code: int) -> tuple[int]:
     return (code,)
 
 
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
 def _refusals(mark: int) -> list[tuple[str, int]]:
     records = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
     return [
@@ -66,15 +62,6 @@ def _refusals(mark: int) -> list[tuple[str, int]]:
         for r in records
         if r["name"] == server.Signal.API_REFUSED
     ]
-
-
-def _wait_for(condition: Callable[[], bool], what: str, seconds: float = 10.0) -> None:
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        if condition():
-            return
-        time.sleep(0.02)
-    raise AssertionError(f"never happened: {what}")
 
 
 def _connect(base: str) -> http.client.HTTPConnection:
@@ -154,12 +141,6 @@ class Stream:
         return code  # type: ignore[no-any-return]
 
 
-@pytest.fixture
-def base(app: server.App) -> Iterator[str]:
-    with serving(app) as url:
-        yield url
-
-
 @pytest.fixture(autouse=True)
 def _reap(app: server.App) -> Iterator[None]:
     yield
@@ -210,7 +191,7 @@ def test_start_answers_a_new_session_id_and_the_cli_name(
 def test_start_refuses_a_cli_it_cannot_spawn(
     base: str, cli: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     for driver in (
         Driver(name="no-login", command=("no-login",)),
         Driver(name="no-binary", login_command=("fake-login-not-on-path",)),
@@ -278,7 +259,7 @@ def test_a_stream_that_connects_after_the_exit_still_gets_the_backlog_and_the_ex
 def test_a_finished_session_leaves_the_table_after_its_linger(
     base: str, cli: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     monkeypatch.setattr(login, "_CLI_PTY_LINGER_S", 0.2)
     name = cli("fake-login", "exit3")
     sid = _start(base, name)
@@ -293,7 +274,7 @@ def test_a_finished_session_leaves_the_table_after_its_linger(
             assert again.refusal() == {"error": f"unknown pty session {sid!r} for cli {name!r}"}
             return True
 
-    _wait_for(gone, "the finished session leaves the table")
+    wait_for(gone, "the finished session leaves the table")
     assert (CLI, 404) in _refusals(mark)
 
 
@@ -312,7 +293,7 @@ def test_the_buffer_keeps_the_last_512_kib_and_drops_the_front(
 
 
 def test_stream_refuses_a_session_it_does_not_hold(base: str, cli: Callable[..., str]) -> None:
-    mark = _mark()
+    mark = trace_mark()
     name = cli("fake-login", "exit3")
     other = cli("other-login", "exit3")
     sid = _start(base, name)
@@ -355,7 +336,7 @@ def test_stdin_to_a_finished_session_is_answered_not_written(
 
 
 def test_stdin_refuses_a_session_it_does_not_hold(base: str, cli: Callable[..., str]) -> None:
-    mark = _mark()
+    mark = trace_mark()
     name = cli("fake-login", "exit3")
     other = cli("other-login", "exit3")
     sid = _start(base, name)
@@ -385,7 +366,7 @@ def test_close_kills_the_child_and_a_stream_already_open_sees_the_exit(
 def test_close_removes_the_session_so_every_route_then_refuses_it(
     base: str, cli: Callable[..., str]
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     name = cli("fake-login", "exit3")
     sid = _start(base, name)
     with Stream(base, name, sid) as stream:
@@ -401,7 +382,7 @@ def test_close_removes_the_session_so_every_route_then_refuses_it(
 
 
 def test_close_refuses_a_session_it_does_not_hold(base: str, cli: Callable[..., str]) -> None:
-    mark = _mark()
+    mark = trace_mark()
     name = cli("fake-login", "wait")
     other = cli("other-login", "wait")
     sid = _start(base, name)

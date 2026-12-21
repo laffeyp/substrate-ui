@@ -13,8 +13,7 @@ import httpx
 import pytest
 
 from backend.applications.one_shot_runs import RunReport
-from topologies.session.session_records.session_record import turn_replies
-from substrate import Runtime, read_record
+from substrate import Runtime
 from topologies.session.session_tools.run_topology import make_run_topology
 from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -26,6 +25,9 @@ from support.session_build import session_config
 from support.registry_build import delegate_owners
 from support.registry_build import make_registry
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
+from support.session_turns import last_reply
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -66,19 +68,6 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
             ),
         )
     )
-
-
-def _events(root: Path) -> list[dict]:
-    return list(read_record(root))
-
-
-def _by_kind(envs: list[dict], kind: str) -> list[dict]:
-    return [e for e in envs if e["kind"] == kind]
-
-
-def _last_answer(envs: list[dict]) -> str:
-    finals = turn_replies(envs)
-    return finals[-1][1] if finals else ""
 
 
 @pytest.mark.asyncio
@@ -130,9 +119,9 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "delegate" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "delegate" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful delegate: {[r['payload'] for r in tr]}"
     output = ok[0]["payload"].get("output") or {}
@@ -143,7 +132,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     assert child_root.startswith(str(tmp_path)), (
         f"child_root {child_root!r} escaped tmp_path {tmp_path!r}"
     )
-    answer = _last_answer(envs)
+    answer = last_reply(envs)
     fragment = Path(child_root).name
     assert fragment in answer or "child" in answer.lower(), (
         f"parent must quote the child_root; got answer={answer!r}, child_root={child_root!r}"
@@ -205,16 +194,16 @@ async def test_run_topology_dispatches_via_stub_runs(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "run_topology" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(c["payload"].get("tool") == "run_topology" for c in frames_of_kind(envs, "ToolCall"))
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful run_topology: {[r['payload'] for r in tr]}"
     assert stub.run_topology_calls, "the stub runs owner was not called"
     call = stub.run_topology_calls[-1]
     assert call["application_name"] == "code_review", call
     assert call["inputs"].get("pr") == 1, call
-    assert "run_1234" in _last_answer(envs), _last_answer(envs)
+    assert "run_1234" in last_reply(envs), last_reply(envs)
 
 
 @pytest.mark.asyncio
@@ -233,14 +222,16 @@ async def test_run_topology_poll_reads_status_via_stub(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    assert any(c["payload"].get("tool") == "run_topology_poll" for c in _by_kind(envs, "ToolCall"))
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    assert any(
+        c["payload"].get("tool") == "run_topology_poll" for c in frames_of_kind(envs, "ToolCall")
+    )
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful poll: {[r['payload'] for r in tr]}"
     assert stub.topology_status_calls, "stub daemon poll was not called"
     call = stub.topology_status_calls[-1]
     assert call["run_id"] == "run_abcd", call
-    assert "finalised" in _last_answer(envs).lower() or "final" in _last_answer(envs).lower(), (
-        f"parent must name the finalised status; got {_last_answer(envs)!r}"
+    assert "finalised" in last_reply(envs).lower() or "final" in last_reply(envs).lower(), (
+        f"parent must name the finalised status; got {last_reply(envs)!r}"
     )

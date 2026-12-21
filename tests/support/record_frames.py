@@ -1,13 +1,28 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Builds one frame of a run record, for a test that writes a record without a run."""
+"""The frames of a run record: built for a test that has no run, read back, and chosen by kind."""
 
 from __future__ import annotations
 
-from substrate import Event
+from pathlib import Path
+from typing import Any
+
+from substrate import Event, read_record
 from substrate.record.framing import frame
 
 
 def build_frame(seq: int, kind: str, payload: dict[str, object]) -> bytes:
     event = Event(seq=seq, kind=kind, schema=f"{kind}@1", producer=None, t=0.0, payload=payload)
     return frame(event)
+
+
+def frame_fields(seq: int, kind: str, **payload: object) -> dict[str, Any]:
+    return {"seq": seq, "kind": kind, "payload": payload}
+
+
+def read_frames(record_root: Path) -> list[dict[str, Any]]:
+    return list(read_record(record_root))
+
+
+def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    return [recorded for recorded in frames if recorded["kind"] == kind]

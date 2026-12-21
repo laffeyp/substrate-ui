@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
-from support.serving import call, serving
+from support.serving import call
 
 import server
 
@@ -19,12 +18,6 @@ BAD_TRANSCRIPT = (
 NO_SYSTEM_FLAG = (
     "driver_params.cache_layout needs a driver with a system channel flag; 'deterministic' has none"
 )
-
-
-@pytest.fixture
-def base(app: server.App) -> Iterator[str]:
-    with serving(app) as url:
-        yield url
 
 
 @pytest.mark.parametrize(

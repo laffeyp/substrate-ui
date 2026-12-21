@@ -15,7 +15,6 @@ or non-UTF-8 file goes as its reference line instead of a 400
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -24,16 +23,8 @@ import pytest
 import server
 from support.serving import call, serving
 from substrate import read_record
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _since(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
+from support.server_trace import trace_mark
+from support.server_trace import trace_records
 
 
 @pytest.fixture
@@ -71,7 +62,7 @@ def test_attachments_reach_the_record_with_their_text(app: server.App, ws: Path)
             for e in read_record(app.sessions.catalog.get(sid).record_root)  # type: ignore[union-attr]
             if e["kind"] == "UserMessage"
         )
-        mark = _mark()
+        mark = trace_mark()
         attachments = [
             {"kind": "file", "label": "cart.py", "ref": "src/cart.py"},
             {"kind": "lines", "label": "cart.py 2–3", "ref": "src/cart.py", "span": [2, 3]},
@@ -85,7 +76,7 @@ def test_attachments_reach_the_record_with_their_text(app: server.App, ws: Path)
             {"text": "look", "attachments": attachments},
         )
         assert status == 200, body
-        recs = _since(mark)
+        recs = trace_records(mark)
     got = _user_messages(app, sid)[1]["attachments"]
     assert [(a["kind"], a["label"], a["ref"]) for a in got] == [
         (a["kind"], a["label"], a["ref"]) for a in attachments
@@ -122,13 +113,13 @@ def test_a_bad_attachment_is_refused_before_the_turn(
 ) -> None:
     with serving(app) as base:
         sid = _session(base, ws)
-        mark = _mark()
+        mark = trace_mark()
         status, body = call(
             "POST",
             base + f"/api/session/{sid}/turn",
             {"text": "look", "attachments": [attachment]},
         )
-        recs = _since(mark)
+        recs = trace_records(mark)
     assert status == 400 and says in body["error"], body
     assert len(_user_messages(app, sid)) == 1
     assert [r["name"] for r in recs if r["name"] in ("TURN_ACCEPTED", "API_REFUSED")] == [

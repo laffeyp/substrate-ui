@@ -9,7 +9,6 @@ hand."""
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -18,17 +17,10 @@ import pytest
 import server
 from support.serving import call, serving
 from substrate import read_record
+from support.server_trace import trace_mark
+from support.server_trace import trace_records
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01" + bytes(200)
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _since(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
 
 
 @pytest.fixture
@@ -80,7 +72,7 @@ def test_every_file_goes_as_content_or_its_reference(app: server.App, ws: Path) 
     with serving(app) as base:
         sid = _session(base, ws)
         (ws / "gone.ts").unlink()
-        mark = _mark()
+        mark = trace_mark()
         status, body = _send(
             base,
             sid,
@@ -98,7 +90,7 @@ def test_every_file_goes_as_content_or_its_reference(app: server.App, ws: Path) 
                 {"kind": "lines", "label": "mid.txt 1–700", "ref": "mid.txt", "span": [1, 700]},
             ],
         )
-        recs = _since(mark)
+        recs = trace_records(mark)
     assert status == 200, body
     got = [a.get("text", "") for a in _last_attachments(app, sid)]
     assert got[0] == "(src/cart.ts)\none\ntwo\nthree\n"
@@ -154,7 +146,7 @@ LIB_LISTING = (
 def test_a_folder_goes_as_the_listing_the_page_sent(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws)
-        mark = _mark()
+        mark = trace_mark()
         status, body = _send(
             base,
             sid,
@@ -174,7 +166,7 @@ def test_a_folder_goes_as_the_listing_the_page_sent(app: server.App, ws: Path) -
                 },
             ],
         )
-        recs = _since(mark)
+        recs = trace_records(mark)
     assert status == 200, body
     lib, src, wrong = (a["text"] for a in _last_attachments(app, sid))
     rows = lib.split("\n")
@@ -216,7 +208,7 @@ def test_the_daemon_lists_nothing_itself(app: server.App, ws: Path) -> None:
 def test_a_folder_sent_without_a_listing_goes_by_reference(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws)
-        mark = _mark()
+        mark = trace_mark()
         status, body = _send(
             base,
             sid,
@@ -226,7 +218,7 @@ def test_a_folder_sent_without_a_listing_goes_by_reference(app: server.App, ws: 
                 {"kind": "folder", "label": "nope/", "ref": "nope"},
             ],
         )
-        recs = _since(mark)
+        recs = trace_records(mark)
     assert status == 200, body
     assert [a["text"] for a in _last_attachments(app, sid)] == [
         "(not inlined: no listing was sent; lib/; list it with your file tools)",

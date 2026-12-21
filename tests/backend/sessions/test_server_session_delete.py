@@ -21,18 +21,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-from support.serving import call, call_raw, serving  # noqa: E402
+from support.serving import call_raw  # noqa: E402
 from substrate import read_record  # noqa: E402
 
 import server  # noqa: E402
 from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
+from support.serving import create_session
+from support.serving import post
 
 
 def _delete(url: str) -> tuple[int, bytes]:
@@ -40,23 +35,10 @@ def _delete(url: str) -> tuple[int, bytes]:
     return status, payload
 
 
-def _post_json(url: str, body: dict) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=30)
-    return status, payload
-
-
-def _create(base: str, workspace: Path, name: str | None = None) -> str:
-    _s, body = _post_json(
-        base + "/api/session",
-        {"driver": "deterministic", "name": name, "workspace": str(workspace)},
-    )
-    return body["session_id"]
-
-
 def test_delete_returns_204_and_removes_manifest(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    sid = _create(base, tmp_path / "wsp", name="deletable")
+    sid = create_session(base, tmp_path / "wsp", name="deletable")
     manifest_path = tmp_path / "sessions" / sid / "manifest.json"
     assert manifest_path.exists()
     status, _body = _delete(base + f"/api/session/{sid}")
@@ -67,8 +49,8 @@ def test_delete_returns_204_and_removes_manifest(
 
 
 def test_delete_leaves_the_record_directory_intact(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp", name="audited")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
+    sid = create_session(base, tmp_path / "wsp", name="audited")
+    post(base + f"/api/session/{sid}/turn", {"text": "hi"})
     record_root = tmp_path / "sessions" / sid / "record"
     assert record_root.exists()
     envs_before = list(read_record(record_root))
@@ -90,9 +72,9 @@ def test_delete_on_unknown_session_returns_404(base: str) -> None:
 
 
 def test_post_turn_on_deleted_session_returns_410(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp")
+    sid = create_session(base, tmp_path / "wsp")
     _delete(base + f"/api/session/{sid}")
-    status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "hi"})
+    status, body = post(base + f"/api/session/{sid}/turn", {"text": "hi"})
     assert status == 410
     assert body["error"] == SESSION_DELETED
 
@@ -100,8 +82,8 @@ def test_post_turn_on_deleted_session_returns_410(base: str, tmp_path: Path) -> 
 def test_deleted_name_can_be_reused_by_a_new_session(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    sid1 = _create(base, tmp_path / "wsp1", name="recycled")
+    sid1 = create_session(base, tmp_path / "wsp1", name="recycled")
     _delete(base + f"/api/session/{sid1}")
-    sid2 = _create(base, tmp_path / "wsp2", name="recycled")
+    sid2 = create_session(base, tmp_path / "wsp2", name="recycled")
     assert sid2 != sid1
     assert app.sessions.names.by_name("recycled") == sid2

@@ -39,6 +39,7 @@ from support.registry_build import make_registry  # noqa: E402
 from topologies.session.events import Park
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
+from support.serving import post
 
 
 class SlowReply(Struct, frozen=True):
@@ -106,13 +107,8 @@ def base(app: server.App, tmp_path: Path) -> str:
         yield base
 
 
-def _post_json(url: str, body: dict | None, timeout: float = 30) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=timeout)
-    return status, payload
-
-
 def _create(base: str, workspace: Path) -> str:
-    _s, body = _post_json(
+    _s, body = post(
         base + "/api/session",
         {"driver": "deterministic", "workspace": str(workspace)},
     )
@@ -144,7 +140,7 @@ def test_interrupt_parks_the_session_with_producer_cancelled_and_provenance(
     turn_result: dict[str, object] = {}
 
     def fire_turn() -> None:
-        status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=15)
+        status, body = post(base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=15)
         turn_result["status"] = status
         turn_result["body"] = body
 
@@ -154,7 +150,7 @@ def test_interrupt_parks_the_session_with_producer_cancelled_and_provenance(
     record_root = tmp_path / sid / "record"
     _wait_for_model_started(record_root, timeout=5.0)
 
-    int_status, int_body = _post_json(base + f"/api/session/{sid}/interrupt", None)
+    int_status, int_body = post(base + f"/api/session/{sid}/interrupt", None)
     assert int_status == 200
     assert int_body["interrupted"] is True
     assert int_body["landed"] is True
@@ -184,7 +180,7 @@ def test_interrupt_parks_the_session_with_producer_cancelled_and_provenance(
 @pytest.mark.timeout(10)
 def test_interrupt_on_idle_session_returns_false(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
-    status, body = _post_json(base + f"/api/session/{sid}/interrupt", None)
+    status, body = post(base + f"/api/session/{sid}/interrupt", None)
     assert status == 200
     assert body["interrupted"] is False
     assert body["landed"] is False
@@ -192,7 +188,7 @@ def test_interrupt_on_idle_session_returns_false(base: str, tmp_path: Path) -> N
 
 @pytest.mark.timeout(10)
 def test_interrupt_on_unknown_session_returns_404(base: str) -> None:
-    status, body = _post_json(base + "/api/session/s_nonexistent/interrupt", None)
+    status, body = post(base + "/api/session/s_nonexistent/interrupt", None)
     assert status == 404
 
 
@@ -201,7 +197,7 @@ def test_interrupt_with_max_wait_ms_zero_returns_landed_false(base: str, tmp_pat
     sid = _create(base, tmp_path / "wsp")
 
     def fire_turn() -> None:
-        _post_json(base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=15)
+        post(base + f"/api/session/{sid}/turn", {"text": "hello"}, timeout=15)
 
     t = threading.Thread(target=fire_turn)
     t.start()
@@ -209,7 +205,7 @@ def test_interrupt_with_max_wait_ms_zero_returns_landed_false(base: str, tmp_pat
     record_root = tmp_path / sid / "record"
     _wait_for_model_started(record_root, timeout=5.0)
 
-    int_status, int_body = _post_json(base + f"/api/session/{sid}/interrupt?max_wait_ms=0", None)
+    int_status, int_body = post(base + f"/api/session/{sid}/interrupt?max_wait_ms=0", None)
     assert int_status == 200
     assert int_body["interrupted"] is True
     assert int_body["landed"] is False
@@ -221,7 +217,7 @@ def test_interrupt_with_max_wait_ms_zero_returns_landed_false(base: str, tmp_pat
 @pytest.mark.timeout(10)
 def test_interrupt_malformed_max_wait_ms_returns_400(base: str, tmp_path: Path) -> None:
     sid = _create(base, tmp_path / "wsp")
-    status, body = _post_json(base + f"/api/session/{sid}/interrupt?max_wait_ms=abc", None)
+    status, body = post(base + f"/api/session/{sid}/interrupt?max_wait_ms=abc", None)
     assert status == 400
     assert "max_wait_ms" in body["error"]
 
@@ -234,7 +230,7 @@ def test_a_pending_interrupt_says_so(
     monkeypatch.setattr(
         app.sessions.interrupter, "interrupt", lambda *_a, **_k: dict(PENDING_INTERRUPT)
     )
-    status, body = _post_json(base + f"/api/session/{sid}/interrupt?max_wait_ms=200", None)
+    status, body = post(base + f"/api/session/{sid}/interrupt?max_wait_ms=200", None)
     assert status == 200
     assert body["interrupted"] is True and body["pending"] is True and body["landed"] is False
 

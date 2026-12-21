@@ -5,7 +5,6 @@ read-only tools, for one turn; its reply is the review."""
 
 from __future__ import annotations
 
-import subprocess
 import time
 from pathlib import Path
 
@@ -33,16 +32,11 @@ from topologies.session.topology import SessionTopology
 from topologies.session.build_and_review_runs.run_tool import make_run_tool
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.tool_arguments import named_to_positional
+from support.git_commands import git_value
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 CALLER = ParentLink("caller")
-
-
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
-    ).stdout.strip()
 
 
 def _repo_with_branch(tmp_path: Path) -> Path:
@@ -50,12 +44,12 @@ def _repo_with_branch(tmp_path: Path) -> Path:
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
     ensure_repository(repo)
-    _git(repo, "checkout", "-qb", "feature")
+    git_value(repo, "checkout", "-qb", "feature")
     (repo / "a.py").write_text("x = 2\n")
     (repo / "b.py").write_text("y = x / 0\n")
-    _git(repo, "add", "-A")
-    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "feature")
-    _git(repo, "checkout", "-q", "-")
+    git_value(repo, "add", "-A")
+    git_value(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "feature")
+    git_value(repo, "checkout", "-q", "-")
     return repo
 
 
@@ -94,7 +88,7 @@ def test_a_branch_target_is_its_changes_since_it_left_head(tmp_path: Path) -> No
     assert head == "feature" and sorted(changed) == ["a.py", "b.py"]
     assert "+y = x / 0" in diff
     assert resolve_target(repo, "a.py") == ("HEAD", ["a.py"], "")
-    base = _git(repo, "rev-parse", "HEAD")
+    base = git_value(repo, "rev-parse", "HEAD")
     head, changed, _ = resolve_target(repo, f"{base}..feature")
     assert head == "feature" and sorted(changed) == ["a.py", "b.py"]
 
@@ -116,7 +110,7 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
         assert e.report.branch is None
         wt = tmp_path / "wt" / rid
         assert (wt / "b.py").read_text() == "y = x / 0\n"
-        assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"
+        assert git_value(wt, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"
         events = read_record(tmp_path / "records" / rid)
         suite = next(ev for ev in events if ev["kind"] == "PromptFragment")
         assert suite["payload"]["provenance"]["tool_names"] == sorted(REVIEW_TOOLS)
@@ -124,7 +118,7 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
         text = first["payload"]["text"]
         assert style_text(style).strip()[:80] in text
         assert "the division" in text and "+y = x / 0" in text
-    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") != "feature"
+    assert git_value(repo, "rev-parse", "--abbrev-ref", "HEAD") != "feature"
 
 
 def test_an_unknown_style_starts_nothing(tmp_path: Path) -> None:

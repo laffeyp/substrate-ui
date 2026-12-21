@@ -10,6 +10,7 @@ from substrate import Initial, Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
+from topologies.session.session_records.session_record import turn_replies
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -55,3 +56,8 @@ def record_events(root: Path) -> list[dict[str, Any]]:
 
 def whole_prompt(call: tuple[str, str]) -> str:
     return call[1] + "\n" + call[0]
+
+
+def last_reply(events: list[dict[str, Any]]) -> str:
+    replies = turn_replies(events)
+    return replies[-1][1] if replies else ""

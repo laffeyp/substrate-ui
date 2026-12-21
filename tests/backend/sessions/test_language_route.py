@@ -5,7 +5,6 @@ the record grows."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -13,18 +12,10 @@ import pytest
 import server
 from topologies.session.language_analysis import child_process
 from support.language_stand_in import stand_in
-from support.serving import call, serving
+from support.serving import call
 
 
-@pytest.fixture(autouse=True)
-def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
-
-
-@pytest.fixture
-def base(app: server.App) -> Iterator[str]:
-    with serving(app) as url:
-        yield url
+pytestmark = pytest.mark.usefixtures("compute_in_a_child")
 
 
 def test_a_session_with_turns_answers_its_language(app: server.App, base: str) -> None:

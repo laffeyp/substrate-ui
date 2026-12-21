@@ -21,10 +21,11 @@ import time
 from pathlib import Path
 
 import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 
 import server  # noqa: E402
 from backend.sessions import lifecycle  # noqa: E402
+from support.serving import create_session
 
 
 @pytest.fixture
@@ -32,29 +33,15 @@ def app(tmp_path: Path) -> server.App:
     return server.App(tmp_path / "sessions", turn_queue_cap=3)
 
 
-@pytest.fixture
-def base_cap3(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
-
-
 def _post_json(url: str, body: dict, timeout: float = 60) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=timeout)
     return status, payload
 
 
-def _create(base: str, workspace: Path, name: str) -> str:
-    _s, body = _post_json(
-        base + "/api/session",
-        {"driver": "deterministic", "name": name, "workspace": str(workspace)},
-    )
-    return body["session_id"]
-
-
 def test_over_cap_call_returns_429_without_blocking(
-    app: server.App, base_cap3: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    sid = _create(base_cap3, tmp_path / "wsp", "capped")
+    sid = create_session(base, tmp_path / "wsp", "capped")
     real_turn_sync = app.sessions.dispatcher.turn_sync
 
     def _slow_turn_sync(session_id: str, *args, **kwargs):
@@ -66,7 +53,7 @@ def test_over_cap_call_returns_429_without_blocking(
     outcomes_lock = threading.Lock()
 
     def _call(text: str) -> None:
-        result = _post_json(base_cap3 + f"/api/session/{sid}/turn", {"text": text})
+        result = _post_json(base + f"/api/session/{sid}/turn", {"text": text})
         with outcomes_lock:
             outcomes.append(result)
 
@@ -89,9 +76,9 @@ def test_over_cap_call_returns_429_without_blocking(
 
 
 def test_429_returns_immediately_not_after_lock_wait(
-    app: server.App, base_cap3: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    sid = _create(base_cap3, tmp_path / "wsp", "immediate")
+    sid = create_session(base, tmp_path / "wsp", "immediate")
 
     real_turn_sync = app.sessions.dispatcher.turn_sync
     entered: list[str] = []
@@ -104,7 +91,7 @@ def test_429_returns_immediately_not_after_lock_wait(
     monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _slow_turn_sync)
 
     def _call(text: str) -> None:
-        _post_json(base_cap3 + f"/api/session/{sid}/turn", {"text": text}, timeout=30)
+        _post_json(base + f"/api/session/{sid}/turn", {"text": text}, timeout=30)
 
     admitted = [threading.Thread(target=_call, args=(f"a-{i}",)) for i in range(3)]
     for t in admitted:
@@ -115,7 +102,7 @@ def test_429_returns_immediately_not_after_lock_wait(
     assert len(entered) == 3
 
     start = time.monotonic()
-    status, body = _post_json(base_cap3 + f"/api/session/{sid}/turn", {"text": "no"}, timeout=5)
+    status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "no"}, timeout=5)
     elapsed = time.monotonic() - start
     assert status == 429
     assert body["error"] == "session queue full"
@@ -125,10 +112,10 @@ def test_429_returns_immediately_not_after_lock_wait(
         t.join(timeout=10)
 
 
-def test_dequeue_frees_a_slot_for_the_next_caller(base_cap3: str, tmp_path: Path) -> None:
-    sid = _create(base_cap3, tmp_path / "wsp", "freeing")
+def test_dequeue_frees_a_slot_for_the_next_caller(base: str, tmp_path: Path) -> None:
+    sid = create_session(base, tmp_path / "wsp", "freeing")
     for i in range(4):
-        status, body = _post_json(base_cap3 + f"/api/session/{sid}/turn", {"text": f"t{i}"})
+        status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": f"t{i}"})
         assert status == 200, (status, body)
 
 

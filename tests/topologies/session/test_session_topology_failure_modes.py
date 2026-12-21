@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, Topology, read_record
+from substrate import Initial, Runtime, Topology
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
@@ -34,6 +34,8 @@ from substrate_tools.tool import Tool, ToolContext
 from substrate_tools.calculator import CALCULATOR
 from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
@@ -91,22 +93,16 @@ def _build(
     )
 
 
-def _read(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root))
-
-
-def _by_kind(envelopes: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [e for e in envelopes if e["kind"] == kind]
-
-
 def _wrap_ups(envelopes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
-        e for e in _by_kind(envelopes, "ModelReply") if e["payload"]["stop_reason"] == "wrap_up"
+        e
+        for e in frames_of_kind(envelopes, "ModelReply")
+        if e["payload"]["stop_reason"] == "wrap_up"
     ]
 
 
 def _return_reasons(envelopes: list[dict[str, Any]]) -> list[str]:
-    return [str(e["payload"].get("reason", "")) for e in _by_kind(envelopes, "Returned")]
+    return [str(e["payload"].get("reason", "")) for e in frames_of_kind(envelopes, "Returned")]
 
 
 @pytest.mark.asyncio
@@ -122,8 +118,8 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
     result_1 = await Runtime(root, persistent=True).run(fail_topology)
     assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
 
-    envelopes = _read(root)
-    failures = _by_kind(envelopes, "substrate.ProducerFailed")
+    envelopes = read_frames(root)
+    failures = frames_of_kind(envelopes, "substrate.ProducerFailed")
     assert failures, "expected at least one substrate.ProducerFailed after raising responder"
     model_failures = [
         e for e in failures if (e["payload"].get("producer") or {}).get("kind") == "model"
@@ -152,11 +148,11 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
     )
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
-    envelopes = _read(root)
-    user_msgs = _by_kind(envelopes, "UserMessage")
+    envelopes = read_frames(root)
+    user_msgs = frames_of_kind(envelopes, "UserMessage")
     assert len(user_msgs) == 2, f"expected 2 UserMessage after resume, got {len(user_msgs)}"
     assert user_msgs[1]["payload"]["text"] == "recover please"
-    replies = _by_kind(envelopes, "ModelReply")
+    replies = frames_of_kind(envelopes, "ModelReply")
     assert replies, "expected a ModelReply on the resumed turn"
     reasons_final = _return_reasons(envelopes)
     assert reasons_final.count("model_error") == 1
@@ -204,8 +200,8 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
 
     assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
 
-    envelopes = _read(root)
-    cancels = _by_kind(envelopes, "substrate.ProducerCancelled")
+    envelopes = read_frames(root)
+    cancels = frames_of_kind(envelopes, "substrate.ProducerCancelled")
     assert cancels, "expected substrate.ProducerCancelled after interrupt"
     model_cancels = [
         e for e in cancels if (e["payload"].get("producer") or {}).get("kind") == "model"
@@ -238,8 +234,8 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
     )
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
-    envelopes = _read(root)
-    assert len(_by_kind(envelopes, "UserMessage")) == 2
+    envelopes = read_frames(root)
+    assert len(frames_of_kind(envelopes, "UserMessage")) == 2
     reasons_final = _return_reasons(envelopes)
     assert "interrupted" in reasons_final and "replied" in reasons_final
 
@@ -295,8 +291,8 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
         f"turn 3 expected finalised (end-on-cap), got {result_3.status}"
     )
 
-    envelopes = _read(root)
-    session_ended = _by_kind(envelopes, "SessionEnded")
+    envelopes = read_frames(root)
+    session_ended = frames_of_kind(envelopes, "SessionEnded")
     assert len(session_ended) == 1, f"expected 1 SessionEnded, got {len(session_ended)}"
     assert session_ended[0]["payload"]["reason"] == "turn_cap", (
         f"expected reason=turn_cap, got {session_ended[0]['payload']}"
@@ -305,7 +301,7 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
         f"expected total_turns=2, got {session_ended[0]['payload']}"
     )
 
-    finalised = _by_kind(envelopes, "substrate.RunFinalised")
+    finalised = frames_of_kind(envelopes, "substrate.RunFinalised")
     assert finalised, "expected substrate.RunFinalised on the record"
 
 
@@ -346,13 +342,13 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
 
     r1 = await Runtime(root, persistent=True).run(_build_boom(first_text="try once"))
     assert r1.status == "paused", f"turn 1 expected paused, got {r1.status}"
-    envs_1 = _read(root)
-    tool_results_1 = _by_kind(envs_1, "ToolResult")
+    envs_1 = read_frames(root)
+    tool_results_1 = frames_of_kind(envs_1, "ToolResult")
     wrap_ups_1 = _wrap_ups(envs_1)
     assert len(tool_results_1) == 3, (
         f"turn 1 expected 3 failing tool calls before wrap-up, got {len(tool_results_1)}"
     )
-    assert len(wrap_ups_1) == 1 and not _by_kind(envs_1, "FinalAnswer"), (
+    assert len(wrap_ups_1) == 1 and not frames_of_kind(envs_1, "FinalAnswer"), (
         f"turn 1 expected one wrap-up reply via the driver, got {len(wrap_ups_1)}"
     )
 
@@ -370,8 +366,8 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
     )
     assert r2.status == "paused", f"turn 2 expected paused, got {r2.status}"
 
-    envs_2 = _read(root)
-    tool_results_2 = _by_kind(envs_2, "ToolResult")
+    envs_2 = read_frames(root)
+    tool_results_2 = frames_of_kind(envs_2, "ToolResult")
     turn_2_tool_results = tool_results_2[len(tool_results_1) :]
     wrap_ups_2 = _wrap_ups(envs_2)
 

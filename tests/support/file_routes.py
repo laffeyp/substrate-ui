@@ -23,8 +23,6 @@ with any edit of `server.py` and the function is the one stage 5 deletes.
 from __future__ import annotations
 
 import hashlib
-import json
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -32,10 +30,10 @@ from pathlib import Path
 from typing import Any
 
 import server
+from support.server_trace import trace_records
 from support.serving import call
-from signals_gen import ApiRefusedArea, Signal
+from signals_gen import ApiRefusedArea
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 FILES = ApiRefusedArea.FILES
 SESSION = ApiRefusedArea.SESSION
 BAD_JSON = "POST body is not JSON: JSON is malformed: invalid character (byte 4)"
@@ -43,14 +41,6 @@ BAD_JSON = "POST body is not JSON: JSON is malformed: invalid character (byte 4)
 
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def trace_mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def trace_records(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
 
 
 def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str, Any]]]:
@@ -61,14 +51,6 @@ def traced_events(mark: int, sid: str, *names: str) -> list[tuple[str, dict[str,
             assert payload.pop("session_id") == sid
             out.append((rec["name"], payload))
     return out
-
-
-def traced_refusals(mark: int) -> list[tuple[str, int]]:
-    return [
-        (r["payload"]["area"], r["payload"]["status"])
-        for r in trace_records(mark)
-        if r["name"] == Signal.API_REFUSED
-    ]
 
 
 def wait_for(condition: Callable[[], bool], what: str, seconds: float = 10.0) -> None:

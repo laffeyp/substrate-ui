@@ -10,8 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from topologies.session.session_records.session_record import turn_replies
-from substrate import Runtime, read_record
+from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
@@ -26,6 +25,9 @@ from topologies.session.session_tools.listings import make_list_records
 from topologies.session.session_tools.listings import make_list_sessions
 from fixtures.session_ci_topology import ci_session_topology
 from substrate_tools.record_tools import make_inspect_record
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
+from support.session_turns import last_reply
 
 pytestmark = pytest.mark.realmodel
 
@@ -74,21 +76,6 @@ def _open_session(
     return record_root, workspace, factory
 
 
-def _events(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root))
-
-
-def _by_kind(envs: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [e for e in envs if e["kind"] == kind]
-
-
-def _last_answer(envs: list[dict[str, Any]]) -> str:
-    finals = turn_replies(envs)
-    if not finals:
-        return ""
-    return finals[-1][1]
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
@@ -102,9 +89,9 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused", f"expected paused, got {result.status}"
 
-    envs = _events(record_root)
-    calls = _by_kind(envs, "ToolCall")
-    results = _by_kind(envs, "ToolResult")
+    envs = read_frames(record_root)
+    calls = frames_of_kind(envs, "ToolCall")
+    results = frames_of_kind(envs, "ToolResult")
     assert calls, "model made no ToolCall"
     assert any(c["payload"].get("tool") == "list_topologies" for c in calls), (
         f"expected list_topologies to be called; got tools={[c['payload'].get('tool') for c in calls]}"
@@ -117,7 +104,7 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     assert isinstance(topologies, list) and topologies, (
         f"list_topologies output should carry a non-empty topologies list; got {output}"
     )
-    answer = _last_answer(envs).lower()
+    answer = last_reply(envs).lower()
     assert any(t.lower() in answer for t in topologies), (
         f"final answer must name at least one topology from {topologies}; got {answer!r}"
     )
@@ -150,9 +137,9 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
     result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused", f"expected paused, got {result.status}"
 
-    envs = _events(record_root)
-    calls = _by_kind(envs, "ToolCall")
-    results = _by_kind(envs, "ToolResult")
+    envs = read_frames(record_root)
+    calls = frames_of_kind(envs, "ToolCall")
+    results = frames_of_kind(envs, "ToolResult")
     assert any(c["payload"].get("tool") == "list_applications" for c in calls)
     assert results and results[0]["payload"].get("ok") is True
     output = results[0]["payload"].get("output") or {}
@@ -160,7 +147,7 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
     assert isinstance(apps, list) and len(apps) == 2, (
         f"list_applications should return the two-entry registry; got {output}"
     )
-    answer = _last_answer(envs).lower()
+    answer = last_reply(envs).lower()
     assert any(a["name"].lower() in answer for a in apps if isinstance(a, dict) and "name" in a), (
         f"final answer must name one of {[a.get('name') for a in apps]}; got {answer!r}"
     )
@@ -197,9 +184,9 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"
 
-    envs = _events(record_root)
-    calls = _by_kind(envs, "ToolCall")
-    results = _by_kind(envs, "ToolResult")
+    envs = read_frames(record_root)
+    calls = frames_of_kind(envs, "ToolCall")
+    results = frames_of_kind(envs, "ToolResult")
     assert any(c["payload"].get("tool") == "list_records" for c in calls)
     ok = [
         r
@@ -209,7 +196,7 @@ async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     assert ok, f"no successful list_records result: {[r['payload'] for r in results]}"
     output = ok[0]["payload"].get("output") or {}
     assert output.get("count") == 2, f"expected count=2, got {output.get('count')}: {output}"
-    answer = _last_answer(envs)
+    answer = last_reply(envs)
     assert "2" in answer or "two" in answer.lower(), (
         f"final answer must reference the count (2); got {answer!r}"
     )
@@ -256,9 +243,9 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
     result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"
 
-    envs = _events(record_root)
-    calls = _by_kind(envs, "ToolCall")
-    results = _by_kind(envs, "ToolResult")
+    envs = read_frames(record_root)
+    calls = frames_of_kind(envs, "ToolCall")
+    results = frames_of_kind(envs, "ToolResult")
     assert any(c["payload"].get("tool") == "list_sessions" for c in calls)
     assert results and results[0]["payload"].get("ok") is True
     output = results[0]["payload"].get("output") or {}
@@ -267,7 +254,7 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
     assert len(live) == 1 and len(parked) == 1, (
         f"list_sessions should split one live + one parked; got live={live} parked={parked}"
     )
-    answer = _last_answer(envs).lower()
+    answer = last_reply(envs).lower()
     assert "1 live" in answer or "one live" in answer or "alpha" in answer
     assert "1 park" in answer or "one park" in answer or "beta" in answer
 
@@ -296,9 +283,9 @@ async def test_inspect_record_summary_read_back_by_model(
     result = await Runtime(record_root, persistent=True).run(factory)
     assert result.status == "paused"
 
-    envs = _events(record_root)
-    calls = _by_kind(envs, "ToolCall")
-    results = _by_kind(envs, "ToolResult")
+    envs = read_frames(record_root)
+    calls = frames_of_kind(envs, "ToolCall")
+    results = frames_of_kind(envs, "ToolResult")
     inspect_calls = [c for c in calls if c["payload"].get("tool") == "inspect_record"]
     assert inspect_calls, (
         f"model did not call inspect_record; tools={[c['payload'].get('tool') for c in calls]}"
@@ -315,7 +302,7 @@ async def test_inspect_record_summary_read_back_by_model(
     assert output.get("format") == "summary"
     assert output.get("finalised") is True, f"seeded record should be finalised; got {output}"
     assert output.get("total_events", 0) > 0
-    answer = _last_answer(envs).lower()
+    answer = last_reply(envs).lower()
     finalised_words = ("finalised", "finalized", "final", "completed")
     assert any(w in answer for w in finalised_words), (
         f"final answer must state the record finalised; got {answer!r}"

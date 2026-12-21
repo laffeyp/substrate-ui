@@ -39,7 +39,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, Topology, read_record
+from substrate import Initial, Runtime, Topology
 from substrate.record.replay import assert_replayable
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.assertions import assert_event, assert_no_event, assert_sequence
@@ -49,6 +49,7 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.ci_session import calculator_ci_session
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
+from support.record_frames import read_frames
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
@@ -60,10 +61,6 @@ _FIXTURE_FILE = _FIXTURES / "three_turns.json"
 def _load_turns() -> tuple[str, ...]:
     entries = json.loads(_FIXTURE_FILE.read_text(encoding="utf-8"))
     return tuple(str(e["text"]) for e in entries)
-
-
-def _read(record_root: Path) -> list[dict[str, Any]]:
-    return list(read_record(record_root))
 
 
 def _payload_kinds(envelopes: list[dict[str, Any]]) -> list[str]:
@@ -84,7 +81,7 @@ async def test_piece_a_ci_wrapper_observation_contract(tmp_path: Path) -> None:
     )
     assert result.status == "finalised"
 
-    envelopes = _read(record_root)
+    envelopes = read_frames(record_root)
     kinds = _payload_kinds(envelopes)
 
     assert _count_by_kind(envelopes, "UserMessage") == 3
@@ -140,7 +137,7 @@ async def test_piece_a_lifecycle_events_cover_each_producer(tmp_path: Path) -> N
     await Runtime(record_root).run(
         calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-lifecycle")
     )
-    envelopes = _read(record_root)
+    envelopes = read_frames(record_root)
     started_kinds = {
         e["payload"]["producer"]["kind"]
         for e in envelopes
@@ -174,7 +171,7 @@ async def test_piece_a_ci_wrapper_termination_is_finalise_run(tmp_path: Path) ->
     await Runtime(record_root).run(
         calculator_ci_session(turns=_load_turns(), session_id="test-piece-a-termination")
     )
-    envelopes = _read(record_root)
+    envelopes = read_frames(record_root)
     term_events = [e for e in envelopes if e["kind"] == "substrate.TerminationMatched"]
     assert len(term_events) == 1
     assert term_events[0]["payload"].get("decision") == "finalise-run"
@@ -228,7 +225,7 @@ async def test_piece_a_pauses_between_turns_and_finalises_on_exit(tmp_path: Path
             assert result.status == "finalised", (
                 f"turn {turn_index} (/exit) expected finalised, got {result.status}"
             )
-    envelopes = _read(record_root)
+    envelopes = read_frames(record_root)
     term_events = [e for e in envelopes if e["kind"] == "substrate.TerminationMatched"]
     decisions = [e["payload"].get("decision") for e in term_events]
     assert decisions == ["pause-await-input", "pause-await-input", "finalise-run"], (

@@ -8,12 +8,11 @@ varying length for 22 turns, then long ones."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 
 import pytest
 
 import server
-from support.serving import call, serving
+from support.serving import call
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]
@@ -35,12 +34,6 @@ class Scripted:
                 model="scripted", prompt_tokens=0, completion_tokens=0, wall_ms=0, estimated=True
             ),
         )
-
-
-@pytest.fixture
-def base(app: server.App) -> Iterator[str]:
-    with serving(app) as url:
-        yield url
 
 
 def test_a_reply_shift_reaches_the_route(

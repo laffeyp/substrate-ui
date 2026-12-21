@@ -9,7 +9,6 @@ count of bytes past it. FILE_LINES_READ names each read. The files are written h
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -19,8 +18,7 @@ from backend.workspace import read
 from backend.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, workspace_lines
 from topologies.session.session_inputs.attachments import decode_any
 from support.serving import call, serving
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
+from support.server_trace import TRACE
 
 
 def numbered(n: int, word: str = "ligne é") -> str:

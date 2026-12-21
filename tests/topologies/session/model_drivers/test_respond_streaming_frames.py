@@ -20,6 +20,7 @@ from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
 
 THINKING = ["Plain answer, ", "no tool needed."]
 REPLY = ["  Hello ", "there.  "]
@@ -123,10 +124,6 @@ def _run(tmp_path: Path, driver: Any, tools: dict[str, Any]) -> list[dict[str, A
     return list(read_record(root, resolve_blobs=True))
 
 
-def _of(envs: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [e for e in envs if e["kind"] == kind]
-
-
 def _shape(frames: list[dict[str, Any]]) -> list[tuple[str, int, bool]]:
     return [(f["payload"]["chunk"], f["payload"]["offset"], f["payload"]["eof"]) for f in frames]
 
@@ -138,17 +135,17 @@ def test_a_plain_respond_turn_streams_frames_before_its_terminal_reply(tmp_path:
     assert driver.blocking_calls == 0
     assert len(driver.seen) == 1
 
-    thinking = _of(envs, "ModelThinking")
+    thinking = frames_of_kind(envs, "ModelThinking")
     assert _shape(thinking) == [
         ("Plain answer, ", 0, False),
         ("no tool needed.", 14, False),
         ("", 29, True),
     ]
-    fragments = _of(envs, "ModelReplyFragment")
+    fragments = frames_of_kind(envs, "ModelReplyFragment")
     assert _shape(fragments) == [("  Hello ", 0, False), ("there.  ", 8, False), ("", 16, True)]
     assert len({f["t"] for f in thinking + fragments}) > 1
 
-    (reply,) = _of(envs, "ModelReply")
+    (reply,) = frames_of_kind(envs, "ModelReply")
     assert all(f["seq"] < reply["seq"] for f in thinking + fragments)
     assert reply["payload"]["text"] == "Hello there."
     assert reply["payload"]["stop_reason"] == "end_turn"
@@ -160,7 +157,7 @@ def test_a_plain_respond_turn_streams_frames_before_its_terminal_reply(tmp_path:
     for f in thinking + fragments:
         assert set(f["payload"]) == {"chunk", "offset", "eof", "turn_index", "step"}
 
-    (returned,) = _of(envs, "Returned")
+    (returned,) = frames_of_kind(envs, "Returned")
     assert returned["payload"]["reason"] == "replied"
     assert returned["seq"] > reply["seq"]
 
@@ -173,17 +170,17 @@ def test_a_text_tool_mode_turn_still_parses_its_tool_call_from_streamed_text(
     envs = _run(tmp_path, driver, dict(CALCULATOR))
 
     assert driver.requested_tools[0] == []
-    (first, *_) = _of(envs, "ModelReply")
+    (first, *_) = frames_of_kind(envs, "ModelReply")
     assert first["payload"]["stop_reason"] == "tool_use"
-    (tool_call,) = _of(envs, "ToolCall")
+    (tool_call,) = frames_of_kind(envs, "ToolCall")
     assert tool_call["payload"]["tool"] == "add"
     assert tool_call["seq"] > first["seq"]
     assert driver.calls == 2
-    assert [r["payload"]["stop_reason"] for r in _of(envs, "ModelReply")] == [
+    assert [r["payload"]["stop_reason"] for r in frames_of_kind(envs, "ModelReply")] == [
         "tool_use",
         "end_turn",
     ]
-    assert len(_of(envs, "Returned")) == 1
+    assert len(frames_of_kind(envs, "Returned")) == 1
 
 
 def _look(args: Any, ctx: Any) -> dict[str, Any]:
@@ -253,7 +250,7 @@ class _VisionStreamer:
 
 
 def _step(envs: list[dict[str, Any]], kind: str, step: int) -> list[dict[str, Any]]:
-    return [e for e in _of(envs, kind) if e["payload"]["step"] == step]
+    return [e for e in frames_of_kind(envs, kind) if e["payload"]["step"] == step]
 
 
 def test_a_vision_turn_streams_its_reply_and_the_driver_receives_the_image(
@@ -265,7 +262,7 @@ def test_a_vision_turn_streams_its_reply_and_the_driver_receives_the_image(
 
     assert driver.images_seen == [(), (IMAGE_B64,)]
 
-    (result,) = _of(envs, "ToolResult")
+    (result,) = frames_of_kind(envs, "ToolResult")
     assert result["payload"]["ok"] is True
     assert result["payload"]["output"]["bytes"] == len(IMAGE_BYTES)
 
@@ -277,13 +274,13 @@ def test_a_vision_turn_streams_its_reply_and_the_driver_receives_the_image(
     assert [f["payload"]["eof"] for f in fragments].count(True) == 1
     assert len({f["t"] for f in thinking + fragments}) > 1
 
-    first, terminal = _of(envs, "ModelReply")
+    first, terminal = frames_of_kind(envs, "ModelReply")
     assert first["payload"]["stop_reason"] == "tool_use"
     assert terminal["payload"]["stop_reason"] == "end_turn"
     assert terminal["payload"]["text"] == "A grey ramp."
     assert all(result["seq"] < f["seq"] < terminal["seq"] for f in thinking + fragments)
 
-    (returned,) = _of(envs, "Returned")
+    (returned,) = frames_of_kind(envs, "Returned")
     assert returned["payload"]["reason"] == "replied"
     assert returned["seq"] > terminal["seq"]
 
@@ -295,9 +292,9 @@ def test_a_driver_that_cannot_see_is_sent_no_images_though_a_tool_returned_one(
     envs = _run(tmp_path, driver, dict(LOOK))
 
     assert driver.images_seen == [(), ()]
-    (result,) = _of(envs, "ToolResult")
+    (result,) = frames_of_kind(envs, "ToolResult")
     assert result["payload"]["ok"] is True
-    assert len(_of(envs, "Returned")) == 1
+    assert len(frames_of_kind(envs, "Returned")) == 1
 
 
 def test_image_payloads_returns_only_the_base64_of_ok_image_results(tmp_path: Path) -> None:

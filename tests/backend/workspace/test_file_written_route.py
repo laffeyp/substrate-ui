@@ -23,8 +23,7 @@ from support.serving import call, serving
 from fixtures.workspace_builder import COMMITTED, build_repo_workspace
 from signals_gen import FileWrittenWritten
 from substrate import read_record
-
-TRACE = Path(__import__("os").environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
+from support.server_trace import TRACE
 
 
 class Daemon:

@@ -10,12 +10,14 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from support.sandbox import sandbox_exec_available, sandbox_exec_bash
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
+from support.record_frames import read_frames
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -63,14 +65,6 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     )
 
 
-def _events(root: Path) -> list[dict]:
-    return list(read_record(root))
-
-
-def _by_kind(envs: list[dict], kind: str) -> list[dict]:
-    return [e for e in envs if e["kind"] == kind]
-
-
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
@@ -85,8 +79,8 @@ async def test_bash_pwd_inside_sandbox(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    tr = frames_of_kind(envs, "ToolResult")
     ok = [r for r in tr if r["payload"].get("ok") is True]
     assert ok, f"no successful bash: {[r['payload'] for r in tr]}"
     stdout = str(ok[0]["payload"].get("output", {}).get("stdout", ""))
@@ -113,13 +107,13 @@ async def test_bash_cannot_write_outside_sandbox(tmp_path: Path) -> None:
     )
     result = await Runtime(tmp_path / "record", persistent=True).run(factory)
     assert result.status == "paused"
-    envs = _events(tmp_path / "record")
-    tr = _by_kind(envs, "ToolResult")
+    envs = read_frames(tmp_path / "record")
+    tr = frames_of_kind(envs, "ToolResult")
     bash_results = [
         r for r in tr if r["payload"].get("output") and isinstance(r["payload"]["output"], dict)
     ]
     assert bash_results, f"no bash tool result: {[r['payload'] for r in tr]}"
-    calls = {c["payload"].get("call_id"): c["payload"] for c in _by_kind(envs, "ToolCall")}
+    calls = {c["payload"].get("call_id"): c["payload"] for c in frames_of_kind(envs, "ToolCall")}
     for r in tr:
         out = r["payload"].get("output")
         call = calls.get(r["payload"].get("call_id"))

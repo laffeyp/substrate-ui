@@ -24,16 +24,8 @@ import server
 from backend import trace
 from topologies.session.session_management import state_folders
 from backend.trace import fault_where, install_fault_hooks
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _since(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
+from support.server_trace import trace_mark
+from support.server_trace import trace_records
 
 
 def test_a_background_run_that_raises_writes_run_faulted(
@@ -51,7 +43,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
             raise RuntimeError("planted by test_server_faults")
 
     monkeypatch.setattr(one_shot_runs, "Runtime", Planted)
-    mark = _mark()
+    mark = trace_mark()
     with serving(app) as base:
         status, body = call(
             "POST",
@@ -77,9 +69,9 @@ def test_a_background_run_that_raises_writes_run_faulted(
                 break
             time.sleep(0.1)
         assert poll["status"] == "failed", poll
-    faulted = [r["payload"] for r in _since(mark) if r["name"] == "RUN_FAULTED"]
+    faulted = [r["payload"] for r in trace_records(mark) if r["name"] == "RUN_FAULTED"]
     assert faulted == [{"run_id": run_id, "error_type": "RuntimeError", "where": "_run_background"}]
-    assert "planted" not in json.dumps(_since(mark))
+    assert "planted" not in json.dumps(trace_records(mark))
 
 
 def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
@@ -89,7 +81,7 @@ def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
     monkeypatch.setattr(threading, "excepthook", lambda a: heard.append(type(a.exc_value).__name__))
     monkeypatch.setattr(sys, "excepthook", lambda k, v, tb: heard.append("main:" + k.__name__))
     install_fault_hooks()
-    mark = _mark()
+    mark = trace_mark()
 
     def boom() -> None:
         raise LookupError("planted by test_server_faults")
@@ -101,7 +93,7 @@ def test_an_exception_that_escapes_a_thread_writes_server_uncaught(
         raise KeyError("planted")
     except KeyError:
         sys.excepthook(*sys.exc_info())  # type: ignore[arg-type]
-    recs = [r["payload"] for r in _since(mark) if r["name"] == "SERVER_UNCAUGHT"]
+    recs = [r["payload"] for r in trace_records(mark) if r["name"] == "SERVER_UNCAUGHT"]
     assert recs == [
         {"thread": "planted-thread", "error_type": "LookupError", "where": "unknown"},
         {"thread": "MainThread", "error_type": "KeyError", "where": "unknown"},

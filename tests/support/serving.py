@@ -77,6 +77,24 @@ def call(
         return status, {"raw": raw.decode(errors="replace")}
 
 
+def post(url: str, body: object = None, timeout: float = 30) -> tuple[int, Any]:
+    return call("POST", url, body, timeout=timeout)
+
+
+def post_accepted(url: str, body: object = None) -> tuple[int, Any]:
+    status, answer = post(url, body)
+    assert status < 400, (status, answer)
+    return status, answer
+
+
+def create_session(base: str, workspace: Path, name: str | None = None) -> str:
+    _status, made = post(
+        base + "/api/session",
+        {"driver": "deterministic", "name": name, "workspace": str(workspace)},
+    )
+    return str(made["session_id"])
+
+
 def scratch_ws(name: str) -> str:
     return os.path.join(os.environ["HOME"], "workspaces", name)
 

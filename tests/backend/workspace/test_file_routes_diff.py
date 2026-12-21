@@ -21,15 +21,8 @@ from fixtures.workspace_builder import (
     build_workspace_of_repositories,
 )
 
-from support.file_routes import (
-    FILES,
-    Daemon,
-    traced_events,
-    trace_mark,
-    trace_records,
-    traced_refusals,
-    open_session,
-)
+from support.file_routes import FILES, Daemon, traced_events, open_session
+from support.server_trace import trace_mark, trace_records, traced_refusals
 
 
 def test_diff_in_a_repository_with_one_change_names_it_and_its_hunks(daemon: Daemon) -> None:

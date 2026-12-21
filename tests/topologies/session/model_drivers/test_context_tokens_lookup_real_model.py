@@ -49,11 +49,6 @@ def _require(*models: str) -> None:
         pytest.skip(f"realmodel context lookup skipped — model(s) absent: {', '.join(missing)}")
 
 
-@pytest.fixture()
-def cache() -> DriverContextCache:
-    return DriverContextCache()
-
-
 def _api_show_context_length(tag: str) -> int:
     resp = httpx.post("http://localhost:11434/api/show", json={"name": tag}, timeout=10.0)
     resp.raise_for_status()

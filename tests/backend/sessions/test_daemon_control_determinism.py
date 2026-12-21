@@ -15,16 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
-
-import server  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
+from support.serving import call  # noqa: E402
 
 
 def _http(url: str, method: str = "GET", body: dict | None = None) -> tuple[int, object]:

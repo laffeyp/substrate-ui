@@ -18,6 +18,7 @@ from substrate import RunStatus  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
+from support.serving import post_accepted
 
 
 @pytest.fixture
@@ -29,19 +30,13 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> st
         yield base
 
 
-def _post(url: str, body: dict) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)
-    return status, payload
-
-
 def _get(url: str) -> tuple[int, dict]:
     status, payload = call("GET", url, timeout=15)
     return status, payload
 
 
 def test_async_run_transitions_running_then_finalised(base: str) -> None:
-    status, body = _post(
+    status, body = post_accepted(
         base + "/api/topology/best_of_n_verified/run",
         {
             "inputs": {

@@ -5,7 +5,6 @@ Written before `topologies/workspace.py` existed."""
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -16,16 +15,11 @@ from topologies.session.workspace_access.git_rules import make_worktree
 from topologies.session.workspace_access.git_rules import worktree_diff
 from support.registry_build import make_registry
 import threading
-
-
-def _git(path: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(path), *args], capture_output=True, text=True, check=True
-    ).stdout
+from support.git_commands import git
 
 
 def _commits(path: Path) -> int:
-    return int(_git(path, "rev-list", "--count", "HEAD").strip())
+    return int(git(path, "rev-list", "--count", "HEAD").strip())
 
 
 def test_a_plain_folder_becomes_a_repository_with_one_commit_of_what_it_holds(
@@ -37,8 +31,8 @@ def test_a_plain_folder_becomes_a_repository_with_one_commit_of_what_it_holds(
     assert ensure_repository(ws) is True
     assert (ws / ".git").is_dir()
     assert _commits(ws) == 1
-    assert _git(ws, "ls-files").split() == ["a.txt"]
-    assert _git(ws, "status", "--porcelain") == ""
+    assert git(ws, "ls-files").split() == ["a.txt"]
+    assert git(ws, "status", "--porcelain") == ""
 
 
 def test_an_empty_folder_gets_an_empty_first_commit(tmp_path: Path) -> None:
@@ -69,15 +63,15 @@ def test_a_worktree_on_its_own_branch_and_its_diff(tmp_path: Path) -> None:
     ensure_repository(repo)
     wt = make_worktree(repo, "substrate/build/r_1", tmp_path / "wt" / "r_1")
     assert (wt / "a.txt").read_text() == "hello\n"
-    assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD").strip() == "substrate/build/r_1"
+    assert git(wt, "rev-parse", "--abbrev-ref", "HEAD").strip() == "substrate/build/r_1"
     assert make_worktree(repo, "substrate/build/r_1", tmp_path / "wt" / "r_1") == wt
     (wt / "a.txt").write_text("changed\n")
     (wt / "new.py").write_text("print('hi')\n")
-    before = _git(wt, "status", "--porcelain")
+    before = git(wt, "status", "--porcelain")
     d = worktree_diff(wt)
     assert "a.txt" in d["diff"] and "new.py" in d["diff"]
     assert any("new.py" in f for f in d["files"])
-    assert _git(wt, "status", "--porcelain") == before
+    assert git(wt, "status", "--porcelain") == before
     with pytest.raises(ValueError, match="not a git repository"):
         make_worktree(tmp_path / "nope", "b", tmp_path / "wt" / "nope")
 
@@ -90,8 +84,8 @@ def test_a_detached_worktree_stands_at_its_ref_and_is_given_back(tmp_path: Path)
 
     added = make_detached_worktree(repo, "HEAD", place)
 
-    assert _git(added, "rev-parse", "HEAD") == _git(repo, "rev-parse", "HEAD")
-    assert _git(added, "branch", "--show-current") == ""
+    assert git(added, "rev-parse", "HEAD") == git(repo, "rev-parse", "HEAD")
+    assert git(added, "branch", "--show-current") == ""
     assert make_detached_worktree(repo, "HEAD", place) == added
     with pytest.raises(RuntimeError, match="git worktree add .* at no_such_ref failed"):
         make_detached_worktree(repo, "no_such_ref", tmp_path / "wt" / "r_3")
@@ -126,8 +120,7 @@ def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request
     )
     assert b.workspace_shape == "worktree" and b.workspace != str(ws)
     assert (
-        _git(Path(b.workspace), "rev-parse", "--abbrev-ref", "HEAD").strip()
-        == "substrate/build/r_2"
+        git(Path(b.workspace), "rev-parse", "--abbrev-ref", "HEAD").strip() == "substrate/build/r_2"
     )
     assert (Path(b.workspace) / "main.py").read_text() == "x = 1\n"
 

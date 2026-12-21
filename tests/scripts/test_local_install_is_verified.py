@@ -7,19 +7,13 @@ installed package is older than its source."""
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 from disposable_checkout import PACKAGES, DisposableCheckout, digest, package_contents
+from support.git_commands import git
 
 IDENTITY = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
-
-
-def _git(root: Path, *arguments: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True
-    ).stdout
 
 
 @pytest.fixture
@@ -48,8 +42,8 @@ def test_a_refresh_writes_the_digest_of_every_part(checkout: DisposableCheckout)
 
 def test_a_repository_above_the_checkout_gives_it_no_commit(checkout: DisposableCheckout) -> None:
     stamp = checkout.stamp()
-    _git(checkout.folder, "init")
-    _git(checkout.folder, *IDENTITY, "commit", "--allow-empty", "-m", "ancestor")
+    git(checkout.folder, "init")
+    git(checkout.folder, *IDENTITY, "commit", "--allow-empty", "-m", "ancestor")
     refreshed = checkout.refresh()
     assert refreshed.returncode == 0, refreshed.stdout + refreshed.stderr
     assert checkout.stamp() == stamp
@@ -57,16 +51,16 @@ def test_a_repository_above_the_checkout_gives_it_no_commit(checkout: Disposable
 
 def test_a_refresh_names_the_commit_and_the_new_metadata(checkout: DisposableCheckout) -> None:
     before = json.loads(checkout.stamp())
-    _git(checkout.root, "init")
-    _git(checkout.root, "add", ".")
-    _git(checkout.root, *IDENTITY, "commit", "-m", "fixture")
+    git(checkout.root, "init")
+    git(checkout.root, "add", ".")
+    git(checkout.root, *IDENTITY, "commit", "-m", "fixture")
     (checkout.root / "README.md").write_text("Updated fixture package metadata\n")
     checkout.write_metadata("\nUpdated description\n")
 
     refreshed = checkout.refresh()
     assert refreshed.returncode == 0, refreshed.stdout + refreshed.stderr
     after = json.loads(checkout.stamp())
-    assert after["source_git_revision"] == _git(checkout.root, "rev-parse", "HEAD").strip()
+    assert after["source_git_revision"] == git(checkout.root, "rev-parse", "HEAD").strip()
     assert after["source_inputs_sha256"] == digest(checkout.inputs())
     assert after["installed_metadata_sha256"] == digest(package_contents(checkout.metadata))
     for part in ("source_content_sha256", "installed_content_sha256"):

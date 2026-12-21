@@ -11,7 +11,6 @@ to the server's trace (vocabulary v0.26), with no path or text in them (E1)."""
 from __future__ import annotations
 
 import json
-import os
 import socket
 import time
 from pathlib import Path
@@ -22,16 +21,8 @@ import pytest
 import server
 from support.serving import call, serving
 from substrate import read_record
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _since(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
+from support.server_trace import trace_mark
+from support.server_trace import trace_records
 
 
 @pytest.fixture
@@ -63,7 +54,7 @@ def _file_entries(app: server.App, sid: str) -> list[dict[str, Any]]:
 def test_a_write_goes_on_the_record_and_then_changes_the_file(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws)
-        mark = _mark()
+        mark = trace_mark()
         status, listing = call("GET", base + f"/api/session/{sid}/files?dir=src")
         assert status == 200, listing
         status, facts = call("GET", base + f"/api/session/{sid}/file?path=src/a.py")
@@ -78,7 +69,7 @@ def test_a_write_goes_on_the_record_and_then_changes_the_file(app: server.App, w
         status, made = call("PUT", base + f"/api/session/{sid}/file?path=new.txt", {"text": "hi"})
         assert status == 200, made
         assert (ws / "new.txt").read_text() == "hi"
-        recs = _since(mark)
+        recs = trace_records(mark)
     entries = _file_entries(app, sid)
     assert [
         (
@@ -150,7 +141,7 @@ def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
 def test_the_watch_writes_its_open_and_its_close(app: server.App, ws: Path) -> None:
     with serving(app) as base:
         sid = _session(base, ws, turn=False)
-        mark = _mark()
+        mark = trace_mark()
         host, port = base.split("//")[1].split(":")
         conn = socket.create_connection((host, int(port)))
         conn.sendall(
@@ -166,11 +157,13 @@ def test_the_watch_writes_its_open_and_its_close(app: server.App, ws: Path) -> N
         (ws / "later.txt").write_text("x")
         deadline = time.time() + 10
         while time.time() < deadline and not any(
-            r["name"] == "FILES_WATCH_CLOSED" for r in _since(mark)
+            r["name"] == "FILES_WATCH_CLOSED" for r in trace_records(mark)
         ):
             time.sleep(0.1)
         tags = [
-            (r["name"], r["payload"]) for r in _since(mark) if r["name"].startswith("FILES_WATCH")
+            (r["name"], r["payload"])
+            for r in trace_records(mark)
+            if r["name"].startswith("FILES_WATCH")
         ]
     assert tags[0] == ("FILES_WATCH_OPENED", {"session_id": sid, "files": 1, "truncated": False})
     assert tags[1][0] == "FILES_WATCH_CLOSED" and tags[1][1]["session_id"] == sid
@@ -181,7 +174,7 @@ def test_fresh_saves_are_off_record_and_ended_saves_continue_the_record(
 ) -> None:
     with serving(app) as base:
         fresh = _session(base, ws, turn=False)
-        mark = _mark()
+        mark = trace_mark()
         status, out = call(
             "PUT", base + f"/api/session/{fresh}/file?path=src/a.py", {"text": "y = 1\n"}
         )
@@ -201,7 +194,7 @@ def test_fresh_saves_are_off_record_and_ended_saves_continue_the_record(
         assert len(entries) == before + 1
         assert entries[-1]["seq"] == out["seq"]
         assert entries[-1]["payload"]["new_text"] == "y = 2\n"
-        recs = [r for r in _since(mark) if r["name"] == "FILE_WRITTEN"]
+        recs = [r for r in trace_records(mark) if r["name"] == "FILE_WRITTEN"]
     assert [(r["payload"]["written"], r["payload"]["seq"]) for r in recs] == [
         ("off_record", None),
         ("at_rest", out["seq"]),

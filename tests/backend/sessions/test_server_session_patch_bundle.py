@@ -14,16 +14,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving, scratch_ws  # noqa: E402
+from support.serving import call, scratch_ws  # noqa: E402
 
 import server  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
 
 
 def _request(url: str, method: str, body: dict | None = None) -> tuple[int, dict]:

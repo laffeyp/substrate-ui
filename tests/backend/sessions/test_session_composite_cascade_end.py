@@ -13,8 +13,7 @@ import functools
 import uuid
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving, scratch_ws  # noqa: E402
+from support.serving import scratch_ws  # noqa: E402
 from substrate import read_record  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions
@@ -25,18 +24,7 @@ from topologies.session.session_management.session_creation.from_manifest import
     topology_from_manifest,
 )  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> tuple[str, Path]:
-    with serving(app) as base:
-        yield base, app.sessions.base
-
-
-def _post(url: str, body: dict) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)
-    return status, payload
+from support.serving import post_accepted
 
 
 def _create_pair(registry: Sessions) -> tuple[str, str]:
@@ -64,13 +52,13 @@ def _create_pair(registry: Sessions) -> tuple[str, str]:
     return builder_id, reviewer_id
 
 
-def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_end_on_parent_cascades_to_child(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     builder_id, reviewer_id = _create_pair(app.sessions)
-    _post(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
-    _post(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
+    post_accepted(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
+    post_accepted(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
 
-    status, _body = _post(url + f"/api/session/{builder_id}/end", {"source": "user_end"})
+    status, _body = post_accepted(url + f"/api/session/{builder_id}/end", {"source": "user_end"})
     assert status == 200
 
     assert app.sessions.catalog.get(builder_id).status == SessionStatus.ENDED
@@ -83,8 +71,10 @@ def test_end_on_parent_cascades_to_child(app: server.App, base: tuple[str, Path]
         )
 
 
-def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_standalone_session_end_does_not_cascade(
+    app: server.App, base_and_store: tuple[str, Path]
+) -> None:
+    url, _ = base_and_store
     registry = app.sessions
     solo_id = f"s_solo_{uuid.uuid4().hex[:12]}"
     registry.catalog.create(
@@ -106,17 +96,19 @@ def test_standalone_session_end_does_not_cascade(app: server.App, base: tuple[st
         bundle=None,
         seed="",
     )
-    _post(url + f"/api/session/{solo_id}/turn", {"text": "seed"})
-    _post(url + f"/api/session/{other_id}/turn", {"text": "seed"})
+    post_accepted(url + f"/api/session/{solo_id}/turn", {"text": "seed"})
+    post_accepted(url + f"/api/session/{other_id}/turn", {"text": "seed"})
 
-    _post(url + f"/api/session/{solo_id}/end", {"source": "user_end"})
+    post_accepted(url + f"/api/session/{solo_id}/end", {"source": "user_end"})
 
     assert registry.catalog.get(solo_id).status == SessionStatus.ENDED
     assert registry.catalog.get(other_id).status != SessionStatus.ENDED
 
 
-def test_the_parent_link_survives_boot_scan(app: server.App, base: tuple[str, Path]) -> None:
-    _url, base_path = base
+def test_the_parent_link_survives_boot_scan(
+    app: server.App, base_and_store: tuple[str, Path]
+) -> None:
+    _url, base_path = base_and_store
     _builder_id, reviewer_id = _create_pair(app.sessions)
 
     fresh = make_registry(

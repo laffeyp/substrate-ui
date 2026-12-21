@@ -6,7 +6,6 @@ first message; when its one turn ends it writes its report and finalises; nothin
 from __future__ import annotations
 
 import asyncio
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -23,14 +22,9 @@ from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
+from support.git_commands import git_value
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
-
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
-    ).stdout.strip()
 
 
 def _repo(tmp_path: Path) -> tuple[Path, str]:
@@ -38,9 +32,9 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     repo.mkdir()
     (repo / "a.txt").write_text("a\n")
     ensure_repository(repo)
-    _git(repo, "config", "user.name", "tester")
-    _git(repo, "config", "user.email", "tester@localhost.invalid")
-    return repo, _git(repo, "rev-parse", "HEAD")
+    git_value(repo, "config", "user.name", "tester")
+    git_value(repo, "config", "user.email", "tester@localhost.invalid")
+    return repo, git_value(repo, "rev-parse", "HEAD")
 
 
 class _Fails:
@@ -103,6 +97,6 @@ def test_an_interrupted_turn_reports_stopped_and_a_detached_worktree_no_branch(
     tmp_path: Path,
 ) -> None:
     repo, base = _repo(tmp_path)
-    _git(repo, "checkout", "-q", "--detach")
+    git_value(repo, "checkout", "-q", "--detach")
     report = write_report("interrupted", [], worktree=repo, base=base)
     assert report.outcome == "stopped" and report.branch is None and report.files == []

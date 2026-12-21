@@ -12,7 +12,6 @@ headers); RFC 9110 §9.2.1 (GET is safe).
 from __future__ import annotations
 
 import signal
-import subprocess
 import time
 from pathlib import Path
 
@@ -25,6 +24,7 @@ from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.model_drivers import cli_catalog  # noqa: E402
 from topologies.session.model_drivers.driver import Driver  # noqa: E402
 from topologies.session.workspace_access import git_rules as workspace
+from support.git_commands import git
 
 
 @pytest.fixture
@@ -108,20 +108,14 @@ def test_a_content_length_that_is_not_an_integer_is_400(base: str, path: str) ->
     assert b"Content-Length" in payload
 
 
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
-    ).stdout
-
-
 def _repo(path: Path) -> Path:
     path.mkdir(parents=True)
-    _git(path, "init", "-q")
-    _git(path, "config", "user.email", "t@t")
-    _git(path, "config", "user.name", "t")
+    git(path, "init", "-q")
+    git(path, "config", "user.email", "t@t")
+    git(path, "config", "user.name", "t")
     (path / "a.txt").write_text("a\n")
-    _git(path, "add", "-A")
-    _git(path, "commit", "-qm", "init")
+    git(path, "add", "-A")
+    git(path, "commit", "-qm", "init")
     return path
 
 
@@ -130,10 +124,10 @@ def test_worktree_diff_refuses_a_repository_outside_the_session_worktrees(
 ) -> None:
     repo = _repo(tmp_path / "elsewhere")
     (repo / "untracked.txt").write_text("secret\n")
-    before = _git(repo, "status", "--porcelain")
+    before = git(repo, "status", "--porcelain")
     status, body = call("GET", base + f"/api/worktree_diff?path={repo}")
     assert body["diff"] == "" and "not a session worktree" in body["error"]
-    assert _git(repo, "status", "--porcelain") == before == "?? untracked.txt\n"
+    assert git(repo, "status", "--porcelain") == before == "?? untracked.txt\n"
 
 
 def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_path: Path) -> None:
@@ -143,11 +137,11 @@ def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_
     )
     (wt / "new.py").write_text("print('hi')\n")
     (wt / "a.txt").write_text("changed\n")
-    before = _git(wt, "status", "--porcelain")
+    before = git(wt, "status", "--porcelain")
     status, body = call("GET", base + f"/api/worktree_diff?path={wt}")
     assert status == 200
     assert "new.py" in body["diff"] and "a.txt" in body["diff"]
-    assert _git(wt, "status", "--porcelain") == before
+    assert git(wt, "status", "--porcelain") == before
 
 
 def test_bundle_and_role_names_are_one_path_component(base: str) -> None:

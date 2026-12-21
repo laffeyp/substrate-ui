@@ -11,7 +11,6 @@ fixture is hand-written in Claude Code's JSONL form (research r2), two compactio
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -20,17 +19,10 @@ import pytest
 import server
 from support.serving import call, serving
 from substrate import read_record
+from support.server_trace import trace_mark
+from support.server_trace import trace_records
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "claude_code_session_494.jsonl"
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _since(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
 
 
 def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[str, Any]]:
@@ -44,11 +36,11 @@ def test_a_session_created_to_continue_opens_with_it(app: server.App, tmp_path: 
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
-        mark = _mark()
+        mark = trace_mark()
         status, body = _create(base, ws, {"tool": "claude_code", "path": str(FIXTURE)})
         assert status == 200, body
         sid = str(body["session_id"])
-        created = [r["payload"] for r in _since(mark) if r["name"] == "SESSION_CREATED"]
+        created = [r["payload"] for r in trace_records(mark) if r["name"] == "SESSION_CREATED"]
         status, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "What is next?"})
         assert status == 200, body
     assert created == [
@@ -86,10 +78,10 @@ def test_a_session_created_without_it_is_as_before(app: server.App, tmp_path: Pa
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
-        mark = _mark()
+        mark = trace_mark()
         status, body = _create(base, ws)
         assert status == 200, body
-        created = [r["payload"] for r in _since(mark) if r["name"] == "SESSION_CREATED"]
+        created = [r["payload"] for r in trace_records(mark) if r["name"] == "SESSION_CREATED"]
     assert created[0]["continued_from"] == "none"
     assert app.sessions.catalog.get(str(body["session_id"])).continued_session is None  # type: ignore[union-attr]
 
@@ -110,9 +102,9 @@ def test_a_bad_continue_from_is_refused(
     ws.mkdir()
     with serving(app) as base:
         before = len(app.sessions.catalog.list_all())
-        mark = _mark()
+        mark = trace_mark()
         status, body = _create(base, ws, continue_from)
-        refused = [r["payload"] for r in _since(mark) if r["name"] == "API_REFUSED"]
+        refused = [r["payload"] for r in trace_records(mark) if r["name"] == "API_REFUSED"]
     assert status == 400 and says in str(body)
     assert len(app.sessions.catalog.list_all()) == before
     assert refused and refused[0]["status"] == 400

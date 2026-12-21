@@ -9,20 +9,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
     guidance_bundle,
     guidance_level,
 )
 
 import server  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
 
 
 def _create(base: str, workspace: Path) -> str:

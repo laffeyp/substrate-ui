@@ -12,11 +12,10 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, Runtime
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.fragments import control_fragments
@@ -30,6 +29,7 @@ from topologies.session.session_vocabulary.prompt_sources import PromptSource
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 from support.registry_build import make_registry
+from support.session_turns import record_events
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]
 BLUNT = TONE_TEXTS[TonePosition.BLUNT]
@@ -70,10 +70,6 @@ def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: s
         asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
-def _events(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root, resolve_blobs=True))
-
-
 def test_each_position_writes_its_text_and_the_defaults_write_nothing() -> None:
     frags = control_fragments("terse", "blunt")
     assert [(f.source, f.text, f.provenance) for f in frags] == [
@@ -92,7 +88,7 @@ def test_each_position_writes_its_text_and_the_defaults_write_nothing() -> None:
 def test_a_session_opens_with_its_controls_on_the_system_channel(tmp_path: Path) -> None:
     root = tmp_path / "record"
     _turn(root, "HELLO", 0, length="terse", tone="blunt")
-    events = _events(root)
+    events = record_events(root)
     started = next(e["payload"] for e in events if e["kind"] == "SessionStarted")
     assert (started["length"], started["tone"]) == ("terse", "blunt")
     controls = [
@@ -108,7 +104,7 @@ def test_a_session_opens_with_its_controls_on_the_system_channel(tmp_path: Path)
 def test_the_defaults_leave_the_prompt_as_it_was(tmp_path: Path) -> None:
     root = tmp_path / "record"
     _turn(root, "HELLO", 0, length="normal", tone="neutral")
-    events = _events(root)
+    events = record_events(root)
     assert not [
         e for e in events if e["kind"] == "PromptFragment" and e["payload"]["source"] == "control"
     ]
@@ -119,7 +115,7 @@ def test_a_change_is_recorded_and_the_new_text_replaces_the_old(tmp_path: Path) 
     _turn(root, "FIRST", 0, length="terse", tone="blunt")
     _turn(root, "SECOND", 1, length="terse", tone="formal")
     _turn(root, "THIRD", 2, length="terse", tone="formal")
-    events = _events(root)
+    events = record_events(root)
     changes = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
     assert changes == [{"field": "tone", "old": "blunt", "new": "formal"}]
     systems = [e["payload"]["system"] for e in events if e["kind"] == "PromptComposed"]
@@ -132,7 +128,7 @@ def test_a_change_back_to_the_defaults_clears_the_text(tmp_path: Path) -> None:
     _turn(root, "FIRST", 0, length="terse", tone="neutral")
     _turn(root, "SECOND", 1, length="normal", tone="neutral")
     _turn(root, "THIRD", 2, length="normal", tone="neutral")
-    events = _events(root)
+    events = record_events(root)
     last_system = [e["payload"]["system"] for e in events if e["kind"] == "PromptComposed"][-1]
     assert TERSE not in last_system
     cleared = [

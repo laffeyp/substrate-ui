@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 
 from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.model_drivers.context_window import (
@@ -20,11 +19,6 @@ from topologies.session.model_drivers.context_window import (
 )
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import resolve_driver_context
-
-
-@pytest.fixture()
-def cache() -> DriverContextCache:
-    return DriverContextCache()
 
 
 def _write_config(path: Path, body: str) -> None:

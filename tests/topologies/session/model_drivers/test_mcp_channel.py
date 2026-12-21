@@ -33,6 +33,7 @@ from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
@@ -151,10 +152,6 @@ def test_tools_list_names_every_tool_with_its_schema(tmp_path: Path) -> None:
     assert reply is not None and {t["name"] for t in reply["result"]["tools"]} == set(tools)
 
 
-def _by_kind(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [e for e in events if e["kind"] == kind]
-
-
 def test_a_harness_writes_a_file_through_the_tool_producer(tmp_path: Path) -> None:
     driver = FakeHarness([_call("write_file", {"path": "a.txt", "text": "ok"})])
     events = _turn(tmp_path, driver)
@@ -162,17 +159,17 @@ def test_a_harness_writes_a_file_through_the_tool_producer(tmp_path: Path) -> No
     (response,) = driver.responses
     assert response is not None and response["result"]["isError"] is False
     assert "wrote 2 bytes" in response["result"]["content"][0]["text"]
-    (call,) = _by_kind(events, "ToolCall")
-    (result,) = _by_kind(events, "ToolResult")
+    (call,) = frames_of_kind(events, "ToolCall")
+    (result,) = frames_of_kind(events, "ToolResult")
     assert call["producer"]["kind"] == "model" and result["producer"]["kind"] == "tool"
     assert call["payload"]["origin"] == "mcp" and result["payload"]["origin"] == "mcp"
     assert (call["payload"]["tool"], call["payload"]["args"]) == ("write_file", ["a.txt", "ok"])
     assert result["payload"]["call_id"] == call["payload"]["call_id"] and result["payload"]["ok"]
-    assert not _by_kind(events, "HarnessToolCall")
-    assert len(_by_kind(events, "PromptComposed")) == 1
-    replies = _by_kind(events, "ModelReply")
+    assert not frames_of_kind(events, "HarnessToolCall")
+    assert len(frames_of_kind(events, "PromptComposed")) == 1
+    replies = frames_of_kind(events, "ModelReply")
     assert [r["payload"]["stop_reason"] for r in replies] == ["end_turn"]
-    assert len(_by_kind(events, "Returned")) == 1
+    assert len(frames_of_kind(events, "Returned")) == 1
     (prompt,) = driver.prompts
     assert "Tools you MAY use" not in prompt and '"arguments"' not in prompt
 
@@ -191,10 +188,10 @@ def test_bad_calls_come_back_as_failures_the_model_reads(tmp_path: Path) -> None
     assert "unknown tool" in texts[0]
     assert "missing required argument(s): text" in texts[1]
     assert "unknown argument(s) ['file']" in texts[2]
-    results = [e["payload"] for e in _by_kind(events, "ToolResult")]
+    results = [e["payload"] for e in frames_of_kind(events, "ToolResult")]
     assert [(r["ok"], r["origin"]) for r in results] == [(False, "mcp")] * 3
     assert not (tmp_path / "ws" / "a.txt").exists()
-    assert len(_by_kind(events, "PromptComposed")) == 1
+    assert len(frames_of_kind(events, "PromptComposed")) == 1
 
 
 def test_the_tool_producers_own_rules_apply(tmp_path: Path) -> None:
@@ -224,8 +221,10 @@ def test_mcp_frame_stream_is_pinned(tmp_path: Path) -> None:
 def test_the_streams_copy_of_a_substrate_mcp_call_is_not_recorded_twice(tmp_path: Path) -> None:
     driver = FakeHarness([_call("write_file", {"path": "a.txt", "text": "ok"})], echo=True)
     events = _turn(tmp_path, driver)
-    assert [e["payload"]["tool"] for e in _by_kind(events, "ToolCall")] == ["write_file"]
-    assert not _by_kind(events, "HarnessToolCall") and not _by_kind(events, "HarnessToolResult")
+    assert [e["payload"]["tool"] for e in frames_of_kind(events, "ToolCall")] == ["write_file"]
+    assert not frames_of_kind(events, "HarnessToolCall") and not frames_of_kind(
+        events, "HarnessToolResult"
+    )
 
 
 def test_a_call_routes_by_session_id_to_the_channel_the_session_opened() -> None:

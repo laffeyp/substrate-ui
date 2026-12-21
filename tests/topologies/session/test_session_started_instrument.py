@@ -12,12 +12,13 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import Runtime, read_record
+from substrate import Runtime
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionStarted
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from support.session_build import session_config
+from support.record_frames import read_frames
 
 
 def _drive_session(tmp_path: Path) -> Path:
@@ -51,13 +52,9 @@ def _drive_session(tmp_path: Path) -> Path:
     return tmp_path / "record"
 
 
-def _read_all_envelopes(record_root: Path) -> list[dict]:
-    return list(read_record(record_root))
-
-
 def test_session_started_fires_exactly_once(tmp_path: Path) -> None:
     record_root = _drive_session(tmp_path)
-    envelopes = _read_all_envelopes(record_root)
+    envelopes = read_frames(record_root)
     session_starts = [e for e in envelopes if e.get("kind") == "SessionStarted"]
     assert len(session_starts) == 1, (
         f"expected exactly one SessionStarted; got {len(session_starts)}. "
@@ -67,7 +64,7 @@ def test_session_started_fires_exactly_once(tmp_path: Path) -> None:
 
 def test_session_started_payload_carries_every_schema_field(tmp_path: Path) -> None:
     record_root = _drive_session(tmp_path)
-    envelopes = _read_all_envelopes(record_root)
+    envelopes = read_frames(record_root)
     ss = next(e for e in envelopes if e.get("kind") == "SessionStarted")
     payload = ss.get("payload", {})
     for field in SessionStarted.__struct_fields__:
@@ -86,7 +83,7 @@ def test_session_started_payload_carries_every_schema_field(tmp_path: Path) -> N
 
 def test_session_started_lands_early_before_user_message(tmp_path: Path) -> None:
     record_root = _drive_session(tmp_path)
-    envelopes = _read_all_envelopes(record_root)
+    envelopes = read_frames(record_root)
     ss_seq = next(e["seq"] for e in envelopes if e.get("kind") == "SessionStarted")
     um_seq = next(e["seq"] for e in envelopes if e.get("kind") == "UserMessage")
     assert ss_seq < um_seq, (

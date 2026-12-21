@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -17,8 +16,8 @@ import pytest
 import server
 from backend.workspace.read import workspace_read
 from support.serving import call, serving
+from support.server_trace import TRACE
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 BIG = 3 * 1024 * 1024
 
 

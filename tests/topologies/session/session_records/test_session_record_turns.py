@@ -46,6 +46,7 @@ from substrate import Record
 import json
 from substrate import BLOB_THRESHOLD_BYTES
 from substrate import BlobStore
+from support.record_frames import frame_fields
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
@@ -85,14 +86,10 @@ def test_turns_carry_the_user_message_text_in_record_order(name: str = "session_
     assert [t.index for t in turns] == [0, 1, 2]
 
 
-def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:
-    return {"seq": seq, "kind": kind, "payload": payload}
-
-
 def test_turn_folds_thinking_and_keeps_every_step_reply() -> None:
     events = [
-        _env(1, UserMessage.__name__, text="do the thing", turn_index=0, slash_source=None),
-        _env(
+        frame_fields(1, UserMessage.__name__, text="do the thing", turn_index=0, slash_source=None),
+        frame_fields(
             2,
             ModelReply.__name__,
             text="calling a tool",
@@ -100,14 +97,14 @@ def test_turn_folds_thinking_and_keeps_every_step_reply() -> None:
             turn_index=0,
             step=0,
         ),
-        _env(
+        frame_fields(
             3,
             ModelThinking.__name__,
             chunk="the file is missing; answer plainly",
             turn_index=0,
             step=1,
         ),
-        _env(
+        frame_fields(
             4,
             ModelReply.__name__,
             text="here is the answer",
@@ -127,12 +124,16 @@ def test_turn_folds_thinking_and_keeps_every_step_reply() -> None:
     assert turn_replies(events) == [(4, "here is the answer")]
 
     split = [
-        _env(1, UserMessage.__name__, text="q", turn_index=0, slash_source=None),
-        _env(
+        frame_fields(1, UserMessage.__name__, text="q", turn_index=0, slash_source=None),
+        frame_fields(
             2, ModelThinking.__name__, chunk="part one ", offset=0, eof=False, turn_index=0, step=0
         ),
-        _env(3, ModelThinking.__name__, chunk="part two", offset=9, eof=True, turn_index=0, step=0),
-        _env(4, ModelReply.__name__, text="a", stop_reason="end_turn", turn_index=0, step=0),
+        frame_fields(
+            3, ModelThinking.__name__, chunk="part two", offset=9, eof=True, turn_index=0, step=0
+        ),
+        frame_fields(
+            4, ModelReply.__name__, text="a", stop_reason="end_turn", turn_index=0, step=0
+        ),
     ]
     (split_turn,) = SessionRecord.of(split).turns()
     assert split_turn.thinking == ("part one ", "part two")
@@ -140,9 +141,9 @@ def test_turn_folds_thinking_and_keeps_every_step_reply() -> None:
 
 def test_old_record_final_answer_is_the_turns_reply() -> None:
     events = [
-        _env(1, UserMessage.__name__, text="q", turn_index=0, slash_source=None),
-        _env(2, ModelReply.__name__, text="thinking out loud", turn_index=0, step=0),
-        _env(3, FinalAnswer.__name__, text="the answer", steps=1),
+        frame_fields(1, UserMessage.__name__, text="q", turn_index=0, slash_source=None),
+        frame_fields(2, ModelReply.__name__, text="thinking out loud", turn_index=0, step=0),
+        frame_fields(3, FinalAnswer.__name__, text="the answer", steps=1),
     ]
     (turn,) = SessionRecord.of(events).turns()
     assert (turn.final_reply_seq, turn.final_reply_text) == (3, "the answer")
@@ -151,11 +152,11 @@ def test_old_record_final_answer_is_the_turns_reply() -> None:
 
 def test_turn_pairings_reads_the_turns_replies() -> None:
     events = [
-        _env(1, UserMessage.__name__, text="q", turn_index=0, slash_source=None),
-        _env(
+        frame_fields(1, UserMessage.__name__, text="q", turn_index=0, slash_source=None),
+        frame_fields(
             2, ModelReply.__name__, text="step zero", stop_reason="tool_use", turn_index=0, step=0
         ),
-        _env(
+        frame_fields(
             3, ModelReply.__name__, text="final text", stop_reason="end_turn", turn_index=0, step=1
         ),
     ]
@@ -202,8 +203,8 @@ def test_a_blob_stubbed_model_reply_reads_as_the_resolved_text(tmp_path: Path) -
     ref = BlobStore(tmp_path).put(json.dumps(payload).encode())
     stub = {"$blob": ref.sha256, "bytes": ref.bytes}
     frames = [
-        _env(0, UserMessage.__name__, text="q", turn_index=0),
-        _env(1, ModelReply.__name__, **payload),
+        frame_fields(0, UserMessage.__name__, text="q", turn_index=0),
+        frame_fields(1, ModelReply.__name__, **payload),
     ]
     stubbed = [frames[0], {**frames[1], "payload": stub}]
     old = SessionRecord.of(frames).turns()

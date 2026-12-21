@@ -11,12 +11,11 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from substrate_testing.tool_arguments import run_decoded
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, Runtime
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
@@ -25,6 +24,7 @@ from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
+from support.session_turns import record_events
 
 
 class Capture:
@@ -60,10 +60,6 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = 
         asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
-def _events(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root, resolve_blobs=True))
-
-
 def test_dellm_ships_and_lists() -> None:
     body, path = resolve_skill("dellm", None) or ("", Path())
     assert body.startswith("---\nname: dellm") and path.name == "SKILL.md"
@@ -75,7 +71,7 @@ def test_a_slash_request_loads_the_skill_before_the_model_and_keeps_it(tmp_path:
     driver = Capture()
     _turn(root, driver, "Fix this paragraph.", 0, slash="skill:dellm")
     _turn(root, driver, "And this one.", 1)
-    events = _events(root)
+    events = record_events(root)
     kinds = [e["kind"] for e in events]
     skill_seq = next(
         e["seq"]
@@ -93,7 +89,7 @@ def test_an_unknown_skill_warns_and_the_turn_still_answers(tmp_path: Path) -> No
     root = tmp_path / "record"
     driver = Capture()
     _turn(root, driver, "hi", 0, slash="skill:nope")
-    events = _events(root)
+    events = record_events(root)
     warning = next(e["payload"] for e in events if e["kind"] == "SessionWarning")
     assert warning["source_name"] == "skill" and "nope" in warning["detail"]
     assert len(driver.prompts) == 1

@@ -9,15 +9,9 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
-from support.serving import call, serving
+from support.serving import call
 
 import server
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as url:
-        yield url
 
 
 def test_the_mcp_endpoint(app: server.App, base: str) -> None:

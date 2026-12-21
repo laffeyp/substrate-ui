@@ -14,18 +14,10 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 
-import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 import shutil
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
 
 
 def _get(url: str) -> tuple[int, object]:

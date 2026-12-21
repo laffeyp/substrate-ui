@@ -8,17 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving
+from support.serving import call
 from substrate import read_record
 
 import server
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as url:
-        yield url
 
 
 def test_a_dellm_turn_loads_the_skill_first(app: server.App, base: str) -> None:

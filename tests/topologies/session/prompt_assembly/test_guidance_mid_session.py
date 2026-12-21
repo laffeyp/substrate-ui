@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
 
-from substrate import Initial, Runtime, read_record
+from substrate import Initial, Runtime
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import session_changed_line
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
+from support.session_turns import record_events
 
 
 class Capture:
@@ -51,10 +51,6 @@ def _turn(root: Path, text: str, turn_index: int, *, bundle: str) -> None:
         asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
-def _events(root: Path) -> list[dict[str, Any]]:
-    return list(read_record(root, resolve_blobs=True))
-
-
 def test_a_level_change_names_the_levels() -> None:
     line = session_changed_line("bundle", "standard", "standard-low")
     assert line == "Environment update: guidance changed from high to low."
@@ -76,7 +72,7 @@ def test_a_guidance_change_reaches_the_next_prompt_at_its_place(tmp_path: Path) 
     root = tmp_path / "record"
     _turn(root, "FIRST", 0, bundle="standard")
     _turn(root, "SECOND", 1, bundle="standard-low")
-    events = _events(root)
+    events = record_events(root)
     changes = [e["payload"] for e in events if e["kind"] == "SessionChanged"]
     assert {"field": "bundle", "old": "standard", "new": "standard-low"} in changes
     text = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]

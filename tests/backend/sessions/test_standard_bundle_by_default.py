@@ -9,17 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support.serving import call, serving
+from support.serving import call
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 
 import server
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as url:
-        yield url
 
 
 def _events(app: server.App, sid: str) -> list[dict[str, Any]]:

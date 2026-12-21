@@ -13,6 +13,7 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
+from support.record_frames import frames_of_kind
 
 THINKING = "The user wants 2 + 3. The calculator tool is the safe way to add them."
 ANSWER = "The sum is 5."
@@ -61,16 +62,12 @@ def _run_turn(tmp_path: Path) -> tuple[_ScriptedDriver, list[dict[str, Any]]]:
     return driver, list(read_record(root, resolve_blobs=True))
 
 
-def _kinds(envs: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    return [e for e in envs if e["kind"] == kind]
-
-
 def test_a_thinking_tool_turn_returns_once_with_one_language_pass(tmp_path: Path) -> None:
     driver, envs = _run_turn(tmp_path)
     kinds = [e["kind"] for e in envs]
     assert driver.calls == 2, f"the scripted turn needs exactly two model calls; kinds={kinds}"
 
-    (user,) = _kinds(envs, "UserMessage")
+    (user,) = frames_of_kind(envs, "UserMessage")
     assert user["payload"]["turn_index"] == 0
     first_model_seq = min(
         e["seq"]
@@ -79,35 +76,35 @@ def test_a_thinking_tool_turn_returns_once_with_one_language_pass(tmp_path: Path
     )
     assert user["seq"] < first_model_seq
 
-    returned = _kinds(envs, "Returned")
+    returned = frames_of_kind(envs, "Returned")
     assert len(returned) == 1, f"expected one Returned, got {len(returned)}; kinds={kinds}"
     assert returned[0]["payload"] == {"turn_index": 0, "reason": "replied", "detail": ""}
 
     fired = [
         e
-        for e in _kinds(envs, "substrate.TriggerFired")
+        for e in frames_of_kind(envs, "substrate.TriggerFired")
         if e["payload"]["trigger_id"] == "language-on-reply"
     ]
     assert len(fired) == 1, f"expected one language-on-reply firing, got {len(fired)}"
     started = [
         e
-        for e in _kinds(envs, "substrate.ProducerStarted")
+        for e in frames_of_kind(envs, "substrate.ProducerStarted")
         if e["payload"]["producer"]["kind"] == "language"
     ]
     assert len(started) == 1, f"expected one language run, got {len(started)}"
-    profiles = [e["payload"] for e in _kinds(envs, "LanguageProfile")]
+    profiles = [e["payload"] for e in frames_of_kind(envs, "LanguageProfile")]
     assert [p["stream"] for p in profiles].count("user") == 1
     assert [p["stream"] for p in profiles].count("model") == 2
     finals = [p for p in profiles if p["stream"] == "relation" and p["pairing"] == "final"]
     assert len(finals) == 1
 
-    replies = _kinds(envs, "ModelReply")
+    replies = frames_of_kind(envs, "ModelReply")
     assert [(r["payload"]["step"], r["payload"]["stop_reason"]) for r in replies] == [
         (0, "tool_use"),
         (1, "end_turn"),
     ]
-    assert len(_kinds(envs, "ToolCall")) == 1
-    (result,) = _kinds(envs, "ToolResult")
+    assert len(frames_of_kind(envs, "ToolCall")) == 1
+    (result,) = frames_of_kind(envs, "ToolResult")
     assert result["payload"]["ok"] is True
 
     terminal = replies[-1]

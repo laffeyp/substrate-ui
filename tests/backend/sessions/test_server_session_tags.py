@@ -7,7 +7,6 @@ finish, of the pair run's two sessions, and of a model probe that fails
 from __future__ import annotations
 
 import json
-import os
 import time
 import urllib.error
 from pathlib import Path
@@ -20,8 +19,9 @@ from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
 import server
+from support.server_trace import trace_mark
+from support.server_trace import TRACE
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 TAGS = {
     "SESSION_ENDED",
     "SESSION_DELETED",
@@ -33,10 +33,6 @@ TAGS = {
     "MODEL_PROBE_FAILED",
     "API_REFUSED",
 }
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
 
 
 def _since(mark: int) -> list[tuple[str, dict[str, Any]]]:
@@ -63,7 +59,7 @@ def test_a_session_that_never_ran_is_ended_fresh_and_one_with_a_turn_is_ended(ba
     fresh = _open(base)
     ran = _open(base)
     assert call("POST", f"{base}/api/session/{ran}/turn", {"text": "hello"})[0] == 200
-    mark = _mark()
+    mark = trace_mark()
     status, fresh_answer = call("POST", f"{base}/api/session/{fresh}/end", {})
     assert status == 200, fresh_answer
     status, ran_answer = call("POST", f"{base}/api/session/{ran}/end", {})
@@ -80,7 +76,7 @@ def test_a_session_that_never_ran_is_ended_fresh_and_one_with_a_turn_is_ended(ba
 
 def test_a_delete_writes_one_tag_and_an_unknown_session_writes_none(base: str) -> None:
     session_id = _open(base)
-    mark = _mark()
+    mark = trace_mark()
     assert call("DELETE", f"{base}/api/session/{session_id}")[0] == 204
     assert call("DELETE", f"{base}/api/session/{session_id}")[0] == 404
     assert _since(mark) == [
@@ -91,7 +87,7 @@ def test_a_delete_writes_one_tag_and_an_unknown_session_writes_none(base: str) -
 
 def test_a_patch_names_its_fields_and_a_refused_patch_writes_no_edit(base: str) -> None:
     session_id = _open(base)
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "PATCH", f"{base}/api/session/{session_id}", {"per_turn": "be brief", "language": False}
     )
@@ -106,7 +102,7 @@ def test_a_patch_names_its_fields_and_a_refused_patch_writes_no_edit(base: str) 
 def test_a_patch_names_only_the_fields_that_changed(base: str) -> None:
     session_id = _open(base)
     assert call("PATCH", f"{base}/api/session/{session_id}", {"per_turn": "be brief"})[0] == 200
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "PATCH",
         f"{base}/api/session/{session_id}",
@@ -129,7 +125,7 @@ def test_a_patch_the_server_refuses_after_it_changed_a_field_still_names_that_fi
     base: str,
 ) -> None:
     session_id = _open(base)
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "PATCH", f"{base}/api/session/{session_id}", {"driver": "other", "tools": "not a list"}
     )
@@ -143,7 +139,7 @@ def test_a_name_collision_after_a_changed_driver_still_names_the_driver(base: st
     taken = _open(base)
     session_id = _open(base)
     assert call("PATCH", f"{base}/api/session/{taken}", {"name": "taken"})[0] == 200
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "PATCH", f"{base}/api/session/{session_id}", {"driver": "other", "name": "taken"}
     )
@@ -156,7 +152,7 @@ def test_a_name_collision_after_a_changed_driver_still_names_the_driver(base: st
 @pytest.mark.parametrize("tier", ["soft", "hard"])
 def test_an_interrupt_with_nothing_running_says_so(base: str, tier: str) -> None:
     session_id = _open(base)
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "POST", f"{base}/api/session/{session_id}/interrupt?tier={tier}&max_wait_ms=0"
     )
@@ -177,7 +173,7 @@ def test_an_interrupt_with_nothing_running_says_so(base: str, tier: str) -> None
 
 @pytest.mark.parametrize("awaited", [True, False])
 def test_a_one_shot_run_is_traced_from_its_start_to_its_finish(base: str, awaited: bool) -> None:
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "POST",
         f"{base}/api/topology/best_of_n_verified/run",
@@ -216,7 +212,7 @@ def test_a_one_shot_run_is_traced_from_its_start_to_its_finish(base: str, awaite
 def test_the_pair_run_writes_a_created_tag_for_each_of_its_two_sessions(
     base: str, tmp_path: Path
 ) -> None:
-    mark = _mark()
+    mark = trace_mark()
     status, body = call(
         "POST",
         f"{base}/api/topology/pair_coding/run",
@@ -250,7 +246,7 @@ def test_a_model_probe_that_fails_is_traced_once_until_it_answers_again(
         return {"details": {"parameter_size": "7B"}, "capabilities": []}
 
     monkeypatch.setattr(OllamaProbe, "fetch", fetch)
-    mark = _mark()
+    mark = trace_mark()
     app.ollama_probe.model_class("first_model")
     app.ollama_probe.model_class("second_model")
     reachable[0] = True

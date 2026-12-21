@@ -9,8 +9,7 @@ import functools
 import json
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management.session_creation.from_manifest import (
@@ -19,19 +18,13 @@ from topologies.session.session_management.session_creation.from_manifest import
 from support.registry_build import make_registry  # noqa: E402
 
 
-@pytest.fixture
-def base(app: server.App) -> tuple[str, Path]:
-    with serving(app) as base:
-        yield base, app.sessions.base
-
-
 def _post(url: str, body: dict) -> tuple[int, dict]:
     status, payload = call("POST", url, body, timeout=10)
     return status, payload
 
 
-def test_default_role_when_absent(app: server.App, base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_default_role_when_absent(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(url + "/api/session", {"driver": "deterministic"})
     assert status == 200, body
     assert body["role"] == "default"
@@ -40,8 +33,8 @@ def test_default_role_when_absent(app: server.App, base: tuple[str, Path]) -> No
     assert manifest.role == "default"
 
 
-def test_custom_role_that_resolves(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_custom_role_that_resolves(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(
         url + "/api/session",
         {"driver": "deterministic", "role": "default"},
@@ -50,8 +43,8 @@ def test_custom_role_that_resolves(base: tuple[str, Path]) -> None:
     assert body["role"] == "default"
 
 
-def test_unknown_role_returns_400(base: tuple[str, Path]) -> None:
-    url, _ = base
+def test_unknown_role_returns_400(base_and_store: tuple[str, Path]) -> None:
+    url, _ = base_and_store
     status, body = _post(
         url + "/api/session",
         {"driver": "deterministic", "role": "does-not-exist-xyz"},
@@ -61,8 +54,8 @@ def test_unknown_role_returns_400(base: tuple[str, Path]) -> None:
     assert "does-not-exist-xyz" in combined
 
 
-def test_role_survives_boot_scan(app: server.App, base: tuple[str, Path]) -> None:
-    url, base_path = base
+def test_role_survives_boot_scan(app: server.App, base_and_store: tuple[str, Path]) -> None:
+    url, base_path = base_and_store
     status, body = _post(url + "/api/session", {"driver": "deterministic", "role": "default"})
     assert status == 200
     sid = body["session_id"]

@@ -24,11 +24,6 @@ from topologies.session.model_drivers.context_window import resolve_driver_conte
 import types
 
 
-@pytest.fixture()
-def cache() -> DriverContextCache:
-    return DriverContextCache()
-
-
 class _StubResponse:
     def __init__(self, payload: dict[str, Any]) -> None:
         self._payload = payload

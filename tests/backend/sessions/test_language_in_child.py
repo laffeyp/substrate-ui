@@ -18,7 +18,6 @@ import socket
 import struct
 import threading
 import time
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -31,7 +30,7 @@ from topologies.session.language_analysis import child_process
 from topologies.session.language_analysis import views_cache
 from backend import trace
 from support.language_stand_in import alive, busy_work, stand_in, wait_until
-from support.serving import call, call_raw, serving
+from support.serving import call, call_raw
 from signals_gen import Signal
 from topologies.session.language_analysis.view import language_view
 from substrate_command_line.interpreter import own_interpreter_env
@@ -45,15 +44,7 @@ SORTS = 2
 SHIPPED_MAX_BYTES = child_process.LANGUAGE_IN_PROCESS_MAX_BYTES
 
 
-@pytest.fixture(autouse=True)
-def _compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
-
-
-@pytest.fixture
-def base(app: server.App) -> Iterator[str]:
-    with serving(app) as url:
-        yield url
+pytestmark = pytest.mark.usefixtures("compute_in_a_child")
 
 
 def _session(base: str, turns: int = 1) -> str:

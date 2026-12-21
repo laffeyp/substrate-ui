@@ -9,9 +9,7 @@ boundary (a planted RuntimeError in the registry's turn)."""
 from __future__ import annotations
 
 import json
-import os
 import re
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,16 +17,8 @@ from support.serving import call, serving
 
 import server
 from backend.trace import api_area
-
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-
-
-def _mark() -> int:
-    return len(TRACE.read_text().splitlines()) if TRACE.exists() else 0
-
-
-def _since(mark: int) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]
+from support.server_trace import trace_mark
+from support.server_trace import trace_records
 
 
 @pytest.mark.parametrize(
@@ -73,7 +63,7 @@ def test_area_of_every_route(path: str, area: str) -> None:
 
 def test_create_turn_refusal_and_fault(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
     with serving(app) as base:
-        mark = _mark()
+        mark = trace_mark()
         status, body = call(
             "POST", f"{base}/api/session", {"driver": "deterministic", "isolate": True}
         )
@@ -92,7 +82,7 @@ def test_create_turn_refusal_and_fault(app: server.App, monkeypatch: pytest.Monk
         monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", planted)
         status, _ = call("POST", f"{base}/api/session/{sid}/turn", {"text": "again"})
         assert status == 500
-        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+        recs = [(r["name"], r["payload"]) for r in trace_records(mark)]
 
     created = [p for n, p in recs if n == "SESSION_CREATED"]
     assert created == [
@@ -124,10 +114,10 @@ def test_create_turn_refusal_and_fault(app: server.App, monkeypatch: pytest.Monk
 
 def test_assay_refusal_names_its_route_function(app: server.App) -> None:
     with serving(app) as base:
-        mark = _mark()
+        mark = trace_mark()
         status, _ = call("GET", f"{base}/api/assay/no_such_assay")
         assert status == 404
-        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+        recs = [(r["name"], r["payload"]) for r in trace_records(mark)]
     refused = [p for n, p in recs if n == "API_REFUSED"]
     assert [(p["area"], p["status"]) for p in refused] == [("assays", 404)]
     assert re.fullmatch(r"assay_get:\d+", refused[0]["cause"])
@@ -135,10 +125,10 @@ def test_assay_refusal_names_its_route_function(app: server.App) -> None:
 
 def test_session_events_refusal_names_its_answer_function(app: server.App) -> None:
     with serving(app) as base:
-        mark = _mark()
+        mark = trace_mark()
         status, _ = call("GET", f"{base}/api/session/s_1/events?since_seq=x")
         assert status == 400
-        recs = [(r["name"], r["payload"]) for r in _since(mark)]
+        recs = [(r["name"], r["payload"]) for r in trace_records(mark)]
     refused = [p for n, p in recs if n == "API_REFUSED"]
     assert [(p["area"], p["status"]) for p in refused] == [("session", 400)]
     assert re.fullmatch(r"_session_events_query:\d+", refused[0]["cause"])

@@ -14,12 +14,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import serving  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
+from support.serving import post_accepted
 
 
 @pytest.fixture
@@ -31,19 +32,13 @@ def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tu
         yield base, tmp_path
 
 
-def _post(url: str, body: dict) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=30)
-    assert status < 400, (status, payload)
-    return status, payload
-
-
 def test_pair_coding_run_registers_both_sessions_with_composite_link(
     app: server.App,
     base: tuple[str, Path],
 ) -> None:
     url, base_path = base
     workspace = base_path / "pair-ws"
-    status, body = _post(
+    status, body = post_accepted(
         url + "/api/topology/pair_coding/run",
         {
             "inputs": {
@@ -74,7 +69,7 @@ def test_pair_coding_cascade_end_ties_both_together(
 ) -> None:
     url, base_path = base
     workspace = base_path / "pair-ws"
-    _, body = _post(
+    _, body = post_accepted(
         url + "/api/topology/pair_coding/run",
         {
             "inputs": {
@@ -86,8 +81,8 @@ def test_pair_coding_cascade_end_ties_both_together(
     )
     builder_id = body["builder_session_id"]
     reviewer_id = body["reviewer_session_id"]
-    _post(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
-    _post(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
-    _post(url + f"/api/session/{builder_id}/end", {"source": "user_end"})
+    post_accepted(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
+    post_accepted(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
+    post_accepted(url + f"/api/session/{builder_id}/end", {"source": "user_end"})
     assert app.sessions.catalog.get(builder_id).status == SessionStatus.ENDED
     assert app.sessions.catalog.get(reviewer_id).status == SessionStatus.ENDED

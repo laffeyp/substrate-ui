@@ -11,20 +11,13 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-import pytest
-from support.serving import call_raw, serving  # noqa: E402
+from support.serving import call_raw  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
 from urllib.request import Request
 from urllib.request import urlopen
-
-
-@pytest.fixture
-def base(app: server.App) -> tuple[str, Path]:
-    with serving(app) as base:
-        yield base, app.sessions.base
 
 
 def _delete(url: str) -> int:
@@ -60,9 +53,9 @@ def _create_pair(registry: Sessions, base_path: Path) -> tuple[str, str]:
 
 def test_delete_parent_cascades_to_child_and_preserves_records(
     app: server.App,
-    base: tuple[str, Path],
+    base_and_store: tuple[str, Path],
 ) -> None:
-    url, base_path = base
+    url, base_path = base_and_store
     builder_id, reviewer_id = _create_pair(app.sessions, base_path)
     for sid in (builder_id, reviewer_id):
         urlopen(

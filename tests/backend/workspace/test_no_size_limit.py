@@ -9,8 +9,6 @@ their base, and are searched. The files are written here by hand."""
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -19,15 +17,10 @@ import server
 from backend import exchange
 from backend.workspace.search import workspace_search
 from support.serving import call, call_raw, serving
+from support.git_commands import git
+from support.server_trace import TRACE
 
-TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 SIZE = 5 * 1024 * 1024
-
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, check=True
-    ).stdout
 
 
 @pytest.fixture

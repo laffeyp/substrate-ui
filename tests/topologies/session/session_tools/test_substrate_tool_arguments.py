@@ -39,6 +39,7 @@ from substrate_tools.tool_arguments import (
     required_parameters,
     schema_for,
 )
+from support.tool_argument_calls import recorded_arguments
 
 _KEY = b"k" * 32
 _APPLICATION_NAMES = sorted(load_manifests())
@@ -92,16 +93,8 @@ _FINALISED = {"run_id": "s_2", "record_root": "/nowhere/rec", "status": "finalis
 _STATUS = {"status": "running", "record_root": "/nowhere/rec", "elapsed_seconds": 1.5}
 
 
-def _calls(name: str, named: dict[str, Any], suite: dict[str, Tool]) -> list[Any]:
-    kind, (called, arguments) = parse_tool_call(
-        {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
-    )
-    assert kind == "tool" and called == name
-    return list(arguments)
-
-
 def _observe(name: str, tool: Tool, named: dict[str, Any]) -> tuple[list[Any], tuple[str, Any]]:
-    arguments = _calls(name, named, {name: tool})
+    arguments = recorded_arguments(name, named, {name: tool})
     before = msgspec.json.encode(arguments)
     kind, text = outcome(lambda a: run_decoded(tool, a), list(arguments))
     assert msgspec.json.encode(arguments) == before, named

@@ -23,37 +23,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
 from substrate import read_record  # noqa: E402
 from substrate_testing.assertions import assert_event  # noqa: E402
 
 import server  # noqa: E402
-
-
-@pytest.fixture
-def base(app: server.App) -> str:
-    with serving(app) as base:
-        yield base
-
-
-def _post_json(url: str, body: dict | None, timeout: float = 30) -> tuple[int, dict]:
-    status, payload = call("POST", url, body, timeout=timeout)
-    return status, payload
-
-
-def _create(base: str, workspace: Path, name: str | None = None) -> str:
-    _s, body = _post_json(
-        base + "/api/session",
-        {"driver": "deterministic", "name": name, "workspace": str(workspace)},
-    )
-    return body["session_id"]
+from support.serving import create_session
+from support.serving import post
 
 
 def test_end_finalises_the_session_and_writes_session_ended(base: str, tmp_path: Path) -> None:
-    sid = _create(base, tmp_path / "wsp", name="closer")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "hello"})
-    status, body = _post_json(base + f"/api/session/{sid}/end", None)
+    sid = create_session(base, tmp_path / "wsp", name="closer")
+    post(base + f"/api/session/{sid}/turn", {"text": "hello"})
+    status, body = post(base + f"/api/session/{sid}/end", None)
     assert status == 200
     assert body["status"] == "ended"
     record_root = Path(body["record"])
@@ -67,19 +48,19 @@ def test_end_finalises_the_session_and_writes_session_ended(base: str, tmp_path:
 def test_manifest_transitions_to_ended_and_next_turn_resumes(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    sid = _create(base, tmp_path / "wsp", name="closed")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
-    _s, _b = _post_json(base + f"/api/session/{sid}/end", None)
+    sid = create_session(base, tmp_path / "wsp", name="closed")
+    post(base + f"/api/session/{sid}/turn", {"text": "priming"})
+    _s, _b = post(base + f"/api/session/{sid}/end", None)
     manifest = app.sessions.catalog.get(sid)
     assert manifest is not None
     assert manifest.status == "ended"
-    status, body = _post_json(base + f"/api/session/{sid}/turn", {"text": "again"})
+    status, body = post(base + f"/api/session/{sid}/turn", {"text": "again"})
     assert status == 200, body
     assert body.get("status") == "parked", body
 
 
 def test_end_on_unknown_session_returns_404(base: str) -> None:
-    status, body = _post_json(base + "/api/session/s_nonexistent/end", None)
+    status, body = post(base + "/api/session/s_nonexistent/end", None)
     assert status == 404
     assert "unknown session_id" in body["error"]
 
@@ -87,9 +68,9 @@ def test_end_on_unknown_session_returns_404(base: str) -> None:
 def test_source_body_field_lands_on_the_session_end_requested_envelope(
     base: str, tmp_path: Path
 ) -> None:
-    sid = _create(base, tmp_path / "wsp", name="sourced")
-    _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})
-    _s, body = _post_json(base + f"/api/session/{sid}/end", {"source": "cli_slash_exit"})
+    sid = create_session(base, tmp_path / "wsp", name="sourced")
+    post(base + f"/api/session/{sid}/turn", {"text": "priming"})
+    _s, body = post(base + f"/api/session/{sid}/end", {"source": "cli_slash_exit"})
     record_root = Path(body["record"])
     assert_event(record_root, "SessionEndRequested", source="cli_slash_exit")
     assert_event(record_root, "SessionEnded", reason="user_end")

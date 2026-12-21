@@ -8,7 +8,6 @@ and history renders them between the turn's `USER:` line and its reply.
 
 from __future__ import annotations
 
-from typing import Any
 
 import msgspec
 
@@ -18,6 +17,7 @@ from topologies.session.events import SESSION_KINDS
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.session_vocabulary.kinds import ToolMode
+from support.record_frames import frame_fields
 
 
 def test_the_kinds_are_session_kinds_and_turn_events() -> None:
@@ -41,14 +41,10 @@ def test_the_pair_round_trips() -> None:
     assert msgspec.json.decode(msgspec.json.encode(result), type=HarnessToolResult) == result
 
 
-def _env(seq: int, kind: str, **payload: Any) -> dict[str, Any]:
-    return {"seq": seq, "kind": kind, "payload": payload}
-
-
 def test_history_shows_the_calls_between_the_message_and_the_reply() -> None:
     history = [
-        _env(1, "UserMessage", text="make a.txt", turn_index=0),
-        _env(
+        frame_fields(1, "UserMessage", text="make a.txt", turn_index=0),
+        frame_fields(
             2,
             HarnessToolCall.__name__,
             call_id="c1",
@@ -57,8 +53,8 @@ def test_history_shows_the_calls_between_the_message_and_the_reply() -> None:
             step=0,
             turn_index=0,
         ),
-        _env(3, HarnessToolResult.__name__, call_id="c1", ok=True, output=""),
-        _env(
+        frame_fields(3, HarnessToolResult.__name__, call_id="c1", ok=True, output=""),
+        frame_fields(
             4,
             "ToolCall",
             call_id="mcp0.0",
@@ -67,7 +63,7 @@ def test_history_shows_the_calls_between_the_message_and_the_reply() -> None:
             step=0,
             origin="mcp",
         ),
-        _env(
+        frame_fields(
             5,
             "ToolResult",
             call_id="mcp0.0",
@@ -78,9 +74,9 @@ def test_history_shows_the_calls_between_the_message_and_the_reply() -> None:
             error="no such file",
             origin="mcp",
         ),
-        _env(6, "ModelReply", text="done", stop_reason="end_turn", turn_index=0, step=0),
-        _env(7, "Returned", reason="replied", turn_index=0),
-        _env(8, "UserMessage", text="next", turn_index=1),
+        frame_fields(6, "ModelReply", text="done", stop_reason="end_turn", turn_index=0, step=0),
+        frame_fields(7, "Returned", reason="replied", turn_index=0),
+        frame_fields(8, "UserMessage", text="next", turn_index=1),
     ]
     _system, text, _seqs = compose_model_prompt(history=history, seed="SEED", fragments=[])
     order = [
