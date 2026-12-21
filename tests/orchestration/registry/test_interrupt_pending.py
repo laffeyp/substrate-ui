@@ -18,12 +18,15 @@ from typing import Any
 
 import pytest
 
-from substrate import read_record
+from substrate import PRODUCER_CANCELLED, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing import runtime_faults
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
+from substrate_tools import Tool
+from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT, Interrupter
+from topologies.session.turn_execution import threads
+from topologies.session.turn_execution.handles import RunningTurns, TurnHandle
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
@@ -120,3 +123,56 @@ def test_an_interrupt_before_the_loop_exists_is_kept(
 def test_an_idle_session_still_has_nothing_to_interrupt(tmp_path: Path) -> None:
     reg, _manifest = _session(tmp_path)
     assert reg.interrupter.interrupt(SID) is None
+
+
+class _HeldTool:
+    def __init__(self) -> None:
+        self.has_begun = threading.Event()
+        self.may_end = threading.Event()
+
+    def run(self, _arguments: list[Any], _context: Any = None) -> str:
+        self.has_begun.set()
+        assert self.may_end.wait(30)
+        return "held"
+
+
+def test_a_soft_interrupt_of_a_tool_is_recorded_and_cancels_nothing(tmp_path: Path) -> None:
+    held = _HeldTool()
+    session = session_topology(
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            tools={"hold": Tool("hold", "hold()", True, held.run)},
+            script=[("hold", [])],
+            session_id=SID,
+            workspace_path=str(tmp_path),
+            first_turn_user_message=UserMessage(
+                text="hold", turn_index=0, assembled_prompt="", slash_source="user"
+            ),
+        )
+    )
+    turns, handle, record = RunningTurns(), TurnHandle(), tmp_path / "record"
+    turns.enter(SID, handle)
+    worker = threading.Thread(
+        target=lambda: threads.run_on_worker(
+            lambda runtime: runtime.run(session),
+            record,
+            verb="run",
+            timeout_seconds=60,
+            handle_out=handle,
+            on_pending_interrupt=lambda *_arguments: None,
+        )
+    )
+    worker.start()
+    try:
+        assert held.has_begun.wait(30)
+        answer = Interrupter(turns).interrupt(SID, tier="soft")
+    finally:
+        held.may_end.set()
+        worker.join(60)
+
+    events = list(read_record(record))
+    assert answer == {"kind": "signal", "instance": "soft", "parent": None}
+    (request,) = [event for event in events if event["kind"] == "InterruptRequested"]
+    assert request["producer"]["kind"] == "session_input"
+    assert request["payload"]["source"] == "daemon:interrupt-soft"
+    assert PRODUCER_CANCELLED not in [event["kind"] for event in events]

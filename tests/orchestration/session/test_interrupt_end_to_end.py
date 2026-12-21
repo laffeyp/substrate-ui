@@ -2,13 +2,12 @@
 # Copyright (C) 2026 Peter Laffey
 """End-to-end test — Phase 8 item 7 through the full session topology.
 
-`tests/test_inject_event.py` verifies the kernel primitive.
-`tests/test_prompt_fragment_interrupt.py` verifies the fragment producer
+`test_prompt_fragment_interrupt.py` verifies the fragment producer
 in a minimal isolated topology. This test wires the full session
-topology and injects an `InterruptRequested` envelope while a tool is running.
+topology and sends an `InterruptRequested` through its input Producer while a tool is running.
 
 The test verifies:
- - InterruptRequested lands on the record with producer=null.
+ - InterruptRequested lands on the record from `session_input`.
  - The interrupt_fragment_producer fires and emits one
    PromptFragment(source="interrupt", precedence=95).
  - The model step after the ToolResult builds and records its own prompt (K261), and that
@@ -25,10 +24,10 @@ from pathlib import Path
 from typing import Any
 
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from topologies.session.events import InterruptRequested
-from topologies.session.events import UserMessage
+from topologies.session.events import InterruptRequested, UserMessage
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.topology_definition import session_topology
 from substrate_tools.tool import Tool, ToolContext
 from substrate_testing.assertions import normalize, pin_frames
@@ -83,13 +82,10 @@ async def _run_and_inject(tmp_path):
             if any(kind == "tool" for kind in runtime.live_instances().values()):
                 break
             await asyncio.sleep(0.01)
-        runtime.inject_event(
-            InterruptRequested(
-                session_id="s_interrupt_e2e",
-                tier="soft",
-                source="test:e2e-injection",
-            )
+        request = InterruptRequested(
+            session_id="s_interrupt_e2e", tier="soft", source="test:e2e-injection"
         )
+        runtime.start_producer(Initial(SESSION_INPUT, request))
 
     await asyncio.gather(runtime.run(topology), _watch_and_inject())
     return root
@@ -99,11 +95,11 @@ def _envs(root):
     return list(read_record(root))
 
 
-def test_interrupt_lands_on_record_producer_null(tmp_path):
+def test_an_interrupt_lands_on_the_record_from_the_sessions_input(tmp_path):
     root = asyncio.run(_run_and_inject(tmp_path))
     marks = [e for e in _envs(root) if e.get("kind") == "InterruptRequested"]
     assert len(marks) == 1, f"expected 1 InterruptRequested, got {len(marks)}"
-    assert marks[0].get("producer") is None
+    assert marks[0]["producer"]["kind"] == "session_input"
     assert marks[0]["payload"]["tier"] == "soft"
     assert marks[0]["payload"]["source"] == "test:e2e-injection"
 
