@@ -39,6 +39,9 @@ from topologies.session.child_session_delegation.delegate_tool import make_deleg
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
+from collections.abc import AsyncIterator
+from msgspec import Struct
+from topologies.session.events import UserMessage as SessionUserMessage
 
 
 def scratch_ws(name: str) -> str:
@@ -134,10 +137,6 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
 
     parent_record = tmp_path / "parent-record"
 
-    from collections.abc import AsyncIterator
-
-    from msgspec import Struct
-
     class Tick(Struct, frozen=True):
         n: int
 
@@ -160,8 +159,6 @@ async def test_delegated_turn_index_comes_from_reviewer_not_parent(tmp_path: Pat
         parent_session_id="s_parent",
         parent_record_root=parent_record,
     )
-    import asyncio
-
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
         None,
@@ -189,8 +186,6 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     )
     reviewer_record = base / "s_reviewer" / "record"
     await _open_reviewer(reviewer_record)
-    from topologies.session.events import UserMessage as SessionUserMessage
-
     await Runtime(reviewer_record, persistent=True).resume(
         _reviewer_topology(reviewer_record),
         resume_event=SessionUserMessage(
@@ -206,8 +201,6 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
         **delegate_owners(registry),
         parent_session_id="s_parent",
     )
-    import asyncio
-
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
         None,

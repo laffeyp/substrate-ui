@@ -17,6 +17,8 @@ import server  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.build_and_review_runs import start as run_starters  # noqa: E402
+from topologies.session.build_and_review_runs import build
+from topologies.session.workspace_access import git_rules as workspace
 
 _SLEEPS = [
     sys.executable,
@@ -28,9 +30,6 @@ _SLEEPS = [
 def test_the_caller_lists_and_stops_a_running_build(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from topologies.session.build_and_review_runs import build
-    from topologies.session.workspace_access import git_rules as workspace
-
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_SLEEPS))

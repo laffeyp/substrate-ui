@@ -25,6 +25,7 @@ from topologies.session.session_vocabulary.kinds import SessionTriggerId
 from substrate_testing.assertions import normalize, pin_frames
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
+import topologies.session.language_analysis.producer as lp
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
@@ -152,8 +153,6 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
 def test_a_failed_measurement_still_returns_the_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import topologies.session.language_analysis.producer as lp
-
     def broken(*_: Any, **__: Any) -> Any:
         raise RuntimeError("measure failed")
 

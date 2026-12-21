@@ -17,6 +17,7 @@ from topologies.session.session_management.session_creation.from_manifest import
     topology_from_manifest,
 )  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
+from substrate import read_record
 
 
 @pytest.fixture
@@ -88,8 +89,6 @@ def test_per_turn_reaches_the_next_turns_prompt_once(
     sid = _create(url)
     _patch(url + f"/api/session/{sid}", {"per_turn": "PREFIX::"})
     _post(url + f"/api/session/{sid}/turn", {"text": "hello"})
-
-    from substrate import read_record
 
     record_root = Path(app.sessions.catalog.get(sid).record_root)
     prompts = [

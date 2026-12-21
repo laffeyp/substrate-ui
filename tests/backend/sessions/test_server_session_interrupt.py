@@ -36,6 +36,8 @@ from topologies.session.events import UserMessage  # noqa: E402
 
 import server  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
+from topologies.session.events import Park
+from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
 
 
 class SlowReply(Struct, frozen=True):
@@ -43,8 +45,6 @@ class SlowReply(Struct, frozen=True):
 
 
 def _interruptible_topology() -> object:
-    from topologies.session.events import Park  # noqa: E402
-
     async def _slow_model(_inp: object) -> AsyncIterator[SlowReply]:
         await asyncio.sleep(5.0)
         yield SlowReply(text="should-not-reach")
@@ -230,8 +230,6 @@ def test_interrupt_malformed_max_wait_ms_returns_400(base: str, tmp_path: Path) 
 def test_a_pending_interrupt_says_so(
     app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
-
     sid = _create(base, tmp_path / "wsp")
     monkeypatch.setattr(
         app.sessions.interrupter, "interrupt", lambda *_a, **_k: dict(PENDING_INTERRUPT)

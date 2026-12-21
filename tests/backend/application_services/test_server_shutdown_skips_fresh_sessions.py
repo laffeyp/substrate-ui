@@ -41,6 +41,9 @@ from topologies.session.session_management.session_creation.from_manifest import
     topology_from_manifest,
 )  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
+import json
+from urllib.request import Request
+from urllib.request import urlopen
 
 
 @pytest.fixture
@@ -111,16 +114,13 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
 def test_shutdown_mixes_fresh_parked_and_ended_buckets(
     app: server.App, registry: Sessions, tmp_path: Path
 ) -> None:
-    import json as _json
-    from urllib.request import Request, urlopen
-
     with serving(app) as base:
         _create_fresh(registry, tmp_path, "fresh")
 
         parked = _create_fresh(registry, tmp_path, "parked")
         req = Request(
             base + f"/api/session/{parked}/turn",
-            data=_json.dumps({"text": "priming"}).encode(),
+            data=json.dumps({"text": "priming"}).encode(),
             headers={"Content-Type": "application/json"},
             method="POST",
         )

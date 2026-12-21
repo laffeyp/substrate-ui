@@ -17,6 +17,8 @@ from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions  # noqa: E402
 
 import server  # noqa: E402
+from urllib.request import Request
+from urllib.request import urlopen
 
 
 @pytest.fixture
@@ -61,13 +63,10 @@ def test_delete_parent_cascades_to_child_and_preserves_records(
     base: tuple[str, Path],
 ) -> None:
     url, base_path = base
-    from urllib.request import Request as _Req
-    from urllib.request import urlopen as _urlopen
-
     builder_id, reviewer_id = _create_pair(app.sessions, base_path)
     for sid in (builder_id, reviewer_id):
-        _urlopen(
-            _Req(
+        urlopen(
+            Request(
                 url + f"/api/session/{sid}/turn",
                 data=b'{"text": "seed"}',
                 headers={"Content-Type": "application/json"},

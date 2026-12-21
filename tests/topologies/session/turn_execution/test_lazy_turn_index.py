@@ -14,6 +14,11 @@ from pathlib import Path
 from topologies.session.session_management.session_catalog import record_status
 from topologies.session.turn_execution import queue
 from support.registry_build import make_registry
+import json
+from substrate import BLOB_THRESHOLD_BYTES
+from substrate import BlobStore
+from support.record_frames import build_frame
+from topologies.session.events import UserMessage
 
 
 def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
@@ -47,12 +52,6 @@ def test_turn_index_is_derived_lazily_once(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_turn_index_scan_redeems_only_user_message_blobs(tmp_path: Path, monkeypatch) -> None:
-    import json
-
-    from substrate import BLOB_THRESHOLD_BYTES, BlobStore
-    from support.record_frames import build_frame
-    from topologies.session.events import UserMessage
-
     root = tmp_path / "record"
     root.mkdir()
     store = BlobStore(root)

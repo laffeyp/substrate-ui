@@ -17,6 +17,13 @@ from pathlib import Path
 from typing import Any
 
 import server  # noqa: E402
+from urllib.error import HTTPError
+from urllib.request import Request
+from urllib.request import urlopen
+import os
+from substrate import read_record
+import time
+from substrate import PRODUCER_STARTED
 
 
 @contextmanager
@@ -38,9 +45,6 @@ def call_raw(
     headers: dict[str, str] | None = None,
     timeout: float = 30,
 ) -> tuple[int, bytes]:
-    from urllib.error import HTTPError
-    from urllib.request import Request, urlopen
-
     hdrs = dict(headers or {})
     data: bytes | None = None
     if body is not None:
@@ -74,24 +78,16 @@ def call(
 
 
 def scratch_ws(name: str) -> str:
-    import os
-
     return os.path.join(os.environ["HOME"], "workspaces", name)
 
 
 def record_tail_seq(record_root: Path) -> int:
-    from substrate import read_record
-
     if not record_root.exists():
         return -1
     return max((int(e["seq"]) for e in read_record(record_root)), default=-1)
 
 
 def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 10.0) -> None:
-    import time
-
-    from substrate import PRODUCER_STARTED, read_record
-
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:

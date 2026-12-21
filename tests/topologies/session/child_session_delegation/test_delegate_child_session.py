@@ -28,6 +28,9 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
 from substrate_testing.tool_arguments import cancel_ctx, run_decoded
 from support.registry_build import delegate_owners, make_registry
+from collections.abc import AsyncIterator
+import asyncio
+from msgspec import Struct
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
@@ -119,12 +122,6 @@ def test_the_call_can_name_another_model(tmp_path: Path) -> None:
 
 
 def test_context_from_the_callers_record_reaches_the_child(tmp_path: Path) -> None:
-    from collections.abc import AsyncIterator
-
-    import asyncio
-
-    from msgspec import Struct
-
     class ParentReply(Struct, frozen=True):
         text: str
 

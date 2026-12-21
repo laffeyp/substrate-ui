@@ -39,6 +39,7 @@ from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from support.session_build import session_config
+import json
 
 pytestmark = pytest.mark.realmodel
 
@@ -191,8 +192,6 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
         "per call (Ollama prompt tokens, reply tokens):",
         [(c["prompt_eval_count"], c["eval_count"]) for c in OBSERVED],
     )
-
-    import json
 
     fires = [
         e

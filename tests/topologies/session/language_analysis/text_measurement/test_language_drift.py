@@ -19,11 +19,10 @@ from topologies.session.language_analysis.text_measurement.drift import PageHink
 from topologies.session.language_analysis.text_measurement.drift import detect
 from topologies.session.language_analysis.text_measurement.drift import trajectory
 from topologies.session.language_analysis.text_measurement.drift import warmup_scale
+from river.drift import PageHinkley as RiverPH
 
 
 def _river_first_alarm(series: list[float], p: DriftParams, sign: int) -> int | None:
-    from river.drift import PageHinkley as RiverPH
-
     scale = warmup_scale(series, p.warmup)
     assert scale is not None
     ref = RiverPH(

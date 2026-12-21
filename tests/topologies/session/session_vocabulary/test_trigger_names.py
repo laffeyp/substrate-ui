@@ -24,6 +24,7 @@ from topologies.session.session_vocabulary.kinds import SESSION_TRIGGER_IDS
 from topologies.session.session_vocabulary.kinds import SessionEndReason
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
+from topologies.session.build_and_review_runs.run_specification import RunSpec
 
 _FORM = re.compile(r"^[a-z]+(-[a-z]+)*-on-[a-z]+(-[a-z]+)*$")
 _PACKAGE = Path(__file__).resolve().parents[4] / "topologies" / "session"
@@ -59,8 +60,6 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
             language=True,
         )
     )
-    from topologies.session.build_and_review_runs.run_specification import RunSpec
-
     run = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),

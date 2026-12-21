@@ -24,6 +24,8 @@ from topologies.session.topology import SessionTopology
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from support.registry_build import delegate_owners
+from support.registry_build import make_registry
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
@@ -85,8 +87,6 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     _require_model()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    from support.registry_build import make_registry
-    from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
         return SessionTopology(

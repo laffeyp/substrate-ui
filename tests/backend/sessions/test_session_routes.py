@@ -21,6 +21,11 @@ from support.serving import call, call_raw, serving, wait_model_started  # noqa:
 
 import server  # noqa: E402
 from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402
+from substrate import PRODUCER_CANCELLED
+from substrate import read_record
+from substrate import RUN_FINALISED
+from substrate_language_models.deterministic_responder import DeterministicResponder
+import asyncio
 
 
 @pytest.fixture
@@ -92,14 +97,10 @@ def test_sse_since_seq_non_integer_returns_400(base: str, tmp_path: Path) -> Non
 
 class _SlowResponder:
     def __init__(self, delay: float) -> None:
-        from substrate_language_models.deterministic_responder import DeterministicResponder
-
         self._inner = DeterministicResponder(seed=0)
         self._delay = delay
 
     async def respond(self, request):
-        import asyncio
-
         await asyncio.sleep(self._delay)
         return await self._inner.respond(request)
 
@@ -129,8 +130,6 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
     assert not turn_thread.is_alive()
     assert turn_result.get("status") == 200, turn_result
     assert turn_result["body"]["status"] == "parked"
-    from substrate import PRODUCER_CANCELLED, read_record
-
     kinds = [e["kind"] for e in read_record(Path(turn_result["body"]["record"]))]
     assert PRODUCER_CANCELLED in kinds
     assert delete_status == 204
@@ -142,8 +141,6 @@ def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(
 def test_sse_reconnect_past_runfinalised_follows_resumed_growth(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    from substrate import RUN_FINALISED, read_record
-
     created = _create(base, tmp_path / "wsp", name="past-final")
     sid = created["session_id"]
     assert _post_json(base + f"/api/session/{sid}/turn", {"text": "priming"})[0] == 200

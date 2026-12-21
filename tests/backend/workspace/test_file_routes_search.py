@@ -31,6 +31,9 @@ from support.file_routes import (
     sha256_hex,
     workspace_files,
 )
+from urllib.error import HTTPError
+from urllib.request import Request
+from urllib.request import urlopen
 
 
 NEEDLE_FILES = [
@@ -219,9 +222,6 @@ def test_post_search_refuses_a_body_that_is_not_json_and_one_declared_over_4_mib
     daemon: Daemon,
 ) -> None:
     mark = trace_mark()
-    from urllib.error import HTTPError
-    from urllib.request import Request, urlopen
-
     with pytest.raises(HTTPError) as caught:
         urlopen(Request(daemon.url("search"), data=b"not json", method="POST"))  # noqa: S310
     with caught.value:
@@ -248,9 +248,6 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
     daemon: Daemon,
 ) -> None:
     mark = trace_mark()
-    from urllib.error import HTTPError
-    from urllib.request import Request, urlopen
-
     with pytest.raises(HTTPError) as caught:
         urlopen(Request(daemon.url("search"), data=b"not json", method="POST"))  # noqa: S310
     with caught.value:

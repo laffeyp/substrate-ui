@@ -42,6 +42,7 @@ from topologies.session.session_vocabulary.prompt_sources import SESSION_OPEN_SO
 from topologies.session.session_vocabulary.prompt_sources import TURN_SCOPED_SOURCES
 from topologies.session.session_vocabulary.prompt_sources import PromptSource
 from topologies.session.session_vocabulary.prompt_sources import is_prompt_source
+from topologies.session import events
 
 
 def test_prompt_fragment_round_trips_through_msgspec() -> None:
@@ -132,10 +133,6 @@ def test_session_kinds_frozenset_includes_the_two_v02_names() -> None:
 
 
 def test_session_kinds_is_exactly_the_session_structs() -> None:
-    import msgspec
-
-    from topologies.session import events
-
     payload_parts = {"Attachment", "RunSession"}
     structs = {
         name

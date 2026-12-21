@@ -21,6 +21,8 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.topology import SessionTopology
 from topologies.session.termination import refuse_all_completed
 from support.session_build import session_config
+import topologies.session.termination as session_topology_mod
+from substrate import Decision
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
@@ -75,8 +77,6 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
     poisoned = all_completed()
 
-    import topologies.session.termination as session_topology_mod
-
     with patch.object(session_topology_mod, "any_of", lambda *args: poisoned):
         with pytest.raises(RegistrationError) as info:
             SessionTopology(
@@ -92,8 +92,6 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
 
 def test_similar_name_is_not_refused() -> None:
-    from substrate import Decision, TerminationPolicy
-
     innocuous = TerminationPolicy(
         "all_completed_kids",
         lambda ctx: Decision.CONTINUE,

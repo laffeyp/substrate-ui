@@ -42,6 +42,10 @@ from topologies.session.session_records.session_record import turn_pairings
 from topologies.session.session_records.session_record import turn_replies
 from topologies.session.session_vocabulary.kinds import LanguagePairing
 from topologies.session.session_vocabulary.kinds import StopReason
+from substrate import Record
+import json
+from substrate import BLOB_THRESHOLD_BYTES
+from substrate import BlobStore
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
@@ -179,8 +183,6 @@ def test_turn_is_build_time_only() -> None:
 
 @pytest.mark.parametrize("name", sorted(_COMMITTED_RECORDS))
 def test_session_record_of_a_path_gives_the_turns_the_resolved_iterable_gave(name: str) -> None:
-    from substrate import Record
-
     root = _COMMITTED_RECORDS[name]
     from_path = SessionRecord.of(root)
     assert isinstance(from_path, Record)
@@ -195,10 +197,6 @@ def test_session_record_of_a_path_gives_the_turns_the_resolved_iterable_gave(nam
 
 
 def test_a_blob_stubbed_model_reply_reads_as_the_resolved_text(tmp_path: Path) -> None:
-    import json
-
-    from substrate import BLOB_THRESHOLD_BYTES, BlobStore
-
     big = "z" * (BLOB_THRESHOLD_BYTES + 1)
     payload = {"text": big, "stop_reason": StopReason.END_TURN}
     ref = BlobStore(tmp_path).put(json.dumps(payload).encode())

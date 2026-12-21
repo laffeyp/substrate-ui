@@ -32,14 +32,14 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
+import httpx
+from topologies.session.events import UserMessage
 
 _MODEL = "kimi-k2.6:cloud"
 _TIMEOUT = 300.0
 
 
 def _require_model() -> None:
-    import httpx
-
     try:
         names = {
             m["name"]
@@ -64,8 +64,6 @@ def _run_one_turn(
         record_root = tmp_path / "ci"
         record_root.mkdir(parents=True)
         driver = OllamaResponder(model=_MODEL, timeout=_TIMEOUT)
-        from topologies.session.events import UserMessage as _UM
-
         topology = SessionTopology(
             config=session_config(
                 driver=driver,
@@ -77,7 +75,7 @@ def _run_one_turn(
                 turn_max_steps=2,
                 session_id="s_realmodel_composition",
                 workspace_path=str(tmp_path / "wsp"),
-                first_turn_user_message=_UM(
+                first_turn_user_message=UserMessage(
                     text=user_text, turn_index=0, assembled_prompt="", slash_source="user"
                 ),
                 role=role,

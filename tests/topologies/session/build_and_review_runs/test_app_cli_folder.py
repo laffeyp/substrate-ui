@@ -22,6 +22,11 @@ import server  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.build_and_review_runs import start as run_starters  # noqa: E402
+import subprocess
+import time
+from types import SimpleNamespace
+from topologies.session.workspace_access import git_rules as workspace
+from topologies.session.build_and_review_runs import build
 
 _PWD = [
     sys.executable,
@@ -48,12 +53,6 @@ def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, A
 def test_each_reviewer_runs_in_its_own_worktree(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import subprocess
-    import time
-    from types import SimpleNamespace
-
-    from topologies.session.workspace_access import git_rules as workspace
-
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     repo = tmp_path / "repo"
@@ -95,13 +94,6 @@ def test_each_reviewer_runs_in_its_own_worktree(
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import subprocess
-    import time
-    from types import SimpleNamespace
-
-    from topologies.session.build_and_review_runs import build
-    from topologies.session.workspace_access import git_rules as workspace
-
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
     repo = tmp_path / "repo"

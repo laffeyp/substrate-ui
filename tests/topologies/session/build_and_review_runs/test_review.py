@@ -27,6 +27,11 @@ from topologies.session.build_and_review_runs.review import style_text
 from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
+import asyncio
+from topologies.session.events import UserMessage
+from topologies.session.topology import SessionTopology
+from topologies.session.build_and_review_runs.run_tool import make_run_tool
+from substrate_tools.tool_arguments import named_to_positional
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
@@ -158,11 +163,6 @@ def test_the_review_tool_reads_the_form() -> None:
 def test_a_caller_starts_two_reviews_and_reads_both(
     tmp_path: Path, ended_before_the_turn_returns: bool
 ) -> None:
-    import asyncio
-
-    from topologies.session.events import UserMessage
-    from topologies.session.topology import SessionTopology
-
     repo = _repo_with_branch(tmp_path)
     table = RunTable()
 
@@ -233,9 +233,6 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
 
 def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) -> None:
-    from topologies.session.build_and_review_runs.run_tool import make_run_tool
-    from substrate_tools.tool_arguments import named_to_positional
-
     seen: list[tuple[str, list[str], str]] = []
     review = make_review_tool(lambda t, s, f, _c: seen.append((t, s, f)) or ["r"])
     run = make_run_tool(ParentLink("s_nobody"))

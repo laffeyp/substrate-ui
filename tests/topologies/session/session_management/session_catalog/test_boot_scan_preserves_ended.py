@@ -26,6 +26,8 @@ from pathlib import Path
 import pytest
 
 import server  # noqa: E402
+from substrate import RecordGapError
+from topologies.session.session_management.session_catalog import record_status
 
 
 def _write_ended_manifest(session_dir: Path) -> None:
@@ -67,13 +69,9 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(tmp_path: Path) -> 
 def test_boot_scan_preserves_ended_when_record_dir_is_torn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate import RecordGapError
-
     sid = "s_test_torn"
     _write_ended_manifest(tmp_path / sid)
     (tmp_path / sid / "record").mkdir()
-
-    from topologies.session.session_management.session_catalog import record_status
 
     def _raise_read(*_a, **_kw):
         raise RecordGapError("simulated torn tail (test)")

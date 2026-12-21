@@ -27,6 +27,9 @@ import server
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers import cli_versions
 from topologies.session.model_drivers.responders import Responders
+import pwd
+from support.serving import call
+from support.serving import serving
 
 ROOT = Path(__file__).resolve().parents[4]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"
@@ -165,8 +168,6 @@ def test_the_daemon_builds_cursor_agent_trusted_and_forced(responders: Responder
 def test_codex_answers_in_a_plain_directory(
     responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import pwd
-
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
     responder = responders.responder("codex", workspace=str(tmp_path))
     reply = asyncio.run(responder.respond(ModelRequest(prompt="Reply with the single word: ready")))
@@ -181,8 +182,6 @@ def test_codex_answers_in_a_plain_directory(
 def test_each_harness_driver_writes_a_file_in_a_plain_directory(
     responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, driver: str
 ) -> None:
-    import pwd
-
     if shutil.which(driver) is None:
         pytest.skip(f"{driver} not installed")
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
@@ -221,10 +220,6 @@ def test_claude_through_the_profile_loads_nothing_from_this_machine(
 def test_a_commit_through_the_claude_driver_has_no_trailer(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import pwd
-
-    from support.serving import call, serving
-
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
 
     ws = tmp_path / "repo"

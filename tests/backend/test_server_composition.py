@@ -25,6 +25,7 @@ from command_line import daemon_client
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.model_drivers import cli_catalog  # noqa: E402
+import urllib.request
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -83,8 +84,6 @@ def test_a_role_only_in_the_server_cwd_is_refused(
 def test_a_failed_thinking_probe_is_not_cached(
     app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import urllib.request
-
     attempts: list[object] = []
 
     def unreachable(*_a: object, **_k: object) -> object:

@@ -29,6 +29,9 @@ from support.file_routes import (
     sha256_hex,
     workspace_files,
 )
+from urllib.error import HTTPError
+from urllib.request import Request
+from urllib.request import urlopen
 
 
 def test_put_file_writes_after_it_goes_on_the_record(daemon: Daemon) -> None:
@@ -191,9 +194,6 @@ def test_put_file_refuses_and_leaves_every_file_as_it_was(daemon: Daemon) -> Non
     ]
     for rel, body, code, message in cases:
         assert daemon.put(f"file?path={rel}", body) == (code, {"error": message}), (rel, body)
-    from urllib.error import HTTPError
-    from urllib.request import Request, urlopen
-
     with pytest.raises(HTTPError) as caught:
         urlopen(Request(daemon.url("file?path=README.md"), data=b"not json", method="PUT"))  # noqa: S310
     with caught.value:

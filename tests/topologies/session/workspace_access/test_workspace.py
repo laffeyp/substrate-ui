@@ -15,6 +15,7 @@ from topologies.session.workspace_access.git_rules import make_detached_worktree
 from topologies.session.workspace_access.git_rules import make_worktree
 from topologies.session.workspace_access.git_rules import worktree_diff
 from support.registry_build import make_registry
+import threading
 
 
 def _git(path: Path, *args: str) -> str:
@@ -132,8 +133,6 @@ def test_the_registry_makes_every_workspace_a_repository_and_a_branch_on_request
 
 
 def test_two_sessions_opening_on_one_folder_at_once_make_one_repository(tmp_path: Path) -> None:
-    import threading
-
     ws = tmp_path / "shared"
     ws.mkdir()
     (ws / "a.txt").write_text("a\n")

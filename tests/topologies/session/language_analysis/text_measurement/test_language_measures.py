@@ -34,6 +34,10 @@ from topologies.session.language_analysis.text_measurement.lexicon import Matche
 from topologies.session.language_analysis.text_measurement.lexicon import load
 from topologies.session.language_analysis.text_measurement.lexicon import word_runs
 from topologies.session.language_analysis.text_measurement.profile import Params
+import powerlaw
+import numpy as np
+import nolds
+import cmudict
 
 ROOT = Path(__file__).resolve().parents[5]
 FIXTURES = json.loads(
@@ -172,8 +176,6 @@ def test_diversity_agrees_with_lexicalrichness() -> None:
 
 
 def test_zipf_agrees_with_powerlaw() -> None:
-    import powerlaw
-
     for text in REPLIES[:200]:
         ws = words(parse(text))
         fit = powerlaw.Fit(
@@ -183,9 +185,6 @@ def test_zipf_agrees_with_powerlaw() -> None:
 
 
 def test_dfa_agrees_with_nolds() -> None:
-    import numpy as np
-    import nolds
-
     rng = random.Random(3)  # noqa: S311 - a seeded test series, not a secret
     walk: list[float] = []
     acc = 0.0
@@ -212,8 +211,6 @@ def test_dfa_leaves_out_a_window_longer_than_the_series_and_one_with_no_spread()
 
 
 def test_syllable_table_equals_cmudict() -> None:
-    import cmudict
-
     table = m.known_syllables()
     source = cmudict.dict()
     assert len(table) == sum(1 for prons in source.values() if prons)

@@ -36,6 +36,7 @@ from topologies.session.session_management.session_creation.from_manifest import
     topology_from_manifest,
 )  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 
 @pytest.fixture
@@ -140,8 +141,6 @@ def test_patch_deferred_field_returns_400_naming_the_field(base: tuple[str, Path
 def test_patch_driver_composes_with_next_turn_topology_build(
     app: server.App, base: tuple[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate_language_models.deterministic_responder import DeterministicResponder
-
     url, tmp_path = base
     sid = _create(url, tmp_path / "wsp", name="composer", driver="deterministic")
     status, _ = _patch_json(url + f"/api/session/{sid}", {"driver": "kimi-k2.6:cloud"})

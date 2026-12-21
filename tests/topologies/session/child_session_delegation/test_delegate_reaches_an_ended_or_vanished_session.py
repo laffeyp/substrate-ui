@@ -26,6 +26,7 @@ from topologies.session.child_session_delegation.delegate_tool import make_deleg
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
+from topologies.session.events import UserMessage as SessionUserMessage
 
 
 def scratch_ws(name: str) -> str:
@@ -58,8 +59,6 @@ def test_vanished_session_raises_typed_failure(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from topologies.session.events import UserMessage as SessionUserMessage
-
     registry.removal.delete("s_dead")
     with pytest.raises(KeyError):
         registry.dispatcher.turn_sync(
@@ -83,8 +82,6 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
     )
     registry.catalog.update("s_dead2", status="ended")
 
-    from topologies.session.events import UserMessage as SessionUserMessage
-
     registry.dispatcher.turn_sync(
         "s_dead2",
         SessionUserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="test"),
@@ -95,8 +92,6 @@ def test_registry_turn_sync_resumes_an_ended_session(tmp_path: Path) -> None:
 def test_a_turn_delivered_to_an_ended_session_lands_in_a_new_run_of_the_same_record(
     tmp_path: Path,
 ) -> None:
-    from topologies.session.events import UserMessage as SessionUserMessage
-
     base = tmp_path / "sessions"
     base.mkdir()
     registry = make_registry(base=base, session_topology_factory=_factory)
@@ -161,8 +156,6 @@ def test_registry_without_factory_raises_runtime_error(tmp_path: Path) -> None:
         bundle=None,
         seed="x",
     )
-    from topologies.session.events import UserMessage as SessionUserMessage
-
     with pytest.raises(RuntimeError, match="session_topology_factory"):
         registry.dispatcher.turn_sync(
             "s_orphan",

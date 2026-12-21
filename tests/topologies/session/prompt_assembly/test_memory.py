@@ -18,6 +18,7 @@ from topologies.session.prompt_assembly.fragments import memory_fragments
 from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
 from topologies.session.session_vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES
 from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
+from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
 
 def _index(directory: Path, lines: list[str]) -> Path:
@@ -71,8 +72,6 @@ def test_memory_stays_in_the_user_turn_unless_the_layout_opts_in() -> None:
 
 
 def test_standard_methodology_carries_the_memory_rules() -> None:
-    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
-
     method = load_bundle("standard").methodology
     memory = method[method.index("# Memory") :]
     assert "Memory is a set of notes that outlast this session." in memory

@@ -18,6 +18,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from backend.applications.catalog import ApplicationSpec, OnError, load_manifests
+from support.serving import call
+from support.serving import serving
+from example_topologies.fanout_review import FanoutReview
+from example_topologies.code_review import DEFAULT_ROLES
+from example_topologies.best_of_n_verified import BestOfNVerified
+from example_topologies.research_sweep import ResearchSweep
 
 if TYPE_CHECKING:
     from server import App
@@ -40,8 +46,6 @@ def test_the_applications_package_holds_every_shipped_manifest() -> None:
 
 
 def test_applications_route_preserves_shipped_manifest_order(app: App) -> None:
-    from support.serving import call, serving
-
     app.applications.load(on_error=OnError.RAISE)
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/applications")
@@ -53,9 +57,6 @@ def test_applications_route_preserves_shipped_manifest_order(app: App) -> None:
 def test_code_review_manifest_inputs_match_fanout_review_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from example_topologies.fanout_review import FanoutReview
-    from example_topologies.code_review import DEFAULT_ROLES
-
     kwargs = set(inspect.signature(FanoutReview).parameters) | {"repo", "ref"}
     role_model_keys = {f"{role}_model" for role in DEFAULT_ROLES} | {"judge_model"}
     accepted = kwargs | role_model_keys
@@ -67,8 +68,6 @@ def test_code_review_manifest_inputs_match_fanout_review_signature(
 def test_best_of_n_verified_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from example_topologies.best_of_n_verified import BestOfNVerified
-
     kwargs = set(inspect.signature(BestOfNVerified).parameters)
     accepted = kwargs | {"drafter_model", "verify_model"}
     manifest_keys = set(specs["best_of_n_verified"].inputs_schema)
@@ -79,8 +78,6 @@ def test_best_of_n_verified_manifest_inputs_match_signature(
 def test_research_sweep_manifest_inputs_match_signature(
     specs: dict[str, ApplicationSpec],
 ) -> None:
-    from example_topologies.research_sweep import ResearchSweep
-
     kwargs = set(inspect.signature(ResearchSweep).parameters)
     accepted = kwargs | {"reader_model", "critic_model", "synthesizer_model"}
     manifest_keys = set(specs["research_sweep"].inputs_schema)

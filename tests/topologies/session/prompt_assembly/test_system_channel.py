@@ -22,6 +22,8 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import head_block
 from support.session_build import session_config
+from topologies.session.session_vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES
+from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
 
 
 STYLE = "STYLE-TEXT"
@@ -122,9 +124,6 @@ def test_no_system_text_leaves_the_prompt_alone() -> None:
 
 
 def test_cache_layout_moves_the_session_stable_texts_to_system() -> None:
-    from topologies.session.session_vocabulary.prompt_sources import CACHE_LAYOUT_SOURCES
-    from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
-
     fragments = [
         (1, {"source": "bundle_style", "text": STYLE, "precedence": 3}),
         (2, {"source": "role", "text": "ROLE", "precedence": 0}),

@@ -25,20 +25,15 @@ points it at ~/.substrate-dev, which is real state too).
 
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
 import sys
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pytest
-
-if TYPE_CHECKING:
-    import server
-    from support.file_routes import Daemon
-    from support.reread import Busy
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _REPO)
@@ -52,6 +47,14 @@ os.environ["HOME"] = _USER_HOME
 _TEST_TRACE = tempfile.mkdtemp(prefix="substrate-test-trace-")
 os.environ["SUBSTRATE_TRACE_DIR"] = _TEST_TRACE
 os.environ["SUBSTRATE_BOOT_ID"] = "pytest"
+
+import gen_demo_records  # noqa: E402
+import server  # noqa: E402
+from fixtures.workspace_builder import build_repo_workspace  # noqa: E402
+from support.file_routes import Daemon, open_session  # noqa: E402
+from support.reread import SCRIPT, Busy, frames_of_kind, record_frames, wait_for  # noqa: E402
+from support.serving import call, serving  # noqa: E402
+from topologies.session.session_records.run_lineage.run_record import ParentLink  # noqa: E402
 
 LIMIT_SECONDS = 30
 LIMITED_FOLDERS = tuple(
@@ -126,30 +129,19 @@ def _restore_server_state() -> object:
 
 
 @pytest.fixture
-def app(tmp_path: Path) -> "server.App":
-    import server
-
+def app(tmp_path: Path) -> server.App:
     return server.App(tmp_path / "sessions")
 
 
 @pytest.fixture
-def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
-    from support.file_routes import Daemon, open_session
-    from support.serving import serving
-    from fixtures.workspace_builder import build_repo_workspace
-
+def daemon(app: server.App, tmp_path: Path) -> Iterator[Daemon]:
     ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
     with serving(app) as base:
         yield Daemon(app, base, open_session(base, ws), ws)
 
 
 @pytest.fixture(scope="module")
-def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
-    import server
-    from support.reread import SCRIPT, Busy, record_frames, frames_of_kind, wait_for
-    from topologies.session.session_records.run_lineage.run_record import ParentLink
-    from support.serving import call, serving
-
+def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Busy]:
     root = tmp_path_factory.mktemp("reread")
     ws = root / "ws"
     ws.mkdir()
@@ -201,9 +193,4 @@ def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
 
 @pytest.fixture(autouse=True, scope="session")
 def _demo_records(_remove_test_substrate_home: object) -> None:
-    import asyncio
-    from pathlib import Path
-
-    import gen_demo_records
-
     asyncio.run(gen_demo_records.main(Path(_TEST_HOME) / "runs"))

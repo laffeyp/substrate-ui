@@ -21,6 +21,7 @@ from substrate_language_models.exceptions import IntrospectionUnavailableError
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import resolve_driver_context
+import types
 
 
 @pytest.fixture()
@@ -40,8 +41,6 @@ class _StubResponse:
 
 
 def _fake_httpx(payload: dict[str, Any] | Exception, calls: list[dict[str, Any]]) -> Any:
-    import types
-
     module = types.SimpleNamespace()
 
     class _HTTPError(Exception):

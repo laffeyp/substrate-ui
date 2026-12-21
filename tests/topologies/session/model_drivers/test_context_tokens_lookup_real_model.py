@@ -28,6 +28,7 @@ import pytest
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import resolve_driver_context
+import httpx
 
 pytestmark = pytest.mark.realmodel
 
@@ -38,8 +39,6 @@ _CODE_7B = "huihui_ai/qwen2.5-coder-abliterate:7b"
 
 def _require(*models: str) -> None:
     try:
-        import httpx
-
         ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
     except Exception as exc:  # noqa: BLE001 — httpx.get / json parse / connection reset: any failure means Ollama absent, which is a skip, not a test error.
         pytest.skip(
@@ -56,8 +55,6 @@ def cache() -> DriverContextCache:
 
 
 def _api_show_context_length(tag: str) -> int:
-    import httpx
-
     resp = httpx.post("http://localhost:11434/api/show", json={"name": tag}, timeout=10.0)
     resp.raise_for_status()
     model_info = resp.json().get("model_info", {})

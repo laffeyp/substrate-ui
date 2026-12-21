@@ -18,6 +18,8 @@ from topologies.session.session_vocabulary.kinds import SESSION_TRIGGER_IDS
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
 from topologies.session.session_vocabulary import kinds
+from pathlib import Path
+from topologies.session.language_analysis.lines import language_lines
 
 
 def test_the_kinds_producer_and_triggers_are_in_the_vocabulary() -> None:
@@ -81,10 +83,6 @@ def test_the_events_round_trip() -> None:
 
 
 def test_command_lines_carry_the_same_instrument_digest() -> None:
-    from pathlib import Path
-
-    from topologies.session.language_analysis.lines import language_lines
-
     record = Path(__file__).resolve().parents[3] / "fixtures/records/daily/ci_mode.record"
     lines = list(language_lines(record))
     assert lines and {x["instrument_sha256"] for x in lines} == {profile("").instrument_sha256}

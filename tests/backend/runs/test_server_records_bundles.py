@@ -19,6 +19,7 @@ from support.serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
+import shutil
 
 
 @pytest.fixture
@@ -64,8 +65,6 @@ def test_records_exclude_sessions_shape(base: str) -> None:
 
 
 def test_records_exclude_sessions_hides_launch_prefixed(base: str) -> None:
-    import shutil
-
     planted = state_folders.runs_dir() / "launch_records_bundles_test.record"
     shutil.copytree(state_folders.runs_dir() / "demo_solo_chat.record", planted)
     try:

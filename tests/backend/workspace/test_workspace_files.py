@@ -20,6 +20,7 @@ from backend.workspace.read import workspace_read
 from backend.workspace.listing import workspace_list
 from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 from support.serving import call, serving
+from urllib.request import urlopen
 
 
 @pytest.fixture
@@ -92,8 +93,6 @@ def test_the_routes_serve_a_sessions_workspace(app: server.App, ws: Path) -> Non
 
 
 def test_file_api_responses_are_not_cached(app: server.App, ws: Path) -> None:
-    from urllib.request import urlopen
-
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}

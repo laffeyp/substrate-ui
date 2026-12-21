@@ -25,6 +25,13 @@ from topologies.session.model_drivers.cli_versions import VersionTree  # noqa: E
 from topologies.session.model_drivers.driver import ModelFamily, ModelPin  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 from backend.applications.one_shot_runs import ApplicationRun  # noqa: E402
+from urllib.request import Request
+import time
+import threading
+import subprocess
+from topologies.session.workspace_access import git_rules as workspace
+import io
+import urllib.request
 
 
 CODE_REVIEW_RECORD = (
@@ -58,15 +65,11 @@ def get(base: str, path: str) -> object:
 
 
 def post(base: str, path: str) -> object:
-    from urllib.request import Request
-
     with urlopen(Request(base + path, method="POST"), timeout=30) as r:
         return json.load(r)
 
 
 def post_json(base: str, path: str, body: object) -> object:
-    from urllib.request import Request
-
     req = Request(
         base + path,
         data=json.dumps(body).encode(),
@@ -177,8 +180,6 @@ def test_unknown_record_is_404(base: str) -> None:
 
 
 def _finished(base: str, name: str) -> dict:
-    import time
-
     deadline = time.monotonic() + 30
     while True:
         g = get(base, f"/api/records/{name}/run_graph")
@@ -209,8 +210,6 @@ def _topology_run(app: server.App, base: str, await_completion: bool = True) -> 
 def test_run_graph_reports_server_authoritative_liveness(
     app: server.App, base: str, monkeypatch
 ) -> None:
-    import threading
-
     done = _topology_run(app, base)
     name = Path(done["record_root"]).stem
     release = threading.Event()
@@ -237,8 +236,6 @@ def test_one_shot_runs_are_records_with_their_real_status(app: server.App, base:
 
 
 def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) -> None:
-    import subprocess
-
     _sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
     repo = tmp_path / "repo"
@@ -252,8 +249,6 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     (repo / "a.txt").write_text("hello")
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(repo), "commit", "-qm", "init"], check=True)
-
-    from topologies.session.workspace_access import git_rules as workspace
 
     branch = "substrate/sess-abc"
     wt = workspace.make_worktree(repo, branch, _sb / "wt" / "sess-abc")
@@ -270,19 +265,13 @@ def test_session_worktree_isolates_a_session_on_a_branch(tmp_path, monkeypatch) 
     d = workspace.session_worktree_diff(wt)
     assert "a.txt" in d["diff"] and "new.py" in d["diff"]
     assert any("new.py" in f for f in d["files"])
-    import pytest as _pytest
-
-    with _pytest.raises(ValueError, match="not a git repo"):
+    with pytest.raises(ValueError, match="not a git repo"):
         workspace.make_worktree(tmp_path / "notarepo", "b", _sb / "wt" / "s")
 
 
 def test_models_endpoint_lists_drivers_with_a_default(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import io
-    import shutil
-    import urllib.request
-
     real_urlopen = urllib.request.urlopen
 
     def fake_urlopen(req: object, *a: object, **k: object) -> object:

@@ -12,12 +12,11 @@ from topologies.session.session_vocabulary.controls import LANGUAGE_INTENTS
 from topologies.session.session_vocabulary.controls import LENGTH_TEXTS
 from topologies.session.session_vocabulary.controls import TONE_TEXTS
 from topologies.session.session_vocabulary.controls import Control
+from topologies.session.language_analysis.text_measurement.catalog import Family
+from topologies.session.language_analysis.lines import relation_values
 
 
 def test_the_catalog_names_exactly_the_profile_and_relation_measures() -> None:
-    from topologies.session.language_analysis.text_measurement.catalog import Family
-    from topologies.session.language_analysis.lines import relation_values
-
     relation = {m.name for m in CATALOG.values() if m.family is Family.RELATION}
     assert set(CATALOG) - relation == set(profile("One text. Two sentences.").measures)
     assert relation == set(relation_values("a question", "an answer")) | {"window_lsm"}

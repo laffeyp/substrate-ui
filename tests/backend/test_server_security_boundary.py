@@ -24,6 +24,7 @@ from backend import exchange  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.model_drivers import cli_catalog  # noqa: E402
 from topologies.session.model_drivers.driver import Driver  # noqa: E402
+from topologies.session.workspace_access import git_rules as workspace
 
 
 @pytest.fixture
@@ -137,8 +138,6 @@ def test_worktree_diff_refuses_a_repository_outside_the_session_worktrees(
 
 def test_worktree_diff_shows_new_files_without_writing_the_index(base: str, tmp_path: Path) -> None:
     repo = _repo(tmp_path / "repo")
-    from topologies.session.workspace_access import git_rules as workspace
-
     wt = workspace.make_worktree(
         repo, "substrate/s_sec", state_folders.sessions_base() / "wt" / "s_sec"
     )

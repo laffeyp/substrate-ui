@@ -23,6 +23,8 @@ from pathlib import Path
 import pytest
 
 import server  # noqa: E402
+import uuid
+from urllib.request import urlopen
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
@@ -38,8 +40,6 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
 
 @pytest.fixture
 def dual_transport(app: server.App) -> tuple[str, str]:
-    import uuid
-
     tcp_srv = server.AppHTTPServer(("127.0.0.1", 0), app)
     threading.Thread(target=tcp_srv.serve_forever, daemon=True).start()
     uds_path = Path(f"/tmp/substrate-test-{uuid.uuid4().hex[:8]}.sock")
@@ -104,8 +104,6 @@ def test_uds_post_create_session_succeeds(dual_transport: tuple[str, str]) -> No
 def test_tcp_still_works_alongside_uds(dual_transport: tuple[str, str]) -> None:
     tcp_url, uds_path = dual_transport
     _uds_post_json(uds_path, "/api/session", {"driver": "deterministic", "name": "uds-created"})
-    from urllib.request import urlopen
-
     with urlopen(tcp_url + "/api/session", timeout=10) as r:
         body = json.loads(r.read())
     ids = [entry["session_id"] for entry in body["live"] + body["parked"]]

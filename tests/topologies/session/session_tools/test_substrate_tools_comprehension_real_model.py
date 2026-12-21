@@ -17,6 +17,15 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool
 from support.session_build import session_config
+from backend.applications.catalog import load_manifests
+from topologies.session.session_tools.listings import make_list_topologies
+from types import SimpleNamespace
+from topologies.session.session_tools.listings import make_list_applications
+import msgspec
+from topologies.session.session_tools.listings import make_list_records
+from topologies.session.session_tools.listings import make_list_sessions
+from fixtures.session_ci_topology import ci_session_topology
+from substrate_tools.record_tools import make_inspect_record
 
 pytestmark = pytest.mark.realmodel
 
@@ -84,9 +93,6 @@ def _last_answer(envs: list[dict[str, Any]]) -> str:
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
-    from backend.applications.catalog import load_manifests
-    from topologies.session.session_tools.listings import make_list_topologies
-
     tools = {"list_topologies": make_list_topologies(sorted(load_manifests()))}
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path,
@@ -121,10 +127,6 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
 @pytest.mark.timeout(60)
 async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
-    from types import SimpleNamespace
-
-    from topologies.session.session_tools.listings import make_list_applications
-
     app_registry = {
         "code_review": SimpleNamespace(
             name="code_review",
@@ -168,10 +170,6 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
 @pytest.mark.timeout(60)
 async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
-    import msgspec
-
-    from topologies.session.session_tools.listings import make_list_records
-
     records_root = tmp_path / "records"
     for sid in ("s_aaaa", "s_bbbb"):
         d = records_root / sid
@@ -229,10 +227,6 @@ class _FakeRegistry:
 @pytest.mark.timeout(60)
 async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
-    from types import SimpleNamespace
-
-    from topologies.session.session_tools.listings import make_list_sessions
-
     registry = _FakeRegistry(
         [
             SimpleNamespace(
@@ -284,9 +278,6 @@ async def test_inspect_record_summary_read_back_by_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _require_model()
-    from fixtures.session_ci_topology import ci_session_topology
-    from substrate_tools.record_tools import make_inspect_record
-
     seeded_root = tmp_path / "seeded"
     await Runtime(seeded_root, persistent=True).run(
         ci_session_topology(tools={}, turns=("hi", "/exit"), session_id="s_seed")
