@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Reveal transcript content as a person reading would (sprint 710).
+// Reveal transcript content as a person reading would.
 //
 // Playwright's `scrollIntoViewIfNeeded` (and the scroll `click` and `screenshot` do first) sets
-// `scrollTop` from the protocol, which is no input. Since sprint 709 the transcript stops following
-// the bottom only on the person's input (`src/renderer/views/transcript/use_scroll_anchor.ts`): a
-// scroll that comes from nowhere is put back where the mode says, the bottom while following. A
-// gate that revealed a tool card that way was undone at once and its screenshot read 0 ink pixels
-// (`tool_output_formatted`, 2026-12-05).
+// `scrollTop` from the protocol, which is no input. The transcript stops following the bottom only
+// on the person's input (`src/renderer/views/transcript/use_scroll_anchor.ts`): a scroll that comes
+// from nowhere is put back where the mode says, the bottom while following. So a tool card revealed
+// that way is out of view again at once, and its screenshot holds no ink.
 //
 // `revealByWheel` scrolls the way a person does: the pointer over the element's scroller, then
 // wheel events, measuring where the element sits after each until it is in view. A wheel up

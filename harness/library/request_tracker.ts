@@ -1,30 +1,32 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// How it reads the requests (sprint 695). Two places, one list. (1) The page's network:
-// Playwright's request, response, finished and failed events for the window. They fire in the
-// renderer, before Chromium's per-origin queue, so a request held in the queue is a request with no
-// response; they still carry the page itself, its `/assets/` chunks and a `fetch` the gate makes in
-// the page. (2) The client boundary (`Network.watchClient`): since cards 681 to 691 every request
-// and stream the window makes runs in its window host, so Chromium sees none of them. The tracker
-// reads them where the page hands them over, whatever process then runs them: the methods on
-// ElectronSubstrateClient's prototype (`fetchJson`, `streamRecord`, `streamRecordByPath`, every
-// pane's client shares them) and the window link's port (`windowFetch` and `openWindowEvents` of
-// src/renderer/transport/window_link.ts, whose only exit is `port.postMessage` and whose only entry
-// is the port's messages). Each lands in the same `Tracked` list, with its sender (`page`, `pane
-// N`, `window`), method, path, send time, first answer and settle time.
+// The requests of a gate's windows, read into one list from two places.
 //
-// The window link's queue (sprint 707). A request the page makes before the window's port arrives
-// waits in src/renderer/transport/window_link.ts's queue, and the port's `postMessage`, where the
-// tracker reads the others, has not run for it. The page's module puts its observer on
-// `window.__windowLinkObserver` (card 692); the tracker wraps its two methods, so a queued request
-// is in the list from the call (`queued` true, its age counted from the call, as its deadline is)
-// and says how it left: sent on the port, timed out or aborted.
+// (1) The page's network: Playwright's request, response, finished and failed events for the
+// window. They fire in the renderer, before Chromium's per-origin queue, so a request held in the
+// queue is a request with no response. They carry the page itself, its `/assets/` chunks and a
+// `fetch` the gate makes in the page.
 //
-// What fails a gate (sprint 707). `reportTracker` waits, as long as a step waits for a read
-// (READ_BOUND), for every request still without an answer to answer; one that has none then is a
-// held request, and the gate fails on a step that names it. A request is not held while it is in
-// flight at the last step, so the wait ends the moment the list is empty. A turn's POST is the one
-// exclusion (see `Network.unanswered`).
+// (2) The client boundary (`Network.watchClient`): every request and stream the window makes for
+// itself runs in its window host, so Chromium sees none of them. The tracker reads them where the
+// page hands them over: the methods on ElectronSubstrateClient's prototype (`fetchJson`,
+// `streamRecord`, `streamRecordByPath`, which every pane's client shares) and the window link's
+// port (`windowFetch` and `openWindowEvents` of src/renderer/transport/window_link.ts, whose only
+// exit is `port.postMessage` and whose only entry is the port's messages).
+//
+// Each lands in the same `Tracked` list, with its sender (`page`, `pane N`, `window`), method,
+// path, send time, first answer and settle time.
+//
+// A request the page makes before the window's port arrives waits in the window link's queue, and
+// `postMessage` has not run for it. The page's module puts its observer on
+// `window.__windowLinkObserver`. The tracker wraps its two methods, so a queued request is in the
+// list from the call (`queued` true, its age counted from the call, as its deadline is) and says
+// how it left: sent on the port, timed out or aborted.
+//
+// `reportTracker` waits, as long as a step waits for a read (READ_BOUND), for every request still
+// without an answer. One that has none then is a held request, and the gate fails on a step that
+// names it. A request in flight at the last step is not held, so the wait ends the moment the list
+// is empty. A turn's POST is the one exclusion (see `Network.unanswered`).
 
 import type { Page, Request } from "playwright";
 import type { HangPlant } from "./daemon_relay_contract";
