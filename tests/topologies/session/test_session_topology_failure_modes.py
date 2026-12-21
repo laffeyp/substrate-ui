@@ -5,6 +5,7 @@ turns."""
 
 from __future__ import annotations
 
+from contextlib import suppress
 from typing import NoReturn
 from substrate_language_models.model_call import Responder
 import asyncio
@@ -13,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Initial, Runtime, Topology
+from substrate import Initial, RunResult, Runtime, Topology
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
@@ -146,83 +147,81 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
     )
 
 
+async def _cancel_the_model_once_it_runs(runtime: Runtime) -> None:
+    deadline = asyncio.get_running_loop().time() + 5.0
+    while asyncio.get_running_loop().time() < deadline:
+        for instance, kind in list(runtime.live_instances().items()):
+            if kind != "model":
+                continue
+            if runtime.cancel_producer(instance, cause="external", caller="test:interrupt"):
+                return
+        await asyncio.sleep(0.01)
+    raise AssertionError("model producer never started within 5s — cannot interrupt")
+
+
+async def _run_interrupted(root: Path, topology: Topology) -> RunResult:
+    runtime = Runtime(root, persistent=True)
+    interrupter = asyncio.create_task(_cancel_the_model_once_it_runs(runtime))
+    try:
+        return await runtime.run(topology)
+    finally:
+        interrupter.cancel()
+        with suppress(asyncio.CancelledError, AssertionError):
+            await interrupter
+
+
+def _assert_the_model_was_cancelled(envelopes: list[dict[str, Any]]) -> None:
+    cancels = frames_of_kind(envelopes, "substrate.ProducerCancelled")
+    assert cancels, "expected substrate.ProducerCancelled after interrupt"
+    of_the_model = [
+        cancel["payload"]
+        for cancel in cancels
+        if (cancel["payload"].get("producer") or {}).get("kind") == "model"
+    ]
+    assert of_the_model, "expected a model ProducerCancelled"
+    causes = [(payload.get("cause"), payload.get("caller")) for payload in of_the_model]
+    assert ("external", "test:interrupt") in causes, causes
+
+
 @pytest.mark.asyncio
 async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
     root = tmp_path / "return-on-interrupt"
-
     slow_topology = _build(
         driver=_SlowResponder(delay=30.0),
         first_user_text="take your time",
         session_id="s_interrupt",
         workspace=str(tmp_path / "ws"),
     )
-
-    async def _interrupt_when_model_starts(runtime: Runtime) -> None:
-        deadline = asyncio.get_event_loop().time() + 5.0
-        while asyncio.get_event_loop().time() < deadline:
-            for instance, kind in list(runtime.live_instances().items()):
-                if kind != "model":
-                    continue
-                result = runtime.cancel_producer(
-                    instance, cause="external", caller="test:interrupt"
-                )
-                if result is None:
-                    continue
-                return
-            await asyncio.sleep(0.01)
-        raise AssertionError("model producer never started within 5s — cannot interrupt")
-
-    runtime = Runtime(root, persistent=True)
-    interrupter = asyncio.create_task(_interrupt_when_model_starts(runtime))
-    try:
-        result_1 = await runtime.run(slow_topology)
-    finally:
-        interrupter.cancel()
-        try:
-            await interrupter
-        except (asyncio.CancelledError, AssertionError):
-            pass
-
-    assert result_1.status == "paused", f"turn 1 expected paused, got {result_1.status}"
-
-    envelopes = read_frames(root)
-    cancels = frames_of_kind(envelopes, "substrate.ProducerCancelled")
-    assert cancels, "expected substrate.ProducerCancelled after interrupt"
-    model_cancels = [
-        e for e in cancels if (e["payload"].get("producer") or {}).get("kind") == "model"
-    ]
-    assert model_cancels, "expected a model ProducerCancelled"
-    assert any(
-        e["payload"].get("cause") == "external" and e["payload"].get("caller") == "test:interrupt"
-        for e in model_cancels
-    ), (
-        f"expected cause=external/caller=test:interrupt on cancel payload, got {[(e['payload'].get('cause'), e['payload'].get('caller')) for e in model_cancels]}"
-    )
-
-    reasons = _return_reasons(envelopes)
-    assert "interrupted" in reasons, f"expected Returned{{interrupted}}, got {reasons}"
-
     ok_topology = _build(
         driver=_FastResponder(),
         first_user_text="opener (unused on resume)",
         session_id="s_interrupt",
         workspace=str(tmp_path / "ws"),
     )
-    resume_event = UserMessage(
+    message = UserMessage(
         text="continue please",
         turn_index=1,
         assembled_prompt="continue please",
         slash_source="test",
     )
-    result_2 = await Runtime(root, persistent=True).resume_with(
-        ok_topology, Initial(SESSION_INPUT, resume_event)
-    )
-    assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
+    interrupted = await _run_interrupted(root, slow_topology)
+
+    assert interrupted.status == "paused", f"turn 1 expected paused, got {interrupted.status}"
+    envelopes = read_frames(root)
+    _assert_the_model_was_cancelled(envelopes)
+    reasons = _return_reasons(envelopes)
+    assert "interrupted" in reasons, f"expected Returned{{interrupted}}, got {reasons}"
+
+    resumed = await Runtime(root, persistent=True).resume_with(
+        ok_topology, Initial(SESSION_INPUT, message)
+    )
+
+    assert resumed.status == "paused", f"turn 2 expected paused, got {resumed.status}"
     envelopes = read_frames(root)
     assert len(frames_of_kind(envelopes, "UserMessage")) == 2
-    reasons_final = _return_reasons(envelopes)
-    assert "interrupted" in reasons_final and "replied" in reasons_final
+    reasons = _return_reasons(envelopes)
+    assert "interrupted" in reasons and "replied" in reasons
 
 
 @pytest.mark.asyncio

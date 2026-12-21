@@ -11,6 +11,7 @@ import pytest
 
 from substrate_testing.tool_arguments import run_decoded
 from substrate import Initial, Runtime, read_record
+from substrate_tools.tool import Tool, ToolContext
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_specification import RunDriver
@@ -33,8 +34,10 @@ from topologies.session.build_and_review_runs.run_tool import make_run_tool
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.tool_arguments import named_to_positional
 from support.git_commands import git_value
+from support.session_turns import record_events
 
 CALLER = ParentLink("caller")
+CALLING_SESSION = ParentLink("s_caller")
 
 
 def _repo_with_branch(tmp_path: Path) -> Path:
@@ -145,22 +148,17 @@ def test_the_review_tool_reads_the_form() -> None:
     }
 
 
-@pytest.mark.parametrize("ended_before_the_turn_returns", [False, True])
-def test_a_caller_starts_two_reviews_and_reads_both(
-    tmp_path: Path, *, ended_before_the_turn_returns: bool
-) -> None:
-    repo = _repo_with_branch(tmp_path)
-    table = RunTable()
-
-    def start(target: str, styles: list[str], focus: str, ctx: object) -> list[str]:
+def _review_tool(tmp_path: Path, repo: Path, table: RunTable, *, waits: bool) -> Tool:
+    def start(target: str, styles: list[str], focus: str, ctx: ToolContext | None) -> list[str]:
+        runs = CallerRuns(
+            table,
+            CALLING_SESSION,
+            worktrees=tmp_path / "wt",
+            records=tmp_path / "records",
+            tool_context=ctx,
+        )
         started = start_review(
-            CallerRuns(
-                table,
-                ParentLink("s_caller"),
-                worktrees=tmp_path / "wt",
-                records=tmp_path / "records",
-                tool_context=ctx,
-            ),
+            runs,
             run_id="r_c",
             repo=repo,
             target=target,
@@ -168,58 +166,54 @@ def test_a_caller_starts_two_reviews_and_reads_both(
             focus=focus,
             driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
         )
-        if ended_before_the_turn_returns:
-            for rid in started:
-                wait_until_ended(table, ParentLink("s_caller"), rid)
+        for run_id in started if waits else ():
+            wait_until_ended(table, CALLING_SESSION, run_id)
         return started
 
-    tool = make_review_tool(start)
+    return make_review_tool(start)
 
-    def caller(script: list[tuple[str, list[object]]]) -> object:
-        return SessionTopology(
-            config=session_config(
-                driver=DeterministicResponder(seed=0),
-                driver_context_tokens=8192,
-                tools={"review": tool},
-                session_id="s_caller",
-                workspace_path=str(repo),
-                script=script,
-                runs=table,
-            )
+
+def _caller_turn(root: Path, repo: Path, table: RunTable, tool: Tool, text: str, turn: int) -> None:
+    review = ("review", [{"target": "feature", "styles": ["defects", "design"]}])
+    topology = SessionTopology(
+        config=session_config(
+            driver=DeterministicResponder(seed=0),
+            driver_context_tokens=8192,
+            tools={"review": tool},
+            session_id=CALLING_SESSION.session_id,
+            workspace_path=str(repo),
+            script=[review] if turn == 0 else [],
+            runs=table,
         )
+    )
+    message = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source="chat")
+    runtime = Runtime(root, persistent=True)
+    asyncio.run(runtime.resume_with(topology, Initial(SESSION_INPUT, message)))
 
+
+@pytest.mark.parametrize("ended_before_the_turn_returns", [False, True])
+def test_a_caller_starts_two_reviews_and_reads_both(
+    tmp_path: Path, *, ended_before_the_turn_returns: bool
+) -> None:
+    repo = _repo_with_branch(tmp_path)
+    table = RunTable()
+    tool = _review_tool(tmp_path, repo, table, waits=ended_before_the_turn_returns)
     root = tmp_path / "caller"
-    asyncio.run(
-        Runtime(root, persistent=True).resume_with(
-            caller([("review", [{"target": "feature", "styles": ["defects", "design"]}])]),
-            Initial(
-                SESSION_INPUT,
-                UserMessage(
-                    text="review it", turn_index=0, assembled_prompt="", slash_source="chat"
-                ),
-            ),
-        )
-    )
-    for rid in ("r_c-defects", "r_c-design"):
-        wait_until_ended(table, ParentLink("s_caller"), rid)
-    asyncio.run(
-        Runtime(root, persistent=True).resume_with(
-            caller([]),
-            Initial(
-                SESSION_INPUT,
-                UserMessage(text="and?", turn_index=1, assembled_prompt="", slash_source="chat"),
-            ),
-        )
-    )
-    events = list(read_record(root, resolve_blobs=True))
+
+    _caller_turn(root, repo, table, tool, "review it", 0)
+    for run_id in ("r_c-defects", "r_c-design"):
+        wait_until_ended(table, CALLING_SESSION, run_id)
+    _caller_turn(root, repo, table, tool, "and?", 1)
+
+    events = record_events(root)
     starts = {e["payload"]["run_id"] for e in events if e["kind"] == "TopologyRunStarted"}
     ends = {e["payload"]["run_id"]: e["payload"] for e in events if e["kind"] == "TopologyRunEnded"}
     assert starts == set(ends) == {"r_c-defects", "r_c-design"}
-    for payload in ends.values():
-        assert payload["outcome"] == "done" and payload["report"]["reply"].strip()
     told = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]
-    for rid, payload in ends.items():
-        assert f"[run {rid} (review) ended done: {payload['report']['reply'].strip()}" in told
+    for run_id, payload in ends.items():
+        reply = payload["report"]["reply"].strip()
+        assert payload["outcome"] == "done" and reply
+        assert f"[run {run_id} (review) ended done: {reply}" in told
 
 
 def test_a_models_named_call_reaches_review_and_run_as_one_dict(tmp_path: Path) -> None:
