@@ -1,30 +1,26 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# Sprint 098 — one release command: build once, test that build, install that build.
+# Build the app once, test that build, and install that same build.
 #
-# Humble & Farley, Continuous Delivery (2010), ch. 5: "only build your binaries once" and
-# promote the same artifact through every stage. Apple TN2206: a change to a signed bundle
-# breaks its seal, so nothing here edits a bundle after it is signed.
+#   scripts/release/release.sh                 build, sign and test; no notarization, no install
+#   scripts/release/release.sh --notarize      ... and submit it to Apple's notary
+#   scripts/release/release.sh --install       ... and put it in place of /Applications/Substrate.app
 #
-#   scripts/release/release.sh                 build + sign + gates (no notarization, no install)
-#   scripts/release/release.sh --notarize      ... and submit to Apple's notary
-#   scripts/release/release.sh --install       ... and replace /Applications/Substrate.app with this build
-#
-# Stages, each a hard gate:
-#   1. both trees clean (substrate-ui; substrate/src)
-#   2. tests: substrate-ui pytest, generated envelope kinds current, tsc + eslint + vite build,
-#      client unit specs (test:unit)
-#   3. bundled runtime (scripts/release/fetch-python-runtime.sh: Python + the kernel wheel built from
-#      ../substrate's HEAD; sprint 100: no PyPI release needed to build, test or install)
-#   4. electron-builder: sign (and notarize with --notarize); commits recorded in Info.plist
-#   5. codesign --verify --deep --strict on the built bundle
-#   6. smoke:packaged (real-model turn, Structure, quit), shakeout:packaged (Axes A, B, C) and the
-#      lifecycle gates (close/Dock-click, deep link, startup-failure dialog) and the transcript
-#      scroll gate (follow / read / resume / view switch) and the background-tasks gate against
-#      THAT bundle
-#   7. --install: quit the running app, move the old bundle to the Trash, copy this one in,
-#      verify its signature where it landed
+# Each stage stops the release when it fails:
+#   1. Both repositories are clean, so that a release is built from commits. This script's own logs
+#      in runs/packaged/ and the reports in captures/ do not count.
+#   2. Lint, format, the generated kinds, the Python tests, the build, the unit specs, the vocabulary
+#      and the controller against a live server. The Python tests run with an empty HOME, and a file
+#      they write there stops the release.
+#   3. The bundled runtime, from fetch-python-runtime.sh. One built from uncommitted work is refused.
+#   4. electron-builder builds and signs, and records both commits in Info.plist.
+#   5. The signature and the two commits are read back from the bundle.
+#   6. The gates run against that bundle, each with a SUBSTRATE_HOME of its own. A file they write in
+#      the user's real folders stops the release, and so does a change inside the signed bundle.
+#   7. With --install: the running app is asked to quit, the old bundle goes to the Trash, the new
+#      one is copied in, and its signature is read where it landed. An app that does not quit, as
+#      with a dialog open, stops the install: a bundle is not replaced under a running app.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -45,7 +41,6 @@ mkdir -p "$LOG_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 say "1/7 clean trees"
-# runs/packaged/ and captures/ hold this script's own logs and gate reports, not source
 UI_DIRTY="$(git -C "$REPO" status --porcelain -- . ':!runs/packaged' ':!captures')"
 K_DIRTY="$(git -C "$KERNEL" status --porcelain -- src/ example_topologies/ pyproject.toml)"
 if [ -n "$UI_DIRTY" ] || [ -n "$K_DIRTY" ]; then
@@ -62,11 +57,8 @@ KERNEL_COMMIT="$(git -C "$KERNEL" rev-parse HEAD)"
 say "    substrate-ui $SUBSTRATE_UI_COMMIT, kernel $KERNEL_COMMIT"
 
 say "2/7 tests and web build"
-# UI sprint 107: the same lint and format checks CI runs (ruff settings match the kernel's).
 (cd "$REPO" && uv run --project "$KERNEL" ruff check . && uv run --project "$KERNEL" ruff format --check .)
 (cd "$REPO" && uv run --project "$KERNEL" python scripts/generate/gen_kinds.py --check)
-# UI sprint 107: the suite runs under an empty HOME, and anything it writes there fails the release
-# (Software Engineering at Google, ch. 14: hermetic tests). uv's own caches stay where they are.
 TEST_HOME="$(mktemp -d)"
 UV_CACHE="${UV_CACHE_DIR:-$HOME/.cache/uv}"
 UV_PYTHONS="${UV_PYTHON_INSTALL_DIR:-$HOME/.local/share/uv/python}"
@@ -81,10 +73,8 @@ if [ -n "$LEAKED" ]; then
   exit 1
 fi
 (cd "$REPO" && npm run build)
-(cd "$REPO" && npm run test:unit)  # UI sprint 101: the client specs had no gate
-(cd "$REPO" && npx tsx scripts/checks/check_vocabulary_parity.ts)  # UI sprint 105: broken since sprint 087, ungated
-# UI sprint 106: the controller against a live source server (harness/vm_smoke.ts), ungated before.
-# Sprint 108: vm_smoke starts and stops its own isolated server.
+(cd "$REPO" && npm run test:unit)
+(cd "$REPO" && npx tsx scripts/checks/check_vocabulary_parity.ts)
 (cd "$REPO" && npx tsx harness/vm_smoke.ts) | tee "$LOG_DIR/release-$STAMP-vmsmoke.log"
 
 say "3/7 bundled runtime"
@@ -106,8 +96,6 @@ codesign --verify --deep --strict "$APP"
   || { echo "[release] Info.plist does not record kernel commit $KERNEL_COMMIT" >&2; exit 1; }
 
 say "6/7 gates against the built bundle"
-# UI sprint 107: every gate gives the app its own SUBSTRATE_HOME, and src/main/install_identity.ts keeps the app's logs and
-# Chromium profile under it. Anything a gate writes to these real-HOME paths fails the release.
 GATE_MARK="$(mktemp)"
 (cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/packaged_app_smoke.ts) | tee "$LOG_DIR/release-$STAMP-smoke.log"
 PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
@@ -119,7 +107,7 @@ PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));prin
 (cd "$REPO" && SCROLL_APP="$APP" npx tsx harness/shakeout/transcript_follow.ts) | tee "$LOG_DIR/release-$STAMP-scroll.log"
 (cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/tasks_gate.ts) | tee "$LOG_DIR/release-$STAMP-tasks.log"
 (cd "$REPO" && SHAKEOUT_APP="$APP" npx tsx harness/shakeout/resume_ended_session.ts) | tee "$LOG_DIR/release-$STAMP-resume.log"
-codesign --verify --deep --strict "$APP"  # the gates must not have written into the bundle
+codesign --verify --deep --strict "$APP"
 GATE_LEAKS="$(find "$HOME/Library/Logs/Substrate Dev" "$HOME/Library/Application Support/Substrate Dev" \
   "$HOME/Library/Application Support/substrate-ui-e2e" /tmp/shakeout -newer "$GATE_MARK" 2>/dev/null | head -20 || true)"
 rm -f "$GATE_MARK"
@@ -138,9 +126,6 @@ fi
 say "7/7 install"
 osascript -e 'tell application "Substrate" to quit' >/dev/null 2>&1 || true
 for _ in $(seq 1 120); do pgrep -f "/Applications/Substrate.app/Contents/MacOS/Substrate" >/dev/null || break; sleep 0.5; done
-# UI sprint 106: if the app is still running (a modal dialog refuses AppleScript's quit with
-# "User canceled"), stop. Replacing the bundle under a running app left the old build running
-# with the new one on disk.
 if pgrep -f "/Applications/Substrate.app/Contents/MacOS/Substrate" >/dev/null; then
   echo "[release] the running Substrate did not quit within 60 s (a dialog may be open); quit it and rerun --install. Built and gated: $APP" >&2
   exit 1
