@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from source_files import require_files
+
 INDEX = "harness/gate_index.ts"
 MACHINERY = {INDEX, "harness/run_gates.ts"}
 SKIPPED_PARTS = {"lib", "library", "fixtures", ".scratch"}
@@ -44,6 +46,8 @@ def files_without_an_entry(files: list[str], indexed: set[str]) -> list[str]:
 
 def main() -> int:
     files = tracked_files()
+    gates = [path for path in files if path.endswith(".ts")]
+    require_files("check_gate_index", "TypeScript", {"harness": gates})
     entries = ENTRY_PATH.findall(Path(INDEX).read_text())
     unlisted = files_without_an_entry(files, set(entries))
     missing = sorted(set(entries) - set(files))

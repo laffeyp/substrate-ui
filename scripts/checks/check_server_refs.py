@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from source_files import require_files
+
 SUFFIXES = (".py", ".ts", ".tsx", ".md")
 SKIPPED_TOP = {"process", "runs", "handoffs", "BLACKBOARD.md", "KIT_DIARY.md"}
 SKIPPED_PREFIX = ("src/renderer/vocabulary/signals/",)
@@ -68,6 +70,7 @@ def tracked(root: Path) -> list[str]:
 
 def names_moved_to_the_backend(root: Path, paths: list[str]) -> set[str]:
     modules = [path for path in paths if path.startswith("backend/") and path.endswith(".py")]
+    require_files("check_server_refs", "Python", {"backend": modules})
     backend = {name for path in modules for name in defined_names(read(root, path))}
     server = defined_names(read(root, "server.py")) if (root / "server.py").exists() else set()
     return backend - server

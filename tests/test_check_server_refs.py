@@ -50,3 +50,11 @@ def test_a_class_field_named_in_prose_beside_server_py_passes(tmp_path: Path) ->
     result = run(tmp_path)
     assert result.returncode == 0
     assert result.stdout == ""
+
+
+def test_a_tree_whose_backend_is_gone_fails_by_its_name(tmp_path: Path) -> None:
+    build_tree(tmp_path, "nothing beside it")
+    subprocess.run(["git", "-C", str(tmp_path), "rm", "-rqf", "backend"], check=True)
+    result = run(tmp_path)
+    assert result.returncode == 1
+    assert result.stderr.strip() == "check_server_refs: backend gives no Python file to read"
