@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from scene import Scene
+from substrate import read_record
 
 PNG_HEAD = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 LARGE_FILE_BYTES = 80 * 1024
@@ -71,8 +72,6 @@ def write_workspace(workspace: Path) -> None:
 
 
 def recorded_attachments(record: str) -> list[Any]:
-    from substrate import read_record
-
     return [
         envelope["payload"].get("attachments")
         for envelope in read_record(Path(record))

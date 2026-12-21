@@ -14,13 +14,16 @@ from typing import Any
 
 from _quit_daemon import QuitDaemon, make_repository, post_without_waiting, wait_for
 from stable_names import StableNames
+from substrate import read_record
+
+Answer = dict[str, Any] | list[Any]
 
 
-def parsed_stream(answer: Any) -> Any:
+def parsed_stream(answer: Answer) -> Answer:
     text = answer.get("raw") if isinstance(answer, dict) else None
     if not isinstance(text, str) or not text.startswith(("data: ", "id: ")):
         return answer
-    frames: list[Any] = []
+    frames: list[object] = []
     for line in text.splitlines():
         if line.startswith("data: "):
             frames.append(parsed_frame(line.removeprefix("data: ")))
@@ -29,7 +32,7 @@ def parsed_stream(answer: Any) -> Any:
     return frames
 
 
-def parsed_frame(text: str) -> Any:
+def parsed_frame(text: str) -> object:
     try:
         return json.loads(text)
     except json.JSONDecodeError:
@@ -47,7 +50,7 @@ class Scene:
         self._calls = 0
         self.trace_in_any_order = False
 
-    def note(self, label: str, value: Any) -> None:
+    def note(self, label: str, value: object) -> None:
         if any(step[0] == label for step in self.steps):
             raise AssertionError(f"label used twice: {label}")
         self.steps.append([label, self.names.stable(value)])
@@ -62,9 +65,9 @@ class Scene:
         sorted_by: str | None = None,
     ) -> dict[str, Any]:
         started = time.monotonic()
-        status, answer = self.daemon.call(method, path, body, timeout=timeout)
+        status, response = self.daemon.call(method, path, body, timeout=timeout)
         self.seconds[label] = round(time.monotonic() - started, 3)
-        answer = parsed_stream(answer)
+        answer = parsed_stream(response)
         if sorted_by and isinstance(answer, list):
             answer = sorted(answer, key=lambda item: self.names.text(str(item[sorted_by])))
         self.note(label, {"status": status, "answer": answer})
@@ -81,7 +84,7 @@ class Scene:
         self._repositories += 1
         return make_repository(self.daemon.root / f"repository-{self._repositories}")
 
-    def create(self, driver: str = "deterministic", **extra: Any) -> tuple[str, str]:
+    def create(self, driver: str = "deterministic", **extra: object) -> tuple[str, str]:
         body = {"driver": driver, "workspace": str(self.repository()), "make_repository": False}
         status, answer = self.daemon.call("POST", "/api/session", {**body, **extra})
         if status != 200:
@@ -108,8 +111,6 @@ class Scene:
         wait_for(lambda: self.status_of(session_id) == status, f"{session_id} is {status}")
 
     def kinds(self, label: str, record_root: str | Path) -> None:
-        from substrate import read_record
-
         self.note(label, [envelope["kind"] for envelope in read_record(Path(record_root))])
 
     def manifests_on_disk(self) -> dict[str, Any]:
