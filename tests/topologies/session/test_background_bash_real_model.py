@@ -6,8 +6,8 @@ The model starts `python3 -m http.server` with `run_in_background`, reads its lo
 `bash_output`, fetches a page through it, and stops it with `bash_stop`. Afterwards the port is
 free and no task of this session is running. A small model does not always take the four steps in
 that order, so the test passes when one of three tries takes all four and every call the model
-made in every try got a right result; `test_background_four_steps.py` holds the same four steps
-with scripted calls, which is where the product's part is proved.
+made in every try got a right result. Substrate's `test_background_server.py` holds the same four
+steps with scripted calls.
 """
 
 from __future__ import annotations

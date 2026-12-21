@@ -60,7 +60,6 @@ LIMITED_FOLDERS = tuple(
         "backend/applications",
         "command_line",
         "fixtures",
-        "orchestration",
         "support",
         "topologies",
     )
