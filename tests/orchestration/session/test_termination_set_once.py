@@ -12,7 +12,7 @@ from substrate.termination.recipes import threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate import TerminationPolicy
 from topologies.session.events import SessionEnded
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from topologies.session.configuration import SessionConfig
 from substrate_tools.calculator import CALCULATOR
@@ -36,7 +36,7 @@ def _members(policy: TerminationPolicy) -> list[str]:
 
 
 def test_daemon_shaped_session_records_pause_await_input() -> None:
-    policy = session_topology(_config()).termination
+    policy = SessionTopology(_config()).termination
     assert policy is not None
     names = _members(policy)
     assert names[0].startswith("pause_await_input")
@@ -45,7 +45,7 @@ def test_daemon_shaped_session_records_pause_await_input() -> None:
 
 def test_config_termination_is_the_one_set() -> None:
     chosen = threshold_count(SessionEnded.__name__, 1)
-    assert session_topology(_config(termination=chosen)).termination is chosen
+    assert SessionTopology(_config(termination=chosen)).termination is chosen
 
 
 def test_ci_session_topology_records_session_ended_set_once() -> None:

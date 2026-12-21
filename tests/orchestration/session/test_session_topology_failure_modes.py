@@ -28,13 +28,13 @@ import pytest
 
 from substrate import Runtime, Topology, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool, ToolContext
 from substrate_tools.calculator import CALCULATOR
 from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 class _RaisingResponder:
@@ -70,7 +70,7 @@ def _build(
     workspace: str,
     max_turns: int = 200,
 ) -> Topology:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="test",
@@ -313,7 +313,7 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
     script = [("boom", [])] * 20
 
     def _build_boom(*, first_text: str) -> Topology:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=_FastResponder(),
                 driver_name="test",

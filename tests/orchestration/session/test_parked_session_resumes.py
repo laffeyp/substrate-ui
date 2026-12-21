@@ -7,7 +7,7 @@ fixture in stage 1, resumes under the converted topology in a test." `tests/orch
 parked_session.record` is a session left mid-conversation — one turn replied, `pause_await_input`
 parked the run awaiting the next `UserMessage`, no `SessionEnded`. This test copies that committed
 record to a persistent root and resumes it under the current (converted, frozen `Topology`)
-`session_topology`, proving a run parked by earlier code continues under the typed declaration.
+`SessionTopology`, proving a run parked by earlier code continues under the typed declaration.
 """
 
 from __future__ import annotations

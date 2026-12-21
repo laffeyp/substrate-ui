@@ -4,7 +4,7 @@
 toolkit tools (seven plus delegate) alongside the calculator, file and shell tools.
 
 The test captures the `tools` `topology_from_manifest` hands to
-`session_topology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
+`SessionTopology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
 the daemon stops passing, fails here (lens audit F462: the old test built the dict itself and
 asserted its own construction).
 """
@@ -56,7 +56,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
         captured["tools"] = config.tools
         return lambda b: None
 
-    monkeypatch.setattr(from_manifest, "session_topology", capture)
+    monkeypatch.setattr(from_manifest, "SessionTopology", capture)
     topology_from_manifest(app.opening, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"

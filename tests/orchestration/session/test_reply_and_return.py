@@ -19,7 +19,7 @@ from typing import Any
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
@@ -45,7 +45,7 @@ def _run(root: Path, topo: Any) -> list[dict[str, Any]]:
 
 
 def test_a_plain_turn_writes_one_reply_and_returns(tmp_path: Path) -> None:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="SEED",
@@ -83,7 +83,7 @@ class _TextToolUser:
 
 
 def test_each_tool_call_follows_its_own_reply(tmp_path: Path) -> None:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=_TextToolUser(),
             driver_name="text-tool-user",
@@ -132,7 +132,7 @@ class _Fails:
 
 
 def test_a_model_failure_returns_with_the_error(tmp_path: Path) -> None:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=_Fails(),
             driver_name="fails",
@@ -153,7 +153,7 @@ def test_a_model_failure_returns_with_the_error(tmp_path: Path) -> None:
 def test_a_hard_interrupt_during_a_tool_call_ends_the_turn(tmp_path: Path) -> None:
     root = tmp_path / "rec"
     runtime = Runtime(root)
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="SEED",

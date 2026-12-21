@@ -18,7 +18,7 @@ import pytest
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionEndRequested
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate_tools import background_tasks
@@ -46,7 +46,7 @@ def _registry(
             environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         )
         suites[m.session_id] = suite
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 tools={k: suite[k] for k in ("bash", "bash_output", "bash_stop", "bash_tasks")},

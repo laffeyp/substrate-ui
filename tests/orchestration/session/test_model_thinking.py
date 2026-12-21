@@ -26,7 +26,7 @@ from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import thinking_frames
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from support.session_build import session_config
 
@@ -51,7 +51,7 @@ class _ThinkingResponder:
 
 
 def _topology(session_id: str, workspace: Path) -> object:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=_ThinkingResponder(THINKING),
             driver_name="fake",

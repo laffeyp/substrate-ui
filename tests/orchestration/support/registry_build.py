@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.turn_execution.dispatcher import SessionTopologyFactory
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
@@ -45,7 +45,7 @@ def build_registry(tmp_path: Path, responder: Any, **config_overrides: Any) -> S
             if manifest.continued_session
             else None
         )
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=responder,
                 seed=manifest.seed,

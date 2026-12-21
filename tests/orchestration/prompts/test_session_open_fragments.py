@@ -20,7 +20,7 @@ from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly import fragments as fragment_sources
 from support.session_build import session_config
 
@@ -45,7 +45,7 @@ def _um(text: str, i: int) -> UserMessage:
 
 
 def _topo(tmp_path: Path, first: UserMessage | None) -> Any:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=8_192,

@@ -28,7 +28,7 @@ from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import InterruptRequested, UserMessage
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool, ToolContext
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
@@ -56,7 +56,7 @@ async def _run_and_inject(tmp_path):
 
     root = tmp_path / "rec"
     runtime = Runtime(root)
-    topology = session_topology(
+    topology = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0, menu=["TOOL: add args=[2,3]"]),
             tools=_slow_add_tool(),

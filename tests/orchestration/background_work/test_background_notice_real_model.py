@@ -18,7 +18,7 @@ from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
@@ -54,7 +54,7 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
         "Step 2: call bash with cmd 'sleep 4'. "
         "Do not call bash_output. Then tell me exactly what the background task printed."
     )
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=OllamaResponder(
                 _DRIVER, temperature=0, system="Use the tools exactly as instructed."

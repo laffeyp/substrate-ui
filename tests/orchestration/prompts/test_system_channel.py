@@ -19,7 +19,7 @@ from substrate import Runtime, read_record
 from substrate_language_models.model_call import ModelRequest
 from substrate_testing.responders import channel_respond_to, plain_respond_to
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import head_block
 from support.session_build import session_config
 
@@ -63,7 +63,7 @@ def _bundle(home: Path) -> None:
 
 def _run(root: Path, driver: Any) -> list[dict[str, Any]]:
     um = UserMessage(text="HELLO", turn_index=0, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="d",

@@ -20,7 +20,7 @@ from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from support.registry_build import delegate_owners
@@ -43,7 +43,7 @@ def _require_model() -> None:
 def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
-    return workspace, session_topology(
+    return workspace, SessionTopology(
         config=session_config(
             seed="",
             driver=OllamaResponder(
@@ -89,7 +89,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
     from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
     def _child(m: SessionManifest, first: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 seed="",
                 driver=DeterministicResponder(seed=0),

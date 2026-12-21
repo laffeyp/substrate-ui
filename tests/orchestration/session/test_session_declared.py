@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 389 — session converted from the builder form to a frozen ``Topology``.
 
-Stage 5, group 8 (the last conversion). ``session_topology`` was a ``topo(b)`` builder with
+Stage 5, group 8 (the last conversion). ``SessionTopology`` was a ``topo(b)`` builder with
 author-typed string names and a ``b.instrument`` call; it is now a frozen ``Topology`` built from
 typed parts. Every Producer kind, Trigger id and View name is pinned to the committed record's
 string: View names via ``_Vocab``, Producer kinds and Trigger ids via ``SessionProducerKind`` /
@@ -26,7 +26,7 @@ from pathlib import Path
 
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate import Runtime, Topology, all_divergences, read_record
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
@@ -80,7 +80,7 @@ def _name_map() -> dict[str, str]:
 
 
 def _ci_base() -> Topology:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="you are a companion in a terminal session",

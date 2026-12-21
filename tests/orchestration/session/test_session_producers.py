@@ -18,7 +18,7 @@ from typing import Any
 from substrate import PRODUCER_COMPLETED, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from substrate_tools.calculator import CALCULATOR
@@ -32,7 +32,7 @@ def _um(text: str, turn_index: int = 0) -> UserMessage:
 
 
 def _topo(tmp_path: Path, **kw: Any) -> Any:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=8_192,
@@ -104,7 +104,7 @@ def test_a_large_seed_warns_from_the_session_prompt_before_the_first_message(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "rec"
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed=varied_text(20_000),
@@ -121,7 +121,7 @@ def test_a_large_seed_warns_from_the_session_prompt_before_the_first_message(
 
 
 def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path) -> None:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=8_192,

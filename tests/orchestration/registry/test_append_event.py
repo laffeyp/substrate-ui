@@ -18,7 +18,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.events import FileWritten
 from topologies.session.events import SessionEndRequested
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
@@ -46,7 +46,7 @@ class _HoldsOnCue(DeterministicResponder):
 
 def _registry(tmp_path: Path, responder: DeterministicResponder) -> Sessions:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=responder,
                 seed=manifest.seed,

@@ -8,7 +8,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -28,7 +28,7 @@ class Capture:
 def run_turn(root: Path, driver: Capture, text: str, turn_index: int, **settings: Any) -> None:
     slash = settings.pop("slash_source", "chat")
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source=slash)
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="capture",

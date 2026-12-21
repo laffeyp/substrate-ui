@@ -15,7 +15,7 @@ from substrate import Predicate, Topology
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_tools.calculator import CALCULATOR
 from topologies.session.triggers import factories as triggers
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.events import UserMessage
 
 from support.session_build import session_config
@@ -41,7 +41,7 @@ def first_message() -> UserMessage:
 
 
 def five_tool_steps(session_id: str, first: UserMessage, workspace: Path) -> Topology:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             tools=CALCULATOR,

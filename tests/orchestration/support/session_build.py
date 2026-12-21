@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Shared builder for a `SessionConfig` in tests.
 
-Stage 7 wave A made `session_topology` take one `SessionConfig` (card A1). The test callers hold a
+Stage 7 wave A made `SessionTopology` take one `SessionConfig` (card A1). The test callers hold a
 `SessionConfig` instead of spreading keyword arguments, and most of them build the same
 deterministic session: a driver named "deterministic", a 4096-token window and an empty seed. Those
 three required fields are the common test defaults; `session_config(**overrides)` fills them so a
@@ -11,7 +11,7 @@ fields with no common value), and whatever per-turn, turn-limit, bundle, role or
 test exercises. Every field the call omits falls through to `SessionConfig`'s own default, so the
 session is byte-identical to the one the keyword-argument call built.
 
-A test with a bespoke session shape passes `session_topology(config=SessionConfig(...))` directly;
+A test with a bespoke session shape passes `SessionTopology(config=SessionConfig(...))` directly;
 the builder is for the common restating case (sprint 424, card A5)."""
 
 from __future__ import annotations

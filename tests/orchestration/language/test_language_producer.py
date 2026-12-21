@@ -20,7 +20,7 @@ from topologies.session.events import LanguageProfile
 from topologies.session.events import ModelReply
 from topologies.session.events import Returned
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
 from substrate_testing.assertions import normalize, pin_frames
 from substrate_testing.responders import plain_respond_to
@@ -61,7 +61,7 @@ class Scripted:
 
 def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = True) -> None:
     um = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="scripted",

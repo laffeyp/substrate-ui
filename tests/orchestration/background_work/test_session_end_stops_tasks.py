@@ -16,12 +16,12 @@ def test_6_session_end_and_delete_stop_the_sessions_tasks(tmp_path: Path) -> Non
     from substrate_language_models.deterministic_responder import DeterministicResponder
     from topologies.session.events import SessionEndRequested
     from topologies.session.events import UserMessage
-    from topologies.session.topology_definition import session_topology
+    from topologies.session.topology import SessionTopology
     from support.registry_build import make_registry
     from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 tools={},

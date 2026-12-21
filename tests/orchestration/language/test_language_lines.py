@@ -22,7 +22,7 @@ from topologies.session.language_analysis.lines import Stream
 from topologies.session.language_analysis.text_measurement import profile
 from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -49,7 +49,7 @@ class Scripted:
 
 def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length: str) -> None:
     um = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source=slash)
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="scripted",

@@ -18,7 +18,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.fragments import control_fragments
 from topologies.session.session_vocabulary.controls import LENGTH_TEXTS
 from topologies.session.session_vocabulary.controls import TONE_TEXTS
@@ -48,7 +48,7 @@ class Capture:
 
 def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: str | None) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=Capture(),
             driver_name="capture",

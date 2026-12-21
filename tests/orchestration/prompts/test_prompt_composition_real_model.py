@@ -29,7 +29,7 @@ import pytest
 
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
@@ -66,7 +66,7 @@ def _run_one_turn(
         driver = OllamaResponder(model=_MODEL, timeout=_TIMEOUT)
         from topologies.session.events import UserMessage as _UM
 
-        topology = session_topology(
+        topology = SessionTopology(
             config=session_config(
                 driver=driver,
                 driver_name=_MODEL,

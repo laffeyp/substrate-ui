@@ -3,7 +3,7 @@
 """parent_context fragment source — sprint 063 tests.
 
 Verifies:
- - parent_context binding on session_topology emits one PromptFragment
+ - parent_context binding on SessionTopology emits one PromptFragment
    (source=parent_context) with the extracted slice from the parent
    record.
  - Provenance carries parent_record_root, parent_seq_range, kinds,

@@ -12,7 +12,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from substrate_tools.calculator import CALCULATOR
 from topologies.session.configuration import SessionConfig
 from topologies.session.build_and_review_runs.run_specification import RunSpec
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.events import UserMessage
 from support.ci_session import calculator_ci_session
 from support.session_build import session_config
@@ -302,18 +302,18 @@ def _config(**settings: Any) -> SessionConfig:
 
 
 def test_a_plain_session_registers_in_todays_order() -> None:
-    assert _shape(session_topology(config=_config())) == EXPECTED["plain"]
+    assert _shape(SessionTopology(config=_config())) == EXPECTED["plain"]
 
 
 def test_a_session_with_a_first_message_a_role_and_language_registers_in_todays_order() -> None:
     first = UserMessage(text="hi", turn_index=0, assembled_prompt="", slash_source="chat")
     config = _config(language=True, role="reviewer", first_turn_user_message=first)
-    assert _shape(session_topology(config=config)) == EXPECTED["full"]
+    assert _shape(SessionTopology(config=config)) == EXPECTED["full"]
 
 
 def test_a_run_session_registers_in_todays_order() -> None:
     run = RunSpec(worktree=Path("/tmp/x"), base="", first_message="hi")
-    assert _shape(session_topology(config=_config(run=run))) == EXPECTED["run"]
+    assert _shape(SessionTopology(config=_config(run=run))) == EXPECTED["run"]
 
 
 def test_the_ci_session_registers_in_todays_order() -> None:

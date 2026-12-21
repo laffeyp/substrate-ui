@@ -18,7 +18,7 @@ import pytest
 from substrate_testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
 from topologies.session.prompt_assembly.model_skills.skills import make_skill_tool
 from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
@@ -40,7 +40,7 @@ class Capture:
 
 def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = "chat") -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source=slash)
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="capture",

@@ -16,7 +16,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_testing.responders import channel_respond_to
 from topologies.session.prompt_assembly.baseline import GIT_DIFF_BYTES
 from topologies.session.prompt_assembly.baseline import render_baseline
@@ -92,7 +92,7 @@ def test_the_session_records_it_and_sends_it_on_the_system_channel(tmp_path: Pat
     driver = _Channel()
     root = tmp_path / "record"
     um = UserMessage(text="hi", turn_index=0, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="channel",

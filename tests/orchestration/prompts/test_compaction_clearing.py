@@ -15,7 +15,7 @@ from pathlib import Path
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.history_window import plan_history
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
@@ -123,7 +123,7 @@ def _session(root: Path, turns: int) -> None:
         um = UserMessage(
             text=f"request-{i}", turn_index=i, assembled_prompt="", slash_source="chat"
         )
-        topo = session_topology(
+        topo = SessionTopology(
             config=session_config(
                 driver=_ReadsOnce(),
                 driver_name="reads-once",

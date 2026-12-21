@@ -35,7 +35,7 @@ import pytest
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from support.session_build import session_config
@@ -104,7 +104,7 @@ class _Observed(OllamaResponder):
 
 
 def _topology(first: UserMessage | None, workspace: Path) -> Any:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=_Observed(_MODEL, num_ctx=_WINDOW, max_tokens=800, temperature=0),
             driver_name=_MODEL,

@@ -24,7 +24,7 @@ from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.events import UserMessage
 from topologies.session.events import RunSession
 from topologies.session.prompt_assembly.notices import run_notice
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.session_vocabulary.kinds import RunRole
 from substrate_tools.tool import Tool, ToolContext
@@ -35,7 +35,7 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 SLOW = [("bash", ["sleep 30"])]
@@ -49,7 +49,7 @@ def _factory(tmp_path: Path, script: list[tuple[str, list[Any]]], sid: str = "s_
     base = subprocess.run(
         ["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             tools=file_and_shell_suite(
@@ -168,7 +168,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     }
 
     def caller(script: list[tuple[str, list[Any]]]) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 tools=tools,

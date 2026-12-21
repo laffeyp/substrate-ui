@@ -22,7 +22,7 @@ from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing import runtime_faults
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.turn_execution.handles import TurnHandle
@@ -36,7 +36,7 @@ CHILD = "s_00000000000000a2"
 
 def _registry(tmp_path: Path) -> tuple[Sessions, dict[str, SessionManifest]]:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 driver_context_tokens=100_000,

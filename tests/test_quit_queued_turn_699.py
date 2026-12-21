@@ -27,13 +27,13 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from substrate import read_record
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 
 
 def _registry(tmp_path: Path, app: server.App) -> Sessions:
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=SessionConfig(
                 driver=DeterministicResponder(seed=0),
                 driver_name="deterministic",

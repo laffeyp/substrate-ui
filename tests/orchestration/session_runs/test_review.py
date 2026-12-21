@@ -26,7 +26,7 @@ from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 CALLER = ParentLink("caller")
 
@@ -164,7 +164,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
     import asyncio
 
     from topologies.session.events import UserMessage
-    from topologies.session.topology_definition import session_topology
+    from topologies.session.topology import SessionTopology
 
     repo = _repo_with_branch(tmp_path)
     table = RunTable()
@@ -193,7 +193,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
     tool = make_review_tool(start)
 
     def caller(script: list[tuple[str, list[object]]]) -> object:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 driver_context_tokens=8192,

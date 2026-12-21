@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 206 — session_topology refuses all_completed at build time.
+"""Sprint 206 — SessionTopology refuses all_completed at build time.
 
 `all_completed` compares started vs ended Producer counts. A pausable topology on
 `all_completed` hangs on resume: the paused Producer's ProducerStarted has no
@@ -18,15 +18,15 @@ import pytest
 from substrate import RegistrationError, TerminationPolicy, quiescence
 from substrate.termination.recipes import all_completed, all_of, any_of, threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.termination import refuse_all_completed
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 def _scaffold_termination() -> TerminationPolicy:
-    session = session_topology(
+    session = SessionTopology(
         config=session_config(
             driver=DeterministicResponder("x"),
             seed="hi",
@@ -79,7 +79,7 @@ def test_session_topology_refuses_all_completed_when_wired_in_place() -> None:
 
     with patch.object(session_topology_mod, "any_of", lambda *args: poisoned):
         with pytest.raises(RegistrationError) as info:
-            session_topology(
+            SessionTopology(
                 config=session_config(
                     driver=DeterministicResponder("x"),
                     seed="hi",

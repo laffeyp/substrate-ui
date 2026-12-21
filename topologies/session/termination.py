@@ -21,7 +21,7 @@ from topologies.session.predicates import turn_has_returned
 def refuse_all_completed(policy: TerminationPolicy) -> None:
     if any(not leaf.resumable for leaf in policy.leaves()):
         raise RegistrationError(
-            "session_topology termination policy contains `all_completed` "
+            "SessionTopology termination policy contains `all_completed` "
             f"(name={policy.name!r}). A pausable topology on all_completed hangs on "
             "resume — the paused Producer's ProducerStarted has no durable end, so "
             "started > ended forever. See kernel/policies.py::all_completed. Compose "

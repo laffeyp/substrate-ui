@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 213b — delegate path 1 routes into a standing session via TurnDispatcher.turn_sync.
 
-The reviewer session is a real `session_topology` running under `Runtime.resume`;
+The reviewer session is a real `SessionTopology` running under `Runtime.resume`;
 the delegate's parent thread calls `session_registry.turn_sync(session_id, UserMessage(...))`,
 which serializes on the per-session `threading.Lock`, drives the resume in a
 fresh worker event loop, and returns the reviewer's manifest + record_root. The
@@ -32,7 +32,7 @@ from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination.recipes import threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_records.session_record import turn_replies
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
@@ -53,7 +53,7 @@ def _reviewer_factory(
 
 
 def _reviewer_topology(record_root: Path) -> Topology:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=7),
             seed="you are the reviewer",

@@ -19,7 +19,7 @@ from typing import Any
 from substrate import Event, read_record
 from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.views.projections import TurnHistory
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
@@ -72,7 +72,7 @@ print(json.dumps({"type": "result", "result": "ok", "usage": dict(usage, input_t
 
 def _registry(tmp_path: Path, driver: CommandLineResponder) -> Sessions:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=driver,
                 driver_name="claude",

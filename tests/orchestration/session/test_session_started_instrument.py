@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Sprint 240 — SessionStarted instrument fires on RunStarted.
 
-Builds a session_topology, drives one turn against DeterministicResponder,
+Builds a SessionTopology, drives one turn against DeterministicResponder,
 walks the record, asserts exactly one SessionStarted envelope with every
 schema field populated. Closes REVIEW-2026-08-28-piece-g-full SDD-1.
 """
@@ -16,7 +16,7 @@ from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionStarted
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.session_build import session_config
 
 
@@ -32,7 +32,7 @@ def _drive_session(tmp_path: Path) -> Path:
             assembled_prompt="hello",
             slash_source="daemon",
         )
-        topo = session_topology(
+        topo = SessionTopology(
             config=session_config(
                 driver=driver,
                 driver_context_tokens=8192,

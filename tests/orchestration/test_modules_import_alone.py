@@ -139,7 +139,7 @@ _EXPECTED = {
         "topologies.session.exceptions",
         "topologies.session.termination",
         "topologies.session.configuration",
-        "topologies.session.topology_definition",
+        "topologies.session.topology",
         "topologies.session.triggers",
         "topologies.session.triggers.ending_message",
         "topologies.session.triggers.factories",

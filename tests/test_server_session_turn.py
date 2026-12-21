@@ -10,7 +10,7 @@ from the piece-C review). Body: {"text": "..."}; response: {"status",
 Three behaviors under test:
   1. A first POST /turn runs one turn against the reviewer — record grows with
      a UserMessage carrying slash_source="daemon", plus a ModelReply that ends
-     the turn. Response status is "parked" (session_topology pauses on Returned).
+     the turn. Response status is "parked" (SessionTopology pauses on Returned).
   2. Two concurrent POST /turn calls on the same session BOTH complete under
      the per-session threading.Lock; reviewer's record ends with two
      UserMessages in seq order; no race, no interleaving.

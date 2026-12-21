@@ -22,7 +22,7 @@ from substrate import PRODUCER_CANCELLED, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing import runtime_faults
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools import Tool
 from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT, Interrupter
 from topologies.session.turn_execution import threads
@@ -38,7 +38,7 @@ SID = "s_00000000000000d1"
 
 def _session(tmp_path: Path) -> tuple[Sessions, SessionManifest]:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 driver_context_tokens=100_000,
@@ -138,7 +138,7 @@ class _HeldTool:
 
 def test_a_soft_interrupt_of_a_tool_is_recorded_and_cancels_nothing(tmp_path: Path) -> None:
     held = _HeldTool()
-    session = session_topology(
+    session = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             tools={"hold": Tool("hold", "hold()", True, held.run)},

@@ -17,7 +17,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
@@ -41,7 +41,7 @@ class Capture:
 
 def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[str, Any]) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="capture",
@@ -111,7 +111,7 @@ def test_a_resume_never_writes_a_second_first_message(tmp_path: Path) -> None:
     driver = Capture(["one", "two"])
     _run(root, driver, "FIRST", 0, CALCULATOR)
     um = UserMessage(text="SECOND", turn_index=1, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="capture",

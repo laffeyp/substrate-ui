@@ -3,7 +3,7 @@
 """K347: a session names the conversation it continues (session vocabulary § AD).
 
 The manifest's `continued_session` is the path of a turns file; the daemon's topology factory
-reads it and gives it to `session_topology`, which writes it at session open as the session's
+reads it and gives it to `SessionTopology`, which writes it at session open as the session's
 earliest turns (K351). A session that names none is as before, its manifest byte for byte.
 """
 

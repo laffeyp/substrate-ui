@@ -3,7 +3,7 @@
 """Does a Length change made mid-session hold? (2026-10-12)
 
 Five arms per model, the same ten questions in the same order, each turn a real session turn
-through the kernel (`session_topology`, the `standard` guidance bundle, no tools). A change is a
+through the kernel (`SessionTopology`, the `standard` guidance bundle, no tools). A change is a
 SessionChanged before that turn (§ T.3), drawn in the history beside its message (§ P.4):
 
 - `normal`         — normal throughout;
@@ -32,7 +32,7 @@ from typing import Any
 from substrate import describe_error, read_record, Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 
 QUESTIONS = [
@@ -68,7 +68,7 @@ def run_session(model: str, arm: str, rep: int, records: Path) -> list[dict[str,
     seen = 0
     for turn, question in enumerate(QUESTIONS):
         um = UserMessage(text=question, turn_index=turn, assembled_prompt="", slash_source="chat")
-        topo = session_topology(
+        topo = SessionTopology(
             config=SessionConfig(
                 driver=OllamaResponder(model),
                 driver_name=model,

@@ -26,7 +26,7 @@ from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.prompt_assembly.notices import run_notice
 from topologies.session.workspace_access.git_rules import ensure_repository
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 

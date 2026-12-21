@@ -25,7 +25,7 @@ from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
 from substrate_tools.tool import Tool, ToolContext
 from substrate import substrate_home
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
@@ -141,10 +141,10 @@ def start_review(
                 first_message=first_message(style, target, changed, diff, focus),
             ),
         )
-        factory = session_topology(config=cfg)
+        topology = SessionTopology(cfg)
         root = records / rid
         session = RunSession(session_id=f"s_{rid}", role=RunRole.REVIEWER, record_root=str(root))
-        table.start(parent, rid, TOOL_NAME_REVIEW, [session], factory, root, ctx)
+        table.start(parent, rid, TOOL_NAME_REVIEW, [session], topology, root, ctx)
         run_ids.append(rid)
     return run_ids
 

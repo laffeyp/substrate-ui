@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
@@ -34,7 +34,7 @@ def _session_factory(
     manifest: SessionManifest, first_turn_user_message: Any = None
 ) -> Callable[[Any], None]:
     del first_turn_user_message
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed=manifest.seed,

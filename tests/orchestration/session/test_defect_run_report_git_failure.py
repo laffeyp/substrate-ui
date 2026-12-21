@@ -20,12 +20,12 @@ from substrate import substrate_home
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.build_and_review_runs.report import write_report
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.workspace_access.git_rules import ensure_repository
 
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 def _repository(tmp_path: Path) -> tuple[Path, str]:
@@ -59,7 +59,7 @@ def test_the_report_of_a_readable_worktree_says_nothing_of_git(tmp_path: Path) -
 def test_a_run_whose_worktree_is_gone_writes_the_failure_into_its_report(tmp_path: Path) -> None:
     repository, base = _repository(tmp_path)
     removed = tmp_path / "removed-worktree"
-    topology = session_topology(
+    topology = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_name="d",

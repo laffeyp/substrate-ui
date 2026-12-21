@@ -22,7 +22,7 @@ import pytest
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
@@ -69,7 +69,7 @@ async def _one_try(tmp_path: Path) -> tuple[list[str], list[dict[str, Any]], boo
         f"Step 3: run bash with cmd 'curl -s http://127.0.0.1:{port}/hello.txt'. "
         f"Step 4: call bash_stop with the same task_id. Then say what the file contained."
     )
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=OllamaResponder(
                 _DRIVER,

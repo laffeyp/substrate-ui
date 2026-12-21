@@ -25,7 +25,7 @@ from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.events import SessionEndRequested
 from topologies.session.events import UserMessage
 from topologies.session.events import RunSession
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.kinds import RunRole
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
@@ -38,7 +38,7 @@ from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import make_registry
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 SLOW = [("bash", ["sleep 30"])]
@@ -53,7 +53,7 @@ def _registry(
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
         tools[m.session_id] = run_tool.make_run_tool(ParentLink(m.session_id), runs)
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 tools={"run": tools[m.session_id]},
@@ -105,7 +105,7 @@ def _start_run(
     base = subprocess.run(
         ["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
-    worker = session_topology(
+    worker = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             tools=file_and_shell_suite(

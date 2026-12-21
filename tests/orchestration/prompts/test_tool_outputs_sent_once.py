@@ -16,7 +16,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool, ToolContext
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
@@ -54,7 +54,7 @@ class _TwoProbes:
 
 
 def test_each_tool_output_appears_once_in_later_prompts(tmp_path: Path) -> None:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=_TwoProbes(),
             driver_name="two-probes",

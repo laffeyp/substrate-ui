@@ -14,7 +14,7 @@ from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool
 from support.session_build import session_config
 
@@ -43,7 +43,7 @@ def _open_session(
     record_root = tmp_path / "record"
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
-    factory = session_topology(
+    factory = SessionTopology(
         config=session_config(
             seed="",
             driver=OllamaResponder(_DRIVER, max_tokens=200, temperature=0, system=system),

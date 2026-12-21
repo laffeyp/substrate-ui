@@ -14,7 +14,7 @@ from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.sandbox import sandboxed_fs_tools
 from support.session_build import session_config
 
@@ -36,7 +36,7 @@ def _require_model() -> None:
 def _open(*, tmp_path: Path, tools: dict, first_text: str, system: str | None = None) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
-    return workspace, session_topology(
+    return workspace, SessionTopology(
         config=session_config(
             seed="",
             driver=OllamaResponder(

@@ -13,7 +13,7 @@ import pytest
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.sandbox import sandbox_exec_available, sandbox_exec_bash
 from support.session_build import session_config
 
@@ -37,7 +37,7 @@ def _require() -> None:
 def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
     workspace = tmp_path / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
-    return workspace, session_topology(
+    return workspace, SessionTopology(
         config=session_config(
             seed="",
             driver=OllamaResponder(

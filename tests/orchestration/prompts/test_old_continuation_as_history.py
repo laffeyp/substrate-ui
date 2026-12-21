@@ -22,7 +22,7 @@ from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import PromptFragment
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.continued_session import continued_turns
 from topologies.session.prompt_assembly.model_prompt import group_by_turn
 from topologies.session.prompt_assembly.model_prompt import render_turns
@@ -85,7 +85,7 @@ def _old_form_session(
 
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
         first = first_turn_user_message is not None
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=responder,
                 driver_context_tokens=window,

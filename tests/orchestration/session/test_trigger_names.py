@@ -16,7 +16,7 @@ from pathlib import Path
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate import Topology
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from topologies.session.session_vocabulary.kinds import RUN_SESSION_TRIGGER_IDS
 from topologies.session.session_vocabulary.kinds import LEGACY_SESSION_END_REASONS
@@ -44,7 +44,7 @@ def test_every_declared_trigger_id_has_the_form() -> None:
 
 
 def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
-    session = session_topology(
+    session = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=8_192,
@@ -61,7 +61,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
     )
     from topologies.session.build_and_review_runs.run_specification import RunSpec
 
-    run = session_topology(
+    run = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=8_192,
@@ -88,7 +88,7 @@ def test_the_turn_cap_reason_names_turns_and_old_records_still_read() -> None:
 def test_the_scan_reads_every_folder_of_the_package() -> None:
     folders = {path.relative_to(_PACKAGE).parts[0] for path in _sources()}
     assert {
-        "topology_definition.py",
+        "topology.py",
         "producers",
         "triggers",
         "session_records",

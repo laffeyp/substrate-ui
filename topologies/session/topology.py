@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Session topology: the daily-driver tool loop, paused between turns.
+"""`SessionTopology`: a conversation with a model that may use tools, paused between its turns.
 
-`session_topology` registers a session's Producers and Triggers in a fixed order and sets its
-termination: `any_of(pause_await_input(on Returned, resume_condition="UserMessage"),
-finalise_on("SessionEnded"))`. A policy with an `all_completed` member is refused: a paused
-Producer's ProducerStarted has no durable end, so a pausable topology on `all_completed` hangs on
-resume.
+Its policy pauses the run when a turn has returned and ends it when the session has ended. A policy
+with an `all_completed` member is refused: a paused Producer has no end on the record, so a session
+that waits for every end would hang when it resumes.
 """
 
 from __future__ import annotations
@@ -90,29 +88,18 @@ def first_message_of(config: SessionConfig) -> UserMessage | None:
     return run_first_message(config.run)
 
 
-# NOTE:  Here, why is the definition of a topology a function inside this class? Why is it a
-# function that returns a topology? What is best practices here, right? Should we be using the
-# build? Is it easier to use the builder syntax to build the session topology? Is that actually what
-# we should have used? Because with classes, obviously the way is that you create a class that
-# extends the topology class, that is like session topology, extends topology. Or something similar.
-# I'm not sure of the exact conventions in Python..... But then does the builder way actually make
-# more sense here or no? Right? Do you actually want to subclass every kind of, every single part of
-# the topology? Or do you want to just build it with your own parameters? What is actually the best
-# model for working here in Substrate UI? What's the best way for the substrate library to work?
-def session_topology(config: SessionConfig) -> Topology:
-    first_message = first_message_of(config)
-    facts = session_facts(config)
-    producers = session_producers(config, facts, first_message)
-    termination = session_termination(config)
-    refuse_all_completed(termination)
-    return Topology(
-        producers=tuple(producers.registered()),
-        views=SESSION_VIEWS,
-        triggers=tuple(session_triggers(config, facts, producers)),
-        initial=(Initial(producers.session_prompt, {}),),
-        termination=termination,
-        includes=() if config.run is None else (ReportTopology(config.run),),
-    )
-
-
-__all__ = ["session_topology"]
+class SessionTopology(Topology):
+    def __init__(self, config: SessionConfig) -> None:
+        first_message = first_message_of(config)
+        facts = session_facts(config)
+        producers = session_producers(config, facts, first_message)
+        termination = session_termination(config)
+        refuse_all_completed(termination)
+        super().__init__(
+            producers=tuple(producers.registered()),
+            views=SESSION_VIEWS,
+            triggers=tuple(session_triggers(config, facts, producers)),
+            initial=(Initial(producers.session_prompt, {}),),
+            termination=termination,
+            includes=() if config.run is None else (ReportTopology(config.run),),
+        )

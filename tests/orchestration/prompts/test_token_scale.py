@@ -18,7 +18,7 @@ from typing import Any
 from substrate import read_record
 from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_language_models.token_count import CLAUDE_FACTOR, count_tokens
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate_testing.claude_token_texts import CODE, PROSE, SEED
@@ -44,7 +44,7 @@ def _claude_session(
     )
 
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=driver,
                 driver_name="claude",

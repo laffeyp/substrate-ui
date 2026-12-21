@@ -18,7 +18,7 @@ import pytest
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.build_and_review_runs.run_specification import RunSpec
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 from topologies.session import events as s
 from topologies.session.events import FinalAnswer, ToolCall, ToolProgress, ToolResult
@@ -42,7 +42,7 @@ def test_the_topology_writes_only_declared_kinds() -> None:
     for run in (None, RunSpec(worktree=Path("/none"), base="", first_message="first")):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            session = session_topology(
+            session = SessionTopology(
                 config=SessionConfig(
                     driver=DeterministicResponder(0),
                     driver_name="deterministic",

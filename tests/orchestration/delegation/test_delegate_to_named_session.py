@@ -15,7 +15,7 @@ from typing import Any
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
@@ -27,7 +27,7 @@ def _reviewer_factory(
     manifest: SessionManifest, first_turn_user_message: Any = None
 ) -> Callable[[Any], None]:
     del first_turn_user_message
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="reviewer",

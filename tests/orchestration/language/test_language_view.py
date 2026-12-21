@@ -14,7 +14,7 @@ from topologies.session.language_analysis.view import language_view
 from topologies.session.language_analysis.text_measurement.drift import DEFAULT_DRIFT
 from topologies.session.events import LanguageDrift
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.controls import Control
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
@@ -40,7 +40,7 @@ def _turn(root: Path, driver: Any, turn: int, *, language: bool, length: str) ->
     um = UserMessage(
         text=f"Question {turn}?", turn_index=turn, assembled_prompt="", slash_source="chat"
     )
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="scripted",

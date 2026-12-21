@@ -32,7 +32,7 @@ from substrate_language_models.command_line.stream_parsers import (
     CURSOR_STREAM_JSON,
 )
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
@@ -121,7 +121,7 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(
     for i, ask in enumerate(_asks(read)):
         driver, tools, window, _ = _driver(name, work)
         um = UserMessage(text=ask, turn_index=i, assembled_prompt="", slash_source="chat")
-        topo = session_topology(
+        topo = SessionTopology(
             config=session_config(
                 driver=driver,
                 driver_name=name,

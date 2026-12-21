@@ -13,7 +13,7 @@ from substrate_testing import runtime_faults
 from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
@@ -27,7 +27,7 @@ def cancel_on_creation(monkeypatch: pytest.MonkeyPatch) -> set[str]:
 
 def _registry(tmp_path: Path) -> Sessions:
     def factory(manifest: SessionManifest, first_turn_user_message: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
                 driver_context_tokens=100_000,

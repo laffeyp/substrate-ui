@@ -24,7 +24,7 @@ from substrate_language_models.command_line.stream_parsers import (
     StreamUsage,
 )
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.model_drivers.mcp_channel import McpChannels
 from substrate_tools.calculator import CALCULATOR
 from substrate_tools.background_tasks import TaskTable
@@ -83,7 +83,7 @@ class FakeHarness:
 def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict[str, Any]]:
     root = tmp_path / "record"
     um = UserMessage(text="write a.txt", turn_index=0, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="fake-harness",

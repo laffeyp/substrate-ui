@@ -16,7 +16,7 @@ import pytest
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate_tools.suite import file_and_shell_suite
@@ -52,7 +52,7 @@ def _registry(tmp_path: Path, responder: Any, script: Any = None) -> tuple[Sessi
             tasks=tasks,
             environment_exclusions=SUBSTRATE_LAUNCH_VARS,
         )
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=responder,
                 driver_context_tokens=8192,

@@ -1,5 +1,5 @@
 # Application manifest — daily.
-# Wraps session_topology (session/__init__.py:286). `runs = "session"` per
+# Wraps SessionTopology (topologies/session/topology.py). `runs = "session"` per
 # §7.6: a daily-driver run opens as a standing session the user drives
 # through /turn calls, NOT a one-shot topology that terminates. Every
 # session-shaped input (workspace_shape, tools, per_turn, bundle) already

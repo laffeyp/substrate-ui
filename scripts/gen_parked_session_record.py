@@ -8,7 +8,7 @@ changes how a session resumes; to prove resume-across-upgrade, the safety net ne
 is PARKED — a turn has replied and the session waits for the next `UserMessage`, with no
 `SessionEnded`.
 
-`session_topology`'s own termination is `any_of(pause_await_input(on Returned,
+`SessionTopology`'s own termination is `any_of(pause_await_input(on Returned,
 resume="UserMessage"), ...)`. This drives a SINGLE scripted turn through the same deterministic
 opener wiring `ci_session_topology` uses (DeterministicResponder, CALCULATOR, fixed seed /
 session_id / workspace label) but leaves that termination in place and omits `/exit`. After the
@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from topologies.session.events import Returned  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
-from topologies.session.topology_definition import session_topology  # noqa: E402
+from topologies.session.topology import SessionTopology  # noqa: E402
 from topologies.session.configuration import SessionConfig  # noqa: E402
 from topologies.session.session_vocabulary.kinds import SessionProducerKind  # noqa: E402
 from topologies.session.session_vocabulary.kinds import SessionTriggerId  # noqa: E402
@@ -72,7 +72,7 @@ def _stepper_body() -> Any:
 
 
 def parked_session_topology() -> Topology:
-    base = session_topology(
+    base = SessionTopology(
         config=SessionConfig(
             driver=DeterministicResponder(seed=0),
             driver_name="deterministic",

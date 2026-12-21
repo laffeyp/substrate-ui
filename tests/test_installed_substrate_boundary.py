@@ -78,7 +78,7 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
     from topologies.session.events import UserMessage
     from topologies.session.language_analysis import view
     from topologies.session.configuration import SessionConfig
-    from topologies.session.topology_definition import session_topology
+    from topologies.session.topology import SessionTopology
 
     assert Path(substrate.__file__).resolve() == installed_origin
 
@@ -103,7 +103,7 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
     message = UserMessage(
         text=user_text, turn_index=0, assembled_prompt=user_text, slash_source="chat"
     )
-    session = session_topology(
+    session = SessionTopology(
         config=SessionConfig(
             driver=DeterministicResponder(menu=[model_text]),
             driver_name="deterministic",

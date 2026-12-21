@@ -24,7 +24,7 @@ from typing import Any
 from substrate import Runtime, all_divergences, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
 
@@ -34,7 +34,7 @@ _FIXTURE = "settings_change.frames.json"
 
 def _one_turn(root: Path, ws: str, text: str, turn_index: int, length: str, tone: str) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=100_000,

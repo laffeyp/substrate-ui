@@ -19,7 +19,7 @@ events total; the filename reflects the count, not the prose gloss.
 Two discharge paths per the sprint 210 closure review 2026-08-26:
 
   1. **Production shape via `.resume()` between pauses.** The daemon-driven
-     flow uses `session_topology`'s `pause_await_input(Returned)` termination.
+     flow uses `SessionTopology`'s `pause_await_input(Returned)` termination.
      `test_piece_a_pauses_between_turns_and_finalises_on_exit` fires three
      `.resume()` calls against one persistent record, asserts two
      `TerminationMatched(decision="pause-await-input")` events (turns 0 and 1)
@@ -44,12 +44,12 @@ from substrate.record.replay import assert_replayable
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.assertions import assert_event, assert_no_event, assert_sequence
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 _FIXTURES = Path(__file__).parent.parent / "fixtures"
@@ -190,7 +190,7 @@ async def test_piece_a_ci_wrapper_is_replayable(tmp_path: Path) -> None:
 
 
 def _production_session_factory(*, session_id: str) -> Topology:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="you are a companion in a terminal session",

@@ -12,7 +12,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from substrate_tools import Tool, ToolContext
 from support.session_build import session_config
 from topologies.session.events import ToolProgress, ToolResult, UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 
 
 def _count(arguments: list[Any], context: ToolContext) -> str:
@@ -22,7 +22,7 @@ def _count(arguments: list[Any], context: ToolContext) -> str:
 
 
 async def test_the_output_of_a_running_tool_stands_before_its_result(tmp_path: Path) -> None:
-    session = session_topology(
+    session = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             tools={"count": Tool("count", "count()", True, _count)},

@@ -23,7 +23,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.session_management.session_catalog.manifest import SessionManifest  # noqa: E402
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
-from topologies.session.topology_definition import session_topology  # noqa: E402
+from topologies.session.topology import SessionTopology  # noqa: E402
 from topologies.session.configuration import SessionConfig  # noqa: E402
 
 import server  # noqa: E402
@@ -45,7 +45,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     responder = _Thinks(seed=0)
 
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=SessionConfig(
                 driver=responder,
                 driver_name="deterministic",

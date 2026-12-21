@@ -9,7 +9,7 @@ from substrate_tools.calculator import CALCULATOR
 from substrate_language_models.command_line.stream_parsers import CURSOR_STREAM_JSON
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_testing.harness_stream_replay import replaying
 from support.session_build import session_config
 
@@ -17,7 +17,7 @@ from support.session_build import session_config
 def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
     root = tmp_path / "record"
     um = UserMessage(text="make a.txt", turn_index=0, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=replaying("cursor.jsonl", CURSOR_STREAM_JSON),
             driver_name="cursor-agent",

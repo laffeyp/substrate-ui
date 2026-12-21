@@ -10,7 +10,7 @@ from typing import Any
 
 from substrate import Runtime
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.session_build import session_config
 
 
@@ -27,7 +27,7 @@ def run_turn(
     message = UserMessage(
         text=text, turn_index=turn_index, assembled_prompt="", slash_source=slash_source
     )
-    topology = session_topology(
+    topology = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name=driver.name,

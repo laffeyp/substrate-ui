@@ -23,7 +23,7 @@ from daemon.application_services import shutdown as stopping
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
@@ -60,7 +60,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
     app: server.App, tmp_path: Path
 ) -> None:
     def factory(m: SessionManifest, first: Any = None) -> Any:
-        return session_topology(
+        return SessionTopology(
             config=SessionConfig(
                 driver=DeterministicResponder(seed=0),
                 driver_name="deterministic",

@@ -30,7 +30,7 @@ from topologies.session.session_management.session_catalog.catalog import Sessio
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.name_index import NameIndex
 from topologies.session.configuration import SessionConfig
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.session_tools.run_topology import ApplicationStarter
 from topologies.session.turn_execution.dispatcher import TurnDispatcher
@@ -171,4 +171,4 @@ def topology_from_manifest(
         memory=True,
         model_class=model_class,
     )
-    return session_topology(config=config)
+    return SessionTopology(config=config)

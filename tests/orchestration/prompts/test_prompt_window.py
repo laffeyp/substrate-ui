@@ -16,7 +16,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_language_models.token_count import count_tokens
 from topologies.session.prompt_assembly.history_window import plan_window
 from topologies.session.prompt_assembly.history_window import turn_cost
@@ -121,7 +121,7 @@ def test_a_session_that_overflows_records_the_compaction(tmp_path: Path) -> None
             assembled_prompt="",
             slash_source="chat",
         )
-        topo = session_topology(
+        topo = SessionTopology(
             config=session_config(
                 driver=_Echo(),
                 driver_name="echo",

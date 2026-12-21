@@ -48,7 +48,7 @@ from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, Topology, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from support.registry_build import delegate_owners, make_registry
@@ -84,7 +84,7 @@ def _reviewer_factory(
 
     def factory(manifest: Any, first_turn_user_message: Any = None) -> Any:
         del manifest, first_turn_user_message
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=OllamaResponder(_REVIEWER_DRIVER, max_tokens=32, temperature=0),
                 driver_name=_REVIEWER_DRIVER,
@@ -145,7 +145,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         parent_session_id="s_parent",
     )
 
-    parent_factory = session_topology(
+    parent_factory = SessionTopology(
         config=session_config(
             driver=OllamaResponder(
                 _PARENT_DRIVER,

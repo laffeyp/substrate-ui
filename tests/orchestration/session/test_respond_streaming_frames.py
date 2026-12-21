@@ -16,7 +16,7 @@ from substrate_language_models.ollama.responder import OllamaResponder, ToolStre
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import image_payloads
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
@@ -106,7 +106,7 @@ class _TextModeStreamer:
 
 
 def _run(tmp_path: Path, driver: Any, tools: dict[str, Any]) -> list[dict[str, Any]]:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="scripted-respond",

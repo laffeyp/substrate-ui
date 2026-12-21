@@ -20,7 +20,7 @@ import pytest
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate import RUN_FINALISED, RUN_STARTED, Topology, read_record
 from topologies.session.events import SessionEndRequested
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
@@ -34,7 +34,7 @@ def scratch_ws(name: str) -> str:
 
 def _factory(manifest: SessionManifest, first_turn_user_message: object = None) -> Topology:
     del first_turn_user_message
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=7),
             seed="x",

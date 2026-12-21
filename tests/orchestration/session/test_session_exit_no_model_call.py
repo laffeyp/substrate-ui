@@ -16,7 +16,7 @@ from substrate import Runtime, all_of, quiescence, read_record, threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelRequest, ModelResponse
 from topologies.session.configuration import SessionConfig
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.controls import LengthPosition
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
@@ -109,14 +109,14 @@ async def test_ending_message_never_calls_the_model(
     driver = CountingResponder()
     config = replace(scripted_config(tmp_path, driver), max_turns=max_turns)
 
-    opened = await Runtime(root, persistent=True).run(session_topology(config))
+    opened = await Runtime(root, persistent=True).run(SessionTopology(config))
     assert opened.status == "paused"
     assert driver.calls == 1
     assert any(event["kind"] == "ModelReply" for event in read_record(root))
 
     ending = UserMessage(text=message, turn_index=1, assembled_prompt="", slash_source=source)
     result = await Runtime(root, persistent=True).resume(
-        session_topology(
+        SessionTopology(
             replace(
                 config,
                 length=length,
@@ -164,7 +164,7 @@ async def test_imported_exit_leaves_the_first_live_turn_available(tmp_path: Path
         continued_session={"turns": [{"kind": "UserMessage", "payload": {"text": "/exit"}}]},
     )
 
-    result = await Runtime(root, persistent=True).run(session_topology(config))
+    result = await Runtime(root, persistent=True).run(SessionTopology(config))
 
     events = list(read_record(root))
     messages = [event["payload"] for event in events if event["kind"] == "UserMessage"]

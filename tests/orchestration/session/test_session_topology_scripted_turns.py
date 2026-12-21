@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 209a — session_topology one-turn end-to-end with real Producer bodies.
+"""Sprint 209a — SessionTopology one-turn end-to-end with real Producer bodies.
 
 Proves the four Producer bodies wired at sprint 209a work together with the
 session triggers and the pause_await_input(Returned) termination.
@@ -26,11 +26,11 @@ from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.assertions import assert_event, assert_no_event
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 def _factory(
@@ -39,7 +39,7 @@ def _factory(
     script: list[tuple[str, list]] | None,
     max_turns: int = 200,
 ) -> callable:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             seed="you are a companion",

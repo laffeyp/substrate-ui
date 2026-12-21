@@ -18,7 +18,7 @@ import pytest
 from substrate import Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from support.session_build import session_config
 
 MODEL = "kimi-k2.7-code:cloud"
@@ -37,7 +37,7 @@ pytestmark = [
 
 def _reply(root: Path, length: str, tone: str) -> str:
     um = UserMessage(text=QUESTION, turn_index=0, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=OllamaResponder(MODEL),
             driver_name=MODEL,

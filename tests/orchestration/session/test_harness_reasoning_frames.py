@@ -15,7 +15,7 @@ from substrate_language_models.command_line.stream_parsers import (
 )
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from substrate_testing.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from support.session_build import session_config
 
@@ -42,7 +42,7 @@ class _ScriptedHarness:
 
 
 def _run(tmp_path: Path, driver: Any) -> list[dict[str, Any]]:
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=driver,
             driver_name="scripted-harness",

@@ -41,14 +41,14 @@ def session_kinds() -> set[str]:
     from topologies.session.build_and_review_runs.run_specification import RunSpec
     from topologies.session.events import LEGACY_SESSION_KINDS, TURN_END_KINDS
     from topologies.session.configuration import SessionConfig
-    from topologies.session.topology_definition import session_topology
+    from topologies.session.topology import SessionTopology
 
     run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
     kinds: set[str] = set()
     for run in (None, run_spec):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            topo = session_topology(
+            topo = SessionTopology(
                 config=SessionConfig(
                     driver=DeterministicResponder(0),
                     driver_name="deterministic",

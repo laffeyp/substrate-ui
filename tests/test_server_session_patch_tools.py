@@ -76,7 +76,7 @@ def test_patch_tools_next_turn_sees_restricted_suite(
     captured: dict = {}
     monkeypatch.setattr(
         from_manifest,
-        "session_topology",
+        "SessionTopology",
         lambda config: captured.update(tools=config.tools) or (lambda b: None),
     )
     topology_from_manifest(app.opening, manifest, None)

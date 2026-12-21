@@ -15,7 +15,7 @@ from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import Attachment
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import attachment_lines
 from support.session_build import session_config
 
@@ -58,7 +58,7 @@ def test_the_record_holds_the_attachments_and_the_model_reads_their_text(tmp_pat
     att = Attachment(
         kind="lines", label="cart.ts 85–89", ref="src/cart.ts", span=(85, 89), text="total = 0"
     )
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_context_tokens=8_192,

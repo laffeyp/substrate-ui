@@ -16,7 +16,7 @@ from substrate import Initial, Producer, Runtime, Topology, read_record
 from substrate.termination.recipes import threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
@@ -29,7 +29,7 @@ from support.session_build import session_config
 from substrate_testing.tool_arguments import cancel_ctx, run_decoded
 from support.registry_build import delegate_owners, make_registry
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 CHILD_SCRIPT: list[tuple[str, list[Any]]] = [("list_dir", ["."])] * 8
 
@@ -43,7 +43,7 @@ def _factory(m: SessionManifest, first_turn_user_message: Any = None) -> Any:
     )
     if m.tools:
         suite = {k: v for k, v in suite.items() if k in m.tools}
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_name=m.driver,

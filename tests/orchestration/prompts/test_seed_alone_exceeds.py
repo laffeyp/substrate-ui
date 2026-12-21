@@ -23,13 +23,13 @@ from substrate.termination.recipes import threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.assertions import assert_event
 from topologies.session.events import SessionWarning
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 
 from support.text import varied_text
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:session_topology\(record_root=None\)")
+pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 def _open(
@@ -39,7 +39,7 @@ def _open(
     per_turn: str = "",
     session_id: str = "sess-1",
 ) -> Topology:
-    return session_topology(
+    return SessionTopology(
         config=session_config(
             driver=DeterministicResponder("x"),
             driver_context_tokens=driver_context_tokens,

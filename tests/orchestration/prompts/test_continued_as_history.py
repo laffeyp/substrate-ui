@@ -20,7 +20,7 @@ from topologies.session.events import HarnessToolCall
 from topologies.session.events import HarnessToolResult
 from topologies.session.events import ModelReply
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.continued_session import continued_session_events
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
@@ -74,7 +74,7 @@ def _registry(tmp_path: Path, context_tokens: int) -> Sessions:
             if manifest.continued_session
             else None
         )
-        return session_topology(
+        return SessionTopology(
             config=session_config(
                 driver=responder,
                 driver_context_tokens=context_tokens,

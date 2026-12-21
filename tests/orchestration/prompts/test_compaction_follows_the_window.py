@@ -11,7 +11,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from substrate_testing.responders import plain_respond_to
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.events import UserMessage
 
 from support.session_build import session_config
@@ -31,7 +31,7 @@ def _record(root: Path, *, window: int, seed: str, turns: int) -> list[dict[str,
         message = UserMessage(
             text=f"turn {index}", turn_index=index, assembled_prompt="", slash_source="chat"
         )
-        topology = session_topology(
+        topology = SessionTopology(
             config=session_config(
                 driver=_Brief(),
                 driver_name="brief",

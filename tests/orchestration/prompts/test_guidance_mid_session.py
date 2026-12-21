@@ -12,7 +12,7 @@ from typing import Any
 
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import session_changed_line
 from support.session_build import session_config
 
@@ -30,7 +30,7 @@ class Capture:
 
 def _turn(root: Path, text: str, turn_index: int, *, bundle: str) -> None:
     um = UserMessage(text=text, turn_index=turn_index, assembled_prompt="", slash_source="chat")
-    topo = session_topology(
+    topo = SessionTopology(
         config=session_config(
             driver=Capture(),
             driver_name="capture",

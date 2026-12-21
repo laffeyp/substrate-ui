@@ -18,7 +18,7 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.token_count import count_tokens
 from substrate_tools.tool import Tool, ToolContext
 from topologies.session.events import UserMessage
-from topologies.session.topology_definition import session_topology
+from topologies.session.topology import SessionTopology
 
 from support.session_build import session_config
 from support.text import varied_text
@@ -75,7 +75,7 @@ class CountingOllama(OllamaResponder):
 def _session(root: Path, requests: list[str], calls_a_turn: int) -> list[dict[str, Any]]:
     for index, text in enumerate(requests):
         message = UserMessage(text=text, turn_index=index, assembled_prompt="", slash_source="chat")
-        topology = session_topology(
+        topology = SessionTopology(
             config=session_config(
                 driver=CountingOllama(calls_a_turn),
                 driver_name="counts-what-it-is-sent",
