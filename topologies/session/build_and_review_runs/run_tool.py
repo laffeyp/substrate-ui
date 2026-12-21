@@ -5,6 +5,7 @@ text a started build or review answers with."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from msgspec import Struct
@@ -14,7 +15,42 @@ from topologies.session.session_vocabulary.kinds import TOOL_NAME_RUN
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_table import RunTable
 
-RUN_ACTIONS = ("stop", "events", "replay")
+
+class RunArgs(Struct, frozen=True):
+    run_id: Any = ""
+    action: Any = ""
+    from_seq: Any = 0
+    limit: Any = 50
+
+
+def _stop(table: RunTable, parent: ParentLink, asked: RunArgs) -> dict[str, Any]:
+    run_id = str(asked.run_id)
+    table.stop(parent, run_id)
+    return {"run_id": run_id, "action": "stop", "ok": True}
+
+
+def _events(table: RunTable, parent: ParentLink, asked: RunArgs) -> dict[str, Any]:
+    run_id, limit = str(asked.run_id), int(asked.limit)
+    rows = table.events(parent, run_id, int(asked.from_seq), limit)
+    if len(rows) != limit:
+        return {"events": rows}
+    following = int(rows[-1]["seq"]) + 1
+    return {
+        "events": rows,
+        "next": f"more follow: run(run_id={run_id!r}, action='events', from_seq={following})",
+    }
+
+
+def _replay(table: RunTable, parent: ParentLink, asked: RunArgs) -> dict[str, Any]:
+    return table.replay(parent, str(asked.run_id))
+
+
+_ACTIONS: dict[str, Callable[[RunTable, ParentLink, RunArgs], dict[str, Any]]] = {
+    "stop": _stop,
+    "events": _events,
+    "replay": _replay,
+}
+RUN_ACTIONS = tuple(_ACTIONS)
 _RUN_TOOL_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -26,13 +62,6 @@ _RUN_TOOL_SCHEMA: dict[str, Any] = {
     "required": ["run_id", "action"],
     "x-args-passthrough": True,
 }
-
-
-class RunArgs(Struct, frozen=True):
-    run_id: Any = ""
-    action: Any = ""
-    from_seq: Any = 0
-    limit: Any = 50
 
 
 def started_next(run_ids: list[str], who: str) -> str:
@@ -50,32 +79,26 @@ def started_next(run_ids: list[str], who: str) -> str:
     )
 
 
+def _runs_held(table: RunTable, parent: ParentLink) -> str:
+    ids = [row["run_id"] for row in table.listing(parent)]
+    return f"this session's runs: {', '.join(ids)}" if ids else "this session has no runs"
+
+
 def make_run_tool(parent: ParentLink, runs: RunTable | None = None) -> Tool:
     table = runs if runs is not None else RunTable()
 
     def _run(args: RunArgs, ctx: ToolContext | None = None) -> dict[str, Any]:
-        run_id, action = str(args.run_id), str(args.action)
-        if action not in RUN_ACTIONS:
-            raise ValueError(f"run: action must be one of {list(RUN_ACTIONS)}; got {action!r}")
+        act = _ACTIONS.get(str(args.action))
+        if act is None:
+            raise ValueError(
+                f"run: action must be one of {list(RUN_ACTIONS)}; got {str(args.action)!r}"
+            )
         try:
-            if action == "events":
-                limit = int(args.limit)
-                rows = table.events(parent, run_id, int(args.from_seq), limit)
-                out: dict[str, Any] = {"events": rows}
-                if len(rows) == limit:
-                    out["next"] = (
-                        f"more follow: run(run_id={run_id!r}, action='events', "
-                        f"from_seq={int(rows[-1]['seq']) + 1})"
-                    )
-                return out
-            if action == "replay":
-                return table.replay(parent, run_id)
-            table.stop(parent, run_id)
+            return act(table, parent, args)
         except KeyError as exc:
-            ids = [r["run_id"] for r in table.listing(parent)]
-            held = f"this session's runs: {', '.join(ids)}" if ids else "this session has no runs"
-            raise ValueError(f"run: no run {run_id!r}; {held}") from exc
-        return {"run_id": run_id, "action": action, "ok": True}
+            raise ValueError(
+                f"run: no run {str(args.run_id)!r}; {_runs_held(table, parent)}"
+            ) from exc
 
     return Tool(
         name=TOOL_NAME_RUN,
