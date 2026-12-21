@@ -25,16 +25,14 @@ from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
 from substrate_tools.tool import Tool, ToolContext
 from substrate import substrate_home
-from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
+from topologies.session.build_and_review_runs.run_specification import RunDriver
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.session_vocabulary.kinds import TOOL_NAME_REVIEW
 from topologies.session.session_vocabulary.kinds import RunRole
-from topologies.session.events import RunSession
 from topologies.session.workspace_access.git_rules import make_detached_worktree
-from topologies.session.session_records.run_lineage.run_record import ParentLink
-from topologies.session.build_and_review_runs.run_table import RunTable
+from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_tool import started_next
 
 REVIEW_STYLES: tuple[str, ...] = ("defects", "design", "security")
@@ -97,55 +95,57 @@ def first_message(style: str, target: str, changed: list[str], diff: str, focus:
     return "\n".join(lines)
 
 
+def _read_only_suite(worktree: Path, session_id: str) -> dict[str, Tool]:
+    suite = file_and_shell_suite(
+        worktree,
+        owner=session_id,
+        tasks=TaskTable(substrate_home() / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
+    return {name: tool for name, tool in suite.items() if name in REVIEW_TOOLS}
+
+
+def _start_reviewer(
+    runs: CallerRuns, run_id: str, worktree: Path, driver: RunDriver, message: str
+) -> None:
+    session_id = f"s_{run_id}"
+    config = SessionConfig(
+        driver=driver.for_worktree(worktree),
+        driver_name=driver.name,
+        driver_context_tokens=driver.context_tokens,
+        seed="",
+        tools=_read_only_suite(worktree, session_id),
+        session_id=session_id,
+        workspace_path=str(worktree),
+        run=RunSpec(
+            worktree=worktree,
+            base=_git(worktree, "rev-parse", "HEAD").strip(),
+            first_message=message,
+        ),
+    )
+    runs.start(run_id, TOOL_NAME_REVIEW, RunRole.REVIEWER, config)
+
+
 def start_review(
-    table: RunTable,
+    runs: CallerRuns,
     *,
-    parent: ParentLink,
     run_id: str,
     repo: Path,
     target: str,
     styles: list[str],
     focus: str,
-    driver_for: Callable[[Path], Any],
-    driver_name: str,
-    driver_context_tokens: int,
-    worktrees: Path,
-    records: Path,
-    ctx: ToolContext | None = None,
+    driver: RunDriver,
 ) -> list[str]:
-    for s in styles:
-        style_text(s)
+    for style in styles:
+        style_text(style)
     head, changed, diff = resolve_target(Path(repo), target)
     run_ids: list[str] = []
     for style in styles:
-        rid = f"{run_id}-{style}"
-        wt = make_detached_worktree(Path(repo), head, worktrees / rid)
-        suite = file_and_shell_suite(
-            wt,
-            owner=f"s_{rid}",
-            tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
-        )
-        tools = {name: tool for name, tool in suite.items() if name in REVIEW_TOOLS}
-        cfg = SessionConfig(
-            driver=driver_for(wt),
-            driver_name=driver_name,
-            driver_context_tokens=driver_context_tokens,
-            seed="",
-            tools=tools,
-            session_id=f"s_{rid}",
-            workspace_path=str(wt),
-            run=RunSpec(
-                worktree=wt,
-                base=_git(wt, "rev-parse", "HEAD").strip(),
-                first_message=first_message(style, target, changed, diff, focus),
-            ),
-        )
-        topology = SessionTopology(cfg)
-        root = records / rid
-        session = RunSession(session_id=f"s_{rid}", role=RunRole.REVIEWER, record_root=str(root))
-        table.start(parent, rid, TOOL_NAME_REVIEW, [session], topology, root, ctx)
-        run_ids.append(rid)
+        reviewer_id = f"{run_id}-{style}"
+        worktree = make_detached_worktree(Path(repo), head, runs.worktree_of(reviewer_id))
+        message = first_message(style, target, changed, diff, focus)
+        _start_reviewer(runs, reviewer_id, worktree, driver, message)
+        run_ids.append(reviewer_id)
     return run_ids
 
 

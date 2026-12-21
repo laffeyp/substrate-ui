@@ -91,20 +91,12 @@ def start_review(
     responders: Responders,
     context_cache: DriverContextCache,
 ) -> list[str]:
-    driver = run_driver(manifest, responders, context_cache)
-    base = state_folders.sessions_base()
     return review.start_review(
-        runs,
-        parent=ParentLink(manifest.session_id),
-        run_id=f"r_{uuid.uuid4().hex[:12]}",
+        runs_of(manifest, runs, tool_context),
+        run_id=new_run_id(),
         repo=Path(manifest.workspace),
         target=target,
         styles=styles,
         focus=focus,
-        driver_for=driver.for_worktree,
-        driver_name=driver.name,
-        driver_context_tokens=driver.context_tokens,
-        worktrees=base / "wt",
-        records=base / "runs",
-        ctx=tool_context,
+        driver=run_driver(manifest, responders, context_cache),
     )

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 331: Review (research r9 § 8.3). One reviewer per style, each a run session in a
-detached worktree at the target with read-only tools, for one turn; its reply is the review."""
+"""A review. One reviewer per style, each a run session in a detached worktree at the target with
+read-only tools, for one turn; its reply is the review."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from substrate_testing.tool_arguments import run_decoded
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs.run_specification import RunDriver
+from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.build_and_review_runs.review import REVIEW_STYLES
 from topologies.session.build_and_review_runs.review import REVIEW_TOOLS
@@ -62,18 +64,13 @@ def _start(
     table: RunTable, tmp_path: Path, repo: Path, target: str, styles: list[str]
 ) -> list[str]:
     return start_review(
-        table,
-        parent=CALLER,
+        CallerRuns(table, CALLER, worktrees=tmp_path / "wt", records=tmp_path / "records"),
         run_id="r_rev",
         repo=repo,
         target=target,
         styles=styles,
         focus="the division",
-        driver_for=lambda _wt: DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8192,
-        worktrees=tmp_path / "wt",
-        records=tmp_path / "records",
+        driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
     )
 
 
@@ -171,19 +168,19 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
     def start(target: str, styles: list[str], focus: str, ctx: object) -> list[str]:
         started = start_review(
-            table,
-            parent=ParentLink("s_caller"),
+            CallerRuns(
+                table,
+                ParentLink("s_caller"),
+                worktrees=tmp_path / "wt",
+                records=tmp_path / "records",
+                tool_context=ctx,
+            ),
             run_id="r_c",
             repo=repo,
             target=target,
             styles=styles,
             focus=focus,
-            driver_for=lambda _wt: DeterministicResponder(seed=0),
-            driver_name="deterministic",
-            driver_context_tokens=8192,
-            worktrees=tmp_path / "wt",
-            records=tmp_path / "records",
-            ctx=ctx,
+            driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
         )
         if ended_before_the_turn_returns:
             for rid in started:
