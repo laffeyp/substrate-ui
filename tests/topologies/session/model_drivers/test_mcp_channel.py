@@ -34,7 +34,7 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
 
-_FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "characterization"
+_FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
 SID = "s_284"
 

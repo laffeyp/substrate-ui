@@ -43,7 +43,7 @@ from substrate_tools.tool_arguments import (
 _KEY = b"k" * 32
 _APPLICATION_NAMES = sorted(load_manifests())
 CODE_REVIEW_RECORD = (
-    Path(__file__).resolve().parents[2]
+    Path(__file__).resolve().parents[3]
     / "fixtures"
     / "pattern_records"
     / "code_review"
@@ -180,7 +180,7 @@ def test_every_maker_registers_arguments_type() -> None:
 
 
 _TABLES = json.loads(
-    (Path(__file__).resolve().parents[2] / "fixtures" / "tool_args" / "substrate_tools.json")
+    (Path(__file__).resolve().parents[3] / "fixtures" / "tool_args" / "substrate_tools.json")
     .read_text(encoding="utf-8")
     .replace("<this file>", str(Path(__file__)))
 )

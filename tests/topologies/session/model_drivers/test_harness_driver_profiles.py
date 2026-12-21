@@ -28,7 +28,7 @@ from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers import cli_versions
 from topologies.session.model_drivers.responders import Responders
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 KERNEL = ROOT.parent / "substrate" / "src" / "substrate"
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|noreply@openai", re.I)
