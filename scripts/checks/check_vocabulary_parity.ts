@@ -9,10 +9,11 @@
  *   - a live tag is emitted nowhere and is not listed in
  *     src/renderer/vocabulary/signals/unemitted.json, or is listed there and emitted;
  *   - a field has no type the generator reads, or bears a name that evidence rule E1 bans;
- *   - an emitted tag is not declared, or is retired.
+ *   - an emitted tag is not declared, or is retired;
+ *   - a folder or file it is set to read is gone or gives no source.
  *
  * Usage:  npx tsx scripts/checks/check_vocabulary_parity.ts
- * Exit:   0 on parity, 1 on drift, 2 when the vocabulary cannot be read.
+ * Exit:   0 on parity, 1 on drift or an empty path, 2 when the vocabulary cannot be read.
  */
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -192,6 +193,12 @@ function sourcesUnder(path: string): string[] {
     .flatMap((entry) => sourcesUnder(join(path, entry)));
 }
 
+function pathsWithoutSource(): string[] {
+  return SCAN_PATHS.filter((path) => sourcesUnder(path).length === 0).map((path) =>
+    relative(REPO_ROOT, path),
+  );
+}
+
 function findEmits(): Emits {
   const sites = new Map<string, string[]>();
   const rawCalls: string[] = [];
@@ -291,6 +298,11 @@ function reportParity(lock: Lock, emitted: number, listed: number): void {
 function main(): number {
   const lock = loadLock();
   refuseBrokenLock(lock);
+  const empty = pathsWithoutSource();
+  if (empty.length > 0) {
+    for (const path of empty) say(`${path} gives no source file to read`);
+    return 1;
+  }
   const emits = findEmits();
   const listed = loadUnemitted();
 
