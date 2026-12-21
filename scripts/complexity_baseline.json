@@ -2,11 +2,6 @@
   "limit": 10,
   "functions": [
     {
-      "path": "command_line/chat.py",
-      "function": "_repl",
-      "complexity": 16
-    },
-    {
       "path": "daemon/drivers/login.py",
       "function": "cli_pty_start",
       "complexity": 16

@@ -5,9 +5,12 @@
 from __future__ import annotations
 
 import os
+import signal
+import threading
 from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
+from types import FrameType
 from typing import Any
 
 import click
@@ -17,9 +20,9 @@ from command_line.chat_stream import sse_stream
 from command_line.console import EXIT_CONFIG, EXIT_OK, console
 from command_line.daemon import ensure_daemon_running
 from command_line.exceptions import DaemonError, DaemonNotRunningError
+from launch.catalog import load_manifests
 from substrate import narrate, read_record
 from substrate.record.replay import assert_replayable
-from launch.catalog import load_manifests
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
 
@@ -43,10 +46,6 @@ class SlashCommand(StrEnum):
     LIST = "/list"
     REPLAY = "/replay"
     RUN = "/run"
-
-
-def _readline_with_interrupt(prompt: str = "> ") -> str:
-    return input(prompt)
 
 
 _SLASH_HELP = """slashes (piece D ):
@@ -223,7 +222,7 @@ class SlashRouter:
         )
 
 
-def _end_session_at_end_of_input(session_id: str) -> bool:
+def _end_session(session_id: str) -> bool:
     try:
         daemon_client.end_session(session_id, source="user_end")
     except DaemonError as exc:
@@ -235,77 +234,80 @@ def _end_session_at_end_of_input(session_id: str) -> bool:
     return True
 
 
-def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
-    import signal as _signal
-    import threading as _threading
+def _interrupt_turn(session_id: str) -> None:
+    try:
+        daemon_client.interrupt(session_id, max_wait_ms=3000)
+    except DaemonError as exc:
+        console.print(f"[repl] interrupt failed: HTTP {exc.status}: {exc.body}")
+    except DaemonNotRunningError as exc:
+        console.print(f"[repl] daemon unreachable: {exc}")
 
-    sid = str(session["session_id"])
-    label = str(session.get("name") or sid)
-    stop_event = _threading.Event()
-    stream_thread = _threading.Thread(
-        target=sse_stream, args=(sid, stop_event), kwargs={"verbose": verbose}, daemon=True
-    )
-    stream_thread.start()
 
-    turn_in_flight = _threading.Event()
-
-    def _sigint_handler(_signum: int, _frame: Any) -> None:
+def _answer_signals(
+    session_id: str, label: str, turn_in_flight: threading.Event, stop_event: threading.Event
+) -> None:
+    def interrupt(_number: int, _frame: FrameType | None) -> None:
         if turn_in_flight.is_set():
-            try:
-                daemon_client.interrupt(sid, max_wait_ms=3000)
-            except DaemonError as exc:
-                console.print(f"[repl] interrupt failed: HTTP {exc.status}: {exc.body}")
-            except DaemonNotRunningError as exc:
-                console.print(f"[repl] daemon unreachable: {exc}")
+            _interrupt_turn(session_id)
         else:
             console.print("(no turn in flight; type /exit or press Ctrl+D to end)")
 
-    def _sighup_handler(_signum: int, _frame: Any) -> None:
+    def hang_up(_number: int, _frame: FrameType | None) -> None:
         stop_event.set()
         console.print(f"[repl] SIGHUP; {label} stays parked")
         raise SystemExit(EXIT_OK)
 
-    _signal.signal(_signal.SIGINT, _sigint_handler)
-    if hasattr(_signal, "SIGHUP"):
-        _signal.signal(_signal.SIGHUP, _sighup_handler)
+    signal.signal(signal.SIGINT, interrupt)
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, hang_up)
 
-    os.environ["SUBSTRATE_SESSION"] = label
 
-    router = SlashRouter(sid)
-    session_ended = False
-
+def _status_after_turn(
+    session_id: str, text: str, context: dict[str, Any] | None, turn_in_flight: threading.Event
+) -> str | None:
+    turn_in_flight.set()
     try:
-        while True:
-            try:
-                line = _readline_with_interrupt("> ")
-            except EOFError:
-                session_ended = _end_session_at_end_of_input(sid)
-                break
-            except KeyboardInterrupt:
-                continue
-            if not line.strip():
-                continue
-            if router.route(line):
-                continue
-            turn_in_flight.set()
-            try:
-                result = daemon_client.turn(sid, line, context=router.take_context())
-            except DaemonError as exc:
-                console.print(f"[repl] turn failed: HTTP {exc.status}: {exc.said}")
-                turn_in_flight.clear()
-                continue
-            except DaemonNotRunningError as exc:
-                console.print(f"[repl] daemon unreachable: {exc}")
-                break
-            finally:
-                turn_in_flight.clear()
-            status = result.get("status")
-            if status == SessionStatus.ENDED:
-                session_ended = True
-                break
+        return daemon_client.turn(session_id, text, context=context).get("status")
+    except DaemonError as exc:
+        console.print(f"[repl] turn failed: HTTP {exc.status}: {exc.said}")
+        return None
     finally:
-        if session_ended:
-            stream_thread.join(timeout=STREAM_DRAIN_SECONDS)
+        turn_in_flight.clear()
+
+
+def _take_lines(session_id: str, turn_in_flight: threading.Event) -> bool:
+    router = SlashRouter(session_id)
+    while True:
+        try:
+            line = input("> ")
+        except EOFError:
+            return _end_session(session_id)
+        except KeyboardInterrupt:
+            continue
+        if not line.strip() or router.route(line):
+            continue
+        try:
+            status = _status_after_turn(session_id, line, router.take_context(), turn_in_flight)
+        except DaemonNotRunningError as exc:
+            console.print(f"[repl] daemon unreachable: {exc}")
+            return False
+        if status == SessionStatus.ENDED:
+            return True
+
+
+def run_loop(session_id: str, label: str, *, verbose: bool = False) -> None:
+    stop_event = threading.Event()
+    turn_in_flight = threading.Event()
+    stream = threading.Thread(
+        target=sse_stream, args=(session_id, stop_event), kwargs={"verbose": verbose}, daemon=True
+    )
+    stream.start()
+    _answer_signals(session_id, label, turn_in_flight, stop_event)
+    os.environ["SUBSTRATE_SESSION"] = label
+    try:
+        if _take_lines(session_id, turn_in_flight):
+            stream.join(timeout=STREAM_DRAIN_SECONDS)
+    finally:
         stop_event.set()
 
 
@@ -330,20 +332,17 @@ def chat(
     name: str | None,
     workspace: str | None,
     seed: str | None,
-    verbose: bool = False,
+    *,
+    verbose: bool,
 ) -> None:
     defaults = configuration.defaults()
-    driver = driver or defaults.driver
-    workspace_val = workspace or defaults.workspace
-    if not workspace_val.startswith("~"):
-        workspace_val = os.path.abspath(workspace_val)
+    folder = workspace or defaults.workspace
+    if not folder.startswith("~"):
+        folder = os.path.abspath(folder)
     ensure_daemon_running()
     try:
         session = daemon_client.create_session(
-            driver=driver,
-            name=name,
-            workspace=workspace_val,
-            seed_text=seed,
+            driver=driver or defaults.driver, name=name, workspace=folder, seed_text=seed
         )
     except DaemonError as exc:
         console.print(f"[config] create session failed: HTTP {exc.status}: {exc.body}")
@@ -351,7 +350,8 @@ def chat(
     except DaemonNotRunningError as exc:
         console.print(f"[config] daemon unreachable after auto-launch: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
-    click.echo(session["session_id"])
-    label = session.get("name") or session["session_id"]
+    session_id = str(session["session_id"])
+    label = str(session.get("name") or session_id)
+    click.echo(session_id)
     console.print(f"[session] {label} record={session['record']}")
-    _repl(session, verbose=verbose)
+    run_loop(session_id, label, verbose=verbose)

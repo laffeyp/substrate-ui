@@ -5,15 +5,17 @@ refused turn, and the limit on waiting for a stream that does not end."""
 
 from __future__ import annotations
 
+import builtins
 import os
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from command_line import chat, daemon_client
 from command_line.exceptions import DaemonError
 from served_daemon import served_daemon
 
@@ -42,6 +44,18 @@ def _run_chat_process(typed: str, workspace: Path) -> subprocess.CompletedProces
     )
 
 
+@pytest.fixture
+def typed_hello(monkeypatch: pytest.MonkeyPatch) -> None:
+    waiting = ["hello"]
+
+    def read(_prompt: str) -> str:
+        if not waiting:
+            raise EOFError
+        return waiting.pop()
+
+    monkeypatch.setattr(builtins, "input", read)
+
+
 @pytest.mark.timeout(120)
 @pytest.mark.parametrize(
     "typed", ["hello there\n", "hello there\n/exit\n"], ids=["end-of-input", "exit"]
@@ -55,8 +69,6 @@ def test_piped_input_that_ends_at_once_prints_the_reply(tmp_path: Path, typed: s
 
 
 def test_turn_raises_for_a_refused_status(tmp_path: Path) -> None:
-    from command_line import daemon_client
-
     with served_daemon(tmp_path / "sessions"):
         session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
         daemon_client.delete_session(session["session_id"])
@@ -67,50 +79,32 @@ def test_turn_raises_for_a_refused_status(tmp_path: Path) -> None:
 
 
 def test_a_refused_turn_prints_its_status_and_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, typed_hello: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from command_line import chat, daemon_client
-
-    typed = iter(["hello\n"])
-
-    def next_line(prompt: str = "> ") -> str:
-        try:
-            return next(typed)
-        except StopIteration:
-            raise EOFError from None
-
-    monkeypatch.setattr(chat, "_readline_with_interrupt", next_line)
     with served_daemon(tmp_path / "sessions"):
         session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
         daemon_client.delete_session(session["session_id"])
-        chat._repl(session)
+        chat.run_loop(session["session_id"], "deleted")
     assert "turn failed: HTTP 410" in capsys.readouterr().err
 
 
+def _damage_line(record: Path, number: int) -> None:
+    segment = next(record.glob("events-*.open.jsonl"))
+    lines = segment.read_bytes().split(b"\n")
+    damaged = bytearray(lines[number])
+    damaged[len(damaged) // 2] ^= 1
+    lines[number] = bytes(damaged)
+    segment.write_bytes(b"\n".join(lines))
+
+
 def test_a_turn_refused_for_a_damaged_record_prints_the_detail_in_words(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, typed_hello: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from command_line import chat, daemon_client
-
-    typed = iter(["hello\n"])
-
-    def next_line(prompt: str = "> ") -> str:
-        try:
-            return next(typed)
-        except StopIteration:
-            raise EOFError from None
-
-    monkeypatch.setattr(chat, "_readline_with_interrupt", next_line)
     with served_daemon(tmp_path / "sessions"):
         session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
         daemon_client.turn(session["session_id"], "first", timeout=30.0)
-        hot = next(Path(session["record"]).glob("events-*.open.jsonl"))
-        lines = hot.read_bytes().split(b"\n")
-        damaged = bytearray(lines[12])
-        damaged[len(damaged) // 2] ^= 1
-        lines[12] = bytes(damaged)
-        hot.write_bytes(b"\n".join(lines))
-        chat._repl(session)
+        _damage_line(Path(session["record"]), 12)
+        chat.run_loop(session["session_id"], "damaged")
     shown = capsys.readouterr().err
     assert "turn failed: HTTP 410: This session's record is damaged at seq 12." in shown
     assert "{" not in shown
@@ -118,23 +112,19 @@ def test_a_turn_refused_for_a_damaged_record_prints_the_detail_in_words(
 
 @pytest.mark.timeout(30)
 def test_the_loop_leaves_within_the_limit_when_the_stream_never_ends(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, typed_hello: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from command_line import chat
+    asked: list[float] = []
 
-    never_ends = threading.Event()
-    monkeypatch.setattr(
-        chat, "sse_stream", lambda session_id, stop_event, **keywords: never_ends.wait()
-    )
-    monkeypatch.setattr(chat.daemon_client, "end_session", lambda session_id, source="user_end": {})
+    def leave_it_running(session_id: str, *, source: str) -> dict[str, Any]:
+        asked.append(time.monotonic())
+        return {}
+
+    monkeypatch.setattr(daemon_client, "end_session", leave_it_running)
     monkeypatch.setattr(chat, "STREAM_DRAIN_SECONDS", 0.5)
-
-    def end_of_input(prompt: str = "> ") -> str:
-        raise EOFError
-
-    monkeypatch.setattr(chat, "_readline_with_interrupt", end_of_input)
-    started = time.monotonic()
-    chat._repl({"session_id": "s_never"})
-    elapsed = time.monotonic() - started
-    never_ends.set()
-    assert 0.4 <= elapsed < 5
+    with served_daemon(tmp_path / "sessions"):
+        session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
+        daemon_client.turn(session["session_id"], "first", timeout=30.0)
+        chat.run_loop(session["session_id"], "never-ends")
+        waited = time.monotonic() - asked[0]
+    assert 0.4 <= waited < 5
