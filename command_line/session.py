@@ -10,6 +10,7 @@ import click
 
 from command_line import daemon_client
 from command_line.console import EXIT_CONFIG, EXIT_FAILED, console
+from command_line.exceptions import DaemonError, DaemonNotRunningError
 
 _RECENT_ACTIVE_SECONDS = 24 * 60 * 60
 
@@ -23,7 +24,7 @@ def _resolve_session(name_or_id: str) -> dict[str, Any]:
             console.print(f"[config] no session named {name_or_id!r}")
             raise SystemExit(EXIT_CONFIG)
         return record
-    except daemon_client.DaemonNotRunning as exc:
+    except DaemonNotRunningError as exc:
         console.print(f"[config] daemon unreachable: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
 
@@ -37,7 +38,7 @@ def session_group() -> None:
 def session_ls() -> None:
     try:
         buckets = daemon_client.list_sessions()
-    except daemon_client.DaemonNotRunning as exc:
+    except DaemonNotRunningError as exc:
         console.print(f"[config] daemon unreachable: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
     header = f"{'name':<24} {'session_id':<28} {'driver':<20} {'status':<12} {'shape':<10}"
@@ -70,7 +71,7 @@ def session_end(name_or_id: str) -> None:
     try:
         daemon_client.end_session(sid, source="user_end")
         console.print(f"[session] {name_or_id} ended")
-    except daemon_client.DaemonError as exc:
+    except DaemonError as exc:
         console.print(f"[session] end failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_FAILED) from exc
 
@@ -92,7 +93,7 @@ def session_rm(name_or_id: str, force: bool) -> None:
     if not force:
         try:
             buckets = daemon_client.list_sessions()
-        except daemon_client.DaemonNotRunning as exc:
+        except DaemonNotRunningError as exc:
             console.print(f"[config] daemon unreachable: {exc}")
             raise SystemExit(EXIT_CONFIG) from exc
         created_at: float | None = None
@@ -113,7 +114,7 @@ def session_rm(name_or_id: str, force: bool) -> None:
     try:
         daemon_client.delete_session(sid)
         console.print(f"[session] {name_or_id} removed (record dir preserved on disk)")
-    except daemon_client.DaemonError as exc:
+    except DaemonError as exc:
         console.print(f"[session] rm failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_FAILED) from exc
 
@@ -128,6 +129,6 @@ def session_set_name(session_id: str, new_name: str) -> None:
     try:
         daemon_client.patch_session(session_id, name=new_name)
         console.print(f"[session] {session_id} renamed to {new_name}")
-    except daemon_client.DaemonError as exc:
+    except DaemonError as exc:
         console.print(f"[session] rename failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_FAILED) from exc

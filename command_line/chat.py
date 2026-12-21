@@ -15,6 +15,7 @@ from command_line import configuration, daemon_client
 from command_line.chat_stream import sse_stream
 from command_line.console import EXIT_CONFIG, EXIT_OK, console
 from command_line.daemon import ensure_daemon_running
+from command_line.exceptions import DaemonError, DaemonNotRunningError
 from substrate import narrate, read_record
 from substrate.record.replay import assert_replayable
 from launch.catalog import load_manifests
@@ -89,7 +90,7 @@ def slash_route(
         try:
             daemon_client.patch_session(sid, driver=args[0])
             console.print(f"[repl] driver → {args[0]} (next turn)")
-        except daemon_client.DaemonError as exc:
+        except DaemonError as exc:
             console.print(f"[repl] /model failed: HTTP {exc.status}: {exc.body}")
         return True
 
@@ -103,7 +104,7 @@ def slash_route(
         try:
             daemon_client.patch_session(sid, tools=tool_list)
             console.print(f"[repl] tools → {tool_list} (next turn)")
-        except daemon_client.DaemonError as exc:
+        except DaemonError as exc:
             console.print(f"[repl] /tools failed: HTTP {exc.status}: {exc.body}")
         return True
 
@@ -164,7 +165,7 @@ def slash_route(
                             f"[{bucket}] {entry.get('name') or entry['session_id']} "
                             f"({entry['driver']})"
                         )
-            except daemon_client.DaemonError as exc:
+            except DaemonError as exc:
                 console.print(f"[repl] /list failed: HTTP {exc.status}")
         elif target is ListTarget.TOPOLOGIES:
             for name in sorted(load_manifests()):
@@ -202,10 +203,10 @@ def slash_route(
 def _end_session_at_end_of_input(session_id: str) -> bool:
     try:
         daemon_client.end_session(session_id, source="user_end")
-    except daemon_client.DaemonError as exc:
+    except DaemonError as exc:
         console.print(f"[repl] end failed: HTTP {exc.status}: {exc.body}")
         return False
-    except daemon_client.DaemonNotRunning as exc:
+    except DaemonNotRunningError as exc:
         console.print(f"[repl] daemon unreachable at end: {exc}")
         return False
     return True
@@ -229,9 +230,9 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
         if turn_in_flight.is_set():
             try:
                 daemon_client.interrupt(sid, max_wait_ms=3000)
-            except daemon_client.DaemonError as exc:
+            except DaemonError as exc:
                 console.print(f"[repl] interrupt failed: HTTP {exc.status}: {exc.body}")
-            except daemon_client.DaemonNotRunning as exc:
+            except DaemonNotRunningError as exc:
                 console.print(f"[repl] daemon unreachable: {exc}")
         else:
             console.print("(no turn in flight; type /exit or press Ctrl+D to end)")
@@ -268,11 +269,11 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
             turn_in_flight.set()
             try:
                 result = daemon_client.turn(sid, line, context=turn_context)
-            except daemon_client.DaemonError as exc:
+            except DaemonError as exc:
                 console.print(f"[repl] turn failed: HTTP {exc.status}: {exc.said}")
                 turn_in_flight.clear()
                 continue
-            except daemon_client.DaemonNotRunning as exc:
+            except DaemonNotRunningError as exc:
                 console.print(f"[repl] daemon unreachable: {exc}")
                 break
             finally:
@@ -323,10 +324,10 @@ def chat(
             workspace=workspace_val,
             seed_text=seed,
         )
-    except daemon_client.DaemonError as exc:
+    except DaemonError as exc:
         console.print(f"[config] create session failed: HTTP {exc.status}: {exc.body}")
         raise SystemExit(EXIT_CONFIG) from exc
-    except daemon_client.DaemonNotRunning as exc:
+    except DaemonNotRunningError as exc:
         console.print(f"[config] daemon unreachable after auto-launch: {exc}")
         raise SystemExit(EXIT_CONFIG) from exc
     click.echo(session["session_id"])

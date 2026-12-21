@@ -12,21 +12,7 @@ import socket
 from pathlib import Path
 from typing import Any
 
-
-class DaemonNotRunning(Exception):
-    pass
-
-
-class DaemonError(Exception):
-    def __init__(self, status: int, body: dict[str, Any]) -> None:
-        super().__init__(f"daemon returned {status}: {body}")
-        self.status = status
-        self.body = body
-
-    @property
-    def said(self) -> str:
-        detail = self.body.get("detail")
-        return detail if isinstance(detail, str) else str(self.body)
+from command_line.exceptions import DaemonError, DaemonNotRunningError
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
@@ -72,7 +58,9 @@ def connect(timeout: float | None = 5.0) -> http.client.HTTPConnection:
         return conn
     except (OSError, ConnectionRefusedError):
         pass
-    raise DaemonNotRunning(f"neither UDS ({uds}) nor TCP ({host}:{port}) accepted a connection")
+    raise DaemonNotRunningError(
+        f"neither UDS ({uds}) nor TCP ({host}:{port}) accepted a connection"
+    )
 
 
 def is_running(timeout: float = 1.0) -> bool:
@@ -80,7 +68,7 @@ def is_running(timeout: float = 1.0) -> bool:
         conn = connect(timeout=timeout)
         conn.close()
         return True
-    except DaemonNotRunning:
+    except DaemonNotRunningError:
         return False
 
 
@@ -194,8 +182,6 @@ def by_name(name: str) -> dict[str, Any] | None:
 
 
 __all__ = [
-    "DaemonError",
-    "DaemonNotRunning",
     "by_name",
     "create_session",
     "delete_session",

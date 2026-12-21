@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from command_line.exceptions import DaemonError
 from served_daemon import served_daemon
 
 REPOSITORY = Path(__file__).resolve().parents[3]
@@ -59,7 +60,7 @@ def test_turn_raises_for_a_refused_status(tmp_path: Path) -> None:
     with served_daemon(tmp_path / "sessions"):
         session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
         daemon_client.delete_session(session["session_id"])
-        with pytest.raises(daemon_client.DaemonError) as raised:
+        with pytest.raises(DaemonError) as raised:
             daemon_client.turn(session["session_id"], "hello", timeout=30.0)
     assert raised.value.status == 410
     assert raised.value.body["status"] == "ended"
