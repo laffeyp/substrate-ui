@@ -1,67 +1,87 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""For each SessionChanged in a session record, whether the prompt built for that message carries
-the text the change wrote (UI sprint 167; kernel K299, vocabulary § V).
+"""Print, for each SessionChanged in a session record, whether the next prompt carries its text.
 
-Prints one JSON line: [{"field", "old", "new", "message", "written", "new_text_in_prompt",
-"old_text_in_prompt"}]. `written`: the non-empty fragments the change wrote (a generation from the
-message's seq up to the next message's). `new_text_in_prompt`: each appears in the first
-PromptComposed after the change. `old_text_in_prompt`: a non-empty
-fragment of the same source written before the change appears in it.
+One JSON line goes to standard output: [{"field", "old", "new", "message", "written",
+"new_text_in_prompt", "old_text_in_prompt"}]. `message` is the last user message before the change.
+`written` counts the non-empty fragments the change wrote: those whose generation lies from that
+message's seq up to the next message's. `new_text_in_prompt` says that each of them stands in the
+first PromptComposed after the change. `old_text_in_prompt` says that a non-empty fragment of the
+same source, written before the change, still stands in it.
+
+    python harness/shakeout/prompt_after_change.py <record folder>
 """
 
 from __future__ import annotations
 
 import json
 import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from collections.abc import Iterable
+from typing import Any
 
 from substrate import read_record
 
+type Envelope = dict[str, Any]
 
-def main(root: str) -> None:
-    events = list(read_record(root, resolve_blobs=True))
-    out = []
-    for i, e in enumerate(events):
-        if e["kind"] != "SessionChanged":
-            continue
-        msg = next(x for x in reversed(events[:i]) if x["kind"] == "UserMessage")
-        prompt = next((x for x in events[i:] if x["kind"] == "PromptComposed"), None)
-        whole = (prompt or {}).get("payload") or {}
-        text = str(whole.get("system") or "") + "\n" + str(whole.get("text") or "")
-        nxt = next((x["seq"] for x in events[i:] if x["kind"] == "UserMessage"), float("inf"))
-        written = [
-            x["payload"]
-            for x in events
-            if x["kind"] == "PromptFragment"
-            and isinstance((x["payload"].get("provenance") or {}).get("generation"), int)
-            and msg["seq"] <= x["payload"]["provenance"]["generation"] < nxt
-        ]
-        sources = {f["source"] for f in written}
-        older = [
-            x["payload"]["text"]
-            for x in events[:i]
-            if x["kind"] == "PromptFragment"
-            and x["payload"]["source"] in sources
-            and x["payload"]["text"]
-            and x["payload"]["text"] not in {f["text"] for f in written}
-        ]
-        out.append(
-            {
-                "field": e["payload"]["field"],
-                "old": e["payload"]["old"],
-                "new": e["payload"]["new"],
-                "message": msg["payload"].get("text", ""),
-                "written": len([f for f in written if f["text"]]),
-                "new_text_in_prompt": prompt is not None
-                and all(f["text"] in text for f in written if f["text"]),
-                "old_text_in_prompt": any(t in text for t in older),
-            }
-        )
-    print(json.dumps(out))
+
+def of_kind(events: Iterable[Envelope], kind: str) -> list[Envelope]:
+    return [event for event in events if event["kind"] == kind]
+
+
+def composed_text(prompt: Envelope) -> str:
+    payload = prompt.get("payload") or {}
+    return f"{payload.get('system') or ''}\n{payload.get('text') or ''}"
+
+
+def written_between(fragments: list[Envelope], first: int, end: float) -> list[Envelope]:
+    written = []
+    for fragment in fragments:
+        generation = (fragment["payload"].get("provenance") or {}).get("generation")
+        if isinstance(generation, int) and first <= generation < end:
+            written.append(fragment["payload"])
+    return written
+
+
+def replaced_texts(earlier: list[Envelope], written: list[Envelope]) -> list[str]:
+    sources = {fragment["source"] for fragment in written}
+    kept = {fragment["text"] for fragment in written} | {""}
+    payloads = [fragment["payload"] for fragment in earlier]
+    return [
+        payload["text"]
+        for payload in payloads
+        if payload["source"] in sources and payload["text"] not in kept
+    ]
+
+
+def delivery(events: list[Envelope], position: int) -> Envelope:
+    earlier, later = events[:position], events[position:]
+    message = of_kind(earlier, "UserMessage")[-1]
+    end = next((event["seq"] for event in of_kind(later, "UserMessage")), float("inf"))
+    written = written_between(of_kind(events, "PromptFragment"), message["seq"], end)
+    prompt = next(iter(of_kind(later, "PromptComposed")), None)
+    text = composed_text(prompt or {})
+    texts = [fragment["text"] for fragment in written if fragment["text"]]
+    change = events[position]["payload"]
+    return {
+        "field": change["field"],
+        "old": change["old"],
+        "new": change["new"],
+        "message": message["payload"].get("text", ""),
+        "written": len(texts),
+        "new_text_in_prompt": prompt is not None and all(new in text for new in texts),
+        "old_text_in_prompt": any(
+            old in text for old in replaced_texts(of_kind(earlier, "PromptFragment"), written)
+        ),
+    }
+
+
+def deliveries(events: list[Envelope]) -> list[Envelope]:
+    return [
+        delivery(events, position)
+        for position, event in enumerate(events)
+        if event["kind"] == "SessionChanged"
+    ]
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    print(json.dumps(deliveries(list(read_record(sys.argv[1], resolve_blobs=True)))))
