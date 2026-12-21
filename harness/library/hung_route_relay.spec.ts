@@ -10,11 +10,10 @@ import { POOL_STATS_DIR_ENV } from "../../src/window_host/requests";
 import { watchDaemon } from "./daemon_relay";
 import type { Launch } from "./launch";
 import { scratchDir } from "./scratch_folders";
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+import { sleep } from "./step_verdicts";
 
 async function until(done: () => boolean): Promise<void> {
-  for (let tick = 0; tick < 200 && !done(); tick++) await wait(10);
+  for (let tick = 0; tick < 200 && !done(); tick++) await sleep(10);
   assert.ok(done(), "the relay did not take the daemon's socket in 2 s");
 }
 
@@ -40,7 +39,7 @@ async function holdOneRequest(
     answered = true;
   });
   client.write("GET /api/session HTTP/1.1\r\nHost: daemon\r\n\r\n");
-  await wait(150);
+  await sleep(150);
   assert.equal(answered, false, "the held route was answered");
   const described = plant.describe();
   plant.stop();

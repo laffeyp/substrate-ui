@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 533 — the stream resumes by event id: the controller's reconnect.
+// The stream resumes by event id: the controller's reconnect.
 //
 // The controller (RunController through NodeSubstrateClient) resumes a dropped stream through the
 // `since_seq` query parameter (a new EventSource cannot set an initial Last-Event-ID). The gate
@@ -17,11 +17,11 @@
 import { RunController } from "../../src/renderer/controller/run_controller";
 import { NodeSubstrateClient } from "../flows/node_substrate_client";
 import { ServerHandle } from "../flows/test_server";
+import { sleep } from "../library/step_verdicts";
 
 const PARK_TIMEOUT_MS = 90_000;
 const REATTACH_TIMEOUT_MS = 20_000;
 
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 async function until(cond: () => boolean, timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
