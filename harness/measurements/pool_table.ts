@@ -5,14 +5,14 @@
 // Usage: npx tsx harness/measurements/pool_table.ts <folder>
 // The folder holds one subfolder per gate run. A gate run was started with
 // SUBSTRATE_POOL_STATS_DIR=<folder>/<label>; each window host wrote `host-<pid>.json` there
-// (electron/window_host/requests.ts `PoolStats`) and the daemon relay wrote `daemon.json`
+// (src/window_host/requests.ts `PoolStats`) and the daemon relay wrote `daemon.json`
 // (harness/library/daemon_relay.ts `watchDaemon`). One row per host per run, hosts in the order
 // they started (window 1 first), then the run's peaks at the daemon's socket, then per column the
 // largest value over all runs.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { PoolStats } from "../../electron/window_host/requests";
+import type { PoolStats } from "../../src/window_host/requests";
 
 interface DaemonPeaks {
   connections: number;

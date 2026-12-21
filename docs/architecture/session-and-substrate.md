@@ -15,7 +15,7 @@ need the UI repository to run a topology, inspect a record, or use its preserved
 | Applications | `backend/applications/` reads the applications' manifests, builds each application from the inputs of a run, and runs it; it is not the definition of a topology |
 | HTTP transport | `server.py` composes the server; `backend/` owns listeners, routes and request/response handling |
 | Command interface | `command_line/` owns CLI parsing and daemon interaction |
-| Electron TypeScript | `electron/main.ts` enters the main-process composition; `electron/main/` owns application lifecycle and host services; preload code defines the renderer bridge |
+| Electron TypeScript | `src/main/index.ts` enters the main-process composition; `src/main/` owns application lifecycle and host services; preload code defines the renderer bridge |
 | Renderer TypeScript/React | `web/window/` bootstraps windows; `web/app/` composes the application; `web/controller/` coordinates panes; `web/views/` and `web/editor/` render and edit |
 | Test/observation code | `tests/` checks Python behavior; `harness/` drives UI flows, captures observations and checks signals. Fixtures are inputs, not product ownership boundaries |
 | Build/configuration/data | `scripts/`, package manifests and locks define tooling; shipped prompts/manifests retain explicit resource owners |

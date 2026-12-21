@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The four-windows load gate (sprint 664; connection-architecture refactor, stage 1). Every window
-// shares one network session: electron/main.ts creates each BrowserWindow with no `partition`, so
-// Chromium's limit of six connections per origin is one pool for all windows together, not one per
-// window. No other gate runs more than one window under load; new_window.ts and
-// electron_security.ts open a second window and do nothing in it. This gate runs the shape the app
-// is used in: WINDOWS windows (default 4), each with PANES session panes (default 3) attached to
-// sessions whose turns stream, and the editor open on a workspace of its own in the first pane.
+// shares one network session: src/main/windows/create_window.ts creates each BrowserWindow with no
+// `partition`, so Chromium's limit of six connections per origin is one pool for all windows
+// together, not one per window. No other gate runs more than one window under load; new_window.ts
+// and electron_security.ts open a second window and do nothing in it. This gate runs the shape the
+// app is used in: WINDOWS windows (default 4), each with PANES session panes (default 3) attached
+// to sessions whose turns stream, and the editor open on a workspace of its own in the first pane.
 //
 // What it drives (round 2 of the card adds the window's own load, a reload and the window's own
 // turns). The windows open one at a time, File > New Window (menu-new-window) per window, each
@@ -24,10 +24,10 @@
 // the file watch fire, search. Then one more session in a new pane of the last window that came up
 // takes a turn (a pane whose turn is streaming cannot take another). Then the last window is
 // reloaded through webContents.reload(), the call main makes on the crash and unresponsive-window
-// recoveries (electron/main.ts:791, :826), timed to its WINDOW_BOOTED and loaders again (5 s), and
-// its pane 1 attaches again (10 s, card 657's attach bound). Then window 2 closes, and the streams
-// open before and after are counted. Then the app quits as ⌘Q does (app.quit(), the call 657
-// times).
+// recoveries (src/main/windows/renderer_recovery.ts), timed to its WINDOW_BOOTED and loaders again
+// (5 s), and its pane 1 attaches again (10 s, card 657's attach bound). Then window 2 closes, and
+// the streams open before and after are counted. Then the app quits as ⌘Q does (app.quit(), the
+// call 657 times).
 //
 // Bounds, each with the request named on failure: a window's first paint and boot loaders settle in
 // 5 s from WINDOW_OPENED; every editor read and search settles in 5 s; each save lands on disk in 5

@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import * as net from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
-import { POOL_STATS_DIR_ENV } from "../../electron/window_host/requests";
+import { POOL_STATS_DIR_ENV } from "../../src/window_host/requests";
 import { watchDaemon } from "./daemon_relay";
 import type { Launch } from "./launch";
 import { scratchDir } from "./scratch_folders";

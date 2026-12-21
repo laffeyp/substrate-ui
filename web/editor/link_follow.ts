@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Peter Laffey
 // Following a link from the editor (sprint 503; roadmap 2026-11-14-editor-features r4 E5). ⌘-click
 // in the code and a click in a rendered Markdown view both come here. An external link opens in the
-// browser: the window asks for it and main hands it to the system (electron/main.ts
-// setWindowOpenHandler, NAVIGATION_BLOCKED external). A path opens that workspace file in this
-// pane, at its heading when it names one. `#heading` moves to that heading in this file. Each
-// writes EDITOR_LINK_FOLLOWED with its kind, the view and whether the target was found; no address
-// (E1).
+// browser: the window asks for it and main hands it to the system
+// (src/main/windows/navigation_policy.ts setWindowOpenHandler, NAVIGATION_BLOCKED external). A path
+// opens that workspace file in this pane, at its heading when it names one. `#heading` moves to
+// that heading in this file. Each writes EDITOR_LINK_FOLLOWED with its kind, the view and whether
+// the target was found; no address (E1).
 
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import {

@@ -49,7 +49,7 @@
 // each streaming turn from this process, a request outside the window's pool; CONTROLS_TURNS=window
 // sends it from the pane's input bar, so each running turn's POST holds a connection beside its
 // stream. Exit 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. T4
-// (electron/main/invariants) breaks for a pane that is behind and draws nothing for 1 s; every T4
+// (src/main/invariants) breaks for a pane that is behind and draws nothing for 1 s; every T4
 // is counted and reported, and any other INVARIANT_BROKEN fails the run (exit 2 when nothing else
 // did), as cards 670 and 671 do.
 //

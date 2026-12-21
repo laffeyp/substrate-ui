@@ -34,7 +34,7 @@
 // `fetch` of its file, not typed into: the editor is the window's view while pane 1 writes, so the
 // other panes are not drawn. The requests are the ones the input bar and the editor send.
 //
-// T4 (electron/main/invariants: a pane that draws nothing for 1 s while behind) breaks for each
+// T4 (src/main/invariants: a pane that draws nothing for 1 s while behind) breaks for each
 // pane the editor hides while it folds (BLACKBOARD 2026-12-05, card 667). Panes 2 and up fold
 // behind the editor by construction, so a T4 for any pane but pane 1 is counted and reported, and
 // any other break fails the run.

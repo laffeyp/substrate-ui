@@ -5,9 +5,9 @@
  * scripts/check_vocabulary_parity.ts
  *
  * The vocabulary linter for the whole app. The code names tags through the generated `Signal`
- * (web/vocabulary/signals.gen.ts, electron/signals.gen.ts, signals_gen.py; sprint 363). Walks the
+ * (web/vocabulary/signals.gen.ts, src/shared/signals.gen.ts, signals_gen.py; sprint 363). Walks the
  * window's
- * code, Electron main (electron/) and the server (server.py). Checks:
+ * code, Electron main (src/) and the server (server.py). Checks:
  *   - no emit call passes a tag as a raw string;
  *   - every declared live tag is the first argument of an emit call as Signal.<TAG>, or is listed
  *     in web/vocabulary/signals/unemitted.json (the tags whose emit sites a later plan item
@@ -60,7 +60,7 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "web", "surface"),
   join(REPO_ROOT, "web", "editor"),
   join(REPO_ROOT, "web", "views"),
-  join(REPO_ROOT, "electron"),
+  join(REPO_ROOT, "src"),
   join(REPO_ROOT, "server.py"),
   join(REPO_ROOT, "backend"),
   join(REPO_ROOT, "topologies"),
@@ -88,7 +88,7 @@ const NAMED_RE = new RegExp(`${EMIT_CALL}Signal\\.([A-Z][A-Z0-9_]*)\\b`, "g");
 const RAW_RE = new RegExp(`${EMIT_CALL}["']([A-Z][A-Z0-9_]*)["']`, "g");
 const GENERATED = new Set([
   "web/vocabulary/signals.gen.ts",
-  "electron/signals.gen.ts",
+  "src/shared/signals.gen.ts",
   "signals_gen.py",
 ]);
 const raw: string[] = [];

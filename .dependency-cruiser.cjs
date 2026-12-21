@@ -44,10 +44,10 @@ module.exports = {
     },
     {
       name: "harness-imports-listed-product-only",
-      comment: "Harness code imports a product module (under web/ or electron/) only when harness/library/product_imports.json names it; a new import is added to that list in the commit that adds it.",
+      comment: "Harness code imports a product module (under web/ or src/) only when harness/library/product_imports.json names it; a new import is added to that list in the commit that adds it.",
       severity: "error",
       from: { path: "^harness/" },
-      to: { path: "^(web|electron)/", pathNot: listedProductPaths },
+      to: { path: "^(web|src)/", pathNot: listedProductPaths },
     },
     {
       name: "surface-only-controller",
@@ -119,35 +119,35 @@ module.exports = {
     {
       name: "main-trace-is-a-leaf",
       comment:
-        "A module under electron/main/trace/ records what the other owners tell it and imports " +
+        "A module under src/main/trace/ records what the other owners tell it and imports " +
         "none of them.",
       severity: "error",
-      from: { path: "^electron/main/trace/" },
+      from: { path: "^src/main/trace/" },
       to: {
-        path: "^electron/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|daemon_process|application)",
+        path: "^src/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|daemon_process|application)",
       },
     },
     {
       name: "main-only-root-wires",
-      comment: "Only electron/main.ts and electron/main/application.ts import electron/main/application.ts.",
+      comment: "Only src/main/index.ts and src/main/application.ts import src/main/application.ts.",
       severity: "error",
-      from: { path: "^electron/main/", pathNot: "^electron/main/application\\.ts$" },
-      to: { path: "^electron/main/application\\.ts$" },
+      from: { path: "^src/main/", pathNot: "^src/main/(index|application)\\.ts$" },
+      to: { path: "^src/main/application\\.ts$" },
     },
     {
       name: "main-no-host-internals",
       comment: "Main reaches a host by its entry path and its messages; it never imports a host's modules.",
       severity: "error",
-      from: { path: "^electron/main/" },
-      to: { path: "^electron/(window_host|service_host)/" },
+      from: { path: "^src/main/" },
+      to: { path: "^src/(window_host|service_host)/" },
     },
     {
       name: "menu-commands-is-a-leaf",
       comment:
-        "electron/menu_commands.ts is the one list of menu words shared by main, the preload script and " +
+        "src/shared/menu_commands.ts is the one list of menu words shared by main, the preload script and " +
         "the page, so it imports nothing.",
       severity: "error",
-      from: { path: "^electron/menu_commands\\.ts$" },
+      from: { path: "^src/shared/menu_commands\\.ts$" },
       to: {},
     },
     {
@@ -156,8 +156,8 @@ module.exports = {
         "The sandboxed preload script reaches Electron's allowlist at run time; it imports the " +
         "menu words as a type and nothing else.",
       severity: "error",
-      from: { path: "^electron/preload\\.ts$" },
-      to: { pathNot: "(^|/)node_modules/electron/|^electron/menu_commands\\.ts$" },
+      from: { path: "^src/preload/index\\.ts$" },
+      to: { pathNot: "(^|/)node_modules/electron/|^src/shared/menu_commands\\.ts$" },
     },
     {
       name: "window-only-from-entry",

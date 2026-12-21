@@ -9,10 +9,10 @@ import {
   workerData,
   type MessagePort,
 } from "node:worker_threads";
-import { FileService } from "../electron/service_host/files";
-import { runSearchJob } from "../electron/service_host/search";
-import { searchWorkers, type SearchWorkerStats } from "../electron/service_host/search_worker_pool";
-import type { HostPort } from "../electron/window_host/host_port";
+import { FileService } from "../src/service_host/files";
+import { runSearchJob } from "../src/service_host/search";
+import { searchWorkers, type SearchWorkerStats } from "../src/service_host/search_worker_pool";
+import type { HostPort } from "../src/window_host/host_port";
 
 interface HostData {
   mode: "worker" | "loop";

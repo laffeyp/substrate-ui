@@ -29,9 +29,10 @@
 // (library/streaming_sessions.ts startStreams, card 657's STREAM_COMMAND), and in order:
 //   part 3 first, with window 1 idle: a second window (File > New Window) attaches the large
 //   session in its pane 1, its /language request
-//     is held, and the window is reloaded with webContents.reload() (the call electron/main.ts:791
-//     makes on a recovery). Within 2 s the old page's stream and request must have ended (the
-//     reloaded page restores its pane and asks again, so the pool is not empty afterwards).
+//     is held, and the window is reloaded with webContents.reload() (the call
+//     src/main/windows/renderer_recovery.ts makes on a recovery). Within 2 s the old page's stream
+//     and request must have ended (the reloaded page restores its pane and asks again, so the pool
+//     is not empty afterwards).
 //   part 1: the large session is attached in a further pane of window 1 with the switch on; while
 //   its /language request is held the pane
 //     closes (the menu item behind ⌘W, "menu-close-pane": the window's key path, since a gate's
@@ -63,7 +64,7 @@
 // the pane that holds the request attaches only at PANES=1 today: at PANES=4 its own session
 // manifest queues behind the pool and the gate says so, exit 2). Exit 0 pass, 1 a part missed with
 // a request pending, 2 a failure with nothing pending or a premise that did not hold (the record
-// too small to hold the request, a pane that did not close). T4 (electron/main/invariants) is
+// too small to hold the request, a pane that did not close). T4 (src/main/invariants) is
 // counted and reported; any other INVARIANT_BROKEN fails the run (exit 2 when nothing else did).
 //
 // PANES runs 1 to 5. When the gate passes it runs itself at the larger PANES to name the smallest

@@ -7,9 +7,9 @@
 // the cases of card 652's characterization (tests/test_file_routes_*.py) for each moved route
 // against two answerers and compares them:
 //   - the daemon, over HTTP (`GET /api/session/<id>/files/watch`);
-//   - the service host's file service (electron/service_host/files.ts), over a port as the window
+//   - the service host's file service (src/service_host/files.ts), over a port as the window
 //     host speaks to it, and the window host's own routing of the page's `EventSource`
-//     (electron/window_host/routed_daemon.ts `routedDaemon`), over the same service.
+//     (src/window_host/routed_daemon.ts `routedDaemon`), over the same service.
 // Each answerer has a workspace of its own, built the same way, so the cases that change files
 // change each side's copy alike.
 //
@@ -114,26 +114,26 @@ import { MessageChannel, type MessagePort as NodePort } from "node:worker_thread
 import { setTimeout as sleep } from "node:timers/promises";
 import * as net from "node:net";
 import { isDeepStrictEqual } from "node:util";
-import { FileService, type TraceReport } from "../electron/service_host/files";
-import { PING_FRAME, type WatchFn } from "../electron/service_host/watch";
-import { Unsupported, WRITE_TEMP_PREFIX } from "../electron/service_host/daemon_forms";
-import { compileQuery, spansOf } from "../electron/service_host/search_pattern";
+import { FileService, type TraceReport } from "../src/service_host/files";
+import { PING_FRAME, type WatchFn } from "../src/service_host/watch";
+import { Unsupported, WRITE_TEMP_PREFIX } from "../src/service_host/daemon_forms";
+import { compileQuery, spansOf } from "../src/service_host/search_pattern";
 import {
   daemonAppender,
   writeInWorkspace,
   type RecordAppend,
   type RecordAppender,
   type RecordEdit,
-} from "../electron/service_host/write";
-import { readDiff } from "../electron/service_host/git";
-import type { HostPort } from "../electron/window_host/host_port";
-import { movedRequest } from "../electron/window_host/moved_routes";
-import { Cancelled } from "../electron/window_host/operation";
-import { DaemonRequests, daemonSocketPath, type StreamEnd } from "../electron/window_host/requests";
-import { routedDaemon } from "../electron/window_host/routed_daemon";
-import { ServiceLink } from "../electron/window_host/service_link";
-import { SseParser, type SseEvent } from "../electron/window_host/sse_parser";
-import { DiffReadBase, FileWrittenWritten, Signal } from "../electron/signals.gen";
+} from "../src/service_host/write";
+import { readDiff } from "../src/service_host/git";
+import type { HostPort } from "../src/window_host/host_port";
+import { movedRequest } from "../src/window_host/moved_routes";
+import { Cancelled } from "../src/window_host/operation";
+import { DaemonRequests, daemonSocketPath, type StreamEnd } from "../src/window_host/requests";
+import { routedDaemon } from "../src/window_host/routed_daemon";
+import { ServiceLink } from "../src/window_host/service_link";
+import { SseParser, type SseEvent } from "../src/window_host/sse_parser";
+import { DiffReadBase, FileWrittenWritten, Signal } from "../src/shared/signals.gen";
 import { daemonAt } from "./library/daemon_client";
 import { scratchDir } from "./library/scratch_folders";
 import { ServerHandle } from "./flows/test_server";

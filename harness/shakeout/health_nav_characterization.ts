@@ -7,12 +7,12 @@
 // Stage 4 set the CSP's connect-src to 'none' (sprint 693: this gate's CSP pins changed with that
 // card, and only they: part 3 below). This gate records what the shell does, so each stage can name
 // what it changed and show the rest unchanged. Nothing here is a wish: every assertion states what
-// electron/main.ts and web/reveal.html do now.
+// src/main/ and web/reveal.html do now.
 //
-// 1. The health probe (electron/main.ts pollHealth). A fake daemon stands in for `uv run python
-//    server.py` (a `uv` on PATH and a SHELL that reports that PATH, both written by this gate; the
-//    app is launched from source). It answers GET / with 503, 404, a redirect, no answer at all,
-//    500, and then 200. Held:
+// 1. The health probe (src/main/daemon_readiness.ts pollHealth). A fake daemon stands in for `uv
+//    run python server.py` (a `uv` on PATH and a SHELL that reports that PATH, both written by this
+//    gate; the app is launched from source). It answers GET / with 503, 404, a redirect, no answer
+//    at all, 500, and then 200. Held:
 //      - the window opens only after the 200: the page's own request
 //        (/?atom-transcript=1&electron=1) comes after the 200 on /, and the window's URL is that
 //        address on the port the daemon printed;
@@ -65,7 +65,7 @@
 //                as up (part 1, first run);
 //   csp          the launch bypasses the CSP (part 3).
 // The copy lives in a scratch folder whose layout matches the repository's (symlinks to everything
-// main.js reads by a path beside dist-main), so the working tree's files are untouched.
+// main reads by a path beside dist-main), so the working tree's files are untouched.
 //
 // Emits (reads): SERVER_SPAWNED, SERVER_BOUND, WINDOW_OPENED, NAVIGATION_BLOCKED,
 // APP_QUIT_REQUESTED, SERVER_EXITED, INVARIANT_BROKEN. No tag is added. Run from substrate-ui/: npm

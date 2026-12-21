@@ -30,7 +30,7 @@ REPO = Path(sys.argv[1])
 KERNEL = (REPO / "../substrate").resolve()
 SHIPPING = (
     ":(top,glob)*.py", "topologies", "backend", "command_line",
-    "electron", "web", "harness", "scripts", "build", "electron-builder.config.js",
+    "src", "web", "harness", "scripts", "build", "electron-builder.config.js",
     "package.json", "package-lock.json", ".npmrc", ".node-version", ".nvmrc",
     ".python-version", "pyproject.toml", "uv.lock", "setup.cfg", "mypy.ini",
     "eslint.config.mjs", "eslint-suppressions.json", "tsconfig.json", "vite.config.ts",
@@ -478,7 +478,7 @@ def swap_and_restart(installed, candidate, backup, identity, verify, expected_se
 
 def update(applications):
     require(len(sys.argv) == 2, "usage: scripts/sync-kernel.sh")
-    identities = read_json(REPO / "electron/identity.json")
+    identities = read_json(REPO / "src/main/identity.json")
     name = os.environ.get("SUBSTRATE_APP") or "Substrate"
     matches = [(key, row) for key, row in identities.items() if row["productName"] == name]
     require(len(matches) == 1, f"no unique install record for SUBSTRATE_APP={name!r}")

@@ -1,5 +1,5 @@
 {
   "product_imports": {
-    "add": ["electron/window_host/page_link.ts"]
+    "add": ["src/window_host/page_link.ts"]
   }
 }

@@ -113,7 +113,7 @@ type BuilderConfig = {
   mac?: { icon?: string; entitlements?: string };
 };
 
-const BUILD_SOURCES = ["electron", "scripts/fetch-python-runtime.sh"];
+const BUILD_SOURCES = ["src", "scripts/fetch-python-runtime.sh"];
 
 function bundleInputs(): string[] {
   const config = createRequire(__filename)(CONFIG_PATH) as BuilderConfig;

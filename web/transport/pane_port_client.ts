@@ -4,14 +4,14 @@
 // (sprint 681).
 //
 // In the Electron shell a pane's record stream does not run in the page. The page posts the request
-// on the pane's MessagePort; the window host (electron/window_host/page_link.ts) carries it to the
+// on the pane's MessagePort; the window host (src/window_host/page_link.ts) carries it to the
 // daemon over daemon.sock and posts back what an `EventSource` gives: open, each envelope, then
 // close or error. The controller sees the same StreamHandlers calls it saw before.
 //
 // How the port arrives: the pane registry tells main a pane opened (`native.paneLink`, sprint 685);
 // main makes a channel to the window's host and posts the other end to the page; the preload hands
 // it over with `window.postMessage({ hostPort: { link: "pane", window, pane } }, "*", [port])`
-// (electron/preload.ts, sprint 679). The port can arrive after the pane's first call, so a request
+// (src/preload/index.ts, sprint 679). The port can arrive after the pane's first call, so a request
 // made before it waits in a queue and is sent when the port arrives; a stream cancelled before then
 // is dropped from the queue and never sent.
 //

@@ -6,7 +6,7 @@
 // The service host's event loop serves every window's watch, read, listing and diff. A search whose
 // pattern backtracks without end (`(a+)+$` over a long run of `a`) holds the thread it runs on, and
 // the per-slice pacer cannot interrupt one match. Sprint 718 runs each search and replace in a
-// `worker_threads` Worker (electron/service_host/search_worker_pool.ts `SearchWorkers`, entry
+// `worker_threads` Worker (src/service_host/search_worker_pool.ts `SearchWorkers`, entry
 // search_worker.ts), so the loop stays free and a cancel or a deadline ends the Worker.
 //
 // A Node script, no Electron and no daemon. The service host is a thread of its own that this
@@ -34,9 +34,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { DaemonLike, RequestResult, RequestSpec } from "../electron/window_host/requests";
-import { routedDaemon } from "../electron/window_host/routed_daemon";
-import { ServiceLink } from "../electron/window_host/service_link";
+import type { DaemonLike, RequestResult, RequestSpec } from "../src/window_host/requests";
+import { routedDaemon } from "../src/window_host/routed_daemon";
+import { ServiceLink } from "../src/window_host/service_link";
 import { scratchDir } from "./library/scratch_folders";
 import { NO_MATCH, WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
 

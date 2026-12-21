@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, fstatSync, openSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { createChecker, type CheckedRecord } from "../../electron/main/invariants/checker";
+import { createChecker, type CheckedRecord } from "../../src/main/invariants/checker";
 import { Signal } from "../../web/vocabulary/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
 import { waitForApp } from "../library/window_reading";

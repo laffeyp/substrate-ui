@@ -24,12 +24,13 @@
 //                     seconds per second from `ps -o time` every 500 ms; the records main checked
 //                     per second, from the `wall` of every record in main.jsonl, window-*.jsonl and
 //                     server.jsonl (main checks each one once); and the time in readServerRecords
-//                     (electron/main.ts:144–171), which is not observable from outside, so it is
-//                     rebuilt from parts measured here: the per-call cost of its early-return path
-//                     (open, fstat, close of the run's server.jsonl, 20,000 calls) times the calls
-//                     main made (4 a second from the timer plus one per record main checks that is
-//                     not a server record), plus the parse and electron/main/invariants `see` cost
-//                     per server record, each timed over the run's own records.
+//                     (src/main/trace/server_record_follower.ts), which is not observable from
+//                     outside, so it is rebuilt from parts measured here: the per-call cost of its
+//                     early-return path (open, fstat, close of the run's server.jsonl, 20,000
+//                     calls) times the calls main made (4 a second from the timer plus one per
+//                     record main checks that is not a server record), plus the parse and
+//                     src/main/invariants `see` cost per server record, each timed over the run's
+//                     own records.
 //
 // Run: `npm run gate:baselines` (all three; RUNS=10), or BASELINES=quit-1w,quit-4w,w1-open and
 // RUNS=n to choose. SHAKEOUT_APP=<Substrate.app> runs the bundle. Each measurement is one child

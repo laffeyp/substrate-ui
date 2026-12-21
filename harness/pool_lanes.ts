@@ -5,7 +5,7 @@
 //
 // A Node script, no Electron, no daemon: a stub server on a Unix socket answers `/short` at once,
 // holds `/held` until it is released, and streams `/stream`. It drives
-// electron/window_host/requests.ts and checks:
+// src/window_host/requests.ts and checks:
 //   1. held requests and open streams cannot starve short ones: with the short lane at 4 sockets,
 //      40 held requests and 40 open streams in flight, a burst of 100 short requests all answer 200
 //      and none waits over 50 ms for a socket;
@@ -24,13 +24,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { NO_DEADLINE_MS } from "../electron/window_host/page_link";
+import { NO_DEADLINE_MS } from "../src/window_host/page_link";
 import {
   DaemonRequests,
   HELD_FROM_DEADLINE_MS,
   POOL_STATS_WRITE_MS,
   type PoolStats,
-} from "../electron/window_host/requests";
+} from "../src/window_host/requests";
 import { scratchDir } from "./library/scratch_folders";
 
 let failures = 0;

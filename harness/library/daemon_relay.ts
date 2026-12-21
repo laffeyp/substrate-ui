@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import * as net from "node:net";
 import { join } from "node:path";
-import { POOL_STATS_DIR_ENV } from "../../electron/window_host/requests";
+import { POOL_STATS_DIR_ENV } from "../../src/window_host/requests";
 import type { DaemonWatch, RelayRequest, RequestMatch, StubSpec } from "./daemon_relay_contract";
 import {
   askDaemon,

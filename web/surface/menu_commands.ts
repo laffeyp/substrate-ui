@@ -10,7 +10,7 @@
 // The channel lives on the window, made by whichever copy of this module loads first. The page
 // loaded two copies while dc-runtime ran (sprint 212); Vite now bundles one.
 
-import type { MenuCommand } from "../../electron/menu_commands";
+import type { MenuCommand } from "../../src/shared/menu_commands";
 
 interface Channel {
   listeners: Set<(command: ShellCommand) => void>;

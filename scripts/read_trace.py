@@ -3,9 +3,9 @@
 """Print one launch's signals for an AI reader (plan 2026-11-05-sdd-signals item 6, sprint 378).
 
 A launch writes <logs>/traces/<boot_id>/: main.jsonl, server.jsonl and window-<id>.jsonl, one record
-per line (electron/main.ts, backend/trace.py _Trace). This prints them as one listing in foundation
-02's format_for_ai shape: a header, the count, then the records in order under a "### <category>"
-line
+per line (src/main/trace/trace.ts, backend/trace.py _Trace). This prints them as one listing in
+foundation 02's format_for_ai shape: a header, the count, then the records in order under a "###
+<category>" line
 each time the category changes, each record as `t=<s>  TAG  [where]  field=value ...`.
 
 Order. Within one file the order key is proc_seq. Across files the reader keeps the causal pairs the

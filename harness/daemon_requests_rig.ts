@@ -2,11 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { join } from "node:path";
-import {
-  DaemonRequests,
-  daemonSocketPath,
-  type RequestResult,
-} from "../electron/window_host/requests";
+import { DaemonRequests, daemonSocketPath, type RequestResult } from "../src/window_host/requests";
 import { installRecords, type SessionManifest } from "./library/committed_records";
 import { ServerHandle } from "./flows/test_server";
 

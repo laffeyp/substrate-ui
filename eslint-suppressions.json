@@ -1,10 +1,10 @@
 {
-  "electron/main/__tests__/build_commits.spec.ts": {
+  "src/main/__tests__/build_commits.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     }
   },
-  "electron/main/__tests__/invariants.spec.ts": {
+  "src/main/__tests__/invariants.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
     },
@@ -12,7 +12,7 @@
       "count": 8
     }
   },
-  "electron/main/__tests__/invariants_s1.spec.ts": {
+  "src/main/__tests__/invariants_s1.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -20,7 +20,7 @@
       "count": 3
     }
   },
-  "electron/main/__tests__/invariants_s10.spec.ts": {
+  "src/main/__tests__/invariants_s10.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -28,7 +28,7 @@
       "count": 2
     }
   },
-  "electron/main/__tests__/invariants_s11.spec.ts": {
+  "src/main/__tests__/invariants_s11.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -36,7 +36,7 @@
       "count": 2
     }
   },
-  "electron/main/__tests__/invariants_server_pairing.spec.ts": {
+  "src/main/__tests__/invariants_server_pairing.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -44,12 +44,12 @@
       "count": 9
     }
   },
-  "electron/main/__tests__/invariants_support.ts": {
+  "src/main/__tests__/invariants_support.ts": {
     "id-length": {
       "count": 6
     }
   },
-  "electron/main/__tests__/invariants_t3.spec.ts": {
+  "src/main/__tests__/invariants_t3.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -57,7 +57,7 @@
       "count": 3
     }
   },
-  "electron/main/__tests__/invariants_t4.spec.ts": {
+  "src/main/__tests__/invariants_t4.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -65,7 +65,7 @@
       "count": 11
     }
   },
-  "electron/main/__tests__/invariants_timing.spec.ts": {
+  "src/main/__tests__/invariants_timing.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
@@ -73,62 +73,62 @@
       "count": 4
     }
   },
-  "electron/main/application.ts": {
+  "src/main/application.ts": {
     "id-length": {
       "count": 13
     }
   },
-  "electron/preload.ts": {
+  "src/preload/index.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "electron/service_host/daemon_forms.ts": {
+  "src/service_host/daemon_forms.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "electron/service_host/files.ts": {
+  "src/service_host/files.ts": {
     "id-length": {
       "count": 8
     }
   },
-  "electron/service_host/git.ts": {
+  "src/service_host/git.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "electron/service_host/main.ts": {
+  "src/service_host/main.ts": {
     "id-length": {
       "count": 2
     }
   },
-  "electron/service_host/replace.ts": {
+  "src/service_host/replace.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "electron/service_host/search.ts": {
+  "src/service_host/search.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "electron/service_host/snapshot.ts": {
+  "src/service_host/snapshot.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "electron/window_host/lane.ts": {
+  "src/window_host/lane.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "electron/window_host/main.ts": {
+  "src/window_host/main.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "electron/window_host/page_link.ts": {
+  "src/window_host/page_link.ts": {
     "complexity": {
       "count": 1
     },
@@ -136,7 +136,7 @@
       "count": 2
     }
   },
-  "electron/window_host/page_messages.ts": {
+  "src/window_host/page_messages.ts": {
     "complexity": {
       "count": 1
     },
@@ -144,17 +144,17 @@
       "count": 2
     }
   },
-  "electron/window_host/requests.ts": {
+  "src/window_host/requests.ts": {
     "id-length": {
       "count": 1
     }
   },
-  "electron/window_host/routed_daemon.ts": {
+  "src/window_host/routed_daemon.ts": {
     "id-length": {
       "count": 3
     }
   },
-  "electron/window_host/service_link.ts": {
+  "src/window_host/service_link.ts": {
     "id-length": {
       "count": 1
     }

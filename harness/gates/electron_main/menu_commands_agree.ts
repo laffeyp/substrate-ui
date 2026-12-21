@@ -40,10 +40,10 @@ function pageReads(word: string): string[] {
 }
 
 function main(): number {
-  const sent = wordsIn("electron/main/menu.ts", SENT);
-  const listed = wordsOf("electron/menu_commands.ts", LISTED);
-  const spelled = wordsOf("electron/preload.ts", SPELLED);
-  const heard = [...wordsIn("electron/preload.ts", HEARD), ...spelled].sort();
+  const sent = wordsIn("src/main/menu.ts", SENT);
+  const listed = wordsOf("src/shared/menu_commands.ts", LISTED);
+  const spelled = wordsOf("src/preload/index.ts", SPELLED);
+  const heard = [...wordsIn("src/preload/index.ts", HEARD), ...spelled].sort();
   check("the list holds 13 words", listed.length === 13, String(listed.length));
   check("the list holds each word once", new Set(listed).size === listed.length);
   check(

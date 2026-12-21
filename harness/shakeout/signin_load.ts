@@ -28,8 +28,8 @@
 // tests/fixtures/fake_cli.py (card 653's scripted child, mode `echo`: it prints `Enter code: `,
 // reads one line, prints it back, exits 0) for `codex login`. SUBSTRATE_CLI_ADAPTERS names `codex`
 // alone, so the roster lists the stand-in and no other CLI on the machine, and SHELL is
-// `/usr/bin/true`, so main's login-shell probe (electron/main.ts probeShellPath) restores no PATH
-// that would put the machine's own `codex` first. No real CLI runs and no sign-in matters.
+// `/usr/bin/true`, so main's login-shell probe (src/main/login_path.ts probeShellPath) restores no
+// PATH that would put the machine's own `codex` first. No real CLI runs and no sign-in matters.
 //
 // What it measures, each request named: the status probe and the card's draw (from the click on the
 // CLI's row); the pty start and the first stream frame; each of twenty keystrokes' echo (from the
@@ -47,7 +47,7 @@
 // streaming turn from this process, a request outside the window's pool; SIGNIN_TURNS=window sends
 // it from the pane's input bar, so each running turn's POST holds a connection beside its stream.
 // Exit 0 pass, 1 a bound missed with requests pending, 2 a failure with nothing pending. T4
-// (electron/main/invariants) breaks for a pane that is behind and draws nothing for 1 s; every T4
+// (src/main/invariants) breaks for a pane that is behind and draws nothing for 1 s; every T4
 // is counted and reported, and any other INVARIANT_BROKEN fails the run (exit 2 when nothing else
 // did), as card 670 does.
 //

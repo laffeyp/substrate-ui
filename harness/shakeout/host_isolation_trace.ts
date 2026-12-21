@@ -12,7 +12,7 @@ import {
   WindowHostStartedReason,
   WindowHostStoppedReason,
   type SignalPayloads,
-} from "../../electron/signals.gen";
+} from "../../src/shared/signals.gen";
 import { traceRecords } from "../library/trace_reading";
 import type { Launch } from "../library/launch";
 

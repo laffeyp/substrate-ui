@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/window_host_requests.ts — the test of electron/window_host/requests.ts (sprint 680).
+// harness/window_host_requests.ts — the test of src/window_host/requests.ts (sprint 680).
 //
 // A Node script, no Electron. It installs 651's three committed records in a fresh state root,
 // starts the daemon from server.py on it (the Unix socket at <state>/daemon.sock; it stops only
@@ -18,14 +18,14 @@ import { existsSync, readFileSync, renameSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Cancelled, DeadlineExceeded } from "../electron/window_host/operation";
+import { Cancelled, DeadlineExceeded } from "../src/window_host/operation";
 import {
   DaemonRequests,
   recordEventsPath,
   sessionEventsPath,
   type RequestResult,
   type StreamEnd,
-} from "../electron/window_host/requests";
+} from "../src/window_host/requests";
 import { FIXTURES, burst, check, runTest, withDaemon } from "./daemon_requests_rig";
 import { type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";

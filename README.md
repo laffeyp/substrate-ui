@@ -65,7 +65,7 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 
 | Path | What |
 |---|---|
-| `electron/main.ts`, `main/menu.ts`, `menu_commands.ts`, `preload.ts` | Spawns the backend, reads back the port, opens the window; the native menu; the bridge to the window. Compiled into `dist-main/`. |
+| `src/main/index.ts`, `src/main/menu.ts`, `src/shared/menu_commands.ts`, `src/preload/index.ts` | Spawns the backend, reads back the port, opens the window; the native menu; the bridge to the window. Compiled into `dist-main/`. |
 | `server.py`, `backend/` | The HTTP backend: its listeners, its routes, the trace and the quit. `server.py` starts it. |
 | `topologies/session/` | The complete session graph, its turns, children, language analysis, records and workspace mechanisms, composed with the installed Substrate library. |
 | `backend/applications/` | The applications a session's tools and the server's routes start: their manifests and bundles, their builders and their runs. The example topologies they run are installed with substrate. |

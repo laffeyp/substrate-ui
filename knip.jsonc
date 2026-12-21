@@ -12,12 +12,12 @@
   // dropped from package.json becomes an unused file, as the 29 below are.
   "entry": [
     "web/window/boot.ts",
-    "electron/main.ts",
-    "electron/preload.ts",
+    "src/main/index.ts",
+    "src/preload/index.ts",
     // Sprint 677: utility-process entries main forks by path (utilityProcess.fork), not by import.
-    "electron/*_host/main.ts",
+    "src/*_host/main.ts",
     // Sprint 718: the Worker thread entry `SearchWorkers` starts by path (`new Worker`), not by import.
-    "electron/service_host/search_worker.ts",
+    "src/service_host/search_worker.ts",
     "web/app/__tests__/*.spec.ts",
     "web/window/__tests__/*.spec.ts",
     "web/window/pages/__tests__/*.spec.ts",
@@ -31,7 +31,7 @@
     "web/editor/instrumentation/__tests__/*.spec.ts",
     "web/controller/__tests__/*.spec.ts",
     "web/workspace/__tests__/*.spec.ts",
-    "electron/main/__tests__/*.spec.ts",
+    "src/main/__tests__/*.spec.ts",
     "harness/*.ts",
     "harness/flows/attach_existing.ts",
     "harness/flows/bundle_picked.ts",
@@ -47,7 +47,7 @@
     "harness/measurements/*.ts",
     "harness/shakeout/*.ts"
   ],
-  "project": ["web/**/*.{ts,tsx}", "electron/**/*.ts", "harness/**/*.ts"],
+  "project": ["web/**/*.{ts,tsx}", "src/**/*.ts", "harness/**/*.ts"],
 
   // An export that its own file also uses is not reported (knip's `ignoreExportsUsedInFile`). The first run
   // without it listed 62 unused exports and 162 unused types; 7 and 28 remain with it. An export no file

@@ -75,7 +75,7 @@ class DisposableInstall:
         self.running = True
 
         write(self.ui / "scripts/sync-kernel.sh", SCRIPT.read_text())
-        write(self.ui / "electron/identity.json", json.dumps({"next": IDENTITY}))
+        write(self.ui / "src/main/identity.json", json.dumps({"next": IDENTITY}))
         pin = '[tool.uv.sources]\nsubstrate-kernel = {path = "../substrate"}'
         write(self.ui / "pyproject.toml", pin)
         write(self.ui / "package.json", '{"version": "14.0.0"}')
@@ -432,7 +432,7 @@ def test_refuses_different_installed_ui_before_build(install, key):
     "path",
     (
         "server.py build/entitlements.mac.plist package-lock.json root_application.py "
-        "topologies/new.py backend/applications/new.py backend/new.py command_line/new.py electron/new.ts "
+        "topologies/new.py backend/applications/new.py backend/new.py command_line/new.py src/new.ts "
         "web/ignored.ts harness/new.ts scripts/new.sh uv.lock .python-version"
     ).split(),
 )

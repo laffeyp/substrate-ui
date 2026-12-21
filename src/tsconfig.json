@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": "../dist-main"
+  },
+  "include": ["main/**/*.ts", "preload/*.ts", "window_host/*.ts", "service_host/*.ts", "shared/*.ts"],
+  "exclude": ["main/**/__tests__"]
+}

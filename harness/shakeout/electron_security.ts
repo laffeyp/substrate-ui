@@ -5,9 +5,9 @@
 //
 // Electron's security checklist (https://www.electronjs.org/docs/latest/tutorial/security) asks for
 // context isolation (item 3), the sandbox (item 4), Node integration off (item 2) and web security
-// on (item 6). electron/main.ts sets all four in the one `new BrowserWindow` in createWindow. This
-// gate reads what each live window actually has, so a change that weakens one in any window fails
-// here. The Content-Security-Policy item (item 7) is csp_holds.ts.
+// on (item 6). src/main/windows/create_window.ts sets all four in the one `new BrowserWindow` in
+// createWindow. This gate reads what each live window actually has, so a change that weakens one in
+// any window fails here. The Content-Security-Policy item (item 7) is csp_holds.ts.
 //
 // Steps: launch from source with the gate's own SUBSTRATE_HOME and user-data dir; open a second
 // window through File > New Window (the app's own path, as new_window.ts does); in the main

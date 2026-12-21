@@ -165,7 +165,7 @@ jobs:
       # status check, docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions:
       # "A default status check of `success()` is applied unless you include one of these functions"), so
       # with the build ahead of them a failing build (today: mypy on server.py) kept all three from running.
-      # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in web/, electron/, harness/,
+      # Sprint 619: jscpd (pinned 4.3.0 in package.json) finds copied blocks in web/, src/, harness/,
       # the top-level Python modules and scripts/ (.jscpd.json). It exits non-zero when the share of
       # duplicated lines is above `threshold` (8.95, the figure on 2026-12-03). The build's output
       # (web/dist/, dist-main/) is ignored by the config, so it does not matter that it runs first.

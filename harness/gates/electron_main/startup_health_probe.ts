@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { _electron as electron, type ElectronApplication } from "playwright";
-import { AppQuitRequestedCause, Signal, WindowOpenedCause } from "../../../electron/signals.gen";
+import { AppQuitRequestedCause, Signal, WindowOpenedCause } from "../../../src/shared/signals.gen";
 import { fakeDaemon, type Answer, type DaemonLog } from "../../fixtures/electron_main/fake_daemon";
 import { launchArgs } from "../../library/launch";
 import { closeAndWait, closing } from "../../library/main_process_driving";

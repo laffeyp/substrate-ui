@@ -14,7 +14,7 @@ import * as ReactDOMClient from "react-dom/client";
 import { PaneRegistry } from "../controller";
 import { ElectronSubstrateClient, releasePaneClient } from "../transport/pane_port_client";
 import { mirrorSnapshot } from "../app/state/shell";
-import { isMenuCommand } from "../../electron/menu_commands";
+import { isMenuCommand } from "../../src/shared/menu_commands";
 import { sendCommand } from "../surface/menu_commands";
 import { openSession } from "./pages/records_page";
 import { App } from "../app/App";

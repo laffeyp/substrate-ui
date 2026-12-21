@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import * as http from "node:http";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
-import { NavigationBlockedTargetKind, Signal } from "../../../electron/signals.gen";
+import { NavigationBlockedTargetKind, Signal } from "../../../src/shared/signals.gen";
 import { otherOrigin, type Other } from "../../fixtures/electron_main/other_origin";
 import { launchArgs, type Launch } from "../../library/launch";
 import { launchOptions } from "../../library/planted_host";

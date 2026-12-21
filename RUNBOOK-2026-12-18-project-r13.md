@@ -43,7 +43,7 @@ Open a file in a folder the index marks closed only when a current document poin
 
 ### 1.4 The code
 
-- `electron/main.ts`, `electron/main/` (among them `daemon_process.ts`, which spawns the backend), `electron/menu_commands.ts`, `electron/preload.ts`
+- `src/main/index.ts`, `src/main/` (among them `daemon_process.ts`, which spawns the backend), `src/shared/menu_commands.ts`, `src/preload/index.ts`
 - `server.py`, `backend/`
 - `topologies/session/`, `backend/applications/`, `command_line/`
 - `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/`, `web/controller/`, `web/views/transcript/`
@@ -68,7 +68,7 @@ Open a file in a folder the index marks closed only when a current document poin
 
 | Surface | Path |
 | --- | --- |
-| Electron main | `electron/main.ts` (compiled into `dist-main/`) |
+| Electron main | `src/main/index.ts` (compiled into `dist-main/`) |
 | Backend | `server.py`, `backend/` |
 | Window source | `web/` |
 | Window built | `web/dist/` |
@@ -76,14 +76,14 @@ Open a file in a folder the index marks closed only when a current document poin
 | Check list (commit hook and CI) | `.pre-commit-config.yaml`, run by `.githooks/pre-commit` |
 | CI | `.github/workflows/ci.yml` (jobs `server-tests`, `web`, `audit`, `secrets`) |
 | Baselines | `eslint-suppressions.json`, `scripts/complexity_baseline.json`, `scripts/dead_code_baseline.json`, `scripts/baselines/file_size.json`, `scripts/baselines/names.json`, `scripts/baselines/private_imports.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
-| Client specs | the `__tests__/*.spec.ts` folders `package.json` `test:unit` names: under `web/app`, `web/window`, `web/window/pages`, `web/window/run_initials`, `web/surface`, `web/surface/input`, `web/views`, `web/views/transcript`, `web/editor`, `web/editor/codemirror`, `web/editor/instrumentation`, `web/controller`, `web/workspace`, and `electron/main` |
+| Client specs | the `__tests__/*.spec.ts` folders `package.json` `test:unit` names: under `web/app`, `web/window`, `web/window/pages`, `web/window/run_initials`, `web/surface`, `web/surface/input`, `web/views`, `web/views/transcript`, `web/editor`, `web/editor/codemirror`, `web/editor/instrumentation`, `web/controller`, `web/workspace`, and `src/main` |
 | Harness library specs | `harness/library/*.spec.ts` |
 | Gates | `harness/shakeout/*.ts` |
 | Local bundle (unsigned) | `dist-electron/mac-arm64/Substrate.app` |
 | Local Substrate Next bundle (unsigned) | `dist-electron-next/mac-arm64/Substrate Next.app` |
 | Installed bundle | `/Applications/Substrate.app` |
 | Installed Substrate Next | `/Applications/Substrate Next.app` |
-| Identity records | `electron/identity.json` (one per install: name, bundle id, executable, store, link scheme) |
+| Identity records | `src/main/identity.json` (one per install: name, bundle id, executable, store, link scheme) |
 | Dev state | `~/.substrate-dev/` |
 | Installed state | `~/.substrate/` |
 | Test install state | `~/.substrate-next/` |
@@ -133,7 +133,7 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 1 | `uv run --project . ruff check .` | 0 | Lint. The hook `ruff-check` runs the same command on staged files. |
 | 2 | `uv run --project . ruff format --check .` | 0 | Formatter. Fails if any file is out of format. The hook `ruff-format` runs it on staged files. |
 | 3 | `uv run --project . python scripts/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
-| 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p electron` into a cleared `dist-main/`, mypy on `server.py daemon topologies command_line`, `eslint web/ harness/ electron/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
+| 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p src` into a cleared `dist-main/`, mypy on `server.py daemon topologies command_line`, `eslint web/ harness/ src/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
 | 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test` over the client-spec folders of chapter 2. CI runs the specs as `npm run test:unit:coverage` (nyc) under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project . python -m pytest tests/ -q -p no:cacheprovider`. |
@@ -173,7 +173,7 @@ open /Applications/Substrate.app
 
 ## 5A. Build and install Substrate Next
 
-Substrate Next is the build the work happens in, updated when a roadmap closes; Substrate takes each card's build. Substrate Next has its own name, bundle id (`com.greenrosesystems.substrate.next`), store (`~/.substrate-next`), data folder, logs (`~/Library/Logs/Substrate Next`) and link scheme (`substrate-next://`), from its record in `electron/identity.json`. It runs beside `/Applications/Substrate.app`; no step quits or changes that app. Steps 1–16 can run anywhere, a session in Substrate Next included: the gates launch the bundle with their own `SUBSTRATE_HOME` and `--user-data-dir`, so the running Substrate Next keeps its lock and sessions. Step 17 quits Substrate Next and stops every command its sessions started, so steps 17–20 run from a terminal or from a session in Substrate. A session's record stays in `~/.substrate-next/sessions/<id>/record/` across the reinstall; after step 20, `open "substrate-next://session/<id>"` resumes it in the new build. Run from this repo's root; per-command logs go to `runs/packaged/<sprint-id>-<stamp>/NN-<name>.log`. `$APP = "$PWD/dist-electron-next/mac-arm64/Substrate Next.app"`.
+Substrate Next is the build the work happens in, updated when a roadmap closes; Substrate takes each card's build. Substrate Next has its own name, bundle id (`com.greenrosesystems.substrate.next`), store (`~/.substrate-next`), data folder, logs (`~/Library/Logs/Substrate Next`) and link scheme (`substrate-next://`), from its record in `src/main/identity.json`. It runs beside `/Applications/Substrate.app`; no step quits or changes that app. Steps 1–16 can run anywhere, a session in Substrate Next included: the gates launch the bundle with their own `SUBSTRATE_HOME` and `--user-data-dir`, so the running Substrate Next keeps its lock and sessions. Step 17 quits Substrate Next and stops every command its sessions started, so steps 17–20 run from a terminal or from a session in Substrate. A session's record stays in `~/.substrate-next/sessions/<id>/record/` across the reinstall; after step 20, `open "substrate-next://session/<id>"` resumes it in the new build. Run from this repo's root; per-command logs go to `runs/packaged/<sprint-id>-<stamp>/NN-<name>.log`. `$APP = "$PWD/dist-electron-next/mac-arm64/Substrate Next.app"`.
 
 | # | Command | Exit | Notes |
 | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 ## 7. Day-to-day development
 
-- `npm run electron` compiles `electron/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`electron/main/daemon_process.ts`, the unpackaged branch).
+- `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/daemon_process.ts`, the unpackaged branch).
 - Window source: edit under `web/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `backend/`, `topologies/`, `backend/applications/`, `command_line/`. Restart `npm run electron`.
 - Library source: edit `../substrate/src/substrate/`, then `bash scripts/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
@@ -292,7 +292,7 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | `signals` | every `emit` names a tag of the locked vocabulary | none | `npm run --silent signals` |
 | `comments` | a file holds no comment below the one at its top | none | `uv run --project . python ../substrate/scripts/strip_comments.py --check` |
 | `status-literals` | no status compared to a string literal; fails, naming it, when the kernel's gate script is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py daemon topologies command_line scripts web` |
-| `eslint` | `eslint web/ harness/ electron/ scripts/` | `eslint-suppressions.json` | `npm run --silent lint` |
+| `eslint` | `eslint web/ harness/ src/ scripts/` | `eslint-suppressions.json` | `npm run --silent lint` |
 | `prettier` | staged `.ts` and `.tsx` files are formatted | none | `npx prettier --check` (prettier 3.10.2) |
 | `eslint-directive-reasons` | every `eslint-disable` comment states its reason after `--` | none | grep, in the hook entry |
 | `import-cycles` | no circular import beyond the known four | `.dependency-cruiser-known-violations.json` | `npm run --silent cycles` (dependency-cruiser 17.4.3) |
@@ -341,7 +341,7 @@ A step runs only while every earlier step in its job succeeded; `audit` and `sec
 - **Baselines follow moved code.** The ESLint suppressions, the complexity baseline, knip's ignores and the dead-code baseline, the duplicate-code threshold and dependency-cruiser's known violations name file paths, and the refactor moves code between files unchanged. A card that moves code carries the moved code's baseline entries to the new paths in the same commit, and no baseline's total rises. A tool's "suppress everything" command is not a way to carry entries: it also baselines every new finding the card added (`process/planning/2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling-r2.md`, Scope; a card's grade checks the totals).
 - **The client-spec coverage gate ran differently under Node 25.9.0 and Node 22 when it was c8** (`BLACKBOARD.md`, 2026-12-03). The gate is nyc now (`.nycrc.json`); whether the difference persists was not re-checked this round. Run it under Node 22, as CI does.
 - **Two things are outside every dependency scanner here.** The bundled CPython 3.14.4 (`PY_VER` and `PY_TAG` 20260414 in `scripts/fetch-python-runtime.sh`) and the kernel's `uv.lock`, which lives in `../substrate`. `npm audit` and Dependabot read `package-lock.json` (`.github/dependabot.yml`: `npm` and `github-actions`, weekly).
-- **The Electron checklist review is redone when `electron/main.ts` or `electron/preload.ts` changes.** The review: `process/planning/2026-12-03-analysis-tooling/REVIEW-2026-12-04-electron-security-checklist.md` (13 of 20 items met, 2 not applicable, 5 gaps). The gate `harness/shakeout/electron_security.ts` covers the four window settings only.
+- **The Electron checklist review is redone when `src/main/index.ts` or `src/preload/index.ts` changes.** The review: `process/planning/2026-12-03-analysis-tooling/REVIEW-2026-12-04-electron-security-checklist.md` (13 of 20 items met, 2 not applicable, 5 gaps). The gate `harness/shakeout/electron_security.ts` covers the four window settings only.
 - **The tar advisories in `audit-ci.jsonc` are revisited when `node-gyp` or `app-builder-lib` releases a version whose `tar` range includes 8.x.** The file lists 18 ids, all fixed only in tar 8, and its header gives the reason: `node-gyp` 12.4.0 `lib/install.js:233` calls the stream form of `extract`, which tar 8 removed (sprint 632). On that release, upgrade, then delete every id; audit-ci prints an allowlisted id the audit no longer finds.
 - **Audit-ci's allowlist is the only exemption.** Any other advisory at high or critical fails the `audit` job.
 
@@ -430,7 +430,7 @@ Carried from round 11, not re-checked: the packaged-app smoke test failed some r
 
 ## 14. References
 
-- `scripts/release.sh`, `scripts/fetch-python-runtime.sh`, `electron-builder.config.js`, `package.json`, `electron/main.ts`, `WORKING_AGREEMENT.md`
+- `scripts/release.sh`, `scripts/fetch-python-runtime.sh`, `electron-builder.config.js`, `package.json`, `src/main/index.ts`, `WORKING_AGREEMENT.md`
 - `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `.coveragerc`, `audit-ci.jsonc`, `.jscpd.json`, `knip.jsonc`, `.dependency-cruiser.cjs`, `stryker.config.json`, `setup.cfg`, `scripts/mutate_changed.sh`, `scripts/check_complexity.py`, `scripts/check_dead_code.py`
 - `process/planning/2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling-r2.md`, `REVIEW-2026-12-04-electron-security-checklist.md` (same folder)
 - `process/sprints/sprint-190-build-release-runbook.md`: the sprint that wrote "Build and install — no Apple"
@@ -453,7 +453,7 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 7.  process/planning/OPEN-ITEMS-2026-10-10.md
 8.  process/BACKLOG.md
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
-10. electron/main.ts, electron/main/, electron/menu_commands.ts, electron/preload.ts, server.py, backend/
+10. src/main/index.ts, src/main/, src/shared/menu_commands.ts, src/preload/index.ts, server.py, backend/
 11. topologies/session/, backend/applications/, command_line/
 12. web/reveal.html, web/window/, web/app/, web/editor/, web/controller/, web/views/transcript/
 13. harness/shakeout/, harness/gate_index.ts, tests/

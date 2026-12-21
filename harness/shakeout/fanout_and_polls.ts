@@ -43,7 +43,7 @@
 // could open and asserts on those; the refusals are reported, not asserted. Run with PANES=1..4 to
 // see where the pool of six first runs out.
 //
-// T4 (electron/main/invariants) breaks for each pane the editor hides while it folds (BLACKBOARD
+// T4 (src/main/invariants) breaks for each pane the editor hides while it folds (BLACKBOARD
 // 2026-12-05, card 667); the editor is opened in pane 1, so a T4 for any other pane is counted and
 // reported, and any other break fails the run. Drivers are in harness/library/, shared with
 // connection_budget.ts, four_windows_load.ts and write_rate.ts. Sprint 695: the polls, the stops

@@ -3,7 +3,7 @@
 """Sprint 363: the vocabulary's generated names match current.json.
 
 Fails when current.json changes and nobody regenerated web/vocabulary/signals.gen.ts,
-electron/signals.gen.ts or signals_gen.py (regenerate: `python3 scripts/gen_signals.py`).
+src/shared/signals.gen.ts or signals_gen.py (regenerate: `python3 scripts/gen_signals.py`).
 """
 
 from __future__ import annotations

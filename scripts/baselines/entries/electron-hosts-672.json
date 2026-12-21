@@ -1,9 +1,9 @@
 {
   "product_imports": {
     "add": [
-      "electron/service_host/search_job.ts",
-      "electron/service_host/search_worker_pool.ts",
-      "electron/window_host/host_port.ts"
+      "src/service_host/search_job.ts",
+      "src/service_host/search_worker_pool.ts",
+      "src/window_host/host_port.ts"
     ]
   }
 }

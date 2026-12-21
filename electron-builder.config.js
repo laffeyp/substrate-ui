@@ -39,8 +39,8 @@ const KERNEL_SOURCE = (() => {
 })();
 
 const INSTALL = process.env.SUBSTRATE_INSTALL || "substrate";
-const IDENTITY = require("./electron/identity.json")[INSTALL];
-if (!IDENTITY) throw new Error(`SUBSTRATE_INSTALL=${INSTALL}: no such record in electron/identity.json`);
+const IDENTITY = require("./src/main/identity.json")[INSTALL];
+if (!IDENTITY) throw new Error(`SUBSTRATE_INSTALL=${INSTALL}: no such record in src/main/identity.json`);
 
 module.exports = {
   appId: IDENTITY.appId,
@@ -69,7 +69,7 @@ module.exports = {
     "topologies/**",
     "command_line/**",
     "package.json",
-    "electron/identity.json",
+    "src/main/identity.json",
     "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
     "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
     "!**/node_modules/*.d.ts",

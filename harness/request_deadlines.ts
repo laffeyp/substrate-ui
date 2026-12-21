@@ -6,7 +6,7 @@
 //
 // A Node script, no Electron. The page's ends (`ElectronSubstrateClient`, `windowFetch`) run over
 // real `MessageChannel`s against the window host's own handler (`attachPane`, `attachWindow`,
-// electron/window_host/main.ts) and a real `DaemonRequests` (Node `http` on a Unix socket), and the
+// src/window_host/main.ts) and a real `DaemonRequests` (Node `http` on a Unix socket), and the
 // daemon is a stub that holds the routes this test names. The signals the page writes are read from
 // the page's own buffer.
 //   1. the route table (web/transport/route_family.ts): every family the vocabulary names has a
@@ -41,8 +41,8 @@ import {
   ROUTE_DEADLINES_MS,
 } from "../web/transport/route_family";
 import type { RequestTimedOutRouteFamily } from "../web/vocabulary/signals.gen";
-import { CONNECT_RETRY_BOUND_MS, DaemonRequests } from "../electron/window_host/requests";
-import { NO_DEADLINE_MS } from "../electron/window_host/page_link";
+import { CONNECT_RETRY_BOUND_MS, DaemonRequests } from "../src/window_host/requests";
+import { NO_DEADLINE_MS } from "../src/window_host/page_link";
 import { scratchDir } from "./library/scratch_folders";
 import {
   Fam,

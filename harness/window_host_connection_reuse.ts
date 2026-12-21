@@ -18,7 +18,7 @@ import {
   recordEventsPath,
   sessionEventsPath,
   type RequestResult,
-} from "../electron/window_host/requests";
+} from "../src/window_host/requests";
 import { burst, check, runTest, withDaemon } from "./daemon_requests_rig";
 import { type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// ESLint flat config for web/, harness/ and electron/. It holds:
+// ESLint flat config for web/, harness/ and src/. It holds:
 //   1. `id-length` — no short names except `_`.
 //   2. `max-len` — no line over 100 columns (URLs and strings excepted).
 //   3. `complexity` — cyclomatic complexity at most 10.
@@ -22,7 +22,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 
 const webFiles = ["web/**/*.ts", "web/**/*.tsx"];
 const harnessFiles = ["harness/**/*.ts", "scripts/**/*.ts"];
-const electronFiles = ["electron/**/*.ts"];
+const electronFiles = ["src/{main,preload,window_host,service_host,shared}/**/*.ts"];
 const checkedFiles = [...webFiles, ...harnessFiles, ...electronFiles];
 
 import { readFileSync } from "node:fs";
@@ -36,11 +36,11 @@ const envelopeKindBan = {
   message: "Use EnvelopeKind.* instead of a raw envelope-kind string. See web/vocabulary/envelope_kinds.gen.ts.",
 };
 const callingInitialiser = ":matches(CallExpression, AwaitExpression, NewExpression[callee.name!=/^(Map|Set)$/])";
-const initialiserMessage = "A top-level initialiser under electron/main/ is a literal, a new Map or Set, or a function; the call goes into a function that startApplication calls.";
+const initialiserMessage = "A top-level initialiser under src/main/ is a literal, a new Map or Set, or a function; the call goes into a function that startApplication calls.";
 const nothingRunsAtImport = [
   {
     selector: "Program > ExpressionStatement",
-    message: "A module under electron/main/ runs nothing when it loads; this statement goes into a function that startApplication calls.",
+    message: "A module under src/main/ runs nothing when it loads; this statement goes into a function that startApplication calls.",
   },
   {
     selector: `Program > VariableDeclaration > VariableDeclarator > ${callingInitialiser}`,
@@ -100,8 +100,8 @@ export default [
     },
   },
   {
-    files: ["electron/main/**/*.ts"],
-    ignores: ["electron/main/**/__tests__/**"],
+    files: ["src/main/**/*.ts"],
+    ignores: ["src/main/**/__tests__/**", "src/main/index.ts"],
     rules: {
       "no-restricted-syntax": ["error", envelopeKindBan, ...nothingRunsAtImport],
     },

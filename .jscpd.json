@@ -1,7 +1,7 @@
 {
   "path": [
     "web",
-    "electron",
+    "src",
     "harness",
     "server.py",
     "backend",

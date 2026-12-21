@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The main-stays-free gate (sprint 666; connection-architecture refactor, stage 1). Main handles
 // input, window moves and ⌘Q, and today also reads the daemon's server.jsonl with synchronous calls
-// every 250 ms and before each record it checks (electron/main.ts:145-171), and receives, writes
-// and checks every window signal (:339-354). The design paper's stage 8 moves that work to the
+// every 250 ms and before each record it checks (src/main/trace/trace.ts), and receives, writes
+// and checks every window signal. The design paper's stage 8 moves that work to the
 // service host. This gate measures whether main stays free while that work grows.
 //
 // What it drives: WINDOWS windows (default 4) of PANES session panes each (default 3), every pane's

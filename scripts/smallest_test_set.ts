@@ -10,7 +10,7 @@ import { gateIndex } from "../harness/gate_index";
 
 const PRODUCT_ROOTS = [
   "web/",
-  "electron/",
+  "src/",
   "backend/",
   "topologies/",
   "command_line/",
@@ -19,7 +19,7 @@ const PRODUCT_ROOTS = [
   "tests/support/",
   "tests/orchestration/support/",
 ];
-const TS_ROOTS = ["web", "electron", "harness"];
+const TS_ROOTS = ["web", "src", "harness"];
 const PY_SEARCH_ROOTS = ["", "tests", "tests/orchestration", "scripts"];
 const PY_TREE_SCANS = [
   "tests/orchestration/session/test_trigger_names.py",

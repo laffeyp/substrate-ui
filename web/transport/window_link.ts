@@ -20,7 +20,7 @@
 //
 // Sprint 691: the window's event streams (`daemonEvents`, web/transport/daemon_requests.ts) run on
 // the same port. `openWindowEvents` posts `{ op: "events" }`; the host answers with `open`, batches
-// of `events`, `retry`, `id` and a last `ended` (electron/window_host/page_link.ts). It tells the
+// of `events`, `retry`, `id` and a last `ended` (src/window_host/page_link.ts). It tells the
 // caller each and holds no reconnect state: reconnecting is the caller's, as it is an
 // `EventSource`'s own. A port that closes under an open stream ends it as a stream that was cut
 // ends: not fatal.

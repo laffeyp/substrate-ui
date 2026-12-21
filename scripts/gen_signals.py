@@ -6,7 +6,7 @@ web/vocabulary/signals/versions/current.json.
 The tag names and enum values are written in current.json and nowhere else; the code names them
 through these files (sprint 363):
 
-  web/vocabulary/signals.gen.ts, electron/signals.gen.ts  `Signal` and one string enum per enum
+  web/vocabulary/signals.gen.ts, src/shared/signals.gen.ts  `Signal` and one string enum per enum
                                                           field,
                                                    `SignalPayloads` (each tag's payload type),
                                                    `TEMPORAL_WITHIN_MS` (each timing rule's window)
@@ -26,7 +26,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VOCAB = ROOT / "web" / "vocabulary" / "signals" / "versions" / "current.json"
-TS_OUTS = [ROOT / "web" / "vocabulary" / "signals.gen.ts", ROOT / "electron" / "signals.gen.ts"]
+TS_OUTS = [
+    ROOT / "web" / "vocabulary" / "signals.gen.ts",
+    ROOT / "src" / "shared" / "signals.gen.ts",
+]
 PY_OUT = ROOT / "signals_gen.py"
 
 HEADER = "SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0\nCopyright (C) 2026 Peter Laffey"

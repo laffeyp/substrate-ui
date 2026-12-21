@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { daemonSocketPath } from "../electron/window_host/requests";
-import { SseParser } from "../electron/window_host/sse_parser";
+import { daemonSocketPath } from "../src/window_host/requests";
+import { SseParser } from "../src/window_host/sse_parser";
 import { check, runTest } from "./daemon_requests_rig";
 
 function checkParser(): void {

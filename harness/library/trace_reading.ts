@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { Signal, type SignalPayloads } from "../../electron/signals.gen";
+import { Signal, type SignalPayloads } from "../../src/shared/signals.gen";
 
 export function forEachJsonlLine(file: string, fn: (line: string) => void): void {
   const buf = readFileSync(file);

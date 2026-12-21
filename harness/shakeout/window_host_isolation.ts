@@ -3,7 +3,7 @@
 // One host's death harms no other window (sprint 668; connection-architecture refactor, stage 3,
 // milestone 1).
 //
-// Main forks a window host for each window and one service host for the app (electron/main.ts,
+// Main forks a window host for each window and one service host for the app (src/main/hosts/,
 // sprints 677 and 678), and restarts a host that ends on its own: a window's host for that window
 // only, the service host for every window that had a service port (sprint 682). This gate holds
 // that claim in the running app, in the shape the app is used in: two windows, each with two
@@ -63,7 +63,7 @@ import {
   type JSHandle,
   type Page,
 } from "playwright";
-import { PaneDrawnConnection, Signal } from "../../electron/signals.gen";
+import { PaneDrawnConnection, Signal } from "../../src/shared/signals.gen";
 import { launchArgs, type Launch } from "../library/launch";
 import { openNewWindow, setHandleContentSize } from "../library/main_process_driving";
 import { plantedApp } from "../library/planted_host";
