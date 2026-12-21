@@ -25,6 +25,7 @@ from topologies.session.session_management.session_catalog.catalog import Sessio
 from topologies.session.session_management.session_catalog.end_callbacks import EndCallbacks
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_management.session_catalog.record_status import RecordState
 from topologies.session.session_management.session_catalog.record_status import record_state
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
 from topologies.session.turn_execution import threads
@@ -173,11 +174,11 @@ class TurnDispatcher:
 
     def _is_fresh(self, session_id: str, record_root: Path) -> bool:
         state, torn_cause = record_state(record_root)
-        if state == "torn":
+        if state is RecordState.TORN:
             if torn_cause is None:
                 raise RuntimeError("record_state reported a torn record without its cause")
             raise refuse_torn_record(self._catalog, session_id, record_root, torn_cause)
-        return state == "empty"
+        return state is RecordState.EMPTY
 
     def _run_turn(
         self,

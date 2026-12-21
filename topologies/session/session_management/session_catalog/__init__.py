@@ -13,6 +13,7 @@ from topologies.session.session_management.session_catalog.manifest import (
 from topologies.session.session_management.session_catalog.manifest_edits import ManifestEdits
 from topologies.session.session_management.session_catalog.name_index import NameIndex
 from topologies.session.session_management.session_catalog.record_status import (
+    RecordState,
     next_turn_index_from_record,
     record_state,
     scan_record_status,
@@ -29,6 +30,7 @@ __all__ = [
     "ManifestEdits",
     "NameCollisionError",
     "NameIndex",
+    "RecordState",
     "SessionCatalog",
     "SessionManifest",
     "SessionStatus",

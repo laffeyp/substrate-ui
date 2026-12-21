@@ -5,7 +5,9 @@ next turn index."""
 
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from substrate import (
     Decision,
@@ -21,16 +23,22 @@ from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
 
 
-def record_state(record_root: Path) -> tuple[str, BaseException | None]:
+class RecordState(StrEnum):
+    EMPTY = "empty"
+    TORN = "torn"
+    HAS_ENVELOPES = "has_envelopes"
+
+
+def record_state(record_root: Path) -> tuple[RecordState, BaseException | None]:
     if not record_root.exists():
-        return ("empty", None)
+        return RecordState.EMPTY, None
     if read_first_envelope(record_root) is not None:
-        return ("has_envelopes", None)
+        return RecordState.HAS_ENVELOPES, None
     try:
-        has_any = any(True for _ in read_record(record_root))
-    except Exception as exc:  # noqa: BLE001 — reclassify below as torn
-        return ("torn", exc)
-    return ("has_envelopes" if has_any else "empty", None)
+        holds_any = any(True for _ in read_record(record_root))
+    except Exception as exc:  # noqa: BLE001 — whatever stops the read is the cause of a torn record
+        return RecordState.TORN, exc
+    return (RecordState.HAS_ENVELOPES if holds_any else RecordState.EMPTY), None
 
 
 def scan_record_status(record_root: Path) -> SessionStatus:
@@ -42,35 +50,36 @@ def scan_record_status(record_root: Path) -> SessionStatus:
         envelopes = list(read_record(record_root))
     except Exception:  # noqa: BLE001 — a corrupt record is a real state, not a crash
         return SessionStatus.INTERRUPTED
-    if not envelopes:
-        return SessionStatus.INTERRUPTED
-    last = envelopes[-1]
+    return _status_after(envelopes[-1]) if envelopes else SessionStatus.INTERRUPTED
+
+
+def _status_after(last: dict[str, Any]) -> SessionStatus:
     if last_run_finalised(last):
         return SessionStatus.ENDED
-    if last.get("kind", "") == TERMINATION_MATCHED:
-        payload = last.get("payload") or {}
-        if (
-            isinstance(payload, dict)
-            and payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
-        ):
-            return SessionStatus.PARKED
+    payload = last.get("payload")
+    if (
+        last.get("kind") == TERMINATION_MATCHED
+        and isinstance(payload, dict)
+        and payload.get("decision") == Decision.PAUSE_AWAIT_INPUT.value
+    ):
+        return SessionStatus.PARKED
     return SessionStatus.INTERRUPTED
 
 
 def next_turn_index_from_record(record_root: Path) -> int:
-
     if not record_root.exists():
         return 0
     live = 0
     try:
-        for env in read_record(record_root, resolve_blobs=False):
-            if env.get("kind") == UserMessage.__name__:
-                payload = resolve_blob_payload(env.get("payload") or {}, record_root)
-                if not (
-                    isinstance(payload, dict)
-                    and payload.get("slash_source") == CONTINUED_SLASH_SOURCE
-                ):
-                    live += 1
+        for envelope in read_record(record_root, resolve_blobs=False):
+            live += _is_live_message(envelope, record_root)
     except Exception:  # noqa: BLE001, S110 — mid-write record or torn tail: the messages read so far are counted; boot_scan sees the state one step later.
         pass
     return live
+
+
+def _is_live_message(envelope: dict[str, Any], record_root: Path) -> bool:
+    if envelope.get("kind") != UserMessage.__name__:
+        return False
+    payload = resolve_blob_payload(envelope.get("payload") or {}, record_root)
+    return not (isinstance(payload, dict) and payload.get("slash_source") == CONTINUED_SLASH_SOURCE)
