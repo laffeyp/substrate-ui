@@ -12,17 +12,16 @@ from click.testing import CliRunner
 
 from command_line.__main__ import main
 from command_line.console import EXIT_CONFIG
+from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 
 
 @pytest.fixture
 def wizard_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr("command_line.bundle._bundles_root_cli", lambda: tmp_path)
-    return tmp_path
+    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
+    return tmp_path / "bundles"
 
 
 def test_wizard_writes_valid_bundle_that_loads_back(wizard_environment: Path) -> None:
-    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
-
     runner = CliRunner()
     piped = "\n".join(
         [
@@ -43,8 +42,6 @@ def test_wizard_writes_valid_bundle_that_loads_back(wizard_environment: Path) ->
 
 
 def test_wizard_falls_back_to_public_example_template(wizard_environment: Path) -> None:
-    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
-
     result = CliRunner().invoke(
         main,
         ["bundle", "create", "review-wizard", "--wizard=code_review"],
@@ -60,8 +57,6 @@ def test_wizard_falls_back_to_public_example_template(wizard_environment: Path) 
 
 
 def test_wizard_bare_no_flag_still_scaffolds_empty(wizard_environment: Path) -> None:
-    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
-
     result = CliRunner().invoke(main, ["bundle", "create", "empty-bundle"])
     assert result.exit_code == 0, result.output
     bundle = load_bundle("empty-bundle", bundles_root=wizard_environment)

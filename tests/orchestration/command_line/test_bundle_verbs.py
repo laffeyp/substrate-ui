@@ -16,8 +16,10 @@ from command_line.console import EXIT_CONFIG
 
 @pytest.fixture
 def bundles_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr("command_line.bundle._bundles_root_cli", lambda: tmp_path)
-    return tmp_path
+    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
+    root = tmp_path / "bundles"
+    root.mkdir()
+    return root
 
 
 def test_bundle_create_scaffolds_directory(bundles_root: Path) -> None:
