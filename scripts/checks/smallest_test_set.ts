@@ -26,6 +26,7 @@ const PY_SEARCH_ROOTS = [
   "scripts/checks",
   "scripts/generate",
   "scripts/development",
+  "scripts/release",
 ];
 const PY_TREE_SCANS = [
   "tests/orchestration/session/test_trigger_names.py",

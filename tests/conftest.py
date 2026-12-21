@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _REPO)
-for _folder in ("checks", "development", "generate"):
+for _folder in ("checks", "development", "generate", "release"):
     sys.path.insert(0, os.path.join(_REPO, "scripts", _folder))
 sys.path.insert(0, os.path.join(_REPO, "tests", "orchestration"))
 

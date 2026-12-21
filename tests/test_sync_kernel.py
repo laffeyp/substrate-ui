@@ -17,6 +17,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from sync_kernel import installed_app
+from sync_kernel.update import main
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/release/sync-kernel.sh"
 APP = "Substrate Next"
 IDENTITY = {
@@ -32,6 +35,12 @@ DIST = f"{SITE}/substrate_kernel-2.0.0.dist-info"
 RICH = f"{SITE}/rich-2.0.dist-info/METADATA"
 RUNTIME = "Contents/Resources/python"
 PACKAGES = ("src/substrate", "src/substrate_language_models", "example_topologies")
+
+
+def _venv_python(ui: Path) -> Path:
+    python = ui / ".venv/bin/python"
+    python.parent.mkdir(parents=True, exist_ok=True)
+    return python
 
 
 def write(path, contents):
@@ -75,6 +84,11 @@ class DisposableInstall:
         self.running = True
 
         write(self.ui / "scripts/release/sync-kernel.sh", SCRIPT.read_text())
+        shutil.copytree(
+            SCRIPT.parent / "sync_kernel",
+            self.ui / "scripts/release/sync_kernel",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
         write(self.ui / "src/main/identity.json", json.dumps({"next": IDENTITY}))
         pin = '[tool.uv.sources]\nsubstrate-kernel = {path = "../substrate"}'
         write(self.ui / "pyproject.toml", pin)
@@ -135,16 +149,11 @@ class DisposableInstall:
         }
         for key, value in environment.items():
             patch.setenv(key, value)
-        patch.setattr(sys, "argv", ["-", str(self.ui)])
-        code = SCRIPT.read_text().split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
-        module = {"__name__": "fixture"}
-        exec(compile(code, str(SCRIPT), "exec"), module)
         ticks = itertools.count()
-        module["time"] = SimpleNamespace(monotonic=lambda: next(ticks), sleep=lambda _: None)
-        module["healthy"] = lambda port: port == "43123"
-        module["run"] = self.boundary
-        self.main = module["main"]
-        self.quit_code = module["QUIT_APP"]
+        clock = SimpleNamespace(monotonic=lambda: next(ticks), sleep=lambda _: None)
+        patch.setattr(installed_app, "time", clock)
+        patch.setattr(installed_app, "is_healthy", lambda port: port == "43123")
+        self.run = self.output_of = self.boundary
 
         rename = Path.rename
 
@@ -164,7 +173,7 @@ class DisposableInstall:
     def call(self, problem=""):
         self.problem = problem
         try:
-            self.main()
+            main(self.ui, [], self)
         except SystemExit as failure:
             return failure.code, self.capture.readouterr().err
         return 0, self.capture.readouterr().out
@@ -291,8 +300,7 @@ exec(code)
             [sys.executable, "-I", "-S", "-B", "-c", bootstrap, code, site], text=True, timeout=10
         )
 
-    def boundary(self, command, *arguments, **options):
-        environment = options.get("env")
+    def boundary(self, command, *arguments, environment=None, timeout=None):
         stdout = ""
         if command == "git":
             stdout = git(self.ui, *map(str, arguments))
@@ -345,7 +353,7 @@ exec(code)
             if self.running:
                 stdout += f"\n{self.app}/Contents/MacOS/Substrate"
         elif command == "osascript":
-            assert arguments == ("-l", "JavaScript", "-e", self.quit_code, self.app)
+            assert arguments == ("-l", "JavaScript", "-e", installed_app.QUIT_APP, self.app)
             tag = "new" if (self.app / RUNTIME).exists() else "old"
             self.record(f"quit:{tag}")
             self.running = self.problem == "stuck"
@@ -376,10 +384,34 @@ def install(tmp_path, monkeypatch, capsys):
     return DisposableInstall(tmp_path.resolve(), monkeypatch, capsys)
 
 
+def test_shell_entry_takes_no_argument(install):
+    _venv_python(install.ui).symlink_to(sys.executable)
+    result = subprocess.run(
+        ["/bin/bash", install.ui / "scripts/release/sync-kernel.sh", "--now"],
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert result.returncode == 1
+    assert result.stderr == "sync-kernel: usage: scripts/release/sync-kernel.sh\n"
+
+
+def test_what_the_shell_entry_starts_finds_its_input_at_its_end(install):
+    python = _venv_python(install.ui)
+    write(python, "#!/bin/sh\ncat\n")
+    python.chmod(0o755)
+    result = subprocess.run(
+        ["/bin/bash", install.ui / "scripts/release/sync-kernel.sh"],
+        input="typed at the terminal\n",
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert (result.returncode, result.stdout) == (0, "")
+
+
 def test_shell_entry_rejects_unknown_install_with_disposable_root(install):
-    python = install.ui / ".venv/bin/python"
-    python.parent.mkdir()
-    python.symlink_to(sys.executable)
+    _venv_python(install.ui).symlink_to(sys.executable)
     result = subprocess.run(
         ["/bin/bash", install.ui / "scripts/release/sync-kernel.sh"],
         env=dict(os.environ, SUBSTRATE_APP="Unknown"),
@@ -407,12 +439,8 @@ def test_matching_install_promotes_verified_bundle_and_retains_original(install)
     assert info["SubstrateKernelReleasable"] == "false"
     assert source["releasable"] is False and source["packages_sha256"] == install.content
     assert source["wheel"] == WHEEL and source["wheel_sha256"] == "a" * 64
-    expected = (
-        "verify:installed:old refresh build pack:runtime builder verify:candidate:new imports "
-        "smoke:packaged copy verify:staged:new verify:installed:old quit:old rename:original "
-        "rename:incoming verify:installed:new open:new"
-    )
-    assert install.events == expected.split()
+    steps = "verify:installed:old refresh build pack:runtime builder verify:candidate:new imports smoke:packaged copy verify:staged:new verify:installed:old quit:old rename:original rename:incoming verify:installed:new open:new"
+    assert install.events == steps.split()
 
 
 @pytest.mark.parametrize(
