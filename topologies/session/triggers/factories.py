@@ -54,7 +54,9 @@ from topologies.session.session_vocabulary.kinds import SessionTriggerId
 Starter = Producer[Any, Any]
 SESSION_ENDERS = (SessionEndReason.DAEMON_SHUTDOWN, SessionEndReason.CALLER_STOP)
 
-continues_a_session: TriggerPredicate = Predicate(lambda context: is_continued(context.event))
+continues_a_session: TriggerPredicate = Predicate(
+    lambda context: is_continued(turn_message(context))
+)
 has_had_a_turn: TriggerPredicate = Predicate(lambda context: int(context[USER_TURNS]) > 0)
 names_a_skill: TriggerPredicate = Predicate(
     lambda context: skill_of(turn_message(context)) is not None
@@ -113,7 +115,7 @@ def skill_on_message_trigger(skill_fragment: Starter, facts: SessionFacts) -> Tr
         on=UserMessage,
         start=skill_fragment,
         when=names_a_skill & ~changes_settings(facts),
-        input=lambda c: {"name": skill_of(c.event)},
+        input=lambda c: {"name": skill_of(turn_message(c))},
         name=SessionTriggerId.SKILL_FRAGMENT_ON_USER_MESSAGE,
         policy=PerEvent(),
     )
@@ -146,7 +148,7 @@ def model_on_prompt_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any,
             & ~names_a_skill
             & ~ends_session(facts.config.max_turns)
         ),
-        input=lambda c: first_step_input(c, facts, **driver_command_of(turn_message(c))),
+        input=lambda c: first_step_input(c, facts, driver_command_of(turn_message(c))),
         name=SessionTriggerId.MODEL_ON_SESSION_PROMPT_CHANGE,
         policy=PerEvent(),
     )
@@ -280,7 +282,7 @@ def model_on_message_trigger(model: Starter, facts: SessionFacts) -> Trigger[Any
             & ~changes_settings(facts)
             & ~ends_session(facts.config.max_turns)
         ),
-        input=lambda c: first_step_input(c, facts, **driver_command_of(c.event)),
+        input=lambda c: first_step_input(c, facts, driver_command_of(turn_message(c))),
         name=SessionTriggerId.MODEL_ON_USER_MESSAGE,
         policy=PerEvent(),
     )

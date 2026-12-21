@@ -9,6 +9,7 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+import msgspec
 from msgspec import Struct
 
 from substrate import Ctx
@@ -23,6 +24,7 @@ from topologies.session.prompt_assembly.history_window import output_savings
 from topologies.session.prompt_assembly.history_window import plan_history
 from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import head_block
+from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import streams_events
 from topologies.session.views.projections import FRAGMENT_COHORT
 from topologies.session.views.projections import RESULTS
@@ -131,32 +133,6 @@ def session_facts(config: SessionConfig) -> SessionFacts:
     )
 
 
-def field_of(message: Any, field: str, default: Any) -> Any:
-    if isinstance(message, dict):
-        return message.get(field, default)
-    value = getattr(message, field, default)
-    return default if value is None else value
-
-
-def slash_source_of(message: Any) -> str:
-    return str(field_of(message, "slash_source", "") or "")
-
-
-def is_continued(message: Any) -> bool:
-    return slash_source_of(message) == CONTINUED_SLASH_SOURCE
-
-
-def skill_of(message: Any) -> str | None:
-    source = slash_source_of(message)
-    return source[len(SKILL_SLASH_PREFIX) :] if source.startswith(SKILL_SLASH_PREFIX) else None
-
-
-def driver_command_of(message: Any) -> dict[str, str]:
-    if slash_source_of(message) == DRIVER_SLASH_SOURCE:
-        return {"driver_command": str(field_of(message, "text", ""))}
-    return {}
-
-
 def step_of(c: Ctx[Any]) -> int:
     return int(getattr(c.event, "step", 0) or 0)
 
@@ -165,9 +141,24 @@ def turn_index_of(c: Ctx[Any]) -> int:
     return max(int(c[USER_TURNS]) - 1, 0)
 
 
-def turn_message(c: Ctx[Any]) -> dict[str, Any]:
+def turn_message(c: Ctx[Any]) -> UserMessage | None:
     messages = c[USER_MESSAGES]
-    return dict(messages[-1]) if messages else {}
+    return msgspec.convert(messages[-1], UserMessage) if messages else None
+
+
+def is_continued(message: UserMessage | None) -> bool:
+    return message is not None and message.slash_source == CONTINUED_SLASH_SOURCE
+
+
+def skill_of(message: UserMessage | None) -> str | None:
+    source = "" if message is None else message.slash_source or ""
+    return source[len(SKILL_SLASH_PREFIX) :] if source.startswith(SKILL_SLASH_PREFIX) else None
+
+
+def driver_command_of(message: UserMessage | None) -> str:
+    if message is None or message.slash_source != DRIVER_SLASH_SOURCE:
+        return ""
+    return message.text
 
 
 def producer_kind_of(c: Ctx[Any]) -> str | None:
