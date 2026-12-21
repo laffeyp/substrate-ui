@@ -9,7 +9,6 @@ from typing import Any, Final
 
 from msgspec import Struct
 
-from substrate import ProducerCancelled, ProducerCompleted, ProducerFailed, RunStarted
 from topologies.session.language_analysis.text_measurement.drift import Direction
 from topologies.session.session_vocabulary.kinds import LanguagePairing
 from topologies.session.session_vocabulary.kinds import LanguageStream
@@ -355,14 +354,3 @@ __all__ = [
     "TURN_END_KINDS",
     "is_session_kind",
 ]
-
-
-SESSION_EXTERNAL: tuple[type[Any], ...] = (
-    RunStarted,
-    ProducerCompleted,
-    ProducerFailed,
-    ProducerCancelled,
-    SessionEndRequested,
-    InterruptRequested,
-    ToolProgress,
-)

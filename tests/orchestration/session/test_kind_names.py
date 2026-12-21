@@ -38,7 +38,7 @@ def test_the_kind_of_a_model_reply_is_its_struct_name() -> None:
     assert s.MODEL_REPLY == s.ModelReply.__name__
 
 
-def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() -> None:
+def test_the_topology_writes_only_declared_kinds() -> None:
     for run in (None, RunSpec(worktree=Path("/none"), base="", first_message="first")):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -61,7 +61,6 @@ def test_the_topology_writes_only_declared_kinds_and_declares_what_it_injects() 
         }
         assert written <= s.SESSION_KINDS
         assert {ToolCall.__name__, ToolProgress.__name__, ToolResult.__name__} <= written
-        assert ToolProgress in session.external
 
 
 @pytest.mark.parametrize("event_type", [ToolCall, ToolResult, ToolProgress])

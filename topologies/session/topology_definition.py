@@ -14,7 +14,6 @@ from __future__ import annotations
 from typing import Any
 
 from substrate import Initial, Topology, Trigger
-from topologies.session.events import SESSION_EXTERNAL
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.session_records.current_record import own_record
 from topologies.session.producers.registrations import SessionProducers
@@ -120,7 +119,6 @@ def session_topology(config: SessionConfig) -> Topology:
         initial=(Initial(producers.session_prompt, {}),),
         termination=termination,
         baseline=config.baseline or {},
-        external=SESSION_EXTERNAL,
     )
 
 

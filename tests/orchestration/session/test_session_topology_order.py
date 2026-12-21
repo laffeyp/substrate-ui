@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Producer kinds, Triggers, Views, initial Producer and external kinds of a built session
-are the lists the split of `session_topology` must keep, in order (check 3.8)."""
+"""The Producers, Triggers, Views and initial Producers a session registers, in their order."""
 
 from __future__ import annotations
 
@@ -9,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from substrate import Topology
-from substrate.event import recorded_kind
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_tools.calculator import CALCULATOR
 from topologies.session.topology_configuration import SessionConfig
@@ -78,15 +76,6 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "turn_state",
         ],
         "initials": [("session_prompt", {})],
-        "external": [
-            "InterruptRequested",
-            "SessionEndRequested",
-            "ToolProgress",
-            "substrate.ProducerCancelled",
-            "substrate.ProducerCompleted",
-            "substrate.ProducerFailed",
-            "substrate.RunStarted",
-        ],
     },
     "full": {
         "producers": [
@@ -159,15 +148,6 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "turn_state",
         ],
         "initials": [("session_prompt", {})],
-        "external": [
-            "InterruptRequested",
-            "SessionEndRequested",
-            "ToolProgress",
-            "substrate.ProducerCancelled",
-            "substrate.ProducerCompleted",
-            "substrate.ProducerFailed",
-            "substrate.RunStarted",
-        ],
     },
     "run": {
         "producers": [
@@ -235,15 +215,6 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "turn_state",
         ],
         "initials": [("session_prompt", {})],
-        "external": [
-            "InterruptRequested",
-            "SessionEndRequested",
-            "ToolProgress",
-            "substrate.ProducerCancelled",
-            "substrate.ProducerCompleted",
-            "substrate.ProducerFailed",
-            "substrate.RunStarted",
-        ],
     },
     "ci": {
         "producers": [
@@ -305,16 +276,6 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "turn_state",
         ],
         "initials": [("session_prompt", {}), ("driver_stepper", {"turn_index": 0})],
-        "external": [
-            "InterruptRequested",
-            "Park",
-            "SessionEndRequested",
-            "ToolProgress",
-            "substrate.ProducerCancelled",
-            "substrate.ProducerCompleted",
-            "substrate.ProducerFailed",
-            "substrate.RunStarted",
-        ],
     },
 }
 
@@ -327,7 +288,6 @@ def _shape(topology: Topology) -> dict[str, Any]:
         ],
         "views": [view.wire_name for view in topology.views],
         "initials": [(initial.producer.kind, initial.input) for initial in topology.initial],
-        "external": sorted(recorded_kind(event_type) for event_type in topology.external),
     }
 
 

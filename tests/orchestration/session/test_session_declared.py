@@ -99,15 +99,6 @@ def test_session_is_a_topology_built_from_typed_parts() -> None:
     assert [t.id for t in topo.triggers] == _TRIGGER_IDS
     assert [v.wire_name for v in topo.views] == _VIEWS
     assert len(topo.initial) == 1 and topo.initial[0].producer.kind == "session_prompt"
-    assert {e.__name__ for e in topo.external} == {
-        "RunStarted",
-        "ProducerCompleted",
-        "ProducerFailed",
-        "ProducerCancelled",
-        "SessionEndRequested",
-        "InterruptRequested",
-        "ToolProgress",
-    }
 
 
 def test_only_the_tool_producer_is_stateful() -> None:
