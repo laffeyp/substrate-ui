@@ -427,6 +427,12 @@
       "note": "a field of the JSON answer of /api/models"
     },
     {
+      "file": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
+      "kind": "unused variable",
+      "symbol": "retrieval_kind",
+      "note": "a field of Bundle; nothing reads it"
+    },
+    {
       "file": "topologies/session/model_drivers/context_window.py",
       "kind": "unused variable",
       "symbol": "LIVE",

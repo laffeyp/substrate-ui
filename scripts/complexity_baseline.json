@@ -107,16 +107,6 @@
       "complexity": 28
     },
     {
-      "path": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
-      "function": "list_bundles",
-      "complexity": 12
-    },
-    {
-      "path": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
-      "function": "load_bundle",
-      "complexity": 12
-    },
-    {
       "path": "topologies/session/prompt_assembly/model_prompt.py",
       "function": "event_lines",
       "complexity": 12

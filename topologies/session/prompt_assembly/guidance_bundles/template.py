@@ -1,22 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tiny home-rolled interpolator for the Mad Lib bundle wizard.
+"""Fills the templates of the bundle wizard.
 
-the tech spec asks for `{{slot_name}}` substitution and
-`{% if slot_name %}...{% endif %}` conditionals — no jinja, no
-sandbox concerns. This module ships that in ~40 lines.
-
-Grammar:
-  - `{{ slot_name }}` (whitespace optional) inserts the slot value.
-  - `{% if slot_name %}<body>{% endif %}` includes `<body>` iff the
-    slot value is truthy. Non-nested. A nested `{% if %}` inside
-    `<body>` is not supported; the template parser refuses one
-    at render time with `TemplateError`.
-  - Missing slot in `values` is treated as empty string / falsy.
-  - `slots:` YAML-fenced header block is parsed by
-    `parse_template_header` — the caller reads slot declarations
-    for the wizard prompt loop; the rest of the template is fed to
-    `render`.
+`{{ slot }}` gives the slot's value, and `{% if slot %}…{% endif %}` keeps its body when the slot
+has one. A slot with no value is empty, and one condition inside another is refused. The header of a
+template declares its slots, which the wizard asks for.
 """
 
 from __future__ import annotations
@@ -33,36 +21,24 @@ _IF_PATTERN = re.compile(
 )
 
 
-def _truthy(value: Any) -> bool:
-    if value is None:
-        return False
-    if isinstance(value, str):
-        return value.strip() != ""
-    return bool(value)
+def _is_given(value: object) -> bool:
+    return value.strip() != "" if isinstance(value, str) else bool(value)
 
 
 def render(template: str, values: dict[str, Any]) -> str:
-    if "{% if" in template:
-        outer_ifs = _find_all_ifs(template)
-        for start, end, slot, body in reversed(outer_ifs):
-            if "{% if" in body:
-                raise TemplateError("nested {% if %} not supported; flatten the template")
-            replacement = body if _truthy(values.get(slot)) else ""
-            template = template[:start] + replacement + template[end:]
+    def kept_body(condition: re.Match[str]) -> str:
+        slot, body = condition.groups()
+        if "{% if" in body:
+            raise TemplateError("nested {% if %} not supported; flatten the template")
+        return body if _is_given(values.get(slot)) else ""
 
-    def _substitute(match: re.Match[str]) -> str:
-        slot = match.group(1)
-        value = values.get(slot, "")
+    def slot_text(reference: re.Match[str]) -> str:
+        value = values.get(reference.group(1))
         return "" if value is None else str(value)
 
-    return _SLOT_PATTERN.sub(_substitute, template)
-
-
-def _find_all_ifs(template: str) -> list[tuple[int, int, str, str]]:
-    result: list[tuple[int, int, str, str]] = []
-    for match in _IF_PATTERN.finditer(template):
-        result.append((match.start(), match.end(), match.group(1), match.group(2)))
-    return result
+    if "{% if" in template:
+        template = _IF_PATTERN.sub(kept_body, template)
+    return _SLOT_PATTERN.sub(slot_text, template)
 
 
 def parse_template_header(source: str) -> tuple[dict[str, Any], str]:

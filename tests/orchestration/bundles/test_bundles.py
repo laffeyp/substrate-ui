@@ -14,6 +14,7 @@ import pytest
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleChainTooDeepError
 from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleCycleError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleError
 from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleNotFoundError
 from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleShapeError
 from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
@@ -141,3 +142,53 @@ def test_a_user_bundle_can_extend_a_shipped_bundle(tmp_path: Path) -> None:
         '[bundle]\nname = "child"\nextends = ["harness"]\n', encoding="utf-8"
     )
     assert [b.name for b in resolve_extends("child", bundles_root=tmp_path)] == ["harness", "child"]
+
+
+def _write_bundle_with_two_styles(root: Path, name: str, metadata: str) -> Path:
+    bundle_dir = root / name
+    (bundle_dir / "style").mkdir(parents=True)
+    (bundle_dir / "style.md").write_text("Terse.", encoding="utf-8")
+    (bundle_dir / "bundle.toml").write_text(metadata, encoding="utf-8")
+    return bundle_dir
+
+
+@pytest.mark.parametrize(
+    ("metadata", "refusal"),
+    [
+        (
+            'extends = "a"\n[corpus]\npaths = "p"\n[tools]\nenabled = "t"\n',
+            "`extends` must be a list of bundle names; got str",
+        ),
+        (
+            '[corpus]\npaths = "p"\n[tools]\nenabled = "t"\n',
+            "`[corpus].paths` must be a list; got str",
+        ),
+        ('[tools]\nenabled = "t"\n', "`[tools].enabled` must be a list; got str"),
+    ],
+)
+def test_the_first_wrong_list_is_refused_before_the_prose_is_read(
+    tmp_path: Path, metadata: str, refusal: str
+) -> None:
+    bundle_dir = _write_bundle_with_two_styles(tmp_path, "faulty", metadata)
+
+    with pytest.raises(BundleError) as refused:
+        load_bundle("faulty", bundles_root=tmp_path)
+
+    assert str(refused.value) == f"bundle at {bundle_dir}: {refusal}"
+
+
+def test_a_schema_version_that_is_no_number_fails_before_the_lists_are_checked(
+    tmp_path: Path,
+) -> None:
+    _write_bundle_with_two_styles(tmp_path, "faulty", 'schema_version = "one"\nextends = "a"\n')
+
+    with pytest.raises(ValueError, match="invalid literal for int"):
+        load_bundle("faulty", bundles_root=tmp_path)
+
+
+def test_a_corpus_path_that_is_no_text_fails_before_the_tools_are_checked(tmp_path: Path) -> None:
+    metadata = '[corpus]\npaths = [1]\n[tools]\nenabled = "t"\n'
+    _write_bundle_with_two_styles(tmp_path, "faulty", metadata)
+
+    with pytest.raises(TypeError, match="unsupported operand"):
+        load_bundle("faulty", bundles_root=tmp_path)
