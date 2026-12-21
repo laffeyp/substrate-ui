@@ -9,6 +9,8 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from msgspec import Struct
+
 from substrate import Ctx
 from substrate_language_models.command_line.stream_parsers import CLAUDE_STREAM_JSON
 from substrate_language_models.model_capabilities import StreamingResponder, ToolCallingResponder
@@ -28,6 +30,7 @@ from topologies.session.views.projections import SESSION_SETTINGS
 from topologies.session.views.projections import TURN_HISTORY
 from topologies.session.views.projections import USER_MESSAGES
 from topologies.session.views.projections import USER_TURNS
+from topologies.session.views.projections import HistoryState
 from topologies.session.session_vocabulary.controls import SESSION_CHANGE_FIELDS
 from topologies.session.session_vocabulary.controls import Control
 from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
@@ -45,6 +48,31 @@ REWRITTEN_ON_CHANGE: dict[str, tuple[str, ...]] = {
     "per_turn": ("per_turn",),
     **{control: (PromptSource.CONTROL,) for control in Control},
 }
+
+type PlannedTurn = tuple[int, int, list[tuple[int, int]]]
+type NumberedFragment = tuple[int, dict[str, Any]]
+
+
+class HistoryTicket(Struct, frozen=True):
+    from_seq: int
+    live_from_seq: int
+    to_seq: int
+    dropped: tuple[int, int] | None
+    cleared_through: int | None
+    tokens_before: int
+    tokens_after: int
+    scale: float
+    changed: bool
+
+
+class StepRequest(Struct, frozen=True, omit_defaults=True):
+    step: int
+    results: list[dict[str, Any]]
+    final: bool
+    turn_index: int
+    fragments: list[tuple[int, dict[str, Any]]]
+    history_ref: HistoryTicket | None
+    driver_command: str = ""
 
 
 @dataclass(frozen=True)
@@ -169,7 +197,7 @@ def change_input(c: Ctx[Any], facts: SessionFacts) -> dict[str, Any]:
     }
 
 
-def history_scale(facts: SessionFacts, state: Any) -> float:
+def history_scale(facts: SessionFacts, state: HistoryState) -> float:
     if facts.claude_driver:
         return CLAUDE_FACTOR
     if facts.harness_driver:
@@ -177,83 +205,91 @@ def history_scale(facts: SessionFacts, state: Any) -> float:
     return measured_scale(state.reported_tokens, state.counted_tokens + facts.tool_list_tokens)
 
 
-def prompt_input(c: Ctx[Any], facts: SessionFacts) -> dict[str, Any]:
-    fragments = list(c[FRAGMENT_COHORT])
-    state = c[TURN_HISTORY]
-    turns = state.turns
-    if not turns:
-        return {"fragments": fragments, "history_ref": None}
-    imported = (
-        facts.continued_plan
-        if facts.imported_turns
-        and any(
-            f.get("source") == PromptSource.CONTINUED_SESSION and f.get("text")
-            for _q, f in fragments
-        )
-        else []
+def continues_another_session(facts: SessionFacts, fragments: list[NumberedFragment]) -> bool:
+    return bool(facts.imported_turns) and any(
+        fragment.get("source") == PromptSource.CONTINUED_SESSION and fragment.get("text")
+        for _seq, fragment in fragments
     )
-    if imported:
-        fragments = [
-            (q, f) for q, f in fragments if f.get("source") != PromptSource.CONTINUED_SESSION
-        ]
+
+
+def head_tokens(facts: SessionFacts, fragments: list[NumberedFragment], scale: float) -> int:
     system_text, head_text, reminder, _seqs = head_block(
         facts.config.seed, fragments, facts.system_sources
     )
+    counted = sum(count_tokens(text) for text in (system_text, head_text, reminder))
+    return int((counted + facts.tool_list_tokens) * scale)
+
+
+def history_ticket(
+    facts: SessionFacts,
+    state: HistoryState,
+    imported: list[PlannedTurn],
+    fragments: list[NumberedFragment],
+    to_seq: int,
+) -> HistoryTicket:
     scale = history_scale(facts, state)
-    head_tokens = int(
-        (
-            count_tokens(system_text)
-            + count_tokens(head_text)
-            + count_tokens(reminder)
-            + facts.tool_list_tokens
-        )
-        * scale
-    )
-    planned = list(imported) + [(a, cost, savings) for a, _b, cost, savings in turns]
+    turns = imported + [(first, cost, savings) for first, _last, cost, savings in state.turns]
     plan = plan_history(
-        planned,
-        head_tokens,
+        turns,
+        head_tokens(facts, fragments, scale),
         state.window or facts.config.driver_context_tokens,
         facts.config.driver_headroom_frac,
         state.cleared_through,
         scale,
     )
-    keep = plan.keep_from
-    dropped = (planned[0][0], planned[keep][0] - 1) if keep > 0 else None
-    return {
-        "fragments": fragments,
-        "history_ref": {
-            "from_seq": planned[keep][0],
-            "live_from_seq": turns[0][0],
-            "to_seq": int(c.seq),
-            "dropped": list(dropped) if dropped else None,
-            "cleared_through": plan.cleared_through,
-            "tokens_before": plan.tokens_before,
-            "tokens_after": plan.tokens_after,
-            "scale": scale,
-            "changed": (plan.cleared_through, dropped) != (state.cleared_through, state.dropped),
-        },
-    }
+    kept_from = turns[plan.keep_from][0]
+    dropped = (turns[0][0], kept_from - 1) if plan.keep_from > 0 else None
+    return HistoryTicket(
+        from_seq=kept_from,
+        live_from_seq=state.turns[0][0],
+        to_seq=to_seq,
+        dropped=dropped,
+        cleared_through=plan.cleared_through,
+        tokens_before=plan.tokens_before,
+        tokens_after=plan.tokens_after,
+        scale=scale,
+        changed=(plan.cleared_through, dropped) != (state.cleared_through, state.dropped),
+    )
 
 
-def first_step_input(c: Ctx[Any], facts: SessionFacts, **extra: Any) -> dict[str, Any]:
-    return {
-        "step": 0,
-        "results": [],
-        "final": False,
-        "turn_index": turn_index_of(c),
-        **extra,
-        **prompt_input(c, facts),
-    }
+def prompt_input(
+    c: Ctx[Any], facts: SessionFacts
+) -> tuple[list[NumberedFragment], HistoryTicket | None]:
+    fragments = list(c[FRAGMENT_COHORT])
+    state = c[TURN_HISTORY]
+    if not state.turns:
+        return fragments, None
+    if not continues_another_session(facts, fragments):
+        return fragments, history_ticket(facts, state, [], fragments, int(c.seq))
+    own = [
+        (seq, fragment)
+        for seq, fragment in fragments
+        if fragment.get("source") != PromptSource.CONTINUED_SESSION
+    ]
+    return own, history_ticket(facts, state, facts.continued_plan, own, int(c.seq))
 
 
-def continue_input(c: Ctx[Any], facts: SessionFacts, *, final: bool) -> dict[str, Any]:
-    this_turn_count = step_of(c) + 1
-    session_results = list(c[RESULTS])
-    return {
-        "step": step_of(c) + 1,
-        "results": session_results[-this_turn_count:] if this_turn_count > 0 else [],
-        "final": final,
-        "turn_index": turn_index_of(c),
-        **prompt_input(c, facts),
-    }
+def first_step_input(c: Ctx[Any], facts: SessionFacts, driver_command: str = "") -> StepRequest:
+    fragments, ticket = prompt_input(c, facts)
+    return StepRequest(
+        step=0,
+        results=[],
+        final=False,
+        turn_index=turn_index_of(c),
+        fragments=fragments,
+        history_ref=ticket,
+        driver_command=driver_command,
+    )
+
+
+def continue_input(c: Ctx[Any], facts: SessionFacts, *, final: bool) -> StepRequest:
+    step = step_of(c) + 1
+    fragments, ticket = prompt_input(c, facts)
+    return StepRequest(
+        step=step,
+        results=list(c[RESULTS])[-step:],
+        final=final,
+        turn_index=turn_index_of(c),
+        fragments=fragments,
+        history_ref=ticket,
+    )

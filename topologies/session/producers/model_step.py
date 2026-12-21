@@ -9,16 +9,12 @@ prompt, then answers from a script, a native call, or a text or harness call, an
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from substrate import read_range
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from substrate_language_models.model_capabilities import (
-    ToolCallingResponder,
-)
+from substrate_language_models.model_capabilities import ToolCallingResponder
 from substrate_language_models.token_count import count_tokens
-from substrate_tools.tool import Tool
 from substrate_tools.tool_arguments import describe_suite
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
@@ -45,6 +41,8 @@ from topologies.session.session_vocabulary.kinds import COMPACTION_TOOL_OUTPUT_C
 from topologies.session.session_vocabulary.kinds import PROMPT_STRATEGY_MODEL_INPUT
 from topologies.session.session_vocabulary.kinds import StopReason
 from topologies.session.session_vocabulary.kinds import ToolMode
+from topologies.session.triggers.inputs import HistoryTicket
+from topologies.session.triggers.inputs import StepRequest
 
 if TYPE_CHECKING:
     from topologies.session.configuration import SessionConfig
@@ -63,15 +61,17 @@ JSON_TOOL_CALL_DIRECTIVE = (
 )
 
 
-@dataclass(frozen=True)
-class StepRequest:
-    step: int
-    results: list[dict[str, Any]]
-    final: bool
-    turn_index: int
-    fragments: list[Any]
-    driver_command: Any
-    ticket: Any
+class PreparedStep:
+    def __init__(
+        self,
+        *,
+        composed: PromptComposed,
+        compacted: TranscriptCompacted | None,
+        wrap_up_reason: str | None,
+    ) -> None:
+        self.composed = composed
+        self.compacted = compacted
+        self.wrap_up_reason = wrap_up_reason
 
 
 def answer_text_from_results(results: list[dict[str, Any]]) -> str:
@@ -83,33 +83,20 @@ def answer_text_from_results(results: list[dict[str, Any]]) -> str:
     return str(last.get("output", ""))
 
 
-def tool_mode_of(driver: Responder, tools: dict[str, Tool], mcp: bool) -> ToolMode:
-    if not tools:
+def tool_mode_of(config: SessionConfig) -> ToolMode:
+    if not config.tools:
         return ToolMode.NONE
-    if isinstance(driver, ToolCallingResponder):
+    if isinstance(config.driver, ToolCallingResponder):
         return ToolMode.NATIVE
-    if mcp and streams_events(driver):
+    if config.mcp and streams_events(config.driver):
         return ToolMode.MCP
     return ToolMode.TEXT
-
-
-def step_request(inp: Any) -> StepRequest:
-    asked = hasattr(inp, "get")
-    return StepRequest(
-        step=int(inp.get("step", 0)) if asked else 0,
-        results=list(inp.get("results", [])) if asked else [],
-        final=bool(inp.get("final", False)) if asked else False,
-        turn_index=int(inp.get("turn_index", 0)) if asked else 0,
-        fragments=list(inp.get("fragments", [])) if asked else [],
-        driver_command=inp.get("driver_command") if asked else None,
-        ticket=inp.get("history_ref") if asked else None,
-    )
 
 
 async def driver_command_step(
     driver: Responder, request: StepRequest
 ) -> AsyncIterator[PromptComposed | ModelReply]:
-    text = str(request.driver_command)
+    text = request.driver_command
     yield PromptComposed(
         text=text,
         fragment_seqs=(),
@@ -127,19 +114,23 @@ async def driver_command_step(
     )
 
 
-def history_read(ticket: Any, imported_turns: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
-    if not ticket:
-        return []
-    from_seq = int(ticket["from_seq"])
-    imported: list[dict[str, Any]] = []
-    if from_seq < 0:
-        imported = [env for turn in imported_turns for env in turn if env["seq"] >= from_seq]
-        from_seq = int(ticket.get("live_from_seq", 0))
-    return imported + [
+def turn_events(from_seq: int, to_seq: int) -> list[dict[str, Any]]:
+    return [
         env
-        for env in read_range(own_record(), from_seq, ticket["to_seq"], resolve_blobs=True)
+        for env in read_range(own_record(), from_seq, to_seq, resolve_blobs=True)
         if env.get("kind") in TURN_EVENT_KINDS
     ]
+
+
+def history_read(
+    ticket: HistoryTicket | None, imported_turns: list[list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    if ticket is None:
+        return []
+    if ticket.from_seq >= 0:
+        return turn_events(ticket.from_seq, ticket.to_seq)
+    imported = [env for turn in imported_turns for env in turn if env["seq"] >= ticket.from_seq]
+    return imported + turn_events(ticket.live_from_seq, ticket.to_seq)
 
 
 async def drain_notices(
@@ -167,36 +158,31 @@ async def drain_notices(
         notices.append(run_notice(run_ended))
 
 
-def wrap_up_reason_of(results: list[dict[str, Any]], final: bool) -> str | None:
+def wrap_up_reason_of(request: StepRequest) -> str | None:
+    if request.final:
+        return "budget reached"
     trailing_fails = 0
-    for r in reversed(results):
-        if r.get("ok", True):
+    for result in reversed(request.results):
+        if result.get("ok", True):
             break
         trailing_fails += 1
-    if final:
-        return "budget reached"
     if trailing_fails >= MAX_CONSECUTIVE_FAILS:
         return f"tool failed {trailing_fails} times in a row"
     return None
 
 
-def compaction_line(
-    ticket: Any, cleared_through: int | None, system_text: str, prompt_text: str
-) -> TranscriptCompacted | None:
-    if not (ticket and ticket.get("changed", bool(ticket.get("dropped")))):
+def compaction_line(ticket: HistoryTicket | None) -> TranscriptCompacted | None:
+    if ticket is None or not ticket.changed:
         return None
-    dropped = ticket.get("dropped")
     return TranscriptCompacted(
-        strategy=COMPACTION_ROLLING_WINDOW if dropped else COMPACTION_TOOL_OUTPUT_CLEARED,
-        dropped_seq_range=(int(dropped[0]), int(dropped[1])) if dropped else None,
-        cleared_through_seq=cleared_through,
-        kept_seq_start=int(ticket["from_seq"]),
+        strategy=COMPACTION_ROLLING_WINDOW if ticket.dropped else COMPACTION_TOOL_OUTPUT_CLEARED,
+        dropped_seq_range=ticket.dropped,
+        cleared_through_seq=ticket.cleared_through,
+        kept_seq_start=ticket.from_seq,
         reason=COMPACTION_REASON_WINDOW_EXCEEDED,
-        tokens_before=int(ticket["tokens_before"]),
-        tokens_after=int(
-            ticket.get("tokens_after", count_tokens(system_text) + count_tokens(prompt_text))
-        ),
-        token_scale=float(ticket.get("scale", 1.0)),
+        tokens_before=ticket.tokens_before,
+        tokens_after=ticket.tokens_after,
+        token_scale=ticket.scale,
     )
 
 
@@ -205,7 +191,6 @@ def step_prompt(
     results: list[dict[str, Any]],
     wrap_up_reason: str | None,
     config: SessionConfig,
-    tool_mode: ToolMode,
 ) -> str:
     if wrap_up_reason is not None:
         last_error = str(results[-1].get("error", "")) if results else ""
@@ -214,12 +199,43 @@ def step_prompt(
             + WRAP_UP_DIRECTIVE.format(reason=wrap_up_reason)
             + (f"\n\nLast error was: {last_error}" if last_error else "")
         )
-    if config.script is None and tool_mode == ToolMode.TEXT:
+    if config.script is None and tool_mode_of(config) == ToolMode.TEXT:
         return (
             f"{prompt_text}\n\nTools you MAY use:\n{describe_suite(config.tools)}\n"
             + JSON_TOOL_CALL_DIRECTIVE
         )
     return prompt_text
+
+
+def prepared_step(
+    config: SessionConfig,
+    request: StepRequest,
+    history: list[dict[str, Any]],
+    notices: list[str],
+    system_sources: frozenset[str] | None,
+) -> PreparedStep:
+    ticket = request.history_ref
+    system_text, prompt_text, fragment_seqs = compose_model_prompt(
+        history=history,
+        seed=config.seed,
+        fragments=request.fragments,
+        notices=notices,
+        system_sources=system_sources,
+        cleared_through=None if ticket is None else ticket.cleared_through,
+    )
+    wrap_up_reason = wrap_up_reason_of(request)
+    prompt = step_prompt(prompt_text, request.results, wrap_up_reason, config)
+    return PreparedStep(
+        composed=PromptComposed(
+            text=prompt,
+            fragment_seqs=fragment_seqs,
+            total_tokens=count_tokens(system_text) + count_tokens(prompt),
+            strategy=PROMPT_STRATEGY_MODEL_INPUT,
+            system=system_text,
+        ),
+        compacted=compaction_line(ticket),
+        wrap_up_reason=wrap_up_reason,
+    )
 
 
 async def scripted_step(
@@ -278,62 +294,18 @@ async def reply_events(
     )
 
 
-@dataclass
-class PreparedStep:
-    prompt: str = ""
-    system_text: str = ""
-    wrap_up_reason: str | None = None
-
-
-async def prepare_step(
-    config: SessionConfig,
-    request: StepRequest,
-    system_sources: frozenset[str] | None,
-    imported_turns: list[list[dict[str, Any]]],
-    tool_mode: ToolMode,
-    prepared: PreparedStep,
-) -> AsyncIterator[Any]:
-    history = history_read(request.ticket, imported_turns)
-    notices: list[str] = []
-    async for event in drain_notices(config, notices):
-        yield event
-    prepared.wrap_up_reason = wrap_up_reason_of(request.results, request.final)
-    cleared_through = request.ticket.get("cleared_through") if request.ticket else None
-    prepared.system_text, prompt_text, fragment_seqs = compose_model_prompt(
-        history=history,
-        seed=config.seed,
-        fragments=request.fragments,
-        notices=notices,
-        after_message=[],
-        system_sources=system_sources,
-        cleared_through=cleared_through,
-    )
-    compacted = compaction_line(request.ticket, cleared_through, prepared.system_text, prompt_text)
-    if compacted is not None:
-        yield compacted
-    prepared.prompt = step_prompt(
-        prompt_text, request.results, prepared.wrap_up_reason, config, tool_mode
-    )
-    yield PromptComposed(
-        text=prepared.prompt,
-        fragment_seqs=fragment_seqs,
-        total_tokens=count_tokens(prepared.system_text) + count_tokens(prepared.prompt),
-        strategy=PROMPT_STRATEGY_MODEL_INPUT,
-        system=prepared.system_text,
-    )
-
-
 async def answer_step(
-    config: SessionConfig, request: StepRequest, prepared: PreparedStep, tool_mode: ToolMode
+    config: SessionConfig, request: StepRequest, prepared: PreparedStep
 ) -> AsyncIterator[Any]:
     if config.script is not None and prepared.wrap_up_reason is None:
         async for event in scripted_step(config.script, request):
             yield event
         return
+    tool_mode = tool_mode_of(config)
     call = DriverCall(
         config,
-        prepared.prompt,
-        prepared.system_text,
+        prepared.composed.text,
+        prepared.composed.system,
         request.turn_index,
         request.step,
         request.results,
@@ -341,14 +313,12 @@ async def answer_step(
         tool_mode,
     )
     answer = DriverAnswer()
-    if prepared.wrap_up_reason is None and tool_mode == ToolMode.NATIVE:
-        async for event in native_call(call, answer):
-            yield event
-    else:
-        async for event in text_or_harness_call(call, answer):
-            yield event
-    async for event in reply_events(answer, prepared.wrap_up_reason, request):
-        yield event
+    calls_natively = prepared.wrap_up_reason is None and tool_mode == ToolMode.NATIVE
+    respond = native_call if calls_natively else text_or_harness_call
+    async for frame in respond(call, answer):
+        yield frame
+    async for reply in reply_events(answer, prepared.wrap_up_reason, request):
+        yield reply
 
 
 def model_factory(
@@ -357,20 +327,20 @@ def model_factory(
     system_sources: frozenset[str] | None,
     imported_turns: list[list[dict[str, Any]]],
 ) -> Callable[[], Any]:
-    tool_mode = tool_mode_of(config.driver, config.tools, config.mcp)
-
-    async def _model(inp: Any) -> AsyncIterator[Any]:
-        request = step_request(inp)
+    async def _model(request: StepRequest) -> AsyncIterator[Any]:
         if request.driver_command:
-            async for event in driver_command_step(config.driver, request):
-                yield event
+            async for spoken in driver_command_step(config.driver, request):
+                yield spoken
             return
-        prepared = PreparedStep()
-        async for event in prepare_step(
-            config, request, system_sources, imported_turns, tool_mode, prepared
-        ):
-            yield event
-        async for event in answer_step(config, request, prepared, tool_mode):
+        history = history_read(request.history_ref, imported_turns)
+        notices: list[str] = []
+        async for ended in drain_notices(config, notices):
+            yield ended
+        prepared = prepared_step(config, request, history, notices, system_sources)
+        if prepared.compacted is not None:
+            yield prepared.compacted
+        yield prepared.composed
+        async for event in answer_step(config, request, prepared):
             yield event
 
     return lambda: _model

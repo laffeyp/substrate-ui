@@ -403,6 +403,7 @@
   "substrate-ui/topologies/session/session_records/session_record.py": 5,
   "substrate-ui/topologies/session/session_tools/listings.py": 12,
   "substrate-ui/topologies/session/session_tools/run_topology.py": 6,
+  "substrate-ui/topologies/session/triggers/inputs.py": 1,
   "substrate-ui/topologies/session/views/projections.py": 1,
   "substrate-ui/topologies/session/views/turn_state.py": 1,
   "substrate-ui/topologies/session/workspace_access/git_rules.py": 6,
