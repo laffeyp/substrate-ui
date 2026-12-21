@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import click
@@ -20,13 +21,11 @@ from topologies.session.session_records.handoff_measure import handoff_calls
 )
 @click.argument("root", type=click.Path(exists=True, file_okay=False))
 def handoff(root: str) -> None:
-    import json as _json
-
     rows = handoff_calls(read_record(Path(root), resolve_blobs=True))
     for row in rows:
-        click.echo(_json.dumps(row, separators=(",", ":")))
+        click.echo(json.dumps(row, separators=(",", ":")))
     if rows:
-        total = sum(r["calls"] for r in rows)
+        total = sum(row["calls"] for row in rows)
         console.print(
             f"{total} topology calls in {len(rows)} turns ({total / len(rows):.2f} a turn)"
         )

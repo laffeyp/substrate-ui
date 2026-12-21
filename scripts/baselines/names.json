@@ -1,5 +1,4 @@
 {
-  "substrate-ui/command_line/session.py": 2,
   "substrate-ui/daemon/drivers/login.py": 7,
   "substrate-ui/daemon/drivers/routes.py": 12,
   "substrate-ui/daemon/exchange.py": 2,
