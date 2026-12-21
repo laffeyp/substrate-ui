@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Which route function each path reaches through Handler.do_GET and Handler.do_POST (sprint 31).
+"""Which route function each path reaches through the handler, by each method of HTTP it answers.
 
 Every route function, and the handler's `error`, `json`, `fault` and `_static`, is replaced by a
 recorder; each case sends one path through the dispatch and asserts the one call it recorded, with
@@ -39,9 +39,11 @@ ROUTE_NAMES = (
     "session_by_name",
     "session_children",
     "session_create",
+    "session_delete",
     "session_diff",
     "session_end",
     "session_events",
+    "session_file_write",
     "session_file_written",
     "session_files",
     "session_files_list",
@@ -53,6 +55,7 @@ ROUTE_NAMES = (
     "session_lines",
     "session_list",
     "session_mcp",
+    "session_patch_and_report",
     "session_run_stop",
     "session_runs",
     "session_search",
@@ -166,6 +169,18 @@ POST_CASES: list[tuple[str, tuple[str, tuple[Any, ...]]]] = [
     ("/api/nope", ("error", (404, "no control endpoint '/api/nope'"))),
 ]
 
+OTHER_CASES: list[tuple[str, str, tuple[str, tuple[Any, ...]]]] = [
+    ("PUT", "/api/session/s1/file?path=f", ("session_file_write", ("s1", _qs(path="f")))),
+    ("PUT", "/api/session/s1", ("error", (404, "no put endpoint '/api/session/s1'"))),
+    ("PATCH", "/api/session/s1", ("session_patch_and_report", ("s1",))),
+    ("PATCH", "/api/session/", ("error", (404, "no patch endpoint '/api/session/'"))),
+    ("PATCH", "/api/session/a/b", ("error", (404, "no patch endpoint '/api/session/a/b'"))),
+    ("PATCH", "/api/nope", ("error", (404, "no patch endpoint '/api/nope'"))),
+    ("DELETE", "/api/session/s1", ("session_delete", ("s1",))),
+    ("DELETE", "/api/session/", ("error", (404, "no delete endpoint '/api/session/'"))),
+    ("DELETE", "/api/session/a%2Fb", ("error", (404, "no delete endpoint '/api/session/a/b'"))),
+]
+
 
 def _dispatch(
     monkeypatch: pytest.MonkeyPatch, command: str, target: str
@@ -206,3 +221,13 @@ def test_post_reaches_its_route(
     monkeypatch: pytest.MonkeyPatch, target: str, expected: tuple[str, tuple[Any, ...]]
 ) -> None:
     assert _dispatch(monkeypatch, "POST", target) == [expected]
+
+
+@pytest.mark.parametrize(("command", "target", "expected"), OTHER_CASES)
+def test_put_patch_and_delete_reach_their_routes(
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    target: str,
+    expected: tuple[str, tuple[Any, ...]],
+) -> None:
+    assert _dispatch(monkeypatch, command, target) == [expected]

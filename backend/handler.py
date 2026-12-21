@@ -70,7 +70,6 @@ from backend.workspace.routes_search import (
 from backend.workspace.routes_write import session_file_write, session_file_written
 from backend.applications.catalog import spec_to_wire
 
-
 Match = Callable[[str], tuple[str, ...] | None]
 Route = tuple[Match, Callable[..., None]]
 
@@ -81,11 +80,10 @@ def _exact(route: str) -> Match:
 
 def _regex(pattern: str) -> Match:
     compiled = re.compile(pattern)
-    return lambda path: m.groups() if (m := compiled.fullmatch(path)) else None
+    return lambda path: found.groups() if (found := compiled.fullmatch(path)) else None
 
 
 def _between(prefix: str, suffix: str) -> Match:
-
     def match(path: str) -> tuple[str, ...] | None:
         if path.startswith(prefix) and path.endswith(suffix):
             return (path[len(prefix) : -len(suffix)],)
@@ -99,7 +97,6 @@ def _after(prefix: str) -> Match:
 
 
 def _flat_after(prefix: str) -> Match:
-
     def match(path: str) -> tuple[str, ...] | None:
         if path.startswith(prefix) and "/" not in path[len(prefix) :]:
             return (path[len(prefix) :],)
@@ -113,195 +110,291 @@ def _cli_pty(kind: str) -> Match:
 
     def match(path: str) -> tuple[str, ...] | None:
         if path.startswith("/api/cli/") and marker in path:
-            head, _, sid = path.rpartition(marker)
-            return head[len("/api/cli/") :], sid
+            head, _, login_id = path.rpartition(marker)
+            return head[len("/api/cli/") :], login_id
         return None
 
     return match
 
 
-def _query(h: Handler) -> dict[str, list[str]]:
-    return parse_qs(urlparse(h.path).query)
+def _query(exchange: Exchange) -> dict[str, list[str]]:
+    return parse_qs(urlparse(exchange.path).query)
 
 
-def _applications_list(h: Handler) -> None:
-    h.json([spec_to_wire(spec) for spec in h.app.applications.specs().values()])
+def _since_seq(query: dict[str, list[str]]) -> int:
+    raw = query.get("since_seq", ["-1"])[0]
+    try:
+        return int(raw)
+    except ValueError as error:
+        raise ValueError(f"since_seq must be an integer, got {raw!r}") from error
 
 
-def _topology_status_query(h: Handler, name: str) -> None:
-    run_id = _query(h).get("run_id", [""])[0]
+def _applications_list(exchange: Exchange) -> None:
+    exchange.json([spec_to_wire(spec) for spec in exchange.app.applications.specs().values()])
+
+
+def _topology_status_query(exchange: Exchange, name: str) -> None:
+    run_id = _query(exchange).get("run_id", [""])[0]
     if not run_id:
-        h.error(400, "missing required query param `run_id`")
+        exchange.error(400, "missing required query param `run_id`")
         return
-    topology_status(h, name, run_id)
+    topology_status(exchange, name, run_id)
 
 
-def _session_events_query(h: Handler, sid: str) -> None:
-    raw_since = _query(h).get("since_seq", ["-1"])[0]
+def _session_events_query(exchange: Exchange, session_id: str) -> None:
     try:
-        since_seq = int(raw_since)
-    except ValueError:
-        h.error(400, f"since_seq must be an integer, got {raw_since!r}")
+        since_seq = _since_seq(_query(exchange))
+    except ValueError as error:
+        exchange.error(400, str(error))
         return
-    session_events(h, sid, since_seq)
+    session_events(exchange, session_id, since_seq)
 
 
-def _record_events_by_path_query(h: Handler) -> None:
-    q = _query(h)
-    raw_path = q.get("path", [""])[0]
-    if not raw_path:
-        h.error(400, "path query param required")
+def _record_events_by_path_query(exchange: Exchange) -> None:
+    query = _query(exchange)
+    record_path = query.get("path", [""])[0]
+    if not record_path:
+        exchange.error(400, "path query param required")
         return
-    raw_since = q.get("since_seq", ["-1"])[0]
     try:
-        since_seq = int(raw_since)
-    except ValueError:
-        h.error(400, f"since_seq must be an integer, got {raw_since!r}")
+        since_seq = _since_seq(query)
+    except ValueError as error:
+        exchange.error(400, str(error))
         return
-    record_events_by_path(h, raw_path, since_seq)
+    record_events_by_path(exchange, record_path, since_seq)
 
 
 _POST_ROUTES: tuple[Route, ...] = (
-    (_exact("/api/session"), lambda h: session_create(h)),
+    (_exact("/api/session"), lambda exchange: session_create(exchange)),
     (
         _regex(r"/api/session/([^/]+)/runs/([^/]+)/stop"),
-        lambda h, sid, run_id: session_run_stop(h, sid, run_id),
+        lambda exchange, session_id, run_id: session_run_stop(exchange, session_id, run_id),
     ),
     (
         _regex(r"/api/session/([^/]+)/tasks/([^/]+)/stop"),
-        lambda h, sid, task_id: session_task_stop(h, sid, task_id),
+        lambda exchange, session_id, task_id: session_task_stop(exchange, session_id, task_id),
     ),
-    (_between("/api/session/", "/turn"), lambda h, sid: session_turn(h, sid)),
-    (_between("/api/session/", "/end"), lambda h, sid: session_end(h, sid)),
-    (_between("/api/session/", "/interrupt"), lambda h, sid: session_interrupt(h, sid)),
-    (_regex(r"/api/session/([^/]+)/file/written"), lambda h, sid: session_file_written(h, sid)),
-    (_regex(r"/api/session/([^/]+)/search"), lambda h, sid: session_search_posted(h, sid)),
-    (_regex(r"/api/session/([^/]+)/search/replace"), lambda h, sid: session_search_replace(h, sid)),
-    (_regex(r"/api/session/([^/]+)/mcp"), lambda h, sid: session_mcp(h, sid)),
-    (_between("/api/topology/", "/run"), lambda h, name: topology_run(h, name)),
-    (_exact("/api/agent"), lambda h: agent_turn(h, _query(h))),
-    (_exact("/api/runs/clear"), lambda h: runs_clear(h)),
-    (_exact("/api/workspaces"), lambda h: workspace_add(h)),
-    (_between("/api/cli/", "/pty/start"), lambda h, cli: cli_pty_start_endpoint(h, cli)),
-    (_cli_pty("stdin"), lambda h, cli, sid: cli_pty_stdin_endpoint(h, cli, sid)),
-    (_cli_pty("close"), lambda h, cli, sid: cli_pty_close_endpoint(h, cli, sid)),
-    (_between("/api/cli/", "/logout"), lambda h, cli: cli_logout_endpoint(h, cli)),
+    (
+        _between("/api/session/", "/turn"),
+        lambda exchange, session_id: session_turn(exchange, session_id),
+    ),
+    (
+        _between("/api/session/", "/end"),
+        lambda exchange, session_id: session_end(exchange, session_id),
+    ),
+    (
+        _between("/api/session/", "/interrupt"),
+        lambda exchange, session_id: session_interrupt(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/file/written"),
+        lambda exchange, session_id: session_file_written(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/search"),
+        lambda exchange, session_id: session_search_posted(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/search/replace"),
+        lambda exchange, session_id: session_search_replace(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/mcp"),
+        lambda exchange, session_id: session_mcp(exchange, session_id),
+    ),
+    (_between("/api/topology/", "/run"), lambda exchange, name: topology_run(exchange, name)),
+    (_exact("/api/agent"), lambda exchange: agent_turn(exchange, _query(exchange))),
+    (_exact("/api/runs/clear"), lambda exchange: runs_clear(exchange)),
+    (_exact("/api/workspaces"), lambda exchange: workspace_add(exchange)),
+    (
+        _between("/api/cli/", "/pty/start"),
+        lambda exchange, cli: cli_pty_start_endpoint(exchange, cli),
+    ),
+    (
+        _cli_pty("stdin"),
+        lambda exchange, cli, login_id: cli_pty_stdin_endpoint(exchange, cli, login_id),
+    ),
+    (
+        _cli_pty("close"),
+        lambda exchange, cli, login_id: cli_pty_close_endpoint(exchange, cli, login_id),
+    ),
+    (_between("/api/cli/", "/logout"), lambda exchange, cli: cli_logout_endpoint(exchange, cli)),
 )
 
 _GET_ROUTES: tuple[Route, ...] = (
-    (_exact("/api/session"), lambda h: session_list(h)),
+    (_exact("/api/session"), lambda exchange: session_list(exchange)),
     (_exact("/api/applications"), _applications_list),
     (_between("/api/topology/", "/status"), _topology_status_query),
-    (_after("/api/session/by-name/"), lambda h, name: session_by_name(h, unquote(name))),
-    (_flat_after("/api/session/"), lambda h, sid: session_get(h, sid)),
-    (_regex(r"/api/session/([^/]+)/language"), lambda h, sid: session_language(h, sid)),
-    (_regex(r"/api/session/([^/]+)/children"), lambda h, sid: session_children(h, sid)),
-    (_regex(r"/api/session/([^/]+)/runs"), lambda h, sid: session_runs(h, sid)),
-    (_regex(r"/api/session/([^/]+)/files/watch"), lambda h, sid: session_files_watch(h, sid)),
-    (_regex(r"/api/session/([^/]+)/diff"), lambda h, sid: session_diff(h, sid, _query(h))),
-    (_regex(r"/api/session/([^/]+)/files/list"), lambda h, sid: session_files_list(h, sid)),
+    (
+        _after("/api/session/by-name/"),
+        lambda exchange, name: session_by_name(exchange, unquote(name)),
+    ),
+    (
+        _flat_after("/api/session/"),
+        lambda exchange, session_id: session_get(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/language"),
+        lambda exchange, session_id: session_language(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/children"),
+        lambda exchange, session_id: session_children(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/runs"),
+        lambda exchange, session_id: session_runs(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/files/watch"),
+        lambda exchange, session_id: session_files_watch(exchange, session_id),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/diff"),
+        lambda exchange, session_id: session_diff(exchange, session_id, _query(exchange)),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/files/list"),
+        lambda exchange, session_id: session_files_list(exchange, session_id),
+    ),
     (
         _regex(r"/api/session/([^/]+)/files/find"),
-        lambda h, sid: session_find_names(h, sid, _query(h)),
+        lambda exchange, session_id: session_find_names(exchange, session_id, _query(exchange)),
     ),
-    (_regex(r"/api/session/([^/]+)/search"), lambda h, sid: session_search(h, sid, _query(h))),
-    (_regex(r"/api/session/([^/]+)/bytes"), lambda h, sid: session_bytes(h, sid, _query(h))),
-    (_regex(r"/api/session/([^/]+)/lines"), lambda h, sid: session_lines(h, sid, _query(h))),
+    (
+        _regex(r"/api/session/([^/]+)/search"),
+        lambda exchange, session_id: session_search(exchange, session_id, _query(exchange)),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/bytes"),
+        lambda exchange, session_id: session_bytes(exchange, session_id, _query(exchange)),
+    ),
+    (
+        _regex(r"/api/session/([^/]+)/lines"),
+        lambda exchange, session_id: session_lines(exchange, session_id, _query(exchange)),
+    ),
     (
         _regex(r"/api/session/([^/]+)/(files|file)"),
-        lambda h, sid, kind: session_files(h, sid, kind, _query(h)),
+        lambda exchange, session_id, kind: session_files(
+            exchange, session_id, kind, _query(exchange)
+        ),
     ),
-    (_regex(r"/api/session/([^/]+)/tasks"), lambda h, sid: session_tasks(h, sid)),
+    (
+        _regex(r"/api/session/([^/]+)/tasks"),
+        lambda exchange, session_id: session_tasks(exchange, session_id),
+    ),
     (_between("/api/session/", "/events"), _session_events_query),
-    (_exact("/api/records"), lambda h: records_list(h)),
+    (_exact("/api/records"), lambda exchange: records_list(exchange)),
     (_exact("/api/records/by-path/events"), _record_events_by_path_query),
-    (_exact("/api/bundles"), lambda h: bundles_list(h)),
-    (_exact("/api/models"), lambda h: models_endpoint(h)),
-    (_between("/api/cli/", "/status"), lambda h, cli: cli_status_endpoint(h, cli)),
-    (_cli_pty("stream"), lambda h, cli, sid: cli_pty_stream_endpoint(h, cli, sid)),
-    (_exact("/api/workspaces"), lambda h: workspaces_list(h)),
-    (_exact("/api/sessions/by-workspace"), lambda h: sessions_by_workspace(h)),
-    (_exact("/api/worktree_diff"), lambda h: worktree_diff_get(h)),
-    (_exact("/api/assays"), lambda h: assays_list(h)),
-    (_after("/api/assay/"), lambda h, name: assay_get(h, unquote(name))),
-    (_exact("/api/diff"), lambda h: records_diff(h, _query(h))),
-    (_exact("/api/resolve_child"), lambda h: child_name_get(h)),
-    (_after("/api/records/"), lambda h, rest: record_get(h, rest)),
+    (_exact("/api/bundles"), lambda exchange: bundles_list(exchange)),
+    (_exact("/api/models"), lambda exchange: models_endpoint(exchange)),
+    (_between("/api/cli/", "/status"), lambda exchange, cli: cli_status_endpoint(exchange, cli)),
+    (
+        _cli_pty("stream"),
+        lambda exchange, cli, login_id: cli_pty_stream_endpoint(exchange, cli, login_id),
+    ),
+    (_exact("/api/workspaces"), lambda exchange: workspaces_list(exchange)),
+    (_exact("/api/sessions/by-workspace"), lambda exchange: sessions_by_workspace(exchange)),
+    (_exact("/api/worktree_diff"), lambda exchange: worktree_diff_get(exchange)),
+    (_exact("/api/assays"), lambda exchange: assays_list(exchange)),
+    (_after("/api/assay/"), lambda exchange, name: assay_get(exchange, unquote(name))),
+    (_exact("/api/diff"), lambda exchange: records_diff(exchange, _query(exchange))),
+    (_exact("/api/resolve_child"), lambda exchange: child_name_get(exchange)),
+    (_after("/api/records/"), lambda exchange, rest: record_get(exchange, rest)),
+)
+
+_PUT_ROUTES: tuple[Route, ...] = (
+    (
+        _regex(r"/api/session/([^/]+)/file"),
+        lambda exchange, session_id: session_file_write(exchange, session_id, _query(exchange)),
+    ),
+)
+
+_PATCH_ROUTES: tuple[Route, ...] = (
+    (
+        _regex(r"/api/session/([^/]+)"),
+        lambda exchange, session_id: session_patch_and_report(exchange, session_id),
+    ),
+)
+
+_DELETE_ROUTES: tuple[Route, ...] = (
+    (
+        _regex(r"/api/session/([^/]+)"),
+        lambda exchange, session_id: session_delete(exchange, session_id),
+    ),
 )
 
 
+def _answer_for(routes: tuple[Route, ...], path: str) -> Callable[[Exchange], None] | None:
+    for match, answer in routes:
+        arguments = match(path)
+        if arguments is not None:
+            return lambda exchange: answer(exchange, *arguments)
+    return None
+
+
 class Handler(Exchange):
+    @property
+    def _route(self) -> str:
+        return unquote(urlparse(self.path).path)
+
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
-        path = unquote(urlparse(self.path).path)
         try:
-            for match, answer in _POST_ROUTES:
-                args = match(path)
-                if args is not None:
-                    answer(self, *args)
-                    return
-            self.error(404, f"no control endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
-            self.fault(exc)
+            answer = _answer_for(_POST_ROUTES, self._route)
+            if answer is None:
+                self.error(404, f"no control endpoint {self._route!r}")
+            else:
+                answer(self)
+        except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
+            self.fault(error)
 
-    def do_PATCH(self) -> None:  # noqa: N802 — PATCH /api/session/<id>
+    def do_PATCH(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
-        path = unquote(urlparse(self.path).path)
         try:
-            if path.startswith("/api/session/"):
-                session_id = path[len("/api/session/") :]
-                if not session_id or "/" in session_id:
-                    self.error(404, f"no patch endpoint {path!r}")
-                    return
-                session_patch_and_report(self, session_id)
-                return
-            self.error(404, f"no patch endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level boundary: keep the daemon thread alive
-            self.fault(exc)
+            answer = _answer_for(_PATCH_ROUTES, self._route)
+            if answer is None:
+                self.error(404, f"no patch endpoint {self._route!r}")
+            else:
+                answer(self)
+        except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
+            self.fault(error)
 
-    def do_PUT(self) -> None:  # noqa: N802 — PUT /api/session/<id>/file
+    def do_PUT(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
-        parsed = urlparse(self.path)
-        path = unquote(parsed.path)
         try:
-            m = re.fullmatch(r"/api/session/([^/]+)/file", path)
-            if m:
-                session_file_write(self, m.group(1), parse_qs(parsed.query))
-                return
-            self.error(404, f"no put endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
-            self.fault(exc)
+            answer = _answer_for(_PUT_ROUTES, self._route)
+            if answer is None:
+                self.error(404, f"no put endpoint {self._route!r}")
+            else:
+                answer(self)
+        except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
+            self.fault(error)
 
-    def do_DELETE(self) -> None:  # noqa: N802 — DELETE /api/session/<id>
+    def do_DELETE(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
-        path = unquote(urlparse(self.path).path)
         try:
-            if path.startswith("/api/session/"):
-                session_id = path[len("/api/session/") :]
-                if not session_id or "/" in session_id:
-                    self.error(404, f"no delete endpoint {path!r}")
-                    return
-                session_delete(self, session_id)
-                return
-            self.error(404, f"no delete endpoint {path!r}")
-        except Exception as exc:  # noqa: BLE001 — top-level boundary, as in do_PATCH
-            self.fault(exc)
+            answer = _answer_for(_DELETE_ROUTES, self._route)
+            if answer is None:
+                self.error(404, f"no delete endpoint {self._route!r}")
+            else:
+                answer(self)
+        except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
+            self.fault(error)
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
-        path = unquote(urlparse(self.path).path)
         try:
-            for match, answer in _GET_ROUTES:
-                args = match(path)
-                if args is not None:
-                    answer(self, *args)
-                    return
-            self._static(path)
-        except Exception as exc:  # noqa: BLE001 - surface any read error as JSON, never a crash
+            answer = _answer_for(_GET_ROUTES, self._route)
+            if answer is None:
+                self._static(self._route)
+            else:
+                answer(self)
+        except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             traceback.print_exc()
-            self.fault(exc)
+            self.fault(error)
