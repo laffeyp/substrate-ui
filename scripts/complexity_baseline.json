@@ -7,11 +7,6 @@
       "complexity": 16
     },
     {
-      "path": "command_line/chat.py",
-      "function": "slash_route",
-      "complexity": 34
-    },
-    {
       "path": "daemon/drivers/login.py",
       "function": "cli_pty_start",
       "complexity": 16

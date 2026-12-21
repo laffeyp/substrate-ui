@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -61,143 +62,165 @@ _SLASH_HELP = """slashes (piece D ):
 """
 
 
-def slash_route(
-    line: str,
-    session: dict[str, Any],
-    pending_context: dict[str, Any],
-) -> bool:
+def _print_help(_arguments: list[str]) -> None:
+    console.print(_SLASH_HELP)
 
-    stripped = line.strip()
-    if not stripped.startswith("/"):
-        return False
 
-    parts = stripped.split()
-    slash = parts[0]
-    args = parts[1:]
-    sid = str(session["session_id"])
+def _inspect_record(arguments: list[str]) -> None:
+    if not arguments:
+        console.print("[repl] /inspect <record-path>")
+        return
+    try:
+        for line in narrate(read_record(Path(arguments[0]))):
+            console.print(str(line))
+    except Exception as exc:  # noqa: BLE001 — surface as a repl message
+        console.print(f"[repl] /inspect failed: {type(exc).__name__}: {exc}")
 
-    if slash == SlashCommand.EXIT:
-        return False
 
-    if slash == SlashCommand.HELP:
-        console.print(_SLASH_HELP)
+def _replay_record(arguments: list[str]) -> None:
+    if not arguments:
+        console.print("[repl] /replay <record-path>")
+        return
+    try:
+        assert_replayable(Path(arguments[0]), "3a")
+        console.print(f"[repl] {arguments[0]}: byte-identical replay at Level-3(a)")
+    except Exception as exc:  # noqa: BLE001 — any fault of the record or the replay is a repl message
+        console.print(f"[repl] /replay failed: {type(exc).__name__}: {exc}")
+
+
+def _refuse_run(_arguments: list[str]) -> None:
+    console.print(
+        "[repl] /run — POST /api/topology/<name>/run is a piece-E endpoint; not yet shipped."
+    )
+
+
+def _list_sessions() -> None:
+    try:
+        buckets = daemon_client.list_sessions()
+    except DaemonError as exc:
+        console.print(f"[repl] /list failed: HTTP {exc.status}")
+        return
+    for bucket, entries in buckets.items():
+        for entry in entries:
+            name = entry.get("name") or entry["session_id"]
+            console.print(f"[{bucket}] {name} ({entry['driver']})")
+
+
+def _list_topologies() -> None:
+    for name in sorted(load_manifests()):
+        console.print(name)
+
+
+def _list_records() -> None:
+    console.print("[repl] /list records — reads the record dir; not implemented yet")
+
+
+def _list_applications() -> None:
+    console.print(
+        "[repl] /list applications — GET /api/applications is a piece-E endpoint; not yet shipped"
+    )
+
+
+_LISTINGS: dict[str, Callable[[], None]] = {
+    ListTarget.SESSIONS: _list_sessions,
+    ListTarget.TOPOLOGIES: _list_topologies,
+    ListTarget.RECORDS: _list_records,
+    ListTarget.APPLICATIONS: _list_applications,
+}
+
+
+def _list_resources(arguments: list[str]) -> None:
+    target = arguments[0] if arguments else ListTarget.SESSIONS.value
+    if target not in _LISTINGS:
+        console.print(
+            f"[repl] /list {target}: unknown target; "
+            f"valid targets: {[valid.value for valid in ListTarget]}"
+        )
+        return
+    _LISTINGS[target]()
+
+
+def _parse_range(text: str) -> tuple[int, int]:
+    first, dash, last = text.partition("-")
+    if not dash:
+        raise ValueError("range must be <lo>-<hi>")
+    return int(first), int(last)
+
+
+def _kinds_after_flag(arguments: list[str]) -> list[str]:
+    if "--kind" not in arguments:
+        return []
+    position = arguments.index("--kind")
+    return arguments[position + 1 : position + 2]
+
+
+class SlashRouter:
+    def __init__(self, session_id: str) -> None:
+        self._session_id = session_id
+        self._context: dict[str, Any] | None = None
+        self._commands: dict[str, Callable[[list[str]], None]] = {
+            SlashCommand.HELP: _print_help,
+            SlashCommand.MODEL: self._set_model,
+            SlashCommand.TOOLS: self._set_tools,
+            SlashCommand.CONTEXT: self._set_context,
+            SlashCommand.INSPECT: _inspect_record,
+            SlashCommand.LIST: _list_resources,
+            SlashCommand.REPLAY: _replay_record,
+            SlashCommand.RUN: _refuse_run,
+        }
+
+    def route(self, line: str) -> bool:
+        words = line.split()
+        if not words or not words[0].startswith("/") or words[0] == SlashCommand.EXIT:
+            return False
+        command, *arguments = words
+        if command in self._commands:
+            self._commands[command](arguments)
+        else:
+            console.print(f"[repl] unknown slash: {command}. Try /help.")
         return True
 
-    if slash == SlashCommand.MODEL:
-        if len(args) != 1:
+    def take_context(self) -> dict[str, Any] | None:
+        context, self._context = self._context, None
+        return context
+
+    def _set_model(self, arguments: list[str]) -> None:
+        if len(arguments) != 1:
             console.print("[repl] /model requires exactly one driver name")
-            return True
+            return
         try:
-            daemon_client.patch_session(sid, driver=args[0])
-            console.print(f"[repl] driver → {args[0]} (next turn)")
+            daemon_client.patch_session(self._session_id, driver=arguments[0])
+            console.print(f"[repl] driver → {arguments[0]} (next turn)")
         except DaemonError as exc:
             console.print(f"[repl] /model failed: HTTP {exc.status}: {exc.body}")
-        return True
 
-    if slash == SlashCommand.TOOLS:
-        if len(args) != 1:
+    def _set_tools(self, arguments: list[str]) -> None:
+        if len(arguments) != 1:
             console.print(
                 "[repl] /tools requires a comma-separated list, e.g. `/tools read_file,grep`"
             )
-            return True
-        tool_list = [t.strip() for t in args[0].split(",") if t.strip()]
+            return
+        tools = [name.strip() for name in arguments[0].split(",") if name.strip()]
         try:
-            daemon_client.patch_session(sid, tools=tool_list)
-            console.print(f"[repl] tools → {tool_list} (next turn)")
+            daemon_client.patch_session(self._session_id, tools=tools)
+            console.print(f"[repl] tools → {tools} (next turn)")
         except DaemonError as exc:
             console.print(f"[repl] /tools failed: HTTP {exc.status}: {exc.body}")
-        return True
 
-    if slash == SlashCommand.CONTEXT:
-        if not args:
+    def _set_context(self, arguments: list[str]) -> None:
+        if not arguments:
             console.print("[repl] /context <lo-hi> [--kind K]")
-            return True
+            return
         try:
-            lo_hi = args[0]
-            if "-" not in lo_hi:
-                raise ValueError("range must be <lo>-<hi>")
-            lo_s, hi_s = lo_hi.split("-", 1)
-            lo, hi = int(lo_s), int(hi_s)
+            first, last = _parse_range(arguments[0])
         except ValueError as exc:
             console.print(f"[repl] /context range parse failed: {exc}")
-            return True
-        kinds: list[str] = []
-        if "--kind" in args:
-            i = args.index("--kind")
-            if i + 1 < len(args):
-                kinds = [args[i + 1]]
-        pending_context.clear()
-        pending_context["parent_seq_range"] = [lo, hi]
-        pending_context["kinds"] = kinds
+            return
+        kinds = _kinds_after_flag(arguments)
+        self._context = {"parent_seq_range": [first, last], "kinds": kinds}
         console.print(
-            f"[repl] context pending: seq {lo}..{hi}" + (f" kinds={kinds}" if kinds else "")
+            f"[repl] context pending: seq {first}..{last}" + (f" kinds={kinds}" if kinds else "")
         )
-        return True
-
-    if slash == SlashCommand.INSPECT:
-        if not args:
-            console.print("[repl] /inspect <record-path>")
-            return True
-        try:
-            record_path = Path(args[0])
-            for line_out in narrate(read_record(record_path)):
-                console.print(str(line_out))
-        except Exception as exc:  # noqa: BLE001 — surface as a repl message
-            console.print(f"[repl] /inspect failed: {type(exc).__name__}: {exc}")
-        return True
-
-    if slash == SlashCommand.LIST:
-        raw_target = args[0] if args else ListTarget.SESSIONS.value
-        try:
-            target = ListTarget(raw_target)
-        except ValueError:
-            console.print(
-                f"[repl] /list {raw_target}: unknown target; "
-                f"valid targets: {[t.value for t in ListTarget]}"
-            )
-            return True
-        if target is ListTarget.SESSIONS:
-            try:
-                data = daemon_client.list_sessions()
-                for bucket, entries in data.items():
-                    for entry in entries:
-                        console.print(
-                            f"[{bucket}] {entry.get('name') or entry['session_id']} "
-                            f"({entry['driver']})"
-                        )
-            except DaemonError as exc:
-                console.print(f"[repl] /list failed: HTTP {exc.status}")
-        elif target is ListTarget.TOPOLOGIES:
-            for name in sorted(load_manifests()):
-                console.print(name)
-        elif target is ListTarget.RECORDS:
-            console.print("[repl] /list records — reads the record dir; not implemented yet")
-        elif target is ListTarget.APPLICATIONS:
-            console.print(
-                "[repl] /list applications — GET /api/applications is a piece-E endpoint; "
-                "not yet shipped"
-            )
-        return True
-
-    if slash == SlashCommand.REPLAY:
-        if not args:
-            console.print("[repl] /replay <record-path>")
-            return True
-        try:
-            assert_replayable(Path(args[0]), "3a")
-            console.print(f"[repl] {args[0]}: byte-identical replay at Level-3(a)")
-        except Exception as exc:  # noqa: BLE001 — assert_replayable raises AssertionError, RecordGapError, CRCMismatchError, or any I/O error; the router surfaces the class name to the REPL.
-            console.print(f"[repl] /replay failed: {type(exc).__name__}: {exc}")
-        return True
-
-    if slash == SlashCommand.RUN:
-        console.print(
-            "[repl] /run — POST /api/topology/<name>/run is a piece-E endpoint; not yet shipped."
-        )
-        return True
-
-    console.print(f"[repl] unknown slash: {slash}. Try /help.")
-    return True
 
 
 def _end_session_at_end_of_input(session_id: str) -> bool:
@@ -248,7 +271,7 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
 
     os.environ["SUBSTRATE_SESSION"] = label
 
-    pending_context: dict[str, Any] = {}
+    router = SlashRouter(sid)
     session_ended = False
 
     try:
@@ -262,13 +285,11 @@ def _repl(session: dict[str, Any], *, verbose: bool = False) -> None:
                 continue
             if not line.strip():
                 continue
-            if slash_route(line, session, pending_context):
+            if router.route(line):
                 continue
-            turn_context = pending_context.copy() if pending_context else None
-            pending_context.clear()
             turn_in_flight.set()
             try:
-                result = daemon_client.turn(sid, line, context=turn_context)
+                result = daemon_client.turn(sid, line, context=router.take_context())
             except DaemonError as exc:
                 console.print(f"[repl] turn failed: HTTP {exc.status}: {exc.said}")
                 turn_in_flight.clear()
