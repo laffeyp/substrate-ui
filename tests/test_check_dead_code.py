@@ -25,6 +25,10 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         cdc, "BASELINE", tmp_path / "scripts" / "checks" / "dead_code_baseline.json"
     )
     monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
+    for folder in (*cdc.KNIP_FOLDERS, *cdc.VULTURE_FOLDERS):
+        (tmp_path / folder).mkdir(exist_ok=True)
+        suffix = "ts" if folder in cdc.KNIP_FOLDERS else "py"
+        (tmp_path / folder / f"probe.{suffix}").write_text("", encoding="utf-8")
     return tmp_path
 
 
@@ -256,3 +260,20 @@ def test_main_prune_does_not_add_a_new_finding(
     assert cdc.main(["--prune"]) == 1
     assert "a.ts:7 exports new (not in baseline)" in capsys.readouterr().out
     assert cdc.load_baseline() == {("a.ts", "exports", "e"): ""}
+
+
+@pytest.mark.parametrize("folder", cdc.VULTURE_FOLDERS)
+def test_a_folder_that_gives_vulture_no_python_fails_by_its_name(repo: Path, folder: str) -> None:
+    (repo / folder / "probe.py").unlink()
+    with pytest.raises(SystemExit) as raised:
+        cdc.vulture_findings()
+    assert str(raised.value) == f"check_dead_code: {folder} gives no Python file to read"
+
+
+@pytest.mark.parametrize("folder", cdc.KNIP_FOLDERS)
+def test_a_folder_that_gives_knip_no_typescript_fails_by_its_name(repo: Path, folder: str) -> None:
+    (repo / folder / "probe.ts").unlink()
+    (repo / folder).rmdir()
+    with pytest.raises(SystemExit) as raised:
+        cdc.knip_findings()
+    assert str(raised.value) == f"check_dead_code: {folder} gives no TypeScript file to read"

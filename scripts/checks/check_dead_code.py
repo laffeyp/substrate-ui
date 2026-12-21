@@ -48,22 +48,32 @@ import sys
 from pathlib import Path
 
 from baselines.entries import merged_keyed
+from source_files import require_files
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "scripts" / "checks" / "dead_code_baseline.json"
 KNIP = ["node_modules/.bin/knip", "--no-progress", "--reporter", "json", "--no-exit-code"]
+KNIP_FOLDERS = ("src", "harness")
+VULTURE_FOLDERS = ("backend", "topologies", "command_line", "scripts")
 VULTURE = [
     "uvx",
     "vulture@2.16",
     "--min-confidence",
     "60",
     "server.py",
-    "backend",
-    "topologies",
-    "command_line",
-    "scripts",
+    *VULTURE_FOLDERS,
     "vulture_whitelist.py",
 ]
+
+
+def _require(kind: str, suffixes: tuple[str, ...], folders: tuple[str, ...]) -> None:
+    found = {
+        folder: [path for path in (ROOT / folder).rglob("*") if path.suffix in suffixes]
+        for folder in folders
+    }
+    require_files("check_dead_code", kind, found)
+
+
 VULTURE_OK = {0, 3}
 REPORT = re.compile(
     r"^(?P<path>.+?):(?P<line>\d+): (?P<message>.+) \(\d+% confidence(?:, \d+ lines?)?\)$"
@@ -94,6 +104,7 @@ def _knip_line(item: dict | list[dict]) -> int:
 
 
 def knip_findings() -> dict[Key, int]:
+    _require("TypeScript", (".ts", ".tsx"), KNIP_FOLDERS)
     report = json.loads(_run(KNIP, "knip", {0}))
     return {
         (row["file"], kind, _knip_symbol(item)): _knip_line(item)
@@ -120,6 +131,7 @@ def _vulture_finding(text: str) -> tuple[Key, int]:
 
 
 def vulture_findings() -> dict[Key, int]:
+    _require("Python", (".py",), VULTURE_FOLDERS)
     return dict(
         _vulture_finding(text) for text in _run(VULTURE, "vulture", VULTURE_OK).splitlines()
     )
