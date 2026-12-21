@@ -27,7 +27,7 @@ from lexicalrichness import LexicalRichness
 from topologies.session.language_analysis.text_measurement import measures as m
 from topologies.session.language_analysis.text_measurement import TokenKind
 from topologies.session.language_analysis.text_measurement import parse
-from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import profile
 from topologies.session.language_analysis.text_measurement import words
 from topologies.session.language_analysis.text_measurement import relation as rel
 from topologies.session.language_analysis.text_measurement.lexicon import Matcher

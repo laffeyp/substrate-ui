@@ -7,7 +7,7 @@ from __future__ import annotations
 import msgspec
 
 from topologies.session.language_analysis.text_measurement import drift
-from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import profile
 from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
 from topologies.session.events import LanguageDrift
 from topologies.session.events import LanguageProfile

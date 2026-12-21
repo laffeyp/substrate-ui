@@ -19,7 +19,7 @@ from topologies.session.language_analysis.lines import language_lines
 from topologies.session.language_analysis.lines import line_json
 from topologies.session.language_analysis.lines import Pairing
 from topologies.session.language_analysis.lines import Stream
-from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import profile
 from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology

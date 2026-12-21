@@ -12,7 +12,7 @@ import msgspec
 
 from substrate import read_range
 from topologies.session.language_analysis.text_measurement import PREPROCESSING
-from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import profile
 from topologies.session.language_analysis.text_measurement.drift import DEFAULT_DRIFT
 from topologies.session.language_analysis.text_measurement.drift import detect
 from topologies.session.language_analysis.lines import relation_values

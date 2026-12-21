@@ -6,7 +6,7 @@ from the length and tone texts."""
 from __future__ import annotations
 
 
-from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import profile
 from topologies.session.language_analysis.text_measurement.catalog import CATALOG
 from topologies.session.session_vocabulary.controls import LANGUAGE_INTENTS
 from topologies.session.session_vocabulary.controls import LENGTH_TEXTS

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from topologies.session.language_analysis.text_measurement import profile
+from topologies.session.language_analysis.text_measurement.profile import profile
 from topologies.session.language_analysis.text_measurement.catalog import CATALOG
 
 
