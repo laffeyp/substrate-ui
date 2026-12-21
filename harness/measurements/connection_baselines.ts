@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The connection refactor's baselines (sprint 658; stage 1). Three numbers later stages must not
-// worsen, each measured RUNS times (default 10) on today's build, reported as median and p90 with
-// the machine and commit:
+// The baselines of the window's connections: three numbers that must not grow worse, each measured
+// RUNS times (default 10) on the build as it stands, reported as median and p90 with the machine
+// and commit:
 //
 //   quit-1w, quit-4w  The quit on a busy page, with one window and with four. Each window holds
 //                     PANES streaming session panes (default 3) and the editor in the first, driven
 //                     by library/streaming_sessions.ts and library/editor_load_exercise.ts the way
-//                     card 664's gate drives them (four_windows_load.ts); then the app quits as ⌘Q
-//                     does (app.quit()). Two times per run: until the app's process exits, and
-//                     until its backend has gone too (the number cards 657 and 664 call "quit",
-//                     3000 ms bound there).
-//   w1-open           The W1 gate's open time. The record is built once the way
+//                     the four-window gate drives them (four_windows_load.ts); then the app quits
+//                     as ⌘Q does (app.quit()). Two times per run: until the app's process exits,
+//                     and until its backend has gone too (the number the gates call "quit", 3000 ms
+//                     bound there).
+//   w1-open           The long session's open time. The record is built once the way
 //                     harness/shakeout/long_session_open.ts builds it (2500 turns of a Claude Code
 //                     session continued with one bash that streams tens of thousands of chunks);
 //                     each run opens that session from a substrate:// link in a fresh launch and
@@ -19,11 +19,11 @@
 //                     first TRANSCRIPT_ROW_DRAWN at or past the record's last seq minus 500 (the
 //                     gate's "last row drawn"), taken from that row's `wall` stamp, and also to the
 //                     first row of any seq.
-//   main's own load   From OUTSIDE main (the card changes no app code), during each busy-page run,
-//                     from the interval between the first stream starting and the quit: main's CPU
-//                     seconds per second from `ps -o time` every 500 ms; the records main checked
-//                     per second, from the `wall` of every record in main.jsonl, window-*.jsonl and
-//                     server.jsonl (main checks each one once); and the time in readServerRecords
+//   main's own load   From OUTSIDE main, during each busy-page run, from the interval between the
+//                     first stream starting and the quit: main's CPU seconds per second from
+//                     `ps -o time` every 500 ms; the records main checked per second, from the
+//                     `wall` of every record in main.jsonl, window-*.jsonl and server.jsonl (main
+//                     checks each one once); and the time in readServerRecords
 //                     (src/main/trace/server_record_follower.ts), which is not observable from
 //                     outside, so it is rebuilt from parts measured here: the per-call cost of its
 //                     early-return path (open, fstat, close of the run's server.jsonl, 20,000
@@ -40,16 +40,13 @@
 
 import { spawnSync } from "node:child_process";
 import { cpus, totalmem } from "node:os";
-import { median, p90 } from "../library/statistics";
+import { median, p90, round } from "../library/statistics";
 import { w1Build, w1Open, type OpenResult } from "./baseline_long_record_open";
 import { quitRun, type QuitResult } from "./baseline_quit_run";
 import { HOLD_MS, PANES, RESULT_PREFIX } from "./baseline_settings";
 
 const RUNS = Number(process.env.RUNS ?? 10);
 const KINDS = (process.env.BASELINES ?? "quit-1w,quit-4w,w1-open").split(",");
-
-const round = (value: number, places = 1): number =>
-  Math.round(value * 10 ** places) / 10 ** places;
 
 function child(
   args: string[],

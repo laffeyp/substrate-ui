@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The connection-budget gate (sprint 657; connection-architecture refactor, stage 1). The problem
-// the refactor exists for: Chromium allows six connections per origin to one HTTP/1.x server, a
-// session pane's record stream and an editor's watch streams each hold one for as long as they are
-// open, so once six are held every other request the window makes (an editor read, a search, a
-// save) queues behind them and never reaches the daemon.
-// process/planning/2026-11-30-connection-architecture/repro/repro_budget.cjs measures that in a
-// bare Chromium; this gate measures it in the Electron shell, from source, with the deterministic
-// driver.
+// The connection-budget gate. Chromium allows six connections per origin to one HTTP/1.x server. A
+// session pane's record stream and an editor's watch streams each stay open, so if the page held
+// them, six would use the pool up, and every other request the window makes (an editor read, a
+// search, a save) would queue behind them and never reach the daemon. The gate opens that many in
+// the Electron shell, with the deterministic driver, and asks that every step still ends in time.
 //
 // What it drives: BUDGET_PANES (default 6) session panes, each on its own session whose turn runs a
 // bash that prints a line every 0.2 s for 5 minutes (the shape harness/fixtures/golden_master
@@ -16,37 +13,28 @@
 // page and a bytes page of large files, let the file watch fire, and search the workspace; then one
 // more session, in a new pane, takes a turn. Each step has a bound and a name: tree, file and
 // search reads 5 s; the save on disk 5 s; a watch change in the tree 2 s; the extra session's reply
-// 10 s; the quit 3 s (the design review puts the baseline near 1 s).
+// 10 s; the quit 3 s.
+//
+// In each editor, after the search: replace on a file on disk and on an unsaved buffer, each
+// undone; the tree's find; quick open; a file with a grammar (a chunk from /assets/); a link
+// followed from code and from rendered Markdown; a binary file shown by its bytes. Before the
+// streams open, on a session that runs no turn: an edit sent with a message is on disk before the
+// turn's first envelope.
+//
+// BUDGET_TURNS=node (default) starts each streaming turn from this process. BUDGET_TURNS=window
+// starts it from the pane's input bar, so Input.sendTurn posts it and the request stays open until
+// the turn parks (POST /api/session/<id>/turn); there a second message is queued behind pane 1's
+// running turn.
 //
 // How it reads the requests: Playwright's request, response, finished and failed events for the
-// window (the page's own), and, since sprint 695, the client boundary (library/request_tracker.ts
-// `Network.watchClient`): the panes' `fetchJson` and streams and the window link's requests, which
-// run in the window host and which Chromium never sees. A request with no answer is a request held.
-// A failed run names the requests still without a response, with their age and sender, and the
-// streams open. A step that fails with no request pending is a different failure: exit 2. The
-// budget's failure is exit 1. A pass is exit 0.
+// window (the page's own: /api/, /assets/ and the page itself), and the client boundary
+// (library/request_tracker.ts `Network.watchClient`): the panes' `fetchJson` and streams and the
+// window link's requests, which run in the window host and which Chromium never sees. A request
+// with no answer is a request held. A failed run names the requests still without a response, with
+// their age and sender, and the streams open.
 //
-// The drivers (the editor run, the streaming panes, the request bookkeeping) are in
-// harness/library/, shared with four_windows_load.ts (sprint 664).
-//
-// Round 2 (sprint 657 r2; inventory 2026-12-05, gaps C17, D03-D05, D10-D18, P02) adds what the
-// window's own code holds open, with no round-1 step changed:
-//   BUDGET_TURNS=node (default) starts each streaming turn from this process, as round 1 did: the
-//   turn's POST is outside the window's pool. BUDGET_TURNS=window starts it from the pane's input
-//   bar, so Input.sendTurn posts it and the request stays open until the turn parks (POST
-//   /api/session/<id>/turn, server.py turn_sync): each running turn holds a connection beside its
-//   stream. In that mode a second message is queued behind pane 1's running turn. In each editor,
-//   after the search: replace on a file on disk and on an unsaved buffer, each undone; the tree's
-//   find; quick open; a file with a grammar (a chunk from /assets/); a link followed from code and
-//   from rendered Markdown; a binary file shown by its bytes. Before the streams open, on a session
-//   that runs no turn: an edit sent with a message is on disk before the turn's first envelope (a
-//   second editor over four panes' streams would itself need a seventh connection, so this step is
-//   taken unloaded). The network watch covers /api/, /assets/ and the page itself.
-//
-// Today it exits 1 with six panes. With BUDGET_PANES=3 and BUDGET_TURNS=node it exits 0; with
-// BUDGET_TURNS=window it exits 1, naming the held turn POSTs. It joins gates:electron at milestone
-// 1, when the renderer holds no long-lived socket, in both modes. SHAKEOUT_APP=<Substrate.app> runs
-// the bundle.
+// A pass is exit 0. The budget's failure is exit 1. A step that fails with no request pending is a
+// different failure: exit 2. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
@@ -68,7 +56,7 @@ import {
 import { addFamilyFiles, exerciseFamilies } from "../library/editor_load_families";
 import { paneState, sendFromPane, startAttach } from "../library/pane_driving";
 import { Network, isTurnPost, pendingLine, reportTracker } from "../library/request_tracker";
-import { READ_BOUND, Steps, pollUntil } from "../library/step_verdicts";
+import { READ_BOUND, Steps, pollUntil, printVerdicts } from "../library/step_verdicts";
 import {
   ATTACH_BOUND,
   createSession,
@@ -89,14 +77,6 @@ const verdicts = steps.verdicts;
 
 const streamsOpen = () => net.streamsOpen();
 const pendingNow = () => net.pendingNow();
-
-function printVerdicts(): void {
-  console.log("connection_budget: step | bound ms | took ms | verdict");
-  for (const verdict of verdicts)
-    console.log(
-      `  ${verdict.name} | ${verdict.bound} | ${verdict.ms} | ${verdict.ok ? "ok" : `MISSED: ${verdict.why}`}`,
-    );
-}
 
 function printTrace(launch: Launch): void {
   const attached = windowRecords(launch).filter(
@@ -239,7 +219,7 @@ async function run(app: ElectronApplication, launch: Launch, shots: string): Pro
     .map((entry) => pendingLine(entry));
   const held = heldLines();
   const open = streamsOpen().map((entry) => entry.path);
-  printVerdicts();
+  printVerdicts("connection_budget", verdicts);
   console.log(
     `connection_budget: streams open at the end ${open.length}, peak ${net.peakTotal}; turn POSTs held ${held.length}`,
   );
@@ -270,7 +250,7 @@ async function main(): Promise<void> {
     code = await run(app, launch, shots);
   } catch (err) {
     console.error(`connection_budget: FAIL (no verdict) — ${(err as Error).message}`);
-    printVerdicts();
+    printVerdicts("connection_budget", verdicts);
   } finally {
     await app.close().catch(() => undefined);
     plant?.stop();
