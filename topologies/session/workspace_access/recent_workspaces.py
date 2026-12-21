@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import tempfile
@@ -21,7 +22,7 @@ _PER_SESSION_SANDBOX_RE = re.compile(r"\.substrate/sessions/")
 
 
 def canonical_workspace(path: str) -> str:
-    if not isinstance(path, str) or not path:
+    if not path:
         return path
     try:
         expanded = Path(path).expanduser()
@@ -31,7 +32,7 @@ def canonical_workspace(path: str) -> str:
 
 
 def is_per_session_sandbox(path: str) -> bool:
-    return isinstance(path, str) and bool(_PER_SESSION_SANDBOX_RE.search(path))
+    return bool(_PER_SESSION_SANDBOX_RE.search(path))
 
 
 def _classify_workspace_shape(path: str) -> str:
@@ -69,101 +70,65 @@ def _is_temp_workspace(path: str) -> bool:
     return False
 
 
+def _file() -> Path:
+    return substrate_home() / "recent-workspaces.json"
+
+
+def _stored_rows() -> list[dict[str, Any]]:
+    try:
+        held = msgspec.json.decode(_file().read_bytes())
+    except (OSError, ValueError, RecursionError):
+        return []
+    if not isinstance(held, list):
+        return []
+    return [row for row in held if isinstance(row, dict) and isinstance(row.get("path"), str)]
+
+
 def remember_workspace(path: str) -> None:
-    if not isinstance(path, str) or not path:
-        return
     canonical = canonical_workspace(path)
     if not os.path.isabs(canonical):
         return
     if is_per_session_sandbox(canonical) or _is_temp_workspace(canonical):
         return
-    file = substrate_home() / "recent-workspaces.json"
-    try:
-        file.parent.mkdir(parents=True, exist_ok=True)
-    except OSError:
+    shapes = {canonical: _classify_workspace_shape(canonical)}
+    for row in _stored_rows():
+        stored = canonical_workspace(row["path"])
+        if stored not in shapes:
+            shapes[stored] = row.get("shape") or _classify_workspace_shape(stored)
+    rows = [{"path": stored, "shape": shape} for stored, shape in shapes.items()]
+    with contextlib.suppress(OSError):
+        _file().parent.mkdir(parents=True, exist_ok=True)
+        _file().write_bytes(msgspec.json.encode(rows[:_RECENT_WORKSPACES_MAX]))
+
+
+def _add_folder(shapes: dict[str, str], path: str, shape: str) -> None:
+    canonical = canonical_workspace(path)
+    if canonical in shapes or not os.path.isabs(canonical) or _is_temp_workspace(canonical):
         return
-    existing: list[dict[str, str]] = []
-    if file.exists():
-        try:
-            data = msgspec.json.decode(file.read_bytes())
-            if isinstance(data, list):
-                existing = [
-                    row
-                    for row in data
-                    if isinstance(row, dict) and isinstance(row.get("path"), str)
-                ]
-        except Exception:  # noqa: BLE001 — malformed file → rewrite
-            existing = []
-    canonicalized = []
-    canonical_seen: set[str] = set()
-    for row in existing:
-        cp = canonical_workspace(str(row["path"]))
-        if cp in canonical_seen:
-            continue
-        canonical_seen.add(cp)
-        canonicalized.append(
-            {"path": cp, "shape": row.get("shape") or _classify_workspace_shape(cp)}
-        )
-    without = [row for row in canonicalized if row["path"] != canonical]
-    shape = _classify_workspace_shape(canonical)
-    updated = [{"path": canonical, "shape": shape}, *without][:_RECENT_WORKSPACES_MAX]
-    try:
-        file.write_bytes(msgspec.json.encode(updated))
-    except OSError:
-        return
+    if Path(canonical).is_dir():
+        shapes[canonical] = shape
+
+
+def _add_state_folder(shapes: dict[str, str], folder: Path, shape: str) -> None:
+    canonical = canonical_workspace(str(folder))
+    if os.path.isabs(canonical):
+        shapes.setdefault(canonical, shape)
 
 
 def recent_workspaces(session_rows: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
-    seen: dict[str, dict[str, str]] = {}
-    order: list[str] = []
-
-    def _add(path: str, shape: str, *, must_exist: bool = True) -> None:
-        if not isinstance(path, str) or not path:
-            return
-        cp = canonical_workspace(path)
-        if not cp:
-            return
-        if cp in seen:
-            return
-        if not os.path.isabs(cp) or _is_temp_workspace(cp):
-            return
-        if must_exist and not Path(cp).is_dir():
-            return
-        seen[cp] = {"path": cp, "shape": shape}
-        order.append(cp)
-
-    home_file = substrate_home() / "recent-workspaces.json"
-    if home_file.exists():
-        try:
-            data = msgspec.json.decode(home_file.read_bytes())
-            if isinstance(data, list):
-                for row in data:
-                    if not isinstance(row, dict):
-                        continue
-                    p, s = row.get("path"), row.get("shape")
-                    if isinstance(p, str) and isinstance(s, str):
-                        _add(p, s)
-        except Exception:  # noqa: BLE001, S110 — file malformed / unreadable, keep going
-            pass
-    per_session_seen = False
-    for entry in session_rows:
-        if not isinstance(entry, dict):
-            continue
-        workspace = entry.get("workspace")
-        if not isinstance(workspace, str) or not workspace:
-            continue
-        canonical = canonical_workspace(workspace)
-        if is_per_session_sandbox(canonical):
-            per_session_seen = True
-            continue
-        shape = (
-            entry.get("workspace_shape")
-            if isinstance(entry.get("workspace_shape"), str)
-            else _classify_workspace_shape(canonical)
-        )
-        _add(canonical, shape or "path")
-    if per_session_seen:
-        _add(str(state_folders.sessions_base()), "per-session-sandboxes", must_exist=False)
-    sandbox = str(substrate_home() / "sandbox")
-    _add(sandbox, "sandbox", must_exist=False)
-    return [seen[canonical] for canonical in order]
+    shapes: dict[str, str] = {}
+    for row in _stored_rows():
+        if isinstance(row.get("shape"), str):
+            _add_folder(shapes, row["path"], row["shape"])
+    one_has_its_own = False
+    for row in session_rows:
+        workspace = canonical_workspace(row.get("workspace") or "")
+        if is_per_session_sandbox(workspace):
+            one_has_its_own = True
+        elif workspace:
+            shape = row.get("workspace_shape", _classify_workspace_shape(workspace))
+            _add_folder(shapes, workspace, shape or "path")
+    if one_has_its_own:
+        _add_state_folder(shapes, state_folders.sessions_base(), "per-session-sandboxes")
+    _add_state_folder(shapes, substrate_home() / "sandbox", "sandbox")
+    return [{"path": path, "shape": shape} for path, shape in shapes.items()]

@@ -80,16 +80,6 @@
       "path": "server.py",
       "function": "main",
       "complexity": 11
-    },
-    {
-      "path": "topologies/session/workspace_access/recent_workspaces.py",
-      "function": "recent_workspaces",
-      "complexity": 18
-    },
-    {
-      "path": "topologies/session/workspace_access/recent_workspaces.py",
-      "function": "remember_workspace",
-      "complexity": 11
     }
   ]
 }
