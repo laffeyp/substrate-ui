@@ -67,7 +67,9 @@ repos:
         name: eslint-directive-reasons
         description: every eslint-disable comment states its reason after --
         entry: >-
-          bash -c 'bad=$(grep -rnE --include="*.ts" --include="*.tsx" --include="*.mts" --include="*.js" --include="*.mjs" --include="*.cjs"
+          bash -c 'for folder in harness src; do
+          [ -n "$(git ls-files -- "$folder")" ] || { echo "eslint-directive-reasons: $folder holds no file of the repository" >&2; exit 1; }; done;
+          bad=$(grep -rnE --include="*.ts" --include="*.tsx" --include="*.mts" --include="*.js" --include="*.mjs" --include="*.cjs"
           --exclude-dir=node_modules --exclude-dir=dist "(//|/[*])[[:space:]]*eslint-disable" harness src
           | grep -vE "^harness/fixtures/" | grep -vE "[[:space:]]-{2,}[[:space:]]+[^[:space:]]");
           if [ -n "$bad" ]; then printf "%s\n" "$bad"; echo "eslint-directive-reasons: the comments above carry no reason; add -- <why the rule does not apply here>" >&2; exit 1; fi'
