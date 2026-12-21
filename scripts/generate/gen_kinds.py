@@ -1,115 +1,135 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate src/renderer/vocabulary/envelope_kinds.gen.ts from the kernel (Sprint 096).
+"""Generate the window's lists of kinds, statuses, controls and language measures from their homes.
 
-The client used to hand-copy envelope kind strings (the client's `kinds.ts`); the copy drifted
-(`"RunFinalised"` for the kernel's `"substrate.RunFinalised"`, Sep 23 to Oct 1) and the client
-handled a kind no producer emits (`RateLimitedWaiting`). Hunt & Thomas, DRY: one authoritative
-representation. The authority is the session's own `Topology`, read through its parts:
+The kinds come from the parts of the session's own Topology:
 
-  - every event type a Producer declares (what Producers can emit),
-  - every kind a Trigger or View listens to (what can be injected: UserMessage, ...),
+  - every event type a Producer declares,
+  - every kind a Trigger or View listens to,
   - the same for a run session,
-  - every `substrate.*` lifecycle kind in `substrate.LIFECYCLE_KINDS`,
-  - the turn-end kinds and the kinds older session records carry (vocabulary § K.3).
+  - every lifecycle kind in `substrate.LIFECYCLE_KINDS`,
+  - the kinds that end a turn, and those that older session records carry.
 
-Usage (source mode, from substrate-ui/):
-  uv run --project . python scripts/generate/gen_kinds.py          # write the file
-  uv run --project . python scripts/generate/gen_kinds.py --check  # exit 1 if stale
+Usage, from the root of the repository:
+  uv run --project . python scripts/generate/gen_kinds.py          # write the files
+  uv run --project . python scripts/generate/gen_kinds.py --check  # exit 1 if one is stale
 """
 
 from __future__ import annotations
 
+import json
 import sys
+import warnings
+from collections import Counter
+from enum import Enum
 from pathlib import Path
+
+from substrate import LIFECYCLE_KINDS
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_tools.background_tasks import TaskStatus
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-OUT = (
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "renderer"
-    / "vocabulary"
-    / "envelope_kinds.gen.ts"
+from topologies.session.build_and_review_runs.run_specification import RunSpec
+from topologies.session.configuration import SessionConfig
+from topologies.session.events import LEGACY_SESSION_KINDS, TURN_END_KINDS
+from topologies.session.language_analysis import settings as language_settings
+from topologies.session.language_analysis.text_measurement import catalog as language_catalog
+from topologies.session.language_analysis.text_measurement import drift as language_drift
+from topologies.session.prompt_assembly.guidance_bundles.guidance_level import LEVEL_BUNDLES
+from topologies.session.session_management.session_catalog.manifest import SessionStatus
+from topologies.session.session_vocabulary.controls import (
+    HANDOFF_DEFAULT,
+    LANGUAGE_INTENTS,
+    LENGTH_DEFAULT,
+    TONE_DEFAULT,
+    HandoffPosition,
+    LengthPosition,
+    TonePosition,
 )
-STATUS_OUT = (
-    Path(__file__).resolve().parents[2] / "src" / "renderer" / "vocabulary" / "statuses.gen.ts"
-)
-CONTROLS_OUT = (
-    Path(__file__).resolve().parents[2] / "src" / "renderer" / "vocabulary" / "controls.gen.ts"
-)
-LANGUAGE_OUT = (
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "renderer"
-    / "vocabulary"
-    / "language_measures.gen.ts"
-)
+from topologies.session.topology import SessionTopology
+
+VOCABULARY = Path(__file__).resolve().parents[2] / "src" / "renderer" / "vocabulary"
+OUT = VOCABULARY / "envelope_kinds.gen.ts"
+STATUS_OUT = VOCABULARY / "statuses.gen.ts"
+CONTROLS_OUT = VOCABULARY / "controls.gen.ts"
+LANGUAGE_OUT = VOCABULARY / "language_measures.gen.ts"
+
+
+def scripted_session(run: RunSpec | None) -> SessionTopology:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return SessionTopology(
+            config=SessionConfig(
+                driver=DeterministicResponder(0),
+                driver_name="deterministic",
+                driver_context_tokens=32768,
+                seed="",
+                tools={},
+                session_id="s_generator",
+                workspace_path="/nonexistent",
+                bundle="session",
+                language=True,
+                run=run,
+            )
+        )
+
+
+def kinds_of(topology: SessionTopology) -> set[str]:
+    declared = {event.__name__ for producer in topology.producers for event in producer.emits}
+    listeners = (*topology.triggers, *topology.views)
+    return declared.union(*(listener.kinds for listener in listeners))
 
 
 def session_kinds() -> set[str]:
-    import warnings
-
-    from substrate import LIFECYCLE_KINDS
-    from substrate_language_models.deterministic_responder import DeterministicResponder
-    from topologies.session.build_and_review_runs.run_specification import RunSpec
-    from topologies.session.events import LEGACY_SESSION_KINDS, TURN_END_KINDS
-    from topologies.session.configuration import SessionConfig
-    from topologies.session.topology import SessionTopology
-
-    run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
-    kinds: set[str] = set()
-    for run in (None, run_spec):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            topo = SessionTopology(
-                config=SessionConfig(
-                    driver=DeterministicResponder(0),
-                    driver_name="deterministic",
-                    driver_context_tokens=32768,
-                    seed="",
-                    tools={},
-                    session_id="s_generator",
-                    workspace_path="/nonexistent",
-                    bundle="session",
-                    language=True,
-                    run=run,
-                )
-            )
-        for producer in topo.producers:
-            kinds.update(event_type.__name__ for event_type in producer.emits)
-        for listener in (*topo.triggers, *topo.views):
-            kinds.update(listener.kinds)
-    kinds.update(LIFECYCLE_KINDS)
-    kinds.update(TURN_END_KINDS | LEGACY_SESSION_KINDS)
-    return kinds
+    run = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")
+    return (
+        kinds_of(scripted_session(None))
+        | kinds_of(scripted_session(run))
+        | set(LIFECYCLE_KINDS)
+        | TURN_END_KINDS
+        | LEGACY_SESSION_KINDS
+    )
 
 
-SPDX_HEADER = [
-    "// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0",
-    "// Copyright (C) 2026 Peter Laffey",
-]
-
-
-def render(kinds: set[str]) -> str:
-    def key(k: str) -> str:
-        return k.removeprefix("substrate.")
-
-    keys = sorted(kinds, key=key)
-    clash = {key(k) for k in keys if sum(1 for o in keys if key(o) == key(k)) > 1}
-    if clash:
-        raise SystemExit(
-            f"gen_kinds: kind names collide once the substrate. prefix is dropped: {sorted(clash)}"
-        )
-    lines = [
-        *SPDX_HEADER,
-        "// GENERATED by scripts/generate/gen_kinds.py from the parts of the session's Topology.",
+def header(source: str) -> list[str]:
+    return [
+        "// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0",
+        "// Copyright (C) 2026 Peter Laffey",
+        f"// GENERATED by scripts/generate/gen_kinds.py from {source}.",
         "// Do not edit. Regenerate: uv run --project . python scripts/generate/gen_kinds.py",
         "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
         "",
+    ]
+
+
+def enum_object(name: str, members: type[Enum]) -> list[str]:
+    return [
+        f"export const {name} = {{",
+        *[f"  {member.name}: {json.dumps(member.value)}," for member in members],
+        "} as const;",
+        "",
+        f"export type {name}Value = typeof {name}[keyof typeof {name}];",
+        "",
+    ]
+
+
+def short_name(kind: str) -> str:
+    return kind.removeprefix("substrate.")
+
+
+def render(kinds: set[str]) -> str:
+    counted = Counter(short_name(kind) for kind in kinds)
+    clash = sorted(name for name, count in counted.items() if count > 1)
+    if clash:
+        raise SystemExit(
+            f"gen_kinds: kind names collide once the substrate. prefix is dropped: {clash}"
+        )
+    lines = [
+        *header("the parts of the session's Topology"),
         "/* eslint-disable no-restricted-syntax -- this file defines the kind strings the rule bans; EnvelopeKind.* cannot name itself */",
         "export const EnvelopeKind = {",
-        *[f'  {key(k)}: "{k}",' for k in keys],
+        *[f'  {short_name(kind)}: "{kind}",' for kind in sorted(kinds, key=short_name)],
         "} as const;",
         "",
         "export type EnvelopeKindValue = typeof EnvelopeKind[keyof typeof EnvelopeKind];",
@@ -119,62 +139,20 @@ def render(kinds: set[str]) -> str:
 
 
 def render_statuses() -> str:
-    from substrate_tools.background_tasks import TaskStatus
-    from topologies.session.session_management.session_catalog.manifest import SessionStatus
-
     lines = [
-        *SPDX_HEADER,
-        "// GENERATED by scripts/generate/gen_kinds.py from the kernel's status enums.",
-        "// Do not edit. Regenerate: uv run --project . python scripts/generate/gen_kinds.py",
-        "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
-        "",
+        *header("the kernel's status enums"),
+        *enum_object("SessionStatus", SessionStatus),
+        *enum_object("TaskStatus", TaskStatus),
     ]
-    for enum in (SessionStatus, TaskStatus):
-        name = enum.__name__
-        lines += [
-            f"export const {name} = {{",
-            *[f'  {m.name}: "{m.value}",' for m in enum],
-            "} as const;",
-            "",
-            f"export type {name}Value = typeof {name}[keyof typeof {name}];",
-            "",
-        ]
     return "\n".join(lines)
 
 
 def render_controls() -> str:
-    from topologies.session.prompt_assembly.guidance_bundles.guidance_level import LEVEL_BUNDLES
-    from topologies.session.session_vocabulary.controls import (
-        HANDOFF_DEFAULT,
-        LENGTH_DEFAULT,
-        TONE_DEFAULT,
-        HandoffPosition,
-        LengthPosition,
-        TonePosition,
-    )
-
     lines = [
-        *SPDX_HEADER,
-        "// GENERATED by scripts/generate/gen_kinds.py from the kernel's session vocabulary (§ T).",
-        "// Do not edit. Regenerate: uv run --project . python scripts/generate/gen_kinds.py",
-        "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
-        "",
-    ]
-    for enum, default in (
-        (LengthPosition, LENGTH_DEFAULT),
-        (TonePosition, TONE_DEFAULT),
-        (HandoffPosition, HANDOFF_DEFAULT),
-    ):
-        name = enum.__name__
-        lines += [
-            f"export const {name} = {{",
-            *[f'  {m.name}: "{m.value}",' for m in enum],
-            "} as const;",
-            "",
-            f"export type {name}Value = typeof {name}[keyof typeof {name}];",
-            "",
-        ]
-    lines += [
+        *header("the kernel's session vocabulary (§ T)"),
+        *enum_object("LengthPosition", LengthPosition),
+        *enum_object("TonePosition", TonePosition),
+        *enum_object("HandoffPosition", HandoffPosition),
         f"export const LENGTH_DEFAULT = LengthPosition.{LENGTH_DEFAULT.name};",
         f"export const TONE_DEFAULT = TonePosition.{TONE_DEFAULT.name};",
         f"export const HANDOFF_DEFAULT = HandoffPosition.{HANDOFF_DEFAULT.name};",
@@ -189,84 +167,91 @@ def render_controls() -> str:
     return "\n".join(lines)
 
 
+def measure_line(measure: language_catalog.Measure) -> str:
+    explanation = language_settings.full_explanation(measure.name, measure.explanation)
+    fields = {
+        "short": json.dumps(measure.short),
+        "unit": json.dumps(measure.unit),
+        "family": json.dumps(measure.family.value),
+        "group": json.dumps(language_settings.group_of(measure.name).value),
+        "low": f"{measure.low:g}",
+        "high": f"{measure.high:g}",
+        "explanation": json.dumps(explanation, ensure_ascii=False),
+        "count": json.dumps(measure.count),
+    }
+    written = ", ".join(f"{field}: {value}" for field, value in fields.items())
+    return f"  {json.dumps(measure.name)}: {{ {written} }},"
+
+
+def intent_lines() -> list[str]:
+    lines = []
+    for control in dict.fromkeys(control for control, _position in LANGUAGE_INTENTS):
+        lines.append(f"  {json.dumps(str(control))}: {{")
+        for (owner, position), intents in LANGUAGE_INTENTS.items():
+            if owner == control:
+                pairs = [[measure, str(direction)] for measure, direction in intents]
+                lines.append(f"    {json.dumps(str(position))}: {json.dumps(pairs)},")
+        lines.append("  },")
+    return lines
+
+
 def render_language_measures() -> str:
-    import json
-
-    from topologies.session.language_analysis import settings as language_settings
-    from topologies.session.language_analysis.text_measurement import catalog as language_catalog
-    from topologies.session.language_analysis.text_measurement import drift as language_drift
-    from topologies.session.session_vocabulary.controls import LANGUAGE_INTENTS
-
-    q = json.dumps
+    watched = json.dumps(list(language_settings.WATCHED))
+    lanes = json.dumps(list(language_settings.RELATION_LANES))
     lines = [
-        *SPDX_HEADER,
-        "// GENERATED by scripts/generate/gen_kinds.py from the kernel's language catalog (K312).",
-        "// Do not edit. Regenerate: uv run --project . python scripts/generate/gen_kinds.py",
-        "// tests/test_envelope_kinds_generated_096.py fails when this file is stale.",
-        "",
-        "export const LanguageGroup = {",
-        *[f"  {g.name}: {q(g.value)}," for g in language_settings.Group],
-        "} as const;",
-        "",
-        "export type LanguageGroupValue = typeof LanguageGroup[keyof typeof LanguageGroup];",
-        "",
+        *header("the kernel's language catalog (K312)"),
+        *enum_object("LanguageGroup", language_settings.Group),
         "export interface LanguageMeasure {",
         "  short: string; unit: string; family: string; group: LanguageGroupValue;",
         "  low: number; high: number; explanation: string; count: boolean;",
         "}",
         "",
         "export const LANGUAGE_MEASURES: Record<string, LanguageMeasure> = {",
-    ]
-    for m in language_catalog.CATALOG.values():
-        lines.append(
-            f"  {q(m.name)}: {{ short: {q(m.short)}, unit: {q(m.unit)}, family: {q(m.family.value)}, "
-            f"group: {q(language_settings.group_of(m.name).value)}, low: {m.low:g}, high: {m.high:g}, "
-            f"explanation: {q(language_settings.full_explanation(m.name, m.explanation), ensure_ascii=False)}, "
-            f"count: {str(m.count).lower()} }},"
-        )
-    lines += [
+        *[measure_line(measure) for measure in language_catalog.CATALOG.values()],
         "};",
         "",
         "// The measures the live drift detector watches, in its order.",
-        f"export const LANGUAGE_WATCHED = {q(list(language_settings.WATCHED))} as const;",
+        f"export const LANGUAGE_WATCHED = {watched} as const;",
         f"export const LANGUAGE_WARMUP = {language_drift.DEFAULT_DRIFT.warmup};",
         "// The relation measures the turns stream shows, in order.",
-        f"export const LANGUAGE_RELATION_LANES = {q(list(language_settings.RELATION_LANES))} as const;",
+        f"export const LANGUAGE_RELATION_LANES = {lanes} as const;",
         "// The words each side's window needs before style match is measured.",
         f"export const LANGUAGE_LSM_MIN_WORDS = {language_catalog.LSM_MIN_WORDS};",
         "",
         "// control -> position -> [measure, direction]: what each length and tone text states.",
         "export const LANGUAGE_INTENTS: Record<string, Record<string, [string, string][]>> = {",
+        *intent_lines(),
+        "};",
+        "",
     ]
-    by_control: dict[str, dict[str, list[list[str]]]] = {}
-    for (control, position), intents in LANGUAGE_INTENTS.items():
-        by_control.setdefault(str(control), {})[str(position)] = [[m, str(d)] for m, d in intents]
-    for control, positions in by_control.items():
-        lines.append(f"  {q(control)}: {{")
-        for position, pairs in positions.items():
-            lines.append(f"    {q(position)}: {q(pairs)},")
-        lines.append("  },")
-    lines += ["};", ""]
     return "\n".join(lines)
 
 
-def main() -> int:
-    outputs = {
+def outputs() -> dict[Path, str]:
+    return {
         OUT: render(session_kinds()),
         STATUS_OUT: render_statuses(),
         CONTROLS_OUT: render_controls(),
         LANGUAGE_OUT: render_language_measures(),
     }
-    if "--check" in sys.argv:
-        stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
-        for p in stale:
-            sys.stderr.write(f"gen_kinds: {p} is stale; regenerate it\n")
-        return 1 if stale else 0
-    for p, text in outputs.items():
-        p.write_text(text)
-        print(f"gen_kinds: wrote {p}")
+
+
+def report_stale(texts: dict[Path, str]) -> int:
+    stale = [path for path, text in texts.items() if not path.exists() or path.read_text() != text]
+    for path in stale:
+        sys.stderr.write(f"gen_kinds: {path} is stale; regenerate it\n")
+    return 1 if stale else 0
+
+
+def main(arguments: list[str]) -> int:
+    texts = outputs()
+    if "--check" in arguments:
+        return report_stale(texts)
+    for path, text in texts.items():
+        path.write_text(text)
+        print(f"gen_kinds: wrote {path}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
