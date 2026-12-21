@@ -12,8 +12,8 @@ import pytest
 
 import server
 from topologies.session.language_analysis import child_process
-from _language_stand_in import stand_in
-from _serving import call, serving
+from support.language_stand_in import stand_in
+from support.serving import call, serving
 
 
 @pytest.fixture(autouse=True)

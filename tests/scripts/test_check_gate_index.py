@@ -8,7 +8,7 @@ from pathlib import Path
 
 import check_gate_index
 import pytest
-from _gate_repositories import write_tracked
+from support.gate_repositories import write_tracked
 
 GATE = "async function main(): Promise<void> {}\n"
 INDEX = '  {\n    path: "harness/shakeout/listed.ts",\n  },\n'

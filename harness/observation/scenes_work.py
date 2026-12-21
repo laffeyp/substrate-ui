@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from _quit_daemon import wait_for
+from support.quit_daemon import wait_for
 from scene import Scene
 
 GONE_SECONDS = 10

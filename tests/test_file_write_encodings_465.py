@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 import server
-from _serving import call, serving
+from support.serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 BLOB = bytes(range(256))

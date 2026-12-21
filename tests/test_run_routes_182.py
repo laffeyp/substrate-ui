@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink

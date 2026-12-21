@@ -10,7 +10,7 @@ model finished, however long that took. It now interrupts first, as quit and ctr
 
 from __future__ import annotations
 
-from _serving import record_tail_seq, serving, wait_model_started
+from support.serving import record_tail_seq, serving, wait_model_started
 
 import asyncio
 import json

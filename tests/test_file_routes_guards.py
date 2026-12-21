@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The file routes' methods, guards and refusal areas today; see `tests/_file_routes.py`."""
+"""The file routes' methods, guards and refusal areas today; see `tests/support/file_routes.py`."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from backend.trace import api_area
 from signals_gen import (
     ApiRefusedArea,
 )
-from _serving import call
+from support.serving import call
 
-from _file_routes import (
+from support.file_routes import (
     FILES,
     SESSION,
     Daemon,

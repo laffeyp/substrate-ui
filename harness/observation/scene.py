@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from _quit_daemon import QuitDaemon, make_repository, post_without_waiting, wait_for
+from support.quit_daemon import QuitDaemon, make_repository, post_without_waiting, wait_for
 from stable_names import StableNames
 from substrate import read_record
 

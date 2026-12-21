@@ -24,7 +24,7 @@ from urllib.request import urlopen
 
 import msgspec
 import pytest
-from _serving import serving  # noqa: E402
+from support.serving import serving  # noqa: E402
 from msgspec import Struct
 from substrate import (
     Initial,

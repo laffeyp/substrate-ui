@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 from topologies.session.session_management import state_folders
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.session_management.session_catalog.manifest import SessionStatus

@@ -223,7 +223,7 @@ def test_a_commit_through_the_claude_driver_has_no_trailer(
 ) -> None:
     import pwd
 
-    from _serving import call, serving
+    from support.serving import call, serving
 
     monkeypatch.setenv("HOME", pwd.getpwuid(os.getuid()).pw_dir)
 

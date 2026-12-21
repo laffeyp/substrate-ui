@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from _serving import call_raw, serving  # noqa: E402
+from support.serving import call_raw, serving  # noqa: E402
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_management.sessions import Sessions  # noqa: E402
 

@@ -26,7 +26,7 @@ from enum import StrEnum
 from pathlib import Path
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 from msgspec import Struct
 from substrate import read_record  # noqa: E402
 from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402

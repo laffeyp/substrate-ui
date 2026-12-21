@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What `/diff` answers today; see `tests/_file_routes.py`."""
+"""What `/diff` answers today; see `tests/support/file_routes.py`."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from signals_gen import (
     DiffReadBase,
     Signal,
 )
-from _serving import call, serving
+from support.serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
     build_plain_workspace,
@@ -21,7 +21,7 @@ from fixtures.workspace_builder import (
     build_workspace_of_repositories,
 )
 
-from _file_routes import (
+from support.file_routes import (
     FILES,
     Daemon,
     traced_events,

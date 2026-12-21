@@ -17,8 +17,8 @@ from typing import Any
 import pytest
 
 import server
-from _damaged_record import damage_middle_line
-from _serving import call, serving
+from support.damaged_record import damage_middle_line
+from support.serving import call, serving
 from fixtures.workspace_builder import build_repo_workspace
 from topologies.session.session_management import state_folders
 from topologies.session.session_management.session_creation.from_manifest import (

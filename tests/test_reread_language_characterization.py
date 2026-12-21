@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What `/language` answers today, the kernel's language view; see `tests/_reread.py`."""
+"""What `/language` answers today, the kernel's language view; see `tests/support/reread.py`."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from _reread import Busy, record_frames, trace_mark, frames_of_kind, traced_refusals
-from _serving import call, serving
+from support.reread import Busy, record_frames, trace_mark, frames_of_kind, traced_refusals
+from support.serving import call, serving
 
 import server
 from signals_gen import ApiRefusedArea

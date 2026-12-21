@@ -10,7 +10,7 @@ from pathlib import Path
 
 import msgspec
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate import read_record
 

@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 import pytest
-from _serving import call, call_raw, serving, wait_model_started  # noqa: E402
+from support.serving import call, call_raw, serving, wait_model_started  # noqa: E402
 
 import server  # noqa: E402
 from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402

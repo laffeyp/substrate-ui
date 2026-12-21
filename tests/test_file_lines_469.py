@@ -18,7 +18,7 @@ import server
 from backend.workspace import read
 from backend.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, workspace_lines
 from topologies.session.session_inputs.attachments import decode_any
-from _serving import call, serving
+from support.serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 

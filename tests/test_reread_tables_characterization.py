@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What `/tasks`, `/runs` and `/children` answer from the daemon's tables; see tests/_reread.py."""
+"""What `/tasks`, `/runs` and `/children` answer from the daemon's tables; see
+tests/support/reread.py."""
 
 from __future__ import annotations
 
@@ -11,8 +12,8 @@ import time
 from pathlib import Path
 
 import pytest
-from _reread import Busy, trace_mark, frames_of_kind, traced_refusals, wait_for
-from _serving import call, serving
+from support.reread import Busy, trace_mark, frames_of_kind, traced_refusals, wait_for
+from support.serving import call, serving
 
 import server
 from topologies.session.session_records.run_lineage.run_record import ParentLink

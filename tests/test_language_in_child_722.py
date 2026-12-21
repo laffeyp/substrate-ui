@@ -30,8 +30,8 @@ import server
 from topologies.session.language_analysis import child_process
 from topologies.session.language_analysis import views_cache
 from backend import trace
-from _language_stand_in import alive, busy_work, stand_in, wait_until
-from _serving import call, call_raw, serving
+from support.language_stand_in import alive, busy_work, stand_in, wait_until
+from support.serving import call, call_raw, serving
 from signals_gen import Signal
 from topologies.session.language_analysis.view import language_view
 from substrate_command_line.interpreter import own_interpreter_env

@@ -14,7 +14,7 @@ import check_names
 import check_private_imports
 import pytest
 import source_files
-from _gate_repositories import write_tracked
+from support.gate_repositories import write_tracked
 from baselines import entries
 
 CLEAN = "def tidy() -> int:\n    return 1\n"

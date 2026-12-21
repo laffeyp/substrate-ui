@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 
 import server
 

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 from msgspec import Struct
 from substrate import (
     Initial,

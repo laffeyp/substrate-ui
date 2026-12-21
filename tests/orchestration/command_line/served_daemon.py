@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import server
-from _serving import serving
+from support.serving import serving
 
 
 @contextmanager

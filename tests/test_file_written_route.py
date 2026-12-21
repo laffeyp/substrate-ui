@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 import pytest
 
 import server
-from _serving import call, serving
+from support.serving import call, serving
 from fixtures.workspace_builder import COMMITTED, build_repo_workspace
 from signals_gen import FileWrittenWritten
 from substrate import read_record

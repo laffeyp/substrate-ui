@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
     guidance_bundle,
     guidance_level,

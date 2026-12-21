@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 
 import server
 

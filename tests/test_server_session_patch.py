@@ -29,7 +29,7 @@ import json
 from pathlib import Path
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management.session_creation.from_manifest import (

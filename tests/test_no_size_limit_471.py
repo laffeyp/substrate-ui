@@ -18,7 +18,7 @@ import pytest
 import server
 from backend import exchange
 from backend.workspace.search import workspace_search
-from _serving import call, call_raw, serving
+from support.serving import call, call_raw, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 SIZE = 5 * 1024 * 1024

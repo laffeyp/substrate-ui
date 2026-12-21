@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What `PUT /file` answers today; see `tests/_file_routes.py`."""
+"""What `PUT /file` answers today; see `tests/support/file_routes.py`."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from signals_gen import (
     FileWrittenWritten,
     Signal,
 )
-from _serving import call
+from support.serving import call
 from fixtures.workspace_builder import (
     COMMITTED,
 )
 from substrate import read_record
 
-from _file_routes import (
+from support.file_routes import (
     BAD_JSON,
     FILES,
     Daemon,

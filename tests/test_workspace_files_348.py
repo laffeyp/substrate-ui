@@ -19,7 +19,7 @@ import server
 from backend.workspace.read import workspace_read
 from backend.workspace.listing import workspace_list
 from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
-from _serving import call, serving
+from support.serving import call, serving
 
 
 @pytest.fixture

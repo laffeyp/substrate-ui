@@ -45,7 +45,7 @@ import server
 from backend import waits
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
-from _serving import call, serving
+from support.serving import call, serving
 
 REPO = Path(__file__).resolve().parent.parent
 FAKE_CLI = Path(__file__).parent / "fixtures" / "fake_cli.py"

@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 from substrate import read_record
 from command_line import daemon_client
 

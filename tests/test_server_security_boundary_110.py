@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 import pytest
-from _serving import call, call_raw, serving  # noqa: E402
+from support.serving import call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
 from backend import exchange  # noqa: E402

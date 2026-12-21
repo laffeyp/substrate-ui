@@ -10,7 +10,7 @@ interrupts a running turn first (as ctrl+c does), then ends the session.
 
 from __future__ import annotations
 
-from _serving import record_tail_seq, wait_model_started
+from support.serving import record_tail_seq, wait_model_started
 
 import asyncio
 import threading

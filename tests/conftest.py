@@ -37,8 +37,8 @@ import pytest
 
 if TYPE_CHECKING:
     import server
-    from _file_routes import Daemon
-    from _reread import Busy
+    from support.file_routes import Daemon
+    from support.reread import Busy
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _REPO)
@@ -116,8 +116,8 @@ def app(tmp_path: Path) -> "server.App":
 
 @pytest.fixture
 def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
-    from _file_routes import Daemon, open_session
-    from _serving import serving
+    from support.file_routes import Daemon, open_session
+    from support.serving import serving
     from fixtures.workspace_builder import build_repo_workspace
 
     ws = build_repo_workspace(tmp_path / "ws", tmp_path / "outside")
@@ -128,9 +128,9 @@ def daemon(app: "server.App", tmp_path: Path) -> Iterator["Daemon"]:
 @pytest.fixture(scope="module")
 def busy(tmp_path_factory: pytest.TempPathFactory) -> Iterator["Busy"]:
     import server
-    from _reread import SCRIPT, Busy, record_frames, frames_of_kind, wait_for
+    from support.reread import SCRIPT, Busy, record_frames, frames_of_kind, wait_for
     from topologies.session.session_records.run_lineage.run_record import ParentLink
-    from _serving import call, serving
+    from support.serving import call, serving
 
     root = tmp_path_factory.mktemp("reread")
     ws = root / "ws"

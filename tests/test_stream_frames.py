@@ -15,7 +15,7 @@ from urllib.parse import quote, urlparse
 
 import msgspec
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 
 import server
 from backend.sessions import routes_events

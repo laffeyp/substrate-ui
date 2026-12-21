@@ -16,7 +16,6 @@ const PRODUCT_ROOTS = [
   "harness/",
   "scripts/",
   "tests/support/",
-  "tests/orchestration/support/",
 ];
 const TS_ROOTS = ["src", "harness"];
 const PY_SEARCH_ROOTS = [

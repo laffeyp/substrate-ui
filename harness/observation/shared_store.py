@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from _quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan
+from support.quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan
 from scene import Answer, parsed_stream
 from scenes_runs import application_inputs
 from scene_report import first_difference, shown

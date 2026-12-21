@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import server
-from _serving import call
+from support.serving import call
 from signals_gen import ApiRefusedArea, Signal
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"

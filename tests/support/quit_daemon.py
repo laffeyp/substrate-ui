@@ -22,9 +22,9 @@ from types import TracebackType
 from typing import Any
 from urllib.error import HTTPError
 
-REPOSITORY = Path(__file__).resolve().parent.parent
-STAND_IN_DRIVER = Path(__file__).resolve().parent / "_quit_stand_in_driver.py"
-LOCK_HOLDER = Path(__file__).resolve().parent / "_quit_lock_holder.py"
+REPOSITORY = Path(__file__).resolve().parents[2]
+STAND_IN_DRIVER = Path(__file__).resolve().parent / "quit_stand_in_driver.py"
+LOCK_HOLDER = Path(__file__).resolve().parent / "quit_lock_holder.py"
 RUN_SLEEP_SECONDS = "300"
 STORE_SCAN_SECONDS = 10
 DEAD_MODEL_HOST = "http://127.0.0.1:9"

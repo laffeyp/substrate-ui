@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _quit_daemon import (
+from support.quit_daemon import (
     QuitDaemon,
     make_repository,
     post_without_waiting,

@@ -13,7 +13,7 @@ from collections.abc import Iterator
 import pytest
 
 import server
-from _serving import call, serving
+from support.serving import call, serving
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]

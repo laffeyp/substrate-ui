@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 OWN_CHECKOUT = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(OWN_CHECKOUT / "tests"), str(OWN_CHECKOUT)]
 
-from _quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan  # noqa: E402
+from support.quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan  # noqa: E402
 from scene import Scene, SceneFunction  # noqa: E402
 from scene_list import SCENES  # noqa: E402
 from scene_report import Played, differences  # noqa: E402

@@ -10,7 +10,7 @@ import threading
 import time
 from typing import Any
 
-from _quit_daemon import post_without_waiting, process_alive, wait_for
+from support.quit_daemon import post_without_waiting, process_alive, wait_for
 from scene import Scene
 from scenes_work import started_work
 

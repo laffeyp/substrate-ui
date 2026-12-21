@@ -15,14 +15,14 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 
 _SCRIPT = """\
 import os, sys, time
 sys.path.insert(0, {repo!r})
 sys.path.insert(0, {tests!r})
 from topologies.session.language_analysis import child_process
-from _language_stand_in import busy_work
+from support.language_stand_in import busy_work
 
 with open({log!r}, "a") as launches:
     launches.write(str(os.getpid()) + "\\n")

@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import server
-from _serving import call, serving
+from support.serving import call, serving
 
 
 def _folder_of_repositories(tmp_path: Path) -> Path:

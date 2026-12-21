@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 import server
-from _serving import call, serving
+from support.serving import call, serving
 from topologies.session.exceptions import StoppingError
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.session_catalog.manifest import SessionManifest

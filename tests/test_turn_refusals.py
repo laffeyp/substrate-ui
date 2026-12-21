@@ -15,7 +15,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 from signals_gen import Signal
 
 import server

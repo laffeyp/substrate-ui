@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What the watch, GET `/files/watch`, streams today; see `tests/_file_routes.py`."""
+"""What the watch, GET `/files/watch`, streams today; see `tests/support/file_routes.py`."""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ import server
 from signals_gen import (
     Signal,
 )
-from _serving import call, serving
+from support.serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
     build_plain_workspace,
 )
 
-from _file_routes import (
+from support.file_routes import (
     FILES,
     Daemon,
     traced_events,

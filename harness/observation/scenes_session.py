@@ -5,7 +5,7 @@ deleted."""
 
 from __future__ import annotations
 
-from _damaged_record import damage_middle_line
+from support.damaged_record import damage_middle_line
 from scene import Scene
 
 

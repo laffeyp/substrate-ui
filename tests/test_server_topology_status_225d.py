@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import pytest
-from _serving import call, serving  # noqa: E402
+from support.serving import call, serving  # noqa: E402
 from backend.applications.one_shot_runs import ApplicationRun  # noqa: E402
 from substrate import RunStatus  # noqa: E402
 

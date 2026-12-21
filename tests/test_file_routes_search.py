@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What GET and POST `/search` and `/search/replace` answer today; see `tests/_file_routes.py`."""
+"""What GET and POST `/search` and `/search/replace` answer today; see
+`tests/support/file_routes.py`."""
 
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from fixtures.workspace_builder import (
     COMMITTED,
 )
 
-from _file_routes import (
+from support.file_routes import (
     BAD_JSON,
     FILES,
     Daemon,

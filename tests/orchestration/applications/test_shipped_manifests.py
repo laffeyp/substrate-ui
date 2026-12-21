@@ -40,7 +40,7 @@ def test_the_applications_package_holds_every_shipped_manifest() -> None:
 
 
 def test_applications_route_preserves_shipped_manifest_order(app: App) -> None:
-    from _serving import call, serving
+    from support.serving import call, serving
 
     app.applications.load(on_error=OnError.RAISE)
     with serving(app) as base:

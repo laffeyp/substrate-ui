@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _serving import call, serving
+from support.serving import call, serving
 from substrate import read_record
 
 import server

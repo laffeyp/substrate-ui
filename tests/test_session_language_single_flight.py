@@ -4,7 +4,7 @@
 `language_view` computation; an exception reaches every waiter and leaves no cache entry.
 
 Sprint 722: the computation is a child process, so a launch of the child is the computation counted
-(`_language_stand_in` records each launch, then runs the real child); the assertions are
+(`language_stand_in` records each launch, then runs the real child); the assertions are
 unchanged."""
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ from typing import Any
 import pytest
 
 import server
-from _language_stand_in import stand_in
+from support.language_stand_in import stand_in
 from topologies.session.language_analysis import child_process
-from _serving import call, serving
+from support.serving import call, serving
 
 THREADS = 10
 COMPUTE_SECONDS = 0.5
