@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
+from topologies.session.model_drivers.ollama_probe import ReasoningLevels
 
 _SHOW: dict[str, Any] = {
     "details": {"parameter_size": "7B"},
@@ -61,5 +62,5 @@ def test_the_three_questions_about_one_model_send_one_request(
         thread.join(timeout=5)
     assert model_class == "small"
     assert thinks is True
-    assert reasoning == {"levels": ["low", "high"], "default": "low", "can_disable": True}
+    assert reasoning == ReasoningLevels(("low", "high"), "low", can_disable=True)
     assert shown == [name]

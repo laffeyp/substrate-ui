@@ -421,6 +421,12 @@
       "note": "a field of the JSON answer of /api/models"
     },
     {
+      "file": "topologies/session/model_drivers/ollama_probe.py",
+      "kind": "unused variable",
+      "symbol": "can_disable",
+      "note": "a field of the JSON answer of /api/models"
+    },
+    {
       "file": "topologies/session/model_drivers/context_window.py",
       "kind": "unused variable",
       "symbol": "CONTEXT_SOURCE_LIVE",

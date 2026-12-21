@@ -10,37 +10,41 @@ from dataclasses import dataclass
 from typing import Any
 
 import msgspec
+from msgspec import Struct
 from substrate_language_models.ollama.connection import ollama_base_url
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from topologies.session.model_drivers.model_class import ModelClass, classify
 
 
+class ReasoningLevels(Struct, frozen=True):
+    levels: tuple[str, ...] = ()
+    default: str | None = None
+    can_disable: bool = False
+
+
 @dataclass(frozen=True)
 class OllamaAnswer:
     parameter_size: object
     thinks: bool
-    reasoning: dict[str, Any]
+    reasoning: ReasoningLevels
 
 
-def thinking_to_levels(thinking: Any) -> dict[str, Any]:
-    values = thinking.get("values") if isinstance(thinking, dict) else None
-    if not isinstance(values, list):
-        return {"levels": [], "default": None, "can_disable": False}
-    levels: list[str] = []
-    can_disable = False
-    for v in values:
-        if v is False:
-            can_disable = True
-        elif v is True:
-            levels.append("on")
-        elif isinstance(v, str):
-            levels.append(v)
-    raw_default = thinking.get("default")
-    default = (
-        "on" if raw_default is True else (raw_default if isinstance(raw_default, str) else None)
+def _level_named(value: object) -> str | None:
+    if value is True:
+        return "on"
+    return value if isinstance(value, str) else None
+
+
+def thinking_to_levels(thinking: object) -> ReasoningLevels:
+    if not isinstance(thinking, dict) or not isinstance(thinking.get("values"), list):
+        return ReasoningLevels()
+    values = thinking["values"]
+    return ReasoningLevels(
+        levels=tuple(level for value in values if (level := _level_named(value)) is not None),
+        default=_level_named(thinking.get("default")),
+        can_disable=any(value is False for value in values),
     )
-    return {"levels": levels, "default": default, "can_disable": can_disable}
 
 
 class OllamaProbe:
@@ -89,13 +93,8 @@ class OllamaProbe:
         answer = self.answer(name)
         return True if answer is None else answer.thinks
 
-    def reasoning(self, name: str) -> dict[str, Any]:
+    def reasoning(self, name: str) -> ReasoningLevels:
         if name in KNOWN_CLI_ADAPTERS:
-            levels = KNOWN_CLI_ADAPTERS[name].reasoning_levels
-            return {"levels": list(levels), "default": None, "can_disable": False}
-        if name == "deterministic":
-            return {"levels": [], "default": None, "can_disable": False}
-        answer = self.answer(name)
-        if answer is None:
-            return {"levels": [], "default": None, "can_disable": False}
-        return answer.reasoning
+            return ReasoningLevels(KNOWN_CLI_ADAPTERS[name].reasoning_levels)
+        answer = None if name == "deterministic" else self.answer(name)
+        return ReasoningLevels() if answer is None else answer.reasoning
