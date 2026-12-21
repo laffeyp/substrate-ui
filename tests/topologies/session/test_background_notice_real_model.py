@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import httpx
 import pytest
 
 from topologies.session.session_records.session_record import turn_replies
@@ -24,6 +23,7 @@ from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
+from support.live_models import require_models
 
 pytestmark = [pytest.mark.realmodel]
 
@@ -32,15 +32,7 @@ _DRIVER = "kimi-k2.7-code:cloud"
 
 @pytest.mark.timeout(300)
 async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
-    try:
-        names = {
-            m["name"]
-            for m in httpx.get("http://localhost:11434/api/tags", timeout=4).json()["models"]
-        }
-    except Exception as exc:  # noqa: BLE001 — unreachable Ollama is a SKIP
-        pytest.skip(f"Ollama not reachable ({type(exc).__name__})")
-    if _DRIVER not in names:
-        pytest.skip(f"model absent: {_DRIVER}")
+    require_models(_DRIVER)
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()

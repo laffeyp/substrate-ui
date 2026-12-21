@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from substrate import Runtime
@@ -18,22 +17,17 @@ from support.sandbox import sandbox_exec_available, sandbox_exec_bash
 from support.session_build import session_config
 from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
+from support.live_models import require_models
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
 _DRIVER = "qwen2.5:7b-instruct"
-_OLLAMA_V1 = "http://localhost:11434/v1"
 
 
 def _require() -> None:
     if not sandbox_exec_available():
         pytest.skip("bash test requires macOS with /usr/bin/sandbox-exec")
-    try:
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"exec-tool skipped — Ollama not reachable ({type(exc).__name__})")
-    if _DRIVER not in ids:
-        pytest.skip(f"exec-tool skipped — model absent: {_DRIVER}")
+    require_models(_DRIVER)
 
 
 def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:

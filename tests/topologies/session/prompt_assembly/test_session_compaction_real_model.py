@@ -29,7 +29,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from substrate import Initial, Runtime, read_record
@@ -41,6 +40,7 @@ from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 import json
+from support.live_models import require_models
 
 pytestmark = pytest.mark.realmodel
 
@@ -64,18 +64,6 @@ _TOPICS = [
     "why volcanoes erupt",
     "how a lighthouse warns ships",
 ]
-
-
-def _require_model() -> None:
-    try:
-        names = {
-            m["name"]
-            for m in httpx.get("http://127.0.0.1:11434/api/tags", timeout=4).json()["models"]
-        }
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"Ollama not reachable ({type(exc).__name__})")
-    if _MODEL not in names:
-        pytest.skip(f"model absent: {_MODEL}")
 
 
 OBSERVED: list[dict[str, Any]] = []
@@ -126,7 +114,7 @@ def _turn_text(i: int) -> str:
 
 @pytest.mark.timeout(900)
 async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_MODEL)
     OBSERVED.clear()
     root = tmp_path / "record"
     workspace = tmp_path / "ws"

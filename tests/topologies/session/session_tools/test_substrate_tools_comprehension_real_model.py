@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from substrate import Runtime
@@ -28,20 +27,11 @@ from substrate_tools.record_tools import make_inspect_record
 from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
 from support.session_turns import last_reply
+from support.live_models import require_models
 
 pytestmark = pytest.mark.realmodel
 
 _DRIVER = "qwen2.5:7b-instruct"
-_OLLAMA_V1 = "http://localhost:11434/v1"
-
-
-def _require_model() -> None:
-    try:
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"tool-comprehension skipped — Ollama not reachable ({type(exc).__name__})")
-    if _DRIVER not in ids:
-        pytest.skip(f"tool-comprehension skipped — model absent: {_DRIVER}")
 
 
 def _open_session(
@@ -79,7 +69,7 @@ def _open_session(
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     tools = {"list_topologies": make_list_topologies(sorted(load_manifests()))}
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path,
@@ -113,7 +103,7 @@ async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     app_registry = {
         "code_review": SimpleNamespace(
             name="code_review",
@@ -156,7 +146,7 @@ async def test_list_applications_read_back_by_model(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_records_read_back_by_model(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     records_root = tmp_path / "records"
     for sid in ("s_aaaa", "s_bbbb"):
         d = records_root / sid
@@ -213,7 +203,7 @@ class _FakeRegistry:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     registry = _FakeRegistry(
         [
             SimpleNamespace(
@@ -264,7 +254,7 @@ async def test_list_sessions_read_back_by_model(tmp_path: Path) -> None:
 async def test_inspect_record_summary_read_back_by_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _require_model()
+    require_models(_DRIVER)
     seeded_root = tmp_path / "seeded"
     await Runtime(seeded_root, persistent=True).run(
         ci_session_topology(tools={}, turns=("hi", "/exit"), session_id="s_seed")

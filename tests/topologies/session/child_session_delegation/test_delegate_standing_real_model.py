@@ -41,12 +41,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from topologies.session.session_records.session_record import turn_replies
 from substrate import Initial, Runtime, Topology, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
+from support.live_models import require_models
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
@@ -58,23 +58,12 @@ pytestmark = pytest.mark.realmodel
 
 _REVIEWER_DRIVER = "qwen2.5:7b-instruct"
 _PARENT_DRIVER = "kimi-k2.7-code:cloud"
-_OLLAMA_V1 = "http://localhost:11434/v1"
 
 _REVIEWER_SEED = (
     "Your name is REVIEWER-42. This is your permanent identity. "
     "Whenever anyone asks your name, reply with EXACTLY: REVIEWER-42. "
     "No punctuation, no explanation."
 )
-
-
-def _require_models() -> None:
-    try:
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"live standing-session skipped — Ollama not reachable ({type(exc).__name__})")
-    for name in (_REVIEWER_DRIVER, _PARENT_DRIVER):
-        if name not in ids:
-            pytest.skip(f"live standing-session skipped — model absent: {name}")
 
 
 def _reviewer_factory(
@@ -104,7 +93,7 @@ def _reviewer_factory(
 @pytest.mark.asyncio
 @pytest.mark.timeout(180)
 async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) -> None:
-    _require_models()
+    require_models(_REVIEWER_DRIVER, _PARENT_DRIVER)
 
     sessions_base = tmp_path / "sessions"
     sessions_base.mkdir()

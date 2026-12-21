@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from substrate import Runtime
@@ -23,20 +22,11 @@ from support.session_build import session_config
 from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
 from support.session_turns import last_reply
+from support.live_models import require_models
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
 _DRIVER = "qwen2.5:7b-instruct"
-_OLLAMA_V1 = "http://localhost:11434/v1"
-
-
-def _require_model() -> None:
-    try:
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"network-tool skipped — Ollama not reachable ({type(exc).__name__})")
-    if _DRIVER not in ids:
-        pytest.skip(f"network-tool skipped — model absent: {_DRIVER}")
 
 
 def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
@@ -68,7 +58,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str) -> Any:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_web_fetch_reads_stub_and_model_quotes_body(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     calls_seen: list[str] = []
 
     def handler(url: str) -> bytes:

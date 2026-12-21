@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from substrate import Runtime
@@ -19,20 +18,11 @@ from support.session_build import session_config
 from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
 from support.session_turns import last_reply
+from support.live_models import require_models
 
 pytestmark = [pytest.mark.realmodel, pytest.mark.usefixtures("no_escape_guard")]
 
 _DRIVER = "qwen2.5:7b-instruct"
-_OLLAMA_V1 = "http://localhost:11434/v1"
-
-
-def _require_model() -> None:
-    try:
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"read-tool skipped — Ollama not reachable ({type(exc).__name__})")
-    if _DRIVER not in ids:
-        pytest.skip(f"read-tool skipped — model absent: {_DRIVER}")
 
 
 def _open(*, tmp_path: Path, tools: dict, first_text: str, system: str | None = None) -> Any:
@@ -68,7 +58,7 @@ def _open(*, tmp_path: Path, tools: dict, first_text: str, system: str | None = 
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_read_file_reads_workspace_greeting(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "greeting.txt").write_text("The magic word is BANANA\n")
@@ -90,7 +80,7 @@ async def test_read_file_reads_workspace_greeting(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_list_dir_reads_workspace_entries(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     for n in ("alpha.txt", "beta.txt", "gamma.txt"):
@@ -119,7 +109,7 @@ async def test_list_dir_reads_workspace_entries(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "notes.md").write_text("- todo one\n- MAGIC NUMBER: 42\n- todo three\n")
@@ -147,7 +137,7 @@ async def test_grep_finds_pattern_in_workspace(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(60)
 async def test_read_file_absolute_escape_is_rejected(tmp_path: Path) -> None:
-    _require_model()
+    require_models(_DRIVER)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     tools = sandboxed_fs_tools(workspace)

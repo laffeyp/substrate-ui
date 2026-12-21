@@ -32,23 +32,11 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.topology import SessionTopology
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
-import httpx
 from topologies.session.events import UserMessage
+from support.live_models import require_models
 
 _MODEL = "kimi-k2.6:cloud"
 _TIMEOUT = 300.0
-
-
-def _require_model() -> None:
-    try:
-        names = {
-            m["name"]
-            for m in httpx.get("http://127.0.0.1:11434/api/tags", timeout=4).json()["models"]
-        }
-    except Exception as exc:  # noqa: BLE001 — any unreachability is a SKIP
-        pytest.skip(f"Ollama not reachable ({type(exc).__name__})")
-    if _MODEL not in names:
-        pytest.skip(f"model absent: {_MODEL}")
 
 
 def _run_one_turn(
@@ -58,7 +46,7 @@ def _run_one_turn(
     per_turn: str = "",
     role: str | None = None,
 ) -> list[dict]:
-    _require_model()
+    require_models(_MODEL)
 
     async def _run() -> None:
         record_root = tmp_path / "ci"

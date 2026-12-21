@@ -16,7 +16,6 @@ import socket
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from substrate import Runtime, read_record
@@ -28,6 +27,7 @@ from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from support.session_build import session_config
+from support.live_models import require_models
 
 pytestmark = [pytest.mark.realmodel]
 
@@ -124,15 +124,7 @@ async def _one_try(tmp_path: Path) -> tuple[list[str], list[dict[str, Any]], boo
 
 @pytest.mark.timeout(900)
 async def test_model_runs_supervises_and_stops_a_background_server(tmp_path: Path) -> None:
-    try:
-        names = {
-            m["name"]
-            for m in httpx.get("http://localhost:11434/api/tags", timeout=4).json()["models"]
-        }
-    except Exception as exc:  # noqa: BLE001 — unreachable Ollama is a SKIP
-        pytest.skip(f"Ollama not reachable ({type(exc).__name__})")
-    if _DRIVER not in names:
-        pytest.skip(f"model absent: {_DRIVER}")
+    require_models(_DRIVER)
 
     tries: list[list[str]] = []
     for number in range(TRIES):

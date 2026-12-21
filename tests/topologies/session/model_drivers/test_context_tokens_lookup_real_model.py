@@ -27,26 +27,14 @@ import pytest
 
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.model_drivers.context_window import DriverContextCache
+from support.live_models import require_models
 from topologies.session.model_drivers.context_window import resolve_driver_context
 import httpx
 
 pytestmark = pytest.mark.realmodel
 
-_OLLAMA_V1 = "http://localhost:11434/v1"
 _FAST = "llama3.2:1b"
 _CODE_7B = "huihui_ai/qwen2.5-coder-abliterate:7b"
-
-
-def _require(*models: str) -> None:
-    try:
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 — httpx.get / json parse / connection reset: any failure means Ollama absent, which is a skip, not a test error.
-        pytest.skip(
-            f"realmodel context lookup skipped — Ollama not reachable ({type(exc).__name__})"
-        )
-    missing = [m for m in models if m not in ids]
-    if missing:
-        pytest.skip(f"realmodel context lookup skipped — model(s) absent: {', '.join(missing)}")
 
 
 def _api_show_context_length(tag: str) -> int:
@@ -60,7 +48,7 @@ def _api_show_context_length(tag: str) -> int:
 
 
 def test_resolve_matches_api_show_for_llama3_2_1b(cache: DriverContextCache) -> None:
-    _require(_FAST)
+    require_models(_FAST)
     expected = _api_show_context_length(_FAST)
     r = OllamaResponder(_FAST)
     got = resolve_driver_context("llama3.2:1b", r, cache=cache)[0]
@@ -68,7 +56,7 @@ def test_resolve_matches_api_show_for_llama3_2_1b(cache: DriverContextCache) -> 
 
 
 def test_resolve_matches_api_show_for_qwen25_coder_7b(cache: DriverContextCache) -> None:
-    _require(_CODE_7B)
+    require_models(_CODE_7B)
     expected = _api_show_context_length(_CODE_7B)
     r = OllamaResponder(_CODE_7B)
     got = resolve_driver_context("qwen2-coder", r, cache=cache)[0]
@@ -76,7 +64,7 @@ def test_resolve_matches_api_show_for_qwen25_coder_7b(cache: DriverContextCache)
 
 
 def test_second_resolve_within_ttl_hits_cache_not_daemon(cache: DriverContextCache) -> None:
-    _require(_FAST)
+    require_models(_FAST)
     r = OllamaResponder(_FAST)
     first = resolve_driver_context("llama3.2:1b", r, cache=cache)[0]
     second = resolve_driver_context("llama3.2:1b", r, cache=cache)[0]
