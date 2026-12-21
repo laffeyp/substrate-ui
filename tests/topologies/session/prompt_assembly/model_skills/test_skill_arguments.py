@@ -62,7 +62,9 @@ _SKILL_CASES = table_rows(TABLE_FOLDER, "skill_and_runs", "skill_cases", result=
 @pytest.mark.parametrize(
     ("named", "args", "result"), _SKILL_CASES, ids=[str(c[0]) for c in _SKILL_CASES]
 )
-def test_skill_pinned(tmp_path: Path, named: dict[str, Any], args: list[Any], result: Any) -> None:
+def test_skill_pinned(
+    tmp_path: Path, named: dict[str, Any], args: list[Any], result: tuple[str, Any]
+) -> None:
     suite = {"skill": new_skills.make_skill_tool(_skill_repo(tmp_path))}
     assert recorded_arguments("skill", named, suite) == args
     assert decoded_outcome(suite["skill"], args) == result

@@ -5,6 +5,7 @@ reason, and what each reason stands for."""
 
 from __future__ import annotations
 
+from substrate import Topology
 import asyncio
 import json
 from pathlib import Path
@@ -34,7 +35,7 @@ def _um(text: str) -> UserMessage:
     return UserMessage(text=text, turn_index=0, assembled_prompt="", slash_source="chat")
 
 
-def _run(root: Path, topo: Any) -> list[dict[str, Any]]:
+def _run(root: Path, topo: Topology) -> list[dict[str, Any]]:
     asyncio.run(topo.run(root, name="session"))
     return list(read_record(root, resolve_blobs=True))
 

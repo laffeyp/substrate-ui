@@ -9,8 +9,6 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-
-
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
@@ -40,7 +38,12 @@ class _Recording(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(tmp_path: Path, tasks: TaskTable, responder: Any, script: Any = None) -> Sessions:
+def _registry(
+    tmp_path: Path,
+    tasks: TaskTable,
+    responder: DeterministicResponder,
+    script: list[tuple[str, list[object]]] | None = None,
+) -> Sessions:
     def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         suite = file_and_shell_suite(
             Path(m.workspace),

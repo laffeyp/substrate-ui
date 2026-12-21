@@ -5,6 +5,8 @@ with and without tools."""
 
 from __future__ import annotations
 
+from substrate_language_models.model_call import Responder
+from substrate import BlobRef
 import asyncio
 import base64
 import json
@@ -91,7 +93,7 @@ class _TextModeStreamer:
         )
 
 
-def _run(tmp_path: Path, driver: Any, tools: dict[str, Any]) -> list[dict[str, Any]]:
+def _run(tmp_path: Path, driver: Responder, tools: dict[str, Any]) -> list[dict[str, Any]]:
     topo = SessionTopology(
         config=session_config(
             driver=driver,
@@ -295,7 +297,7 @@ def test_image_payloads_returns_only_the_base64_of_ok_image_results(tmp_path: Pa
     kept = store.put(IMAGE_BYTES)
     dropped = store.put(b"a failed read's bytes")
 
-    def image(ref: Any) -> dict[str, Any]:
+    def image(ref: BlobRef) -> dict[str, Any]:
         return {"$blob": ref.sha256, "bytes": ref.bytes, "width": 8, "height": 8}
 
     results = [

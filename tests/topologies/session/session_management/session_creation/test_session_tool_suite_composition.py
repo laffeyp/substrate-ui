@@ -5,6 +5,8 @@ topology is handed them."""
 
 from __future__ import annotations
 
+from topologies.session.configuration import SessionConfig
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +48,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
     )
     captured: dict[str, Any] = {}
 
-    def capture(config: Any) -> Any:
+    def capture(config: SessionConfig) -> Callable[[object], None]:
         captured["tools"] = config.tools
         return lambda b: None
 

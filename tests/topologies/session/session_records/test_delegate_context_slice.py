@@ -5,6 +5,7 @@ between events."""
 
 from __future__ import annotations
 
+from topologies.session.session_records.context_slice import ContextSlice
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ from topologies.session.child_session_delegation.delegate_tool import CONTEXT_SL
 from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
 
 
-def _slice(root: Path, seq_range: tuple[int, int], kinds: tuple[str, ...]) -> Any:
+def _slice(root: Path, seq_range: tuple[int, int], kinds: tuple[str, ...]) -> ContextSlice:
     return extract_context_slice(root, seq_range, kinds, cap_bytes=CONTEXT_SLICE_CAP_BYTES)
 
 

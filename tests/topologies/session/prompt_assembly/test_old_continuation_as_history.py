@@ -5,6 +5,7 @@ oldest history, and ages out with it."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 from typing import Any
@@ -70,7 +71,7 @@ def _old_form_session(
     text += "\n".join(render_turns(group_by_turn(continued["turns"])))
     original = session_pkg.session_prompt_sources
 
-    def with_old_fragment(**kw: object) -> Any:
+    def with_old_fragment(**kw: object) -> dict[PromptSource, Callable[[], list[PromptFragment]]]:
         sources = original(**kw)
         sources[PromptSource.CONTINUED_SESSION] = lambda: [
             PromptFragment(source="continued_session", text=text, precedence=30, provenance={})

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from typing import NoReturn
 from pathlib import Path
 from typing import Any
 
@@ -70,7 +71,7 @@ def test_a_message_after_an_end_makes_a_second_run_naming_the_first(tmp_path: Pa
 def test_a_turn_refused_before_it_starts_leaves_an_ended_session_ended(tmp_path: Path) -> None:
     registry = _ended_session(tmp_path)
 
-    def refuse(_manifest: SessionManifest, _record_root: Path) -> Any:
+    def refuse(_manifest: SessionManifest, _record_root: Path) -> NoReturn:
         raise ValueError("the message was refused")
 
     with pytest.raises(ValueError, match="refused"):

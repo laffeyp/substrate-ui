@@ -74,7 +74,11 @@ def _cleanup() -> Iterator[None]:
 
 
 def _start_run(
-    runs: run_table.RunTable, tmp_path: Path, sid: str, run_id: str, script: Any
+    runs: run_table.RunTable,
+    tmp_path: Path,
+    sid: str,
+    run_id: str,
+    script: list[tuple[str, list[object]]],
 ) -> None:
     repo = tmp_path / f"repo_{run_id}"
     repo.mkdir()

@@ -65,7 +65,7 @@ def test_the_passthrough_schemas_are_the_tools_own_and_unchanged(tmp_path: Path)
     assert msgspec.json.encode(shown) == msgspec.json.encode(own)
 
 
-def _tuples(value: Any) -> list[tuple[Any, ...]]:
+def _tuples(value: list[list[Any]]) -> list[tuple[Any, ...]]:
     return [tuple(item) for item in value]
 
 
@@ -108,7 +108,9 @@ _RUN_RAW_CASES = table_rows(
 @pytest.mark.parametrize(
     ("named", "result", "calls"), _RUN_CASES, ids=[str(c[0]) for c in _RUN_CASES]
 )
-def test_run_pinned(named: dict[str, Any], result: Any, calls: list[tuple[Any, ...]]) -> None:
+def test_run_pinned(
+    named: dict[str, Any], result: tuple[str, Any], calls: list[tuple[Any, ...]]
+) -> None:
     table = _FakeTable()
     tool = make_run_tool(ParentLink("s_owner"), table)
     assert recorded_arguments("run", named, {"run": tool}) == [named]
@@ -119,7 +121,9 @@ def test_run_pinned(named: dict[str, Any], result: Any, calls: list[tuple[Any, .
 @pytest.mark.parametrize(
     ("raw", "result", "calls"), _RUN_RAW_CASES, ids=[repr(c[0]) for c in _RUN_RAW_CASES]
 )
-def test_run_raw_lists_pinned(raw: list[Any], result: Any, calls: list[tuple[Any, ...]]) -> None:
+def test_run_raw_lists_pinned(
+    raw: list[Any], result: tuple[str, Any], calls: list[tuple[Any, ...]]
+) -> None:
     table = _FakeTable()
     assert decoded_outcome(make_run_tool(ParentLink("s_owner"), table), raw) == result
     assert table.calls == calls
@@ -148,7 +152,7 @@ _BUILD_RAW_CASES = table_rows(TABLE_FOLDER, "skill_and_runs", "build_raw_cases",
     ("named", "result", "cards"), _BUILD_CASES, ids=[str(c[0]) for c in _BUILD_CASES]
 )
 def test_build_pinned(
-    tmp_path: Path, named: dict[str, Any], result: Any, cards: list[dict[str, Any]]
+    tmp_path: Path, named: dict[str, Any], result: tuple[str, Any], cards: list[dict[str, Any]]
 ) -> None:
     root = _prep_build_root(tmp_path)
     tool, started = _build_tool(root)
@@ -161,7 +165,7 @@ def test_build_pinned(
     ("raw", "result", "cards"), _BUILD_RAW_CASES, ids=[repr(c[0]) for c in _BUILD_RAW_CASES]
 )
 def test_build_raw_lists_pinned(
-    tmp_path: Path, raw: list[Any], result: Any, cards: list[dict[str, Any]]
+    tmp_path: Path, raw: list[Any], result: tuple[str, Any], cards: list[dict[str, Any]]
 ) -> None:
     root = _prep_build_root(tmp_path)
     tool, started = _build_tool(root)
@@ -192,7 +196,7 @@ _REVIEW_RAW_CASES = table_rows(
     ("named", "result", "seen"), _REVIEW_CASES, ids=[str(c[0]) for c in _REVIEW_CASES]
 )
 def test_review_pinned(
-    named: dict[str, Any], result: Any, seen: list[tuple[str, list[str], str]]
+    named: dict[str, Any], result: tuple[str, Any], seen: list[tuple[str, list[str], str]]
 ) -> None:
     tool, started = _review_tool()
     assert recorded_arguments("review", named, {"review": tool}) == [named]
@@ -204,7 +208,7 @@ def test_review_pinned(
     ("raw", "result", "seen"), _REVIEW_RAW_CASES, ids=[repr(c[0]) for c in _REVIEW_RAW_CASES]
 )
 def test_review_raw_lists_pinned(
-    raw: list[Any], result: Any, seen: list[tuple[str, list[str], str]]
+    raw: list[Any], result: tuple[str, Any], seen: list[tuple[str, list[str], str]]
 ) -> None:
     tool, started = _review_tool()
     assert decoded_outcome(tool, raw) == result

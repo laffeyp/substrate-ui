@@ -5,6 +5,7 @@ home, and not in a folder of that name."""
 
 from __future__ import annotations
 
+from substrate_language_models.model_call import Responder
 import asyncio
 import sys
 from pathlib import Path
@@ -36,7 +37,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     built: list[Any] = []
     real = app.responders.responder
 
-    def spy(name: str, params: Any = None, **kw: object) -> Any:
+    def spy(name: str, params: dict[str, Any] | None = None, **kw: object) -> Responder:
         responder = real(name, params, **kw)
         built.append(responder)
         return responder

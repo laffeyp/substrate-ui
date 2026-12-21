@@ -64,11 +64,11 @@ class _Client:
     def start(
         self,
         name: str,
-        inputs: Any,
+        inputs: dict[str, Any],
         *,
         await_completion: bool,
         timeout_seconds: float | None = None,
-    ) -> Any:
+    ) -> SimpleNamespace:
         keywords: dict[str, Any] = {"await_completion": await_completion}
         if timeout_seconds is not None:
             keywords["timeout_seconds"] = timeout_seconds
@@ -82,7 +82,7 @@ class _Client:
     def start_composite(self, name: str, inputs: object) -> object:
         raise AssertionError("no composite here")
 
-    def status(self, run_id: str) -> Any:
+    def status(self, run_id: str) -> RunReport:
         self.calls.append(("topology_status", (run_id,), {}))
         return RunReport(
             run_id=run_id,
@@ -184,11 +184,11 @@ _TABLES = json.loads(
 )
 
 
-def _pair(value: Any) -> tuple[Any, ...] | None:
+def _pair(value: list[Any] | None) -> tuple[Any, ...] | None:
     return None if value is None else tuple(value)
 
 
-def _client_calls(value: Any) -> list[tuple[Any, ...]]:
+def _client_calls(value: list[list[Any]]) -> list[tuple[Any, ...]]:
     return [(name, tuple(call_arguments), keywords) for name, call_arguments, keywords in value]
 
 
@@ -424,8 +424,8 @@ def _specs() -> dict[str, Any]:
     }
 
 
-def _registry() -> Any:
-    def m(session_id: str, status: str) -> Any:
+def _registry() -> SimpleNamespace:
+    def m(session_id: str, status: str) -> SimpleNamespace:
         return SimpleNamespace(
             session_id=session_id,
             name=f"n_{session_id}",
@@ -483,6 +483,6 @@ def test_no_argument_list_tools_results_are_nonempty() -> None:
 @pytest.mark.parametrize(
     "name", ["run_topology", "run_topology_poll", "inspect_record", "list_records"]
 )
-def test_a_non_dict_argument_never_reaches_a_body(name: str, raw: Any) -> None:
+def test_a_non_dict_argument_never_reaches_a_body(name: str, raw: str | int | list[str]) -> None:
     message = {"tool_calls": [{"function": {"name": name, "arguments": raw}}], "content": "hi"}
     assert parse_tool_call(message, _by_name(_new_suite())) == ("answer", "hi")

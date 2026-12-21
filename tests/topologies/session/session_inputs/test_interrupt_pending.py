@@ -5,6 +5,7 @@ once the turn's loop is free."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import threading
 import time
 from pathlib import Path
@@ -63,7 +64,7 @@ def _session(tmp_path: Path) -> tuple[Sessions, SessionManifest]:
     return reg, manifest
 
 
-def _message(reg: Sessions, text: str) -> Any:
+def _message(reg: Sessions, text: str) -> Callable[[SessionManifest, Path], UserMessage]:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,

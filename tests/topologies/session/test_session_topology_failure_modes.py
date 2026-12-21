@@ -5,6 +5,8 @@ turns."""
 
 from __future__ import annotations
 
+from typing import NoReturn
+from substrate_language_models.model_call import Responder
 import asyncio
 from pathlib import Path
 from typing import Any
@@ -50,7 +52,7 @@ class _FastResponder:
 
 def _build(
     *,
-    driver: Any,
+    driver: Responder,
     first_user_text: str,
     session_id: str,
     workspace: str,
@@ -290,7 +292,7 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
 
 def _boom_tool() -> dict[str, Tool]:
 
-    def _run(_args: list[Any], ctx: ToolContext | None = None) -> Any:
+    def _run(_args: list[Any], ctx: ToolContext | None = None) -> NoReturn:
         raise RuntimeError("boom (test-induced)")
 
     return {"boom": Tool(name="boom", describe="always fails", deterministic=True, run=_run)}

@@ -6,6 +6,7 @@ session's count and by Ollama's own."""
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -54,10 +55,10 @@ class _Observed(OllamaResponder):
     async def astream_chat(
         self,
         prompt: str,
-        tools: Any = None,
+        tools: list[dict[str, object]] | None = None,
         system: str = "",
         images: tuple[str, ...] = (),
-    ) -> Any:
+    ) -> AsyncIterator[dict[str, object]]:
         _headers, payload = self.chat_request(prompt, tools, system, images=images)
         async for chunk in super().astream_chat(prompt, tools, system, images=images):
             if chunk.get("done"):

@@ -5,6 +5,7 @@ the answer is kept for its time."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -28,7 +29,9 @@ class _StubResponse:
         return self._payload
 
 
-def _fake_httpx(payload: dict[str, Any] | Exception, calls: list[dict[str, Any]]) -> Any:
+def _fake_httpx(
+    payload: dict[str, Any] | Exception, calls: list[dict[str, Any]]
+) -> SimpleNamespace:
     module = types.SimpleNamespace()
 
     class _HTTPError(Exception):

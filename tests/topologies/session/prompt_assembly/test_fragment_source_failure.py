@@ -5,6 +5,7 @@ that the others still give their fragments, and that the session goes on."""
 
 from __future__ import annotations
 
+from typing import NoReturn
 import asyncio
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,7 @@ def _read_kinds(record_root: Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def _raise_in(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
-    def _raising(*_a: object, **_k: object) -> Any:
+    def _raising(*_a: object, **_k: object) -> NoReturn:
         raise RuntimeError(f"simulated {name} failure")
 
     monkeypatch.setattr(sp, name, _raising)

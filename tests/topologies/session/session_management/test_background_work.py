@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
 
 import pytest
 from topologies.session.session_records.run_lineage.run_record import ParentLink
@@ -80,7 +79,7 @@ def test_the_end_callbacks_stop_the_sessions_tasks_and_runs(
 
 
 def test_children_come_oldest_first_with_their_name_driver_and_time() -> None:
-    def manifest(session_id: str, parent: str | None, created_at: float) -> Any:
+    def manifest(session_id: str, parent: str | None, created_at: float) -> SimpleNamespace:
         return SimpleNamespace(
             session_id=session_id,
             run_record=RunRecord(Path(session_id), None if parent is None else ParentLink(parent)),

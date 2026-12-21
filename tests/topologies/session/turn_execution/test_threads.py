@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from collections.abc import Callable, Coroutine
 from pathlib import Path
 from typing import Any
 
@@ -18,20 +19,20 @@ from topologies.session.turn_execution import threads
 from topologies.session.turn_execution.handles import TurnHandle
 
 
-def run(
+def run[Result](
     tmp_path: Path,
-    work: Any,
+    work: Callable[[], Coroutine[Any, Any, Result]],
     handle: TurnHandle | None = None,
     timeout_seconds: float | None = 10.0,
-    on_pending_interrupt: Any = None,
-) -> Any:
+    on_pending_interrupt: Callable[..., object] = lambda *_arguments: None,
+) -> Result:
     return threads.run_on_worker(
         lambda _runtime: work(),
         tmp_path / "record",
         verb="resume",
         timeout_seconds=timeout_seconds,
         handle_out=handle or TurnHandle(),
-        on_pending_interrupt=on_pending_interrupt or (lambda *_arguments: None),
+        on_pending_interrupt=on_pending_interrupt,
     )
 
 

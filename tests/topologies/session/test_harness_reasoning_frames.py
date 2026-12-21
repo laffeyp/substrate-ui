@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+from substrate_language_models.model_call import ModelRequest, ModelResponse, Responder
 from substrate_tools.calculator import CALCULATOR
 from substrate_language_models.command_line.stream_parsers import (
     CLAUDE_STREAM_JSON,
@@ -31,7 +32,7 @@ class _ScriptedHarness:
     def __init__(self, lines: list[str]) -> None:
         self.lines = lines
 
-    async def respond(self, request: object) -> Any:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         raise AssertionError("a harness driver must take the streaming path")
 
     async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]:
@@ -44,7 +45,7 @@ class _ScriptedHarness:
         yield StreamReply(parser.final_text)
 
 
-def _run(tmp_path: Path, driver: Any) -> list[dict[str, Any]]:
+def _run(tmp_path: Path, driver: Responder) -> list[dict[str, Any]]:
     topo = SessionTopology(
         config=session_config(
             driver=driver,

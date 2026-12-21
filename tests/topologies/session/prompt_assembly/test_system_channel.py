@@ -5,6 +5,7 @@ prompt of any other, and that the record holds what the driver read."""
 
 from __future__ import annotations
 
+from substrate_language_models.model_call import Responder
 import asyncio
 from pathlib import Path
 from typing import Any
@@ -59,7 +60,7 @@ def _bundle(home: Path) -> None:
     (b / "methodology.md").write_text(METHOD, encoding="utf-8")
 
 
-def _run(root: Path, driver: Any) -> list[dict[str, Any]]:
+def _run(root: Path, driver: Responder) -> list[dict[str, Any]]:
     um = UserMessage(text="HELLO", turn_index=0, assembled_prompt="", slash_source="chat")
     topo = SessionTopology(
         config=session_config(

@@ -5,6 +5,7 @@ record, on the child's own loop."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import threading
 import time
 from pathlib import Path
@@ -63,7 +64,7 @@ def _registry(tmp_path: Path) -> tuple[Sessions, dict[str, SessionManifest]]:
     return reg, manifests
 
 
-def _message(reg: Sessions, sid: str, text: str) -> Any:
+def _message(reg: Sessions, sid: str, text: str) -> Callable[[SessionManifest, Path], UserMessage]:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,

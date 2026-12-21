@@ -9,11 +9,12 @@ import asyncio
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 
 from substrate import Initial, PRODUCER_FAILED, TRIGGER_FIRED
+from substrate_language_models.model_call import Responder
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.events import LanguageDrift
 from topologies.session.events import LanguageProfile
@@ -32,7 +33,7 @@ from support.session_turns import record_events
 _FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
 
 
-def _mask_instrument(value: Any) -> Any:
+def _mask_instrument(value: Any) -> Any:  # noqa: ANN401 — any JSON value of a record
     if isinstance(value, dict):
         return {
             k: (
@@ -62,7 +63,7 @@ class Scripted:
         return text
 
 
-def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = True) -> None:
+def _turn(root: Path, driver: Responder, text: str, turn: int, *, language: bool = True) -> None:
     um = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source="chat")
     topo = SessionTopology(
         config=session_config(
@@ -154,7 +155,7 @@ def test_language_off_records_no_language_event(tmp_path: Path) -> None:
 def test_a_failed_measurement_still_returns_the_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def broken(*_: object, **__: object) -> Any:
+    def broken(*_: object, **__: object) -> NoReturn:
         raise RuntimeError("measure failed")
 
     monkeypatch.setattr(lp, "profile", broken)

@@ -5,6 +5,8 @@ interrupt was sent. The record of 10,000 events is read once however long the wa
 
 from __future__ import annotations
 
+from substrate_language_models.model_call import ModelRequest, ModelResponse
+from substrate import LiveRecord
 import asyncio
 import json
 import threading
@@ -36,7 +38,7 @@ NEVER_LANDS = {"kind": "model", "instance": "01M000000000000000000NEVER", "paren
 class Slow(DeterministicResponder):
     slow = False
 
-    async def respond(self, request: Any) -> Any:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         if self.slow:
             await asyncio.sleep(30)
         return await super().respond(request)
@@ -130,7 +132,7 @@ def _spy_on_reads(monkeypatch: pytest.MonkeyPatch) -> tuple[list[int], list[int]
     polls: list[int] = []
     attach = cancel_wait.attach
 
-    def spying(root: Path | str, **keywords: object) -> Any:
+    def spying(root: Path | str, **keywords: object) -> LiveRecord:
         follower = attach(root, **keywords)
         read_new = follower.read_new
 

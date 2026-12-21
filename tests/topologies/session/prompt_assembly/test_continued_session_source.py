@@ -45,7 +45,7 @@ BASE: dict[str, Any] = {
 }
 
 
-def _emitted(inp: Any) -> list[Any]:
+def _emitted(inp: dict[str, list[object]]) -> list[Any]:
     body = session_prompt_producer_factory(
         session_id="s_test",
         sources=session_prompt_sources(**BASE, per_turn="Be brief."),

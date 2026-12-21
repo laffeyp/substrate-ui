@@ -6,6 +6,8 @@ model step starts."""
 
 from __future__ import annotations
 
+from substrate_language_models.command_line.stream_parsers import StreamItem
+from collections.abc import AsyncIterator
 import asyncio
 from pathlib import Path
 from typing import Any
@@ -63,7 +65,7 @@ class FakeHarness:
         self.prompts: list[str] = []
         self.responses: list[dict[str, Any] | None] = []
 
-    async def astream(self, prompt: str, *, system: str = "") -> Any:
+    async def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[StreamItem]:
         self.prompts.append(prompt)
         for i, message in enumerate(self._calls):
             if self._echo:

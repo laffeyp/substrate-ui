@@ -109,7 +109,7 @@ _EXPECTED_PHASE: dict[tuple[str, str, str | None], Phase] = {
 }
 
 
-def _subject(payload: Any) -> str | None:
+def _subject(payload: dict[str, Any]) -> str | None:
     ref = payload.get("producer") if isinstance(payload, dict) else None
     return ref.get("kind") if isinstance(ref, dict) else None
 

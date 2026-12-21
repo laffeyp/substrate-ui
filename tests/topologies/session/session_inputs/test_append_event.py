@@ -77,7 +77,7 @@ def _create(reg: Sessions, tmp_path: Path) -> str:
     ).session_id
 
 
-def _turn(reg: Sessions, session_id: str, text: str) -> Any:
+def _turn(reg: Sessions, session_id: str, text: str) -> tuple[SessionManifest, Path]:
     def build(_m: SessionManifest, _root: Path) -> UserMessage:
         return UserMessage(
             text=text,

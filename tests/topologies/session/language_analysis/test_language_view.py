@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+from substrate_language_models.model_call import Responder
 import asyncio
 import statistics
 from pathlib import Path
-from typing import Any
 
 from substrate import Initial, read_record
 from topologies.session.language_analysis.view import language_view
@@ -37,7 +37,7 @@ class Scripted:
         return text
 
 
-def _turn(root: Path, driver: Any, turn: int, *, language: bool, length: str) -> None:
+def _turn(root: Path, driver: Responder, turn: int, *, language: bool, length: str) -> None:
     um = UserMessage(
         text=f"Question {turn}?", turn_index=turn, assembled_prompt="", slash_source="chat"
     )

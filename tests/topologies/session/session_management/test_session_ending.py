@@ -5,8 +5,9 @@ stand-ins for the dispatcher, the interrupter and the removal."""
 
 from __future__ import annotations
 
+from topologies.session.session_management.session_catalog.catalog import SessionCatalog
+from topologies.session.events import SessionEndRequested
 from pathlib import Path
-from typing import Any
 
 import pytest
 from topologies.session.session_records.run_lineage.run_record import ParentLink
@@ -23,7 +24,9 @@ ROOT, CHILD, GRAND = "s_000000000000e001", "s_000000000000e002", "s_000000000000
 
 
 class Dispatcher:
-    def __init__(self, catalog: Any, failures: dict[str, BaseException] | None = None) -> None:
+    def __init__(
+        self, catalog: SessionCatalog, failures: dict[str, BaseException] | None = None
+    ) -> None:
         self.catalog = catalog
         self.failures = failures or {}
         self.calls: list[tuple[str, str, float | None, float | None]] = []
@@ -31,7 +34,7 @@ class Dispatcher:
     def turn_sync(
         self,
         session_id: str,
-        resume_event: Any = None,
+        resume_event: SessionEndRequested,
         *,
         timeout_seconds: float | None = None,
         lock_timeout_seconds: float | None = None,
@@ -62,7 +65,7 @@ class Removal:
         self.deleted.append(session_id)
 
 
-def _tree(tmp_path: Path) -> Any:
+def _tree(tmp_path: Path) -> SessionCatalog:
     registry = make_registry(base=tmp_path / "sessions")
     for session_id, parent in ((ROOT, None), (CHILD, ROOT), (GRAND, CHILD)):
         registry.catalog.create(
@@ -80,7 +83,7 @@ def _tree(tmp_path: Path) -> Any:
 
 
 def _ending(
-    catalog: Any,
+    catalog: SessionCatalog,
     failures: dict[str, BaseException] | None = None,
     removal: Removal | None = None,
 ) -> tuple[SessionEnding, Dispatcher, list[tuple[str, str]], Removal]:

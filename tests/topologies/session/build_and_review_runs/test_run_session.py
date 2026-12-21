@@ -12,6 +12,7 @@ from typing import Any
 
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, ModelResponse, Responder
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.build_and_review_runs.report import write_report
 from topologies.session.topology import SessionTopology
@@ -37,15 +38,12 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
 class _Fails:
     name = "fails"
 
-    def respond(self, prompt: str) -> str:
-        raise RuntimeError("the model is down")
-
-    async def arespond(self, prompt: str) -> str:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
         raise RuntimeError("the model is down")
 
 
 def _run(
-    tmp_path: Path, driver: Any, script: list[tuple[str, list[Any]]] | None
+    tmp_path: Path, driver: Responder, script: list[tuple[str, list[Any]]] | None
 ) -> list[dict[str, Any]]:
     repo, base = _repo(tmp_path)
     topo = SessionTopology(
