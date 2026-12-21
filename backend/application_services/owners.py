@@ -1,24 +1,27 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The owners of the program's shared work, each built once and handed what it needs."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+
+from backend.application_services.shutdown import ProgramStop
 from backend.applications.catalog import ApplicationCatalog
 from backend.applications.one_shot_runs import OneShotRuns
-from topologies.session.session_management.background_work import BackgroundWork
+from topologies.session.language_analysis.child_process import LanguageChildren
+from topologies.session.language_analysis.views_cache import LanguageViews
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
-from topologies.session.language_analysis.child_process import LanguageChildren
-from topologies.session.language_analysis.views_cache import LanguageViews
-from topologies.session.session_management.session_creation.from_manifest import SessionOpening
-from topologies.session.session_records.catalog import RecordCatalog
+from topologies.session.session_management.background_work import BackgroundWork
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
-from topologies.session.session_management.state_folders import sessions_base
-from backend.application_services.shutdown import ProgramStop
+from topologies.session.session_management.session_creation.from_manifest import SessionOpening
 from topologies.session.session_management.sessions import Sessions
+from topologies.session.session_management.state_folders import sessions_base
+from topologies.session.session_records.catalog import RecordCatalog
 
 
 class ProgramOwners:
