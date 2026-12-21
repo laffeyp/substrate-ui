@@ -42,11 +42,10 @@ from backend.listeners import AppHTTPServer, UnixHTTPServer
 from backend.paths import WEB
 from backend.process import (
     SHUTDOWN_HARD_DEADLINE_S,
+    ServerQuit,
     app_alive,
     app_process_id,
-    install_sigterm_quit,
     raise_open_file_limit,
-    start_parent_watchdog,
 )
 from backend.sessions.lifecycle import (
     load_daemon_config,
@@ -198,8 +197,10 @@ def main() -> None:
         threading.Thread(target=uds_srv.serve_forever, daemon=True).start()
     threading.Thread(target=_run_boot_scan, daemon=True, name="boot_scan").start()
 
-    install_sigterm_quit(app, srv, uds_srv)
-    start_parent_watchdog(app, srv, uds_srv, uds_path)
+    servers = [server for server in (uds_srv, srv) if server is not None]
+    server_quit = ServerQuit(app.program_stop, servers)
+    server_quit.on_sigterm()
+    server_quit.on_app_death(uds_path)
 
     try:
         srv.serve_forever()
