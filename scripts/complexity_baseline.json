@@ -137,16 +137,6 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/session_inputs/attachments.py",
-      "function": "_attachment_text",
-      "complexity": 14
-    },
-    {
-      "path": "topologies/session/session_inputs/attachments.py",
-      "function": "resolve_attachments",
-      "complexity": 14
-    },
-    {
       "path": "topologies/session/session_management/session_catalog/manifest_edits.py",
       "function": "ManifestEdits.set_driver_params",
       "complexity": 18

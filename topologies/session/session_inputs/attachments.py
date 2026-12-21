@@ -6,25 +6,31 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
+from enum import StrEnum
 from pathlib import Path
-from typing import Any
+
+from msgspec import Struct
 
 from topologies.session.session_records.damage import damage_words
 from topologies.session.events import Attachment
 from topologies.session.workspace_access.folder import workspace_target
 from substrate import CRCMismatchError, RecordGapError, read_record
 
-ATTACHMENT_KINDS = (
-    "file",
-    "folder",
-    "lines",
-    "image",
-    "time_range",
-    "element",
-    "plan_item",
-    "event",
-)
 
+class AttachmentKind(StrEnum):
+    FILE = "file"
+    FOLDER = "folder"
+    LINES = "lines"
+    IMAGE = "image"
+    TIME_RANGE = "time_range"
+    ELEMENT = "element"
+    PLAN_ITEM = "plan_item"
+    EVENT = "event"
+
+
+ATTACHMENT_KINDS = tuple(kind.value for kind in AttachmentKind)
+KINDS_WITH_A_GIVEN_TEXT = (AttachmentKind.LINES, AttachmentKind.FOLDER)
 
 ATTACH_FILE_INLINE_MAX = 64 * 1024
 ATTACH_MESSAGE_INLINE_MAX = 256 * 1024
@@ -34,11 +40,37 @@ ATTACH_NOT_INLINED = "(not inlined: "
 ATTACH_NOT_FOUND = "(not found when the message was sent: "
 ATTACH_BINARY_SNIFF = 8 * 1024
 
+_COUNTED_AT_ONCE = 1 << 20
+_UTF8_MARK = b"\xef\xbb\xbf"
+_UTF16_MARKS = (b"\xff\xfe", b"\xfe\xff")
+
+type TextAndRoom = tuple[str, int | None]
+
+
+class SentAttachment(Struct, frozen=True):
+    kind: AttachmentKind
+    label: str
+    ref: str
+    span: tuple[float, ...]
+    given: str | None
+
+    @property
+    def place(self) -> str:
+        if self.kind is AttachmentKind.LINES:
+            return f"{self.ref}, {_span_note(self.span)}"
+        return self.ref
+
+    @property
+    def follow(self) -> str:
+        if self.kind is AttachmentKind.LINES:
+            return "read them with your file tools"
+        return ATTACH_FOLLOW
+
 
 def decode_any(data: bytes) -> tuple[str, str] | None:
-    if data.startswith(b"\xef\xbb\xbf"):
+    if data.startswith(_UTF8_MARK):
         return data[3:].decode("utf-8", errors="replace"), "UTF-8"
-    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+    if data.startswith(_UTF16_MARKS):
         try:
             return data.decode("utf-16"), "UTF-16"
         except UnicodeDecodeError:
@@ -61,6 +93,10 @@ def _image_format(head: bytes) -> str | None:
     if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "WebP"
     return None
+
+
+def _is_binary(head: bytes) -> bool:
+    return not head.startswith((_UTF8_MARK, *_UTF16_MARKS)) and b"\x00" in head
 
 
 def _human_size(n: int) -> str:
@@ -96,104 +132,125 @@ def _slice_span(text: str, span: tuple[float, ...]) -> str:
     return part[0][c1 - 1 :] + "".join(part[1:-1]) + part[-1][:c2]
 
 
-def _folder_text(
-    reference: str, target: Path, workspace: Path, room: int, given: str | None
-) -> tuple[str, int, bool]:
-    if not target.is_dir():
-        return f"{ATTACH_NOT_FOUND}{reference}/)", 0, True
-    base = workspace.resolve(strict=True)
-    shown = f"{target.relative_to(base) if target != base else '.'}/"
-    if given is None:
-        return (
-            f"{ATTACH_NOT_INLINED}no listing was sent; {shown}; list it with your file tools)",
-            0,
-            True,
-        )
-    size = len(given.encode("utf-8"))
-    if size > room:
-        return (
-            f"{ATTACH_NOT_INLINED}a folder listing, past the 256 KB a message inlines; {shown}; list it with your file tools)",
-            0,
-            True,
-        )
-    return given, size, False
+def _not_found(place: str) -> TextAndRoom:
+    return f"{ATTACH_NOT_FOUND}{place})", None
 
 
-def _attachment_text(
-    kind: str,
-    ref: str,
-    span: tuple[float, ...],
-    workspace: Path,
-    room: int,
-    given: str | None = None,
-) -> tuple[str, int, bool]:
-    target = workspace_target(workspace, ref or ".")
-    lines_note = f", {_span_note(span)}" if kind == "lines" else ""
-    if kind == "lines" and given is not None:
-        used = len(given.encode("utf-8"))
-        what = f"{_human_size(used)}, {_line_count(given):,} lines"
-        if used > ATTACH_FILE_INLINE_MAX:
-            return (
-                f"{ATTACH_NOT_INLINED}{what}, over the 64 KB a selection goes inline; {ref}{lines_note}; read them with your file tools)",
-                0,
-                True,
-            )
-        if used > room:
-            return (
-                f"{ATTACH_NOT_INLINED}{what}, past the 256 KB a message inlines; {ref}{lines_note}; read them with your file tools)",
-                0,
-                True,
-            )
-        return f"({ref}{lines_note})\n{given}", used, False
-    if kind == "folder":
-        return _folder_text(ref, target, workspace, room, given)
-    if not target.is_file():
-        return f"{ATTACH_NOT_FOUND}{ref}{lines_note})", 0, True
+def _by_reference(why: str, place: str, follow: str) -> TextAndRoom:
+    return f"{ATTACH_NOT_INLINED}{why}; {place}; {follow})", None
+
+
+def _image_by_reference(sent: SentAttachment, target: Path, head: bytes) -> TextAndRoom:
+    found = _image_format(head)
+    image = f"an image, {found}" if found else "an image"
+    size = _human_size(target.stat().st_size)
+    return _by_reference(f"{image}, {size}", sent.ref, ATTACH_FOLLOW)
+
+
+def _head_of(target: Path) -> bytes:
+    with target.open("rb") as file:
+        return file.read(ATTACH_BINARY_SNIFF)
+
+
+def _lines_on_disk(target: Path) -> int:
+    with target.open("rb") as file:
+        return sum(chunk.count(b"\n") for chunk in iter(lambda: file.read(_COUNTED_AT_ONCE), b""))
+
+
+def _if_it_fits(sent: SentAttachment, text: str, room: int, what: str, opening: str) -> TextAndRoom:
+    used = len(text.encode("utf-8"))
+    measured = f"{_human_size(used)}, {_line_count(text):,} lines"
+    if used > ATTACH_FILE_INLINE_MAX:
+        why = f"{measured}, over the 64 KB {what} goes inline"
+        return _by_reference(why, sent.place, sent.follow)
+    if used > room:
+        why = f"{measured}, past the 256 KB a message inlines"
+        return _by_reference(why, sent.place, sent.follow)
+    return f"({opening})\n{text}", used
+
+
+def _text_on_disk(sent: SentAttachment, target: Path, head: bytes, room: int) -> TextAndRoom:
     size = target.stat().st_size
-    with target.open("rb") as fh:
-        sniff = fh.read(ATTACH_BINARY_SNIFF)
-    fmt = _image_format(sniff) if kind in ("file", "image") else None
-    if kind == "image" or fmt:
-        what = f"an image, {fmt}, " if fmt else "an image, "
-        return f"{ATTACH_NOT_INLINED}{what}{_human_size(size)}; {ref}; {ATTACH_FOLLOW})", 0, True
-    utf16 = sniff.startswith((b"\xff\xfe", b"\xfe\xff"))
-    binary = f"{ATTACH_NOT_INLINED}{_human_size(size)}, binary; {ref}; {ATTACH_FOLLOW})"
-    if not utf16 and not sniff.startswith(b"\xef\xbb\xbf") and b"\x00" in sniff:
-        return binary, 0, True
-    follow = "read them with your file tools" if kind == "lines" else ATTACH_FOLLOW
+    binary = _by_reference(f"{_human_size(size)}, binary", sent.ref, ATTACH_FOLLOW)
+    if _is_binary(head):
+        return binary
     if size > ATTACH_READ_MAX:
-        count = ""
-        if not utf16:
-            with target.open("rb") as fh:
-                n = sum(chunk.count(b"\n") for chunk in iter(lambda: fh.read(1 << 20), b""))
-            count = f", {n:,} lines"
-        return (
-            f"{ATTACH_NOT_INLINED}{_human_size(size)}{count}, over the 64 KB a file goes inline; {ref}{lines_note}; {follow})",
-            0,
-            True,
-        )
+        lines = "" if head.startswith(_UTF16_MARKS) else f", {_lines_on_disk(target):,} lines"
+        why = f"{_human_size(size)}{lines}, over the 64 KB a file goes inline"
+        return _by_reference(why, sent.place, sent.follow)
     decoded = decode_any(target.read_bytes())
     if decoded is None:
-        return binary, 0, True
+        return binary
     text, encoding = decoded
-    if kind == "lines":
-        text = _slice_span(text, span)
-    used = len(text.encode("utf-8"))
-    what = f"{_human_size(used)}, {_line_count(text):,} lines"
-    if used > ATTACH_FILE_INLINE_MAX:
-        return (
-            f"{ATTACH_NOT_INLINED}{what}, over the 64 KB a file goes inline; {ref}{lines_note}; {follow})",
-            0,
-            True,
-        )
-    if used > room:
-        return (
-            f"{ATTACH_NOT_INLINED}{what}, past the 256 KB a message inlines; {ref}{lines_note}; {follow})",
-            0,
-            True,
-        )
-    enc = "" if encoding == "UTF-8" else f", {encoding}"
-    return f"({ref}{lines_note}{enc})\n{text}", used, False
+    if sent.kind is AttachmentKind.LINES:
+        text = _slice_span(text, sent.span)
+    opening = sent.place if encoding == "UTF-8" else f"{sent.place}, {encoding}"
+    return _if_it_fits(sent, text, room, "a file", opening)
+
+
+def _file_text(sent: SentAttachment, workspace: Path, room: int) -> TextAndRoom:
+    target = workspace_target(workspace, sent.ref or ".")
+    if not target.is_file():
+        return _not_found(sent.place)
+    head = _head_of(target)
+    if _image_format(head) is not None:
+        return _image_by_reference(sent, target, head)
+    return _text_on_disk(sent, target, head, room)
+
+
+def _image_text(sent: SentAttachment, workspace: Path, _room: int) -> TextAndRoom:
+    target = workspace_target(workspace, sent.ref or ".")
+    if not target.is_file():
+        return _not_found(sent.place)
+    return _image_by_reference(sent, target, _head_of(target))
+
+
+def _lines_text(sent: SentAttachment, workspace: Path, room: int) -> TextAndRoom:
+    target = workspace_target(workspace, sent.ref or ".")
+    if sent.given is not None:
+        return _if_it_fits(sent, sent.given, room, "a selection", sent.place)
+    if not target.is_file():
+        return _not_found(sent.place)
+    return _text_on_disk(sent, target, _head_of(target), room)
+
+
+def _folder_text(sent: SentAttachment, workspace: Path, room: int) -> TextAndRoom:
+    target = workspace_target(workspace, sent.ref or ".")
+    if not target.is_dir():
+        return _not_found(f"{sent.ref}/")
+    base = workspace.resolve(strict=True)
+    shown = f"{target.relative_to(base) if target != base else '.'}/"
+    follow = "list it with your file tools"
+    if sent.given is None:
+        return _by_reference("no listing was sent", shown, follow)
+    size = len(sent.given.encode("utf-8"))
+    if size > room:
+        why = "a folder listing, past the 256 KB a message inlines"
+        return _by_reference(why, shown, follow)
+    return sent.given, size
+
+
+def _no_text(_sent: SentAttachment, _workspace: Path, _room: int) -> TextAndRoom:
+    return "", 0
+
+
+WORKSPACE_TEXTS: dict[AttachmentKind, Callable[[SentAttachment, Path, int], TextAndRoom]] = {
+    AttachmentKind.FILE: _file_text,
+    AttachmentKind.FOLDER: _folder_text,
+    AttachmentKind.LINES: _lines_text,
+    AttachmentKind.IMAGE: _image_text,
+    AttachmentKind.TIME_RANGE: _no_text,
+    AttachmentKind.ELEMENT: _no_text,
+    AttachmentKind.PLAN_ITEM: _no_text,
+}
+
+
+def _workspace_text(sent: SentAttachment, workspace: Path, room: int) -> TextAndRoom:
+    try:
+        return WORKSPACE_TEXTS[sent.kind](sent, workspace, room)
+    except OSError as exc:
+        why = f"it could not be read, {exc.strerror or type(exc).__name__}"
+        return _by_reference(why, sent.ref, ATTACH_FOLLOW)
 
 
 def _event_text(record_root: Path, reference: str, index: int) -> str:
@@ -212,67 +269,82 @@ def _event_text(record_root: Path, reference: str, index: int) -> str:
     )
 
 
+def _is_line_range(span: tuple[float, ...]) -> bool:
+    if any(x != int(x) for x in span):
+        return False
+    if len(span) == 2:
+        return 1 <= span[0] <= span[1]
+    if len(span) != 4:
+        return False
+    first_line, first_column, last_line, last_column = span
+    return (
+        1 <= first_line <= last_line
+        and first_column >= 1
+        and last_column >= 0
+        and (first_line < last_line or first_column <= last_column + 1)
+    )
+
+
+def _sent_span(raw: object, kind: AttachmentKind, index: int) -> tuple[float, ...]:
+    if not (
+        isinstance(raw, list)
+        and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in raw)
+    ):
+        raise ValueError(f"attachments[{index}].span must be a list of numbers")
+    span = tuple(float(x) for x in raw)
+    if kind is AttachmentKind.LINES and not _is_line_range(span):
+        raise ValueError(
+            f"attachments[{index}].span must be [first, last] lines or "
+            "[line, column, line, column], from 1"
+        )
+    return span
+
+
+def _sent_text(raw: object, kind: AttachmentKind, index: int) -> str | None:
+    if raw is None:
+        return None
+    if kind not in KINDS_WITH_A_GIVEN_TEXT or not isinstance(raw, str):
+        raise ValueError(
+            f"attachments[{index}].text is a folder's listing or a line range's text, a string"
+        )
+    return raw
+
+
+def _sent_attachment(item: object, index: int) -> SentAttachment:
+    if not isinstance(item, dict):
+        raise ValueError(f"attachments[{index}] must be an object")
+    if item.get("kind") not in ATTACHMENT_KINDS:
+        raise ValueError(f"attachments[{index}].kind must be one of {', '.join(ATTACHMENT_KINDS)}")
+    kind, label, ref = AttachmentKind(item["kind"]), item.get("label"), item.get("ref")
+    if not isinstance(label, str) or not label:
+        raise ValueError(f"attachments[{index}].label must be a non-empty string")
+    if not isinstance(ref, str):
+        raise ValueError(f"attachments[{index}].ref must be a string")
+    span = _sent_span(item.get("span", []), kind, index)
+    return SentAttachment(kind, label, ref, span, _sent_text(item.get("text"), kind, index))
+
+
 def resolve_attachments(
     raw: object, workspace: Path, record_root: Path
-) -> tuple[tuple[Any, ...], int]:
+) -> tuple[tuple[Attachment, ...], int]:
     if raw is None:
         return (), 0
     if not isinstance(raw, list):
         raise ValueError("attachments must be a list or absent")
-    out: list[Any] = []
+    out: list[Attachment] = []
     room = ATTACH_MESSAGE_INLINE_MAX
     by_reference = 0
-    for i, item in enumerate(raw):
-        if not isinstance(item, dict):
-            raise ValueError(f"attachments[{i}] must be an object")
-        kind, label, ref = item.get("kind"), item.get("label"), item.get("ref")
-        if kind not in ATTACHMENT_KINDS:
-            raise ValueError(f"attachments[{i}].kind must be one of {', '.join(ATTACHMENT_KINDS)}")
-        if not isinstance(label, str) or not label:
-            raise ValueError(f"attachments[{i}].label must be a non-empty string")
-        if not isinstance(ref, str):
-            raise ValueError(f"attachments[{i}].ref must be a string")
-        span_raw = item.get("span", [])
-        if not (
-            isinstance(span_raw, list)
-            and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in span_raw)
-        ):
-            raise ValueError(f"attachments[{i}].span must be a list of numbers")
-        span = tuple(float(x) for x in span_raw)
-        if kind == "lines" and not (
-            all(x == int(x) for x in span)
-            and (
-                (len(span) == 2 and 1 <= span[0] <= span[1])
-                or (
-                    len(span) == 4
-                    and 1 <= span[0] <= span[2]
-                    and span[1] >= 1
-                    and span[3] >= 0
-                    and (span[0] < span[2] or span[1] <= span[3] + 1)
-                )
-            )
-        ):
-            raise ValueError(
-                f"attachments[{i}].span must be [first, last] lines or [line, column, line, column], from 1"
-            )
-        given = item.get("text")
-        if given is not None and (kind not in ("lines", "folder") or not isinstance(given, str)):
-            raise ValueError(
-                f"attachments[{i}].text is a folder's listing or a line range's text, a string"
-            )
-        text = ""
-        if kind in ("file", "lines", "folder", "image"):
-            try:
-                text, used, referred = _attachment_text(kind, ref, span, workspace, room, given)
-            except OSError as exc:
-                text, used, referred = (
-                    f"{ATTACH_NOT_INLINED}it could not be read, {exc.strerror or type(exc).__name__}; {ref}; {ATTACH_FOLLOW})",
-                    0,
-                    True,
-                )
+    for index, item in enumerate(raw):
+        sent = _sent_attachment(item, index)
+        text: str
+        used: int | None
+        if sent.kind is AttachmentKind.EVENT:
+            text, used = _event_text(record_root, sent.ref, index), 0
+        else:
+            text, used = _workspace_text(sent, workspace, room)
+        if used is None:
+            by_reference += 1
+        else:
             room -= used
-            by_reference += int(referred)
-        elif kind == "event":
-            text = _event_text(record_root, ref, i)
-        out.append(Attachment(kind=kind, label=label, ref=ref, span=span, text=text))
+        out.append(Attachment(sent.kind.value, sent.label, sent.ref, sent.span, text))
     return tuple(out), by_reference
