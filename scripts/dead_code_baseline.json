@@ -183,12 +183,6 @@
     {
       "file": "topologies/session/events.py",
       "kind": "unused variable",
-      "symbol": "commits",
-      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
-    },
-    {
-      "file": "topologies/session/events.py",
-      "kind": "unused variable",
       "symbol": "driver_model",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },

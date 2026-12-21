@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""The report of a run session: what its turn replied, what it changed in its worktree, and
+whether it did what it was asked."""
+
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
 from typing import Any
+
 from topologies.session.events import ReportWritten
+from topologies.session.session_records.session_record import turn_replies
 from topologies.session.session_vocabulary.kinds import ReturnReason
 from topologies.session.session_vocabulary.kinds import RunOutcome
-from topologies.session.session_records.session_record import turn_replies
-
 
 _OUTCOMES = {
     ReturnReason.REPLIED: RunOutcome.DONE,
@@ -18,14 +21,26 @@ _OUTCOMES = {
 }
 
 
-def _git(cwd: Path, failures: list[str], *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
-    if done.returncode != 0:
-        failure = done.stderr.strip() or f"git {args[0]} exited {done.returncode}"
-        if failure not in failures:
-            failures.append(failure)
+class _Worktree:
+    def __init__(self, path: Path, base: str) -> None:
+        self.path = path
+        self.failures: list[str] = []
+        self.branch = self._git("rev-parse", "--abbrev-ref", "HEAD").strip() or None
+        changed = self._git("diff", "--name-only", "-z", f"{base}..HEAD")
+        self.committed = [name for name in changed.split("\0") if name]
+        self.uncommitted = _uncommitted(self._git("status", "--porcelain", "-z"))
+        self.commits = self._git("log", "--format=%h", f"{base}..HEAD").splitlines()
+
+    def _git(self, *words: str) -> str:
+        done = subprocess.run(
+            ["git", "-C", str(self.path), *words], capture_output=True, text=True, check=False
+        )
+        if done.returncode == 0:
+            return done.stdout
+        failure = done.stderr.strip() or f"git {words[0]} exited {done.returncode}"
+        if failure not in self.failures:
+            self.failures.append(failure)
         return ""
-    return done.stdout
 
 
 def _uncommitted(status: str) -> list[str]:
@@ -40,6 +55,23 @@ def _uncommitted(status: str) -> list[str]:
     return files
 
 
+def _git_note(worktree: _Worktree) -> str | None:
+    if not worktree.failures:
+        return None
+    return f"[git could not read the worktree {worktree.path}: {'; '.join(worktree.failures)}]"
+
+
+def _handoff_note(worktree: _Worktree, expected_branch: str | None) -> str | None:
+    if expected_branch is None:
+        return None
+    problems: list[str] = []
+    if worktree.branch != expected_branch:
+        problems.append(f"expected branch {expected_branch!r}, found {worktree.branch!r}")
+    if worktree.uncommitted:
+        problems.append(f"uncommitted files: {', '.join(worktree.uncommitted)}")
+    return f"[build handoff failed: {'; '.join(problems)}]" if problems else None
+
+
 def write_report(
     reason: str,
     events: list[dict[str, Any]],
@@ -49,33 +81,18 @@ def write_report(
     expected_branch: str | None = None,
 ) -> ReportWritten:
     replies = turn_replies(events)
-    failures: list[str] = []
-    branch = _git(worktree, failures, "rev-parse", "--abbrev-ref", "HEAD").strip() or None
-    changed = _git(worktree, failures, "diff", "--name-only", "-z", f"{base}..HEAD")
-    committed = [name for name in changed.split("\0") if name]
-    uncommitted = _uncommitted(_git(worktree, failures, "status", "--porcelain", "-z"))
-    commit_hashes = _git(worktree, failures, "log", "--format=%h", f"{base}..HEAD").splitlines()
-    reply = replies[-1][1] if replies else ""
+    found = _Worktree(worktree, base)
+    has_replied = reason == ReturnReason.REPLIED
+    handoff_note = _handoff_note(found, expected_branch) if has_replied else None
+    notes = [note for note in (_git_note(found), handoff_note) if note is not None]
     outcome = _OUTCOMES.get(ReturnReason(reason), RunOutcome.FAILED)
-    if failures:
-        note = f"[git could not read the worktree {worktree}: {'; '.join(failures)}]"
-        reply = f"{reply}\n{note}" if reply else note
-        if outcome is RunOutcome.DONE:
-            outcome = RunOutcome.FAILED
-    if expected_branch is not None and reason == ReturnReason.REPLIED:
-        problems: list[str] = []
-        if branch != expected_branch:
-            problems.append(f"expected branch {expected_branch!r}, found {branch!r}")
-        if uncommitted:
-            problems.append(f"uncommitted files: {', '.join(uncommitted)}")
-        if problems:
-            note = f"[build handoff failed: {'; '.join(problems)}]"
-            reply = f"{reply}\n{note}" if reply else note
-            outcome = RunOutcome.FAILED
+    if notes and outcome is RunOutcome.DONE:
+        outcome = RunOutcome.FAILED
+    reply = replies[-1][1] if replies else ""
     return ReportWritten(
         outcome=outcome,
-        reply=reply,
-        files=list(dict.fromkeys([*committed, *uncommitted])),
-        branch=None if branch == "HEAD" else branch,
-        commits=commit_hashes,
+        reply="\n".join([*([reply] if reply else []), *notes]),
+        files=list(dict.fromkeys([*found.committed, *found.uncommitted])),
+        branch=None if found.branch == "HEAD" else found.branch,
+        commits=found.commits,
     )
