@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// One file's hunks through the running app (sprint 418; roadmap 2026-11-09-code-editor r8, E2). A
-// real repository (main with src/menu.ts) is bound through the picker; in the session's workspace
-// src/menu.ts is then changed and src/new.ts added, uncommitted (sprint 483: the base is the
-// branch's own last commit). The window reads GET /api/session/<id>/diff?path= for both files and
-// for a path outside the workspace, through the pane's own client, so each read runs the way every
-// request does (the page, the window host, the service host; sprint 715). The answer's hunk headers
-// must equal `git diff -U0 HEAD` (a new file: against nothing, `git diff --no-index`); after close,
-// the trace must hold DIFF_READ base head with each read's hunk count (main writes it for the
-// service host, main.jsonl), and the outside path a 400, which the service host does not answer: a
-// relay in front of the daemon's socket saw no diff request but that one.
+// One file's hunks through the running app. A real repository (main with src/menu.ts) is bound
+// through the picker; in the session's workspace src/menu.ts is then changed and src/new.ts added,
+// uncommitted (the base is the branch's own last commit). The window reads
+// GET /api/session/<id>/diff?path= for both files and for a path outside the workspace, through the
+// pane's own client, so each read runs the way every request does (the page, the window host, the
+// service host). The answer's hunk headers must equal `git diff -U0 HEAD` (a new file: against
+// nothing, `git diff --no-index`); after close, the trace must hold DIFF_READ base head with each
+// read's hunk count (main writes it for the service host, main.jsonl), and the outside path a 400,
+// which the service host does not answer: a relay in front of the daemon's socket saw no diff
+// request but that one.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
@@ -20,22 +19,17 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
 import { watchDaemon } from "../library/daemon_relay";
+import { commitAll, git, initRepository } from "../library/scratch_repository";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const repo = join(__dirname, ".scratch", "session-hunks-" + process.pid);
   mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main");
-  git(repo, "config", "user.email", "gate@example.invalid");
-  git(repo, "config", "user.name", "gate");
+  initRepository(repo);
   writeFileSync(join(repo, "src/menu.ts"), "a\nb\nc\nd\n");
-  git(repo, "add", "-A");
-  git(repo, "commit", "-q", "-m", "base");
+  commitAll(repo);
   const launch = launchArgs();
   const relay = watchDaemon(launch, "session_hunks");
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });

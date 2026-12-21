@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The sent message shows its chips (sprint 452; roadmap r13 E10.2; ADD-TO-MESSAGE-2026-11-10-r3,
-// what you see; D94). A repository written here holds src/cart.ts; the deterministic driver.
-// ⌥-click on cart.ts in the editor's tree adds its chip; a chip for gone.ts, a file that is not
-// there, is put in the bar's store (the tree offers no missing file). "look" is sent. These agree:
+// The sent message shows its chips. A repository written here holds src/cart.ts; the deterministic
+// driver. ⌥-click on cart.ts in the editor's tree adds its chip; a chip for gone.ts, a file that is
+// not there, is put in the bar's store (the tree offers no missing file). "look" is sent. These
+// agree:
 //   the message's row shows two chips, cart.ts and gone.ts; cart.ts solid with its path as its
 //   hover; gone.ts dashed, its hover the path and "(not found when the message was sent: gone.ts)";
 //   window-1.jsonl: TRANSCRIPT_CHIPS_DRAWN chips 2 by_reference 1 with the UserMessage's seq;
@@ -11,19 +11,17 @@
 // A screenshot of the row goes to runs/packaged/sprint-452-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp } from "../library/window_reading";
+import { commitAll, initRepository } from "../library/scratch_repository";
 import { windowRecords } from "../library/trace_reading";
 import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 type Chip = { ref: string; dashed: boolean; title: string; label: string };
 const sentChips = (win: Page) =>
   win.evaluate(
@@ -42,23 +40,6 @@ const returned = (win: Page) =>
           .snapshot().rawEnvelopes ?? []
       ).filter((e) => e.kind === "Returned").length,
   );
-async function until<T>(
-  win: Page,
-  what: string,
-  read: () => Promise<T>,
-  ok: (v: T) => boolean,
-  ms = 15_000,
-): Promise<T> {
-  const deadline = Date.now() + ms;
-  let v = await read();
-  while (!ok(v) && Date.now() < deadline) {
-    await settled(win);
-    v = await read();
-  }
-  if (!ok(v)) throw new Error(`${what}: ${JSON.stringify(v)}`);
-  return v;
-}
-
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -71,12 +52,9 @@ async function main(): Promise<void> {
   mkdirSync(shots, { recursive: true });
   const repo = join(__dirname, ".scratch", "sent-message-chips-" + process.pid);
   mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main");
-  git(repo, "config", "user.email", "gate@example.invalid");
-  git(repo, "config", "user.name", "gate");
+  initRepository(repo);
   writeFileSync(join(repo, "src/cart.ts"), "export const total = 1;\n");
-  git(repo, "add", "-A");
-  git(repo, "commit", "-q", "-m", "base");
+  commitAll(repo);
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
@@ -90,7 +68,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    await until(
+    await untilSettled(
       win,
       "hello's Returned",
       () => returned(win),
@@ -103,7 +81,7 @@ async function main(): Promise<void> {
       .locator('[data-tree-row="src/cart.ts"]')
       .first()
       .click({ modifiers: ["Alt"] });
-    await until(
+    await untilSettled(
       win,
       "cart.ts's chip",
       () => win.locator('[data-chip="src/cart.ts"]').count(),
@@ -133,14 +111,14 @@ async function main(): Promise<void> {
     await box.click();
     await box.fill("look");
     await win.keyboard.press("Enter");
-    await until(
+    await untilSettled(
       win,
       "look's Returned",
       () => returned(win),
       (n) => n >= 2,
       30_000,
     );
-    const chips = await until(
+    const chips = await untilSettled(
       win,
       "the sent message's chips from the record",
       () => sentChips(win),
