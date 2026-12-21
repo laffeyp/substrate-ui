@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The history window (rebuilt in K261): which turns and tool outputs fit the budget.
+"""Plans which turns and which tool outputs of a session fit the budget of the next prompt.
 
-The window keeps the most recent turns whose rendered size fits the budget (driver context x
-headroom, minus the fixed head); the current turn always stays. When turns drop, one
-`TranscriptCompacted` names the dropped range. Sizes are token counts (`token_count`, § AG, K352);
-the driver's own counts for each call are on `ModelReply.usage` (K262).
+The budget is the model's context window times a headroom, less the head of the prompt. The outputs
+of old tool calls are cleared first; if the rest is still too large, the oldest turns are dropped.
+The current turn always stays. Sizes are counts of tokens, corrected by what the model reports.
 """
 
 from __future__ import annotations

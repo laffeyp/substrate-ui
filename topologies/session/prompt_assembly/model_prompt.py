@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One model call's prompt (session prompt builder, piece A; rebuilt in K261).
+"""The prompt of one model call, built from the seed, the fragments, the turns and the notices.
 
-`compose_model_prompt` builds the whole prompt for one model call: the seed, the session's prompt
-fragments and per_turn by precedence, the kept turns with the current one last, any interrupt,
-background-task notices. The model step appends its pre-K261 endings, records the final text as
-`PromptComposed` and sends it unchanged.
+`compose_model_prompt` gives the text of the system channel and the prompt: the seed and the
+fragments by their precedence, the turns that are kept, the current one last, then the notices of
+work that ended. The model step adds the directive a call needs, records the text as
+`PromptComposed` and sends that text.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from topologies.session.prompt_assembly.guidance_bundles.bundles import LEGACY_BUNDLE_NAMES
@@ -117,7 +117,7 @@ def result_lines(kind: str, payload: Mapping[str, Any], tool: str, seq: int) -> 
     return whole, placeholder
 
 
-def attachment_lines(attachments: Any) -> list[str]:
+def attachment_lines(attachments: Iterable[object] | None) -> list[str]:
     out: list[str] = []
     for a in attachments or ():
         if not isinstance(a, Mapping):
