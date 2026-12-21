@@ -1,9 +1,7 @@
-"""Names that become one path component.
-
-A bundle name or a role name is joined onto a directory (`<bundles_root>/<name>/`,
-`<prompts>/<role>.md`). Each must name one entry in that directory: a name with a separator or a
-`..` would reach outside it ( F110: `PATCH /api/session {bundle: "../x"}`).
-"""
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Refuses a name of a bundle, a role or a skill that would reach outside the folder it is looked up
+in: each must name one entry there, so it holds no separator and no `..`."""
 
 from __future__ import annotations
 
