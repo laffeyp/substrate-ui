@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Fail when a Python function is more complex than the limit allows (Sprint 610).
+"""Fail when a Python function is more complex than the limit allows.
 
-Ruff's `C901` (McCabe complexity) reports every function over `lint.mccabe.max-complexity`, but ruff
-has no baseline feature, so a limit of 10 over today's code would fail on the first run. This script
-supplies the baseline. It runs ruff with `--select C901` and the limit passed on the command line
-(ruff.toml is not changed) over the repository's top-level Python modules and `scripts/*/*.py`, then
-compares the findings with `scripts/checks/complexity_baseline.json`, keyed by file path and
-qualified function name (`Class.method`, `outer.inner`) with the complexity number.
+Ruff's `C901` (McCabe complexity) reports every function over `lint.mccabe.max-complexity`, and has
+no baseline. This script supplies one. It runs ruff with `--select C901` and the limit
+on the command line over the modules at the root, the app's packages and the scripts,
+then compares the findings
+with `scripts/checks/complexity_baseline.json`, keyed by file path and qualified function name
+(`Class.method`, `outer.inner`) with the complexity number.
 
 It exits 1 on:
   - a function over the limit that the baseline does not list ("not in baseline");
@@ -70,14 +70,21 @@ def qualified_names(path: Path) -> dict[int, str]:
     return names
 
 
-def run_ruff() -> list[dict]:
-    files = [
+def python_files(folder: str, pattern: str) -> list[str]:
+    return sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / folder).glob(pattern))
+
+
+def checked_files() -> list[str]:
+    return [
         *MODULES,
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "backend").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "topologies").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "command_line").rglob("*.py")),
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*/*.py")),
+        *python_files("backend", "**/*.py"),
+        *python_files("topologies", "**/*.py"),
+        *python_files("command_line", "**/*.py"),
+        *python_files("scripts", "*/*.py"),
     ]
+
+
+def run_ruff() -> list[dict]:
     command = [
         sys.executable,
         "-m",
@@ -92,7 +99,7 @@ def run_ruff() -> list[dict]:
         "--no-cache",
         "--force-exclude",
         "--exit-zero",
-        *files,
+        *checked_files(),
     ]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     if done.returncode != 0:
@@ -119,11 +126,12 @@ def current_findings() -> dict[Key, tuple[int, int]]:
 def load_baseline() -> dict[Key, int]:
     if not BASELINE.exists():
         return {}
-    data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    shared: dict[tuple[str, ...], int | str] = {
-        (e["path"], e["function"]): int(e["complexity"]) for e in data["functions"]
+    document = json.loads(BASELINE.read_text(encoding="utf-8"))
+    shared = {(e["path"], e["function"]): int(e["complexity"]) for e in document["functions"]}
+    return {
+        (path, name): complexity
+        for (path, name), complexity in merged_keyed("complexity", shared, parts=2).items()
     }
-    return {(k[0], k[1]): int(v) for k, v in merged_keyed("complexity", shared, 2).items()}
 
 
 def write_baseline(entries: dict[Key, int]) -> None:
@@ -154,19 +162,21 @@ def pruned(found: dict[Key, tuple[int, int]], baseline: dict[Key, int]) -> dict[
     return {key: min(number, found[key][0]) for key, number in baseline.items() if key in found}
 
 
+def rewrite_baseline(found: dict[Key, tuple[int, int]]) -> None:
+    if BASELINE.exists():
+        write_baseline(pruned(found, load_baseline()))
+    else:
+        write_baseline({key: complexity for key, (complexity, _line) in found.items()})
+
+
 def main(argv: list[str]) -> int:
     found = current_findings()
-    baseline = load_baseline()
     if "--prune" in argv:
-        first_run = not BASELINE.exists()
-        write_baseline(
-            {k: n for k, (n, _line) in found.items()} if first_run else pruned(found, baseline)
-        )
+        rewrite_baseline(found)
         print(f"check_complexity: wrote {BASELINE.relative_to(ROOT)}")
-        baseline = load_baseline()
-    problems = failures(found, baseline)
-    for line in problems:
-        print(line)
+    problems = failures(found, load_baseline())
+    for problem in problems:
+        print(problem)
     return 1 if problems else 0
 
 
