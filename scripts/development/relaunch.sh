@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# Deterministic Electron + server restart. Every change goes down and
-# back up as one atomic operation — no half-alive processes, no stale
-# window fooling the developer.
+# Stop the Electron app and the server of this checkout, and start the app again.
 #
-# Why this exists: src/main/deep_links.ts calls
-# app.requestSingleInstanceLock(). A stray Electron process
-# from an earlier launch holds the lock; a new `npm run electron` then
-# fails the lock and exits, leaving the old window. This script kills
-# every Electron and every substrate-ui server.py rooted at THIS
-# repo's node_modules path (not any other Electron app on the box),
-# waits for the ports to clear, then launches one fresh instance.
+# The app runs once: an Electron process left from an earlier start holds the lock, and a new one
+# exits and leaves the old window. The script stops what runs from this checkout's paths, and every
+# `npm exec electron` and `electron/cli.js`, waits until the app and the server are gone, starts one
+# app, and returns when its server is up. The output goes to /tmp/substrate-ui-electron.log.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -21,7 +16,6 @@ LOG="/tmp/substrate-ui-electron.log"
 
 echo "[relaunch] repo: $REPO"
 
-# 1. Kill every process rooted at THIS repo.
 kill_matching() {
   local pattern="$1"
   local pids
@@ -38,7 +32,6 @@ kill_matching "$SERVER_PATH"
 kill_matching "npm exec electron"
 kill_matching "electron/cli.js"
 
-# 2. Wait for everything to actually be gone.
 for _ in $(seq 1 30); do
   if ! pgrep -f "$ELECTRON_PATH" >/dev/null 2>&1 \
      && ! pgrep -f "$SERVER_PATH" >/dev/null 2>&1; then
@@ -57,16 +50,12 @@ if [ "$REMAIN_E" != "0" ] || [ "$REMAIN_S" != "0" ]; then
 fi
 echo "[relaunch] clean state confirmed"
 
-# 3. Launch fresh. Redirect all output to the log; disown so the shell
-#    returns immediately. Boot-scan runs in the background inside
-#    server.py, so the window paints within ~500ms of this line.
 : > "$LOG"
 cd "$REPO"
 nohup npm run electron > "$LOG" 2>&1 < /dev/null &
 disown
 echo "[relaunch] launched; log: $LOG"
 
-# 4. Wait for the port readback so a subsequent `open` won't race.
 for _ in $(seq 1 100); do
   if grep -q "server up on http" "$LOG" 2>/dev/null; then
     grep "port=" "$LOG" | head -1

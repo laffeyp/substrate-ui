@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+# Install the substrate beside this checkout into the app's .venv, and check what was installed.
+#
+# The check compares every file of every package with its source, and refuses an editable install, an
+# install from another folder and a package outside the .venv. What it found is written to
+# .venv/substrate-install.json and .venv/substrate-kernel-refresh.json.
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
