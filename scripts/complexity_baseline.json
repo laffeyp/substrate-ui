@@ -112,16 +112,6 @@
       "complexity": 12
     },
     {
-      "path": "topologies/session/prompt_assembly/session_prompt_producer.py",
-      "function": "session_prompt_producer_factory",
-      "complexity": 12
-    },
-    {
-      "path": "topologies/session/prompt_assembly/session_prompt_producer.py",
-      "function": "session_prompt_producer_factory._session_prompt",
-      "complexity": 11
-    },
-    {
       "path": "topologies/session/session_management/session_catalog/manifest_edits.py",
       "function": "ManifestEdits.set_driver_params",
       "complexity": 18

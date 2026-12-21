@@ -427,6 +427,12 @@
       "note": "a field of the JSON answer of /api/models"
     },
     {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "precedence",
+      "note": "a field of PromptFragment; read by consumers of the record"
+    },
+    {
       "file": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
       "kind": "unused variable",
       "symbol": "retrieval_kind",

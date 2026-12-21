@@ -1,25 +1,22 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The `session_prompt` producer (K263): which prompt sources run, in one step.
+"""The `session_prompt` Producer, which writes the fragments a session's prompts are built from.
 
-It runs once at session open and emits, in order:
+When a session opens it writes a warning if the seed leaves no room, the fragments of each source
+the session names, and the events of a conversation it continues. When a setting has changed it
+writes the change and the fragments of the sources that the change rewrites.
 
-1. `SessionWarning(kind=seed_alone_exceeds)` when the seed and `per_turn` alone pass the driver's
-   headroom;
-2. one or more `PromptFragment` per source the session names, built by `prompts/fragments.py`;
-3. the events of a continued conversation, built by `prompts/continued_session.py`.
-
-Before K263 each source was its own producer, so a failure stopped that source alone. Here each
-source builds its fragments in full before any is yielded; a source that raises yields none, and
-the producer records `SessionWarning(kind=fragment_source_failed, source_name=<source>,
-detail=<the error>)` and goes on. The tool seam treats a tool's error the same way.
+A source builds all its fragments before one is written. One that raises writes none: a warning
+names it and its error, and the others go on.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
+
+import msgspec
 
 from substrate import describe_error
 from substrate_tools.tool import Tool
@@ -82,60 +79,68 @@ def session_prompt_sources(
     return sources
 
 
+def _written_by(
+    name: PromptSource, source: Source, session_id: str
+) -> list[PromptFragment] | SessionWarning:
+    try:
+        return source()
+    except Exception as error:  # noqa: BLE001 — a failed source is recorded, not raised
+        return SessionWarning(
+            session_id=session_id,
+            kind=SessionWarningKind.FRAGMENT_SOURCE_FAILED,
+            seed_tokens=0,
+            driver_context_tokens=0,
+            source_name=str(name),
+            detail=describe_error(error),
+        )
+
+
+def _of_generation(fragment: PromptFragment, generation: object) -> PromptFragment:
+    if generation is None:
+        return fragment
+    provenance = {**fragment.provenance, "generation": generation}
+    return msgspec.structs.replace(fragment, provenance=provenance)
+
+
+def _change_events(
+    session_id: str, sources: dict[PromptSource, Source], changed: Mapping[str, Any]
+) -> Iterator[SessionChanged | SessionWarning | PromptFragment]:
+    for change in changed["changes"]:
+        yield SessionChanged(
+            field=str(change["field"]), old=str(change["old"]), new=str(change["new"])
+        )
+    for name in [name for name in sources if name in changed["only"]]:
+        written = _written_by(name, sources[name], session_id)
+        if isinstance(written, SessionWarning):
+            yield written
+            continue
+        cleared = PromptFragment(
+            source=str(name), text="", precedence=0, provenance={"cleared": True}
+        )
+        for fragment in written or [cleared]:
+            yield _of_generation(fragment, changed.get("generation"))
+
+
 def session_prompt_producer_factory(
     *,
     session_id: str,
     sources: dict[PromptSource, Source],
     seed_warning: SessionWarning | None,
     continued_session: dict[str, Any] | None = None,
-) -> Callable[[], Any]:
-
-    async def _session_prompt(
-        inp: Any,
-    ) -> AsyncIterator[Any]:
-        change_run = hasattr(inp, "get") and inp.get("changes") is not None
-        changes = list(inp.get("changes") or ()) if change_run else []
-        only = set(inp.get("only") or ()) if change_run else set()
-        generation = inp.get("generation") if hasattr(inp, "get") else None
-        for change in changes:
-            yield SessionChanged(
-                field=str(change["field"]), old=str(change["old"]), new=str(change["new"])
-            )
-        if seed_warning is not None and not change_run:
+) -> Callable[[], Callable[[Mapping[str, Any]], AsyncIterator[Any]]]:
+    def opening_events() -> Iterator[Any]:
+        if seed_warning is not None:
             yield seed_warning
         for name, source in sources.items():
-            if change_run and str(name) not in only:
-                continue
-            try:
-                fragments = source()
-            except Exception as exc:  # noqa: BLE001 — a failed source is recorded, not raised
-                yield SessionWarning(
-                    session_id=session_id,
-                    kind=SessionWarningKind.FRAGMENT_SOURCE_FAILED,
-                    seed_tokens=0,
-                    driver_context_tokens=0,
-                    source_name=str(name),
-                    detail=describe_error(exc),
-                )
-                continue
-            if change_run and not fragments:
-                fragments = [
-                    PromptFragment(
-                        source=str(name), text="", precedence=0, provenance={"cleared": True}
-                    )
-                ]
-            for fragment in fragments:
-                if generation is not None:
-                    fragment = PromptFragment(
-                        source=fragment.source,
-                        text=fragment.text,
-                        precedence=fragment.precedence,
-                        provenance={**fragment.provenance, "generation": int(generation)},
-                    )
-                yield fragment
-        if continued_session is not None and not change_run:
-            for continued_event in continued_session_events(continued_session):
-                yield continued_event
+            written = _written_by(name, source, session_id)
+            yield from [written] if isinstance(written, SessionWarning) else written
+        if continued_session is not None:
+            yield from continued_session_events(continued_session)
+
+    async def _session_prompt(given: Mapping[str, Any]) -> AsyncIterator[Any]:
+        is_change = given.get("changes") is not None
+        for event in _change_events(session_id, sources, given) if is_change else opening_events():
+            yield event
 
     return lambda: _session_prompt
 
