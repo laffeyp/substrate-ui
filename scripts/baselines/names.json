@@ -7,7 +7,6 @@
   "substrate-ui/backend/runs/routes_records.py": 11,
   "substrate-ui/backend/runs/routes_topology.py": 2,
   "substrate-ui/backend/sessions/routes_edit.py": 4,
-  "substrate-ui/backend/sessions/routes_open.py": 6,
   "substrate-ui/backend/trace.py": 1,
   "substrate-ui/demo_topologies.py": 1,
   "substrate-ui/electron/main/application.ts": 1,

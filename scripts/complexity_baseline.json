@@ -7,11 +7,6 @@
       "complexity": 36
     },
     {
-      "path": "backend/sessions/routes_open.py",
-      "function": "session_create",
-      "complexity": 29
-    },
-    {
       "path": "gen_demo_records.py",
       "function": "main",
       "complexity": 12
