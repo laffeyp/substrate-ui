@@ -1,6 +1,5 @@
 {
   "substrate-ui/command_line/chat.py": 5,
-  "substrate-ui/command_line/chat_stream.py": 7,
   "substrate-ui/command_line/session.py": 2,
   "substrate-ui/daemon/drivers/login.py": 7,
   "substrate-ui/daemon/drivers/routes.py": 12,
@@ -224,7 +223,6 @@
   "substrate-ui/tests/orchestration/background_work/test_session_end_stops_tasks.py": 1,
   "substrate-ui/tests/orchestration/background_work/test_task_table_owner.py": 6,
   "substrate-ui/tests/orchestration/command_line/test_chat.py": 1,
-  "substrate-ui/tests/orchestration/command_line/test_chat_loop.py": 9,
   "substrate-ui/tests/orchestration/command_line/test_chat_signals.py": 5,
   "substrate-ui/tests/orchestration/command_line/test_chat_slash_commands.py": 12,
   "substrate-ui/tests/orchestration/command_line/test_session_verbs.py": 4,

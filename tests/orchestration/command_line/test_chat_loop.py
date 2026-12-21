@@ -8,117 +8,85 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from command_line import chat_stream, daemon_client
 from served_daemon import served_daemon
 
 
-def _capture_stdout_stderr(fn):
-    import click
+def test_a_reply_goes_to_standard_output(capsys: pytest.CaptureFixture[str]) -> None:
+    chat_stream.render_stream_line({"kind": "ModelReply", "payload": {"text": "hello"}})
 
-    from command_line import console as command_line_console
-
-    stdout: list[str] = []
-    stderr: list[str] = []
-    orig_echo = click.echo
-    orig_err = command_line_console.console.print
-
-    def _cap_echo(msg, err=False, **kw):
-        (stderr if err else stdout).append(str(msg))
-
-    def _cap_err(msg, **kw):
-        stderr.append(str(msg))
-
-    click.echo = _cap_echo  # type: ignore[assignment]
-    command_line_console.console.print = _cap_err  # type: ignore[method-assign]
-    try:
-        fn()
-    finally:
-        click.echo = orig_echo  # type: ignore[assignment]
-        command_line_console.console.print = orig_err  # type: ignore[method-assign]
-    return stdout, stderr
+    assert capsys.readouterr() == ("hello\n", "")
 
 
-def test_render_stream_line_shapes() -> None:
-    from command_line import chat_stream
+@pytest.mark.parametrize(
+    ("event", "line"),
+    [
+        (
+            {"kind": "ToolCall", "payload": {"tool": "read_file", "args": ["app.py"]}},
+            "→ read_file('app.py')\n",
+        ),
+        ({"kind": "ToolResult", "payload": {"ok": True, "output": "abcdef"}}, "← ok (8 bytes)\n"),
+        ({"kind": "ToolResult", "payload": {"ok": False, "error": "boom"}}, "← FAIL: boom\n"),
+    ],
+    ids=["call", "result", "failure"],
+)
+def test_a_tools_work_goes_to_standard_error(
+    event: dict[str, Any], line: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chat_stream.render_stream_line(event)
 
-    def _run() -> None:
-        chat_stream.render_stream_line({"kind": "ModelReply", "payload": {"text": "hello"}})
-        chat_stream.render_stream_line(
-            {"kind": "ToolCall", "payload": {"tool": "read_file", "args": ["app.py"]}}
-        )
-        chat_stream.render_stream_line(
-            {"kind": "ToolResult", "payload": {"ok": True, "output": "abcdef"}}
-        )
-        chat_stream.render_stream_line(
-            {"kind": "ToolResult", "payload": {"ok": False, "error": "boom"}}
-        )
-        chat_stream.render_stream_line({"kind": "FinalAnswer", "payload": {"text": "42"}})
-        chat_stream.render_stream_line(
-            {"kind": "substrate.ProducerStarted", "payload": {"producer": {"kind": "model"}}}
-        )
-
-    stdout, stderr = _capture_stdout_stderr(_run)
-    assert stdout == ["hello"]
-    assert any("→ read_file" in line for line in stderr)
-    assert any("'app.py'" in line for line in stderr)
-    assert any("← ok (" in line and "bytes)" in line for line in stderr)
-    assert any("← FAIL: boom" in line for line in stderr)
-    joined = " ".join(stdout + stderr)
-    assert "FinalAnswer" not in joined
-    assert "substrate.ProducerStarted" not in joined
+    assert capsys.readouterr() == ("", line)
 
 
-def test_render_stream_line_verbose_shows_substrate_events() -> None:
-    from command_line import chat_stream
+@pytest.mark.parametrize("kind", ["FinalAnswer", "substrate.ProducerStarted"])
+def test_a_final_answer_and_the_lifecycle_are_not_drawn(
+    kind: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chat_stream.render_stream_line({"kind": kind, "payload": {"text": "42"}})
 
-    def _run() -> None:
-        chat_stream.render_stream_line(
-            {"kind": "substrate.ProducerStarted", "payload": {}}, verbose=True
-        )
+    assert capsys.readouterr() == ("", "")
 
-    _stdout, stderr = _capture_stdout_stderr(_run)
-    assert any("substrate.ProducerStarted" in line for line in stderr)
+
+def test_verbose_names_the_lifecycle_events(capsys: pytest.CaptureFixture[str]) -> None:
+    chat_stream.render_stream_line(
+        {"kind": "substrate.ProducerStarted", "payload": {}}, verbose=True
+    )
+
+    assert capsys.readouterr() == ("", "[substrate] substrate.ProducerStarted\n")
+
+
+def _drawn_within(capsys: pytest.CaptureFixture[str], seconds: float) -> str:
+    deadline = time.monotonic() + seconds
+    drawn = ""
+    while not drawn and time.monotonic() < deadline:
+        drawn = capsys.readouterr().out
+        time.sleep(0.05)
+    return drawn
 
 
 @pytest.mark.timeout(30)
-def test_sse_stream_reads_turn_events_from_running_daemon(tmp_path: Path) -> None:
-    from command_line import chat_stream, daemon_client
-
+def test_the_reply_of_a_running_turn_is_drawn_from_the_stream(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stop_event = threading.Event()
     with served_daemon(tmp_path):
         session = daemon_client.create_session(driver="deterministic", workspace=str(tmp_path))
-        sid = session["session_id"]
-
-        captured: list[str] = []
-        import click as _click
-
-        orig_echo = _click.echo
-
-        def _cap(msg, err=False, **kw):
-            captured.append(str(msg))
-
-        _click.echo = _cap  # type: ignore[assignment]
-
-        stop_event = threading.Event()
-        stream_thread = threading.Thread(
-            target=chat_stream.sse_stream, args=(sid, stop_event), daemon=True
+        session_id = session["session_id"]
+        stream = threading.Thread(
+            target=chat_stream.sse_stream, args=(session_id, stop_event), daemon=True
         )
-        stream_thread.start()
-
+        stream.start()
         time.sleep(0.3)
-
         try:
-            result = daemon_client.turn(sid, "hello", timeout=30.0)
-            assert result.get("status") in ("parked", "ended")
-
-            for _ in range(50):
-                if any(len(m) > 0 for m in captured):
-                    break
-                time.sleep(0.1)
+            outcome = daemon_client.turn(session_id, "hello", timeout=30.0)
+            drawn = _drawn_within(capsys, 5.0)
         finally:
             stop_event.set()
-            stream_thread.join(timeout=3)
-            _click.echo = orig_echo  # type: ignore[assignment]
+            stream.join(timeout=3)
 
-        assert captured, "SSE reader captured no ModelReply text"
+    assert outcome["status"] == "parked"
+    assert "stub[" in drawn

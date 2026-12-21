@@ -12,11 +12,6 @@
       "complexity": 34
     },
     {
-      "path": "command_line/chat_stream.py",
-      "function": "sse_stream",
-      "complexity": 11
-    },
-    {
       "path": "daemon/drivers/login.py",
       "function": "cli_pty_start",
       "complexity": 16
@@ -82,39 +77,24 @@
       "complexity": 12
     },
     {
-      "path": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
-      "function": "list_bundles",
-      "complexity": 12
+      "path": "scripts/read_trace.py",
+      "function": "main",
+      "complexity": 19
     },
     {
-      "path": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
-      "function": "load_bundle",
-      "complexity": 12
+      "path": "scripts/read_trace.py",
+      "function": "merge",
+      "complexity": 18
+    },
+    {
+      "path": "server.py",
+      "function": "main",
+      "complexity": 11
     },
     {
       "path": "topologies/session/child_session_delegation/delegate_tool.py",
       "function": "make_delegate",
       "complexity": 31
-    },
-    {
-      "path": "topologies/session/model_drivers/cli_versions.py",
-      "function": "parse_cursor_agent_list_models",
-      "complexity": 12
-    },
-    {
-      "path": "topologies/session/session_inputs/attachments.py",
-      "function": "_attachment_text",
-      "complexity": 14
-    },
-    {
-      "path": "topologies/session/session_inputs/attachments.py",
-      "function": "resolve_attachments",
-      "complexity": 14
-    },
-    {
-      "path": "topologies/session/session_inputs/interrupt.py",
-      "function": "Interrupter.interrupt",
-      "complexity": 12
     },
     {
       "path": "topologies/session/language_analysis/lines.py",
@@ -127,9 +107,29 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/session_management/session_creation/claude_code_transcript.py",
-      "function": "claude_code_continuation",
-      "complexity": 21
+      "path": "topologies/session/language_analysis/text_measurement/text.py",
+      "function": "parse",
+      "complexity": 31
+    },
+    {
+      "path": "topologies/session/model_drivers/cli_versions.py",
+      "function": "parse_cursor_agent_list_models",
+      "complexity": 12
+    },
+    {
+      "path": "topologies/session/model_drivers/response_execution.py",
+      "function": "harness_stream",
+      "complexity": 28
+    },
+    {
+      "path": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
+      "function": "list_bundles",
+      "complexity": 12
+    },
+    {
+      "path": "topologies/session/prompt_assembly/guidance_bundles/bundles.py",
+      "function": "load_bundle",
+      "complexity": 12
     },
     {
       "path": "topologies/session/prompt_assembly/model_prompt.py",
@@ -147,8 +147,18 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/session_records/session_record.py",
-      "function": "SessionRecord.turns",
+      "path": "topologies/session/session_inputs/attachments.py",
+      "function": "_attachment_text",
+      "complexity": 14
+    },
+    {
+      "path": "topologies/session/session_inputs/attachments.py",
+      "function": "resolve_attachments",
+      "complexity": 14
+    },
+    {
+      "path": "topologies/session/session_inputs/interrupt.py",
+      "function": "Interrupter.interrupt",
       "complexity": 12
     },
     {
@@ -157,14 +167,14 @@
       "complexity": 18
     },
     {
-      "path": "topologies/session/model_drivers/response_execution.py",
-      "function": "harness_stream",
-      "complexity": 28
+      "path": "topologies/session/session_management/session_creation/claude_code_transcript.py",
+      "function": "claude_code_continuation",
+      "complexity": 21
     },
     {
-      "path": "topologies/session/views/projections.py",
-      "function": "TurnHistory.update",
-      "complexity": 11
+      "path": "topologies/session/session_records/session_record.py",
+      "function": "SessionRecord.turns",
+      "complexity": 12
     },
     {
       "path": "topologies/session/session_tools/listings.py",
@@ -177,6 +187,11 @@
       "complexity": 17
     },
     {
+      "path": "topologies/session/views/projections.py",
+      "function": "TurnHistory.update",
+      "complexity": 11
+    },
+    {
       "path": "topologies/session/workspace_access/recent_workspaces.py",
       "function": "recent_workspaces",
       "complexity": 18
@@ -185,26 +200,6 @@
       "path": "topologies/session/workspace_access/recent_workspaces.py",
       "function": "remember_workspace",
       "complexity": 11
-    },
-    {
-      "path": "scripts/read_trace.py",
-      "function": "main",
-      "complexity": 19
-    },
-    {
-      "path": "scripts/read_trace.py",
-      "function": "merge",
-      "complexity": 18
-    },
-    {
-      "path": "server.py",
-      "function": "main",
-      "complexity": 11
-    },
-    {
-      "path": "topologies/session/language_analysis/text_measurement/text.py",
-      "function": "parse",
-      "complexity": 31
     }
   ]
 }

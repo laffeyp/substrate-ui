@@ -4,85 +4,96 @@
 
 from __future__ import annotations
 
+import contextlib
+import http.client
+import json
+import threading
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 import click
 
 from command_line import daemon_client
 from command_line.console import console
+from command_line.exceptions import DaemonNotRunningError
 from substrate import RUN_FINALISED
-from topologies.session.events import MODEL_REPLY, FinalAnswer, ToolCall, ToolResult
+from topologies.session.events import ModelReply, ToolCall, ToolResult
+
+READ_BYTES = 65536
+DATA_FIELD = b"data: "
 
 
-def render_stream_line(env: dict[str, Any], *, verbose: bool = False) -> None:
-    import json as _json
+def _draw_reply(payload: dict[str, Any]) -> None:
+    text = str(payload.get("text", ""))
+    if text:
+        click.echo(text)
 
-    kind = str(env.get("kind", ""))
-    payload = env.get("payload") or {}
+
+def _draw_tool_call(payload: dict[str, Any]) -> None:
+    given = payload.get("args", [])
+    shown = ", ".join(repr(value) for value in given) if isinstance(given, list) else str(given)
+    console.print(f"→ {payload.get('tool', '?')}({shown})")
+
+
+def _draw_tool_result(payload: dict[str, Any]) -> None:
+    if payload.get("ok", True):
+        console.print(f"← ok ({len(json.dumps(payload.get('output', '')))} bytes)")
+    else:
+        console.print(f"← FAIL: {payload.get('error', 'unknown')}")
+
+
+_DRAW: dict[str, Callable[[dict[str, Any]], None]] = {
+    ModelReply.__name__: _draw_reply,
+    ToolCall.__name__: _draw_tool_call,
+    ToolResult.__name__: _draw_tool_result,
+}
+
+
+def render_stream_line(event: dict[str, Any], *, verbose: bool = False) -> None:
+    kind = str(event.get("kind", ""))
+    payload = event.get("payload") or {}
     if not isinstance(payload, dict):
         return
-    if kind == MODEL_REPLY:
-        text = str(payload.get("text", ""))
-        if text:
-            click.echo(text)
-    elif kind == FinalAnswer.__name__:
-        return
-    elif kind == ToolCall.__name__:
-        tool_name = str(payload.get("tool", "?"))
-        args = payload.get("args", [])
-        args_str = ", ".join(repr(a) for a in args) if isinstance(args, list) else str(args)
-        console.print(f"→ {tool_name}({args_str})")
-    elif kind == ToolResult.__name__:
-        ok = bool(payload.get("ok", True))
-        if ok:
-            output = payload.get("output", "")
-            try:
-                size = len(_json.dumps(output))
-            except (TypeError, ValueError):
-                size = len(str(output))
-            console.print(f"← ok ({size} bytes)")
-        else:
-            console.print(f"← FAIL: {payload.get('error', 'unknown')}")
-    elif kind.startswith("substrate.") and verbose:
+    if kind in _DRAW:
+        _DRAW[kind](payload)
+    elif verbose and kind.startswith("substrate."):
         console.print(f"[substrate] {kind}")
 
 
-def sse_stream(session_id: str, stop_event: Any, *, verbose: bool = False) -> None:
-    import json as _json
-
+def _event_blocks(
+    connection: http.client.HTTPConnection, session_id: str, stop_event: threading.Event
+) -> Iterator[bytes]:
+    waiting = b""
     try:
-        conn = daemon_client.connect(timeout=None)
-        conn.request("GET", f"/api/session/{session_id}/events?since_seq=-1")
-        resp = conn.getresponse()
-    except Exception:  # noqa: BLE001 — daemon dropped; end the stream quietly
+        connection.request("GET", f"/api/session/{session_id}/events?since_seq=-1")
+        with connection.getresponse() as response:
+            while not stop_event.is_set() and (chunk := response.read1(READ_BYTES)):
+                *blocks, waiting = (waiting + chunk).split(b"\n\n")
+                yield from blocks
+    except (OSError, http.client.HTTPException):
         return
-    buf = b""
-    try:
-        while not stop_event.is_set():
+
+
+def _events(blocks: Iterable[bytes]) -> Iterator[dict[str, Any]]:
+    for block in blocks:
+        for line in block.splitlines():
+            if not line.startswith(DATA_FIELD):
+                continue
             try:
-                chunk = resp.read1(65536)
-            except Exception:  # noqa: BLE001 — connection dropped mid-read
-                break
-            if not chunk:
-                break
-            buf += chunk
-            while b"\n\n" in buf:
-                block, buf = buf.split(b"\n\n", 1)
-                for line in block.splitlines():
-                    if not line.startswith(b"data: "):
-                        continue
-                    raw = line[len(b"data: ") :]
-                    try:
-                        env = _json.loads(raw)
-                    except ValueError:
-                        continue
-                    render_stream_line(env, verbose=verbose)
-                    if str(env.get("kind", "")) == RUN_FINALISED:
-                        stop_event.set()
-                        return
-    finally:
-        try:
-            resp.close()
-            conn.close()
-        except OSError:
-            pass
+                event = json.loads(line.removeprefix(DATA_FIELD))
+            except ValueError:
+                continue
+            yield event
+
+
+def sse_stream(session_id: str, stop_event: threading.Event, *, verbose: bool = False) -> None:
+    try:
+        connection = daemon_client.connect(timeout=None)
+    except DaemonNotRunningError:
+        return
+    with contextlib.closing(connection):
+        for event in _events(_event_blocks(connection, session_id, stop_event)):
+            render_stream_line(event, verbose=verbose)
+            if event.get("kind") == RUN_FINALISED:
+                stop_event.set()
+                return
