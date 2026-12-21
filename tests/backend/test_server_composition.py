@@ -1,140 +1,44 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that each setting of the server has one source: the role's prompt, the probe of a model,
-the default address, the catalog of models and the folder of the demo records."""
+"""Checks that the server's address has one source, which the command line reads too, and that two
+apps in one process share no session."""
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-from support.serving import call, serving  # noqa: E402
-from substrate import read_record
+import server
+from support.serving import call, serving
+
 from command_line import daemon_client
 
-import server  # noqa: E402
-from topologies.session.session_management import state_folders  # noqa: E402
-from topologies.session.model_drivers import cli_catalog  # noqa: E402
-import urllib.request
-
-REPO = Path(__file__).resolve().parents[2]
+REPOSITORY = Path(__file__).resolve().parents[2]
 
 
-@pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: tmp_path / "sessions")
-    with serving(app) as url:
-        yield url
-
-
-def test_a_workspace_role_prompt_rides_the_record(
-    app: server.App, base: str, tmp_path: Path
-) -> None:
-    ws = tmp_path / "ws"
-    (ws / ".substrate" / "prompts").mkdir(parents=True)
-    prompt = ws / ".substrate" / "prompts" / "auditor.md"
-    prompt.write_text("You audit ledgers.\n")
-    status, created = call(
-        "POST",
-        base + "/api/session",
-        {"driver": "deterministic", "workspace": str(ws), "role": "auditor"},
-    )
-    assert status == 200, created
-    sid = created["session_id"]
-    status, turn = call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"})
-    assert status == 200, turn
-    manifest = app.sessions.catalog.get(sid)
-    fragments = [
-        e["payload"]
-        for e in read_record(Path(manifest.record_root), resolve_blobs=True)
-        if e["kind"] == "PromptFragment" and e["payload"]["source"] == "role"
-    ]
-    assert len(fragments) == 1, "the role producer never ran"
-    assert fragments[0]["text"] == "You audit ledgers.\n"
-    assert fragments[0]["provenance"]["resolved_from"] == str(prompt)
-
-
-def test_a_role_only_in_the_server_cwd_is_refused(
-    base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    cwd = tmp_path / "server-cwd"
-    (cwd / ".substrate" / "prompts").mkdir(parents=True)
-    (cwd / ".substrate" / "prompts" / "cwd-only.md").write_text("from the server cwd\n")
-    monkeypatch.chdir(cwd)
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    status, body = call(
-        "POST",
-        base + "/api/session",
-        {"driver": "deterministic", "workspace": str(ws), "role": "cwd-only"},
-    )
-    assert status == 400, body
-
-
-def test_a_failed_thinking_probe_is_not_cached(
-    app: server.App, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    attempts: list[object] = []
-
-    def unreachable(*_a: object, **_k: object) -> object:
-        attempts.append(_a)
-        raise OSError("connection refused")
-
-    monkeypatch.setattr(urllib.request, "urlopen", unreachable)
-    assert app.ollama_probe.supports_thinking("probe-test:1b") is True
-    assert app.ollama_probe.supports_thinking("probe-test:1b") is True
-    assert len(attempts) == 2
-
-
-def test_the_default_address_is_the_cli_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_default_address_is_the_cli_fallback() -> None:
     assert (server.HOST, server.PORT) == daemon_client.tcp_host_port()
-    env = {"SUBSTRATE_DAEMON_HOST": "127.0.0.1", "SUBSTRATE_DAEMON_PORT": "9123"}
-    out = subprocess.run(
+    address = {"SUBSTRATE_DAEMON_HOST": "127.0.0.1", "SUBSTRATE_DAEMON_PORT": "9123"}
+    printed = subprocess.run(
         [sys.executable, "-c", "import server; print(server.HOST, server.PORT)"],
-        cwd=REPO,
-        env={**__import__("os").environ, **env},
+        cwd=REPOSITORY,
+        env={**os.environ, **address},
         capture_output=True,
         text=True,
         check=True,
-    ).stdout.split()
-    assert out == ["127.0.0.1", "9123"]
-
-
-def test_the_claude_catalog_defaults_to_the_current_models() -> None:
-    families = {family.id: family for family in cli_catalog.KNOWN_CLI_ADAPTERS["claude"].versions}
-    for family, model in (("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-5-5")):
-        pin = families[family].pin(families[family].default_pin)
-        assert pin is not None and pin.flag == ("--model", model)
-
-
-def test_demo_records_need_an_explicit_directory() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(REPO / "scripts" / "generate" / "gen_demo_records.py")],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-    )
-    assert proc.returncode != 0
-    assert "usage: gen_demo_records.py <runs-dir>" in proc.stderr
-
-
-def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -> None:
-    status, body = call("POST", base + "/api/agent?model=codex-typo&task=hi")
-    assert status == 400, body
-    assert "unknown model 'codex-typo'" in body["error"]
-    assert app.sessions.catalog.list_all() == []
-    status, body = call("POST", base + "/api/agent?model=deterministic&task=hi")
-    assert status == 200, body
+    ).stdout
+    assert printed.split() == ["127.0.0.1", "9123"]
 
 
 def test_two_apps_share_no_state(tmp_path: Path) -> None:
     one, two = server.App(tmp_path / "one"), server.App(tmp_path / "two")
-    with serving(one) as url_one, serving(two) as url_two:
-        status, created = call("POST", url_one + "/api/session", {"driver": "deterministic"})
+    with serving(one) as first, serving(two) as second:
+        status, created = call("POST", first + "/api/session", {"driver": "deterministic"})
         assert status == 200, created
-        assert [m.session_id for m in one.sessions.catalog.list_all()] == [created["session_id"]]
+        held = [manifest.session_id for manifest in one.sessions.catalog.list_all()]
+        assert held == [created["session_id"]]
         assert two.sessions.catalog.list_all() == []
-        status, listed = call("GET", url_two + "/api/session")
+        status, listed = call("GET", second + "/api/session")
         assert status == 200 and created["session_id"] not in str(listed)

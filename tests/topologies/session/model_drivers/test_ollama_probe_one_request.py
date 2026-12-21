@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Asking one Ollama model's class, thinking support and reasoning levels sends one /api/show."""
+"""Checks that Ollama is asked once about a model, and asked again when it did not answer."""
 
 from __future__ import annotations
 
 import json
 import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 
@@ -64,3 +65,18 @@ def test_the_three_questions_about_one_model_send_one_request(
     assert thinks is True
     assert reasoning == ReasoningLevels(("low", "high"), "low", can_disable=True)
     assert shown == [name]
+
+
+def test_a_failed_thinking_probe_is_not_cached(
+    probe: OllamaProbe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    attempts: list[object] = []
+
+    def unreachable(*given: object, **_settings: object) -> NoReturn:
+        attempts.append(given)
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(urllib.request, "urlopen", unreachable)
+    assert probe.supports_thinking("probe-test:1b") is True
+    assert probe.supports_thinking("probe-test:1b") is True
+    assert len(attempts) == 2

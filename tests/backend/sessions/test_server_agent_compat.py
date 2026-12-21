@@ -141,3 +141,13 @@ def test_a_refused_request_is_told_why(
 ) -> None:
     assert call("POST", f"{base_and_store[0]}/api/agent?{query}") == (400, {"error": refusal})
     assert app.sessions.catalog.list_all() == []
+
+
+@pytest.mark.usefixtures("own_sessions_folder")
+def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -> None:
+    status, answer = call("POST", base + "/api/agent?model=codex-typo&task=hi")
+    assert status == 400, answer
+    assert "unknown model 'codex-typo'" in answer["error"]
+    assert app.sessions.catalog.list_all() == []
+    status, answer = call("POST", base + "/api/agent?model=deterministic&task=hi")
+    assert status == 200, answer
