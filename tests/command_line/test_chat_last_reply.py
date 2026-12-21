@@ -19,7 +19,7 @@ from command_line import chat, daemon_client
 from command_line.exceptions import DaemonError
 from served_daemon import served_daemon
 
-REPOSITORY = Path(__file__).resolve().parents[3]
+REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 def _run_chat_process(typed: str, workspace: Path) -> subprocess.CompletedProcess[str]:

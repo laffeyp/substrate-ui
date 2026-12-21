@@ -13,7 +13,7 @@ from click.testing import CliRunner
 from command_line.__main__ import main
 
 VERBS = ("builder", "bundle", "chat", "daemon", "handoff", "language", "session")
-REPOSITORY = Path(__file__).resolve().parents[3]
+REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 def test_the_group_lists_the_seven_verbs() -> None:
