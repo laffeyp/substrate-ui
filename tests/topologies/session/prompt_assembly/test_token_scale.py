@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K352: Substrate counts Claude's tokens (session vocabulary § AG).
-
-The history window sized every prompt at four characters a token. A Claude Code session's prompt
-of 2,337,585 characters counted 585,098 that way; Claude Code counted about 1,028,540 and refused
-it. Now Anthropic's earlier published tokenizer counts every piece of text, and a session whose
-driver speaks Claude Code's stream multiplies by 1.50, measured against Claude Code's exact counts
-on code and prose. The head is counted at the same scale.
-"""
+"""Checks that Claude's tokens are counted with its tokenizer and a measured factor, for the history
+and for the head."""
 
 from __future__ import annotations
 

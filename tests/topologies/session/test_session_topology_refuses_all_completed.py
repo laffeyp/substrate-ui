@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 206 — SessionTopology refuses all_completed at build time.
-
-`all_completed` compares started vs ended Producer counts. A pausable topology on
-`all_completed` hangs on resume: the paused Producer's ProducerStarted has no
-durable end across the pause, so `completed >= started` cannot hold on resume
-(kernel/policies.py:90-97). The refusal must catch direct use and every depth
-of composition (`any_of(all_completed(), ...)`, `any_of(any_of(all_completed()))`).
-"""
+"""Checks that a session refuses the policy `all_completed`, alone or inside others, because a
+paused run could never resume under it."""
 
 from __future__ import annotations
 

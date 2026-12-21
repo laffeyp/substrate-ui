@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K274: the reminder line, and SessionChanged (session vocabulary § P.2, § P.4).
-
-The reminder line (`per_turn`) is written once and sits right after the current message on every
-step. When the session's driver, bundle, reminder line or date differ from the record, a
-SessionChanged is recorded and told to the model beside the message; a changed bundle or reminder
-line is written again, and from K299 (§ V) that message's prompt reads the new text.
-"""
+"""Checks that the reminder line stands after the current message at every step, and that a change
+of driver, bundle, reminder or date is recorded and told to the model."""
 
 from __future__ import annotations
 

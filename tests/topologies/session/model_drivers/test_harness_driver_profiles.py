@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 120: the Claude driver profile, and the attribution and e-mail gate.
-
-Substrate never writes model attribution and never handles an e-mail address. A harness driver
-runs with its own setup switched off: for `claude`, its MCP servers and settings sources (CLAUDE.md,
-hooks, output style, memory), and its git instructions, where its attribution trailer lives. Its
-own tools stay on. Every harness driver runs with full permission in its workspace: no trust
-prompt, no read-only sandbox, no approvals (2026-10-10, Architect).
-"""
+"""Checks that a command-line driver runs with its own setup switched off, its own tools on and full
+permission in its workspace, and that nothing the app ships holds an attribution to a model or an
+e-mail address."""
 
 from __future__ import annotations
 

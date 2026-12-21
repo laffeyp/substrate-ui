@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 310: the `language` producer measures each turn between its final reply and
-Returned (session vocabulary v0.11 § W). Written before the producer existed."""
+"""Checks that the language Producer measures each turn between its final reply and its
+`Returned`."""
 
 from __future__ import annotations
 

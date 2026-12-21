@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 312: every profile measure has a catalog entry."""
+"""Checks that every measure of a profile has an entry in the catalog."""
 
 from __future__ import annotations
 

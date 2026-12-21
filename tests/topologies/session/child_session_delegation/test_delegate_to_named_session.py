@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 213a/b — path 1 (child_session_name) routes into a standing session through the
-registry. Kernel K323 made the registry a required argument of `make_delegate`, so the
-"no registry" refusal no longer exists."""
+"""Checks that `delegate` with a session's name runs the task as a turn of that session."""
 
 from __future__ import annotations
 

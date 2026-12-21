@@ -1,16 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K293: compaction keeps earlier requests, live, on every driver family (opt-in:
-SUBSTRATE_LIVE_DRIVER_TESTS=1).
-
-Session s_b8dab6b0… lost its first two turns to one heavy turn of file reads, and the model answered
-the next question without them. Here, for claude, codex, cursor-agent and an Ollama model: a fact in
-turn 0, a read in turn 1 that forces a cut at a 3,000-token window, then a question in turn 2 that
-needs turn 0. Each harness caps very large outputs at its own end (Claude Code saves them to a file,
-cursor-agent's stream reports them empty), so the read is a mid-size `head -n 300`. The
-cut clears the tool output and keeps both earlier requests and replies, and the model answers from
-them.
-"""
+"""Checks, on every family of driver, that a model answers from a fact of an early turn after a
+heavy read has forced a cut. It runs with `SUBSTRATE_LIVE_DRIVER_TESTS=1`."""
 
 from __future__ import annotations
 

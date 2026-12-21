@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K268: the model step's recorded input is a ticket to its history, not a copy of it.
-
-Before: every model step recorded the whole turn history in its input, so the record grew with
-the square of the session's length. Now the input carries the record path and the kept seq
-range; the model step reads those events back with `read_range`. The prompt built from the
-ticket must equal one built from the full record over the same range.
-"""
+"""Checks that a model step records the range of its history and not a copy of it, and that the
+prompt built from the range is the one built from the whole record."""
 
 from __future__ import annotations
 

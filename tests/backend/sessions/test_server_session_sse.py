@@ -1,19 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 214c — GET /api/session/<id>/events streams SSE frames.
-
-The endpoint holds the connection open and writes `data: <json>\\n\\n` per
-envelope on the record's growing tail. Closes on client disconnect or on a
-`substrate.RunFinalised` past `since_seq` (since 2026-09-29: a RunFinalised at or
-before the cursor keeps the stream open, so a resumed ended session streams on). Filters by
-`since_seq` so a reconnecting client resumes without re-reading the whole record.
-
-Testing shape: the tests fire the SSE reader from a background thread against
-a real running ThreadingHTTPServer, then either (a) let a POST /turn populate
-the record and read the emitted SSE frames, or (b) prime the record first and
-verify backlog replay.
-
-"""
+"""Checks that the stream of a session sends each event of its record, from the one asked for, and
+closes when the run has ended."""
 
 from __future__ import annotations
 

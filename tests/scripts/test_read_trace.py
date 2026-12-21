@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The listing of a launch's signals: the merge across its files and the join to a session's record,
-on fixture files. The window's wall times are set before the server's, so a merge by wall time alone
-would put the window's acks first."""
+"""Checks how `scripts/development/read_trace.py` joins the files of one launch in order, and a
+session's events to its record."""
 
 from __future__ import annotations
 

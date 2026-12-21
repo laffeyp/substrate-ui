@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 303: every lexicon names its source and licence, and every entry is written in
-substrate-text-1 token form (docs/language/substrate-text-1.md, rules N2, N3 and W1).
-
-The tokenizer does not exist yet (sprint 304); WORD restates rule W1 for one token so the lists can
-be checked now. Sprint 304's tests tokenize every entry with the real tokenizer.
-"""
+"""Checks that every lexicon names its source and licence, and that every entry is written as the
+tokenizer gives it."""
 
 from __future__ import annotations
 

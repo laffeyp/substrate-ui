@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace's changes since its branch's last commit (UI sprint 412, D48; sprint 483: HEAD on
-any branch).
-
-Real git repositories in a temporary folder: a branch ahead of main with a committed change, a
-working-tree edit, a new file, a deleted file and an ignored file; a repository with no main; one
-with no commit; a plain folder. The server's read must name the base it used and exactly the files
-`git` itself reports, never touching the workspace's own index.
-"""
+"""Checks the changes of a workspace since its branch's last commit against git itself, for edited,
+new, deleted and ignored files, and without touching its index."""
 
 from __future__ import annotations
 

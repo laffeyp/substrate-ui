@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K264: every session trigger is named `<what it starts>-on-<event>`.
-
-Before: five patterns (`run-tool`, `continue`, `wrap-up`, `emit-interrupt-fragment`,
-`advance-on-park`, `end-on-cap`, …), and `end-on-cap` ended the session with `reason=timeout`
-for a cap that counts turns. Kind names sat beside their constants as raw strings (lens F096,
-F103, F104).
-"""
+"""Checks that every Trigger of a session is named for what it starts and the event it answers."""
 
 from __future__ import annotations
 

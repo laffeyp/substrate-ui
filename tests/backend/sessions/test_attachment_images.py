@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""An image sent as a file chip goes as an image (UI sprint 460; roadmap r13 E10.5;
-ADD-TO-MESSAGE-2026-11-10-r3 rule 7). The editor's tree sends every file as `file`; the server names
-a file whose first bytes are a JPEG, PNG, GIF or WebP signature (the four the Claude API reads) as
-an image with its format and its path, so the model knows to open it. Any other file with a NUL byte
-stays `binary`, and a text file named `.png` goes as text: the bytes decide. The files are written
-here by hand."""
+"""Checks that a file that begins as a JPEG, PNG, GIF or WebP goes to the model as an image, that
+any other binary file does not, and that a text file named as an image goes as text."""
 
 from __future__ import annotations
 

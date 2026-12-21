@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 225a — POST /api/topology/<name>/run one-shot dispatch tests.
-
-Four cases per the card's assertions block:
-  1. Deterministic best_of_n_verified round-trip: 200 + terminal envelope.
-  2. Unknown application name → 404.
-  3. Session-shape manifest (daily) → 400 pointing at POST /api/session.
-  4. Missing required input → 400 naming the field.
-"""
+"""Checks the start of an application's run: to its end, for an unknown name, for an application
+that is a session, and without an input it needs."""
 
 from __future__ import annotations
 

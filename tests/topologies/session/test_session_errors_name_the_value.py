@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks that no error of the session shows a value by its `repr` where the text names it."""
+
 from pathlib import Path
 
 import topologies.session as orchestration

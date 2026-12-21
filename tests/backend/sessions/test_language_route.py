@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 168: GET /api/session/<id>/language returns the kernel's language view, cached until
-the record grows."""
+"""Checks the route of the language view, and that its answer is kept until the record grows."""
 
 from __future__ import annotations
 

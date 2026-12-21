@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K260: kernel readers of session records read the old shape and the v0.3 shape alike.
-
-Old (v0.2): a turn ends `ModelReply(text) → FinalAnswer(text) → Park`, a tool call writes no
-ModelReply. New (vocabulary § K): one `ModelReply` per model call with a `stop_reason`, and
-`Returned` ends the turn. The same two turns, written both ways, must render the same transcript
-and yield the same replies.
-"""
+"""Checks that the older and the newer way of recording a turn give the same transcript and the same
+replies."""
 
 from __future__ import annotations
 

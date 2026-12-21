@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K284, K286: the MCP channel (session vocabulary § Q.6).
-
-A harness driver in the `mcp` tool mode calls the session's tools as registered MCP tools. The
-daemon's endpoint hands each JSON-RPC message to `handle_jsonrpc` on a daemon thread. The running
-model step records the call as Substrate's own `ToolCall(origin=mcp)`; the session's tool producer
-runs it and writes the `ToolResult`, which goes back to the waiting request. No second model step
-starts: the harness that asked is still running.
-"""
+"""Checks that a command-line driver calls the session's tools over the tool server: the call and
+its result are recorded as the session's own, the waiting request gets the result, and no second
+model step starts."""
 
 from __future__ import annotations
 

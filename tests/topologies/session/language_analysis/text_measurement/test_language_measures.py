@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 304: the measure library.
-
-Three kinds of check: the tokenizer reproduces K302's fixtures and K303's lexicon entries; each
-measure equals a value computed by hand from its definition; and the measures with a published
-implementation agree with it on the 600 length-experiment replies (lexicalrichness for MATTR, MTLD
-and HD-D, powerlaw for the Zipf fit, nolds for DFA, the cmudict package for syllables).
-"""
+"""Checks the tokenizer on its fixtures and the lexicon's entries, each measure against a value
+worked out by hand, and those with a published implementation against it."""
 
 from __future__ import annotations
 

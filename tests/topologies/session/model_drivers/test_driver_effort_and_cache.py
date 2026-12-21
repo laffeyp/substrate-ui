@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 032c (driver half): the Responder is rebuilt with the driver params, and the reasoning
-effort reaches each driver's argv or request."""
+"""Checks that a change of a driver's parameters builds its Responder again, and that the reasoning
+effort reaches its command or its request."""
 
 from __future__ import annotations
 

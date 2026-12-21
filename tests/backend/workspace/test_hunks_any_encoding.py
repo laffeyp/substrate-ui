@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A file not in plain UTF-8 compares with its base in the text the editor shows (UI sprint 466;
-roadmap r13 E14). git diffs bytes: a NUL byte or UTF-16 gives "Binary files differ" and no hunk, and
-a Latin-1 diff does not decode as UTF-8. Each side is decoded by the file API's rule (a file that is
-not text every byte one character, Latin-1) and git compares the texts, so the ranges are git's own.
-Real git repositories; the files are written here by hand."""
+"""Checks that a file in any encoding is compared as the text the editor shows, with the ranges git
+gives."""
 
 from __future__ import annotations
 

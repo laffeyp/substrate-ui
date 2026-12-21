@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The descent-scope interrupt reaches a child's runtime through the registry's running handle.
-
-A delegate child runs through `TurnDispatcher.turn_sync`, so the registry holds its `TurnHandle`
-in the running turns. `running_handle_at(record_root)` reaches that handle by the child's record
-path (a relative and an absolute spelling find the same one), and `interrupt(parent, record_root=
-child_root)` cancels the child's run on the child's loop. No `Runtime` publishes itself in a
-process-global map (card 448).
-"""
+"""Checks that an interrupt reaches a delegated child's run through the handle found by the child's
+record, on the child's own loop."""
 
 from __future__ import annotations
 

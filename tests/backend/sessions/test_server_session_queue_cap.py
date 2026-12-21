@@ -1,18 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 216 — per-session /turn queue cap.
-
-The registry's `try_enqueue_turn` increments a per-session queued-turn
-counter under a fast lock. The handler admits at most `turn_queue_cap`
-callers; the (cap+1)th receives HTTP 429 immediately with the body shape
-per TECH-SPEC §4:
-
-    {"ok": false, "error": "session queue full",
-     "queue_position": cap, "queue_cap": cap}
-
-The refusal does NOT block on the per-session turn lock.
-
-"""
+"""Checks that a turn past the limit of waiting turns is refused at once with a 429, whoever holds
+the session's lock."""
 
 from __future__ import annotations
 

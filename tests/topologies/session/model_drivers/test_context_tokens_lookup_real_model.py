@@ -1,25 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 208.5 — live /api/show driver-context lookup against the local Ollama daemon.
-
-The unit tests at `../substrate/tests/models/ollama/test_ollama_context_tokens.py` monkey-patch
-`httpx` so they run in CI without a daemon. This suite runs the same read against a REAL
-daemon and asserts that `resolve_driver_context` matches the value the
-daemon returns directly for the same tag.
-
-Gating mirrors `test_realmodel_demos.py:42-59`:
-  - `pytestmark = pytest.mark.realmodel` marks the file.
-  - `_require(*models)` SKIPs (never fails) iff Ollama is unreachable or a tag
-    is absent from the local model list.
-
-Selected tags:
-  - `llama3.2:1b` — the small local model the demo suite also uses; carries
-    `llama.context_length` on `/api/show`.
-  - `huihui_ai/qwen2.5-coder-abliterate:7b` — a locally-installed 7B; carries
-    `qwen2.context_length`.
-
-Deselect from a run: `pytest -m "not realmodel"`.
-"""
+"""Checks that the window read for a local model is the one the live Ollama gives for its tag, and
+that a second read within its time asks nothing. It is skipped without Ollama or the model."""
 
 from __future__ import annotations
 

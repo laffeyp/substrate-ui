@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K273: the environment baseline (session vocabulary § P.2).
-
-The daemon computes it; the session records it on RunStarted and SessionStarted and writes it once
-as the `baseline` fragment, which goes on the system channel.
-"""
+"""Checks that the environment a session opens in is recorded once, and goes to the model on the
+system channel."""
 
 from __future__ import annotations
 

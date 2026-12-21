@@ -1,14 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 103 observation contract: a real model runs a server in the background.
-
-The model starts `python3 -m http.server` with `run_in_background`, reads its log with
-`bash_output`, fetches a page through it, and stops it with `bash_stop`. Afterwards the port is
-free and no task of this session is running. A small model does not always take the four steps in
-that order, so the test passes when one of three tries takes all four and every call the model
-made in every try got a right result. Substrate's `test_background_server.py` holds the same four
-steps with scripted calls.
-"""
+"""A live model starts a server in the background, reads its log, fetches a page and stops it. A
+small model does not always take the four steps in order, so one of three tries must take them
+all, and every call in every try must get a right result. Substrate's `test_background_server.py`
+holds the same four steps with scripted calls."""
 
 from __future__ import annotations
 

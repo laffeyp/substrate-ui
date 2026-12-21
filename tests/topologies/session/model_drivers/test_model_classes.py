@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A model's class: how a reported size is read, where the classes part, and who reads `-small`."""
+"""Checks the class of each model: a command-line driver, or a small, medium or large one by its
+parameters."""
 
 from __future__ import annotations
 

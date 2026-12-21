@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K287: every shipped guidance text is generic.
-
-The default guidance began as a copy of one operator's Claude Code setup (K275). Shipped texts now
-name no model, vendor or person, speak about "the user", never as "I", and name no tool: a harness
-model's tools are its own and Substrate's arrive over MCP under other names, so a level says what
-to do and the session's tool list says with what.
-"""
+"""Checks that no shipped guidance names a model, a vendor, a person or a tool, or speaks as "I"."""
 
 from __future__ import annotations
 

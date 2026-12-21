@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Card 447 (inverted by card 503): the held-run table is the daemon's, not a module global and not
-the registry's.
-
-The invariant: the run tool a session is built with, the model step's drain, the daemon's listing
-and the end-of-session callback the owner registers on the registry hold the SAME `RunTable`, so a
-run a session starts is listed, reported once at the next step, and stopped when the session ends.
-"""
+"""Checks that one `RunTable` serves a session's run tool, its model step, the server's list and the
+cleanup at its end, so that a run is listed, reported once, and stopped with the session."""
 
 from __future__ import annotations
 

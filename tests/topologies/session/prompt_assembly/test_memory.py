@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K276: memory (session vocabulary § P.2).
-
-Two directories of text files: the operator's (`~/.substrate/memory/`) and the repo's
-(`<repo>/.substrate/memory/`). Each index loads at session open as one `memory` fragment, capped
-at 200 lines or 25 KB; topic files are read on demand; a save is a file write on the record.
-"""
+"""Checks memory: the indexes of the user's folder and of the repository's load as one fragment, cut
+at a limit, a topic is read when asked for, and a save is a file write on the record."""
 
 from __future__ import annotations
 

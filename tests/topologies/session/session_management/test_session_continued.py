@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K347: a session names the conversation it continues (session vocabulary § AD).
-
-The manifest's `continued_session` is the path of a turns file; the daemon's topology factory
-reads it and gives it to `SessionTopology`, which writes it at session open as the session's
-earliest turns (K351). A session that names none is as before, its manifest byte for byte.
-"""
+"""Checks that a session records the conversation it continues as its earliest turns, and that one
+that continues none is as any other."""
 
 from __future__ import annotations
 

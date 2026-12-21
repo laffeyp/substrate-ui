@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 502: change marks start at the repository. A workspace outside every repository is read
-through the repositories inside it, each against its own HEAD; nothing outside them is marked."""
+"""Checks that a workspace outside every repository is compared through the repositories inside it,
+each with its own last commit."""
 
 from __future__ import annotations
 

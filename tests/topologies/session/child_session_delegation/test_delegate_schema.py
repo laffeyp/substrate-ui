@@ -1,25 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 212 — delegate's schema declares its properties + the passthrough marker. Kernel K323
-dropped `baseline` (a child session records its own environment at open); a call carrying it is
-refused.
-
-TECH-SPEC-2026-08-25-round6 §5:
-  - `task` (string, required) — the self-contained subtask
-  - `model` (string, optional) — driver override
-  - `child_session_name` (string, optional) — standing-session routing
-  - `context` (object, optional) — parent-record slice
-  - `baseline` (object, optional) — child `Topology` baseline override
-  - `timeout_seconds` (number, optional) — per-call wall-clock cap
-
-Plus the sprint 212-only `x-args-passthrough: true` extension key on the schema
-root, which tells `tool_arguments.py::named_to_positional` to hand the full named-args
-dict to `Tool.run` as a single positional element (rather than iterating schema
-properties and dropping trailing optionals at the first missing prop).
-
-The schema must reach `ollama_tools(suite)` so native tool-calling models see
-every field. This file locks that visibility.
-"""
+"""Checks that the schema of `delegate` names every argument it takes, refuses any other, and
+reaches a model with its mark for arguments handed on whole."""
 
 from __future__ import annotations
 

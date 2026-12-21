@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 20: the reasoning level set through the resolver reaches each harness CLI's real argv.
-
-A fake executable records the argv it is spawned with and prints the minimal stream the driver's
-format needs for `CommandLineResponder.respond` to complete. `CliVersions.command` is
-monkeypatched to return that fake with the profile's base args, and each CLI is resolved with
-`driver_params = {"reasoning_effort": ...}` so `cli_versions.effort_argv` rewrites the command.
-The level is then read from the process's recorded argv, not from `CommandLineResponder.command`.
-"""
+"""Checks that a reasoning level reaches the arguments each command-line driver is started with. A
+fake executable records them."""
 
 from __future__ import annotations
 

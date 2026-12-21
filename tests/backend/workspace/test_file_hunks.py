@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One file's hunks against the workspace's base (UI sprint 418; roadmap 2026-11-09-code-editor r8,
-E2; design spec r6 §5 "each hunk vs main"). Real git repositories: an edited file's hunks name git's
-own ranges and lines; a new file reads as all added; a removal has a new count of 0; outside git
-there is no base and no hunk; a path outside the workspace is refused; the workspace's index is not
-written.
-"""
+"""Checks the changed ranges of one file against git's own: an edit, a new file, a removal, a file
+outside git and a path outside the workspace."""
 
 from __future__ import annotations
 

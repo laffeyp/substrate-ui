@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 465 — `ci_session_topology` returns a `Topology` that declares the driver stepper, its
-initial and the `driver-stepper-on-returned` Trigger.
-"""
+"""Checks that the scripted session declares its driver stepper, the first message and the Trigger
+that fires the next one."""
 
 from __future__ import annotations
 

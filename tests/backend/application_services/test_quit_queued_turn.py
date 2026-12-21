@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 699: a turn queued behind a running turn does not start once the shutdown has begun.
-
-`BUDGET_TURNS=window npm run gate:budget` held a second message behind pane 1's running turn. The
-quit's sweep interrupted that turn, which released the session's lock, and the queued POST /turn
-took the lock before the sweep's end turn did (TURN_ACCEPTED 3 ms after the quit began). The sweep
-then waited 10 s for a lock a new five-minute turn held, ended that session as `busy`, and the
-process did not exit until the 40 s hard deadline. `turn_sync` now refuses under the lock once the
-stop has begun, before it builds the turn's event.
-"""
+"""Checks that a turn that waits behind a running one does not start once the quit has begun."""
 
 from __future__ import annotations
 

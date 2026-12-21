@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K292: compaction clears old tool output first (session vocabulary § S).
-
-Before: once the history passed the budget, whole turns dropped, oldest first, the user's requests
-and the replies with them, and old tool outputs rode in full until their turn dropped. A codex
-session lost its first two turns, a deep review among them, to one heavy turn of file reads.
-"""
+"""Checks that compaction clears old tool output before it drops a turn, so that requests and
+replies outlast a turn of heavy reading."""
 
 from __future__ import annotations
 

@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K282: session vocabulary v0.5 (§ Q), a harness driver's tool calls.
-
-`HarnessToolCall` and `HarnessToolResult` are session kinds and turn events. They start no producer,
-and history renders them between the turn's `USER:` line and its reply.
-"""
+"""Checks that the tool calls of a command-line driver are events of the turn, start no Producer,
+and stand in the history between the message and the reply."""
 
 from __future__ import annotations
 

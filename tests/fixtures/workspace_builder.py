@@ -1,16 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The fixture workspaces of the file-route characterization (sprint 652), written by the test.
-
-`build_repo_workspace` makes one git repository holding every shape the file routes read: text, a
-file that is not UTF-8, a file with a NUL byte, a nested folder, a file past the lines route's page,
-files and a folder an ignore file hides, a folder the search's walk always skips, a link out of the
-workspace, and exactly one change since the last commit. `build_plain_workspace` makes a folder
-outside every repository, `build_workspace_of_repositories` a plain folder holding one repository
-with one change, and `build_uncommitted_workspace` a repository with no commit. Nothing is copied
-from a machine: every byte is written here, and every modified time is set to FIXED_MTIME so the
-listings' answers do not move between runs.
-"""
+"""Writes the workspaces the tests of the file routes read: a git repository that holds every shape
+a route meets and one change since its commit, a plain folder, a folder of repositories, and a
+repository with no commit. Every modified time is fixed."""
 
 from __future__ import annotations
 

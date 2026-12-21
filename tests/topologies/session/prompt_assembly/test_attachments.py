@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K344, session vocabulary § AC: a UserMessage carries the things a view added to the message
-(substrate-ui design D94). A message with none encodes as it did before; one with attachments
-records them, and the model's prompt holds each attachment's text under the message."""
+"""Checks that a message records what is attached to it, that the prompt holds each text under the
+message, and that a message with none is as before."""
 
 from __future__ import annotations
 

@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K353: a conversation brought in before v0.21 becomes the session's history (§ AH).
-
-A session continued under v0.19-v0.20 holds the conversation as one `continued_session`
-fragment, in every prompt and never compacted. Its turns are in the session's turns file. The
-window now leaves the fragment out of the head and plans those turns as the session's oldest
-history, numbered -M..-1 in seq, so § S clears their tool output and drops their turns first.
-"""
+"""Checks that a conversation an older record holds as one fragment is planned as the session's
+oldest history, and ages out with it."""
 
 from __future__ import annotations
 

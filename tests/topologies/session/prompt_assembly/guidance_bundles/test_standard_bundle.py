@@ -1,15 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K275: the `standard` bundle, and a golden head for every shipped bundle.
-
-`standard` extends `harness` with the working and writing standard; the application bundles extend
-`standard`. Each golden file pins what a session on that bundle, with the `default` role and no
-tools, puts before the conversation: the system part, the head, and the reminder line. An edit to
-`harness` or `standard` changes every head below it, and the diff shows each one.
-
-Regenerate after an intended text change: `SUBSTRATE_UPDATE_GOLDEN=1 uv run python -m pytest
-tests/test_standard_bundle_275.py`, then read the diff.
-"""
+"""Pins what a session on each shipped bundle puts before the conversation: the system part, the
+head and the reminder line. After an intended change of a text, `SUBSTRATE_UPDATE_GOLDEN=1`
+writes the golden files again, and their diff shows each head that changed."""
 
 from __future__ import annotations
 

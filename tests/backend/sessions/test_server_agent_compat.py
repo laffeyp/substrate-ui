@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 223e — `/api/agent` compat bridge routes through /api/session.
-
-Named at TECH-SPEC line 700 (`test_server_agent_compat.py`); the invariant
-at line 690 is "creates a session on first request and routes subsequent
-requests to /api/session/<id>/turn."
-"""
+"""Checks that `/api/agent` makes a session at its first request and sends later ones to it as
+turns."""
 
 from __future__ import annotations
 

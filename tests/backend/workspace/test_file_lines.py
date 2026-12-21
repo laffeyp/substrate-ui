@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A text file of any size is read by line range (UI sprint 469; roadmap r13 E14; the Architect,
-2026-11-11: "they could just scroll down and see the whole file"). One pass indexes a file version's
-lines; a request reads lines from the nearest kept line. Lines are counted as the editor counts
-them, sent without their break or a `\\r` before it, and a line past 64 KB is sent in part with the
-count of bytes past it. FILE_LINES_READ names each read. The files are written here by hand."""
+"""Checks that a text file of any size is read by lines, counted as the editor counts them, and that
+a very long line is sent in part."""
 
 from __future__ import annotations
 

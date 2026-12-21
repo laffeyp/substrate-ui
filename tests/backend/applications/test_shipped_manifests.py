@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The shipped application manifests parse, match signatures, and keep their wire order.
-
-Card's dual contract: each manifest's [inputs] schema matches its
-topology's signature. The parse test proves the file is valid TOML +
-required fields; the signature-check test proves the schema keys line
-up with the actual Python kwargs (so a signature drift fails a named
-test rather than surfacing at first POST /api/topology/<name>/run).
-"""
+"""Checks that each shipped manifest is read, that the inputs it asks for are the arguments its
+topology takes, and that the list keeps its order."""
 
 from __future__ import annotations
 

@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 110: the local server's security boundary.
-
-The audit probed a private server (2026-10-08): a POST carrying `Host: evil.test` and `Origin:
-http://evil.test`, the shape a DNS-rebound page sends, created a bash-capable session; a GET of
-`/api/worktree_diff` changed an arbitrary repository's git index. Each probe is a test here.
-Sources: Jackson et al., *Protecting Browsers from DNS Rebinding Attacks* (reject unexpected Host
-headers); RFC 9110 §9.2.1 (GET is safe).
-"""
+"""Checks what a page of another site cannot do: a request with a foreign `Host` or `Origin` is
+refused, and a GET changes nothing. Jackson et al., "Protecting Browsers from DNS Rebinding
+Attacks", and RFC 9110, 9.2.1, give the two rules."""
 
 from __future__ import annotations
 

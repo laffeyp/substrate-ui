@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 208 — Ollama /api/show driver context lookup + 60-s TTL cache.
-
-Live daemon lookup happens through `OllamaResponder.context_tokens()`, verified
-against the /api/show contract in `WORKING_AGREEMENT.md` §"Ollama /api/show".
-Every model family carries its own `<family>.context_length` key —
-`llama.context_length`, `qwen2.context_length`, `deepseek4.context_length`
-(the last verified live 2026-08-25 = 1_048_576). The reader iterates
-`model_info` and takes the first key ending in `.context_length`, so a new
-family (say `gemma3.context_length`) requires no code change.
-"""
+"""Checks how the window of an Ollama model is read from `/api/show`, whatever its family, and that
+the answer is kept for its time."""
 
 from __future__ import annotations
 

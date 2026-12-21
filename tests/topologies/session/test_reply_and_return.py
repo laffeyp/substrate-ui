@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K262: one ModelReply per model call, and Returned ends every turn.
-
-Before: a plain turn wrote its text twice (`ModelReply` then `FinalAnswer`), `model_usage` was
-always `{}`, a tool call wrote no reply event, the turn ended with `Park`, and a hard interrupt
-during a tool call never ended the turn (lens F093). The termination guard matched a regex over
-the policy's name (F097).
-"""
+"""Checks that each model call writes one `ModelReply`, that every turn ends with `Returned` and its
+reason, and what each reason stands for."""
 
 from __future__ import annotations
 

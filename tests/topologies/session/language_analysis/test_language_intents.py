@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 312: the catalog names the session's relation measures, and the intent table reads
-from the length and tone texts."""
+"""Checks that the catalog names the measures of a relation, and that the table of intents reads
+from the texts of length and tone."""
 
 from __future__ import annotations
 

@@ -1,25 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 215c — PATCH /api/session/<id> mutates driver and name (this file); tools,
-per_turn, bundle and driver_params are PATCH-able too and are tested in
-test_server_session_patch_{tools,per_turn,bundle}.py and
-test_server_session_driver_params.py.
-
-Every absent key leaves that field alone. `workspace`, `workspace_shape` and `seed` are
-not PATCH-able; a body carrying them returns 400 naming the field.
-
-Behaviors under test:
-  1. PATCH driver updates the in-memory catalog AND the on-disk
-     manifest.json; boot_scan from a fresh Sessions pointing at
-     the same base dir sees the new value.
-  2. PATCH name updates by-name index; old name resolves to None; new
-     name resolves to session_id.
-  3. PATCH with a colliding name returns 409 with existing_session_id.
-  4. PATCH on unknown session_id returns 404.
-  5. Empty body returns 400 (no mutable fields).
-  6. A body with `seed` returns 400 naming it as not PATCH-able.
-
-"""
+"""Checks the change of a session's driver and name, in memory, on disk and after a new start, and
+what is refused: a name already taken, an unknown session, an empty change and a field that
+cannot change."""
 
 from __future__ import annotations
 

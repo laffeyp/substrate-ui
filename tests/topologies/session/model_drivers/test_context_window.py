@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A CLI driver's context window, resolved in order (session vocabulary § S.9).
-
-Before: every CLI driver got a flat 100,000 tokens whatever its model. Now: the harness's live
-report, then the CLI's own settings, then the maker's documented window for the model the session
-names, then `[driver.<name>].context_tokens`, then 100,000; SessionStarted names the source.
-"""
+"""Checks where the window of a command-line driver comes from, in order: the driver's live report,
+its own settings, the maker's window for the model, the user's `config.toml`, the default.
+`SessionStarted` names the source."""
 
 from __future__ import annotations
 

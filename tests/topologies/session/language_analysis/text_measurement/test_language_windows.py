@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 306: a measure is reported only for a window at least as long as its minimum
-(docs/language/windows.md)."""
+"""Checks that a measure is reported only for a window at least as long as its minimum."""
 
 from __future__ import annotations
 

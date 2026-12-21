@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests where an event from outside lands on a session's record: at rest, live, once or never."""
+"""Checks that an event from outside is recorded once: in a live run through its Producer, at rest
+by itself."""
 
 from __future__ import annotations
 

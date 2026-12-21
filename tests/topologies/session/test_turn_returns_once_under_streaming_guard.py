@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks that a turn that streams its reply returns once."""
+
 from __future__ import annotations
 
 import asyncio

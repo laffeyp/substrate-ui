@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 094: boot_scan reads no record to derive turn indexes.
-
-Regression for the 2026-10-01 measurement: the eager per-session record scan
-was 6.9 of 7.1 s of boot over 3,079 sessions. The index is now derived on
-first use, once per session.
-"""
+"""Checks that the scan of the store reads no record for its turns, and that a session's index is
+worked out once, when it is first asked for."""
 
 from __future__ import annotations
 

@@ -1,31 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 674: the daemon accepts every connection a host opens at once.
-
-`socketserver` gives a listening socket a backlog of `request_queue_size`, 5 by default. A client
-with no per-origin cap (a Node `http.Agent`, `maxSockets` Infinity) that opens more connections than
-the backlog holds before the accept loop drains it has the surplus refused. The prototype of card
-661 saw about 30 of 50 simultaneous connects to `daemon.sock` refused with ECONNREFUSED.
-
-Each test builds one of the two listeners the way `main()` builds it (`UnixHTTPServer(path, app)`,
-`AppHTTPServer((host, 0), app)`), with its serve loop not yet running. One asyncio loop starts 100
-connects with no await between the starts, so all 100 are in flight before the first is accepted.
-The loop then waits until each has connected, been refused, or run out its deadline. The serve loop
-starts only after that, and every connection that got through sends `GET /` and reads its answer.
-
-With the accept loop held back, the outcome depends on the listen backlog alone. A connection that
-races a running accept loop adds the interpreter lock to the result, and 200 simultaneous connects
-to the real handler refused up to 10 of 200 at 128 in 13 of 30 runs on this machine; 100 fits in the
-backlog whatever the accept loop's speed. The same burst against the same classes with
-`request_queue_size` set back to 5 must show connections that did not get through, so the test can
-fail; against the classes as they are, none.
-
-On a Unix socket a full backlog turns a connect away at once, in a form that depends on the kernel:
-macOS refuses it (ECONNREFUSED); Linux returns EAGAIN for a nonblocking Unix socket (connect(2)),
-and the connection then fails at its first read (CI run 47966728146: 94 `read failed: OSError`, 6
-answered, none refused). On TCP the kernel drops the SYN and the connect hangs until it retransmits,
-a second or more later, so a TCP connection "not through" is one still unconnected at the deadline.
-"""
+"""Checks that the server takes every connection of a hundred opened at once, on its socket and over
+TCP, before it accepts the first, and that the same burst fails with the short queue
+`socketserver` has by itself."""
 
 from __future__ import annotations
 

@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 519: the quit cannot wedge.
-
-The review of 2026-11-18 (§ 3) found two faults. Electron killed the backend at 45 s while the
-server's own hard deadline was 60 s, so under Electron that deadline never fired; and the sweep
-waited for a session's lock with no limit, so one stuck turn held the whole quit. The clocks now
-run in order — sweep deadline, then the server's hard exit, then Electron's kill — and the sweep
-waits for each lock a bounded time (kernel K356).
-"""
+"""Checks that the limits of a quit come in order, the sweep's, the server's and the app's, and that
+a session whose turn is stuck does not hold the sweep."""
 
 from __future__ import annotations
 

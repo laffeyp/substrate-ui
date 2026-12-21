@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Session-vocabulary constants — sprint 070 StrEnum classes + sprint 071
-producer-kind / trigger-id enums (sprint 498: `SessionProducerKind`, `SessionTriggerId`).
-
-Pins:
- - Every StrEnum's members map to the documented wire strings.
- - SessionProducerKind and SessionTriggerId member values match the strings
-   used at registration sites (grep-check).
- - SESSION_PRODUCER_KINDS and SESSION_TRIGGER_IDS frozensets cover the
-   full declared set.
-"""
+"""Checks the words of the session's constants, and that each set of kinds and Trigger names is
+whole."""
 
 from __future__ import annotations
 

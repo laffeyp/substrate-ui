@@ -1,35 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 210 — piece-A observation contract end-to-end (in-process discharge).
-
-**Scope amendment folded 2026-08-26.** The sprint card names a `substrate chat
-deterministic --script fixtures/three_turns.json --name test-piece-a` CLI
-subprocess harness. That CLI lands in pieces B/C/D (sprints 214-221); it does
-not exist yet. Rescoped: this sprint discharges the RECORD-LEVEL observation
-contract in-process today. The stderr-substring checks and the terminal
-screenshot check defer to sprint 221 (once `substrate chat` exists). The
-application-kind sequence, the per-event payload predicates, the lifecycle
-coverage, and BOTH termination shapes (production `pause_await_input(Returned)`
-and CI-wrapper `threshold_count(SessionEnded, 1)`) all fire here.
-
-The fixture `tests/fixtures/three_turns.json` lives on disk so sprint 221 can
-pick it up unchanged. Two conversation turns plus `/exit` — three UserMessage
-events total; the filename reflects the count, not the prose gloss.
-
-Two discharge paths per the sprint 210 closure review 2026-08-26:
-
-  1. **Production shape via `.resume()` between pauses.** The daemon-driven
-     flow uses `SessionTopology`'s `pause_await_input(Returned)` termination.
-     `test_piece_a_pauses_between_turns_and_finalises_on_exit` fires three
-     `.resume()` calls against one persistent record, asserts two
-     `TerminationMatched(decision="pause-await-input")` events (turns 0 and 1)
-     plus one `finalise-run` on the `/exit` UserMessage's SessionEnded.
-
-  2. **CI-mode via one `.run()` in the wrapper.** `ci_session_topology`
-     overwrites the production termination with `threshold_count(SessionEnded, 1)`
-     so a scripted session drives itself to finalise inside one `.run()`.
-     Level-3(a) replay locks byte-identical determinism.
-"""
+"""Checks a session of two turns and an exit, resumed between its pauses as the server does, and in
+one run as the scripted session does: its events in order, what each holds, its Producers and
+Triggers, and a replay that matches."""
 
 from __future__ import annotations
 

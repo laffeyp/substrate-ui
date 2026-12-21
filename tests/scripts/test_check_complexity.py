@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/checks/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity
-gate on fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is
-replaced, or (for its own two branches) `subprocess.run` is replaced by a fake that returns canned
-output."""
+"""Checks each verdict of `scripts/checks/check_complexity.py` on made-up findings, with no run of
+ruff."""
 
 from __future__ import annotations
 

@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 105: the app's view of a session's background tasks.
-
-GET /api/session/<id>/tasks lists them; POST /api/session/<id>/tasks/<task_id>/stop stops one,
-and the model hears about it (sprint 104's notice).
-"""
+"""Checks that a session's background tasks are listed and can be stopped, and that the model hears
+of it."""
 
 from __future__ import annotations
 

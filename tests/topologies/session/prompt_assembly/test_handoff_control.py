@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 334 (first built as 324): the handoff control (session vocabulary § Y). How readily
-the model hands work to a topology, set like length and tone, changed mid-session, and measured from
-the record as topology calls per turn."""
+"""Checks the handoff setting: the text of each position, what is refused, a change in a session,
+and the count of topology calls for each turn."""
 
 from __future__ import annotations
 

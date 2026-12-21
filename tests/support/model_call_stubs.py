@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Responders that answer one text or fail, and the events a Producer's body gives."""
+
 from __future__ import annotations
 
 import asyncio

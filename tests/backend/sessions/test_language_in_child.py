@@ -1,15 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 722: the language view is computed in a child process.
-
-What each test holds:
-- the answer is the bytes the daemon's own interpreter gave (`msgspec.json.encode` of
-  `language_view`), and a child failure answers what the in-process failure answered;
-- the computation runs in another process, and a request for something else is not slowed while it
-  runs (and the same check fails when the computation runs in the daemon's interpreter);
-- the child ends when the daemon stops, when the request that started it hangs up with no other
-  waiting, and not when another request still waits on it.
-"""
+"""Checks that the language view is worked out in another process: its answer and its failures are
+those of this one, other requests are not slowed, and the child ends with the server or with the
+last request that waits for it."""
 
 from __future__ import annotations
 

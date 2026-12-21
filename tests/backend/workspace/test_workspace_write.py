@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace file API's write and its tags (UI sprint 387; editor plan round 2, item 0(c)).
-
-PUT /api/session/<id>/file?path=<rel> puts the edit on the session's record as FileWritten
-(kernel K340), then changes the file; a record that refuses the edit leaves the file as it was.
-A write to a file changed since it was read (base_sha256) is refused. The list, read, write and
-watch calls write FILES_LISTED, FILE_READ, FILE_WRITTEN, FILES_WATCH_OPENED and FILES_WATCH_CLOSED
-to the server's trace (vocabulary v0.26), with no path or text in them (E1)."""
+"""Checks that a save is recorded and then written, that a refused record leaves the file as it was,
+that a file changed since it was read is not overwritten, and what the file routes trace."""
 
 from __future__ import annotations
 

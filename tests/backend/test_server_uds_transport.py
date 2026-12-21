@@ -1,16 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217e — daemon binds a UDS listener alongside TCP.
-
-TECH-SPEC §6 names `~/.substrate/daemon.sock` as the primary transport; TCP
-`127.0.0.1:8765` is the fallback. This sprint adds the UDS listener. The
-CLI tries UDS first and falls back to TCP.
-
-These tests bind BOTH listeners and verify each independently. The UDS path
-is overridden via `SUBSTRATE_DAEMON_SOCK` so the tests do not touch the real
-`~/.substrate/daemon.sock`.
-
-"""
+"""Checks that the server listens on its socket and over TCP, each by itself."""
 
 from __future__ import annotations
 

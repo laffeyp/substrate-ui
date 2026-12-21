@@ -1,23 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 211 — boot scan restores manifests and rewrites stale status fields.
-
-Simulates a daemon restart by constructing a second `Sessions` against
-the same base directory. The first registry created several sessions; the
-second reads by-name.json + every manifest.json off disk and rewrites the
-`status` field of any manifest whose stored status disagrees with the record's
-true state per `scan_record_status`:
-
-  - hot segment torn (daemon died mid-turn) → `interrupted`
-  - `substrate.RunFinalised` present → `ended`
-  - otherwise (record quiescent, awaiting resume) → `parked`
-
-The three fixtures below build the three record shapes directly on disk —
-one via `ci_session_topology` for a real finalised run, one via a synthetic
-manifest for a parked session with no record yet, one via a synthetic
-manifest paired with a hand-written broken hot segment for interrupted.
-
-"""
+"""Checks that a second start reads every session from the store and sets its status by its record:
+interrupted, ended or parked."""
 
 from __future__ import annotations
 

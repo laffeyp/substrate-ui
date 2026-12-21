@@ -1,26 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Characterization: `SessionRecord.turns()` is the one turn definition the old readers derived.
-
-`records/session_record.py` gives the turn one type (`Turn`) and the reply rule one home
-(`is_final_reply`). Three readers used to fold the turn themselves; two re-encoded the rule. This
-test pins the equivalence that lets them derive instead:
-
-1. **The turn's final reply reproduces `turn_replies`.** For every committed session record this
-   repository ships, folding `.turns()` and taking each turn's `(final_reply_seq, final_reply_text)`
-   equals `vocabulary.turn_replies` on the same events — the reader `turn_replies` now calls. If the
-   fold grouped a reply into the wrong turn or dropped one, this fails naming the divergence.
-
-2. **`Turn` carries the turn's `ModelThinking` frames and all its replies.** No committed record
-   writes a `ModelThinking` event (its only appearance is the schema `$defs` a `RunStarted`
-   carries), so the thinking fold and the multi-step `replies` list are driven over hand-built
-   events of the documented shapes (session vocabulary § AI, § K.1).
-
-3. **`Turn` is build-time only.** It names nothing on the wire, so it stays out of `SESSION_KINDS`
-   (K266).
-
-The test asserts the one definition reproduces the old readers; it does not weaken the comparison.
-"""
+"""Checks that the turns read from a record hold each final reply, every reply and the model's
+thinking, and that their type is never recorded."""
 
 from __future__ import annotations
 

@@ -1,12 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 115: a one-shot application's CLI roles run in the run's folder, not the server's.
-
-The CLI is a stand-in that prints its working directory. A reviewer (kernel K331) runs in its own
-worktree of the repository under review; best_of_n_verified's roles run in a folder the launcher
-makes for the run and removes when the run ends. Before the sprint every role ran in the server's
-directory.
-"""
+"""Checks that the command-line roles of an application run in the run's own folder: a reviewer in
+its worktree, the others in a folder made for the run and removed after it. The driver is a
+stand-in that prints where it runs."""
 
 from __future__ import annotations
 

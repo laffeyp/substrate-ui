@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""One in-process console server per test (UI sprint 107).
-
-32 test files carried the same four lines to serve `server.Handler` on an ephemeral port, and every
-copy stopped the serve loop without closing the listening socket (`socketserver` documents both:
-`shutdown()` stops `serve_forever`, `server_close()` releases the socket). This is the one copy.
-"""
+"""Serves one app on a free port for a test, and calls its routes."""
 
 from __future__ import annotations
 

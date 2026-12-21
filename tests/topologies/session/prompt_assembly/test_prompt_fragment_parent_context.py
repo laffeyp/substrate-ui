@@ -1,18 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""parent_context fragment source — sprint 063 tests.
-
-Verifies:
- - parent_context binding on SessionTopology emits one PromptFragment
-   (source=parent_context) with the extracted slice from the parent
-   record.
- - Provenance carries parent_record_root, parent_seq_range, kinds,
-   elided_count, elided_bytes, single_oversize.
- - Empty parent_context yields zero fragments.
- - Kinds filter drops non-matching events.
-
-The slice comes from `records/context_slice.py`, the extractor delegate also uses (K263).
-"""
+"""Checks the fragment that holds a slice of a parent's record: its text, where it came from, what
+was left out, and the filter by kind."""
 
 from __future__ import annotations
 

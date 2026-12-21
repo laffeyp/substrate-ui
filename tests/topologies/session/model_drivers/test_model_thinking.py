@@ -1,20 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 554 — the model's thinking on the record (session vocabulary § AI, v0.24).
-
-A thinking-capable model writes its reasoning to `message.thinking` beside `content` on the
-single-shot `/api/chat` response; the model step used to drop it. This sprint reads it off the
-single-shot response on both real paths — `OllamaResponder.respond` fills `ModelResponse.thinking`,
-and the native tool path reads `message.thinking` straight off the `achat_tools_metered` result —
-and the model producer writes one `ModelThinking` frame (split into ≤64 KiB chunks only when the
-text is large) before the step's `ModelReply`.
-
-The two load-bearing invariants are proved here without a live model:
-
-  - the thinking lands on the record as `ModelThinking` frame(s) with a running byte `offset` and
-    one `eof`, before the `ModelReply`;
-  - the thinking never enters any prompt, because `ModelThinking` is not in `TURN_EVENT_KINDS`.
-"""
+"""Checks that a model's thinking is recorded before its reply, in pieces with their offsets, and
+that no prompt ever holds it."""
 
 from __future__ import annotations
 

@@ -1,20 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 209a — SessionTopology one-turn end-to-end with real Producer bodies.
-
-Proves the four Producer bodies wired at sprint 209a work together with the
-session triggers and the pause_await_input(Returned) termination.
-One turn opens on UserMessage, the scripted model produces two ToolCalls and
-a reply, return-on-reply fires, the topology pauses awaiting the next
-UserMessage.
-
-The scripted DeterministicResponder path makes the record byte-stable — the
-model producer's `model_is_deterministic` flag is True when both conditions
-hold, so `assert_replayable(root, "3a")` locks it as a first-class assertion.
-
-A second-turn resume test then proves seq continues cleanly across pauses,
-and a `/exit` third turn lands `SessionEnded{user_exit}` and finalises.
-"""
+"""Checks a session turn by turn with a scripted model: two tool calls and a reply, a resumed second
+turn, and the end at `/exit`."""
 
 from __future__ import annotations
 

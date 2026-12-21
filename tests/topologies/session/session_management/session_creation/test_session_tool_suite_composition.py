@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 228 composition contract — every session's tool suite carries the eight substrate
-toolkit tools (seven plus delegate) alongside the calculator, file and shell tools.
-
-The test captures the `tools` `topology_from_manifest` hands to
-`SessionTopology`, so a rename in `orchestration/tools` that the daemon does not follow, or a tool
-the daemon stops passing, fails here (lens audit F462: the old test built the dict itself and
-asserted its own construction).
-"""
+"""Checks that every session gets substrate's tools, the session's own and `delegate`, as the
+topology is handed them."""
 
 from __future__ import annotations
 

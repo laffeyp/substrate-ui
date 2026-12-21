@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/checks/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture
-data. knip's JSON and vulture's lines are fixtures in the test, never a run of either tool:
-`subprocess.run` is replaced by a fake that returns canned output, or `current_findings` is
-replaced."""
+"""Checks each verdict of `scripts/checks/check_dead_code.py` on made-up findings, with no run of
+knip or vulture."""
 
 from __future__ import annotations
 

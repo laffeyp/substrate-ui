@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 216 — /turn returns 410 for a session that was live and is now gone.
-
-A DELETEd session (manifest gone, record dir kept) answers /turn with 410
-    {"ok": False, "status": "ended", "error": SESSION_DELETED}.
-An ENDED session resumes instead (Architect ruling 2026-09-25; it answered 410 before).
-
-A never-existed session still returns 404 with "unknown session_id".
-
-"""
+"""Checks that a turn is answered 410 for a deleted session, 404 for one that never was, and runs
+for one that has ended."""
 
 from __future__ import annotations
 

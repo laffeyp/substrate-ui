@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 315: every workspace is a git repository; worktrees come from the kernel.
-Written before `topologies/workspace.py` existed."""
+"""Checks that every workspace is a git repository, and that a worktree is made from it."""
 
 from __future__ import annotations
 

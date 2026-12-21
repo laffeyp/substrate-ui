@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 096: src/renderer/vocabulary/envelope_kinds.gen.ts matches what the kernel registers.
-
-Fails when the kernel adds, renames or removes an envelope kind and nobody regenerated the
-client's list (regenerate: `python scripts/generate/gen_kinds.py`). tsc then forces the new kind to
-be classified in run_controller.ts's KIND_DISPOSITION table.
-"""
+"""Checks that the kinds written for the window are those substrate and the session register.
+`scripts/generate/gen_kinds.py` writes them again."""
 
 from __future__ import annotations
 

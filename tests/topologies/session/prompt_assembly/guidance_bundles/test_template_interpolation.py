@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 232 — Mad Lib wizard: the interpolator, tested in isolation."""
+"""Checks how the wizard fills the blanks of a template."""
 
 from __future__ import annotations
 

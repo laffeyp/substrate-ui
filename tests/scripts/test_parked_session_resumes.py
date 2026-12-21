@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The committed parked-session fixture resumes under the converted session topology.
-
-The SEQUENCE plan's stage-5 done-when: "the session record parked by the old code, kept as a
-fixture in stage 1, resumes under the converted topology in a test." `tests/fixtures/
-parked_session.record` is a session left mid-conversation — one turn replied, `pause_await_input`
-parked the run awaiting the next `UserMessage`, no `SessionEnded`. This test copies that committed
-record to a persistent root and resumes it under the current (converted, frozen `Topology`)
-`SessionTopology`, proving a run parked by earlier code continues under the typed declaration.
-"""
+"""Checks that a session parked by an earlier version of the code resumes: its committed record,
+copied, takes a second turn."""
 
 from __future__ import annotations
 

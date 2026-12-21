@@ -1,26 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 215d — SIGTERM graceful shutdown ends every session cleanly.
-
-`end_all_runs()` walks the registered sessions and injects
-`SessionEndRequested(session_id, source="daemon_shutdown")` per session
-via `TurnDispatcher.turn_sync`. The session topology's `end-on-user-end`
-trigger reads the source and yields `SessionEnded{reason: "daemon_shutdown"}`;
-`RunFinalised` follows; the manifest transitions to `"ended"`. The SIGTERM
-handler in `main()` calls this function then `srv.shutdown()` then
-`sys.exit(0)`; this test exercises the shutdown function directly (a
-subprocess SIGTERM test belongs in the piece-B integration sprint).
-
-Behaviors under test:
-  1. Two parked sessions both end with reason=daemon_shutdown and
-     RunFinalised on their records.
-  2. Both manifests transition to "ended"; a fresh Sessions
-     boot_scan against the same base dir sees status="ended".
-  3. An already-ended session is skipped (no second turn fired).
-  4. A session whose turn_sync fails does not stop the loop; the other
-     session still ends.
-
-"""
+"""Checks that a shutdown ends every session on its record and in its manifest, passes over one that
+has ended, and goes on past one that fails."""
 
 from __future__ import annotations
 

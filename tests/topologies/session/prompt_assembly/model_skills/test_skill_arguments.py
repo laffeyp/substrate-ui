@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 435 — the skill tool (typed `SkillArgs`) and the run/build/review passthrough tools
-(loose all-`Any` Structs) read their args as Structs.
-
-For each tool the tables pin what the pre-seam list body produced: the recorded `ToolCall.args` from
-`parse_tool_call`, and the body outcome (the decoded `ToolResult` payload, or the exception type and
-text) plus every call the body made to what it fronts. The passthrough tools run wrong-shape inputs
-(a stringified number where the body coerces, a bare string, a malformed field), the class sprint
-434's strict typing broke.
-"""
+"""Checks how the skill tool reads the arguments a model gives, right and wrong, against a table of
+what each records and answers."""
 
 from __future__ import annotations
 

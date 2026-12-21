@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The one search bar (UI sprint 442; SEARCH-BAR-2026-11-10): the server's search matches file
-names, folder names and paths by the bar's one rule as well as the text inside files; names in the
-name rank first, then shorter paths; a binary file is found by name; an unreadable folder is
-counted."""
+"""Checks that a search finds files and folders by name and path, the best match first, and counts a
+folder it cannot read."""
 
 from __future__ import annotations
 

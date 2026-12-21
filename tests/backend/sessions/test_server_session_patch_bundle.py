@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 032b — PATCH /api/session/<id> accepts `bundle` mid-session.
-
-The daemon promotes `bundle` from `_NOT_YET` to `_PATCHABLE`. A patched
-bundle lands on the manifest and reaches the next `Runtime.resume` via
-`topology_from_manifest`. Unknown bundle → 400 (validated
-by `ManifestEdits.set_bundle` via `substrate.bundles.load_bundle`).
-Null clears any attached bundle.
-
-"""
+"""Checks that a session's bundle can be changed or taken away, and that an unknown one is
+refused."""
 
 from __future__ import annotations
 

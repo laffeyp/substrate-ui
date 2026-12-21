@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K351: the continued conversation enters as history (session vocabulary § AF, v0.21).
-
-It entered as opening prompt text, which every prompt carried and compaction never touched; the
-continued session of 2026-11-14 sent 1,422,933 characters of it on every turn. Now it is the
-session's earliest turns in its record, numbered -N..-1, its messages marked `continued` so no
-trigger acts on them, and compaction ages it out like any history.
-"""
+"""Checks that a continued conversation is the session's earliest history: its turns are numbered
+from below zero, no Trigger acts on them, and compaction ages them out."""
 
 from __future__ import annotations
 

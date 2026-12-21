@@ -1,24 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What the four CLI sign-in pty routes answer today (sprint 653; connection refactor stage 1).
-
-Stage 6 moves sign-in to the service host and proves the move changed nothing. This file is that
-proof's other half: it states each answer as `server.py` gives it now, errors included, so a moved
-route that answers differently fails here. Nothing is asserted that the code does not do today.
-
-The routes, all under `/api/cli/<name>/pty/`: POST `start` (spawn the CLI's `login_command` in a
-pseudo-terminal, answer `{"sid", "cli"}`), GET `stream/<sid>` (Server-Sent Events: each `data:`
-frame holds the child's new bytes in base64; a last `event: exit` frame holds `{"exit_code"}`), POST
-`stdin/<sid>` (the body's bytes go to the pty), POST `close/<sid>` (kill the child, drop the
-session). `src/renderer/views/transcript/SignInTerminal.tsx` is the one caller: it reads `sid` from
-the start answer, decodes each frame's base64, ends on the `exit` event, posts each key as a raw
-stdin body, and posts close when the card goes.
-
-The CLI is a script the test writes on PATH under the test's own name (`tests/fixtures/fake_cli.py`
-behind a one-line wrapper), registered in `cli_catalog.KNOWN_CLI_ADAPTERS` for the test and put
-back after. A server trace of each refusal (API_REFUSED, area `cli`) is pinned beside its answer,
-because the service host takes the refusals over with the routes.
-"""
+"""Checks what the routes of a command-line sign-in answer, refusals and their traces among them:
+the start, the stream of output and its exit, what is typed, and the close. The command is a
+script the test writes."""
 
 from __future__ import annotations
 

@@ -1,23 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 215a — POST /api/session/<id>/end ends the session cleanly.
-
-The handler wraps `TurnDispatcher.turn_sync` with a `SessionEndRequested`
-resume event. The session topology's `end-on-user-end` trigger fires,
-routes through the `session_end` producer, emits `SessionEnded{reason:
-"user_end"}`, and `threshold_count("SessionEnded", 1)` finalises the run.
-The manifest status transitions to `"ended"`; since the Architect's ruling of 2026-09-25 a
-subsequent /turn resumes the same session (it returned 410 before).
-
-Behaviors under test:
-  1. POST /end on a live session returns 200 with `status="ended"`, and
-     the record's tail carries `SessionEnded{reason: "user_end"}`.
-  2. The manifest transitions to `"ended"`; a subsequent /turn resumes and parks.
-  3. POST /end on an unknown session_id returns 404.
-  4. An optional body `{"source": "..."}` lands on the
-     `SessionEndRequested.source` field for the audit trail.
-
-"""
+"""Checks that the end of a session is recorded with its reason and its source, that its manifest
+says so, and that a later turn resumes it."""
 
 from __future__ import annotations
 

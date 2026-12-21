@@ -1,27 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Test-session isolation: state root, home, and the server's module state.
-
-Every test run gets its own temp state root (SUBSTRATE_HOME) and its own temp HOME, so
-test-created sessions, records, sockets, config, and anything that resolves `~` never land in the
-user's real home (lens audit F410: HOME stayed real).
-
-Every test also gets the server module's state back as it found it: the registry, the
-application catalog, and every module-level table and cache (lens audit F411/F412/F454: 40 files
-reassigned `server._SESSION_REGISTRY` and never restored it). Meszaros, *xUnit Test Patterns*,
-Erratic Test: Singletons and Registries need "a mechanism to reinitialize their variables at the
-beginning of each test".
-
-Set at conftest import, not in a fixture. pytest imports this file before it
-collects (imports) any test module in tests/, so the variable is in place
-before `import server`. A session-scoped autouse fixture runs only after
-collection, which is too late for anything that reads the state root while a
-test module is being imported (Sprint 093; Sprint 092's fixture-only version
-let one run write 30 session dirs and a run record into the real home).
-
-Always a fresh root, even when the shell exports SUBSTRATE_HOME (a dev shell
-points it at ~/.substrate-dev, which is real state too).
-"""
+"""Gives each run of the tests its own state root, home and trace folder, set before anything of the
+app is imported, and gives each test the server's module state as it found it."""
 
 from __future__ import annotations
 

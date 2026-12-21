@@ -1,18 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""End to end, through the server: Esc while a long session's turn is still loading.
-
-The stall of 2026-11-17 (review `REVIEW-2026-11-18-esc-interrupts-and-session-stalls.md`): an Esc
-reached a turn while it was reading a long record, the cancel ran before the model producer's
-first step, the producer wrote no frame, and the turn never ended; the session's lock was held
-until the app was killed. Kernel K354 records such a producer, K355 keeps an interrupt the loop
-cannot take yet, app 518 reports it, app 519 bounds the quit.
-
-Nothing here is patched. A session is continued from a long hand-written Claude Code session file
-through `POST /api/session`, so its record holds thousands of imported events and every later turn
-reads them back. A turn is sent with `POST /turn`; the moment the session reads `running`, an
-interrupt is sent with `POST /interrupt`, while the turn is still loading the record.
-"""
+"""Checks, through the server and with nothing replaced, that an interrupt sent while a long session
+is still loading ends the turn."""
 
 from __future__ import annotations
 

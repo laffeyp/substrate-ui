@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 329: a run session (vocabulary § Z.2, research r9 § 3). The topology writes its
-first message; when its one turn ends it writes its report and finalises; nothing grades it."""
+"""Checks a run session: the topology writes its first message, and when its turn ends it reports
+and finalises."""
 
 from __future__ import annotations
 

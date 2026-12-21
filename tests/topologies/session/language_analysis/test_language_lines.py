@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 308: `language_lines` measures every text of a session record.
-
-A record is built with a driver that answers from a script, so each expected value is counted by
-hand: two turns with a length change between them, then a delegate-written message.
-"""
+"""Checks the measures of every text of a scripted session against values counted by hand."""
 
 from __future__ import annotations
 

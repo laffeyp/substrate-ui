@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A stand-in for the language child's command, for tests (sprint 722).
-
-`child_process.child_command` names the process the daemon starts for each language view. A test
-that needs to count the launches, slow one, fail one or load the CPU swaps it with the command this
-module builds: a script that records its pid, does what the test asks, then runs the real child
-(`child_process.main`), so the answer is the real one.
-"""
+"""A stand-in for the command of the language child: it records its process id, does what the test
+asks, and then runs the real child."""
 
 from __future__ import annotations
 

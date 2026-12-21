@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K278, K288: guidance levels (session vocabulary § R).
-
-A class sets the default guidance level: high for harness agents and large models, medium for
-medium, low for small. Each level is a bundle, and a small model reads `dellm-small`.
-"""
+"""Checks the default guidance level of each class of model, and that each level is a bundle."""
 
 from __future__ import annotations
 

@@ -1,23 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 389 — session converted from the builder form to a frozen ``Topology``.
-
-Stage 5, group 8 (the last conversion). ``SessionTopology`` was a ``topo(b)`` builder with
-author-typed string names and a ``b.instrument`` call; it is now a frozen ``Topology`` built from
-typed parts. Every Producer kind, Trigger id and View name is pinned to the committed record's
-string: View names via ``_Vocab``, Producer kinds and Trigger ids via ``SessionProducerKind`` /
-``SessionTriggerId`` (each a contract ``ci.py`` / the daemon / the session tests read, so a derived
-(kebab-cased) form would move the record and break those readers. The ``SessionStarted`` instrument
-becomes a stateless Producer plus a Trigger on the ``RunStarted`` lifecycle kind (declared
-``external``). The ``tool`` Producer keeps ``prev_write`` across its firings, so it uses the
-declaration's ``state=`` form (card 388); every other Producer body is stateless (``start=``).
-
-The conversion moves only each Producer's ``fingerprint.qualname`` — every factory ``<lambda>``
-becomes the body function the declaration composes from — so a fresh CI run of the converted
-declaration equals the committed ci_mode record under a committed old->new map of exactly those
-eight qualname renames: zero divergences. The map is committed under
-``tests/fixtures/name_map_session.json``.
-"""
+"""Checks that the session is a Topology of typed parts, and that the names of its Producers,
+Triggers and Views are those the records hold."""
 
 from __future__ import annotations
 

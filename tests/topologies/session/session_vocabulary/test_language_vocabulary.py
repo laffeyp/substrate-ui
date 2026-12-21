@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 309: session vocabulary v0.11 (§ W) as types. Written before the types existed."""
+"""Checks the events and constants of the language measures."""
 
 from __future__ import annotations
 

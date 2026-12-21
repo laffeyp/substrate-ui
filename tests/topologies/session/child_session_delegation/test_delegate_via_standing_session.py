@@ -1,23 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 213b — delegate path 1 routes into a standing session via TurnDispatcher.turn_sync.
-
-The reviewer session is a real `SessionTopology` running under `Runtime.resume`;
-the delegate's parent thread calls `session_registry.turn_sync(session_id, UserMessage(...))`,
-which serializes on the per-session `threading.Lock`, drives the resume in a
-fresh worker event loop, and returns the reviewer's manifest + record_root. The
-parent reads the turn's reply off that record and folds the answer back.
-
-Two behaviors under test:
-  1. A first turn opens the reviewer via `.run()` (writes RunStarted), pauses on
-     Returned. A delegate call with `child_session_name="reviewer"` runs a second
-     turn on the same record; the reviewer's record grows with the delegated
-     UserMessage + reply.
-  2. Two concurrent parents both delegating to the reviewer FIFO-queue on the
-     per-session threading lock — both complete, no interleaved writes on the
-     reviewer's record.
-
-"""
+"""Checks that a delegated task runs as the next turn of a named session, and that two callers of
+one session take turns without mixing their writes."""
 
 from __future__ import annotations
 

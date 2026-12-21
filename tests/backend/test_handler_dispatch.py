@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Which route function each path reaches through the handler, by each method of HTTP it answers.
-
-Every route function, and the handler's `error`, `json`, `fault` and `_static`, is replaced by a
-recorder; each case sends one path through the dispatch and asserts the one call it recorded, with
-the arguments after the handler. The cases include the paths where a branch's condition and a
-regex differ."""
+"""Checks which function answers each path and method, and with which arguments."""
 
 from __future__ import annotations
 

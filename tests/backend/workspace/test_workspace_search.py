@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace search (UI sprint 434; roadmap 2026-11-09-code-editor r10, E8; frame 24j). Real git
-repositories and a plain folder, written here: tracked and untracked files match, ignored and binary
-files do not; a fixed string is not a pattern; case folds unless asked; a plain folder is searched
-with --no-index; a pattern git refuses raises; the line cap marks the result truncated.
-"""
+"""Checks the search of a workspace with git: fixed text and patterns, case, ignored and binary
+files, a plain folder, a refused pattern and the limit of lines."""
 
 from __future__ import annotations
 

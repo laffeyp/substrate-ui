@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 494: the server continues a Claude Code session (kernel session vocabulary § AD, § AF).
-
-`POST /api/session` with `continue_from: {"tool": "claude_code", "path": <a session file>}`
-reads the file from its last compaction: that compaction's summary, then every message after it,
-as the kinds Substrate's history renders. Thinking, attachments and side chains stay out. The
-fixture is hand-written in Claude Code's JSONL form (research r2), two compactions deep.
-"""
+"""Checks that the server continues a Claude Code session: from its last compaction, with its
+summary and every message after it, and without thinking, attachments and side chains."""
 
 from __future__ import annotations
 

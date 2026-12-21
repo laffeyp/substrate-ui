@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K296 live: the same question under each Length and Tone position, on a real model.
-
-Opt-in (SUBSTRATE_LIVE_DRIVER_TESTS=1), like K293. The replies are printed for a reader; the only
-assertion is the coarse one the texts promise: a `terse` reply is shorter than a `full` one.
-"""
+"""Asks a live model one question under each position of length and tone, prints the replies for a
+reader, and checks that a terse one is shorter than a full one. It runs with
+`SUBSTRATE_LIVE_DRIVER_TESTS=1`."""
 
 from __future__ import annotations
 

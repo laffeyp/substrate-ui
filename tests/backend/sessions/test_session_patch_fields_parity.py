@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Each field of a session that a person may change is taken by the route and is changed by it. A
-field the route took as known and did not handle, or handled and did not know, fails here."""
+"""Checks that every field the server says can be changed is one it changes."""
 
 from __future__ import annotations
 

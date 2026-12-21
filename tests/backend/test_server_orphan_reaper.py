@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 515: a backend whose parent pid is gone exits on its own.
-
-The watchdog reads SUBSTRATE_PARENT_PID and polls os.kill(app_pid, 0). A dead
-parent raises ProcessLookupError; the watchdog claims shutdown and the process
-exits. The test starts a real server with a parent pid that is already dead
-(a pid from a process that has been reaped) and asserts the process exits 0
-within the deadline, without a SIGTERM.
-"""
+"""Checks that a server whose parent process is gone exits by itself."""
 
 from __future__ import annotations
 

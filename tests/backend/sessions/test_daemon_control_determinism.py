@@ -1,15 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Daemon control determinism (named "UI/CLI control parity" from sprint 036f to 2026-10-08).
-
-The UI and the CLI change a session through the same daemon endpoints (PATCH /api/session/<id>
-for driver, bundle, tools, driver_params; POST /api/session for workspace and isolate). This file
-checks the daemon's half of that contract: the same control input, sent for two sessions, gets a
-200 and lands the same manifest slice on both. It does not observe what the UI or the CLI send;
-their slash routers are checked by the shakeout's slash_router flow and the CLI's own tests (lens
-audit F423/F424: the old docstring claimed parity it could not see, and every PATCH response was
-discarded).
-"""
+"""Checks that the same change of a session, sent for two sessions, gives both the same manifest."""
 
 from __future__ import annotations
 

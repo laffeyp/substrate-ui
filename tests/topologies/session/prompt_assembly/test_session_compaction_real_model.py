@@ -1,28 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Live-model compaction: a real local model, a real window, a conversation that outgrows it.
-
-Driver: `qwen2.5:7b-instruct` on the local Ollama with `num_ctx=2048`, Ollama's own default context
-window, and the session told the same window. The conversation asks for a few sentences on one
-topic after another until the history no longer fits the prompt budget (60% of 2,048 tokens);
-from then on the session drops the oldest turns from the prompt (rolling window) and records a
-`TranscriptCompacted` for each drop. The full conversation stays on the record.
-
-Checks, all on the record:
-1. at least one `TranscriptCompacted`, each with a dropped range below its kept start and fewer
-   tokens after than before;
-2. every turn after the first compaction still gets a non-empty reply from the model;
-3. no `substrate.ProducerFailed` on the model;
-4. every recorded prompt (`PromptComposed`) fits the 2,048-token window by our estimate, and
-5. by Ollama's own count: every request Ollama received carried `num_ctx=2048`, and Ollama read
-   fewer prompt tokens than the window (`prompt_eval_count`), so it never cut a prompt. The
-   first call of the run has no prompt cache, so its count is compared with our count (§ AG).
-
-The reply cap is 800 tokens: the session gives the history 60% of the window and leaves 40% for
-the reply.
-
-Marked `realmodel`; skips when Ollama or the model is absent.
-"""
+"""A live model with a window of 2,048 tokens talks until its history no longer fits: each cut is
+recorded, every later turn gets a reply, no model step fails, and every prompt fits by the
+session's count and by Ollama's own."""
 
 from __future__ import annotations
 

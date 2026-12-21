@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks that an interrupt sent while a turn is starting ends that turn."""
 
 from __future__ import annotations
 

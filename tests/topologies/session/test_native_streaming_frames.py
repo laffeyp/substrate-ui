@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks the pieces a model with its own tool calls streams into the record."""
 
 from __future__ import annotations
 

@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 298 (session vocabulary § U): guidance changes mid-session as its bundle does, and
-the history line names the levels, not the bundles.
-"""
+"""Checks that a change of guidance takes its bundle with it, and that the history names the
+levels."""
 
 from __future__ import annotations
 

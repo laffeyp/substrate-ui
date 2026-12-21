@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace file API, read side (UI sprint 348; editor shared work 0(c)).
-
-Every path is held to the session's workspace: an absolute path, a `..` that climbs out, and a
-symlink that points out are refused. A directory lists directories first, then files, each by name;
-a symlink is listed as `link` and not followed. A file reads as UTF-8 text with its line endings, or
-as binary with no text; at any size (sprint 471).
-"""
+"""Checks the list and the reading of a workspace's files: folders first, links shown and not
+followed, text with its line ends, and no path outside the workspace."""
 
 from __future__ import annotations
 

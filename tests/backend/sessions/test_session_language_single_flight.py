@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 648: concurrent GET /api/session/<id>/language requests for one record size share one
-`language_view` computation; an exception reaches every waiter and leaves no cache entry.
-
-Sprint 722: the computation is a child process, so a launch of the child is the computation counted
-(`language_stand_in` records each launch, then runs the real child); the assertions are
-unchanged."""
+"""Checks that requests at once for the language view of one record share one computation, and that
+each gets its failure too."""
 
 from __future__ import annotations
 

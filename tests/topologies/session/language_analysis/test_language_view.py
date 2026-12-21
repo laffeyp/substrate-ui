@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 313: the language view on a built record with a length change and a jump."""
+"""Checks the language view of a record with a change of length and a jump in its replies."""
 
 from __future__ import annotations
 

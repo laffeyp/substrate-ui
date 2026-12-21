@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 223f — role-prompt resolver, four-layer fallback per §1.6.5."""
+"""Checks where the prompt of a role is looked up, layer by layer."""
 
 from __future__ import annotations
 

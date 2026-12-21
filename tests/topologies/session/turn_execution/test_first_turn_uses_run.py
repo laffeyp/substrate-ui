@@ -1,30 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217a invariant — the first turn on an empty record uses `Runtime.run`,
-not `Runtime.resume`.
-
-The dispatch shape sprint 217a introduced:
-
-  - empty record (no directory OR directory with zero envelopes)
-    → `turn_sync` composes the topology with `first_turn_user_message` and
-      calls `Runtime.run(topology)`. The record opens at
-      `substrate.RunStarted@seq=0`; the `session_open` producer emits the
-      first `UserMessage@seq=1` (or the next seq the kernel assigns for the
-      first non-substrate envelope).
-  - populated record → `Runtime.resume`.
-  - torn record (read raises) → `TornRecordOnResumeError`; the daemon refuses
-    both primitives; manifest transitions to `"interrupted"`.
-
-Before 217a, `Runtime.resume` fired on both the empty and the populated
-case. On an empty root, the resume start saw `max_seq == -1`, injected
-the resume event as the first envelope, and the record opened at seq 0
-with `UserMessage` — no `substrate.RunStarted` at all. Finding 16 in the
-piece-B review named this.
-
-The compose is verified end-to-end elsewhere; this file locks the
-invariant so a regression that flips `record_state` or reverts the
-branch fails a named test rather than a downstream one.
-"""
+"""Checks that the first turn of a session opens its record with `RunStarted`, that a later one goes
+on in the same run, that a session with no record takes nothing but a message, and that a torn
+record is refused."""
 
 from __future__ import annotations
 

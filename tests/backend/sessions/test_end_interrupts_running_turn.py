@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 107: ending a session while its turn runs.
-
-Sprint 101 made quit interrupt a running turn before ending its session, because turns have no
-time limit and the end turn waits for the session's lock. `POST /api/session/<id>/end` kept the
-old order: it queued its end turn behind the running one, so the request returned only when the
-model finished, however long that took. It now interrupts first, as quit and ctrl+c do.
-"""
+"""Checks that the end of a session interrupts its running turn first, and does not wait for it."""
 
 from __future__ import annotations
 

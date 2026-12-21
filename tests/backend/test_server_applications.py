@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 223 observation contract — GET /api/applications end-to-end.
-
-Card's observation contract: "Fire GET /api/applications against a
-daemon with three fixture manifests; assert three entries returned with
-correct fields." Also assert the empty-registry case (fresh install:
-zero manifests → `[]`, not 500).
-"""
+"""Checks the list of applications the server gives, and that it is empty without manifests."""
 
 from __future__ import annotations
 

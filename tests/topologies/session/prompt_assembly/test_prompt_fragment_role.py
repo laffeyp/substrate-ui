@@ -1,27 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""role fragment source — sprint 061 tests.
-
-Verifies:
- - The role producer fires once at session open and yields exactly one
-   PromptFragment(source=role) when a role is set.
- - Fragment text matches the resolved role prompt (shipped .md file).
- - Provenance carries role_name + resolved_from path.
- - No role kwarg (default None) yields zero role fragments — the
-   existing every-caller default is preserved.
- - Nonexistent role raises RegistrationError from the resolver at the
-   producer's first firing (surfaces as substrate.ProducerFailed on the
-   record). Session's own error handling routes through the standard
-   ProducerFailed path.
- - resolve_role_prompt_with_source returns (text, path); the sibling
-   resolve_role_prompt still returns text alone.
-
-Deferred to sprint 064: live-model assertion that the role prompt
-reaches the driver. _model_factory does not yet consume PromptComposed
-so the role fragment on the record does not yet feed the model. Wiring
-is verified at the record level here; live-model verification lands
-with the composer consumption switch.
-"""
+"""Checks the fragment of a role: its text and file, none without a role, and a failed Producer for
+a role that does not exist."""
 
 from __future__ import annotations
 

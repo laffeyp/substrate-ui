@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 339: the built tools say what comes next (research create-topology § 7)."""
+"""Checks that the tools that start work tell the model what comes next."""
 
 from __future__ import annotations
 

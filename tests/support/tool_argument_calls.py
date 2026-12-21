@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Reads the arguments a tool call records, and what the tool answers to them."""
+
 from __future__ import annotations
 
 import json

@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 214b — GET /api/session buckets manifests by status.
-
-Response shape: `{"live": [...], "parked": [...], "ended": [...], "interrupted": [...]}`.
-Every entry carries `session_id`, `name`, `driver`, `workspace`, `workspace_shape`,
-`record`, `created_at`, `bundle`. Status classification comes from the manifest's
-own `status` field, which the boot scan (sprint 211) reconciles against the
-record's tail.
-
-"""
+"""Checks that the list of sessions sorts them by their status, with the fields of each."""
 
 from __future__ import annotations
 

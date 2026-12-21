@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K356: `turn_sync` can bound its wait for the session's lock.
-
-The quit's sweep ends every session through `turn_sync`, which waited for the session's lock with
-no limit: one turn that never returned held the sweep, and Electron killed the backend at 45 s
-(review 2026-11-18, § 3.2). With `lock_timeout_seconds` the wait ends with `SessionBusyError`.
-"""
+"""Checks that a turn can wait for its session's lock a bounded time, and then says that the session
+is busy."""
 
 from __future__ import annotations
 

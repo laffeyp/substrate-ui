@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 327: session vocabulary v0.14 § Z, topology runs (research r9 § 3, § 4, § 7)."""
+"""Checks the events and constants of the runs a session starts."""
 
 from __future__ import annotations
 

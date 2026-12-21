@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks that the reasoning setting reaches the request to Ollama."""
+
 from __future__ import annotations
 
 import asyncio

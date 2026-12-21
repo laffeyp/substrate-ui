@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K350: a harness driver's prompt is counted by what the model reports (§ S.5).
-
-The history window prices a prompt at four characters per token, corrected by the driver's
-reported count. A harness reports one total for all its calls in a turn, so the correction was
-fixed at 1.0 for it; Claude Code's stream reports each call's whole input on its `assistant`
-events, and the first call's is the prompt Substrate sent. The continued session of 2026-11-14 ran
-at about 2.27 characters per token and passed Claude Code's 1,000,000-token limit while Substrate
-counted 585,096.
-"""
+"""Checks that the prompt of a command-line driver is counted by what its first model call
+reports."""
 
 from __future__ import annotations
 

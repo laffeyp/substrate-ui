@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Every file that is not text opens as its bytes, at any size (UI sprint 463; roadmap r13 E14). The
-bytes route sends a slice of any file, up to 256 KB, as base64 with the file's size; a file over the
-read limit that is not text is still named binary, so the editor opens it in the bytes view.
-FILE_BYTES_READ names each read. The files are written here by hand."""
+"""Checks that any file opens as its bytes, a slice at a time, and that a large file that is not
+text is named as binary."""
 
 from __future__ import annotations
 

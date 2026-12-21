@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217e — POST /api/session/<id>/turn body accepts `context`.
-
-Shape: `{"text": "...", "context": {"parent_seq_range": [lo, hi], "kinds": [str, ...]}?}`
-Malformed context returns 400. Well-formed context prefixes a slice of this
-session's own record to `UserMessage.assembled_prompt`; `UserMessage.text`
-stays raw. Missing context works unchanged (backwards-compat).
-
-"""
+"""Checks that a turn can put a slice of the session's record before its message, whose own text
+stays as it was sent."""
 
 from __future__ import annotations
 

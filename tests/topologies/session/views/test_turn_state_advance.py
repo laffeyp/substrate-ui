@@ -1,33 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Characterization: the pure `advance` reducer reproduces the session turn machine.
-
-`session/turn_state.py` names the state machine the design paper (§ "Session state machine")
-describes as spread across the Trigger predicates of the session topology. This test proves
-`advance` folds a real session's event stream into the same phase those predicates gate on, and
-tables each transition.
-
-Two checks:
-
-1. **Fold over committed records.** For every committed session record this repository ships
-   (`tests/fixtures/parked_session.record` and
-   `tests/fixtures/records/session/ci_mode.record`), fold `advance` from the initial
-   state over the record's events. At each `substrate.TriggerFired` that starts a turn-phase
-   Producer, assert `advance`'s phase at the event that fired it equals the phase that Trigger's
-   predicate gates on — `TURN_OPEN` for `model-on-user-message` and the end Triggers, `MODEL_STEP`
-   for `return-on-reply`, and so on through the whole `EXPECTED_PHASE` table, which is read straight
-   off the predicates in `session/__init__.py`. The residual predicate facts (`_turn_open`, the
-   just-completed Producer's kind, the model step) are recomputed from the record and asserted
-   alongside, so the agreement is phase + residual, not phase alone.
-
-2. **Table each transition.** A `(state, event) -> expected phase` row for every transition
-   `advance` admits, including the tool, skill-fragment and language steps the committed CI records
-   never reach (their deterministic model answers in one step, so no `ToolResult` lands).
-
-If `advance` could not be made to agree with the predicates over a committed record, this test would
-fail at the offending `TriggerFired` naming the event, the phase `advance` gave and the phase the
-predicate gates on. It does not weaken the agreement to pass.
-"""
+"""Checks the states of a turn: folded over the committed records they agree with what each Trigger
+asks for, and a table holds every step from one to the next."""
 
 from __future__ import annotations
 

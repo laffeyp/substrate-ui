@@ -1,24 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What each file route and the watch answer today (sprint 652; connection refactor stage 1).
-
-Stage 5 moves these routes to the service host and proves their answers unchanged. This file is that
-proof's other half: it states each answer as `server.py` gives it now, errors included, so a moved
-route that answers differently fails here. Nothing is asserted that the code does not do today;
-where today's answer looks odd, the test says what it is and pins it all the same.
-
-The routes: GET `/files`, `/file`, `/files/list`, `/files/find`, `/lines`, `/bytes`, `/diff`,
-`/search`; PUT `/file`; POST `/search` and `/search/replace`; and the watch, GET `/files/watch`, a
-Server-Sent Events stream. Each is read over HTTP from a real `AppHTTPServer` against a workspace
-`tests/fixtures/ workspace_builder.py` writes: text, a file that is not UTF-8, a file with a NUL
-byte, a nested folder, files an ignore file hides, a link out of the workspace, and a git repository
-with one change.
-
-Beside each answer the test pins the server's trace for the route (FILES_LISTED, FILE_READ, ... and
-API_REFUSED with its area and status), because the service host takes those over with the route. An
-API_REFUSED `cause` is `function:line` of the refusing handler; it is left out, since the line moves
-with any edit of `server.py` and the function is the one stage 5 deletes.
-"""
+"""Calls the routes of one session of a served app, and reads what the server traced for them."""
 
 from __future__ import annotations
 

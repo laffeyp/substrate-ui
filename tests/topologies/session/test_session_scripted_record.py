@@ -1,16 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 209b — the CI session runs and its committed record is reproducible.
-
-Two checks:
-  1. The CI session factory runs to `finalised` in one `.run()` and produces the
-     expected event sequence: two UserMessage / ModelReply / Returned
-     turns, followed by an `/exit` UserMessage and SessionEnded.
-  2. The committed CI record at `session/records/ci_mode.record/` matches
-     what the factory produces on a fresh `.run()`. `first_divergence`
-     against the committed record returns `None` — the record is a byte-stable
-     regression fixture for the piece-A wiring.
-"""
+"""Checks that the scripted session finalises with its turns in order, and that a fresh run matches
+the committed record."""
 
 from __future__ import annotations
 

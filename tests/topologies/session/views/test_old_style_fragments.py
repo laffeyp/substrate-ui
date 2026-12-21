@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K271: style stacks, shipped bundles extend, old records keep their style fragment."""
+"""Checks that a record with style fragments, written before styles had the system channel, still
+gives its prompt."""
 
 from __future__ import annotations
 

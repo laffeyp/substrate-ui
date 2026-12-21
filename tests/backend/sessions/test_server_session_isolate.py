@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 223c — `isolate` on POST /api/session (§9c Mode 3)."""
+"""Checks that a session can be created in a folder of its own."""
 
 from __future__ import annotations
 

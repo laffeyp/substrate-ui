@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 225b — POST /end on a composite parent cascades to children.
-
-Card's dual contract: end on parent → both records carry SessionEnded.
-Standalone session ends alone. boot_scan preserves the parent link.
-"""
+"""Checks that the end of a parent session ends its children on their records, and that a session
+without any ends alone."""
 
 from __future__ import annotations
 

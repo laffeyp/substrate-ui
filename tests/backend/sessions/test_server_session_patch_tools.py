@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217e — PATCH /api/session/<id> accepts `tools`.
-
-The daemon promotes `tools` from `_NOT_YET` to `_PATCHABLE`. A patched
-tool allow-list persists on the manifest and reaches the next
-`Runtime.resume` via `topology_from_manifest`.
-Empty list → no restriction (every tool). Non-list → 400.
-
-"""
+"""Checks that a session's list of tools can be changed and is used in the next turn, that an empty
+one allows every tool, and that anything but a list is refused."""
 
 from __future__ import annotations
 

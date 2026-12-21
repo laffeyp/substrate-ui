@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 104 observation contract: a real model learns that its background task ended.
-
-The model starts `sleep 2; echo READY-104` in the background, then runs a foreground `sleep 4`,
-and is told not to call bash_output. Its answer can name READY-104 only if the
-BackgroundTaskEnded notice reached it.
-"""
+"""A live model names the output of a background command it was told not to read, which it can know
+only from the notice that the command ended."""
 
 from __future__ import annotations
 

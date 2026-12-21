@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 213b, revised by the Architect's ruling of 2026-09-25 — what a standing session does
-when a delegate reaches it after it ended or vanished.
-
-  1. An ENDED session resumes: turn_sync flips it to parked and runs the turn (it raised
-     SessionEndedMidTurnError before the ruling).
-  2. A VANISHED session (manifest deleted) raises KeyError from turn_sync.
-  3. A delegate naming a session that was never registered raises ValueError.
-  4. A registry built without a topology factory cannot run a turn (RuntimeError).
-"""
+"""Checks what a named session does when a delegate reaches it: an ended one resumes, a deleted one
+and one never registered are refused, and without a topology no turn runs."""
 
 from __future__ import annotations
 

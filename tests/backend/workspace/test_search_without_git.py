@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The workspace search without git (UI sprint 435; research RESEARCH-2026-11-10-editor-search-r2).
-Plain folders written here: the server's own walk applies .gitignore and .ignore with no repository,
-skips VS Code's names and folders, searches hidden files, skips binary files and searches a file of
-any size (sprint 471); Python's re takes \\d, \\b, \\s and lookaround; whole word; include and
-exclude globs; ranges in UTF-16 units; the replace works out new texts line by line ($1, ^ per
-line), for all, one file or one match, and writes nothing.
-"""
+"""Checks the search without git: the ignore files, the folders it skips, files of any size,
+Python's patterns, whole words, globs and ranges, and the texts a replace works out."""
 
 from __future__ import annotations
 

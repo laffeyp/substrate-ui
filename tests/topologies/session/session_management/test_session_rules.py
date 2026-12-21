@@ -1,17 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 099: one session registry, in the kernel.
-
-substrate-ui carried its own copy of session_registry.py, and the two drifted:
-the UI copy let an ended session take another turn (Architect ruling 2026-09-25),
-accepted `driver_version`, and derived turn indexes lazily (Sprint 094); the
-kernel copy did none of these, and the kernel's delegate caught the kernel's
-`SessionEndedMidTurnError` while the daemon handed it a registry raising the UI's.
-
-These tests pin the merged behaviour on the one module both sides now import,
-plus the seed contract: the kernel copy warned that `SessionManifest.seed` had
-no consumer, but `render_transcript` puts it first in every model prompt.
-"""
+"""Checks the rules of the sessions together: an ended one takes a turn again, a driver's version is
+kept, turns are numbered when asked for, and the seed opens every prompt."""
 
 from __future__ import annotations
 

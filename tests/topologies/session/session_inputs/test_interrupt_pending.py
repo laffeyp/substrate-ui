@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K355: an interrupt the turn cannot take yet is kept, and says so.
-
-`Interrupter.interrupt` answered None, "no turn in flight", while a turn was in flight: when
-the turn's loop was busy (a bootstrap reading the record, 9.4 s on a 4 MB record) its one-second
-wait ran out, and when the turn's worker had not yet made its loop the cancel was dropped. It now
-answers `PENDING_INTERRUPT` and the cancel runs once the loop is free, ending the turn `Returned`
-`interrupted` (K354).
-"""
+"""Checks that an interrupt a turn cannot take yet is kept, answered as pending, and carried out
+once the turn's loop is free."""
 
 from __future__ import annotations
 

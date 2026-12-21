@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 111: server configuration has one source, and what a session is created with reaches
-it.
-
-Each test is one lens-audit finding:
-- F316 / N004: a session's role prompt reaches its record, resolved against its own workspace;
-- F305: a failed Ollama capability probe is not cached for the life of the process;
-- F063: the server's default address is the one the CLI's TCP fallback dials;
-- F307: the curated Claude catalog defaults to the current Claude 5 models;
-- F341: the demo-record generator has no default output directory.
-"""
+"""Checks that each setting of the server has one source: the role's prompt, the probe of a model,
+the default address, the catalog of models and the folder of the demo records."""
 
 from __future__ import annotations
 

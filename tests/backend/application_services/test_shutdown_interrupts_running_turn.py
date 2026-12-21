@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 101: quitting while a turn runs.
-
-Turns no longer have a time limit, so a running turn can hold its session's lock indefinitely.
-The shutdown sweep ended each session with a turn that first waits for that lock, so a quit
-mid-turn waited until Electron's 45 s SIGKILL and left the record cut off. The sweep now
-interrupts a running turn first (as ctrl+c does), then ends the session.
-"""
+"""Checks that a quit interrupts a running turn before it ends the session."""
 
 from __future__ import annotations
 

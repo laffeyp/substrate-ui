@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 309: the instrument digest belongs to the profile."""
+"""Checks that the digest of the instrument belongs to the profile."""
 
 from __future__ import annotations
 

@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 225c — POST /api/topology/pair_coding/run opens the pair.
-
-Two behaviors:
-  1. The endpoint registers both sessions; the child's parent link
-     names the parent's session_id.
-  2. Sprint 225b's cascade ties both together — ending the parent
-     ends both.
-"""
+"""Checks that a pair-coding run registers both sessions with their link, and that the end of the
+parent ends both."""
 
 from __future__ import annotations
 

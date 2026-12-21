@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Card 446 (inverted by card 503): the bash-task table is the daemon's, not a module global and not
-the registry's.
-
-The invariant: the bash tools a session is built with and the end-of-session callback the owner
-registers on the registry hold the SAME `TaskTable`, so a background task a session starts is
-stopped when that session ends.
-"""
+"""Checks that the tools of a session and the cleanup at its end hold one `TaskTable`, so that a
+task the session starts stops when the session ends."""
 
 from __future__ import annotations
 

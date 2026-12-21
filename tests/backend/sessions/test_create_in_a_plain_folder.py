@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 497: a session's workspace can stay a plain folder (kernel K349).
-
-`POST /api/session` with `make_repository: false` leaves a folder that is not inside a repository
-without `.git`; the session runs a turn there. Absent, the folder is made a repository, as before.
-"""
+"""Checks that a session created with `make_repository` false leaves its folder without a
+repository, and that any other makes one."""
 
 from __future__ import annotations
 

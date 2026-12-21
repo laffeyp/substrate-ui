@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 172: a reply-side shift reaches the language route the bar line reads.
-
-The deterministic driver's replies never vary, so the detector never warms up on them; a scripted
-driver (swapped in through `Responders.responder`, as test 121 does) answers short replies of
-varying length for 22 turns, then long ones."""
+"""Checks that a lasting change in the length of a model's replies reaches the language route. A
+scripted driver gives 22 short replies and then long ones."""
 
 from __future__ import annotations
 

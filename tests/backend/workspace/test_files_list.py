@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Quick open's file list (UI sprint 441): the search's walk, in or out of a git repository, ignore
-files applied, and its route in the files area."""
+"""Checks the list of files behind quick open: in and out of a repository, with the ignore files
+applied."""
 
 from __future__ import annotations
 

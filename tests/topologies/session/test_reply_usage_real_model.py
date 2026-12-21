@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K262 on a real model: every model call's ModelReply carries Ollama's own token counts.
-
-Before K262 a session wrote `model_usage={}` on every reply, and a native tool call wrote no
-reply at all (`achat_tools` discarded Ollama's counts). One turn that calls `add` and then
-answers must write a `tool_use` reply and an `end_turn` reply, both with provider counts
-(`estimated: false`), then `Returned(replied)`.
-"""
+"""Checks on a live model that each reply carries the counts of tokens Ollama gave."""
 
 from __future__ import annotations
 

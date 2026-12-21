@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 211 — Sessions name → session_id lookup.
-
-The daemon holds an in-memory `_by_name` dict mirrored to disk at
-`~/.substrate/sessions/by-name.json`. A create writes the manifest first
-(atomic tempfile + rename), then updates the index under `fcntl.flock`.
-A second registry constructed against the same base directory reads the
-by-name index off disk in its boot scan and answers `by_name(...)` for every
-session the first registry created.
-
-"""
+"""Checks that a session is found by its name, by the instance that made it and by one started later
+on the same store."""
 
 from __future__ import annotations
 

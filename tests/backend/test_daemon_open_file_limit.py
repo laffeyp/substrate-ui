@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 698: the daemon raises its open-file limit and refuses no connection at full load.
-
-A process launchd starts has a soft limit of 256 (`launchctl limit maxfiles`). Every connection a
-window host holds is a descriptor in the daemon, so 300 held at once need more than 256. The test
-starts the real daemon as `ulimit -S -n 256` leaves it, holds 300 connections open against it and
-sends a request on each. Planted: the same launch with `server.raise_open_file_limit` replaced by a
-no-op (the raise removed), which must leave connections unanswered, so the test can fail.
-
-The test process needs 300 descriptors of its own, so it raises its own soft limit for the run.
-"""
+"""Checks that the server, started with a limit of 256 open files, raises it and answers 300
+connections held at once, and that it does not without the raise."""
 
 from __future__ import annotations
 

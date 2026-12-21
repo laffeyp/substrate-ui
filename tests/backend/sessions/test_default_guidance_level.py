@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernels K278, K288 and UI sprint 132 in the daemon: a session named no bundle gets its model's
-default guidance level, resolved once at creation and kept on the manifest; a bundle the caller
-names is kept as given; a small model also reads `default-small`; SessionStarted records the
-class."""
+"""Checks that a session that names no bundle gets its model's default guidance level, kept in its
+manifest, that a named bundle stays, and that `SessionStarted` records the class."""
 
 from __future__ import annotations
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 129: the daemon's `POST /api/session/<id>/mcp` hands JSON-RPC to the kernel."""
+"""Checks that the server hands each tool request of a driver to its session, and refuses a body
+that is not JSON."""
 
 from __future__ import annotations
 

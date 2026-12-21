@@ -1,18 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 214a — POST /api/session creates a session via Sessions.
-
-Two behaviors under test:
-  1. A fresh POST /api/session with a body {"driver": "deterministic",
-     "name": "reviewer"} returns 200 with `session_id`, `name`, `record`,
-     `workspace_shape`, and lands a manifest at
-     `~/.substrate/sessions/<session_id>/manifest.json` (redirected to the
-     test's tmp base via env / patch).
-  2. A second POST /api/session with the same `name` and a different
-     session_id returns 409 with `{"error": "name already taken",
-     "existing_session_id": "..."}`.
-
-"""
+"""Checks that a session is created with its manifest, and that a name already taken is a 409 with
+the id of its session."""
 
 from __future__ import annotations
 

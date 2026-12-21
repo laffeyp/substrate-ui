@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 305: the Page-Hinkley detector.
-
-Checked against river 0.26.1's `PageHinkley` (no forgetting, increases only) on the series and on
-its negation, which covers both directions; and on series whose answer is known.
-"""
+"""Checks the Page-Hinkley detector against river's `PageHinkley`, in both directions, and on series
+whose answer is known."""
 
 from __future__ import annotations
 

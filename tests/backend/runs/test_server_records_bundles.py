@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 034a — GET /api/records?exclude_sessions=true + GET /api/bundles.
-
-The rail rewrite (034b) and the terminal-view create-time picker (035w)
-consume these two endpoints. Neither existed before this sprint; the
-records endpoint's exclude_sessions query param is new too.
-
-"""
+"""Checks the list of records without those of sessions, and the list of bundles."""
 
 from __future__ import annotations
 

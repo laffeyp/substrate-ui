@@ -1,20 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 217d — POST /api/session/<id>/interrupt over the v0.3 cancel primitive.
-
-The endpoint dispatches `Runtime.cancel_producer(instance, cause="external",
-caller="daemon:interrupt-hard")` synchronously (up to a 1-second wait for the
-loop-side closure) and polls the record for the resulting `ProducerCancelled`
-envelope. Response body distinguishes dispatch from landing:
-
-  {"interrupted": true, "landed": true,  "producer": ref, "session_id": ...}
-  {"interrupted": true, "landed": false, "producer": ref, "session_id": ...}
-  {"interrupted": false, "landed": false, "session_id": ...}
-
-Tests poll the record for the model producer's start envelope before firing the
-interrupt — no wall-clock `time.sleep` to smooth a race.
-
-"""
+"""Checks that an interrupt cancels the running model, says whether the cancel is on the record, and
+leaves the session ready for its next turn."""
 
 from __future__ import annotations
 

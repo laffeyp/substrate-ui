@@ -1,16 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A turn's attachments (UI sprint 388; editor plan round 2, item 0(e); kernel K344).
-
-POST /api/session/<id>/turn takes `attachments`, each {kind, label, ref, span?}, and puts them on
-the turn's UserMessage with their text read at that moment: a file's text, a line range, a record
-event's kind and payload; an image carries none, and a folder carries the listing the page sent,
-else a reference line. TURN_ACCEPTED counts them (vocabulary v0.27) with no path or text (E1). A
-bad attachment is a 400 before the turn queues.
-
-Sprint 446 (roadmap r13 E10.1): each text now opens with its workspace path, and a missing, binary
-or non-UTF-8 file goes as its reference line instead of a 400
-(`test_attachments_by_reference.py`)."""
+"""Checks that what is attached to a message is recorded with its text as it was when sent: a file,
+a range of lines, an event, a folder and an image. A malformed attachment is refused before the
+turn waits."""
 
 from __future__ import annotations
 

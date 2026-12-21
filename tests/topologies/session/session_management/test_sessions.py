@@ -1,17 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 054 Phase A — substrate-side Sessions core contract.
-
-The class moved from substrate-ui into substrate; this test pins the
-public shape from the library side. Every method here operates on
-on-disk manifests + threading locks; nothing touches HTTP, SSE, or
-a daemon process.
-
-Deeper daemon-facing tests (SSE broadcast, cross-process file locks,
-first-turn resume against a real record) stay in substrate-ui/tests
-where they were — those exercise product-side behaviour, not the
-library primitive.
-"""
+"""Checks what the sessions offer on their store, with no server: creation, lookup, status, the lock
+of a turn and the queue."""
 
 from __future__ import annotations
 

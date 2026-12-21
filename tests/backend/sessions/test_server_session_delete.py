@@ -1,20 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 214b — DELETE /api/session/<id> removes the manifest + by-name entry.
-
-The record directory STAYS. SDD hard rule 12 says the audit trail is the work,
-and the record is the durable evidence of what the session did. A user who
-wants the record dir gone deletes it by hand under
-`~/.substrate/sessions/<session_id>/record/`.
-
-Behaviors under test:
-  1. DELETE returns 204; manifest file is gone; by-name entry is gone; a
-     subsequent POST /turn returns 410 (sprint 216; the record dir remains).
-  2. DELETE on an unknown session_id returns 404 with a typed error.
-  3. The record directory survives the delete (audit trail).
-  4. A deleted session's name can be reused for a NEW session.
-
-"""
+"""Checks that a deleted session loses its manifest and its name, keeps its record, and frees the
+name for another."""
 
 from __future__ import annotations
 

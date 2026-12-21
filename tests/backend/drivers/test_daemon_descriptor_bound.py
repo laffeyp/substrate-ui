@@ -1,24 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 702: the daemon watches descriptors numbered above 1024, and names a refused accept.
-
-`select.select` raises `ValueError` for a descriptor of `FD_SETSIZE` (1024) or more, and the daemon
-called it on a pty master (`SignIn` of `backend/drivers/login.py`) and on a watch stream's socket
-(`session_files_watch`). Sprint 698 capped the open-file limit at 1024 to keep every descriptor
-below the bound; sprint 702 waits on `selectors.DefaultSelector` (`kqueue` on macOS) and lifts the
-cap to 10240.
-
-The first two tests open 1150 filler descriptors, so every descriptor the daemon then makes is
-numbered above 1100, and run the pty drain and a watch stream in this process. Each prints the
-descriptor number it watched. Each fails on the `select.select` code: the drain ends at once with no
-output, the watch stream ends before its first event.
-
-The last two cover the accept path. `socketserver` swallows an `OSError` from `accept()`, so a
-daemon at its open-file limit dropped connections in silence (sprint 698: 52 of 300). The listener
-now writes one line to stdout for a run of refused accepts, naming the errno and the soft limit. The
-unit test drives `get_request` with accepts that fail and succeed; the process test starts the
-daemon with its soft limit forced to 128 and holds 200 connections open.
-"""
+"""Checks that the server watches a terminal and a connection whose descriptors are numbered above
+1024, and that it says when it must refuse a connection. Two tests open 1,150 descriptors first;
+one starts the server with a limit of 128 and holds 200 connections."""
 
 from __future__ import annotations
 

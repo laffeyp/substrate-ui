@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 240 — SessionStarted instrument fires on RunStarted.
-
-Builds a SessionTopology, drives one turn against DeterministicResponder,
-walks the record, asserts exactly one SessionStarted envelope with every
-schema field populated. Closes REVIEW-2026-08-28-piece-g-full SDD-1.
-"""
+"""Checks that a session records one `SessionStarted`, with every field set."""
 
 from __future__ import annotations
 

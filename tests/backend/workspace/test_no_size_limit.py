@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""File size changes nothing (UI sprint 471; the Architect, 2026-11-11: "File size limits shouldn't
-change anything at all … There's no difference between editing a big file or a small file"). A 5 MB
-file in UTF-8, in Latin-1, and one that is not text read whole, save whole with one character
-changed (a save's body is the file, past the 4 MiB cap every other request keeps), compare with
-their base, and are searched. The files are written here by hand."""
+"""Checks that a file of 5 MB is read, saved, compared and searched like a small one, in UTF-8, in
+Latin-1 and when it is not text."""
 
 from __future__ import annotations
 

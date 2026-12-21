@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 109: SIGTERM to a real server process ends every session and exits.
-
-The shutdown tests call `end_all_runs` directly; nothing sent the signal itself, so the
-self-pipe handler, `_claim_shutdown` and the serve-loop exit had no test (lens audit F441).
-*Twelve-Factor App*, IX: "Processes shut down gracefully when they receive a SIGTERM signal."
-"""
+"""Checks that a SIGTERM to a real server ends every session and then the process."""
 
 from __future__ import annotations
 

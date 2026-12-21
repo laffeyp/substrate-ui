@@ -1,21 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 211 — atomic-create refuses colliding names, survives concurrent writers.
-
-Two behaviors under test:
-
-  1. A second `create` with the same `name` and a different `session_id` raises
-     `NameCollisionError` carrying the FIRST session's id. The caller shapes the 409
-     response `{"error": "name already taken", "existing_session_id": ...}`.
-  2. 100 concurrent `create` calls with distinct session_ids AND distinct names
-     all succeed. No two share a session_id; no by-name.json entry is dropped
-     or duplicated. The `fcntl.flock` on the index survives real contention.
-
-Concurrency runs across process threads (not asyncio), so we exercise the file
-lock at the OS level — the guarantee the tech spec §5 makes ("Atomic create:
-`fcntl.flock` on `by-name.json` before adding").
-
-"""
+"""Checks that a second session cannot take a name, and that a hundred created at once keep their
+ids, their names and the index whole."""
 
 from __future__ import annotations
 

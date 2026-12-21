@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks that the tool calls a command-line driver makes itself are recorded with their results."""
+
 from __future__ import annotations
 
 import asyncio

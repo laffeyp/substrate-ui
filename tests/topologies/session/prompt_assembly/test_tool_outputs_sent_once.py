@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K290: each tool output reaches the model once.
-
-Before: within a turn, the history already rendered each ToolResult as a RESULT line, and the model
-step appended the same outputs again under "Tool results so far" (native and text tool modes, and
-the wrap-up prompt). Every tool output in the current turn was sent twice.
-"""
+"""Checks that each tool output reaches the model once in a turn."""
 
 from __future__ import annotations
 

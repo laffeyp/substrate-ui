@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 229: nothing the program started outlives it.
-
-A served daemon, a stand-in command-line driver that sleeps, and SIGTERM. Four runs in flight at
-the quit: a held run whose parent is at rest, a held run whose parent's turn holds its lock past the
-sweep's wait, an application run started in the background, and an application run a caller awaits.
-In each, the stand-in's process id is gone within one second of the daemon's exit, the daemon exits
-before its hard limit, and the run's record is whole.
-"""
+"""Checks that nothing the program started outlives it: for four runs in flight at a SIGTERM, each
+driver's process is gone within a second of the server's exit, and each record is whole."""
 
 from __future__ import annotations
 

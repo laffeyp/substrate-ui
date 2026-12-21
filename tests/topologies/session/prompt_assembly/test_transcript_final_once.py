@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 116: a plain-text answer reaches the next prompt once, not twice.
-
-A plain reply writes a ModelReply and a FinalAnswer with the same text. The transcript rendered
-both, so the driver read every earlier answer twice (a CLI driver said so, 2026-10-09). A
-FinalAnswer whose text differs from the turn's last ModelReply (one pulled out of a JSON reply)
-still renders.
-"""
+"""Checks that a plain reply reaches the next prompt once, and that a final answer that differs from
+it is there too."""
 
 from __future__ import annotations
 

@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""POST /api/session/<id>/file/written (sprint 717; connection refactor stage 5).
-
-The service host writes a save's file itself and asks the daemon, which owns the record, to put the
-edit on it. This route is that ask: it answers what the daemon's own `PUT /file` puts on the record,
-from the same function (`_append_file_written`), and writes nothing else (no file, no FILE_WRITTEN).
-"""
+"""Checks that the server records an edit the service host has written, as it records its own, and
+writes nothing else."""
 
 from __future__ import annotations
 

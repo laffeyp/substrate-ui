@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K296: Length and Tone, two controls a session opens with (session vocabulary § T).
-
-Each position other than the default writes one `control` fragment, on the system channel after
-the bundle's style, with the control and position in its provenance. The defaults write nothing.
-A change writes SessionChanged and the `control` source again; a change back to both defaults
-writes an empty fragment, so the old text stops.
-"""
+"""Checks that each position of length and tone but the default writes one fragment on the system
+channel, and that a change writes it again."""
 
 from __future__ import annotations
 

@@ -1,17 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 361 — the one gap path with no test: a settings change on a running session.
-
-Turn 0 runs the session with length "short" / tone "plain"; turn 1 resumes it with length
-"long" / tone "warm". Each setting that differs from what the record last held makes the
-session emit a `SessionChanged(field, old, new)` (session __init__ `_pending_changes`, §V/K299).
-The run is otherwise deterministic — `DeterministicResponder(seed=0)`, empty tool suite, fixed
-session id and user text — so its whole frame stream pins against a committed fixture.
-
-This file also carries the card's planted-frame-change demonstration: it takes the committed
-fixture, flips one `SessionChanged.new` value in a copy, and shows `all_divergences` reports
-exactly that frame and field — the pin catches a change a refactor could introduce.
-"""
+"""Checks that a setting changed between two turns is recorded with its old and new value, against a
+committed stream of events, and that the comparison finds a planted change."""
 
 from __future__ import annotations
 

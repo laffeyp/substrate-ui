@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K263: one `session_prompt` producer for every session-open prompt source.
-
-Before: `role_fragment`, `bundle_methodology_fragment`, `bundle_personality_fragment`,
-`tools_suite_fragment` and `parent_context_fragment` each ran as a producer, `session_warning`
-and `fragment_error_warning` both emitted SessionWarning, and the opener was `session_open`. A
-session with a role, the `session` bundle and tools wrote 22 envelopes before its first
-UserMessage. The session's parent-context slice was a copy of delegate's extractor (lens F106).
-"""
+"""Checks that one Producer gives every opening source of a prompt, what the opening of a session
+writes, and that a resume writes no second first message."""
 
 from __future__ import annotations
 

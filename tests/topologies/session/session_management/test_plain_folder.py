@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K349: a session's workspace can stay a plain folder.
-
-`create(make_repository=False)` leaves a folder that is not inside a repository as it is: no
-`.git`, no commit. The default is unchanged: a plain folder is made a repository (K315).
-"""
+"""Checks that a session can leave its workspace a plain folder, and that without that wish the
+folder becomes a repository."""
 
 from __future__ import annotations
 

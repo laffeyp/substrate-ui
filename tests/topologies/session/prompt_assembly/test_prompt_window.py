@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K261: the prompt's history window, sized from the turns' rendered size (lens F098).
-
-Replaces the render_transcript tests, which pinned the retired rule of 800 tokens a turn. The
-contract they protected stands: nothing drops when the history fits; when it does not, the
-oldest turns drop first, the dropped range is contiguous and below the kept range, the current
-turn always stays, and the trimmed prompt is smaller than the untrimmed one.
-"""
+"""Checks the window of a prompt's history: nothing is dropped when it fits, the oldest turns go
+first and in one range, and the current turn stays."""
 
 from __future__ import annotations
 

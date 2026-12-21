@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 649: `/api/records/<name>/<projection>` redeems blobs only for the projections that read
-payload contents.
-
-Two records the test writes, each holding an application event over the blob threshold (64 KiB), so
-its frame on disk is a `{"$blob", "bytes"}` stub. For every projection the served answer must equal
-the answer computed from a resolved read of the record, which is what the route answered before the
-change. Opens of the blob store are counted at `os.open` on a path under `blobs/sha256/`, the call
-the kernel's blob store makes to read a blob: `run_graph`, `topology_graph` and `summary` open none;
-each projection that reads payloads opens at least one (which also shows the counter sees an open).
-"""
+"""Checks that each projection of a record the server gives equals the one worked out from the whole
+record, and that only those that read payloads open its blobs."""
 
 from __future__ import annotations
 

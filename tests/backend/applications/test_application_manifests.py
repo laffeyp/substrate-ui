@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 223 — application registry parser tests.
-
-Three shapes per the card:
-  - empty directory → {}
-  - valid manifest → parsed ApplicationSpec
-  - malformed manifest → ManifestError with skip vs raise policy
-"""
+"""Checks how the manifests of a folder are read: none, a valid one, and a malformed one, passed
+over or refused."""
 
 from __future__ import annotations
 

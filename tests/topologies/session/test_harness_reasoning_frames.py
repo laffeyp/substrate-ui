@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks that the reasoning a command-line driver streams is recorded apart from its reply."""
+
 from __future__ import annotations
 
 import asyncio

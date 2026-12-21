@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 129: harness drivers stream their tool calls and take Substrate's tools over MCP.
-
-Each harness profile names its stream format and flags (kernel K283) and how its CLI takes an MCP
-server (kernel K284).
-"""
+"""Checks that each command-line driver names the format of its stream, the flags that ask for it,
+and how it takes a tool server."""
 
 from __future__ import annotations
 

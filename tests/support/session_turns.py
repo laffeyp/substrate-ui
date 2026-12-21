@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Runs one turn of a session on a driver that keeps every prompt, and reads the record."""
+
 from __future__ import annotations
 
 import asyncio

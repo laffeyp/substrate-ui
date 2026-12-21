@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The daemon's boot scan runs beside live requests (lens audit F319).
-
-The scan read each manifest from disk and assigned it into the registry, so a rename, PATCH or turn
-that landed on a session while the scan was between its disk read and its assignment was overwritten
-by the older copy. Each test plants the request inside the scan through the one per-session call the
-scan makes, `scan_record_status`. The rename test fails on the old scan. The create test passes on
-both: a sequential hook cannot show the old unlocked index write racing a create on another thread,
-so it guards the new prune's result, not the race.
-"""
+"""Checks that a request made while the store is scanned is not overwritten by the older copy the
+scan has read."""
 
 from __future__ import annotations
 

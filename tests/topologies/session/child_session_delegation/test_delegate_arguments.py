@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 434 — delegate (a passthrough tool) reads a typed `DelegateArgs`.
-
-The recorded `ToolCall.args` stays `[dict]` and the model-facing schema (with its
-`x-args-passthrough` marker) stays the Tool's own dict; `decode_arguments` turns the recorded list
-into the Struct the body reads. The table compares each Struct field with what the pre-seam body
-read from the same list (`args.get(...)`, the bare-string fallback `{"task": str(a[0])}`).
-"""
+"""Checks that `delegate` reads each argument from the recorded list as it is, and that the model's
+schema and the record keep their forms."""
 
 from __future__ import annotations
 

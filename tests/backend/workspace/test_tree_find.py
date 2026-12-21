@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The tree's find by name (UI sprint 437; VS Code's ExplorerFindProvider): files and folders whose
-name matches, from the search's walk (ignored files are not found), case ignored, fuzzy or
-continuous, files capped.
-"""
+"""Checks the find by name of the file tree: files and folders, case ignored, letters in order or
+together, and the limit of files."""
 
 from __future__ import annotations
 

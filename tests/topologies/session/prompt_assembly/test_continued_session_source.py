@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K346, as amended by K351: where a continued conversation enters (session vocabulary § AD, § AF).
-
-v0.19 wrote it as one `continued_session` fragment, opening text in every prompt. v0.21 retires
-that source for writing: `session_prompt` yields the conversation as events after the
-session-open fragments, and the history renders them. Records of v0.19–v0.20 still name the
-source, so it stays a session-open source for reading.
-"""
+"""Checks that a continued conversation is written as events after the opening fragments, and that
+the source older records name for it still reads."""
 
 from __future__ import annotations
 

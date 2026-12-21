@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
+"""Checks the pieces a driver streams into the record: their order, their offsets and their end,
+with and without tools."""
 
 from __future__ import annotations
 

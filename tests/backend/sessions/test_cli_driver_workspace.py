@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 114: a session on a CLI driver runs the CLI in that session's workspace.
-
-The CLI is a stand-in that prints its working directory, so each turn's ModelReply is the directory
-the server started it in. Two sessions on the same driver (the server caches CLI responders) must
-answer with their own workspaces. Before the sprint both answered with the server's directory.
-"""
+"""Checks that a command-line driver runs in its session's workspace, for two sessions on one
+driver. The driver is a stand-in that prints where it runs."""
 
 from __future__ import annotations
 

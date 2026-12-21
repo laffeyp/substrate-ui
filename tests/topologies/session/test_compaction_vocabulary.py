@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K291: TranscriptCompacted v0.7 (session vocabulary § S.4).
-
-A record written before v0.7 still decodes, with nothing cleared and a scale of 1.0; the new fields
-round-trip; the strategy and reason values are the vocabulary's constants.
-"""
+"""Checks that a `TranscriptCompacted` of an older record still reads, and that the new fields go
+out and come back."""
 
 from __future__ import annotations
 

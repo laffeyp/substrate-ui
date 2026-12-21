@@ -1,14 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""tools_suite fragment source — sprint 064 tests, with K261's prompt order.
-
-Verifies:
- - tools_suite: session with CALCULATOR tools emits one
-   PromptFragment(source=tools_suite) at session open with tool names
-   in text and provenance.
- - Precedence pin (20 for tools_suite).
- - The model's recorded prompt orders per_turn, the tool list, then the message (K261).
-"""
+"""Checks the fragment that lists a session's tools, and its place in the prompt."""
 
 from __future__ import annotations
 

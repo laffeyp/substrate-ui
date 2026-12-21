@@ -1,15 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A failed session-open prompt source (sprint 068; one producer since K263).
-
-Two invariants:
- - A source that raises lands on the record as SessionWarning(kind=fragment_source_failed,
-   source_name=<the source>, detail=<the error>), and the other sources' fragments still land.
- - The session never breaks: the model builds its prompt from the fragments that landed and
-   the session runs to completion.
-
-Failures are induced by monkey-patching a source function of `session_prompt_producer`.
-"""
+"""Checks that an opening source that fails is recorded as a warning with its name and its error,
+that the others still give their fragments, and that the session goes on."""
 
 from __future__ import annotations
 

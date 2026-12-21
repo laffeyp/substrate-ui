@@ -1,24 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Live-model verification of the prompt-composition compute path — sprint 067.
-
-Prior sprints (058-064) shipped the fragment/composer Producer graph and
-put every fragment on the record deterministically. Sprint 067 flipped
-the model producer's input Predicate to `PromptComposed` — the fragment
-composed text is now the source of truth for the model's prompt, and
-`render_transcript`'s per_turn injection is removed. These tests prove
-the fragment path reaches the driver by observing the reply.
-
-Each test binds a single fragment source, sets its content to a
-distinctive token, runs one turn against Ollama, and asserts the model
-reply reflects the token. Probabilistic tests — the model's exact
-wording varies; assertions check for a family of expected tokens where
-paraphrase is likely.
-
-Prerequisite: Ollama live at 127.0.0.1:11434 with the models these
-tests name loaded. Marked `@pytest.mark.realmodel`; deselected in the
-default CI run.
-"""
+"""Checks on a live model that each source of the prompt reaches it, by a word only that source
+holds."""
 
 from __future__ import annotations
 

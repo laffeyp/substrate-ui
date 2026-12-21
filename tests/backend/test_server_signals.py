@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The server's domain signals (vocabulary v0.11; plan 2026-11-05-sdd-signals item 4, sprint 357),
-read from the trace the test session keeps on (tests/conftest.py): SESSION_CREATED with the
-kernel's shape, TURN_ACCEPTED with the turn index, API_REFUSED with its area and the refusing
-line, unrouted for a path no route serves, and SERVER_FAULTED for an exception at a handler's
-boundary (a planted RuntimeError in the registry's turn)."""
+"""Checks what the server traces when a session is created, a turn is taken, a request is refused,
+and a fault reaches the edge of a route."""
 
 from __future__ import annotations
 

@@ -1,26 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""CI-mode wrapper for `SessionTopology` —
-
-`SessionTopology`'s production termination is `pause_await_input(Returned)` — the
-correct shape for a driver conversation that yields between turns. That shape
-does not finalise via a single `.run()`, so `scripts/gen_topology_records.py`
-cannot generate a bundled CI record from `SessionTopology` alone.
-
-`ci_session_topology(turns=[...])` composes over `SessionTopology` with three
-additions: (1) a `driver_stepper` producer that yields one `UserMessage` per
-firing, indexed by turn; (2) an `initial("driver_stepper", ...)` binding that
-opens the first turn on `.run()`; (3) a `driver-stepper-on-returned` trigger that fires
-the next turn's `UserMessage` on every `Returned` until the script exhausts. The
-last entry in `turns` is `/exit`, which the existing `end-on-exit` trigger
-converts to `SessionEnded(reason="user_exit")`; the `SessionConfig` carries
-`termination=threshold_count("SessionEnded", 1)`, so `SessionTopology` sets that termination once
-and the run finalises cleanly on that event.
-
-Everything else — the Structs, producers, triggers, views and the `refuse_all_completed`
-guard — comes from `SessionTopology` unchanged. The CI record is a byte-stable proof of the
-wiring end to end.
-"""
+"""A session whose turns a script sends: the driver stepper fires the next message on each
+`Returned`, and the last turn, `/exit`, finalises the run."""
 
 from __future__ import annotations
 

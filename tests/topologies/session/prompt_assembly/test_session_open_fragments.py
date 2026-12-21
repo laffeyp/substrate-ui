@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K265: every session-open fragment reaches the prompt, and none is written again on a resume.
-
-Before: `FragmentCohort` kept one slot per session-open source and let the newest win, on the
-belief that resumed sessions re-emit their fragments. They do not (the card traces the case that
-looked like it). The slot dropped every methodology but the last of a bundle whose `extends` chain
-has two links.
-"""
+"""Checks that every opening fragment reaches the prompt, each methodology of a chain among them,
+and that a resume writes none again."""
 
 from __future__ import annotations
 

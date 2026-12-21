@@ -1,20 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""End-to-end test — Phase 8 item 7 through the full session topology.
-
-`test_prompt_fragment_interrupt.py` verifies the fragment producer
-in a minimal isolated topology. This test wires the full session
-topology and sends an `InterruptRequested` through its input Producer while a tool is running.
-
-The test verifies:
- - InterruptRequested lands on the record from `session_input`.
- - The interrupt_fragment_producer fires and emits one
-   PromptFragment(source="interrupt", precedence=95).
- - The model step after the ToolResult builds and records its own prompt (K261), and that
-   PromptComposed carries the interrupt fragment.
- - The FragmentCohort clears the turn slice on that PromptComposed —
-   subsequent turns do not carry a stale interrupt directive.
-"""
+"""Checks an interrupt through the whole session: sent through its input Producer while a tool runs,
+it is recorded, gives one fragment, and is in the next model step's prompt and in no later
+turn's."""
 
 from __future__ import annotations
 

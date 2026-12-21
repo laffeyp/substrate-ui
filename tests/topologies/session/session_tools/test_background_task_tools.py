@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 103: the daemon's side of background commands.
-
-A session's tools own their background tasks by session id; an allow-list naming `bash` brings
-the three task tools with it; quitting the app stops every task.
-"""
+"""Checks that a session owns its background tasks, that a list of tools with `bash` brings the
+three tools for tasks, and that a quit stops every task."""
 
 from __future__ import annotations
 

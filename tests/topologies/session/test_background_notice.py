@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 104: the model hears when a background task ends.
-
-Invariants 1–4 on process/sprints/sprint-104-the-model-hears-when-a-task-ends.md.
-"""
+"""Checks that the model hears when a background task ends: once, at its next step, with the task's
+outcome."""
 
 from __future__ import annotations
 

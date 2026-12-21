@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A file's comparison reads that file, not the whole workspace (UI sprint 474; BLACKBOARD
-2026-11-11, the editor broken in use and the missed hunk). One file is compared with `git diff
-<base> -- <path>` against the workspace's own index, read-only, with no scratch index; a new file
-reads as all added and an ignored one has none. A file rewritten in the second it was committed, at
-the same size, shows its change: in the one file's hunks and in the tree's list, whose scratch index
-keeps the index's modification time. Real git repositories, written here by hand."""
+"""Checks that the comparison of one file reads that file alone, a new, an ignored and an unchanged
+one among them, and that a change made in the second of the commit is seen."""
 
 from __future__ import annotations
 

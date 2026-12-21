@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Varied text for size fixtures (K352). A run of one character tokenizes to a handful of tokens,
-so a fixture sized in characters needs words that vary, as a prompt's do."""
+"""Text of a given length whose words vary, so that it counts as many tokens as a prompt of that
+length."""
 
 from __future__ import annotations
 

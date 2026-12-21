@@ -1,21 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 224f — direct test that `boot_scan` preserves `"ended"` as terminal.
-
-The 217a shutdown path flips a fresh session's manifest to `"ended"` at
-the daemon layer without opening a record. `scan_record_status` returns
-`"parked"` for a missing record dir and `"interrupted"` for a torn one —
-both would overwrite the terminal `"ended"` state if boot_scan
-re-derived unconditionally. session_registry.py `_scan`'s `if manifest.status ==
-SessionStatus.ENDED` branch short-circuits `"ended"` before re-derive.
-
-Only `test_fresh_session_transitions_to_ended_and_survives_reboot`
-exercises the branch end-to-end. This file isolates it: two direct tests
-that write an on-disk manifest with `status="ended"` and assert the
-reloaded value stays `"ended"` regardless of what the record dir looks
-like. A future change that added a new clause overriding `"ended"` would
-fail these before a downstream test caught the drift.
-"""
+"""Checks that a session marked ended stays ended after a new start, whether its record is missing
+or torn."""
 
 from __future__ import annotations
 

@@ -1,19 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""bundle prose-slot fragment sources — sprint 062 tests.
-
-Verifies both bundle sources (methodology + style):
- - Session with a shipped bundle emits fragments matching the bundle's
-   slot contents.
- - Session without bundle emits zero bundle fragments.
- - Personality picks caller-wins across extends chain.
- - Methodology yields one fragment per non-empty methodology in the
-   chain, in ancestor-first order with monotonically increasing
-   precedence.
-
-Deferred to sprint 064: live-model assertion that bundle text reaches
-the driver. `_model_factory` does not yet consume `PromptComposed`.
-"""
+"""Checks the fragments of a bundle: each methodology of its chain in order, the style of the caller
+over its parents, and none without a bundle."""
 
 from __future__ import annotations
 

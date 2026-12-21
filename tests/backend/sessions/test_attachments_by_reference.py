@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A message is never refused for what it carries (UI sprint 446; roadmap r13 E10.1;
-ADD-TO-MESSAGE-2026-11-10-r3 rules 1-8). Each attachment reaches the record as content, opened by
-its workspace path, or as one reference line saying why; TURN_ACCEPTED counts the references. Only a
-path outside the workspace and a malformed attachment are refused. The files are written here by
-hand."""
+"""Checks that an attachment that cannot be read goes as one line that says why, and that only a
+path outside the workspace and a malformed attachment are refused."""
 
 from __future__ import annotations
 

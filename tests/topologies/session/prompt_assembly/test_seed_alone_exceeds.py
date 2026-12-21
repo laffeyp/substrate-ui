@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 208 — seed-alone-exceeds guard fires exactly one SessionWarning at open.
-
-Since K263 the `session_prompt` producer writes the warning. On a session with no prompt
-source, the producer and its `initial` are registered only when
-`count_tokens(seed) + count_tokens(per_turn) > driver_context_tokens * 0.6`. The producer
-emits one `SessionWarning{kind:"seed_alone_exceeds"}` and completes, so the vocabulary-lock
-§F #6 cadence "at most once per (session_id, condition_kind)" holds by construction — no
-trigger re-fires it.
-"""
+"""Checks that a session whose seed alone passes its share of the window writes one warning at its
+opening, and no other session does."""
 
 from __future__ import annotations
 

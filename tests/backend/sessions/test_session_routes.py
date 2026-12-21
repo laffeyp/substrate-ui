@@ -1,12 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Piece-B closure review (2026-08-26) — regression pins for the folded findings.
-
-One test per real behavioral fold in `REVIEW-2026-08-26-piece-b-closure.md`.
-A regression on any single fold fails at its dedicated assertion, not on a
-downstream lookalike. Findings not landed here (5, 11, 12, 13, 14) are card-
-level deferrals into sprint 216 — a code test would not cover them yet.
-"""
+"""Checks the refusals and the edges of a session's routes, one test for each."""
 
 from __future__ import annotations
 

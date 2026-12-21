@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 300 (postmortem 2026-10-12, roadmap round 2): a mid-session change reaches the
-prompt for the message on which it is recorded.
-
-Each test changes a setting between two messages and reads what the driver received for the second
-one, the prompt the postmortem found still holding the old text. Written before K299 as its red.
-"""
+"""Checks that a change made between two messages is in the prompt of the second."""
 
 from __future__ import annotations
 

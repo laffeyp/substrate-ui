@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""UI sprint 101: what a failed turn leaves behind.
-
-A turn that raised (here: a timeout the caller chose) left the manifest at the previous turn's
-`parked` and the cached turn counter unadvanced, though the record already held the failed turn's
-UserMessage, so the next turn reused its turn_index. A timeout also cancelled the whole run task, so
-the record stopped mid-turn with no word of why. Now a caller's timeout cancels the live producers
-the way the user's interrupt does, and the turn parks. turn_sync has no default time limit.
-"""
+"""Checks what a failed turn leaves: the session parked, its turns counted, and its record ended in
+words."""
 
 from __future__ import annotations
 

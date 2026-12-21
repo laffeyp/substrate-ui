@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K272: the system channel (session vocabulary § P.3).
-
-A bundle's style goes on the driver's system channel. A driver with one (`system_channel = True`)
-receives it as `system=`; any other receives it ahead of the prompt with a blank line between.
-Either way `PromptComposed.system` and `.text` are what the driver read.
-"""
+"""Checks that a bundle's style goes on the system channel of a driver that has one and ahead of the
+prompt of any other, and that the record holds what the driver read."""
 
 from __future__ import annotations
 

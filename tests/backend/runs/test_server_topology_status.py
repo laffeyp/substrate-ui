@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 225d — GET /api/topology/<name>/status?run_id=<id>.
-
-Closes the async loop 225a's await_completion=false opens.
-"""
+"""Checks that the state of a run that was not awaited can be asked for."""
 
 from __future__ import annotations
 

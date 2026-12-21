@@ -1,23 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 214a — POST /api/session/<id>/turn runs one turn via turn_sync.
-
-The handler wraps TurnDispatcher.turn_sync — the same seam the delegate wire
-uses. Per-session threading.Lock serializes concurrent callers (finding 3 fix
-from the piece-C review). Body: {"text": "..."}; response: {"status",
-"final_seq", "record"}.
-
-Three behaviors under test:
-  1. A first POST /turn runs one turn against the reviewer — record grows with
-     a UserMessage carrying slash_source="daemon", plus a ModelReply that ends
-     the turn. Response status is "parked" (SessionTopology pauses on Returned).
-  2. Two concurrent POST /turn calls on the same session BOTH complete under
-     the per-session threading.Lock; reviewer's record ends with two
-     UserMessages in seq order; no race, no interleaving.
-  3. POST /turn to an unknown session_id returns 404. A body missing "text"
-     returns 400.
-
-"""
+"""Checks that a turn is run and recorded, that two sent at once run one after the other, and what
+is refused."""
 
 from __future__ import annotations
 

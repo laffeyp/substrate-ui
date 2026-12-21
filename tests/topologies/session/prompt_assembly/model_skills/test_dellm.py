@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K277: dellm, loaded only when asked (session vocabulary § P.6, § P.10).
-
-The operator's `/dellm` sends the turn with slash_source "skill:dellm": the skill's body lands as a
-`skill` fragment before the model starts, and stays for the session. A model asked in words calls
-the `skill` tool, which returns the body.
-"""
+"""Checks that the `dellm` skill loads only when asked for: by the user's slash command before the
+model starts, or by the model through the skill tool."""
 
 from __future__ import annotations
 

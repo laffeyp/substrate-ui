@@ -1,17 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 032c — SessionManifest.driver_params + PATCH surface + resolver.
-
-Closes the one substrate-side gap piece-G's mechanical translation
-review named: `OllamaResponder` accepts `think` / `max_tokens` /
-`timeout` / `num_ctx` at construction, but the daemon's
-`Responders.responder(name)` baked fixed defaults and the
-SessionManifest had no field to carry them. This test suite verifies
-the fix: PATCH lands on the manifest; response body carries the field;
-unknown keys 400; wrong types 400; the resolver rebuilds the Responder
-with the new params on next-turn build.
-
-"""
+"""Checks that a driver's parameters are changed, kept in the manifest and used in the next turn,
+and that an unknown one or a wrong type is refused."""
 
 from __future__ import annotations
 

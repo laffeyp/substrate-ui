@@ -1,22 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Sprint 243 — session-topology failure-mode end-to-end tests.
-
-Three trigger paths product spec §10 / tech spec §11 name but the existing
-session-topology tests do not walk end-to-end:
-
-- `return-on-model-error` — model producer raises → PRODUCER_FAILED → return →
-  Returned{reason:"model_error"} → run pauses → next UserMessage resumes.
-- `return-on-interrupt` — model producer cancelled mid-turn → PRODUCER_CANCELLED →
-  return → Returned{reason:"interrupted"} → run pauses → next UserMessage resumes.
-- `end-on-cap` — the (max_turns + 1)th UserMessage fires `end-on-cap` →
-  SessionEnded{reason:"turn_cap", total_turns:max_turns} → RunFinalised.
-
-Each test builds the session topology directly (no CI wrapper): `first_turn_user_message`
-opens turn 1 on `Runtime.run()`; `Runtime.resume(topology, resume_event=UserMessage(...))`
-drives subsequent turns. That mirrors the daemon path at
-`substrate/session_registry.py::turn_sync`.
-"""
+"""Checks how a session goes on after a model error, after an interrupt and at its limit of
+turns."""
 
 from __future__ import annotations
 

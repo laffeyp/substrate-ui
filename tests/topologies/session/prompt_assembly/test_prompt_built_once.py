@@ -1,13 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K261: the model gets one prompt per call, in a plain order, and the record holds those bytes.
-
-Before: the composed prompt (ending in the user's message) was prepended to the rendered
-transcript (seed, then every turn including the current one), so the user's text reached the
-model twice and ahead of the seed; tool lists and results were appended after that; and the
-record's PromptComposed held only the first part. A capture responder records every prompt the
-driver gets and the test compares each to the record.
-"""
+"""Checks that the model gets one prompt for each call, in its order, and that the record holds the
+same text."""
 
 from __future__ import annotations
 
