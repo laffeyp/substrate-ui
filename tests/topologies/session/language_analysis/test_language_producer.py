@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -25,9 +24,9 @@ from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.assertions import normalize, pin_frames
-from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 import topologies.session.language_analysis.producer as lp
+from support.scripted_replies import ScriptedReplies
 from support.session_turns import record_events
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "characterization"
@@ -48,19 +47,6 @@ def _mask_instrument(value: Any) -> Any:  # noqa: ANN401 — any JSON value of a
     if isinstance(value, list):
         return [_mask_instrument(v) for v in value]
     return value
-
-
-class Scripted:
-    name = "scripted"
-    respond = plain_respond_to
-
-    def __init__(self, reply: Callable[[int], str]) -> None:
-        self.reply, self.n = reply, 0
-
-    def _reply(self, prompt: str) -> str:
-        text = self.reply(self.n)
-        self.n += 1
-        return text
 
 
 def _turn(root: Path, driver: Responder, text: str, turn: int, *, language: bool = True) -> None:
@@ -90,7 +76,7 @@ REPLIES = ["The service listens on port 8080. The config sets it.", "The host is
 
 def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
     root = tmp_path / "record"
-    driver = Scripted(lambda n: REPLIES[n])
+    driver = ScriptedReplies(REPLIES)
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
     events = record_events(root)
@@ -122,7 +108,7 @@ def test_the_turn_is_measured_before_it_returns(tmp_path: Path) -> None:
 
 def test_live_values_equal_the_command(tmp_path: Path) -> None:
     root = tmp_path / "record"
-    driver = Scripted(lambda n: REPLIES[n])
+    driver = ScriptedReplies(REPLIES)
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
     lines = list(language_lines(root))
@@ -147,7 +133,7 @@ def test_live_values_equal_the_command(tmp_path: Path) -> None:
 
 def test_language_off_records_no_language_event(tmp_path: Path) -> None:
     root = tmp_path / "record"
-    _turn(root, Scripted(lambda n: REPLIES[n]), "What port does it use?", 0, language=False)
+    _turn(root, ScriptedReplies(REPLIES), "What port does it use?", 0, language=False)
     kinds = {e["kind"] for e in record_events(root)}
     assert LanguageProfile.__name__ not in kinds and Returned.__name__ in kinds
 
@@ -160,7 +146,7 @@ def test_a_failed_measurement_still_returns_the_turn(
 
     monkeypatch.setattr(lp, "profile", broken)
     root = tmp_path / "record"
-    _turn(root, Scripted(lambda n: REPLIES[n]), "What port does it use?", 0)
+    _turn(root, ScriptedReplies(REPLIES), "What port does it use?", 0)
     events = record_events(root)
     failed = [e for e in events if e["kind"] == PRODUCER_FAILED]
     assert failed and "measure failed" in str(failed[0]["payload"])
@@ -171,7 +157,7 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
     short = ["One two three four five.", "One two three four five six.", "One two three four."]
     long_reply = " ".join(["This reply is much longer than every reply before it."] * 6)
     root = tmp_path / "record"
-    driver = Scripted(lambda n: short[n % 3] if n < 22 else long_reply)
+    driver = ScriptedReplies([*(short * 8)[:22], *[long_reply] * 4])
     for turn in range(26):
         _turn(root, driver, f"Question {turn}?", turn)
     drifts = [e for e in record_events(root) if e["kind"] == LanguageDrift.__name__]
@@ -191,7 +177,7 @@ def test_a_jump_in_reply_length_is_a_drift(tmp_path: Path) -> None:
 
 def test_language_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "record"
-    driver = Scripted(lambda n: REPLIES[n])
+    driver = ScriptedReplies(REPLIES)
     _turn(root, driver, "What port does it use?", 0)
     _turn(root, driver, "And the host?", 1)
     fresh = _mask_instrument(normalize(record_events(root), workspace_paths=(str(tmp_path),)))
@@ -204,6 +190,6 @@ def test_a_model_error_turn_is_not_measured(tmp_path: Path) -> None:
         raise RuntimeError("driver down")
 
     root = tmp_path / "record"
-    _turn(root, Scripted(fail), "What port does it use?", 0)
+    _turn(root, ScriptedReplies(map(fail, [0])), "What port does it use?", 0)
     kinds = [e["kind"] for e in record_events(root)]
     assert LanguageProfile.__name__ not in kinds and Returned.__name__ in kinds

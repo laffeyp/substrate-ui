@@ -9,7 +9,6 @@ import asyncio
 import socket
 import threading
 import time
-from enum import StrEnum
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -21,6 +20,7 @@ from topologies.session.session_records.run_lineage.run_record import ParentLink
 from backend.applications.catalog import load_manifests
 from topologies.session.session_management import state_folders
 from backend.applications.builders import APP_BUILDERS
+from support.held_topology import held_topology
 from backend.applications.one_shot_runs import OneShotRuns, RunReport
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
@@ -30,10 +30,8 @@ from topologies.session.session_tools.run_topology import make_run_topology_poll
 from substrate import (
     RUN_FINALISED,
     Initial,
-    PerEvent,
     Producer,
     Topology,
-    Trigger,
     quiescence,
     read_record,
     terminal_output,
@@ -223,50 +221,11 @@ def test_a_run_starts_and_is_polled_with_no_listener_up(
         run_decoded(poll, [{"name": "nothing", "run_id": "r_x"}])
 
 
-class HeldFirst(Struct, frozen=True):
-    value: int
-
-
-class HeldSecond(Struct, frozen=True):
-    value: int
-
-
-class HeldVocabulary(StrEnum):
-    AFTER_FIRST = "after-first"
-
-
-def _held_topology(gate: threading.Event) -> Topology:
-    async def first(_input: object) -> AsyncIterator[HeldFirst]:
-        yield HeldFirst(value=1)
-
-    async def second(_input: object) -> AsyncIterator[HeldSecond]:
-        await asyncio.to_thread(gate.wait, 30)
-        yield HeldSecond(value=2)
-
-    first_producer = Producer(first, (HeldFirst,))
-    second_producer = Producer(second, (HeldSecond,))
-    return Topology(
-        producers=(first_producer, second_producer),
-        triggers=(
-            Trigger(
-                on=HeldFirst,
-                start=second_producer,
-                when=lambda context: True,
-                input=lambda context: {},
-                name=HeldVocabulary.AFTER_FIRST,
-                policy=PerEvent(),
-            ),
-        ),
-        initial=(Initial(first_producer, None),),
-        termination=quiescence(),
-    )
-
-
 def _held_runs(
     tmp_path: Path, gate: threading.Event, monkeypatch: pytest.MonkeyPatch
 ) -> OneShotRuns:
     monkeypatch.setitem(
-        APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: _held_topology(gate)
+        APP_BUILDERS, "best_of_n_verified", lambda responders, inputs, folder: held_topology(gate)
     )
     return OneShotRuns(
         applications=lambda: load_manifests(),

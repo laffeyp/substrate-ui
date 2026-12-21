@@ -17,24 +17,11 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.controls import Control
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
-from substrate_testing.responders import plain_respond_to
+from support.scripted_replies import ScriptedReplies
 from support.session_build import session_config
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]
 LONG = " ".join(["This reply is much longer than every reply before it."] * 6)
-
-
-class Scripted:
-    name = "scripted"
-    respond = plain_respond_to
-
-    def __init__(self) -> None:
-        self.n = 0
-
-    def _reply(self, prompt: str) -> str:
-        text = SHORT[self.n % 3] if self.n < 22 else LONG
-        self.n += 1
-        return text
 
 
 def _turn(root: Path, driver: Responder, turn: int, *, language: bool, length: str) -> None:
@@ -64,7 +51,8 @@ def _turn(root: Path, driver: Responder, turn: int, *, language: bool, length: s
 
 
 def _record(tmp_path: Path, *, language: bool = True) -> Path:
-    root, driver = tmp_path / "record", Scripted()
+    root = tmp_path / "record"
+    driver = ScriptedReplies([*(SHORT * 8)[:22], *[LONG] * 4])
     for turn in range(26):
         _turn(root, driver, turn, language=language, length="normal" if turn < 22 else "full")
     return root

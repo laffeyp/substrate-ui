@@ -20,10 +20,10 @@ from topologies.session.language_analysis.text_measurement.profile import LIBRAR
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
-from substrate_testing.responders import plain_respond_to
+from substrate_language_models.model_call import Responder
+from support.scripted_replies import ScriptedReplies
 from support.session_build import session_config
 
-ROOT = Path(__file__).resolve().parents[3]
 REPLIES = [
     "The service listens on port 8080. The config file sets it.",
     "The host is localhost. You can change it in the same file, next to the port.",
@@ -31,20 +31,7 @@ REPLIES = [
 ]
 
 
-class Scripted:
-    name = "scripted"
-    respond = plain_respond_to
-
-    def __init__(self) -> None:
-        self.n = 0
-
-    def _reply(self, prompt: str) -> str:
-        reply = REPLIES[self.n]
-        self.n += 1
-        return reply
-
-
-def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length: str) -> None:
+def _turn(root: Path, driver: Responder, text: str, turn: int, slash: str, length: str) -> None:
     um = UserMessage(text=text, turn_index=turn, assembled_prompt="", slash_source=slash)
     topo = SessionTopology(
         config=session_config(
@@ -68,7 +55,7 @@ def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length
 
 
 def _record(tmp_path: Path) -> Path:
-    root, driver = tmp_path / "record", Scripted()
+    root, driver = tmp_path / "record", ScriptedReplies(REPLIES)
     _turn(root, driver, "What port does the service use?", 0, "chat", "terse")
     _turn(root, driver, "And the host?", 1, "chat", "full")
     _turn(root, driver, "Summarise the config for the parent.", 2, "delegate", "full")
