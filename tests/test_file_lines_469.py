@@ -70,11 +70,11 @@ def test_ranges_of_lines_equal_the_decoded_file(ws: Path, name: str, encoding: s
 
 def test_a_file_over_the_read_limit_reads_anywhere_after_one_pass(ws: Path) -> None:
     assert (ws / "big.txt").stat().st_size > 2 * 1024 * 1024
-    before = read.line_index_scans
+    before = read.LINE_INDEXES.scans
     first = workspace_lines(ws, "big.txt", 0, 1)
     last = workspace_lines(ws, "big.txt", 149_999, 1)
     middle = workspace_lines(ws, "big.txt", 75_000, 2000)
-    assert read.line_index_scans == before + 1
+    assert read.LINE_INDEXES.scans == before + 1
     assert first["lines"] == [{"text": "ligne é 0", "more": 0}]
     assert last["lines"] == [{"text": "ligne é 149999", "more": 0}]
     texts = [line["text"] for line in middle["lines"]]  # type: ignore[attr-defined]
@@ -83,7 +83,7 @@ def test_a_file_over_the_read_limit_reads_anywhere_after_one_pass(ws: Path) -> N
     with (ws / "big.txt").open("a", encoding="utf-8") as fh:
         fh.write("one more\n")
     again = workspace_lines(ws, "big.txt", 150_000, 2)
-    assert read.line_index_scans == before + 2
+    assert read.LINE_INDEXES.scans == before + 2
     assert [line["text"] for line in again["lines"]] == ["one more", ""]  # type: ignore[attr-defined]
 
 

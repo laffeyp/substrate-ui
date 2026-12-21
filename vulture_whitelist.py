@@ -28,7 +28,7 @@ _.daemon_threads
 _.server_name
 _.server_port
 
-_.line_index_scans
+_.scans
 
 _.background_stopped
 

@@ -32,11 +32,6 @@
       "complexity": 23
     },
     {
-      "path": "backend/workspace/read.py",
-      "function": "_scan_lines",
-      "complexity": 17
-    },
-    {
       "path": "backend/workspace/routes_write.py",
       "function": "session_file_write",
       "complexity": 15
