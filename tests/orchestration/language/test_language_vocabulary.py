@@ -85,6 +85,6 @@ def test_command_lines_carry_the_same_instrument_digest() -> None:
 
     from topologies.session.language_analysis.lines import language_lines
 
-    record = Path(__file__).resolve().parents[1] / "fixtures/records/daily/ci_mode.record"
+    record = Path(__file__).resolve().parents[2] / "fixtures/records/daily/ci_mode.record"
     lines = list(language_lines(record))
     assert lines and {x["instrument_sha256"] for x in lines} == {profile("").instrument_sha256}

@@ -3,7 +3,7 @@
 """The committed parked-session fixture resumes under the converted session topology.
 
 The SEQUENCE plan's stage-5 done-when: "the session record parked by the old code, kept as a
-fixture in stage 1, resumes under the converted topology in a test." `tests/orchestration/fixtures/
+fixture in stage 1, resumes under the converted topology in a test." `tests/fixtures/
 parked_session.record` is a session left mid-conversation — one turn replied, `pause_await_input`
 parked the run awaiting the next `UserMessage`, no `SessionEnded`. This test copies that committed
 record to a persistent root and resumes it under the current (converted, frozen `Topology`)
@@ -22,7 +22,7 @@ from topologies.session.events import UserMessage
 
 from scripts.generate.gen_parked_session_record import parked_session_topology
 
-_PARKED = Path(__file__).parent.parent / "fixtures" / "parked_session.record"
+_PARKED = Path(__file__).parents[2] / "fixtures" / "parked_session.record"
 
 
 @pytest.mark.timeout(30)

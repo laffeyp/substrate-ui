@@ -141,7 +141,7 @@ def test_a_delete_still_works(damaged: Damaged) -> None:
     assert damaged.app.sessions.catalog.get(damaged.session_id) is None
 
 
-FIXTURE_RECORD = Path(__file__).parent / "orchestration/fixtures/records/session/ci_mode.record"
+FIXTURE_RECORD = Path(__file__).parent / "fixtures/records/session/ci_mode.record"
 
 
 def _flip_middle_line(hot: Path) -> int:

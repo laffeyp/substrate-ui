@@ -322,7 +322,7 @@
   "substrate-ui/tests/orchestration/drivers/test_driver_effort_and_cache.py": 4,
   "substrate-ui/tests/orchestration/drivers/test_harness_driver_profiles.py": 2,
   "substrate-ui/tests/orchestration/drivers/test_ollama_reasoning_request.py": 2,
-  "substrate-ui/tests/orchestration/fixtures/session_ci_topology.py": 1,
+  "substrate-ui/tests/fixtures/session_ci_topology.py": 1,
   "substrate-ui/tests/orchestration/language/test_language_lines.py": 1,
   "substrate-ui/tests/orchestration/language/test_language_lines_record_order.py": 1,
   "substrate-ui/tests/orchestration/mcp_channel/test_mcp_channel.py": 3,

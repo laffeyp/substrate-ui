@@ -32,7 +32,7 @@ from topologies.session.events import Returned, SessionEnded, UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind, SessionTriggerId
 from topologies.session.topology import SessionTopology
 
-FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "orchestration" / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 PARKED_RECORD = FIXTURES / "parked_session.record"
 TURNS = ("what is (2 + 3) times 4?",)
 

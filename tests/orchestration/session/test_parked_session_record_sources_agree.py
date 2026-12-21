@@ -18,7 +18,7 @@ from substrate import (
     view_at,
 )
 
-RECORDS = [Path(__file__).resolve().parents[1] / "fixtures" / "parked_session.record"]
+RECORDS = [Path(__file__).resolve().parents[2] / "fixtures" / "parked_session.record"]
 
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)

@@ -16,7 +16,7 @@ The conversion moves only each Producer's ``fingerprint.qualname`` — every fac
 becomes the body function the declaration composes from — so a fresh CI run of the converted
 declaration equals the committed ci_mode record under a committed old->new map of exactly those
 eight qualname renames: zero divergences. The map is committed under
-``tests/orchestration/fixtures/name_map_session.json``.
+``tests/fixtures/name_map_session.json``.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from support.ci_session import calculator_ci_session
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
-_GOLDEN = Path(__file__).parent.parent / "fixtures"
+_GOLDEN = Path(__file__).parents[2] / "fixtures"
 
 _PRODUCER_KINDS = [
     "session_started",

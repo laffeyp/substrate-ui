@@ -21,7 +21,6 @@ const TS_ROOTS = ["src", "harness"];
 const PY_SEARCH_ROOTS = [
   "",
   "tests",
-  "tests/orchestration",
   "scripts/checks",
   "scripts/generate",
   "scripts/development",

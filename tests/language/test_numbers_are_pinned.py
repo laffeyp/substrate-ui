@@ -16,7 +16,7 @@ from topologies.session.language_analysis.lines import language_lines
 from topologies.session.language_analysis.text_measurement import parse
 from topologies.session.language_analysis.text_measurement.profile import profile
 
-FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "language"
+FIXTURES = Path(__file__).resolve().parents[0].parent / "fixtures" / "language"
 FROM_THE_COMPRESSOR = {"compression_ratio", "ncd", "compressor", "instrument_sha256"}
 
 

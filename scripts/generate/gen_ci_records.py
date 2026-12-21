@@ -12,11 +12,11 @@ from pathlib import Path
 from substrate_tools.calculator import CALCULATOR
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests" / "orchestration"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
 
 from fixtures.session_ci_topology import ci_session_topology
 
-RECORDS = Path(__file__).resolve().parents[2] / "tests" / "orchestration" / "fixtures" / "records"
+RECORDS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "records"
 CI_SESSION_RECORDS = ("session", "daily")
 
 

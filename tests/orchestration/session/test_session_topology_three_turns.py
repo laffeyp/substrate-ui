@@ -52,7 +52,7 @@ from support.session_build import session_config
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures"
+_FIXTURES = Path(__file__).parents[2] / "fixtures"
 _FIXTURE_FILE = _FIXTURES / "three_turns.json"
 
 

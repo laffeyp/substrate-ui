@@ -10,8 +10,8 @@ tables each transition.
 Two checks:
 
 1. **Fold over committed records.** For every committed session record this repository ships
-   (`tests/orchestration/fixtures/parked_session.record` and
-   `tests/orchestration/fixtures/records/session/ci_mode.record`), fold `advance` from the initial
+   (`tests/fixtures/parked_session.record` and
+   `tests/fixtures/records/session/ci_mode.record`), fold `advance` from the initial
    state over the record's events. At each `substrate.TriggerFired` that starts a turn-phase
    Producer, assert `advance`'s phase at the event that fired it equals the phase that Trigger's
    predicate gates on — `TURN_OPEN` for `model-on-user-message` and the end Triggers, `MODEL_STEP`
@@ -58,7 +58,7 @@ from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 
-_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+_FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 _COMMITTED_RECORDS: dict[str, Path] = {
     "parked_session": _FIXTURES / "parked_session.record",
     "ci_mode": _FIXTURES / "records" / "session" / "ci_mode.record",

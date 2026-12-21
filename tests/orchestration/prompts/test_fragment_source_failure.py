@@ -23,7 +23,7 @@ from topologies.session.prompt_assembly import session_prompt_producer as sp
 from support.ci_session import calculator_ci_session
 from substrate_testing.assertions import normalize, pin_frames
 
-_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
+_FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "characterization"
 
 
 def _read_kinds(record_root: Path) -> dict[str, list[dict[str, Any]]]:

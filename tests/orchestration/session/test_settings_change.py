@@ -28,7 +28,7 @@ from topologies.session.topology import SessionTopology
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
 
-_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
+_FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "characterization"
 _FIXTURE = "settings_change.frames.json"
 
 

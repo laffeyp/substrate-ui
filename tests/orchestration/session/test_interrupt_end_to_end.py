@@ -33,7 +33,7 @@ from substrate_tools.tool import Tool, ToolContext
 from substrate_testing.assertions import normalize, pin_frames
 from support.session_build import session_config
 
-_FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
+_FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "characterization"
 
 
 def _slow_add_tool() -> dict[str, Tool]:

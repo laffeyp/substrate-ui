@@ -104,7 +104,7 @@ class _FakeTable:
         return [{"run_id": "r_a"}, {"run_id": "r_b"}]
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
+TABLE_FOLDER = Path(__file__).resolve().parents[2] / "fixtures" / "tool_args"
 _RUN_CASES = table_rows(TABLE_FOLDER, "skill_and_runs", "run_cases", result=pair, calls=_tuples)
 
 _RUN_RAW_CASES = table_rows(

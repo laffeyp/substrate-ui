@@ -26,7 +26,7 @@ from substrate_testing.assertions import assert_event, assert_sequence
 from support.ci_session import calculator_ci_session
 
 _COMMITTED_RECORD = (
-    Path(__file__).resolve().parents[1] / "fixtures" / "records" / "session" / "ci_mode.record"
+    Path(__file__).resolve().parents[2] / "fixtures" / "records" / "session" / "ci_mode.record"
 )
 
 

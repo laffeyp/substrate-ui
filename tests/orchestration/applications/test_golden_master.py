@@ -12,7 +12,7 @@ from substrate import all_divergences, first_divergence
 from substrate_testing.time_budget import run_as_recorded
 from support.ci_session import calculator_ci_session
 
-_RECORDS = Path(__file__).resolve().parents[1] / "fixtures" / "records"
+_RECORDS = Path(__file__).resolve().parents[2] / "fixtures" / "records"
 _EXPECTED_2 = frozenset({"daily", "session"})
 
 
