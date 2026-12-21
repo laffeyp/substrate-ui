@@ -70,7 +70,7 @@ def test_a_failure_after_the_caller_has_left_reaches_the_fault_callback(
     faults: list[tuple[str, BaseException]] = []
     runs = _runs(tmp_path, faults)
     with pytest.raises(TimeoutError):
-        runs.start("best_of_n_verified", _INPUTS, True, 0.3)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=True, timeout_seconds=0.3)
     _FailingRuntime.fail.set()
     deadline = threading.Event()
     for _ in range(100):
@@ -107,7 +107,7 @@ def test_a_failure_as_the_limit_passes_reaches_the_caller_or_the_callback_once(
     monkeypatch.setattr(threading.Thread, "join", limit_passes)
     reached_caller: list[BaseException] = []
     try:
-        runs.start("best_of_n_verified", _INPUTS, True, 0.3)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=True, timeout_seconds=0.3)
     except BaseException as exc:
         reached_caller.append(exc)
     finally:
@@ -180,7 +180,7 @@ def test_a_run_reports_its_start_and_its_finish_once_each(
     started: list[tuple[str, str, bool]] = []
     finished: list[tuple[str, str, str, int]] = []
     runs = _reporting_runs(tmp_path, started, finished)
-    begun = runs.start("best_of_n_verified", _INPUTS, awaited)
+    begun = runs.start("best_of_n_verified", _INPUTS, await_completion=awaited)
     for _ in range(100):
         if finished:
             break
@@ -246,7 +246,7 @@ def test_an_awaited_run_that_raises_to_its_waiting_caller_closes_as_failed(
 ) -> None:
     runs, started, finished, faulted = _closings(tmp_path)
     with pytest.raises(ValueError):
-        runs.start("best_of_n_verified", _INPUTS, True)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=True)
     assert [(s[2]) for s in started] == [True]
     assert [(f[0], f[2]) for f in finished] == [(started[0][0], "failed")]
     assert faulted == []
@@ -256,7 +256,7 @@ def test_a_background_run_that_raises_closes_with_the_fault_tag_alone(
     tmp_path: Path, raising: None
 ) -> None:
     runs, started, finished, faulted = _closings(tmp_path)
-    runs.start("best_of_n_verified", _INPUTS, False)
+    runs.start("best_of_n_verified", _INPUTS, await_completion=False)
     _wait_for(lambda: faulted)
     assert faulted == [started[0][0]]
     assert finished == []
@@ -268,7 +268,7 @@ def test_an_awaited_run_that_raises_after_its_caller_left_closes_with_the_fault_
     _RaisingRuntime.wait_first = True
     runs, started, finished, faulted = _closings(tmp_path)
     with pytest.raises(TimeoutError):
-        runs.start("best_of_n_verified", _INPUTS, True, 0.2)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=True, timeout_seconds=0.2)
     _RaisingRuntime.release.set()
     _wait_for(lambda: faulted)
     assert faulted == [started[0][0]]
@@ -288,7 +288,7 @@ def test_an_awaited_run_that_ends_well_after_its_caller_left_closes_as_finished(
     monkeypatch.setattr(one_shot_runs, "Runtime", Slow)
     runs, started, finished, faulted = _closings(tmp_path)
     with pytest.raises(TimeoutError):
-        runs.start("best_of_n_verified", _INPUTS, True, 0.2)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=True, timeout_seconds=0.2)
     gate.set()
     _wait_for(lambda: finished)
     assert [(f[0], f[2]) for f in finished] == [(started[0][0], "finalised")]
@@ -311,7 +311,7 @@ def test_a_run_the_stop_refuses_writes_no_start_tag(tmp_path: Path, finishing: N
         refuse_while_stopping=refuse,
     )
     with pytest.raises(StoppingError):
-        runs.start("best_of_n_verified", _INPUTS, False)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=False)
     assert started == []
 
 
@@ -331,9 +331,9 @@ def test_a_run_whose_task_is_cancelled_closes_as_incomplete_and_not_as_a_fault(
     runs, started, finished, faulted = _closings(tmp_path)
     if awaited:
         with pytest.raises(StoppingError):
-            runs.start("best_of_n_verified", _INPUTS, True)
+            runs.start("best_of_n_verified", _INPUTS, await_completion=True)
     else:
-        runs.start("best_of_n_verified", _INPUTS, False)
+        runs.start("best_of_n_verified", _INPUTS, await_completion=False)
         _wait_for(lambda: finished)
     assert [(f[0], f[2]) for f in finished] == [(started[0][0], "incomplete")]
     assert faulted == []
@@ -369,7 +369,7 @@ def test_a_background_run_that_the_kernel_ends_as_failed_reads_as_failed_with_it
         lambda responders, inputs, folder: failing_topology,
     )
     runs, _started, finished, _faulted = _closings(tmp_path)
-    begun = runs.start("best_of_n_verified", _INPUTS, False)
+    begun = runs.start("best_of_n_verified", _INPUTS, await_completion=False)
     _wait_for(lambda: finished)
     assert [status for _id, _name, status, _ms in finished] == ["failed"]
     report = runs.status(begun.run_id)

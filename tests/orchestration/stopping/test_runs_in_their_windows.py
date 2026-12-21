@@ -150,7 +150,7 @@ def test_an_application_run_that_gets_its_loop_after_the_stop_began_is_stopped(
 
     monkeypatch.setattr(OneShotRuns, "_execute", late)
     runs = one_shot_runs(tmp_path, monkeypatch)
-    runs.start("best_of_n_verified", INPUTS, False)
+    runs.start("best_of_n_verified", INPUTS, await_completion=False)
     try:
         assert runs.in_flight()
         threading.Timer(0.5, release.set).start()
@@ -197,7 +197,9 @@ def test_an_application_run_is_in_the_table_while_its_check_is_made_and_leaves_i
     earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
     raised: list[BaseException] = []
     starter = threading.Thread(
-        target=capture(raised, lambda: runs.start("best_of_n_verified", INPUTS, False))
+        target=capture(
+            raised, lambda: runs.start("best_of_n_verified", INPUTS, await_completion=False)
+        )
     )
     starter.start()
     try:
@@ -227,12 +229,12 @@ def test_a_registered_run_is_live_until_its_done_event_is_set_and_is_not_forgott
         },
     )
     assert runs.is_live("s_topo_registered")
-    runs.start("best_of_n_verified", INPUTS, False)
+    runs.start("best_of_n_verified", INPUTS, await_completion=False)
     try:
         assert runs.is_live("s_topo_registered")
         done.set()
         assert not runs.is_live("s_topo_registered")
-        runs.start("best_of_n_verified", INPUTS, False)
+        runs.start("best_of_n_verified", INPUTS, await_completion=False)
         with pytest.raises(UnknownRunError):
             runs.status("s_topo_registered")
     finally:

@@ -15,7 +15,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from substrate import RUN_FINALISED, RunStatus, Runtime, describe_error, read_record
 
@@ -38,6 +38,10 @@ from topologies.session.exceptions import UnknownRunError
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
 
 _LINGER_SECONDS = 3600.0
+
+
+class StartReport(Protocol):
+    def __call__(self, run_id: str, application: str, *, awaited: bool) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -103,7 +107,7 @@ class OneShotRuns:
         responders: Responders,
         catalog: Callable[[], Any],
         on_fault: Callable[[str, BaseException, str], None],
-        on_started: Callable[[str, str, bool], None],
+        on_started: StartReport,
         on_finished: Callable[[str, str, str, int], None],
         refuse_while_stopping: Callable[[], None] | None = None,
     ) -> None:
@@ -123,6 +127,7 @@ class OneShotRuns:
         self,
         name: str,
         inputs: dict[str, Any],
+        *,
         await_completion: bool,
         timeout_seconds: float | None = None,
     ) -> StartedRun:
@@ -156,7 +161,7 @@ class OneShotRuns:
             self._runs.pop(run_id, None)
             shutil.rmtree(folder, ignore_errors=True)
             raise
-        self._on_started(run_id, name, await_completion)
+        self._on_started(run_id, name, awaited=await_completion)
         if await_completion:
             return self._run_to_end(run_id, handle, name, topology_factory, folder, timeout_seconds)
         return self._run_in_background(run_id, handle, name, topology_factory, folder)

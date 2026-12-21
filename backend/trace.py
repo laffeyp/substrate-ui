@@ -170,7 +170,7 @@ def report_session_created(manifest: SessionManifest) -> None:
     )
 
 
-def report_run_started(run_id: str, application: str, awaited: bool) -> None:
+def report_run_started(run_id: str, application: str, *, awaited: bool) -> None:
     TRACE.emit(
         Signal.APPLICATION_RUN_STARTED,
         {"run_id": run_id, "application": application, "awaited": awaited},

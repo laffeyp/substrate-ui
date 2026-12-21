@@ -9,7 +9,7 @@ from pathlib import Path
 
 from backend.application_services.shutdown import ProgramStop
 from backend.applications.catalog import ApplicationCatalog
-from backend.applications.one_shot_runs import OneShotRuns
+from backend.applications.one_shot_runs import OneShotRuns, StartReport
 from topologies.session.language_analysis.child_process import LanguageChildren
 from topologies.session.language_analysis.views_cache import LanguageViews
 from topologies.session.model_drivers.cli_versions import CliVersions
@@ -31,7 +31,7 @@ class ProgramOwners:
         child_environment: Callable[[], dict[str, str]],
         on_model_probe_failed: Callable[[str, BaseException], None],
         on_run_faulted: Callable[[str, BaseException, str], None],
-        on_run_started: Callable[[str, str, bool], None],
+        on_run_started: StartReport,
         on_run_finished: Callable[[str, str, str, int], None],
         on_session_created: Callable[[SessionManifest], None],
         refuse_while_stopping: Callable[[], None],

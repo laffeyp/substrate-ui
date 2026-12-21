@@ -101,7 +101,7 @@ def test_an_application_run_started_after_the_stop_has_begun_is_refused_and_not_
     app.program_stop.begin_stopping()
     earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
     with pytest.raises(StoppingError):
-        app.one_shot_runs.start("best_of_n_verified", APPLICATION_INPUTS, False)
+        app.one_shot_runs.start("best_of_n_verified", APPLICATION_INPUTS, await_completion=False)
     assert not app.one_shot_runs.in_flight()
     assert set(state_folders.runs_dir().glob("s_topo_*.record")) == earlier
 

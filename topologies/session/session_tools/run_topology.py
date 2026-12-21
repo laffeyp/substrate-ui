@@ -58,6 +58,7 @@ class ApplicationStarter(Protocol):
         self,
         name: str,
         inputs: dict[str, Any],
+        *,
         await_completion: bool,
         timeout_seconds: float | None = None,
     ) -> StartedRunView: ...
@@ -118,7 +119,9 @@ def _run_topology_impl(
     try:
         if runs.is_composite(name):
             return runs.start_composite(name, inputs).answer()
-        started = runs.start(name, inputs, await_completion, timeout_seconds)
+        started = runs.start(
+            name, inputs, await_completion=await_completion, timeout_seconds=timeout_seconds
+        )
     except REFUSALS as exc:
         raise ValueError(str(exc)) from None
     if started.status == RunStatus.FINALISED:

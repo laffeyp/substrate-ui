@@ -45,7 +45,9 @@ def test_a_clear_keeps_the_record_of_a_run_held_between_its_folder_and_its_start
         "max_rounds": 1,
     }
     starter = threading.Thread(
-        target=lambda: started.append(app.one_shot_runs.start("best_of_n_verified", inputs, True))
+        target=lambda: started.append(
+            app.one_shot_runs.start("best_of_n_verified", inputs, await_completion=True)
+        )
     )
     starter.start()
     try:

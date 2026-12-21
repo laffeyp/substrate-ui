@@ -39,7 +39,8 @@ def topology_run(h: Exchange, application_name: str) -> None:
             h.json(runs.start_composite(application_name, inputs).answer())
         else:
             await_completion = body.get("await_completion", True)
-            h.json(_started_answer(runs.start(application_name, inputs, await_completion)))
+            started = runs.start(application_name, inputs, await_completion=await_completion)
+            h.json(_started_answer(started))
     except MissingInputError as exc:
         h.error(400, str(exc))
     except NoBuilderError as exc:
