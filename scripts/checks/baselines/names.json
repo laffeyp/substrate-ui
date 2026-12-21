@@ -178,7 +178,6 @@
   "substrate-ui/harness/window_host_requests.ts": 1,
   "substrate-ui/scripts/checks/check_code_unchanged.py": 2,
   "substrate-ui/scripts/checks/check_server_refs.py": 1,
-  "substrate-ui/scripts/archive/language_window_minimums.py": 13,
   "substrate-ui/server.py": 2,
   "substrate-ui/tests/_file_routes.py": 5,
   "substrate-ui/tests/_reread.py": 1,
