@@ -102,11 +102,6 @@
       "complexity": 31
     },
     {
-      "path": "topologies/session/model_drivers/response_execution.py",
-      "function": "harness_stream",
-      "complexity": 28
-    },
-    {
       "path": "topologies/session/prompt_assembly/model_prompt.py",
       "function": "event_lines",
       "complexity": 12
