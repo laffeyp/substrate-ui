@@ -1,12 +1,12 @@
 # RUNBOOK — substrate-ui
 
-*2026-12-19, round 13, changed in place (its text of 2026-12-18 is `process/archive/RUNBOOK-2026-12-18-project-r13-before-substrate-r7.md`; round 12, 2026-12-16, is `process/archive/RUNBOOK-2026-12-16-project-r12.md`). Earlier rounds: `process/archive/` and `process/planning/2026-10-11-before-distribution/superseded/`. Where this runbook and `../sdd-kit-3/AGENTS.md` differ, `AGENTS.md` governs.*
+*2026-12-20, round 13, changed in place. Its text of 2026-12-19 is `process/archive/RUNBOOK-2026-12-18-project-r13-before-refactor-pass-5.md`, and that of 2026-12-18 `process/archive/RUNBOOK-2026-12-18-project-r13-before-substrate-r7.md`. Earlier rounds: `process/archive/` and `process/planning/2026-10-11-before-distribution/superseded/`. Where this runbook and `../sdd-kit-3/AGENTS.md` differ, `AGENTS.md` governs.*
 
-*What changed from round 12: section 1.6 names Substrate's runbook, since 2026-12-19 its round 7. Pass 1 of Substrate's refactor of 2026-12-16 gave the library a new layout; the name and private-import baselines and the import contracts here follow it. Nothing was run again: every date and output below is round 12's.*
+*What changed in place on 2026-12-20: pass 5 of the refactor of 2026-12-16 moved the app to `src/`, the server to `backend/` and the scripts to one folder for each purpose, and substrate installs several packages. The paths, the list of hooks and the link to substrate's runbook follow. No chapter was run again for it: every date and output below is that of round 12 or before.*
 
 | Owner | the Architect (Peter Laffey) |
 | --- | --- |
-| Last updated | 2026-12-18 |
+| Last updated | 2026-12-20 |
 | Last run end to end | 2026-12-16, at `main` `4d07b964`: steps 1 — 7 of chapter 5 only, results in 10.1; steps 8 — 20 (bundle, gates against it, install) were not run, because step 17 onward replaces `/Applications/Substrate.app`. Before that: 2026-11-11, 22:03 — 22:16, no-Apple build + install, steps 1 — 20 all 0, build 1794463909; logs at `runs/packaged/sprint-486-20261111-220313/` (sprint 486). Test install: 2026-11-14, steps 1 — 20 and 17a all 0, Substrate Next build 1794724726 on kernel `6b92f483`; logs at `runs/packaged/sprint-351-20261114-223015/` (sprints 352, 353, 508). Round 11 sets no new row: no full chapter 5 run happened on branch `analysis-tooling`. Its runs were steps 1 — 7, all 0, at `runs/packaged/sprint-601-20261203T193459/` (sprint 601), and the hook list and `gates:electron` inside later cards. |
 | Scope | `substrate-ui/` only |
 | Depends on | `../substrate/`, installed into this repository's `.venv` by `bash scripts/release/install-local-substrate.sh` (non-editable; rerun after every library edit) |
@@ -43,24 +43,24 @@ Open a file in a folder the index marks closed only when a current document poin
 
 ### 1.4 The code
 
-- `src/main/index.ts`, `src/main/` (among them `backend_process.ts`, which spawns the backend), `src/shared/menu_commands.ts`, `src/preload/index.ts`
-- `server.py`, `backend/`
-- `topologies/session/`, `backend/applications/`, `command_line/`
-- `src/renderer/index.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/`, `src/renderer/controller/`, `src/renderer/views/transcript/`
-- `harness/shakeout/`, `harness/run_gates.ts`, `harness/gate_index.ts`
+- `src/main/index.ts`, `src/main/` (among them `backend_process.ts`, which starts the backend), `src/preload/index.ts`, `src/window_host/`, `src/service_host/`, `src/shared/`
+- `server.py`, `backend/` (among them `applications/`)
+- `topologies/session/`, `command_line/`
+- `src/renderer/index.html`, `src/renderer/main.tsx`, `src/renderer/app/`, `src/renderer/window/`, `src/renderer/editor/`, `src/renderer/controller/`, `src/renderer/views/transcript/`
+- `harness/shakeout/`, `harness/gates/`, `harness/run_gates.ts`, `harness/gate_index.ts` and its lists in `harness/gate_index/`
 - `tests/`
 
 ### 1.5 The build system
 
 - `scripts/release/release.sh`
-- `scripts/release/fetch-python-runtime.sh`
+- `scripts/release/fetch-python-runtime.sh`, `scripts/release/install-local-substrate.sh`, `scripts/release/sync-kernel.sh`
 - `electron-builder.config.js`
 - `package.json`
 - `.pre-commit-config.yaml`, `.github/workflows/ci.yml` (the checks, chapter 8A)
 
 ### 1.6 The kernel
 
-`../substrate/` has its own runbook, `../substrate/RUNBOOK-2026-12-19-substrate-r7.md`. Its `CLAUDE.md` imports the same kit and names its records under `process/`. This repository reaches it only through its public names (the `.importlinter` contract "substrate-ui imports substrate through public names only").
+`../substrate/` has its own runbook, `../substrate/RUNBOOK-2026-12-20-substrate-r8.md`. Its `CLAUDE.md` imports the same kit and names its records under `process/`. This repository reaches it only through its public names (the contract "substrate-ui imports substrate through public names only" of `.importlinter`) and through the packages installed beside it.
 
 ---
 
@@ -68,17 +68,17 @@ Open a file in a folder the index marks closed only when a current document poin
 
 | Surface | Path |
 | --- | --- |
-| Electron main | `src/main/index.ts` (compiled into `dist-main/`) |
+| Electron main, preload and the two hosts | `src/main/`, `src/preload/`, `src/window_host/`, `src/service_host/`; main starts at `src/main/index.ts` (compiled into `dist-main/`) |
 | Backend | `server.py`, `backend/` |
 | Window source | `src/renderer/` |
 | Window built | `web/dist/` |
-| Backend tests | `tests/` |
+| Python tests | `tests/`, one folder for each of `backend/`, `command_line/`, `topologies/`, `harness/` and `scripts/` |
 | Check list (commit hook and CI) | `.pre-commit-config.yaml`, run by `.githooks/pre-commit` |
 | CI | `.github/workflows/ci.yml` (jobs `server-tests`, `web`, `audit`, `secrets`) |
-| Baselines | `eslint-suppressions.json`, `scripts/checks/complexity_baseline.json`, `scripts/checks/dead_code_baseline.json`, `scripts/checks/baselines/file_size.json`, `scripts/checks/baselines/names.json`, `scripts/checks/baselines/private_imports.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
-| Client specs | the `__tests__/*.spec.ts` folders `package.json` `test:unit` names: under `src/renderer/app`, `src/renderer/window`, `src/renderer/window/pages`, `src/renderer/window/run_initials`, `src/renderer/surface`, `src/renderer/surface/input`, `src/renderer/views`, `src/renderer/views/transcript`, `src/renderer/editor`, `src/renderer/editor/codemirror`, `src/renderer/editor/instrumentation`, `src/renderer/controller`, `src/renderer/workspace`, and `src/main` |
+| Baselines | `eslint-suppressions.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json`, and in `scripts/checks/`: `complexity_baseline.json`, `dead_code_baseline.json`, `baselines/file_size.json`, `baselines/names.json`, `baselines/private_imports.json` (chapter 8A) |
+| Client specs | the `__tests__/*.spec.ts` folders that `test:unit` of `package.json` names, under `src/renderer/` and `src/main/` |
 | Harness library specs | `harness/library/*.spec.ts` |
-| Gates | `harness/shakeout/*.ts` |
+| Gates | `harness/shakeout/`, `harness/gates/`; every one has an entry in a list of `harness/gate_index/` |
 | Local bundle (unsigned) | `dist-electron/mac-arm64/Substrate.app` |
 | Local Substrate Next bundle (unsigned) | `dist-electron-next/mac-arm64/Substrate Next.app` |
 | Installed bundle | `/Applications/Substrate.app` |
@@ -137,7 +137,7 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test` over the client-spec folders of chapter 2. CI runs the specs as `npm run test:unit:coverage` (nyc) under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project . python -m pytest tests/ -q -p no:cacheprovider`. |
-| 8 | `npm run pack:runtime` | 0 | `scripts/release/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty kernel `src/` or `pyproject.toml` writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
+| 8 | `npm run pack:runtime` | 0 | `scripts/release/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty `src/`, `example_topologies/` or `pyproject.toml` of the kernel writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
 | 9 | `npm run pack:dev` | 0 | Runs steps 4 and 8 first, then electron-builder with `-c.mac.identity=null -c.mac.notarize=false`. The log prints `skipped macOS code signing  reason=identity explicitly is set to null`. Writes `dist-electron/mac-arm64/Substrate.app` and `Substrate-<v>-arm64.dmg`. |
 | 10 | `SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SHAKEOUT_APP=$APP npx tsx harness/shakeout/packaged_app_smoke.ts` | 0 | `$APP = $PWD/dist-electron/mac-arm64/Substrate.app`. |
 | 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts` | 0 | Electron flows against the bundle. |
@@ -153,7 +153,7 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 
 ### 5.1 Verification
 
-- `/Applications/Substrate.app/Contents/Info.plist`: `CFBundleVersion` is strictly greater than the trashed version (`electron-builder.config.js`, the `buildVersion` entry, lines 132 — 138). `SubstrateKernelCommit` equals `../substrate`'s HEAD. `SubstrateKernelVersion` equals the version in `../substrate/pyproject.toml`.
+- `/Applications/Substrate.app/Contents/Info.plist`: `CFBundleVersion` is strictly greater than the trashed version (`electron-builder.config.js`, the `buildVersion` entry). `SubstrateKernelCommit` equals `../substrate`'s HEAD. `SubstrateKernelVersion` equals the version in `../substrate/pyproject.toml`.
 - `pgrep -f "/Applications/Substrate.app/Contents/MacOS/Substrate"` returns the main pid.
 - `pgrep -f "/Applications/Substrate.app/Contents/Resources/python/bin/python3"` returns the backend pid.
 - `~/Library/Logs/Substrate/substrate.log` tail reads `app boot`, `spawning server`, `server bound port=<n>`, `server up on http://127.0.0.1:<n>`.
@@ -227,11 +227,11 @@ The imported turns are history: the session's compaction drops the oldest of the
 
 ## 6. Build and release — with Apple
 
-`scripts/release/release.sh --notarize --install`, from this repo. Any stage fails, nothing lands. The stages, from the script's header (lines 14 — 27) and body (lines 65 — 88, where ruff, `gen_kinds.py --check`, pytest under an empty `HOME`, `npm run build`, `test:unit` and `vm_smoke` run):
+`scripts/release/release.sh --notarize --install`, from this repo. Any stage fails, nothing lands. The stages, as the description at the top of the script gives them:
 
 | Stage | What |
 | --- | --- |
-| 1 clean trees | `git status --porcelain` on `substrate-ui/` (outside `runs/packaged/` and `captures/`) and on `../substrate/src/` + `../substrate/pyproject.toml`. Both must be empty. |
+| 1 clean trees | `git status --porcelain` on `substrate-ui/` (outside `runs/packaged/` and `captures/`) and on `src/`, `example_topologies/` and `pyproject.toml` of `../substrate`. Both must be empty. |
 | 2 tests | substrate-ui pytest under an empty `HOME`, generated envelope kinds current, ruff check and format, `tsc` + `eslint` + `vite build`, `test:unit`, `vm_smoke`. |
 | 3 bundled runtime | Step 8 of "Build and install — no Apple". |
 | 4 electron-builder | Signs (and notarizes with `--notarize`); records `SubstrateUICommit` and `SubstrateKernelCommit` in Info.plist. |
@@ -253,8 +253,8 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 - `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/backend_process.ts`, the unpackaged branch).
 - Window source: edit under `src/renderer/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
-- Backend source: edit `server.py`, `backend/`, `topologies/`, `backend/applications/`, `command_line/`. Restart `npm run electron`.
-- Library source: edit `../substrate/src/substrate/`, then `bash scripts/release/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
+- Backend source: edit `server.py`, `backend/`, `topologies/`, `command_line/`. Restart `npm run electron`.
+- Library source: edit `../substrate/src/` or `../substrate/example_topologies/`, then `bash scripts/release/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
 - After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
 
 ---
@@ -266,7 +266,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 - `npm run test:harness-library` — `harness/library/*.spec.ts`.
 - `npm run test:unit:coverage` — the same specs under nyc with the thresholds in `.nycrc.json`; CI runs it under Node 22.
 - `npx tsx harness/vm_smoke.ts` — controller against the harness's own server.
-- `npm run gates:electron` — `npx tsx harness/run_gates.ts --set electron`: the Electron gates listed in `harness/gate_index.ts`, against source.
+- `npm run gates:electron` — `npx tsx harness/run_gates.ts --set electron`: the Electron gates of the index `harness/gate_index.ts`, against source.
 - `npm test` — `test:py`, `test:unit`, `test:harness-library`, `vm_smoke`, `shakeout` (one run), `gates:electron`, in that order.
 - `SHAKEOUT_APP=$APP ... run_flows.ts` and `*_APP=$APP ... .ts` — individual gates against a built bundle at `$APP`.
 
@@ -274,7 +274,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 ## 8A. Checks
 
-Every check this repository runs, where it runs, the file that holds its baseline, the command that runs it here, and its pinned version. Sources: `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `package.json`, `.coveragerc`, `.nycrc.json`, `audit-ci.jsonc`, `.jscpd.json`, `knip.jsonc`, `.dependency-cruiser.cjs`, `.importlinter`, `stryker.config.json`, `setup.cfg` and `scripts/`, read on 2026-12-16 at `main` `4d07b964`. Tables 8A.1 and 8A.2 are rewritten; 8A.3 — 8A.5 are carried from round 11.
+Every check this repository runs, where it runs, the file that holds its baseline, the command that runs it here, and its pinned version. Sources: `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `package.json`, `.coveragerc`, `.nycrc.json`, `audit-ci.jsonc`, `.jscpd.json`, `knip.jsonc`, `.dependency-cruiser.cjs`, `.importlinter`, `stryker.config.json`, `setup.cfg` and `scripts/`, read on 2026-12-16 at `main` `4d07b964`. Tables 8A.1 and 8A.2 are rewritten; 8A.3 — 8A.5 are carried from round 11. The tables were brought up to the files of 2026-12-20 after pass 5 of the refactor.
 
 Three places run checks:
 
@@ -284,7 +284,7 @@ Three places run checks:
 
 ### 8A.1 The pre-commit list
 
-The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI job `web` runs the whole list over the tree (`uvx pre-commit@4.7.0 run --all-files`). One hook by id: `uvx pre-commit@4.7.0 run <hook id> --all-files`. The Python hooks run `uv run --project .`, so ruff and import-linter come from this repository's `uv.lock`.
+The list is `.pre-commit-config.yaml`: 22 hooks, 20 of them `repo: local`. CI job `web` runs the whole list over the tree (`uvx pre-commit@4.7.0 run --all-files`). One hook by id: `uvx pre-commit@4.7.0 run <hook id> --all-files`. The Python hooks run `uv run --project .`, so ruff and import-linter come from this repository's `uv.lock`.
 
 | Hook id | What it checks | Baseline | Command |
 | --- | --- | --- | --- |
@@ -294,18 +294,19 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | `status-literals` | no status compared to a string literal; fails, naming it, when the kernel's gate script is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py daemon topologies command_line scripts src/renderer` |
 | `eslint` | `eslint src/ harness/ scripts/` | `eslint-suppressions.json` | `npm run --silent lint` |
 | `prettier` | staged `.ts` and `.tsx` files are formatted | none | `npx prettier --check` (prettier 3.10.2) |
-| `eslint-directive-reasons` | every `eslint-disable` comment states its reason after `--` | none | grep, in the hook entry |
-| `import-cycles` | no circular import beyond the known four | `.dependency-cruiser-known-violations.json` | `npm run --silent cycles` (dependency-cruiser 17.4.3) |
+| `eslint-directive-reasons` | every `eslint-disable` comment in `harness/` and `src/` states its reason after `--`; fails when either folder holds no file | none | grep, in the hook entry |
+| `import-cycles` | no circular import, and no import between the parts of `src/` and `harness/` that a rule of `.dependency-cruiser.cjs` refuses, beyond the known violations | `.dependency-cruiser-known-violations.json` | `npm run --silent cycles` (dependency-cruiser 17.4.3) |
 | `ruff-check` | `ruff check` on staged Python | none | `uv run --project . ruff check --force-exclude` |
 | `ruff-format` | `ruff format --check` on staged Python | none | `uv run --project . ruff format --check --force-exclude` |
-| `import-layers` | the 44 import-linter contracts in `.importlinter`: daemon layers, public Substrate names only, session layer preservation, language-analysis isolation | none | `uv run --project . lint-imports` |
+| `import-layers` | the contracts of `.importlinter`, which `grep -c '^\[importlinter:contract' .importlinter` counts: the layers of the backend and of the session, public Substrate names only, no example topology in `topologies/`, language-analysis isolation | none | `uv run --project . lint-imports` |
+| `structure` | the Python modules are those of the form, no file is empty, every package states its names, errors stand in `exceptions.py`, test folders mirror the code | none; the form is `../substrate/process/planning/2026-12-16-refactor-direction/FORM-substrate-ui.md` | `uv run --project . python -m pytest tests/test_structure.py -q -p no:cacheprovider` |
 | `server-refs` | no comment places a `backend/` name in `server.py` | none | `uv run --project . python scripts/checks/check_server_refs.py` |
 | `gen-kinds` | the generated `*.gen.ts` kernel-name files are current | none | `uv run --project . python scripts/generate/gen_kinds.py --check` |
 | `complexity-python` | McCabe complexity at most 10 (ruff `C901`) | `scripts/checks/complexity_baseline.json` | `uv run --project . python scripts/checks/check_complexity.py` |
 | `file-size` | no source file over 500 lines at 100 columns outside the baseline | `scripts/checks/baselines/file_size.json` | `uv run --project . python scripts/checks/check_file_size.py` |
 | `names` | no declared name with an abbreviation (`scripts/checks/abbreviations.json`) outside the baseline | `scripts/checks/baselines/names.json` | `uv run --project . python scripts/checks/check_names.py` |
 | `private-imports` | no import of another module's private name outside the baseline | `scripts/checks/baselines/private_imports.json` | `uv run --project . python scripts/checks/check_private_imports.py` |
-| `gate-index` | every gate file has an entry in `harness/gate_index.ts` and every entry a tracked file | none | `uv run --project . python scripts/checks/check_gate_index.py` |
+| `gate-index` | every gate file has an entry in a list of `harness/gate_index/` and every entry a tracked file | none | `uv run --project . python scripts/checks/check_gate_index.py` |
 | `dead-code` | unused TypeScript exports, files and dependencies (knip 6.51.0) and Python names (vulture 2.16) | `scripts/checks/dead_code_baseline.json` | `uv run --project . python scripts/checks/check_dead_code.py` |
 | `shellcheck` | every shell file except `harness/fixtures/` and `runs/` | none | `shellcheck-py` `v0.11.0.1-1` |
 | `gitleaks` | the staged diff | `gitleaks-baseline.json` | gitleaks `v8.30.1` |
@@ -318,7 +319,7 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | --- | --- |
 | `server-tests` | Check out both repositories; `uv sync --locked --reinstall-package substrate-kernel --python "$(cat .python-version)"` in substrate-ui; `uv run --locked coverage run --rcfile=.coveragerc --branch -m pytest tests -q`; `coverage report` against `fail_under = 74` in `.coveragerc`; `coverage xml`; `uvx diff-cover@12.0.0 coverage.xml --compare-branch=origin/main --fail-under=90`; a step preserving the pre-refactor Python coverage (PR 17). |
 | `web` | Check out both; the same `uv sync`; `npm ci`; `uvx pre-commit@4.7.0 run --all-files`; `npm run dup` (jscpd 4.3.0, `threshold` 8.95 in `.jscpd.json`); `npm run test:unit:coverage` (nyc 18.0.0; `.nycrc.json`: statements 45, branches 36, functions 36, lines 46); `npm run test:harness-library`; LCOV diff-cover at 90%; `npm run build`. |
-| `audit` | `npm ci`; `npx audit-ci --config audit-ci.jsonc` (audit-ci 7.1.0; `high: true` and the 18 tar advisory ids). |
+| `audit` | `npm ci`; `npx audit-ci --config audit-ci.jsonc` (audit-ci 7.1.0; `high: true` and the 21 tar advisory ids). |
 | `secrets` | gitleaks 8.30.1 from its release tarball, checked against its sha256; `gitleaks git --redact --verbose --no-banner --baseline-path gitleaks-baseline.json .` over the full history. |
 
 A step runs only while every earlier step in its job succeeded; `audit` and `secrets` are separate jobs so a red result there hides nothing else.
@@ -341,8 +342,8 @@ A step runs only while every earlier step in its job succeeded; `audit` and `sec
 - **Baselines follow moved code.** The ESLint suppressions, the complexity baseline, knip's ignores and the dead-code baseline, the duplicate-code threshold and dependency-cruiser's known violations name file paths, and the refactor moves code between files unchanged. A card that moves code carries the moved code's baseline entries to the new paths in the same commit, and no baseline's total rises. A tool's "suppress everything" command is not a way to carry entries: it also baselines every new finding the card added (`process/planning/2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling-r2.md`, Scope; a card's grade checks the totals).
 - **The client-spec coverage gate ran differently under Node 25.9.0 and Node 22 when it was c8** (`BLACKBOARD.md`, 2026-12-03). The gate is nyc now (`.nycrc.json`); whether the difference persists was not re-checked this round. Run it under Node 22, as CI does.
 - **Two things are outside every dependency scanner here.** The bundled CPython 3.14.4 (`PY_VER` and `PY_TAG` 20260414 in `scripts/release/fetch-python-runtime.sh`) and the kernel's `uv.lock`, which lives in `../substrate`. `npm audit` and Dependabot read `package-lock.json` (`.github/dependabot.yml`: `npm` and `github-actions`, weekly).
-- **The Electron checklist review is redone when `src/main/index.ts` or `src/preload/index.ts` changes.** The review: `process/planning/2026-12-03-analysis-tooling/REVIEW-2026-12-04-electron-security-checklist.md` (13 of 20 items met, 2 not applicable, 5 gaps). The gate `harness/shakeout/electron_security.ts` covers the four window settings only.
-- **The tar advisories in `audit-ci.jsonc` are revisited when `node-gyp` or `app-builder-lib` releases a version whose `tar` range includes 8.x.** The file lists 18 ids, all fixed only in tar 8, and its header gives the reason: `node-gyp` 12.4.0 `lib/install.js:233` calls the stream form of `extract`, which tar 8 removed (sprint 632). On that release, upgrade, then delete every id; audit-ci prints an allowlisted id the audit no longer finds.
+- **The Electron checklist review is redone when a file of `src/main/` or `src/preload/` changes.** The review: `process/planning/2026-12-03-analysis-tooling/REVIEW-2026-12-04-electron-security-checklist.md` (13 of 20 items met, 2 not applicable, 5 gaps). The gate `harness/shakeout/electron_security.ts` covers the four window settings only.
+- **The tar advisories in `audit-ci.jsonc` are revisited when `node-gyp` or `app-builder-lib` releases a version whose `tar` range includes 8.x.** The file lists 21 ids, all fixed only in tar 8, and its header gives the reason: `node-gyp` 12.4.0 `lib/install.js:233` calls the stream form of `extract`, which tar 8 removed (sprint 632). On that release, upgrade, then delete every id; audit-ci prints an allowlisted id the audit no longer finds.
 - **Audit-ci's allowlist is the only exemption.** Any other advisory at high or critical fails the `audit` job.
 
 ### 8A.5 GitHub-side scans
@@ -361,7 +362,7 @@ Turned on for `laffeyp/substrate-ui` on 2026-12-04 with `gh api` (`BLACKBOARD.md
 
 ## 9. Working with the Architect
 
-- Each ask is written into the roadmap and `process/planning/OPEN-ITEMS-2026-10-10.md` before work on it starts (`WORKING_AGREEMENT.md` line 162).
+- Each ask is written into the roadmap and `process/planning/OPEN-ITEMS-2026-10-10.md` before work on it starts (`WORKING_AGREEMENT.md`, "Working with the Architect").
 - During live app testing: finish one item, report, stop.
 - A narrow ask changes only what it names.
 - Writing: plain register, every sentence a fact, active voice.
@@ -374,7 +375,7 @@ Turned on for `laffeyp/substrate-ui` on 2026-12-04 with `gh api` (`BLACKBOARD.md
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `fetch-python-runtime.sh`: "source mode runs Python X.Y.Z; this script bundles 3.14.4" | `../substrate`'s `uv run python` is a different version | Align `uv.lock` and `.python-version` in `../substrate`, or bump `PY_TAG`/`PY_VER` in the script |
-| `fetch-python-runtime.sh`: `VERIFICATION BUILD` | `../substrate/src/` or `pyproject.toml` is dirty | Commit the kernel, or accept the unsigned bundle marked not releasable |
+| `fetch-python-runtime.sh`: `VERIFICATION BUILD` | `src/`, `example_topologies/` or `pyproject.toml` of `../substrate` is dirty | Commit the kernel, or accept the unsigned bundle marked not releasable |
 | `pack:dev`: `build/icon.icns` not found | Icon not generated | `uv run python scripts/generate/make_icon.py` |
 | `packaged_app_smoke.ts`: "wrong team: expected TeamIdentifier=…" | Unsigned bundle | Pass `SMOKE_UNSIGNED=1` on the no-Apple path |
 | `packaged_app_smoke.ts`: "stale build" | A source file is newer than the bundle | `npm run pack:dev` |
@@ -421,7 +422,7 @@ Carried from round 11, not re-checked: the packaged-app smoke test failed some r
 - The eight-word vocabulary binds the window's user-facing text (the section "Tone canon" of `WORKING_AGREEMENT.md`): Producer, Bus, View, Predicate, Trigger, Route, TerminationPolicy, Topology.
 - `BLACKBOARD.md` and `KIT_DIARY.md` are append-only: new entries go at the end; nothing above is edited.
 - Documents follow `WORKING_AGREEMENT.md `## Documents``: one folder per piece of work under `process/planning/`, listed in `process/planning/README.md`.
-- No in-place edits to planning files, docs, specs, memory bodies, or this runbook. New round, new file.
+- No in-place edits to planning files, specs or memory bodies: new round, new file. This runbook and the other ground files are edited in place, and the prior text goes to `process/archive/` (`WORKING_AGREEMENT.md`, "Documents").
 - No `rm` or `rmdir` on committed artifacts.
 - A card that moves code carries the moved code's baseline entries to the new paths in the same commit, and no baseline total rises (chapter 8A.4).
 - No `Co-Authored-By: Claude` trailer. No "Generated with Claude Code" footer.
@@ -453,9 +454,9 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 7.  process/planning/OPEN-ITEMS-2026-10-10.md
 8.  process/BACKLOG.md
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
-10. src/main/index.ts, src/main/, src/shared/menu_commands.ts, src/preload/index.ts, server.py, backend/
-11. topologies/session/, backend/applications/, command_line/
-12. src/renderer/index.html, src/renderer/window/, src/renderer/app/, src/renderer/editor/, src/renderer/controller/, src/renderer/views/transcript/
-13. harness/shakeout/, harness/gate_index.ts, tests/
+10. src/main/index.ts, src/main/, src/preload/index.ts, src/window_host/, src/service_host/, src/shared/, server.py, backend/
+11. topologies/session/, command_line/
+12. src/renderer/index.html, src/renderer/main.tsx, src/renderer/app/, src/renderer/window/, src/renderer/editor/, src/renderer/controller/, src/renderer/views/transcript/
+13. harness/shakeout/, harness/gates/, harness/gate_index.ts, harness/gate_index/, tests/
 14. scripts/release/release.sh, scripts/release/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml
 ```
