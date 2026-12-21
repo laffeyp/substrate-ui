@@ -1,15 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""interrupt fragment source — Phase 8 item 7 tests.
+"""An interrupt sent into a live run gives the next prompt one fragment; no interrupt gives none.
 
-Verifies:
- - Injecting an InterruptRequested envelope onto a live session record fires
-   the interrupt_fragment_producer, which emits exactly one PromptFragment
-   (source="interrupt", precedence=95, provenance carries tier + source).
- - InterruptRequested lands on the record with producer=null (externally
-   supplied via Runtime.inject_event).
- - When no interrupt is injected, no interrupt fragment appears — the
-   producer is quiet by default.
+The interrupt comes from the session's input Producer, as the app sends it, into a topology that
+holds that Producer, the fragment's Producer and one that keeps the run alive.
 """
 
 from __future__ import annotations
@@ -35,6 +29,7 @@ from topologies.session.events import PromptFragment
 from topologies.session.prompt_assembly.interrupt_fragment import (
     interrupt_fragment_producer_factory,
 )
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 
 
 class Beat(Struct, frozen=True):
@@ -54,7 +49,7 @@ def _minimal_interrupt_topology() -> Topology:
         interrupt_fragment_producer_factory()(), (PromptFragment,), deterministic=True
     )
     return Topology(
-        producers=(pulse, interrupt_fragment),
+        producers=(pulse, interrupt_fragment, SESSION_INPUT),
         initial=(Initial(pulse, input=None),),
         triggers=(
             Trigger(
@@ -65,7 +60,6 @@ def _minimal_interrupt_topology() -> Topology:
             ),
         ),
         termination=quiescence(),
-        external=(InterruptRequested,),
     )
 
 
@@ -76,13 +70,8 @@ def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
 
         async def _fire() -> None:
             await asyncio.sleep(0.1)
-            runtime.inject_event(
-                InterruptRequested(
-                    session_id="s_test",
-                    tier="soft",
-                    source="test:injection",
-                )
-            )
+            request = InterruptRequested(session_id="s_test", tier="soft", source="test:injection")
+            runtime.start_producer(Initial(SESSION_INPUT, request))
 
         await asyncio.gather(runtime.run(_minimal_interrupt_topology()), _fire())
 
@@ -91,7 +80,7 @@ def test_injected_interrupt_produces_a_fragment_with_the_directive(tmp_path):
 
     marks = [e for e in envs if e.get("kind") == "InterruptRequested"]
     assert len(marks) == 1, f"expected 1 InterruptRequested envelope, got {len(marks)}"
-    assert marks[0].get("producer") is None
+    assert marks[0]["producer"]["kind"] == SESSION_INPUT.kind
     assert marks[0]["payload"] == {
         "session_id": "s_test",
         "tier": "soft",

@@ -37,6 +37,7 @@ from topologies.session.events import UserMessage  # noqa: E402
 import server  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 from topologies.session.events import Park
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
 
 
@@ -62,7 +63,7 @@ def _interruptible_topology() -> object:
     model = Producer(_slow_model, (SlowReply,), deterministic=True, name=Kind.MODEL)
     park = Producer(_park, (Park,), deterministic=True, name=Kind.PARK)
     return Topology(
-        producers=(model, park),
+        producers=(model, park, SESSION_INPUT),
         triggers=(
             Trigger(
                 on=ProducerCancelled,
@@ -87,7 +88,6 @@ def _interruptible_topology() -> object:
             ),
             quiescence(),
         ),
-        external=(ProducerCancelled, UserMessage),
     )
 
 
