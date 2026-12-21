@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A delegate child: a session in the catalog that inherits its caller's settings, runs its task as
-its first turn, and answers or fails in one of four classes; the caller's cancel hook interrupts
-it."""
+"""Runs a task in a child session, which inherits its caller's settings and answers or fails.
+
+The child stands in the catalog like any session, the task is its first turn, and a cancel of the
+caller's tool interrupts it.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +12,6 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from substrate import describe_error, read_record
 from topologies.session.session_inputs.interrupt import Interrupter
@@ -44,20 +45,16 @@ def interrupt_hook(interrupter: Interrupter, session_id: str) -> Callable[[], No
     return stop
 
 
-def _iter_record(record_root: Path) -> Any:
-    return list(read_record(record_root, resolve_blobs=True))
+_FAILURE_CLASSES = {
+    "no_final_answer": "no_answer",
+    "session_create_failed": "create_failed",
+    "turn_failed": "turn_failed",
+}
 
 
-def classify_failure(error: Any) -> str:
-    if not isinstance(error, str):
-        return "error"
-    if "no_final_answer" in error:
-        return "no_answer"
-    if "session_create_failed" in error:
-        return "create_failed"
-    if "turn_failed" in error:
-        return "turn_failed"
-    return "error"
+def classify_failure(error: str | None) -> str:
+    said = error or ""
+    return next((name for mark, name in _FAILURE_CLASSES.items() if mark in said), "error")
 
 
 def session_child(
@@ -110,7 +107,7 @@ def session_child(
         return ChildOutcome(
             session_id, manifest.run_record, error=f"turn_failed: {describe_error(exc)}"
         )
-    finals = turn_replies(_iter_record(Path(record_root)))
+    finals = turn_replies(read_record(Path(record_root), resolve_blobs=True))
     if not finals:
         return ChildOutcome(session_id, manifest.run_record, error="no_final_answer")
     return ChildOutcome(session_id, manifest.run_record, answer=finals[-1][1])

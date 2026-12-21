@@ -1,22 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""delegate — a session hands a subtask to a child session and the answer folds back (application-
-parity W2.1, research r8 § 4.6).
+"""The `delegate` tool, with which a session hands a task to another session and reads its answer.
 
-Every child is a session in the catalog: it has a record, a pane a person can write to, and its
-caller as its parent, so ending or deleting the caller ends or deletes it. A child
-runs on the model the call names, else on the caller's; in the caller's workspace; with the caller's
-guidance bundle, length, tone, handoff and tool allow-list (a read-only caller makes a read-only
-child). Its turn runs to the session's own step limit, and its answer is the tool's result. A call
-can instead route the task to a standing session by name, or fan out to several children at once.
+A child is a session in the catalog, with a record, a pane a person can write to, and its caller as
+its parent, so it ends and is deleted with its caller. It runs on the model the call names or else
+on the caller's, in the caller's workspace, with the caller's guidance, controls and allowed tools.
+A call can also name a standing session, or start several children at once.
 
-Before K323 the default child was a bare `tool_loop` agent capped at six steps, with no pane, and a
-fan-out child with no driver ran on the deterministic stand-in.
-
-CAPS. Depth counts the caller's ancestors in the catalog (a child that delegates is one deeper);
-`max_children` bounds how many children one tool instance starts; `max_total_children` bounds the
-whole tree under the topmost ancestor. At any cap the call raises, which the loop records as a
-failed `ToolResult` the model reads. Interrupting the caller's turn interrupts its children's turns.
+Three caps hold: how deep children may nest, how many one tool starts, and how many sessions one
+tree holds. A call past a cap raises, and the model reads that as the tool's failure. Interrupting
+the caller's turn interrupts its children's.
 """
 
 from __future__ import annotations
@@ -187,7 +180,7 @@ def make_delegate(
 
         snapshot = {"tail_seq": -1}
 
-        def _build(_manifest: Any, record_path: Path) -> Any:
+        def _build(_manifest: SessionManifest, record_path: Path) -> UserMessage:
             next_turn_index = 0
             tail_seq = -1
             if record_path.exists():
@@ -229,7 +222,7 @@ def make_delegate(
         }
 
     def _fanout(
-        parent: SessionManifest, spec_raw: Any, timeout: float | None, ctx: ToolContext | None
+        parent: SessionManifest, spec_raw: object, timeout: float | None, ctx: ToolContext | None
     ) -> dict[str, Any]:
         if not isinstance(spec_raw, (list, tuple)) or not spec_raw:
             raise ValueError("delegate: children must be a non-empty list of session specs")
