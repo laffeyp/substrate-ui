@@ -42,6 +42,16 @@ CODE_REVIEW_RECORD = (
     / "ci_mode.record"
 )
 
+OLD_SESSION_RECORD = (
+    Path(__file__).resolve().parents[3]
+    / "harness"
+    / "fixtures"
+    / "golden_master"
+    / "records"
+    / "scripted-session"
+    / "record"
+)
+
 
 @pytest.fixture(autouse=True)
 def _code_review_record() -> Iterator[None]:
@@ -149,10 +159,31 @@ def test_diff_endpoint_first_divergence(base: str) -> None:
     )
 
 
+@pytest.fixture
+def baseline_of_an_old_run() -> Iterator[dict[str, str]]:
+    record = state_folders.runs_dir() / "old_run.record"
+    record.mkdir()
+    shutil.copy(OLD_SESSION_RECORD / "manifest.json", record)
+    segment = "events-000001.open.jsonl"
+    with (OLD_SESSION_RECORD / segment).open(encoding="utf-8") as events:
+        run_started = events.readline()
+    (record / segment).write_text(run_started, encoding="utf-8")
+    yield json.loads(run_started)["payload"]["baseline"]
+    shutil.rmtree(record)
+
+
+@pytest.mark.parametrize("projection", ["io", "topology_graph"])
+def test_the_baseline_of_an_old_run_is_served(
+    base: str, baseline_of_an_old_run: dict[str, str], projection: str
+) -> None:
+    shown = get(base, f"/api/records/old_run/{projection}")
+    assert baseline_of_an_old_run["date"] == "2026-12-05"
+    assert shown["baseline"] == baseline_of_an_old_run
+
+
 def test_io_endpoint_derives_input_and_outputs(base: str) -> None:
     solo = get(base, "/api/records/demo_solo_chat/io")
     assert solo["input"]["prompt"].startswith("Summarize")
-    assert solo["baseline"] == {"dataset": "q3_incidents", "seed": 42}
     assert [o["kind"] for o in solo["outputs"]] == ["Message"]
     cr = get(base, "/api/records/code_review/io")
     assert cr["input"] is None

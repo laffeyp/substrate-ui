@@ -130,7 +130,6 @@ def solo_chat_topology() -> Topology:
     return Topology(
         producers=(answer,),
         initial=(Initial(answer, {"prompt": "Summarize the Q3 incident report"}),),
-        baseline={"dataset": "q3_incidents", "seed": 42},
         termination=threshold_count("Message", 1),
     )
 
