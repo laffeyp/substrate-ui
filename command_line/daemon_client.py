@@ -5,14 +5,18 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import os
 import socket
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from command_line.exceptions import DaemonError, DaemonNotRunningError
+from substrate import substrate_home
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
@@ -21,16 +25,14 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
         self._socket_path = socket_path
 
     def connect(self) -> None:
-        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        unix_socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         if self.timeout is not None:
-            s.settimeout(self.timeout)
-        s.connect(self._socket_path)
-        self.sock = s
+            unix_socket.settimeout(self.timeout)
+        unix_socket.connect(self._socket_path)
+        self.sock = unix_socket
 
 
-def _uds_path() -> Path:
-    from substrate import substrate_home
-
+def _socket_path() -> Path:
     return Path(os.environ.get("SUBSTRATE_DAEMON_SOCK", str(substrate_home() / "daemon.sock")))
 
 
@@ -41,54 +43,57 @@ def tcp_host_port() -> tuple[str, int]:
     )
 
 
-def connect(timeout: float | None = 5.0) -> http.client.HTTPConnection:
-    uds = _uds_path()
-    conn: http.client.HTTPConnection
-    if uds.exists():
-        try:
-            conn = _UnixHTTPConnection(str(uds), timeout=timeout)
-            conn.connect()
-            return conn
-        except (OSError, ConnectionRefusedError):
-            pass
+def _connections(timeout: float | None) -> Iterator[http.client.HTTPConnection]:
+    socket_path = _socket_path()
+    if socket_path.exists():
+        yield _UnixHTTPConnection(str(socket_path), timeout=timeout)
     host, port = tcp_host_port()
-    try:
-        conn = http.client.HTTPConnection(host, port, timeout=timeout)
-        conn.connect()
-        return conn
-    except (OSError, ConnectionRefusedError):
-        pass
+    yield http.client.HTTPConnection(host, port, timeout=timeout)
+
+
+def connect(timeout: float | None = 5.0) -> http.client.HTTPConnection:
+    for connection in _connections(timeout):
+        with contextlib.suppress(OSError):
+            connection.connect()
+            return connection
+    host, port = tcp_host_port()
     raise DaemonNotRunningError(
-        f"neither UDS ({uds}) nor TCP ({host}:{port}) accepted a connection"
+        f"neither UDS ({_socket_path()}) nor TCP ({host}:{port}) accepted a connection"
     )
 
 
 def is_running(timeout: float = 1.0) -> bool:
     try:
-        conn = connect(timeout=timeout)
-        conn.close()
-        return True
+        connect(timeout=timeout).close()
     except DaemonNotRunningError:
         return False
+    return True
 
 
-def _request(
-    method: str, path: str, body: dict[str, Any] | None = None, timeout: float | None = 30.0
-) -> tuple[int, dict[str, Any]]:
-    conn = connect(timeout=timeout)
+def _decoded(raw: bytes) -> dict[str, Any]:
     try:
-        data = json.dumps(body).encode() if body is not None else b""
-        headers = {"Content-Type": "application/json"} if body is not None else {}
-        conn.request(method, path, body=data, headers=headers)
-        resp = conn.getresponse()
-        raw = resp.read()
-        try:
-            payload = json.loads(raw) if raw else {}
-        except json.JSONDecodeError:
-            payload = {"raw": raw.decode(errors="replace")}
-        return resp.status, payload
-    finally:
-        conn.close()
+        return json.loads(raw) if raw else {}
+    except json.JSONDecodeError:
+        return {"raw": raw.decode(errors="replace")}
+
+
+def _call(
+    method: str,
+    path: str,
+    body: dict[str, Any] | None = None,
+    *,
+    accepted: tuple[int, ...] = (200,),
+    timeout: float | None = 30.0,
+) -> tuple[int, dict[str, Any]]:
+    data = json.dumps(body).encode() if body is not None else b""
+    headers = {"Content-Type": "application/json"} if body is not None else {}
+    with contextlib.closing(connect(timeout=timeout)) as connection:
+        connection.request(method, path, body=data, headers=headers)
+        response = connection.getresponse()
+        answer = _decoded(response.read())
+    if response.status not in accepted:
+        raise DaemonError(response.status, answer)
+    return response.status, answer
 
 
 def create_session(
@@ -100,21 +105,16 @@ def create_session(
     seed_text: str | None = None,
     bundle: str | None = None,
 ) -> dict[str, Any]:
-    body: dict[str, Any] = {"driver": driver}
-    if name is not None:
-        body["name"] = name
-    if workspace is not None:
-        body["workspace"] = workspace
-    if workspace_shape is not None:
-        body["workspace_shape"] = workspace_shape
-    if seed_text is not None:
-        body["seed_text"] = seed_text
-    if bundle is not None:
-        body["bundle"] = bundle
-    status, payload = _request("POST", "/api/session", body)
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
+    chosen = {
+        "name": name,
+        "workspace": workspace,
+        "workspace_shape": workspace_shape,
+        "seed_text": seed_text,
+        "bundle": bundle,
+    }
+    body = {"driver": driver} | {key: value for key, value in chosen.items() if value is not None}
+    _, session = _call("POST", "/api/session", body)
+    return session
 
 
 def turn(
@@ -127,62 +127,43 @@ def turn(
     body: dict[str, Any] = {"text": text}
     if context is not None:
         body["context"] = context
-    status, payload = _request("POST", f"/api/session/{session_id}/turn", body, timeout=timeout)
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
+    _, outcome = _call("POST", f"/api/session/{session_id}/turn", body, timeout=timeout)
+    return outcome
 
 
 def interrupt(session_id: str, *, max_wait_ms: int = 3000) -> dict[str, Any]:
-    status, payload = _request(
-        "POST", f"/api/session/{session_id}/interrupt?max_wait_ms={max_wait_ms}", None
-    )
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
+    _, outcome = _call("POST", f"/api/session/{session_id}/interrupt?max_wait_ms={max_wait_ms}")
+    return outcome
 
 
 def end_session(session_id: str, *, source: str = "user_end") -> dict[str, Any]:
-    status, payload = _request("POST", f"/api/session/{session_id}/end", {"source": source})
-    if status not in (200, 410):
-        raise DaemonError(status, payload)
-    return payload
+    path = f"/api/session/{session_id}/end"
+    _, outcome = _call("POST", path, {"source": source}, accepted=(200, 410))
+    return outcome
 
 
-def patch_session(session_id: str, **fields: Any) -> dict[str, Any]:
-    status, payload = _request("PATCH", f"/api/session/{session_id}", dict(fields))
-    if status not in (200, 409):
-        raise DaemonError(status, payload)
-    payload["_status"] = status
-    return payload
+def patch_session(session_id: str, **fields: str | list[str]) -> dict[str, Any]:
+    _, session = _call("PATCH", f"/api/session/{session_id}", dict(fields), accepted=(200, 409))
+    return session
 
 
 def delete_session(session_id: str) -> None:
-    status, payload = _request("DELETE", f"/api/session/{session_id}", None)
-    if status not in (204, 404):
-        raise DaemonError(status, payload)
+    _call("DELETE", f"/api/session/{session_id}", accepted=(204, 404))
 
 
 def list_sessions() -> dict[str, Any]:
-    status, payload = _request("GET", "/api/session", None)
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
+    _, buckets = _call("GET", "/api/session")
+    return buckets
 
 
 def by_name(name: str) -> dict[str, Any] | None:
-    from urllib.parse import quote
-
-    status, payload = _request("GET", f"/api/session/by-name/{quote(name)}", None)
-    if status == 404:
-        return None
-    if status != 200:
-        raise DaemonError(status, payload)
-    return payload
+    status, session = _call("GET", f"/api/session/by-name/{quote(name)}", accepted=(200, 404))
+    return session if status == 200 else None
 
 
 __all__ = [
     "by_name",
+    "connect",
     "create_session",
     "delete_session",
     "end_session",
@@ -190,5 +171,6 @@ __all__ = [
     "is_running",
     "list_sessions",
     "patch_session",
+    "tcp_host_port",
     "turn",
 ]
