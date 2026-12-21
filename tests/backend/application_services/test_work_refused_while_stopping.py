@@ -66,7 +66,7 @@ def test_a_turn_built_by_its_caller_is_refused_before_the_caller_builds_it(
     app.program_stop.begin_stopping()
     built: list[int] = []
 
-    def build(_manifest: SessionManifest, _record_root: Path) -> Any:
+    def build(_manifest: SessionManifest, _record_root: Path) -> UserMessage:
         built.append(1)
         return message("late")
 

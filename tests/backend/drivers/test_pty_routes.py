@@ -79,7 +79,7 @@ class Stream:
     def __exit__(self, *exc: object) -> None:
         self._conn.close()
 
-    def refusal(self) -> Any:
+    def refusal(self) -> object:
         return json.loads(self._resp.read())
 
     def next_frame(self) -> bool:

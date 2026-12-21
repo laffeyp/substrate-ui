@@ -9,7 +9,7 @@ import asyncio
 import json
 import os
 import shutil
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
@@ -46,12 +46,12 @@ class Note(Struct, frozen=True):
     n: int
 
 
-async def _writer(_inp: object) -> Any:
+async def _writer(_inp: object) -> AsyncIterator[Big | Note]:
     yield Big(text=BIG)
     yield Note(n=1)
 
 
-async def _small(_inp: object) -> Any:
+async def _small(_inp: object) -> AsyncIterator[Note]:
     yield Note(n=2)
 
 
@@ -143,7 +143,7 @@ class _BlobOpens:
         self.paths: list[str] = []
         real = os.open
 
-        def counting(path: Any, *args: object, **kwargs: object) -> int:
+        def counting(path: str | os.PathLike[str], *args: object, **kwargs: object) -> int:
             if "/blobs/sha256/" in os.fspath(path):
                 self.paths.append(os.fspath(path))
             return real(path, *args, **kwargs)

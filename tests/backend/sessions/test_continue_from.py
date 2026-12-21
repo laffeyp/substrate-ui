@@ -20,7 +20,7 @@ from support.server_trace import trace_records
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "claude_code_session_494.jsonl"
 
 
-def _create(base: str, ws: Path, continue_from: Any = None) -> tuple[int, dict[str, Any]]:
+def _create(base: str, ws: Path, continue_from: object = None) -> tuple[int, dict[str, Any]]:
     body: dict[str, Any] = {"driver": "deterministic", "workspace": str(ws)}
     if continue_from is not None:
         body["continue_from"] = continue_from
@@ -91,7 +91,7 @@ def test_a_session_created_without_it_is_as_before(app: server.App, tmp_path: Pa
     ],
 )
 def test_a_bad_continue_from_is_refused(
-    app: server.App, tmp_path: Path, continue_from: Any, says: str
+    app: server.App, tmp_path: Path, continue_from: object, says: str
 ) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import NoReturn
 
 import pytest
 from support.serving import call, serving
@@ -73,7 +73,7 @@ def test_create_turn_refusal_and_fault(app: server.App, monkeypatch: pytest.Monk
         status, _ = call("POST", f"{base}/api/session/s_nope/turn", {"text": "hello"})
         assert status == 404
 
-        def planted(*_a: object, **_k: object) -> Any:
+        def planted(*_arguments: object, **_keywords: object) -> NoReturn:
             raise RuntimeError("planted by test_server_signals")
 
         monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", planted)
