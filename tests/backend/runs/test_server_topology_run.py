@@ -5,44 +5,23 @@ that is a session, and without an input it needs."""
 
 from __future__ import annotations
 
-import asyncio
 import json
 import threading
 import time
-from enum import StrEnum
 from pathlib import Path
-from typing import Any
 
 import pytest
+from support.held_topology import held_topology
 from support.serving import call, serving  # noqa: E402
-from msgspec import Struct
 from substrate import (
-    Initial,
-    PerEvent,
-    Producer,
-    Topology,
-    Trigger,
     RUN_FINALISED,
     RUN_STARTED,
     read_record,
-    quiescence,
 )  # noqa: E402
 from backend.applications import one_shot_runs  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
-
-
-class HeldFirst(Struct, frozen=True):
-    value: int
-
-
-class HeldSecond(Struct, frozen=True):
-    value: int
-
-
-class HeldVocabulary(StrEnum):
-    AFTER_FIRST = "after-first"
 
 
 @pytest.fixture
@@ -109,33 +88,6 @@ def test_missing_required_input_returns_400_naming_the_field(base: str) -> None:
     assert "task" in json.dumps(body)
 
 
-def _held_topology(gate: threading.Event) -> Topology:
-    async def first(_input: object) -> Any:
-        yield HeldFirst(value=1)
-
-    async def second(_input: object) -> Any:
-        await asyncio.to_thread(gate.wait, 30)
-        yield HeldSecond(value=2)
-
-    first_producer: Producer[Any, Any] = Producer(first, (HeldFirst,))
-    second_producer: Producer[Any, Any] = Producer(second, (HeldSecond,))
-    return Topology(
-        producers=(first_producer, second_producer),
-        triggers=(
-            Trigger(
-                on=HeldFirst,
-                start=second_producer,
-                when=lambda context: True,
-                input=lambda context: {},
-                name=HeldVocabulary.AFTER_FIRST,
-                policy=PerEvent(),
-            ),
-        ),
-        initial=(Initial(first_producer, None),),
-        termination=quiescence(),
-    )
-
-
 def _record_kinds(record_root: Path) -> list[str]:
     return [str(envelope["kind"]) for envelope in read_record(record_root)]
 
@@ -147,7 +99,7 @@ def test_clear_during_an_awaited_run_keeps_the_record_being_written(
     monkeypatch.setitem(
         one_shot_runs.APP_BUILDERS,
         "best_of_n_verified",
-        lambda responders, inputs, folder: _held_topology(gate),
+        lambda responders, inputs, folder: held_topology(gate),
     )
     earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
     answers: list[tuple[int, dict]] = []

@@ -12,7 +12,7 @@ from click.testing import CliRunner
 
 from command_line.__main__ import main
 from session_records import run_turn
-from substrate_testing.responders import plain_respond_to
+from support.scripted_replies import ScriptedReplies
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.language_analysis.lines import line_json
 
@@ -23,21 +23,8 @@ REPLIES = [
 ]
 
 
-class Scripted:
-    name = "scripted"
-    respond = plain_respond_to
-
-    def __init__(self) -> None:
-        self.n = 0
-
-    def _reply(self, prompt: str) -> str:
-        reply = REPLIES[self.n]
-        self.n += 1
-        return reply
-
-
 def _record(tmp_path: Path) -> Path:
-    root, driver = tmp_path / "record", Scripted()
+    root, driver = tmp_path / "record", ScriptedReplies(REPLIES)
     turns = [
         ("What port does the service use?", "chat", "terse"),
         ("And the host?", "chat", "full"),

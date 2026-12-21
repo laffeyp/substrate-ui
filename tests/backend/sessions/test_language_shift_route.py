@@ -6,37 +6,22 @@ scripted driver gives 22 short replies and then long ones."""
 from __future__ import annotations
 
 
+from itertools import chain, cycle, islice, repeat
+
 import pytest
 
 import server
+from support.scripted_replies import ScriptedReplies
 from support.serving import call
-from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 
 SHORT = ["One two three four five.", "One two three four five six.", "One two three four."]
 LONG = " ".join(["This reply is much longer than every reply before it."] * 6)
 
 
-class Scripted:
-    name = "scripted"
-
-    def __init__(self) -> None:
-        self.n = 0
-
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        text = SHORT[self.n % 3] if self.n < 22 else LONG
-        self.n += 1
-        return ModelResponse(
-            text=text,
-            usage=ModelUsage(
-                model="scripted", prompt_tokens=0, completion_tokens=0, wall_ms=0, estimated=True
-            ),
-        )
-
-
 def test_a_reply_shift_reaches_the_route(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    scripted = Scripted()
+    scripted = ScriptedReplies(chain(islice(cycle(SHORT), 22), repeat(LONG)))
     real = app.responders.responder
     monkeypatch.setattr(
         app.responders,
