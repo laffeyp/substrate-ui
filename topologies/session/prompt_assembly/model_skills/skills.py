@@ -1,32 +1,24 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Skills: guides a model loads only when asked (session vocabulary § P.6).
+"""Skills: guides that a model reads only when one is asked for.
 
-A skill is a `SKILL.md` file with a `name` and `description` in its frontmatter. It resolves
-through the same layers as roles, most specific first:
-
-  1. `<repo>/.substrate/skills/<name>/SKILL.md`
-  2. `~/.substrate/skills/<name>/SKILL.md`
-  3. `orchestration/shipped_skills/<name>/SKILL.md` (shipped)
-
-A small model's class reads `<name>-small` first when a layer has it (K278).
-
-Two ways to ask, the two Claude Code has: the operator types `/dellm` (the daemon writes
-`SkillRequested`, and `skill_fragment` writes the body as a `skill` fragment that stays for the
-session), or the model calls the `skill` tool (the body comes back as a ToolResult and stays in
-history).
+A skill is `<name>/SKILL.md`, with a `name` and a `description` at its head. It is looked up in the
+repository's `.substrate/skills/`, in `~/.substrate/skills/`, then in `shipped/` beside this module,
+and a small model reads `<name>-small` where a layer has it. A person asks with `/<name>`, and the
+`skill_fragment` Producer writes the guide into the prompt for the rest of the session; a model asks
+with the `skill` tool, and reads the guide as its result.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from importlib.resources import files
 from pathlib import Path
-from typing import Any
 
 from msgspec import Struct
 
-from substrate import describe_error
+from substrate import describe_error, substrate_home
+from topologies.session.model_drivers.model_class import ModelClass
 from topologies.session.prompt_assembly.resource_names import check_path_component
 from substrate_tools.tool import Tool, ToolContext
 from topologies.session.events import PromptFragment
@@ -48,14 +40,8 @@ def _shipped_skills_dir() -> Path:
     return Path(str(files("topologies.session.prompt_assembly.model_skills").joinpath("shipped")))
 
 
-def _user_skills_dir() -> Path:
-    from substrate import substrate_home
-
-    return substrate_home() / "skills"
-
-
 def skill_layers(repo_root: Path | None) -> list[Path]:
-    layers = [_user_skills_dir(), _shipped_skills_dir()]
+    layers = [substrate_home() / "skills", _shipped_skills_dir()]
     if repo_root is not None:
         layers.insert(0, repo_root / ".substrate" / "skills")
     return layers
@@ -65,7 +51,7 @@ def resolve_skill(
     name: str, repo_root: Path | None, model_class: str = ""
 ) -> tuple[str, Path] | None:
     check_path_component("skill", name)
-    names = [f"{name}-small", name] if model_class == "small" else [name]
+    names = [f"{name}-small", name] if model_class == ModelClass.SMALL else [name]
     for layer in skill_layers(repo_root):
         for candidate in names:
             path = layer / candidate / "SKILL.md"
@@ -120,37 +106,43 @@ def make_skill_tool(repo_root: Path | None, model_class: str = "") -> Tool:
     )
 
 
+type SkillEvent = PromptFragment | SessionWarning
+type SkillBody = Callable[[Mapping[str, str]], AsyncIterator[SkillEvent]]
+
+
 def skill_fragment_producer_factory(
     *, session_id: str, repo_root: Path | None, model_class: str = ""
-) -> Callable[[], Any]:
-
-    async def _skill_fragment(inp: Any) -> AsyncIterator[PromptFragment | SessionWarning]:
-        name = str(inp.get("name", "")) if hasattr(inp, "get") else ""
+) -> Callable[[], SkillBody]:
+    def skill_event(name: str) -> SkillEvent:
         try:
             found = resolve_skill(name, repo_root, model_class)
-        except ValueError as exc:
-            found, error = None, describe_error(exc)
-        else:
-            error = f"no skill named {name!r}"
+        except ValueError as error:
+            return _not_loaded(session_id, describe_error(error))
         if found is None:
-            yield SessionWarning(
-                session_id=session_id,
-                kind=SessionWarningKind.FRAGMENT_SOURCE_FAILED,
-                seed_tokens=0,
-                driver_context_tokens=0,
-                source_name=str(PromptSource.SKILL),
-                detail=error,
-            )
-            return
+            return _not_loaded(session_id, f"no skill named {name!r}")
         body, path = found
-        yield PromptFragment(
+        return PromptFragment(
             source=PromptSource.SKILL,
             text=body,
             precedence=SKILL_PRECEDENCE,
             provenance={"name": name, "resolved_from": str(path), "model_class": model_class},
         )
 
+    async def _skill_fragment(asked: Mapping[str, str]) -> AsyncIterator[SkillEvent]:
+        yield skill_event(str(asked["name"]))
+
     return lambda: _skill_fragment
+
+
+def _not_loaded(session_id: str, reason: str) -> SessionWarning:
+    return SessionWarning(
+        session_id=session_id,
+        kind=SessionWarningKind.FRAGMENT_SOURCE_FAILED,
+        seed_tokens=0,
+        driver_context_tokens=0,
+        source_name=str(PromptSource.SKILL),
+        detail=reason,
+    )
 
 
 __all__ = [
