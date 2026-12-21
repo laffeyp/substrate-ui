@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate REAL non-clean run records for the UI's §7.2 surfaces (review #32 finding 2).
+"""Write the `demo_*` run records: real runs whose ends a clean record never shows.
 
-A clean, finalised record never fires the console's red-FAILED / cyan-PAUSED / NOT-CLEAN
-branches against real data. This produces three REAL records — by actually
-running topologies, not hand-authoring — so §7.2 is demonstrable end-to-end and the failure-status
-serialization is exercised over the wire:
+  demo_failed     a View raises, and the run fails
+  demo_paused     the run waits for an event from outside
+  demo_broken     a Producer fails inside a run that finalises, so its verdict reads NOT CLEAN
+  demo_diff_a, b  two runs that part at their third number
+  demo_solo_chat  one Producer, one answer
+  demo_resumable  a run that an approval would resume
+  demo_torn       demo_solo_chat without its end
+  demo_delegate   a tool loop that hands work to two child runs, which have records of their own
 
-  demo_failed   — a View raises -> run-level FAILED (reason=view_failure), status="failed"
-  demo_paused   — pause_await_input fires -> status="paused", awaiting an external input
-  demo_broken   — a Producer fails INSIDE a clean finalise -> status="finalised", producers_failed>0
-                  (the finished-!=-worked case: the verdict must read NOT CLEAN)
+They go to the folder named on the command line. No folder is the default, because a record of the
+same name there is deleted first, and the user's own runs folder is the server's live store. The
+tests write them into a state root of their own (tests/conftest.py). To look at them in the app,
+point it at a scratch home:
 
-Written to the runs directory named on the command line; nothing has a default, because each
-record of the same name there is deleted first and the user's own `~/.substrate/runs` is the
-server's live store (lens audit F341). The test suite generates them into its own temp state root
-(tests/conftest.py). To preview them in a running console, point it at a scratch home:
     SUBSTRATE_HOME=/tmp/demo-home uv run python scripts/generate/gen_demo_records.py
     /tmp/demo-home/runs
 """
@@ -26,14 +26,17 @@ from __future__ import annotations
 import asyncio
 import shutil
 import sys
+from collections.abc import AsyncIterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from msgspec import Struct
 from substrate import (
+    Event,
     Initial,
+    Predicate,
     Producer,
-    Runtime,
+    RunResult,
     Topology,
     View,
     ViewName,
@@ -42,8 +45,8 @@ from substrate import (
     threshold_count,
 )
 from substrate_tools.background_tasks import TaskTable
-from substrate_tools.tool import Tool
 from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool, ToolContext
 
 from demo_topologies import resumable_topology, scripted_calls_topology
 
@@ -64,156 +67,160 @@ class Message(Struct, frozen=True):
     text: str
 
 
-async def assistant(inp: Any) -> Any:
-    prompt = (inp or {}).get("prompt", "")
-    yield Message(text=f"Three bullets on: {prompt[:40]} — (1) cause (2) impact (3) fix.")
-
-
-_assistant: Producer[Any, Any] = Producer(assistant, (Message,))
-
-topo_solo = Topology(
-    producers=(_assistant,),
-    initial=(Initial(_assistant, {"prompt": "Summarize the Q3 incident report"}),),
-    baseline={"dataset": "q3_incidents", "seed": 42},
-    termination=threshold_count("Message", 1),
-)
-
-
-def topo_seq(values: list[int]) -> Topology:
-
-    async def emitter(_inp: Any) -> Any:
-        for v in values:
-            yield Num(n=v)
-
-    producer: Producer[Any, Any] = Producer(emitter, (Num,))
-    return Topology(
-        producers=(producer,),
-        initial=(Initial(producer, None),),
-        termination=threshold_count("Num", len(values)),
-    )
-
-
-async def pinger(_inp: Any) -> Any:
+async def pinger(_input: None) -> AsyncIterator[Ping]:
     yield Ping(n=1)
 
 
-async def boomer(_inp: Any) -> Any:
+async def boomer(_input: None) -> AsyncIterator[Ping]:
     raise RuntimeError("ResponderUnavailable: connection refused")
     yield Ping(n=1)
 
 
-def _explode(_state: None, _event: Any) -> None:
+async def assistant(given: Mapping[str, str]) -> AsyncIterator[Message]:
+    prompt = given["prompt"][:40]
+    yield Message(text=f"Three bullets on: {prompt} — (1) cause (2) impact (3) fix.")
+
+
+def _explode(_state: None, _event: Event) -> None:
     raise RuntimeError("view aggregation failed")
 
 
-_pinger: Producer[Any, Any] = Producer(pinger, (Ping,))
-_boomer: Producer[Any, Any] = Producer(boomer, (Ping,))
-
-topo_failed = Topology(
-    producers=(_pinger,),
-    views=(View(ViewName("boom"), lambda: None, lambda state: state, on=Ping, fold=_explode),),
-    initial=(Initial(_pinger, None),),
-    termination=quiescence(),
-)
-
-topo_paused = Topology(
-    producers=(_pinger,),
-    initial=(Initial(_pinger, None),),
-    termination=pause_await_input(when=lambda ctx: True, resume_condition="HumanApproval"),
-)
-
-topo_broken = Topology(
-    producers=(_boomer,),
-    initial=(Initial(_boomer, None),),
-    termination=quiescence(),
-)
+def failing_view_topology() -> Topology:
+    ping = Producer(pinger, (Ping,))
+    boom = View(ViewName("boom"), lambda: None, lambda state: state, on=Ping, fold=_explode)
+    return Topology(
+        producers=(ping,),
+        views=(boom,),
+        initial=(Initial(ping, None),),
+        termination=quiescence(),
+    )
 
 
-async def main(runs: Path) -> None:
-    RUNS = runs
-    specs = [
-        ("demo_failed", topo_failed, False),
-        ("demo_paused", topo_paused, True),
-        ("demo_broken", topo_broken, False),
-        ("demo_diff_a", topo_seq([1, 2, 3]), False),
-        ("demo_diff_b", topo_seq([1, 2, 9]), False),
-        (
-            "demo_solo_chat",
-            topo_solo,
-            False,
-        ),
-        (
-            "demo_resumable",
-            resumable_topology(),
-            True,
-        ),
+def paused_topology() -> Topology:
+    ping = Producer(pinger, (Ping,))
+    always: Predicate[Any] = Predicate(lambda _context: True)
+    return Topology(
+        producers=(ping,),
+        initial=(Initial(ping, None),),
+        termination=pause_await_input(when=always, resume_condition="HumanApproval"),
+    )
+
+
+def failing_producer_topology() -> Topology:
+    boom = Producer(boomer, (Ping,))
+    return Topology(producers=(boom,), initial=(Initial(boom, None),), termination=quiescence())
+
+
+def numbers_topology(numbers: Sequence[int]) -> Topology:
+
+    async def emitter(_input: None) -> AsyncIterator[Num]:
+        for number in numbers:
+            yield Num(n=number)
+
+    emit = Producer(emitter, (Num,))
+    return Topology(
+        producers=(emit,),
+        initial=(Initial(emit, None),),
+        termination=threshold_count("Num", len(numbers)),
+    )
+
+
+def solo_chat_topology() -> Topology:
+    answer = Producer(assistant, (Message,))
+    return Topology(
+        producers=(answer,),
+        initial=(Initial(answer, {"prompt": "Summarize the Q3 incident report"}),),
+        baseline={"dataset": "q3_incidents", "seed": 42},
+        termination=threshold_count("Message", 1),
+    )
+
+
+def _clear(record: Path) -> None:
+    if record.exists():
+        shutil.rmtree(record)
+    record.parent.mkdir(parents=True, exist_ok=True)
+
+
+async def write_record(topology: Topology, record: Path, *, persistent: bool = False) -> RunResult:
+    _clear(record)
+    result = await topology.run(record, persistent=persistent)
+    for lock in record.rglob(".lock"):
+        lock.unlink()
+    return result
+
+
+async def write_single_runs(runs: Path) -> None:
+    single_runs = [
+        ("demo_failed", failing_view_topology(), False),
+        ("demo_paused", paused_topology(), True),
+        ("demo_broken", failing_producer_topology(), False),
+        ("demo_diff_a", numbers_topology([1, 2, 3]), False),
+        ("demo_diff_b", numbers_topology([1, 2, 9]), False),
+        ("demo_solo_chat", solo_chat_topology(), False),
+        ("demo_resumable", resumable_topology(), True),
     ]
-    for name, topo, persistent in specs:
-        root = RUNS / f"{name}.record"
-        if root.exists():
-            shutil.rmtree(root)
-        root.parent.mkdir(parents=True, exist_ok=True)
-        result = await Runtime(root, persistent=persistent).run(topo)
-        for lock in root.rglob(".lock"):
-            lock.unlink()
+    for name, topology, persistent in single_runs:
+        result = await write_record(topology, runs / f"{name}.record", persistent=persistent)
         print(f"  {name:14} -> status={result.status}")
 
-    src, torn = RUNS / "demo_solo_chat.record", RUNS / "demo_torn.record"
-    if torn.exists():
-        shutil.rmtree(torn)
-    shutil.copytree(src, torn)
-    seg = next(torn.glob("events-*.jsonl"))
-    lines = [ln for ln in seg.read_text().splitlines() if ln.strip()]
-    while lines and "RunFinalised" in lines[-1]:
-        lines.pop()
-    seg.write_text("\n".join(lines) + "\n")
-    print(f"  demo_torn      -> truncated to {len(lines)} frames (no terminal)")
 
-    children = []
-    for cn in ("demo_delegate_child", "demo_delegate_child2"):
-        c = RUNS / f"{cn}.record"
-        if c.exists():
-            shutil.rmtree(c)
-        suite = file_and_shell_suite(
-            RUNS,
-            owner="demo",
-            tasks=TaskTable(RUNS / "bash"),
-            environment_exclusions=SUBSTRATE_LAUNCH_VARS,
-        )
-        listing = {"list_dir": suite["list_dir"]}
-        await Runtime(c).run(scripted_calls_topology([("list_dir", {"path": "."})], listing))
-        for lock in c.rglob(".lock"):
-            lock.unlink()
-        children.append(c)
+def write_torn_copy(whole: Path, torn: Path) -> None:
+    _clear(torn)
+    shutil.copytree(whole, torn)
+    segment = next(torn.glob("events-*.jsonl"))
+    frames = [line for line in segment.read_text().splitlines() if line.strip()]
+    while frames and "RunFinalised" in frames[-1]:
+        frames.pop()
+    segment.write_text("\n".join(frames) + "\n")
+    print(f"  demo_torn      -> truncated to {len(frames)} frames (no terminal)")
 
-    calls = {"n": 0}
 
-    def _demo_delegate(_args: list[Any]) -> dict[str, Any]:
-        i = min(calls["n"], len(children) - 1)
-        calls["n"] += 1
-        return {"answer": "20", "child_root": str(children[i].resolve()), "steps": 2}
+async def write_children(runs: Path) -> list[Path]:
+    suite = file_and_shell_suite(
+        runs,
+        owner="demo",
+        tasks=TaskTable(runs / "bash"),
+        environment_exclusions=SUBSTRATE_LAUNCH_VARS,
+    )
+    listing = {"list_dir": suite["list_dir"]}
+    children = [runs / "demo_delegate_child.record", runs / "demo_delegate_child2.record"]
+    for child in children:
+        await write_record(scripted_calls_topology([("list_dir", {"path": "."})], listing), child)
+    return children
 
-    delegate_tool = Tool(
+
+def delegate_tool(children: Sequence[Path]) -> Tool:
+    waiting = list(children)
+
+    def delegate(_arguments: object, _context: ToolContext | None) -> dict[str, Any]:
+        child = waiting.pop(0) if len(waiting) > 1 else waiting[0]
+        return {"answer": "20", "child_root": str(child.resolve()), "steps": 2}
+
+    return Tool(
         "delegate",
         "delegate(task) -> {answer, child_root, steps}: hand a subtask to a child agent (SIDE EFFECT)",
         False,
-        _demo_delegate,
+        delegate,
         {"type": "object", "properties": {"task": {"type": "string"}}, "required": ["task"]},
     )
-    parent = RUNS / "demo_delegate.record"
-    if parent.exists():
-        shutil.rmtree(parent)
-    await Runtime(parent).run(
-        scripted_calls_topology(
-            [("delegate", {"task": "compute (2+3)*4"}), ("delegate", {"task": "compute (4+1)*4"})],
-            {"delegate": delegate_tool},
-        )
+
+
+async def write_delegation(runs: Path) -> None:
+    children = await write_children(runs)
+    topology = scripted_calls_topology(
+        [("delegate", {"task": "compute (2+3)*4"}), ("delegate", {"task": "compute (4+1)*4"})],
+        {"delegate": delegate_tool(children)},
     )
-    for lock in parent.rglob(".lock"):
-        lock.unlink()
+    await write_record(topology, runs / "demo_delegate.record")
     print(
         "  demo_delegate  -> parent splits across TWO children (two navigable delegated-child branches)"
     )
+
+
+async def main(runs: Path) -> None:
+    await write_single_runs(runs)
+    write_torn_copy(runs / "demo_solo_chat.record", runs / "demo_torn.record")
+    await write_delegation(runs)
 
 
 if __name__ == "__main__":

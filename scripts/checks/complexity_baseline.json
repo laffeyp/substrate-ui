@@ -1,10 +1,4 @@
 {
   "limit": 10,
-  "functions": [
-    {
-      "path": "scripts/generate/gen_demo_records.py",
-      "function": "main",
-      "complexity": 12
-    }
-  ]
+  "functions": []
 }

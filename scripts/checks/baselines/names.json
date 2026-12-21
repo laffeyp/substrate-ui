@@ -12,7 +12,7 @@
   "substrate-ui/src/service_host/py_regex.ts": 1,
   "substrate-ui/src/service_host/search.ts": 6,
   "substrate-ui/src/window_host/requests.ts": 3,
-  "substrate-ui/scripts/generate/gen_demo_records.py": 4,
+  "substrate-ui/scripts/generate/gen_demo_records.py": 1,
   "substrate-ui/harness/file_service_parity.ts": 27,
   "substrate-ui/harness/fixtures/electron_main/fake_daemon.ts": 1,
   "substrate-ui/harness/flows/attach_existing.ts": 1,
