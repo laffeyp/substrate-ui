@@ -11,165 +11,207 @@ from pathlib import Path
 from typing import Any
 
 from substrate import RUN_STARTED, read_record
-from topologies.session.language_analysis.text_measurement import parse
-from topologies.session.language_analysis.text_measurement.profile import profile
-from topologies.session.language_analysis.text_measurement import words
-from topologies.session.language_analysis.text_measurement import relation as rel
-from topologies.session.language_analysis.text_measurement.measures import MIN_WORDS_ENTROPY
-from topologies.session.language_analysis.text_measurement.measures import MIN_WORDS_LSM
-from topologies.session.session_records.session_record import turn_pairings
-from topologies.session.session_vocabulary.kinds import LanguagePairing as Pairing  # noqa: F401  # re-exported: a reader names it here
-from topologies.session.session_vocabulary.kinds import DELEGATE_SLASH_SOURCE
-from topologies.session.session_vocabulary.kinds import LanguageStream as Stream
-from topologies.session.session_vocabulary.controls import SESSION_CHANGE_FIELDS
 from topologies.session.events import ModelReply
 from topologies.session.events import PromptComposed
 from topologies.session.events import SessionChanged
 from topologies.session.events import SessionStarted
 from topologies.session.events import UserMessage
+from topologies.session.language_analysis.text_measurement import parse
+from topologies.session.language_analysis.text_measurement import relation
+from topologies.session.language_analysis.text_measurement import words
+from topologies.session.language_analysis.text_measurement.measures import MIN_WORDS_ENTROPY
+from topologies.session.language_analysis.text_measurement.measures import MIN_WORDS_LSM
+from topologies.session.language_analysis.text_measurement.profile import profile
+from topologies.session.session_records.session_record import turn_pairings
+from topologies.session.session_vocabulary.controls import SESSION_CHANGE_FIELDS
+from topologies.session.session_vocabulary.kinds import DELEGATE_SLASH_SOURCE
+from topologies.session.session_vocabulary.kinds import LanguageStream
 
 WINDOW_WORDS = MIN_WORDS_ENTROPY
+
+type RecordedEvent = Mapping[str, Any]
+type Line = dict[str, Any]
 
 
 class _Window:
     def __init__(self) -> None:
-        self.texts: list[tuple[str, int]] = []
+        self._texts: list[tuple[str, int]] = []
 
     def add(self, text: str) -> None:
-        self.texts.append((text, len(words(parse(text)))))
+        self._texts.append((text, len(words(parse(text)))))
         total = 0
-        for i in range(len(self.texts) - 1, -1, -1):
-            total += self.texts[i][1]
+        for at in range(len(self._texts) - 1, -1, -1):
+            total += self._texts[at][1]
             if total >= WINDOW_WORDS:
-                self.texts = self.texts[i:]
+                self._texts = self._texts[at:]
                 return
 
     def joined(self) -> str:
-        return "\n\n".join(t for t, _ in self.texts)
+        return "\n\n".join(text for text, _ in self._texts)
 
-    def size(self) -> dict[str, int]:
-        return {"window_words": sum(n for _, n in self.texts), "window_texts": len(self.texts)}
-
-
-def language_lines(record: Path | Iterable[Mapping[str, Any]]) -> Iterator[dict[str, Any]]:
-    events: Iterable[Mapping[str, Any]] = (
-        read_record(record, resolve_blobs=True) if isinstance(record, Path) else record
-    )
-    keys: dict[str, Any] = {}
-    settings: dict[str, Any] = {}
-    guidance: str | None = None
-    windows = {Stream.USER: _Window(), Stream.MODEL: _Window()}
-    current: dict[str, Any] | None = None
-
-    def base(e: Mapping[str, Any], stream: Stream) -> dict[str, Any]:
+    def measures(self) -> dict[str, Any]:
         return {
-            **keys,
-            **{f"setting_{k}": v for k, v in sorted(settings.items())},
-            "seq": e["seq"],
-            "t": e["t"],
-            "stream": str(stream),
-            "guidance_sha256": guidance,
+            **profile(self.joined()).measures,
+            "window_words": sum(count for _, count in self._texts),
+            "window_texts": len(self._texts),
         }
 
-    def relation_lines(turn: dict[str, Any]) -> Iterator[dict[str, Any]]:
-        if not turn["replies"]:
+
+class _Turn:
+    def __init__(self, index: int, message: str) -> None:
+        self.index = index
+        self.message = message
+        self.replies: list[tuple[str, str | None]] = []
+
+
+class _LineReader:
+    def __init__(self) -> None:
+        self._keys: dict[str, Any] = {}
+        self._settings: dict[str, Any] = {}
+        self._guidance: str | None = None
+        self._user_window = _Window()
+        self._model_window = _Window()
+        self._turn: _Turn | None = None
+        self._relation_head: Line | None = None
+        self._changes = {
+            RUN_STARTED: self._take_run,
+            SessionStarted.__name__: self._take_session,
+            SessionChanged.__name__: self._take_setting,
+        }
+        self._measured = {
+            PromptComposed.__name__: self._prompt_line,
+            UserMessage.__name__: self._message_line,
+            ModelReply.__name__: self._reply_line,
+        }
+
+    def read(self, event: RecordedEvent) -> Iterator[Line]:
+        kind = event["kind"]
+        if kind == UserMessage.__name__:
+            yield from self.relation_lines()
+        if kind in self._changes:
+            self._changes[kind](event["payload"])
+        elif kind in self._measured:
+            yield self._measured[kind](event)
+
+    def relation_lines(self) -> Iterator[Line]:
+        turn, head = self._turn, self._relation_head
+        if turn is None or head is None:
             return
-        window_lsm = rel.lsm(
-            parse(windows[Stream.USER].joined()),
-            parse(windows[Stream.MODEL].joined()),
-            MIN_WORDS_LSM,
+        self._relation_head = None
+        window_style = relation.lsm(
+            parse(self._user_window.joined()), parse(self._model_window.joined()), MIN_WORDS_LSM
         )
-        for pairing, reply_text in turn_pairings(
-            [(str(r["text"]), r.get("stop_reason")) for r in turn["replies"]]
-        ):
-            values: dict[str, Any] = {
-                **relation_values(turn["text"], reply_text),
-                **{f"window_{k}": v for k, v in window_lsm.items()},
-            }
+        for pairing, reply in turn_pairings(turn.replies):
             yield {
-                **turn["base"],
+                **head,
                 **profile("").provenance(),
-                "turn": turn["turn"],
+                "turn": turn.index,
                 "pairing": str(pairing),
-                "values": values,
+                "values": {
+                    **relation_values(turn.message, reply),
+                    **{f"window_{name}": value for name, value in window_style.items()},
+                },
             }
 
-    pending: dict[str, Any] | None = None
-    for e in events:
-        kind, p = e["kind"], e["payload"]
-        if pending is not None and kind == UserMessage.__name__:
-            yield from relation_lines(pending)
-            pending = None
-        if kind == RUN_STARTED:
-            keys["topology"] = p.get("name")
-        elif kind == SessionStarted.__name__:
-            keys.update(
-                session_id=p["session_id"],
-                driver_model=p["driver_model"],
-                model_class=p.get("model_class", ""),
-                workspace_shape=p["workspace_shape"],
+    def _take_run(self, payload: Mapping[str, Any]) -> None:
+        self._keys["topology"] = payload.get("name")
+
+    def _take_session(self, payload: Mapping[str, Any]) -> None:
+        self._keys.update(
+            session_id=payload["session_id"],
+            driver_model=payload["driver_model"],
+            model_class=payload.get("model_class", ""),
+            workspace_shape=payload["workspace_shape"],
+        )
+        self._settings.update(
+            {field: payload[field] for field in SESSION_CHANGE_FIELDS if field in payload}
+        )
+        self._settings["driver"] = payload["driver_model"]
+
+    def _take_setting(self, payload: Mapping[str, Any]) -> None:
+        if payload["field"] in SESSION_CHANGE_FIELDS:
+            self._settings[payload["field"]] = payload["new"]
+
+    def _prompt_line(self, event: RecordedEvent) -> Line:
+        payload = event["payload"]
+        system = payload.get("system", "")
+        self._guidance = hashlib.sha256(system.encode("utf-8")).hexdigest()
+        text = profile(payload["text"])
+        return {
+            **self._head(event, LanguageStream.COMPOSED),
+            **text.provenance(),
+            "values": {"text": text.measures, "system": profile(system).measures},
+        }
+
+    def _message_line(self, event: RecordedEvent) -> Line:
+        payload = event["payload"]
+        self._turn = _Turn(payload["turn_index"], payload["text"])
+        source = payload.get("slash_source")
+        if source == DELEGATE_SLASH_SOURCE:
+            line = _text_line(self._head(event, LanguageStream.DELEGATE), payload["text"])
+        else:
+            self._user_window.add(payload["text"])
+            line = _text_line(
+                self._head(event, LanguageStream.USER), payload["text"], self._user_window
             )
-            settings.update({f: p[f] for f in SESSION_CHANGE_FIELDS if f in p})
-            settings["driver"] = p["driver_model"]
-        elif kind == SessionChanged.__name__ and p["field"] in SESSION_CHANGE_FIELDS:
-            settings[p["field"]] = p["new"]
-        elif kind == PromptComposed.__name__:
-            system = p.get("system", "")
-            guidance = hashlib.sha256(system.encode("utf-8")).hexdigest()
-            text_profile, system_profile = profile(p["text"]), profile(system)
-            yield {
-                **base(e, Stream.COMPOSED),
-                **text_profile.provenance(),
-                "values": {"text": text_profile.measures, "system": system_profile.measures},
-            }
-        elif kind == UserMessage.__name__:
-            delegate = p.get("slash_source") == DELEGATE_SLASH_SOURCE
-            stream = Stream.DELEGATE if delegate else Stream.USER
-            if not delegate:
-                windows[Stream.USER].add(p["text"])
-            current = {"turn": p["turn_index"], "text": p["text"], "replies": []}
-            yield _text_line(
-                e, base(e, stream), p["text"], windows[Stream.USER] if not delegate else None
-            ) | {
-                "turn": p["turn_index"],
-                "slash_source": p.get("slash_source"),
-            }
-        elif kind == ModelReply.__name__:
-            windows[Stream.MODEL].add(p["text"])
-            if current is None:
-                current = {"turn": p["turn_index"], "text": "", "replies": []}
-            turn = current
-            turn["replies"].append(p)
-            turn["base"] = base(e, Stream.RELATION)
-            pending = turn
-            yield _text_line(e, base(e, Stream.MODEL), p["text"], windows[Stream.MODEL]) | {
-                "turn": p["turn_index"],
-                "step": p.get("step"),
-                "stop_reason": p.get("stop_reason"),
-                "reply_model": (p.get("usage") or p.get("model_usage") or {}).get("model"),
-            }
-    if pending is not None:
-        yield from relation_lines(pending)
+        return {**line, "turn": payload["turn_index"], "slash_source": source}
+
+    def _reply_line(self, event: RecordedEvent) -> Line:
+        payload = event["payload"]
+        self._model_window.add(payload["text"])
+        if self._turn is None:
+            self._turn = _Turn(payload["turn_index"], "")
+        self._turn.replies.append((str(payload["text"]), payload.get("stop_reason")))
+        self._relation_head = self._head(event, LanguageStream.RELATION)
+        usage = payload.get("usage") or payload.get("model_usage") or {}
+        return {
+            **_text_line(
+                self._head(event, LanguageStream.MODEL), payload["text"], self._model_window
+            ),
+            "turn": payload["turn_index"],
+            "step": payload.get("step"),
+            "stop_reason": payload.get("stop_reason"),
+            "reply_model": usage.get("model"),
+        }
+
+    def _head(self, event: RecordedEvent, stream: LanguageStream) -> Line:
+        return {
+            **self._keys,
+            **{f"setting_{name}": value for name, value in sorted(self._settings.items())},
+            "seq": event["seq"],
+            "t": event["t"],
+            "stream": str(stream),
+            "guidance_sha256": self._guidance,
+        }
 
 
-def relation_values(user_text: str, reply_text: str) -> dict[str, Any]:
+def language_lines(record: Path | Iterable[RecordedEvent]) -> Iterator[Line]:
+    events = read_record(record, resolve_blobs=True) if isinstance(record, Path) else record
+    reader = _LineReader()
+    for event in events:
+        yield from reader.read(event)
+    yield from reader.relation_lines()
+
+
+def relation_values(user_text: str, reply_text: str) -> dict[str, float | None]:
     user, reply = parse(user_text), parse(reply_text)
     return {
-        "length_ratio": rel.length_ratio(user, reply),
-        "lexical_echo": rel.lexical_echo(user, reply),
-        **{f"phrase_copy_{k}": v for k, v in rel.phrase_copy(user, reply).items()},
-        "ncd": rel.ncd(user_text, reply_text),
-        **rel.lsm(user, reply),
+        "length_ratio": relation.length_ratio(user, reply),
+        "lexical_echo": relation.lexical_echo(user, reply),
+        **{
+            f"phrase_copy_{name}": value
+            for name, value in relation.phrase_copy(user, reply).items()
+        },
+        "ncd": relation.ncd(user_text, reply_text),
+        **relation.lsm(user, reply),
     }
 
 
-def _text_line(
-    e: Mapping[str, Any], head: dict[str, Any], text: str, window: _Window | None
-) -> dict[str, Any]:
+def _text_line(head: Line, text: str, window: _Window | None = None) -> Line:
     own = profile(text)
     values: dict[str, Any] = {"text": own.measures}
     if window is not None:
-        values["window"] = {**profile(window.joined()).measures, **window.size()}
+        values["window"] = window.measures()
     return {**head, **own.provenance(), "values": values, "partials": own.partials}
 
 

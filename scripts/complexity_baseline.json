@@ -82,11 +82,6 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/language_analysis/lines.py",
-      "function": "language_lines",
-      "complexity": 16
-    },
-    {
       "path": "topologies/session/language_analysis/producer.py",
       "function": "language_producer_factory",
       "complexity": 11
