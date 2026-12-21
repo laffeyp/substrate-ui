@@ -30,7 +30,7 @@ import pytest
 import server
 from backend import process as daemon_process
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 LAUNCHD_SOFT_LIMIT = 256
 CONNECTIONS = 300
 ANSWER_WITHIN_S = 8.0

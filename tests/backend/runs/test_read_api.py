@@ -28,7 +28,7 @@ from backend.applications.one_shot_runs import ApplicationRun  # noqa: E402
 
 
 CODE_REVIEW_RECORD = (
-    Path(__file__).resolve().parent
+    Path(__file__).resolve().parents[2]
     / "fixtures"
     / "pattern_records"
     / "code_review"

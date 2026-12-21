@@ -47,8 +47,8 @@ from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
 from support.serving import call, serving
 
-REPO = Path(__file__).resolve().parent.parent
-FAKE_CLI = Path(__file__).parent / "fixtures" / "fake_cli.py"
+REPO = Path(__file__).resolve().parents[3]
+FAKE_CLI = Path(__file__).parents[2] / "fixtures" / "fake_cli.py"
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 FILLERS = 1150
 ABOVE = 1100

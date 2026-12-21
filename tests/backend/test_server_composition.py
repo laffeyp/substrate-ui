@@ -26,7 +26,7 @@ import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.model_drivers import cli_catalog  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture

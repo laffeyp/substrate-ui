@@ -21,7 +21,7 @@ from urllib.request import Request, urlopen
 
 from substrate import read_record
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 
 
 def _post(base: str, path: str, body: dict) -> dict:

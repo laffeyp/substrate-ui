@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 
 
 def test_daemon_serves_tcp_when_the_socket_path_is_too_long(tmp_path: Path) -> None:

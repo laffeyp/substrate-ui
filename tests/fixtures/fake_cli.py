@@ -3,7 +3,7 @@
 """A stand-in for a CLI's login command, run inside the server's pty by the pty-route
 characterization (sprint 653).
 
-`tests/test_pty_routes_characterization.py` writes a one-line wrapper on PATH, named for the CLI
+`tests/backend/drivers/test_pty_routes.py` writes a one-line wrapper on PATH, named for the CLI
 under test, that runs this file with one argument, the mode. Each mode is one login shape the card
 must show:
 

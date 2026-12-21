@@ -44,7 +44,7 @@ from backend.drivers import login
 from support.serving import serving
 from signals_gen import ApiRefusedArea
 
-FAKE_CLI = Path(__file__).parent / "fixtures" / "fake_cli.py"
+FAKE_CLI = Path(__file__).parents[2] / "fixtures" / "fake_cli.py"
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 CLI = ApiRefusedArea.CLI
 BUFFER_BYTES = 512 * 1024
