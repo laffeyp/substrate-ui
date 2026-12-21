@@ -123,3 +123,25 @@ def test_refused_workspace_gets_the_create_routes_answer(base: tuple[str, Path])
     assert status == 400, body
     assert body == created
     assert not (state_folders.sessions_base() / "wsrefused").exists()
+
+
+@pytest.mark.parametrize(
+    ("query", "refusal"),
+    [
+        ("model=ollama", "model=ollama needs name=<ollama tag>"),
+        (
+            "model=nobody",
+            "unknown model 'nobody'; one of: deterministic, ollama, claude, codex, cursor-agent",
+        ),
+        ("session=a%2Fb&model=nobody", "session must be one path component, got 'a/b'"),
+        (
+            "workspace=here",
+            "workspace must be an absolute path (or start with ~), got 'here'",
+        ),
+    ],
+)
+def test_a_refused_request_is_told_why(
+    app: server.App, base: tuple[str, Path], query: str, refusal: str
+) -> None:
+    assert call("POST", f"{base[0]}/api/agent?{query}") == (400, {"error": refusal})
+    assert app.sessions.catalog.list_all() == []
