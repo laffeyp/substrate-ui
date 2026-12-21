@@ -1,9 +1,0 @@
-{
-  "product_imports": {
-    "add": [
-      "src/service_host/search_job.ts",
-      "src/service_host/search_worker_pool.ts",
-      "src/window_host/host_port.ts"
-    ]
-  }
-}

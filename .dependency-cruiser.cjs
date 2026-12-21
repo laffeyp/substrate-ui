@@ -1,8 +1,9 @@
-const { readdirSync, readFileSync } = require("node:fs");
+const { existsSync, readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const entriesFolder = join(__dirname, "scripts", "checks", "baselines", "entries");
-const entryNames = readdirSync(entriesFolder).filter((name) => name.endsWith(".json")).sort();
+const entryFiles = existsSync(entriesFolder) ? readdirSync(entriesFolder) : [];
+const entryNames = entryFiles.filter((name) => name.endsWith(".json")).sort();
 const productImports = entryNames.reduce((listed, name) => {
   const changes = JSON.parse(readFileSync(join(entriesFolder, name), "utf-8")).product_imports ?? {};
   const removed = new Set(changes.remove ?? []);

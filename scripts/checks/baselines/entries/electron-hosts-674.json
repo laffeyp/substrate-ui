@@ -1,5 +1,0 @@
-{
-  "product_imports": {
-    "add": ["src/window_host/page_link.ts"]
-  }
-}
