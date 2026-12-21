@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 332: Build (research r9 § 2, § 8.1). One task worked in its own worktree on a new
-branch; only the task is required; whatever else the caller gives is laid out for the worker; the
-report and branch come back; nothing is merged and nothing grades it."""
+"""A build. One task worked in its own worktree on a new branch; only the task is required; whatever
+else the caller gives is laid out for the worker; the report and branch come back; nothing is merged
+and nothing grades it."""
 
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ from topologies.session.build_and_review_runs.build import card_from_form
 from topologies.session.build_and_review_runs.build import make_build_tool
 from topologies.session.build_and_review_runs.build import start_build
 from topologies.session.session_records.run_lineage.run_record import ParentLink
+from topologies.session.build_and_review_runs.run_specification import RunDriver
+from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.prompt_assembly.notices import run_notice
@@ -58,18 +60,13 @@ def _build(
 ) -> tuple[RunTable, str]:
     table = RunTable()
     run_id, branch = start_build(
-        table,
-        parent=CALLER,
+        CallerRuns(table, CALLER, worktrees=tmp_path / "wt", records=tmp_path / "records"),
         run_id="r_b",
         repo=repo,
         card=card,
-        driver_for=lambda _wt: DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=8192,
+        driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
         model_class=model_class,
         bundle=None,
-        worktrees=tmp_path / "wt",
-        records=tmp_path / "records",
         script=WRITE_AND_COMMIT if script is None else script,
     )
     deadline = time.monotonic() + 60

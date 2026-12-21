@@ -22,6 +22,7 @@ from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs import build
 from topologies.session.build_and_review_runs import review
 from topologies.session.build_and_review_runs.run_specification import RunDriver
+from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_table import RunTable
 
 
@@ -39,6 +40,23 @@ def run_driver(
     return RunDriver(manifest.driver, tokens, for_worktree)
 
 
+def runs_of(
+    manifest: SessionManifest, runs: RunTable, tool_context: ToolContext | None
+) -> CallerRuns:
+    base = state_folders.sessions_base()
+    return CallerRuns(
+        runs,
+        ParentLink(manifest.session_id),
+        worktrees=base / "wt",
+        records=base / "runs",
+        tool_context=tool_context,
+    )
+
+
+def new_run_id() -> str:
+    return f"r_{uuid.uuid4().hex[:12]}"
+
+
 def start_build(
     manifest: SessionManifest,
     card: build.Card,
@@ -50,22 +68,14 @@ def start_build(
     ollama_probe: OllamaProbe,
     context_cache: DriverContextCache,
 ) -> tuple[str, str]:
-    driver = run_driver(manifest, responders, context_cache)
-    base = state_folders.sessions_base()
     return build.start_build(
-        runs,
-        parent=ParentLink(manifest.session_id),
-        run_id=f"r_{uuid.uuid4().hex[:12]}",
+        runs_of(manifest, runs, tool_context),
+        run_id=new_run_id(),
         repo=Path(manifest.workspace),
         card=card,
-        driver_for=driver.for_worktree,
-        driver_name=driver.name,
-        driver_context_tokens=driver.context_tokens,
+        driver=run_driver(manifest, responders, context_cache),
         model_class=ollama_probe.model_class(manifest.driver),
         bundle=manifest.bundle,
-        worktrees=base / "wt",
-        records=base / "runs",
-        ctx=tool_context,
         tasks=tasks,
     )
 

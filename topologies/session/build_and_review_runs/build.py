@@ -27,17 +27,15 @@ from substrate_tools.calculator import CALCULATOR
 from substrate_tools.suite import file_and_shell_suite
 from substrate_tools.tool import Tool, ToolContext
 from substrate import substrate_home
-from topologies.session.topology import SessionTopology
 from topologies.session.configuration import SessionConfig
 from topologies.session.model_drivers.model_class import class_variant
+from topologies.session.build_and_review_runs.run_specification import RunDriver
 from topologies.session.build_and_review_runs.run_specification import RunSpec
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.session_vocabulary.kinds import TOOL_NAME_BUILD
 from topologies.session.session_vocabulary.kinds import RunRole
-from topologies.session.events import RunSession
 from topologies.session.workspace_access.git_rules import make_worktree
-from topologies.session.session_records.run_lineage.run_record import ParentLink
-from topologies.session.build_and_review_runs.run_table import RunTable
+from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_tool import started_next
 
 BUILD_ROLE = "default"
@@ -75,61 +73,57 @@ def first_message(card: Card, branch: str) -> str:
     return "\n".join(lines)
 
 
+def _head_of(worktree: Path) -> str:
+    return subprocess.run(
+        ["git", "-C", str(worktree), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
 def start_build(
-    table: RunTable,
+    runs: CallerRuns,
     *,
-    parent: ParentLink,
     run_id: str,
     repo: Path,
     card: Card,
-    driver_for: Callable[[Path], Any],
-    driver_name: str,
-    driver_context_tokens: int,
+    driver: RunDriver,
     model_class: str,
     bundle: str | None,
-    worktrees: Path,
-    records: Path,
     script: list[tuple[str, list[Any]]] | None = None,
-    ctx: ToolContext | None = None,
     tasks: TaskTable | None = None,
 ) -> tuple[str, str]:
     tasks = tasks if tasks is not None else TaskTable(substrate_home() / "bash")
     branch = build_branch(run_id)
-    wt = make_worktree(Path(repo), branch, worktrees / run_id)
-    base = subprocess.run(
-        ["git", "-C", str(wt), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
-    ).stdout.strip()
+    worktree = make_worktree(Path(repo), branch, runs.worktree_of(run_id))
+    specification = RunSpec(
+        worktree=worktree,
+        base=_head_of(worktree),
+        first_message=first_message(card, branch),
+        expected_branch=branch,
+    )
     session_id = f"s_{run_id}"
-    cfg = SessionConfig(
-        driver=driver_for(wt),
-        driver_name=driver_name,
-        driver_context_tokens=driver_context_tokens,
+    suite = file_and_shell_suite(
+        worktree, owner=session_id, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
+    )
+    config = SessionConfig(
+        driver=driver.for_worktree(worktree),
+        driver_name=driver.name,
+        driver_context_tokens=driver.context_tokens,
         seed="",
-        tools={
-            **CALCULATOR,
-            **file_and_shell_suite(
-                wt, owner=session_id, tasks=tasks, environment_exclusions=SUBSTRATE_LAUNCH_VARS
-            ),
-        },
+        tools={**CALCULATOR, **suite},
         session_id=session_id,
-        workspace_path=str(wt),
+        workspace_path=str(worktree),
         bundle=bundle,
         role=class_variant(BUILD_ROLE, model_class),
-        role_repo_root=wt,
+        role_repo_root=worktree,
         model_class=model_class,
         script=script,
-        run=RunSpec(
-            worktree=wt,
-            base=base,
-            first_message=first_message(card, branch),
-            expected_branch=branch,
-        ),
+        run=specification,
         tasks=tasks,
     )
-    topology = SessionTopology(cfg)
-    root = records / run_id
-    session = RunSession(session_id=session_id, role=RunRole.WORKER, record_root=str(root))
-    table.start(parent, run_id, TOOL_NAME_BUILD, [session], topology, root, ctx)
+    runs.start(run_id, TOOL_NAME_BUILD, RunRole.WORKER, config)
     return run_id, branch
 
 

@@ -36,6 +36,8 @@ from substrate import (
     replay,
 )
 from substrate_tools.tool import ToolContext
+from topologies.session.configuration import SessionConfig
+from topologies.session.topology import SessionTopology
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.session_records.run_lineage.run_record import ParentLink
@@ -52,6 +54,7 @@ from topologies.session.events import TopologyRunEnded
 from topologies.session.events import TopologyRunStarted
 from topologies.session.events import RunSession
 from topologies.session.session_vocabulary.kinds import RunOutcome
+from topologies.session.session_vocabulary.kinds import RunRole
 from topologies.session.session_vocabulary.kinds import SessionEndReason
 
 type RunBody = Callable[[Runtime], Coroutine[Any, Any, RunResult]]
@@ -296,7 +299,34 @@ class RunTable:
         return [_end_of(held) for held in ended]
 
 
+class CallerRuns:
+    def __init__(
+        self,
+        table: RunTable,
+        parent: ParentLink,
+        *,
+        worktrees: Path,
+        records: Path,
+        tool_context: ToolContext | None = None,
+    ) -> None:
+        self._table = table
+        self._parent = parent
+        self._worktrees = worktrees
+        self._records = records
+        self._tool_context = tool_context
+
+    def worktree_of(self, run_id: str) -> Path:
+        return self._worktrees / run_id
+
+    def start(self, run_id: str, name: str, role: RunRole, config: SessionConfig) -> None:
+        root = self._records / run_id
+        session = RunSession(session_id=config.session_id, role=role, record_root=str(root))
+        topology = SessionTopology(config)
+        self._table.start(self._parent, run_id, name, [session], topology, root, self._tool_context)
+
+
 __all__ = [
+    "CallerRuns",
     "HeldRun",
     "RunTable",
 ]
