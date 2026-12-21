@@ -31,7 +31,7 @@ _EXPECTED = {
         "topologies.session.build_and_review_runs.run_table",
         "topologies.session.build_and_review_runs.run_tool",
         "topologies.session.build_and_review_runs.start",
-        "topologies.session.build_and_review_runs.topology_fragment",
+        "topologies.session.build_and_review_runs.report_topology",
         "topologies.session.child_session_delegation",
         "topologies.session.child_session_delegation.child_session",
         "topologies.session.child_session_delegation.delegate_tool",

@@ -15,10 +15,9 @@ from typing import Any
 
 from substrate import Initial, Topology, Trigger
 from topologies.session.topology_configuration import SessionConfig
-from topologies.session.session_records.current_record import own_record
 from topologies.session.producers.registrations import SessionProducers
 from topologies.session.producers.registrations import session_producers
-from topologies.session.build_and_review_runs.topology_fragment import compose_run
+from topologies.session.build_and_review_runs.report_topology import ReportTopology
 from topologies.session.build_and_review_runs.run_specification import (
     first_message as run_first_message,
 )
@@ -104,20 +103,15 @@ def session_topology(config: SessionConfig) -> Topology:
     first_message = first_message_of(config)
     facts = session_facts(config)
     producers = session_producers(config, facts, first_message)
-    registered = producers.registered()
-    triggers = session_triggers(config, facts, producers)
-    if config.run is not None:
-        run_fragment = compose_run(config.run, own_record=own_record)
-        registered.extend(run_fragment.producers)
-        triggers.extend(run_fragment.triggers)
     termination = session_termination(config)
     refuse_all_completed(termination)
     return Topology(
-        producers=tuple(registered),
+        producers=tuple(producers.registered()),
         views=SESSION_VIEWS,
-        triggers=tuple(triggers),
+        triggers=tuple(session_triggers(config, facts, producers)),
         initial=(Initial(producers.session_prompt, {}),),
         termination=termination,
+        includes=() if config.run is None else (ReportTopology(config.run),),
     )
 
 
