@@ -48,62 +48,77 @@ class Alarm:
     statistic: float
 
 
-class PageHinkley:
-    def __init__(self, params: DriftParams) -> None:
-        if params.warmup < 2:
-            raise ValueError(f"PageHinkley: warmup must be at least 2, got {params.warmup}")
-        self.params = params
-        self._reset()
-
-    def _reset(self) -> None:
-        self._buffer: list[float] = []
-        self._scale: float | None = None
-        self._n = 0
+class _Deviations:
+    def __init__(self, delta: float) -> None:
+        self._delta = delta
+        self._count = 0
         self._mean = 0.0
         self._up = 0.0
         self._down = 0.0
-        self._min_up = math.inf
-        self._max_down = -math.inf
+        self._least_up = math.inf
+        self._most_down = -math.inf
 
-    def _step(self, x: float) -> tuple[float, float]:
-        self._n += 1
-        self._mean += (x - self._mean) / self._n
-        dev = x - self._mean
-        self._up += dev - self.params.delta
-        self._down += dev + self.params.delta
-        self._min_up = min(self._min_up, self._up)
-        self._max_down = max(self._max_down, self._down)
-        return self._up - self._min_up, self._max_down - self._down
+    def add(self, value: float) -> tuple[float, float]:
+        self._count += 1
+        self._mean += (value - self._mean) / self._count
+        deviation = value - self._mean
+        self._up += deviation - self._delta
+        self._down += deviation + self._delta
+        self._least_up = min(self._least_up, self._up)
+        self._most_down = max(self._most_down, self._down)
+        return self._up - self._least_up, self._most_down - self._down
+
+
+def _refuse_a_short_warmup(params: DriftParams) -> None:
+    if params.warmup < 2:
+        raise ValueError(f"PageHinkley: warmup must be at least 2, got {params.warmup}")
+
+
+class PageHinkley:
+    def __init__(self, params: DriftParams) -> None:
+        _refuse_a_short_warmup(params)
+        self.params = params
+        self._waiting: list[float] = []
+        self._scale: float | None = None
+        self._deviations = _Deviations(params.delta)
 
     def update(self, x: float, index: int) -> Alarm | None:
-        if self._scale is None:
-            self._buffer.append(x)
-            if len(self._buffer) < self.params.warmup:
-                return None
-            sd = _sample_sd(self._buffer)
-            if sd == 0:
-                return None
-            self._scale = sd
-            stats = (0.0, 0.0)
-            for v in self._buffer:
-                stats = self._step(v / self._scale)
-            self._buffer = []
-        else:
-            stats = self._step(x / self._scale)
-        up, down = stats
-        alarm: Alarm | None = None
+        statistics = self._statistics_after(x)
+        if statistics is None:
+            return None
+        up, down = statistics
         if up > self.params.threshold:
             alarm = Alarm(index, Direction.UP, up)
         elif down > self.params.threshold:
             alarm = Alarm(index, Direction.DOWN, down)
-        if alarm is not None:
-            self._reset()
+        else:
+            return None
+        self._start_again()
         return alarm
+
+    def _statistics_after(self, x: float) -> tuple[float, float] | None:
+        if self._scale is not None:
+            return self._deviations.add(x / self._scale)
+        self._waiting.append(x)
+        if len(self._waiting) < self.params.warmup:
+            return None
+        scale = _sample_sd(self._waiting)
+        if scale == 0:
+            return None
+        self._scale = scale
+        waited, self._waiting = self._waiting, []
+        return [self._deviations.add(value / scale) for value in waited][-1]
+
+    def _start_again(self) -> None:
+        self._waiting = []
+        self._scale = None
+        self._deviations = _Deviations(self.params.delta)
 
 
 def detect(series: list[float], params: DriftParams) -> list[Alarm]:
-    ph = PageHinkley(params)
-    return [a for i, x in enumerate(series) if (a := ph.update(x, i)) is not None]
+    detector = PageHinkley(params)
+    alarms = (detector.update(x, index) for index, x in enumerate(series))
+    return [alarm for alarm in alarms if alarm is not None]
 
 
 def _sample_sd(values: list[float]) -> float:
@@ -124,9 +139,9 @@ def warmup_scale(series: list[float], warmup: int) -> float | None:
 
 
 def trajectory(series: list[float], params: DriftParams) -> list[tuple[float, float]]:
-    ph = PageHinkley(params)
+    _refuse_a_short_warmup(params)
     scale = warmup_scale(series, params.warmup)
     if scale is None:
         return [(0.0, 0.0)] * len(series)
-    ph._scale = scale
-    return [ph._step(x / scale) for x in series]
+    deviations = _Deviations(params.delta)
+    return [deviations.add(x / scale) for x in series]

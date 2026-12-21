@@ -101,3 +101,12 @@ def test_a_constant_warm_up_waits_for_the_values_to_vary() -> None:
     assert all(a.statistic < 1000 for a in alarms)
     assert warmup_scale([0.0] * 30, 20) is None
     assert detect([0.0] * 30, DEFAULT_DRIFT) == []
+
+
+def test_an_alarm_carries_the_statistic_of_the_trajectory() -> None:
+    series = [10.0, 11.0, 9.0, 10.5, 9.5] * 4 + [30.0] * 10
+
+    first = detect(series, DEFAULT_DRIFT)[0]
+
+    up, _down = trajectory(series, DEFAULT_DRIFT)[first.index]
+    assert first.direction is Direction.UP and first.statistic == up
