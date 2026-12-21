@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Form measures on one text (kind 1), each to its published definition.
+"""Measures of the form of one text, each to its published definition.
 
 Every function is pure. Lexical measures take the word tokens of substrate-text-1 (`text.words`),
 in order. A function returns None when its input is shorter than the measure is defined for.
@@ -18,6 +18,7 @@ from collections import Counter
 from collections.abc import Sequence
 from functools import cache
 from importlib import resources
+from itertools import accumulate
 
 from topologies.session.language_analysis.text_measurement.text import FormatCounts
 
@@ -39,6 +40,8 @@ MINIMUMS = {
     "dfa_sentences": MIN_SENTENCES_DFA,
     "burstiness_occurrences": MIN_OCCURRENCES_BURSTINESS,
 }
+
+_VOWELS = re.compile(r"[aeiouy]+")
 
 
 def rhythm(sentence_lengths: Sequence[int]) -> dict[str, float | None]:
@@ -204,36 +207,30 @@ def dfa_windows(n: int, low: int = 4, factor: float = 1.2) -> list[int]:
     return out
 
 
+def _fluctuation(walk: Sequence[float], size: int) -> float:
+    places = list(range(size))
+    windows = len(walk) // size
+    squares = 0.0
+    for start in range(0, windows * size, size):
+        window = walk[start : start + size]
+        slope, intercept = _ols(places, window) if size > 1 else (0.0, window[0])
+        squares += sum(
+            (y - (slope * x + intercept)) ** 2 for x, y in zip(places, window, strict=True)
+        )
+    return math.sqrt(squares / (windows * size))
+
+
 def dfa(series: Sequence[float], windows: Sequence[int] | None = None) -> float | None:
-    n = len(series)
-    sizes = list(windows) if windows is not None else dfa_windows(n)
+    sizes = list(windows) if windows is not None else dfa_windows(len(series))
     if len(sizes) < 2:
         return None
-    mean = sum(series) / n
-    profile: list[float] = []
-    acc = 0.0
-    for x in series:
-        acc += x - mean
-        profile.append(acc)
-    logn: list[float] = []
-    logf: list[float] = []
-    for size in sizes:
-        count = n // size
-        if count < 1:
-            continue
-        sq = 0.0
-        xs = list(range(size))
-        for w in range(count):
-            seg = profile[w * size : (w + 1) * size]
-            slope, intercept = _ols(xs, seg) if size > 1 else (0.0, seg[0])
-            sq += sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, seg, strict=True))
-        f = math.sqrt(sq / (count * size))
-        if f > 0:
-            logn.append(math.log(size))
-            logf.append(math.log(f))
-    if len(logn) < 2:
+    mean = sum(series) / len(series)
+    walk = list(accumulate(x - mean for x in series))
+    spreads = [(size, _fluctuation(walk, size)) for size in sizes if size <= len(series)]
+    fitted = [(math.log(size), math.log(spread)) for size, spread in spreads if spread > 0]
+    if len(fitted) < 2:
         return None
-    return _ols(logn, logf)[0]
+    return _ols([size for size, _ in fitted], [spread for _, spread in fitted])[0]
 
 
 def format_rates(counts: FormatCounts, word_count: int) -> dict[str, float | None]:
@@ -265,9 +262,6 @@ def _cmu() -> dict[str, int]:
             word, n = line.split("\t")
             out[word] = int(n)
     return out
-
-
-_VOWELS = re.compile(r"[aeiouy]+")
 
 
 def syllables(word: str) -> int:

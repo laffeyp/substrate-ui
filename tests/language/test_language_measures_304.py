@@ -203,6 +203,14 @@ def test_dfa_agrees_with_nolds() -> None:
         assert m.dfa(series, sizes) == pytest.approx(float(ref), abs=1e-9)
 
 
+def test_dfa_leaves_out_a_window_longer_than_the_series_and_one_with_no_spread() -> None:
+    series = [float(1 + (x * x) % 7) for x in range(40)]
+
+    assert m.dfa(series, [4, 8, 400]) == m.dfa(series, [4, 8])
+    assert m.dfa([1.0] * 40, [4, 8]) is None
+    assert m.dfa(series, [4]) is None
+
+
 def test_syllable_table_equals_cmudict() -> None:
     import cmudict
 
