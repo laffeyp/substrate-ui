@@ -129,7 +129,7 @@ def make_detached_worktree(repo: Path, ref: str, dest: Path) -> Path:
 
 def session_worktree_diff(wt: Path) -> dict[str, object]:
     wt = Path(wt).expanduser().resolve()
-    root = (state_folders.sessions_base() / "wt").resolve()
+    root = (state_folders.sessions_base() / state_folders.WORKTREES_FOLDER).resolve()
     if not wt.is_relative_to(root) or wt == root:
         raise ValueError(f"{wt} is not a session worktree")
     return worktree_diff(wt)
