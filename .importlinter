@@ -170,6 +170,32 @@ source_modules =
 forbidden_modules =
 	command_line
 
+[importlinter:contract:session-not-example-topologies]
+name = the session imports no example topology
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+	topologies
+forbidden_modules =
+	example_topologies
+
+[importlinter:contract:no-test-helpers-or-command-line-of-substrate]
+name = the app imports no test helper of substrate, and of its command line only the interpreter
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+	command_line
+	daemon
+	harness
+	launch
+	scripts
+	topologies
+forbidden_modules =
+	substrate_command_line
+	substrate_testing
+ignore_imports =
+	daemon.app_state -> substrate_command_line.interpreter
+
 [importlinter:contract:analysis-independent-of-session-runtime]
 name = language algorithms import no session graph, launch or host modules
 type = forbidden
