@@ -18,7 +18,8 @@ from daemon.exceptions import BodyTooLargeError
 from daemon.exchange import Exchange
 from daemon.text_forms import WRITE_CODECS, decode_as, encode_as, written_encoding
 from daemon.trace import TRACE
-from daemon.workspace.read import WorkspaceConflictError, file_sha256
+from daemon.workspace.exceptions import WorkspaceConflictError
+from daemon.workspace.read import file_sha256
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.listing import WRITE_TEMP_PREFIX
 from topologies.session.turn_execution.dispatcher import TornRecordOnResume

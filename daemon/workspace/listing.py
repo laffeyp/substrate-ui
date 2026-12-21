@@ -9,6 +9,7 @@ import os
 import re
 from pathlib import Path
 
+from daemon.workspace.exceptions import SearchQueryError
 from topologies.session.workspace_access.folder import workspace_target
 
 WRITE_TEMP_PREFIX = ".substrate-write-"
@@ -36,10 +37,6 @@ WORKSPACE_SKIP_NAMES = frozenset({".git", ".svn", ".hg", ".jj", ".DS_Store", "Th
 WORKSPACE_SKIP_DIRS = frozenset({"node_modules", "bower_components"})
 WORKSPACE_IGNORE_FILES = (".gitignore", ".ignore")
 WORKSPACE_WALK_MAX_FILES = 50_000
-
-
-class SearchQueryError(ValueError):
-    pass
 
 
 def _glob_regex(pat: str) -> str:

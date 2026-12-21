@@ -24,10 +24,6 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-class WorkspaceConflictError(ValueError):
-    pass
-
-
 def workspace_read(root: Path, rel: str, as_latin1: bool = False) -> dict[str, object]:
     target = workspace_target(root, rel)
     if not target.is_file():

@@ -15,7 +15,7 @@ import pytest
 
 from daemon.workspace import search
 from daemon.workspace.search import workspace_search
-from daemon.workspace.listing import SearchQueryError
+from daemon.workspace.exceptions import SearchQueryError
 
 
 def git(root: Path, *args: str) -> str:

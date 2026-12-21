@@ -9,7 +9,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from daemon.workspace.listing import SearchQueryError, workspace_files
+from daemon.workspace.exceptions import SearchQueryError
+from daemon.workspace.listing import workspace_files
 from topologies.session.workspace_access.folder import workspace_target
 
 
