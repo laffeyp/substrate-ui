@@ -35,6 +35,5 @@ max-doc-length = 100
 # S110 on name findings that are still there, until the cards of the tests mend them.
 "tests/**" = [
   "INP001", "S101", "S102", "S108", "S310",
-  "S110", "BLE001", "D100", "D400", "PLC0415", "N806", "PLW0603", "ASYNC210", "ASYNC251", "PT011",
-  "ANN401", "SLF001", "FBT001",
+  "S110", "BLE001", "N806", "ASYNC251", "ANN401", "SLF001",
 ]
