@@ -17,15 +17,18 @@ export function forEachJsonlLine(file: string, fn: (line: string) => void): void
   if (start < buf.length) fn(buf.toString("utf8", start, buf.length));
 }
 
-export function traceFolder(state: string): string {
-  const traces = join(state, "electron", "logs", "traces");
+function tracesFolder(state: string): string {
+  return join(state, "electron", "logs", "traces");
+}
+
+export function latestBoot(state: string): string {
+  const traces = tracesFolder(state);
   return join(traces, readdirSync(traces).sort().pop() as string);
 }
 
 export function writtenRecords<T>(launch: { state: string }, file: string): T[] {
-  const traces = join(launch.state, "electron", "logs", "traces");
-  if (!existsSync(traces)) return [];
-  const path = join(traces, readdirSync(traces).sort().pop() as string, file);
+  if (!existsSync(tracesFolder(launch.state))) return [];
+  const path = join(latestBoot(launch.state), file);
   if (!existsSync(path)) return [];
   const out: T[] = [];
   forEachJsonlLine(path, (line) => {
@@ -35,8 +38,7 @@ export function writtenRecords<T>(launch: { state: string }, file: string): T[] 
 }
 
 export function traceRecords<T>(state: string, file: string): T[] {
-  const text = readFileSync(join(traceFolder(state), file), "utf8");
-  return text
+  return readFileSync(join(latestBoot(state), file), "utf8")
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
@@ -60,7 +62,7 @@ interface BrokenPayload {
 }
 
 function brokenPayloads(state: string): BrokenPayload[] {
-  const traces = join(state, "electron", "logs", "traces");
+  const traces = tracesFolder(state);
   if (!existsSync(traces)) return [];
   const out: BrokenPayload[] = [];
   for (const boot of readdirSync(traces)) {
@@ -102,7 +104,7 @@ export interface WindowRecord {
   payload: Record<string, unknown>;
 }
 export function windowRecords(launch: { state: string }, windowId = 1): WindowRecord[] {
-  const traces = join(launch.state, "electron", "logs", "traces");
+  const traces = tracesFolder(launch.state);
   const boots = existsSync(traces) ? readdirSync(traces).sort() : [];
   if (boots.length === 0) throw new Error(`no boot trace under ${traces}`);
   const boot = join(traces, boots[boots.length - 1]);
@@ -116,10 +118,8 @@ export function windowRecords(launch: { state: string }, windowId = 1): WindowRe
 }
 
 export function bootedPayload(state: string): Record<string, unknown> {
-  const traces = join(state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop()!;
   let payload: Record<string, unknown> | undefined;
-  forEachJsonlLine(join(traces, boot, "main.jsonl"), (line) => {
+  forEachJsonlLine(join(latestBoot(state), "main.jsonl"), (line) => {
     if (payload !== undefined || !line.includes("APP_BOOTED")) return;
     const record = JSON.parse(line) as { name: string; payload: Record<string, unknown> };
     if (record.name === "APP_BOOTED") payload = record.payload;
@@ -135,10 +135,6 @@ export function buildKind(): "packaged" | "source" {
   return process.env.SHAKEOUT_APP ? "packaged" : "source";
 }
 
-export function latestBoot(state: string): string {
-  const traces = join(state, "electron", "logs", "traces");
-  return join(traces, readdirSync(traces).sort().pop() as string);
-}
 export interface MainRec<K extends Signal = Signal> {
   proc_seq: number;
   window_id: number | null;
@@ -146,12 +142,7 @@ export interface MainRec<K extends Signal = Signal> {
   payload: SignalPayloads[K];
 }
 export function mainRecords(launch: { state: string }): MainRec[] {
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
-  return readFileSync(join(traces, boot, "main.jsonl"), "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as MainRec);
+  return traceRecords<MainRec>(launch.state, "main.jsonl");
 }
 export function recordsOf<K extends Signal>(all: MainRec[], tag: K): MainRec<K>[] {
   return all.filter((rec): rec is MainRec<K> => rec.name === tag);
@@ -165,7 +156,7 @@ export function wallsOf(
 ): number[] {
   let text: string;
   try {
-    text = readFileSync(join(traceFolder(launch.state), file), "utf8");
+    text = readFileSync(join(latestBoot(launch.state), file), "utf8");
   } catch {
     return [];
   }
@@ -183,7 +174,7 @@ export function wallsOf(
 export function openedWindows(launch: { state: string }): { id: number; wall: number }[] {
   let text: string;
   try {
-    text = readFileSync(join(traceFolder(launch.state), "main.jsonl"), "utf8");
+    text = readFileSync(join(latestBoot(launch.state), "main.jsonl"), "utf8");
   } catch {
     return [];
   }
@@ -209,16 +200,9 @@ export function fileServiceRecords(
   launch: { state: string },
   names: readonly Signal[],
 ): TraceRecord[] {
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
   const wanted = new Set<string>(names.map(String));
   return ["server.jsonl", "main.jsonl"]
-    .flatMap((file) =>
-      readFileSync(join(traces, boot, file), "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as TraceRecord),
-    )
+    .flatMap((file) => traceRecords<TraceRecord>(launch.state, file))
     .filter((record) => wanted.has(record.name))
     .sort((left, right) => Date.parse(left.wall) - Date.parse(right.wall));
 }
