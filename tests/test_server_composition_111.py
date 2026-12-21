@@ -139,9 +139,7 @@ def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -
 
 
 def test_two_apps_share_no_state(tmp_path: Path) -> None:
-    one, two = server.App(), server.App()
-    one.install_registry(tmp_path / "one")
-    two.install_registry(tmp_path / "two")
+    one, two = server.App(tmp_path / "one"), server.App(tmp_path / "two")
     with serving(one) as url_one, serving(two) as url_two:
         status, created = call("POST", url_one + "/api/session", {"driver": "deterministic"})
         assert status == 200, created

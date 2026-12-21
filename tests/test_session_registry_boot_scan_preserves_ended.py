@@ -52,7 +52,7 @@ def test_boot_scan_preserves_ended_when_no_record_dir_exists(tmp_path: Path) -> 
     sid = "s_test_abc"
     _write_ended_manifest(tmp_path / sid)
 
-    reg = server.App().install_registry(base=tmp_path)
+    reg = server.App(tmp_path).sessions
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
     assert manifest is not None
@@ -80,7 +80,7 @@ def test_boot_scan_preserves_ended_when_record_dir_is_torn(
 
     monkeypatch.setattr(record_status, "read_record", _raise_read)
 
-    reg = server.App().install_registry(base=tmp_path)
+    reg = server.App(tmp_path).sessions
     reg.catalog.boot_scan()
     manifest = reg.catalog.get(sid)
     assert manifest is not None

@@ -20,7 +20,7 @@
 //     box, so the gate kills the app, and the boot ends with no APP_QUIT_COMPLETED.
 // Launch 2: its main.jsonl holds INVARIANT_BROKEN S2 naming launch 1 and its last record; it quits
 //   and closes.
-// Launch 3: <home>/sessions is a file, so the server dies at startup (install_registry,
+// Launch 3: <home>/sessions is a file, so the server dies at startup (the app is being made,
 //   FileExistsError): server.jsonl's only record is SERVER_UNCAUGHT, and main's SERVER_EXITED is
 //   expected false with error_type FileExistsError. The startup error box is stubbed, the app
 //   quits.

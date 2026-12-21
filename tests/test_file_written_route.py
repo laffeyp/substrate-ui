@@ -35,7 +35,7 @@ class Daemon:
         return f"{self.base}/api/session/{self.sid}/{rest}"
 
     def entries(self) -> list[dict[str, Any]]:
-        manifest = self.app.sessions.catalog.get(self.sid)  # type: ignore[union-attr]
+        manifest = self.app.sessions.catalog.get(self.sid)
         root = manifest.record_root  # type: ignore[union-attr]
         return [e for e in read_record(root) if e["kind"] == "FileWritten"]
 

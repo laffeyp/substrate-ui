@@ -33,8 +33,7 @@ _PWD = [
 def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    app = server.App()
-    app.install_registry(tmp_path / "sessions")
+    app = server.App(tmp_path / "sessions")
     monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
     built: list[Any] = []
     real = app.responders.responder
@@ -60,7 +59,7 @@ def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
         seed="",
         driver_params={"driver_version": "opus-4-5"},
     )
-    topology_from_manifest(app.opening, manifest)
+    topology_from_manifest(app.sessions.opening, manifest)
     assert built, "the turn builder resolved no driver"
     reply = asyncio.run(built[0].respond(ModelRequest(prompt="where are you?")))
     assert reply.text == str(sandbox.resolve())

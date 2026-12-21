@@ -109,12 +109,12 @@ def test_a_bad_continue_from_is_refused(
     ws = tmp_path / "ws"
     ws.mkdir()
     with serving(app) as base:
-        before = len(app.sessions.catalog.list_all())  # type: ignore[union-attr]
+        before = len(app.sessions.catalog.list_all())
         mark = _mark()
         status, body = _create(base, ws, continue_from)
         refused = [r["payload"] for r in _since(mark) if r["name"] == "API_REFUSED"]
     assert status == 400 and says in str(body)
-    assert len(app.sessions.catalog.list_all()) == before  # type: ignore[union-attr]
+    assert len(app.sessions.catalog.list_all()) == before
     assert refused and refused[0]["status"] == 400
 
 

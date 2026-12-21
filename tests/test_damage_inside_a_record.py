@@ -47,14 +47,16 @@ class Damaged:
         return self.hot.read_bytes().count(b'"kind":"UserMessage"')
 
     def status(self) -> str:
-        manifest = self.app.sessions.catalog.get(self.session_id)  # type: ignore[union-attr]
+        manifest = self.app.sessions.catalog.get(self.session_id)
         assert manifest is not None
         return str(manifest.status)
 
     def after_a_restart(self) -> str:
         fresh = make_registry(
             base=self.sessions_folder,
-            session_topology_factory=functools.partial(topology_from_manifest, self.app.opening),
+            session_topology_factory=functools.partial(
+                topology_from_manifest, self.app.sessions.opening
+            ),
         )
         fresh.catalog.boot_scan()
         manifest = fresh.catalog.get(self.session_id)
@@ -136,7 +138,7 @@ def test_a_restart_reads_the_session_interrupted_and_leaves_the_record_whole(
 def test_a_delete_still_works(damaged: Damaged) -> None:
     status, _ = call("DELETE", f"{damaged.base}/api/session/{damaged.session_id}")
     assert status == 204
-    assert damaged.app.sessions.catalog.get(damaged.session_id) is None  # type: ignore[union-attr]
+    assert damaged.app.sessions.catalog.get(damaged.session_id) is None
 
 
 FIXTURE_RECORD = Path(__file__).parent / "orchestration/fixtures/records/session/ci_mode.record"
@@ -222,7 +224,9 @@ def test_the_boot_scan_keeps_every_session_when_one_record_is_damaged(
     _, damaged = two_records
     fresh = make_registry(
         base=damaged.sessions_folder,
-        session_topology_factory=functools.partial(topology_from_manifest, damaged.app.opening),
+        session_topology_factory=functools.partial(
+            topology_from_manifest, damaged.app.sessions.opening
+        ),
     )
     fresh.catalog.boot_scan()
     manifests = {m.session_id: m for m in fresh.catalog.list_all()}

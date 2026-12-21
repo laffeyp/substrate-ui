@@ -85,7 +85,7 @@ def test_patch_driver_survives_registry_reboot(app: server.App, base: tuple[str,
     _s, _b = _patch_json(url + f"/api/session/{sid}", {"driver": "kimi-k2.6:cloud"})
     fresh = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
+        session_topology_factory=functools.partial(topology_from_manifest, app.sessions.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)
@@ -159,5 +159,5 @@ def test_patch_driver_composes_with_next_turn_topology_build(
         return DeterministicResponder(seed=0)
 
     monkeypatch.setattr(app.responders, "responder", stand_in_resolver)
-    topology_from_manifest(app.opening, app.sessions.catalog.get(sid))
+    topology_from_manifest(app.sessions.opening, app.sessions.catalog.get(sid))
     assert resolved[0] == "kimi-k2.6:cloud", resolved

@@ -104,9 +104,6 @@ def test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know(app: s
         status, body = call("GET", f"{base}/api/session/s_nope/tasks")
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
     assert traced_refusals(mark) == [(ApiRefusedArea.TASKS, 404)]
-    with serving(server.App()) as base:
-        status, body = call("GET", f"{base}/api/session/s_nope/tasks")
-        assert (status, body) == (404, {"error": "unknown session 's_nope'"})
 
 
 def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
@@ -157,7 +154,7 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
     repo.mkdir()
     (repo / "a.py").write_text("x = 1\n")
     workspace.ensure_repository(repo)
-    caller = app.sessions.catalog.create(  # type: ignore[union-attr]
+    caller = app.sessions.catalog.create(
         session_id="s_caller_654",
         name=None,
         driver="claude",
@@ -227,7 +224,7 @@ def test_children_answer_the_delegate_children_oldest_first(busy: Busy) -> None:
     for row, result in zip(rows, delegated, strict=True):
         assert list(row) == ["session_id", "name", "driver", "created_at"]
         assert (row["name"], row["driver"]) == (None, "deterministic")
-        manifest = busy.app.sessions.catalog.get(row["session_id"])  # type: ignore[union-attr]
+        manifest = busy.app.sessions.catalog.get(row["session_id"])
         assert manifest.parent == ParentLink(busy.sid)
         assert row["created_at"] == manifest.created_at and isinstance(row["created_at"], float)
         assert result["child_root"].endswith(f"{row['session_id']}/record")

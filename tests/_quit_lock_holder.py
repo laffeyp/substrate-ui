@@ -20,15 +20,15 @@ sys.path.insert(0, str(REPOSITORY))
 import backend.app_state as app_state  # noqa: E402
 
 captured: dict[str, Any] = {}
-installed = app_state.App.install_registry
+make_app = app_state.App.__init__
 
 
-def capturing_install(self: Any, *arguments: Any, **keywords: Any) -> Any:
+def make_and_capture(self: Any, *arguments: Any, **keywords: Any) -> None:
+    make_app(self, *arguments, **keywords)
     captured["app"] = self
-    return installed(self, *arguments, **keywords)
 
 
-app_state.App.install_registry = capturing_install  # type: ignore[method-assign]
+app_state.App.__init__ = make_and_capture  # type: ignore[method-assign]
 
 
 def hold_requested_locks() -> None:

@@ -18,7 +18,6 @@ from topologies.session.model_drivers.responders import Responders
 from topologies.session.session_management.background_work import BackgroundWork
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
-from topologies.session.session_management.session_creation.from_manifest import SessionOpening
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.state_folders import sessions_base
 from topologies.session.session_records.catalog import RecordCatalog
@@ -27,7 +26,10 @@ from topologies.session.session_records.catalog import RecordCatalog
 class ProgramOwners:
     def __init__(
         self,
+        base: Path | None = None,
         *,
+        turn_queue_cap: int = 4,
+        auto_boot: bool = True,
         child_environment: Callable[[], dict[str, str]],
         on_model_probe_failed: Callable[[str, BaseException], None],
         on_run_faulted: Callable[[str, BaseException, str], None],
@@ -36,10 +38,6 @@ class ProgramOwners:
         on_session_created: Callable[[SessionManifest], None],
         refuse_while_stopping: Callable[[], None],
     ) -> None:
-        self.sessions: Sessions | None = None
-        self.opening: SessionOpening | None = None
-        self._on_session_created = on_session_created
-        self._refuse_work = refuse_while_stopping
         self.applications = ApplicationCatalog()
         self.records = RecordCatalog()
         self.language_views = LanguageViews(LanguageChildren(child_environment))
@@ -56,27 +54,22 @@ class ProgramOwners:
             on_finished=on_run_finished,
             refuse_while_stopping=refuse_while_stopping,
         )
-        self.program_stop = ProgramStop(
-            self.language_views, self.background_work, self.one_shot_runs
-        )
-
-    def _session_catalog(self) -> SessionCatalog | None:
-        return self.sessions.catalog if self.sessions is not None else None
-
-    def install_registry(
-        self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
-    ) -> Sessions:
-        sessions = Sessions(
+        self.sessions = Sessions(
             base=base,
             program=self,
             turn_queue_cap=turn_queue_cap,
             auto_boot=auto_boot,
-            on_session_created=self._on_session_created,
-            refuse_while_stopping=self._refuse_work,
+            on_session_created=on_session_created,
+            refuse_while_stopping=refuse_while_stopping,
         )
-        self.program_stop.catalog = sessions.catalog
-        self.program_stop.ending = sessions.ending
-        self.background_work.register_end_cleanups(sessions.end_callbacks)
-        self.opening = sessions.opening
-        self.sessions = sessions
-        return sessions
+        self.program_stop = ProgramStop(
+            self.language_views,
+            self.background_work,
+            self.one_shot_runs,
+            self.sessions.catalog,
+            self.sessions.ending,
+        )
+        self.background_work.register_end_cleanups(self.sessions.end_callbacks)
+
+    def _session_catalog(self) -> SessionCatalog:
+        return self.sessions.catalog

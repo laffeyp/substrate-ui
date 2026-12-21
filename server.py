@@ -182,10 +182,7 @@ def main() -> None:
     socket_path = _free_socket_path(store)
     with contextlib.suppress(OSError):
         WEB.mkdir(exist_ok=True)
-    app = App()
-    sessions = app.install_registry(
-        turn_queue_cap=int(load_daemon_config()["turn_queue_cap"]), auto_boot=False
-    )
+    app = App(turn_queue_cap=int(load_daemon_config()["turn_queue_cap"]), auto_boot=False)
     app.applications.load()
 
     socket_server, socket_note = _listen_on_socket(socket_path, app)
@@ -203,7 +200,7 @@ def main() -> None:
     if socket_server is not None:
         threading.Thread(target=socket_server.serve_forever, daemon=True).start()
     threading.Thread(
-        target=_run_boot_scan, args=(sessions.catalog,), daemon=True, name="boot_scan"
+        target=_run_boot_scan, args=(app.sessions.catalog,), daemon=True, name="boot_scan"
     ).start()
 
     servers = [server for server in (socket_server, tcp_server) if server is not None]

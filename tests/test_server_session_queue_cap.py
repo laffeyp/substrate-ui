@@ -29,9 +29,7 @@ from backend.sessions import lifecycle  # noqa: E402
 
 @pytest.fixture
 def app(tmp_path: Path) -> server.App:
-    app = server.App()
-    app.install_registry(tmp_path / "sessions", turn_queue_cap=3)
-    return app
+    return server.App(tmp_path / "sessions", turn_queue_cap=3)
 
 
 @pytest.fixture

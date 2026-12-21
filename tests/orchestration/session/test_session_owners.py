@@ -16,28 +16,22 @@ from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.events import UserMessage
 
 
-def test_installation_shares_every_owner_and_registers_the_daemon_callbacks(
-    tmp_path: Path,
-) -> None:
-    app = App()
+def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: Path) -> None:
+    app = App(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
     stop = app.program_stop
     background = app.background_work
     runs = app.one_shot_runs
     responders = app.responders
     cache = responders.context_cache
-    assert app.sessions is None
-    sessions = app.install_registry(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
-    assert sessions is app.sessions
+    sessions = app.sessions
     assert sessions.base == tmp_path / "custom"
     assert sessions.turn_queue.turn_queue_cap() == 7
-    assert app.program_stop is stop
     assert stop.catalog is sessions.catalog is runs._catalog()
     assert stop.ending is sessions.ending
     assert stop._language_views is app.language_views
     assert stop._one_shot_runs is runs is app.one_shot_runs
     assert stop._background_work is background is app.background_work
-    opening = app.opening
-    assert opening is not None and opening is sessions.opening
+    opening = sessions.opening
     assert opening.sessions is sessions
     factory = sessions.dispatcher._session_topology_factory
     assert isinstance(factory, functools.partial)
@@ -100,9 +94,9 @@ def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
         stop_tasks.assert_called_once_with(session_id, "its session ended")
         stop_runs.assert_called_once_with(ParentLink(session_id))
     assert sessions.catalog.get(session_id).status == SessionStatus.ENDED
-    manual = App().install_registry(base, auto_boot=False)
+    manual = App(base, auto_boot=False).sessions
     assert manual.catalog.get(session_id) is None
     assert manual.catalog.boot_scan() == []
     assert manual.catalog.get(session_id).status == SessionStatus.ENDED
-    automatic = App().install_registry(base)
+    automatic = App(base).sessions
     assert automatic.catalog.get(session_id).status == SessionStatus.ENDED

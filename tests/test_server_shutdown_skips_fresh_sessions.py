@@ -98,7 +98,7 @@ def test_fresh_session_transitions_to_ended_and_survives_reboot(
 
     fresh = make_registry(
         base=app.sessions.base,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
+        session_topology_factory=functools.partial(topology_from_manifest, app.sessions.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)

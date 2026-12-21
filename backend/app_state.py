@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from typing import Any
 
 from backend.trace import (
@@ -19,8 +20,13 @@ from substrate_command_line.interpreter import own_interpreter_env
 
 
 class App(ProgramOwners):
-    def __init__(self) -> None:
+    def __init__(
+        self, base: Path | None = None, *, turn_queue_cap: int = 4, auto_boot: bool = True
+    ) -> None:
         super().__init__(
+            base,
+            turn_queue_cap=turn_queue_cap,
+            auto_boot=auto_boot,
             child_environment=own_interpreter_env,
             on_model_probe_failed=report_model_probe_failed,
             on_run_faulted=report_run_faulted,

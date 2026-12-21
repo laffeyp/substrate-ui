@@ -236,18 +236,9 @@ def test_language_is_the_empty_view_before_a_record_and_with_the_module_off(
         assert call("GET", f"{base}/api/session/{sid}/language") == (200, empty)
 
 
-def test_language_of_an_unknown_session_and_of_a_daemon_with_no_registry(app: server.App) -> None:
+def test_language_of_an_unknown_session_is_refused(app: server.App) -> None:
     mark = trace_mark()
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_nope/language")
         assert (status, body) == (404, {"error": "unknown session_id 's_nope'"})
-    with serving(server.App()) as base:
-        status, body = call("GET", f"{base}/api/session/s_nope/language")
-        assert (status, body) == (
-            503,
-            {"error": "session registry not initialized (boot ordering)"},
-        )
-    assert traced_refusals(mark) == [
-        (ApiRefusedArea.LANGUAGE, 404),
-        (ApiRefusedArea.LANGUAGE, 503),
-    ]
+    assert traced_refusals(mark) == [(ApiRefusedArea.LANGUAGE, 404)]

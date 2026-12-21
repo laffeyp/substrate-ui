@@ -107,7 +107,7 @@ def test_shutdown_manifests_transition_to_ended_and_survive_reboot(
 
     fresh = make_registry(
         base=tmp_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
+        session_topology_factory=functools.partial(topology_from_manifest, app.sessions.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)

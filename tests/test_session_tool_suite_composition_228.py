@@ -57,7 +57,7 @@ def test_the_daemon_hands_session_topology_the_full_toolkit(
         return lambda b: None
 
     monkeypatch.setattr(from_manifest, "SessionTopology", capture)
-    topology_from_manifest(app.opening, manifest)
+    topology_from_manifest(app.sessions.opening, manifest)
     tools = set(captured["tools"])
     assert TOOLKIT <= tools, f"missing toolkit tools: {TOOLKIT - tools}"
     for expected in ("add", "mul", "read_file", "grep", "write_file", "bash"):

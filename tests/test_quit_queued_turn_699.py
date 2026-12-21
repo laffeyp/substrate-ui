@@ -113,7 +113,6 @@ def test_a_turn_before_the_shutdown_is_not_refused(app: server.App) -> None:
 def test_a_post_queued_behind_the_lock_is_refused_once_the_stop_has_begun(
     app: server.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert app.sessions is not None
     with serving(app) as base:
         _status, made = call("POST", base + "/api/session", {"driver": "deterministic"})
         sid = made["session_id"]

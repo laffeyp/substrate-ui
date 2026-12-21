@@ -73,7 +73,7 @@ def test_per_turn_survives_boot_scan(app: server.App, base: tuple[str, Path]) ->
 
     fresh = make_registry(
         base=base_path,
-        session_topology_factory=functools.partial(topology_from_manifest, app.opening),
+        session_topology_factory=functools.partial(topology_from_manifest, app.sessions.opening),
     )
     fresh.catalog.boot_scan()
     reloaded = fresh.catalog.get(sid)

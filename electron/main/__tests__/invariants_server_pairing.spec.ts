@@ -132,7 +132,7 @@ test("each planted break of a server pairing breaks its rule", () => {
       srv("SERVER_UNCAUGHT", {
         thread: "MainThread",
         error_type: "FileExistsError",
-        where: "install_registry",
+        where: "__init__",
       }),
     ),
     [],
