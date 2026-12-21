@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 import server
+from support.file_routes import open_session
 from support.serving import call, serving
 from substrate import read_record
 from support.server_trace import trace_mark
@@ -29,16 +30,11 @@ def ws(tmp_path: Path) -> Path:
     return root
 
 
-def _session(base: str, ws: Path, *, turn: bool = True) -> str:
-    status, body = call(
-        "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
-    )
-    assert status == 200, body
-    sid = body["session_id"]
-    if turn:
-        status, body = call("POST", base + f"/api/session/{sid}/turn", {"text": "hello"})
-        assert status == 200, body
-    return str(sid)
+def _session_with_a_turn(base: str, workspace: Path) -> str:
+    session_id = open_session(base, workspace)
+    status, answer = call("POST", base + f"/api/session/{session_id}/turn", {"text": "hello"})
+    assert status == 200, answer
+    return session_id
 
 
 def _file_entries(app: server.App, sid: str) -> list[dict[str, Any]]:
@@ -48,7 +44,7 @@ def _file_entries(app: server.App, sid: str) -> list[dict[str, Any]]:
 
 def test_a_write_goes_on_the_record_and_then_changes_the_file(app: server.App, ws: Path) -> None:
     with serving(app) as base:
-        sid = _session(base, ws)
+        sid = _session_with_a_turn(base, ws)
         mark = trace_mark()
         status, listing = call("GET", base + f"/api/session/{sid}/files?dir=src")
         assert status == 200, listing
@@ -113,7 +109,7 @@ def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
     app: server.App, tmp_path: Path, ws: Path
 ) -> None:
     with serving(app) as base:
-        sid = _session(base, ws)
+        sid = _session_with_a_turn(base, ws)
         status, body = call(
             "PUT",
             base + f"/api/session/{sid}/file?path=src/a.py",
@@ -135,7 +131,7 @@ def test_writes_the_workspace_refuses_leave_the_file_as_it_was(
 
 def test_the_watch_writes_its_open_and_its_close(app: server.App, ws: Path) -> None:
     with serving(app) as base:
-        sid = _session(base, ws, turn=False)
+        sid = open_session(base, ws)
         mark = trace_mark()
         host, port = base.split("//")[1].split(":")
         conn = socket.create_connection((host, int(port)))
@@ -168,14 +164,14 @@ def test_fresh_saves_are_off_record_and_ended_saves_continue_the_record(
     app: server.App, ws: Path
 ) -> None:
     with serving(app) as base:
-        fresh = _session(base, ws, turn=False)
+        fresh = open_session(base, ws)
         mark = trace_mark()
         status, out = call(
             "PUT", base + f"/api/session/{fresh}/file?path=src/a.py", {"text": "y = 1\n"}
         )
         assert status == 200 and out["written"] == "off_record" and out["seq"] is None, out
         assert (ws / "src" / "a.py").read_text() == "y = 1\n"
-        sid = _session(base, ws)
+        sid = _session_with_a_turn(base, ws)
         status, body = call("POST", base + f"/api/session/{sid}/end", {})
         assert status == 200, body
         before = len(_file_entries(app, sid))

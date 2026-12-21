@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from backend.workspace.search import workspace_replace, workspace_search
+from search_places import found_places
 from backend.workspace.exceptions import SearchQueryError
 from backend.workspace.listing import _Glob, workspace_files
 from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
@@ -39,10 +40,6 @@ def ws(tmp_path: Path) -> Path:
     return root
 
 
-def rows(out: dict[str, object]) -> list[str]:
-    return [f"{f['path']}:{ln['line']}" for f in out["files"] for ln in f["lines"]]  # type: ignore[index, union-attr]
-
-
 def test_the_walk_needs_no_git_and_applies_ignore_files(
     ws: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -63,7 +60,7 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
     ]
     assert cut is False
     out = workspace_search(ws, "total", regex=False, case=False)
-    assert rows(out) == [
+    assert found_places(out) == [
         ".env:1",
         "big.txt:1",
         "docs/guide.md:1",
@@ -75,20 +72,20 @@ def test_the_walk_needs_no_git_and_applies_ignore_files(
 
 
 def test_the_regex_editors_write(ws: Path) -> None:
-    assert rows(workspace_search(ws, r"\btotal\s=\s\d+", regex=True, case=True)) == [
+    assert found_places(workspace_search(ws, r"\btotal\s=\s\d+", regex=True, case=True)) == [
         "src/lib/cart.ts:1"
     ]
-    assert rows(workspace_search(ws, r"total\s=\s\d+", regex=True, case=True)) == [
+    assert found_places(workspace_search(ws, r"total\s=\s\d+", regex=True, case=True)) == [
         "src/lib/cart.ts:1",
         "src/lib/cart.ts:2",
     ]
-    assert rows(workspace_search(ws, r"\btotal\b", regex=True, case=True)) == [
+    assert found_places(workspace_search(ws, r"\btotal\b", regex=True, case=True)) == [
         "big.txt:1",
         "logs/keep.log:1",
         "src/lib/cart.ts:1",
         "src/lib/cart.ts:3",
     ]
-    assert rows(workspace_search(ws, r"(?<=const )total", regex=True, case=True)) == [
+    assert found_places(workspace_search(ws, r"(?<=const )total", regex=True, case=True)) == [
         "src/lib/cart.ts:1"
     ]
     with pytest.raises(SearchQueryError):
@@ -97,7 +94,12 @@ def test_the_regex_editors_write(ws: Path) -> None:
 
 def test_whole_word_and_the_ranges(ws: Path) -> None:
     out = workspace_search(ws, "total", regex=False, case=True, word=True)
-    assert rows(out) == ["big.txt:1", "logs/keep.log:1", "src/lib/cart.ts:1", "src/lib/cart.ts:3"]
+    assert found_places(out) == [
+        "big.txt:1",
+        "logs/keep.log:1",
+        "src/lib/cart.ts:1",
+        "src/lib/cart.ts:3",
+    ]
     cart = next(f for f in out["files"] if f["path"] == "src/lib/cart.ts")  # type: ignore[union-attr, index]
     assert [ln["ranges"] for ln in cart["lines"]] == [[[6, 11]], [[2, 7]]]  # type: ignore[index]
     assert out["matches"] == 4
@@ -110,23 +112,27 @@ def test_ranges_count_utf16_units(tmp_path: Path) -> None:
 
 
 def test_include_and_exclude_globs(ws: Path) -> None:
-    assert rows(workspace_search(ws, "total", regex=False, case=False, include="src")) == [
+    assert found_places(workspace_search(ws, "total", regex=False, case=False, include="src")) == [
         "src/lib/cart.ts:1",
         "src/lib/cart.ts:2",
         "src/lib/cart.ts:3",
     ]
-    assert rows(workspace_search(ws, "total", regex=False, case=False, include="*.md, .env")) == [
+    assert found_places(
+        workspace_search(ws, "total", regex=False, case=False, include="*.md, .env")
+    ) == [
         ".env:1",
         "docs/guide.md:1",
     ]
-    assert rows(workspace_search(ws, "total", regex=False, case=False, exclude="src/**, logs")) == [
+    assert found_places(
+        workspace_search(ws, "total", regex=False, case=False, exclude="src/**, logs")
+    ) == [
         ".env:1",
         "big.txt:1",
         "docs/guide.md:1",
     ]
-    assert rows(workspace_search(ws, "total", regex=False, case=False, include="./docs")) == [
-        "docs/guide.md:1"
-    ]
+    assert found_places(
+        workspace_search(ws, "total", regex=False, case=False, include="./docs")
+    ) == ["docs/guide.md:1"]
 
 
 def test_replace_works_out_new_texts_and_writes_nothing(ws: Path) -> None:

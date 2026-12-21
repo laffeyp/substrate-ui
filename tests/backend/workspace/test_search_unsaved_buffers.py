@@ -9,10 +9,7 @@ import hashlib
 from pathlib import Path
 
 from backend.workspace.search import body_buffers, workspace_replace, workspace_search
-
-
-def rows(out: dict[str, object]) -> list[str]:
-    return [f"{f['path']}:{ln['line']}" for f in out["files"] for ln in f["lines"]]  # type: ignore[index, union-attr]
+from search_places import found_places
 
 
 def test_a_buffer_is_searched_in_place_of_the_disk(tmp_path: Path) -> None:
@@ -25,7 +22,7 @@ def test_a_buffer_is_searched_in_place_of_the_disk(tmp_path: Path) -> None:
         case=True,
         buffers={"a.ts": "x\nx\n", "b.ts": "one\ntotal here\n"},
     )
-    assert rows(out) == ["b.ts:2"]
+    assert found_places(out) == ["b.ts:2"]
     assert out["buffers"] == 2
 
 
@@ -34,7 +31,7 @@ def test_a_buffer_outside_the_walk_is_not_searched(tmp_path: Path) -> None:
     (tmp_path / ".gitignore").write_text("gen.ts\n")
     (tmp_path / "gen.ts").write_text("x\n")
     out = workspace_search(tmp_path, "total", regex=False, case=True, buffers={"gen.ts": "total\n"})
-    assert rows(out) == ["a.ts:1"] and out["buffers"] == 0
+    assert found_places(out) == ["a.ts:1"] and out["buffers"] == 0
 
 
 def test_a_replace_works_from_the_buffer(tmp_path: Path) -> None:

@@ -5,71 +5,26 @@ stays."""
 
 from __future__ import annotations
 
-import uuid
 from pathlib import Path
 
-from support.serving import call_raw  # noqa: E402
-from topologies.session.session_records.run_lineage.run_record import ParentLink
-from topologies.session.session_management.sessions import Sessions  # noqa: E402
-
-import server  # noqa: E402
-from urllib.request import Request
-from urllib.request import urlopen
-
-
-def _delete(url: str) -> int:
-    status, payload = call_raw("DELETE", url, timeout=15)
-    assert status < 400, (status, payload)
-    return status
-
-
-def _create_pair(registry: Sessions, base_path: Path) -> tuple[str, str]:
-    builder_id = f"s_pair_builder_{uuid.uuid4().hex[:12]}"
-    registry.catalog.create(
-        session_id=builder_id,
-        name=f"del-builder-{uuid.uuid4().hex[:6]}",
-        driver="deterministic",
-        workspace=str(base_path / "ws"),
-        workspace_shape="flat",
-        bundle=None,
-        seed="",
-    )
-    reviewer_id = f"s_pair_reviewer_{uuid.uuid4().hex[:12]}"
-    registry.catalog.create(
-        session_id=reviewer_id,
-        name=f"del-reviewer-{uuid.uuid4().hex[:6]}",
-        driver="deterministic",
-        workspace=str(base_path / "ws"),
-        workspace_shape="flat",
-        bundle=None,
-        seed="",
-        parent=ParentLink(builder_id),
-    )
-    return builder_id, reviewer_id
+import server
+from session_pair import create_pair
+from support.serving import call_raw, post_accepted
 
 
 def test_delete_parent_cascades_to_child_and_preserves_records(
-    app: server.App,
-    base_and_store: tuple[str, Path],
+    app: server.App, base_and_store: tuple[str, Path]
 ) -> None:
-    url, base_path = base_and_store
-    builder_id, reviewer_id = _create_pair(app.sessions, base_path)
-    for sid in (builder_id, reviewer_id):
-        urlopen(
-            Request(
-                url + f"/api/session/{sid}/turn",
-                data=b'{"text": "seed"}',
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            ),
-            timeout=30,
-        )
-    builder_record = Path(app.sessions.catalog.get(builder_id).record_root)
-    reviewer_record = Path(app.sessions.catalog.get(reviewer_id).record_root)
+    url, store = base_and_store
+    pair = create_pair(app.sessions, str(store / "ws"))
+    for session_id in pair:
+        post_accepted(f"{url}/api/session/{session_id}/turn", {"text": "seed"})
+    records = [Path(app.sessions.catalog.get(session_id).record_root) for session_id in pair]
 
-    assert _delete(url + f"/api/session/{builder_id}") == 204
+    parent_id, _child_id = pair
+    status, answer = call_raw("DELETE", f"{url}/api/session/{parent_id}", timeout=15)
+    assert status == 204, answer
 
-    assert app.sessions.catalog.get(builder_id) is None
-    assert app.sessions.catalog.get(reviewer_id) is None
-    assert builder_record.is_dir()
-    assert reviewer_record.is_dir()
+    for session_id, record in zip(pair, records, strict=True):
+        assert app.sessions.catalog.get(session_id) is None
+        assert record.is_dir()

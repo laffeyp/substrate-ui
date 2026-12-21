@@ -10,10 +10,9 @@ import functools
 import uuid
 from pathlib import Path
 
+from session_pair import create_pair
 from support.serving import scratch_ws  # noqa: E402
 from substrate import read_record  # noqa: E402
-from topologies.session.session_records.run_lineage.run_record import ParentLink
-from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
 
 import server  # noqa: E402
@@ -24,34 +23,9 @@ from support.registry_build import make_registry  # noqa: E402
 from support.serving import post_accepted
 
 
-def _create_pair(registry: Sessions) -> tuple[str, str]:
-    builder_id = f"s_pair_builder_{uuid.uuid4().hex[:12]}"
-    registry.catalog.create(
-        session_id=builder_id,
-        name=f"builder-{uuid.uuid4().hex[:6]}",
-        driver="deterministic",
-        workspace=scratch_ws("pair-composite-test"),
-        workspace_shape="flat",
-        bundle=None,
-        seed="",
-    )
-    reviewer_id = f"s_pair_reviewer_{uuid.uuid4().hex[:12]}"
-    registry.catalog.create(
-        session_id=reviewer_id,
-        name=f"reviewer-{uuid.uuid4().hex[:6]}",
-        driver="deterministic",
-        workspace=scratch_ws("pair-composite-test"),
-        workspace_shape="flat",
-        bundle=None,
-        seed="",
-        parent=ParentLink(builder_id),
-    )
-    return builder_id, reviewer_id
-
-
 def test_end_on_parent_cascades_to_child(app: server.App, base_and_store: tuple[str, Path]) -> None:
     url, _ = base_and_store
-    builder_id, reviewer_id = _create_pair(app.sessions)
+    builder_id, reviewer_id = create_pair(app.sessions, scratch_ws("pair-composite-test"))
     post_accepted(url + f"/api/session/{builder_id}/turn", {"text": "seed"})
     post_accepted(url + f"/api/session/{reviewer_id}/turn", {"text": "seed"})
 
@@ -106,7 +80,7 @@ def test_the_parent_link_survives_boot_scan(
     app: server.App, base_and_store: tuple[str, Path]
 ) -> None:
     _url, base_path = base_and_store
-    _builder_id, reviewer_id = _create_pair(app.sessions)
+    _builder_id, reviewer_id = create_pair(app.sessions, scratch_ws("pair-composite-test"))
 
     fresh = make_registry(
         base=base_path,
