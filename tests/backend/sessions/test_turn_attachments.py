@@ -9,7 +9,8 @@ else a reference line. TURN_ACCEPTED counts them (vocabulary v0.27) with no path
 bad attachment is a 400 before the turn queues.
 
 Sprint 446 (roadmap r13 E10.1): each text now opens with its workspace path, and a missing, binary
-or non-UTF-8 file goes as its reference line instead of a 400 (`test_turn_attachments_446.py`)."""
+or non-UTF-8 file goes as its reference line instead of a 400
+(`test_attachments_by_reference.py`)."""
 
 from __future__ import annotations
 

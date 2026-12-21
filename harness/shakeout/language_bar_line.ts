@@ -3,12 +3,12 @@
 // The bar line names its settings and carries language shifts (UI sprint 172; design sheet 22b).
 //
 // The deterministic driver's replies never vary, so the drift detector never fires on them in a
-// gate; tests/test_language_shift_route_172.py proves a reply-side shift reaches the route with a
-// scripted driver. Here the gate adds one shift to every response of the language route (stated in
-// the output), so each of the app's own refreshes carries it, and reads how the bar draws it and
-// what each command does. The shift is added to the route's answer at the daemon's socket (a stub
-// on library/daemon_relay.ts `watchDaemon`, sprint 704: since cards 681 to 691 the window host
-// makes the request, so a page route never fired):
+// gate; tests/backend/sessions/test_language_shift_route.py proves a reply-side shift reaches the
+// route with a scripted driver. Here the gate adds one shift to every response of the language
+// route (stated in the output), so each of the app's own refreshes carries it, and reads how the
+// bar draws it and what each command does. The shift is added to the route's answer at the daemon's
+// socket (a stub on library/daemon_relay.ts `watchDaemon`, sprint 704: since cards 681 to 691 the
+// window host makes the request, so a page route never fired):
 //   1. two turns, the shift on the first turn's reply: "length normal words ↑", its hover the
 //      shift's note;
 //   2. /language off hides it, and the line ends "· guidance <level> · length normal · tone neutral

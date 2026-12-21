@@ -11,7 +11,7 @@
 //      PANE_BOUND record run, in its own pane's context; and RECORD_OPENED run attached (v0.19,
 //      sprint 371).
 // Stopping a run from the caller is tested on a run held open by a sleeping model
-// (tests/test_run_routes_182.py): a deterministic build here ends in about a second.
+// (tests/backend/sessions/test_run_routes.py): a deterministic build here ends in about a second.
 
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";

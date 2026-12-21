@@ -22,7 +22,7 @@ from support.serving import call, serving
 from substrate import read_record
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
-FIXTURE = Path(__file__).parent / "fixtures" / "claude_code_session_494.jsonl"
+FIXTURE = Path(__file__).parents[2] / "fixtures" / "claude_code_session_494.jsonl"
 
 
 def _mark() -> int:
