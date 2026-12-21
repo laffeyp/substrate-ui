@@ -20,7 +20,7 @@ from substrate import Event, read_record
 from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
-from topologies.session.views.projections import TurnHistory
+from topologies.session.views.projections import TURN_HISTORY
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from support.session_build import session_config
@@ -28,7 +28,7 @@ from support.registry_build import make_registry
 
 
 def test_the_history_view_scales_by_the_first_call() -> None:
-    view = TurnHistory(frozenset({"UserMessage", "ModelReply"}))
+    view = TURN_HISTORY.for_new_run()
     view.update(
         Event(
             seq=1,

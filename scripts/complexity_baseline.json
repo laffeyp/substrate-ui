@@ -157,11 +157,6 @@
       "complexity": 15
     },
     {
-      "path": "topologies/session/views/projections.py",
-      "function": "TurnHistory.update",
-      "complexity": 11
-    },
-    {
       "path": "topologies/session/workspace_access/recent_workspaces.py",
       "function": "recent_workspaces",
       "complexity": 18

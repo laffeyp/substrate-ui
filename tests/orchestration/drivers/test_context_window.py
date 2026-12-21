@@ -21,8 +21,7 @@ from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import model_from_command
 from topologies.session.model_drivers.context_window import resolve_cli_context
 from topologies.session.model_drivers.context_window import resolve_driver_context
-from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
-from topologies.session.views.projections import TurnHistory
+from topologies.session.views.projections import TURN_HISTORY
 from substrate import Event
 
 
@@ -95,7 +94,7 @@ def test_resolve_driver_context_reads_the_responders_command(tmp_path: Path) -> 
 
 
 def test_a_reported_window_reaches_the_history_view() -> None:
-    view = TurnHistory(TURN_EVENT_KINDS)
+    view = TURN_HISTORY.for_new_run()
 
     def ev(seq: int, kind: str, payload: dict[str, object]) -> Event:
         return Event(seq=seq, kind=kind, schema="", producer=None, t=0.0, payload=payload)

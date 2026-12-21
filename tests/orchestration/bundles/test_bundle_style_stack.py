@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from topologies.session.events import PromptFragment
-from topologies.session.views.projections import FragmentCohort
+from topologies.session.views.projections import FRAGMENT_COHORT
 from topologies.session.session_vocabulary.prompt_sources import parse_prompt_source
 from substrate import Event
 
@@ -22,7 +22,7 @@ def _fragment(seq: int, source: str) -> Event:
 
 
 def test_a_pre_v04_style_fragment_stays_in_the_cohort() -> None:
-    cohort = FragmentCohort()
+    cohort = FRAGMENT_COHORT.for_new_run()
     cohort.update(_fragment(4, "bundle_personality"))
     assert [seq for seq, _ in cohort.value()] == [4]
 
