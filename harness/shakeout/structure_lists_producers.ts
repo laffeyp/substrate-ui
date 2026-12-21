@@ -160,16 +160,27 @@ async function main(): Promise<void> {
       throw new Error(
         `events ${JSON.stringify(events)}; the record's kinds ${JSON.stringify([...kinds])}`,
       );
-    const outsideOnPage = await win.evaluate(() =>
-      Array.from(document.querySelectorAll("[data-topo-event]"))
-        .filter((e) => (e.parentElement?.textContent || "").includes("outside"))
-        .map((e) => e.getAttribute("data-topo-event")),
-    );
-    for (const k of ["InterruptRequested", "SessionEndRequested"])
-      if (!outsideOnPage.includes(k))
+    const emittedBy = await win.evaluate(() => {
+      const out: Record<string, string[]> = {};
+      for (const cell of Array.from(document.querySelectorAll("[data-topo-event]"))) {
+        const kind = cell.getAttribute("data-topo-event");
+        if (!kind) continue;
+        out[kind] = Array.from(
+          cell.parentElement?.querySelectorAll("[data-topo-event-by]") ?? [],
+        ).map((node) => node.getAttribute("data-topo-event-by") || "");
+      }
+      return out;
+    });
+    for (const kind of ["InterruptRequested", "SessionEndRequested"]) {
+      const by = emittedBy[kind] ?? [];
+      if (!by.includes("session_input"))
         throw new Error(
-          `${k} should read as outside; outside on the page ${JSON.stringify(outsideOnPage)}`,
+          `${kind} should read as emitted by session_input; emitted by on the page ${JSON.stringify(by)}`,
         );
+    }
+    const outsideOnPage = Object.entries(emittedBy)
+      .filter(([, by]) => by.includes("outside"))
+      .map(([kind]) => kind);
     const routesNone = await win.locator("[data-topo-routes-none]").count();
     if ((graph.routes.length === 0) !== (routesNone === 1))
       throw new Error(`routes: record has ${graph.routes.length}, page none-marker ${routesNone}`);

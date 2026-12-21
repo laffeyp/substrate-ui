@@ -90,6 +90,23 @@ test("events: the topology's kinds, then the runtime's; who emits each, what it 
     [EnvelopeKind.ProducerCompleted, ["runtime"], ["language-on-ProducerCompleted"]],
   );
   assert.strictEqual(done.label, EnvelopeKind.ProducerCompleted.replace(".", ".\u200b"));
+  const withInput = structureView({
+    ...GRAPH,
+    producers: [
+      ...GRAPH.producers,
+      {
+        kind: "session_input",
+        emits: [EnvelopeKind.InterruptRequested, EnvelopeKind.SessionEndRequested],
+        initial: false,
+        deterministic: true,
+      },
+    ],
+    outside: [],
+  });
+  const interrupt = withInput.events.find((row) => row.name === EnvelopeKind.InterruptRequested)!;
+  const ending = withInput.events.find((row) => row.name === EnvelopeKind.SessionEndRequested)!;
+  assert.deepStrictEqual(interrupt.by, ["session_input"]);
+  assert.deepStrictEqual(ending.by, ["session_input"]);
 });
 
 test("views, ends, routes, run; no graph is empty", () => {

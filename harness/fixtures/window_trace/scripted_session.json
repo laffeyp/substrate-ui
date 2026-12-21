@@ -18,13 +18,13 @@
     {"pane":1,"payload":{"reason":"user_end","session_id":"S1"},"tag":"SESSION_END_REQUESTED"},
     {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_CLOSED"},
     {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_CLOSED"},
-    {"pane":1,"payload":{"count":59,"first_seq":0,"last_seq":58},"tag":"STREAM_BATCH_FOLDED"},
+    {"pane":1,"payload":{"count":65,"first_seq":0,"last_seq":64},"tag":"STREAM_BATCH_FOLDED"},
     {"pane":1,"payload":{"record_root":"R2"},"tag":"STREAM_ATTACHED"},
     {"pane":1,"payload":{"record_root":"R2"},"tag":"STREAM_RECONNECTING"},
     {"pane":1,"payload":{"session_id":"S1"},"tag":"SESSION_ATTACH_STARTED"},
-    {"pane":1,"payload":{"count":59,"first_seq":0,"last_seq":58},"tag":"STREAM_BATCH_FOLDED"},
+    {"pane":1,"payload":{"count":65,"first_seq":0,"last_seq":64},"tag":"STREAM_BATCH_FOLDED"},
     {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_ATTACHED"},
     {"pane":1,"payload":{"session_id":"S1"},"tag":"STREAM_CLOSED"},
-    {"pane":1,"payload":{"count":59,"first_seq":0,"last_seq":58},"tag":"STREAM_BATCH_FOLDED"}
+    {"pane":1,"payload":{"count":65,"first_seq":0,"last_seq":64},"tag":"STREAM_BATCH_FOLDED"}
   ]
 }
