@@ -17,6 +17,8 @@ from typing import Any
 
 from msgspec import Struct
 
+from launch.exceptions import ManifestError
+
 
 class SlotKind(StrEnum):
     PROSE = "prose"
@@ -30,13 +32,6 @@ class ApplicationRuns(StrEnum):
     ONE_SHOT = "one-shot"
     SESSION = "session"
     SESSION_COMPOSITE = "session_composite"
-
-
-class ManifestError(Exception):
-    def __init__(self, path: Path, cause: str) -> None:
-        super().__init__(f"application manifest at {path}: {cause}")
-        self.path = path
-        self.cause = cause
 
 
 class SlotSpec(Struct, frozen=True):
@@ -193,7 +188,6 @@ def spec_to_wire(spec: ApplicationSpec) -> dict[str, Any]:
 __all__ = [
     "ApplicationRuns",
     "ApplicationSpec",
-    "ManifestError",
     "SlotKind",
     "SlotSpec",
     "load_manifests",

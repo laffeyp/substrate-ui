@@ -14,12 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from launch.catalog import (
-    ApplicationSpec,
-    ManifestError,
-    load_manifests,
-    spec_to_wire,
-)
+from launch.catalog import ApplicationSpec, load_manifests, spec_to_wire
+from launch.exceptions import ManifestError
 
 _VALID_MANIFEST = """
 name = "code_review"

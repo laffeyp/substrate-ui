@@ -158,6 +158,7 @@ _EXPECTED = {
         "launch",
         "launch.builders",
         "launch.catalog",
+        "launch.exceptions",
         "launch.one_shot_runs",
         "launch.pair_coding",
     },
