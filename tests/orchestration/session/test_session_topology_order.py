@@ -263,7 +263,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
             ("end-on-exit", "session_end", ["UserMessage"]),
             ("end-on-turn-cap", "session_end", ["UserMessage"]),
             ("end-on-end-request", "session_end", ["SessionEndRequested"]),
-            ("driver-stepper-on-returned", "driver_stepper", ["Park", "Returned"]),
+            ("driver-stepper-on-returned", "driver_stepper", ["Returned"]),
         ],
         "views": [
             "results",

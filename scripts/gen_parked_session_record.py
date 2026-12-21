@@ -37,7 +37,6 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from topologies.session.events import Park  # noqa: E402
 from topologies.session.events import Returned  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
 from topologies.session.topology_definition import session_topology  # noqa: E402
@@ -99,7 +98,7 @@ def parked_session_topology() -> Topology:
         return c.event.turn_index + 1 < len(_TURNS)
 
     returned_trigger: Trigger[Returned, Any] = Trigger(
-        on=(Returned, Park),
+        on=Returned,
         start=driver_stepper,
         when=_more_turns,
         input=lambda c: {"turn_index": c.event.turn_index + 1},
@@ -113,8 +112,6 @@ def parked_session_topology() -> Topology:
         routes=base.routes,
         initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
         termination=base.termination,
-        baseline=base.baseline,
-        external=base.external + (Park,),
     )
 
 

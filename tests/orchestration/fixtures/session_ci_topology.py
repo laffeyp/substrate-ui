@@ -11,8 +11,7 @@ cannot generate a bundled CI record from `session_topology` alone.
 additions: (1) a `driver_stepper` producer that yields one `UserMessage` per
 firing, indexed by turn; (2) an `initial("driver_stepper", ...)` binding that
 opens the first turn on `.run()`; (3) a `driver-stepper-on-returned` trigger that fires
-the next turn's `UserMessage` on every turn end (`Returned`, or `Park` on an old record)
-until the script exhausts. The
+the next turn's `UserMessage` on every `Returned` until the script exhausts. The
 last entry in `turns` is `/exit`, which the existing `end-on-exit` trigger
 converts to `SessionEnded(reason="user_exit")`; the `SessionConfig` carries
 `termination=threshold_count("SessionEnded", 1)`, so `session_topology` sets that termination once
@@ -43,7 +42,6 @@ from substrate import (
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.topology_definition import session_topology
-from topologies.session.events import Park
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded
 from topologies.session.events import UserMessage
@@ -130,7 +128,7 @@ def ci_session_topology(
         return c.event.turn_index + 1 < len(turns)
 
     returned_trigger: Trigger[Returned, Any] = Trigger(
-        on=(Returned, Park),
+        on=Returned,
         start=driver_stepper,
         when=_more_turns,
         input=lambda c: {"turn_index": c.event.turn_index + 1},
@@ -145,6 +143,4 @@ def ci_session_topology(
         routes=base.routes,
         initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
         termination=base.termination,
-        baseline=base.baseline,
-        external=base.external + (Park,),
     )

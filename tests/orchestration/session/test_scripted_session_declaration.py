@@ -10,7 +10,7 @@ from typing import Any
 
 from substrate import Ctx, Event, PerEvent, Topology, Trigger
 from support.ci_session import calculator_ci_session
-from topologies.session.events import TURN_END_KINDS, UserMessage
+from topologies.session.events import Returned, UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
 
@@ -46,7 +46,7 @@ def test_driver_stepper_pieces_are_declared() -> None:
         (SessionProducerKind.DRIVER_STEPPER, {"turn_index": 0}),
     ]
     trigger = _stepper_trigger(session)
-    assert trigger.kinds == TURN_END_KINDS
+    assert trigger.kinds == frozenset({Returned.__name__})
     assert trigger.start.kind == SessionProducerKind.DRIVER_STEPPER
     assert isinstance(trigger.firing_policy, PerEvent)
     assert session.termination_policy.name == "threshold_count(SessionEnded,1)"

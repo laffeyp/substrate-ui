@@ -106,7 +106,6 @@ def test_the_session_records_it_and_sends_it_on_the_system_channel(tmp_path: Pat
     )
     asyncio.run(Runtime(root).run(topo, name="session"))
     envs = list(read_record(root))
-    assert envs[0]["payload"]["baseline"] == baseline
     started = next(e["payload"] for e in envs if e["kind"] == "SessionStarted")
     assert started["baseline"] == baseline
     frags = [e["payload"] for e in envs if e["kind"] == "PromptFragment"]

@@ -118,7 +118,6 @@ def session_topology(config: SessionConfig) -> Topology:
         triggers=tuple(triggers),
         initial=(Initial(producers.session_prompt, {}),),
         termination=termination,
-        baseline=config.baseline or {},
     )
 
 
