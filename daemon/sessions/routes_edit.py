@@ -197,7 +197,7 @@ def session_patch(exchange: Exchange, session_id: str) -> None:
         if not isinstance(lang, bool):
             exchange.error(400, "language must be a boolean")
             return
-        updated = exchange.app.sessions.manifest_edits.set_language(session_id, lang)
+        updated = exchange.app.sessions.manifest_edits.set_language(session_id, language=lang)
     if any(control in body for control in Control):
         values: dict[str, str | None] = {
             Control.LENGTH: updated.length,

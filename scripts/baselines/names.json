@@ -394,7 +394,7 @@
   "substrate-ui/topologies/session/session_inputs/interrupt.py": 2,
   "substrate-ui/topologies/session/session_management/session_catalog/catalog.py": 1,
   "substrate-ui/topologies/session/session_management/session_catalog/manifest.py": 2,
-  "substrate-ui/topologies/session/session_management/session_catalog/manifest_edits.py": 3,
+  "substrate-ui/topologies/session/session_management/session_catalog/manifest_edits.py": 2,
   "substrate-ui/topologies/session/session_records/context_slice.py": 2,
   "substrate-ui/topologies/session/session_records/session_record.py": 5,
   "substrate-ui/topologies/session/session_tools/listings.py": 13,

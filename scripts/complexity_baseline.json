@@ -82,11 +82,6 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/session_management/session_catalog/manifest_edits.py",
-      "function": "ManifestEdits.set_driver_params",
-      "complexity": 18
-    },
-    {
       "path": "topologies/session/session_management/session_creation/claude_code_transcript.py",
       "function": "claude_code_continuation",
       "complexity": 21
