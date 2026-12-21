@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// New windows and the menu bar (UI sprint 147).
+// New windows and the menu bar.
 //
-// Steps: read the application menu and check it against the card's table; bind window 1 and send;
+// Steps: read the application menu and check it against the table below; bind window 1 and send;
 // File → New Window: a second window opens at the picker and window 1 is unchanged; bind window 2
 // and send: a different session; Close Window closes window 2 and window 1 still answers; close
 // the last window: the app keeps running, and `activate` (a Dock click) opens a window.
@@ -11,6 +11,7 @@
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { clickMenuItem } from "../library/main_process_driving";
 import { waitForApp } from "../library/window_reading";
 
 type Vm = {
@@ -19,14 +20,6 @@ type Vm = {
   ): { snapshot(): { sessionId: string | null; transcript: { role: string }[] } } | null;
 };
 type Item = { id: string; label: string; role: string; accelerator: string };
-
-async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-    if (!item) throw new Error("menu item not found: " + itemId);
-    item.click();
-  }, id);
-}
 
 async function menuModel(app: ElectronApplication): Promise<Record<string, Item[]>> {
   return app.evaluate(({ Menu }) => {
@@ -145,7 +138,7 @@ async function main(): Promise<void> {
 
     const [two] = await Promise.all([
       app.waitForEvent("window", { timeout: 20_000 }),
-      clickMenu(app, "menu-new-window"),
+      clickMenuItem(app, "menu-new-window"),
     ]);
     await waitForApp(two);
     await two
@@ -168,7 +161,7 @@ async function main(): Promise<void> {
     if (sidTwo === sidOne) throw new Error(`both windows hold session ${sidOne}`);
 
     await two.bringToFront();
-    await clickMenu(app, "menu-close-window");
+    await clickMenuItem(app, "menu-close-window");
     for (let i = 0; i < 50 && (await windowCount(app)) !== 1; i++) await one.waitForTimeout(100);
     if ((await windowCount(app)) !== 1)
       throw new Error(`Close Window left ${await windowCount(app)} windows`);
@@ -178,7 +171,7 @@ async function main(): Promise<void> {
     if ((await modelRows(one)) < rowsOne + 1)
       throw new Error("window 1 did not answer after window 2 closed");
 
-    await clickMenu(app, "menu-close-window");
+    await clickMenuItem(app, "menu-close-window");
     for (let i = 0; i < 50 && (await windowCount(app)) !== 0; i++)
       await new Promise((r) => setTimeout(r, 100));
     if ((await windowCount(app)) !== 0) throw new Error("the last window did not close");

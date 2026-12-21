@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The menu's Settings… and Close Pane (sprint 210; plan PLAN-2026-11-04-shell-to-react-r5.md, A12).
+// The menu's Settings… and Close Pane.
 //
 // Both items are clicked with Menu.getMenuItemById(...).click(), as electron_menu.ts does. ⌘W is
-// Close Pane's accelerator; a synthetic ⌘W does not reach it (sprint 209), so the gate checks the
-// item's accelerator and clicks the item. Close Pane ends the focused pane's session and removes
-// the pane; on the last pane it does nothing.
+// Close Pane's accelerator; a synthetic ⌘W does not reach it, so the gate checks the item's
+// accelerator and clicks the item. Close Pane ends the focused pane's session and removes the pane;
+// on the last pane it does nothing.
 
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { clickMenuItem } from "../library/main_process_driving";
 import { settled, waitForApp } from "../library/window_reading";
 
 async function endSource(state: string, sessionId: string): Promise<string | null> {
@@ -43,14 +44,6 @@ const paneCount = (win: Page) =>
 const sessionOf = (win: Page, pane: number) =>
   win.evaluate((id) => (window as any).__vm.get(id)?.snapshot().sessionId ?? null, pane);
 
-async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-    if (!item) throw new Error("menu item not found: " + itemId);
-    item.click();
-  }, id);
-}
-
 async function oneTurn(win: Page, pane: number): Promise<void> {
   await visible(win, `[data-pane="${pane}"] textarea[data-input-bar]`).fill("hello");
   await win.keyboard.press("Enter");
@@ -65,7 +58,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
 
-    await clickMenu(app, "menu-settings");
+    await clickMenuItem(app, "menu-settings");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
     await win.keyboard.press("Escape");
     await win
@@ -103,7 +96,7 @@ async function main(): Promise<void> {
     if (!first || !second || first === second)
       throw new Error(`expected two sessions; got ${first}, ${second}`);
     const before = (await signals(win)).length;
-    await clickMenu(app, "menu-close-pane");
+    await clickMenuItem(app, "menu-close-pane");
     await win.waitForFunction(
       () =>
         Array.from(document.querySelectorAll("[data-pane]")).filter(
@@ -143,8 +136,8 @@ async function main(): Promise<void> {
     );
 
     const beforeLast = (await signals(win)).length;
-    await clickMenu(app, "menu-close-pane");
-    await clickMenu(app, "menu-settings");
+    await clickMenuItem(app, "menu-close-pane");
+    await clickMenuItem(app, "menu-settings");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
     await win.keyboard.press("Escape");
     await settled(win);

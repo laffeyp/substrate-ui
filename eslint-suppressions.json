@@ -1770,7 +1770,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 12
@@ -1895,9 +1895,6 @@
   },
   "harness/shakeout/new_window.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-call": {
       "count": 1
     },
     "complexity": {
