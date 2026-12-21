@@ -429,7 +429,7 @@
     {
       "file": "topologies/session/model_drivers/context_window.py",
       "kind": "unused variable",
-      "symbol": "CONTEXT_SOURCE_LIVE",
+      "symbol": "LIVE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {

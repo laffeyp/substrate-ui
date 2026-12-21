@@ -12,10 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate_language_models.command_line.responder import CommandLineResponder
-from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_CLI_SETTINGS
-from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_CONFIG
-from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_DEFAULT
-from topologies.session.model_drivers.context_window import CONTEXT_SOURCE_DOCUMENTED
+from topologies.session.model_drivers.context_window import ContextSource
 from topologies.session.model_drivers.context_window import DOCUMENTED_CONTEXT_WINDOWS
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.context_window import model_from_command
@@ -38,18 +35,18 @@ def test_the_documented_window_is_the_input_limit(tmp_path: Path) -> None:
         "claude", ["claude", "--model", "claude-opus-5-5"], config_path=none
     ) == (
         1_000_000,
-        CONTEXT_SOURCE_DOCUMENTED,
+        ContextSource.DOCUMENTED,
     )
     assert resolve_cli_context(
         "claude", ["claude", "--model", "claude-sonnet-4-5"], config_path=none
     ) == (
         200_000,
-        CONTEXT_SOURCE_DOCUMENTED,
+        ContextSource.DOCUMENTED,
     )
     gpt5 = ["codex", "exec", "-m", "gpt-5"]
     assert resolve_cli_context("codex", gpt5, config_path=none, codex_home=tmp_path) == (
         272_000,
-        CONTEXT_SOURCE_DOCUMENTED,
+        ContextSource.DOCUMENTED,
     )
     assert all(src.startswith("https://") for _n, src in DOCUMENTED_CONTEXT_WINDOWS.values())
 
@@ -59,14 +56,14 @@ def test_codexs_own_setting_comes_before_the_documented_window(tmp_path: Path) -
     command = ["codex", "exec", "-m", "gpt-5.5"]
     assert resolve_cli_context(
         "codex", command, config_path=tmp_path / "none.toml", codex_home=tmp_path
-    ) == (400_000, CONTEXT_SOURCE_CLI_SETTINGS)
+    ) == (400_000, ContextSource.CLI_SETTINGS)
 
 
 def test_codexs_configured_model_is_looked_up(tmp_path: Path) -> None:
     (tmp_path / "config.toml").write_text('model = "gpt-6-astra"\n')
     assert resolve_cli_context(
         "codex", ["codex", "exec"], config_path=tmp_path / "none.toml", codex_home=tmp_path
-    ) == (922_000, CONTEXT_SOURCE_DOCUMENTED)
+    ) == (922_000, ContextSource.DOCUMENTED)
 
 
 def test_an_undocumented_model_falls_to_the_config_then_the_default(tmp_path: Path) -> None:
@@ -75,11 +72,11 @@ def test_an_undocumented_model_falls_to_the_config_then_the_default(tmp_path: Pa
     command = ["cursor-agent", "-p", "--model", "sonnet-4"]
     assert resolve_cli_context("cursor-agent", command, config_path=config) == (
         150_000,
-        CONTEXT_SOURCE_CONFIG,
+        ContextSource.CONFIG,
     )
     assert resolve_cli_context("cursor-agent", command, config_path=tmp_path / "x.toml") == (
         100_000,
-        CONTEXT_SOURCE_DEFAULT,
+        ContextSource.DEFAULT,
     )
 
 
@@ -89,7 +86,7 @@ def test_resolve_driver_context_reads_the_responders_command(tmp_path: Path) -> 
         "claude", r, config_path=tmp_path / "none.toml", cache=DriverContextCache()
     ) == (
         200_000,
-        CONTEXT_SOURCE_DOCUMENTED,
+        ContextSource.DOCUMENTED,
     )
 
 
