@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Review: a one-shot run that reviews a target in a style (research r9 § 8.3).
+"""A review: a target read in a style by a session of its own.
 
 A target is a branch or commit (its changes since it left the repository's HEAD), a range
 (`base..head`), or paths in the repository. A style is a text in `review_styles/`, picked from
 published review practice (`review_styles/README.md` names the sources): `defects`, `design`,
 `security`. Each style is one run session in a worktree detached at the target, with read-only
 tools, given the style's text, the caller's focus and the target's diff, for one turn. Its reply is
-the review. The runs are held by the caller (K330): they return at once, and each review comes
-back to the caller's model when it ends.
+the review. The caller holds the runs: they return at once, and each review comes back to the
+caller's model when it ends.
 """
 
 from __future__ import annotations

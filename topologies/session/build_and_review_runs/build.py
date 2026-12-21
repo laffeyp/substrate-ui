@@ -1,18 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Build: one task worked in its own worktree (research r9 § 2, § 8.1).
+"""A build: one task worked by a session of its own, in its own worktree.
 
-The input is a sprint card through the `build` tool. Only the task is required; the card's other
-fields (the files it touches, the files to read first, notes, or a whole card) are optional, and
-the tool's description tells the calling model what good input looks like. Like a stone channel
-that directs water: a full card fills every channel, a bare task runs through the main one, and the
-build works either way. The tool fills in the repository, the model and the branch.
+The input is a card through the `build` tool. Only the task is required; the files it touches, the
+files to read first, notes, or a whole card are optional. The tool fills in the repository, the
+model and the branch.
 
-The worker is a run session (K329) on a new branch `build/<run_id>`, in a worktree of the
-repository's HEAD. The worktree is its only context: it gets the role prompt and guidance a session
-of its model class gets, and no memory index or parent context. Its first message is the card. It
-works to the end of its turn, and its report and branch come back to the caller (K330). The build
-never merges.
+The worker is a run session on a new branch `build/<run_id>`, in a worktree of the repository's
+HEAD. The worktree is its only context: it gets the role prompt and guidance a session of its model
+class gets, and no memory index or parent context. Its first message is the card. It works to the
+end of its turn, and its report and branch come back to the caller. The build never merges.
 """
 
 from __future__ import annotations
