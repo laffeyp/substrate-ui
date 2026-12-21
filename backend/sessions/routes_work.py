@@ -7,52 +7,51 @@ from __future__ import annotations
 from backend.exchange import Exchange
 
 
-def session_tasks(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
-        h.error(404, f"unknown session {session_id!r}")
+def _is_known(exchange: Exchange, session_id: str) -> bool:
+    return exchange.app.sessions.catalog.get(session_id) is not None
+
+
+def session_tasks(exchange: Exchange, session_id: str) -> None:
+    if not _is_known(exchange, session_id):
+        exchange.error(404, f"unknown session {session_id!r}")
         return
-    h.json({"tasks": h.app.background_work.task_rows(session_id)})
+    exchange.json({"tasks": exchange.app.background_work.task_rows(session_id)})
 
 
-def session_task_stop(h: Exchange, session_id: str, task_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
-        h.error(404, f"unknown session {session_id!r}")
-        return
-    try:
-        row = h.app.background_work.stop_task(session_id, task_id)
-    except KeyError:
-        h.error(404, f"unknown task {task_id!r} in session {session_id!r}")
-        return
-    h.json(row)
-
-
-def session_children(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
-        h.error(404, f"unknown session {session_id!r}")
-        return
-    h.json(
-        {
-            "children": h.app.background_work.child_rows(
-                h.app.sessions.catalog.list_all(), session_id
-            )
-        }
-    )
-
-
-def session_runs(h: Exchange, session_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
-        h.error(404, f"unknown session {session_id!r}")
-        return
-    h.json({"runs": h.app.background_work.run_rows(session_id)})
-
-
-def session_run_stop(h: Exchange, session_id: str, run_id: str) -> None:
-    if h.app.sessions is None or h.app.sessions.catalog.get(session_id) is None:
-        h.error(404, f"unknown session {session_id!r}")
+def session_task_stop(exchange: Exchange, session_id: str, task_id: str) -> None:
+    if not _is_known(exchange, session_id):
+        exchange.error(404, f"unknown session {session_id!r}")
         return
     try:
-        rows = h.app.background_work.stop_run(session_id, run_id)
+        row = exchange.app.background_work.stop_task(session_id, task_id)
     except KeyError:
-        h.error(404, f"unknown run {run_id!r} in session {session_id!r}")
+        exchange.error(404, f"unknown task {task_id!r} in session {session_id!r}")
         return
-    h.json({"runs": rows})
+    exchange.json(row)
+
+
+def session_children(exchange: Exchange, session_id: str) -> None:
+    if not _is_known(exchange, session_id):
+        exchange.error(404, f"unknown session {session_id!r}")
+        return
+    manifests = exchange.app.sessions.catalog.list_all()
+    exchange.json({"children": exchange.app.background_work.child_rows(manifests, session_id)})
+
+
+def session_runs(exchange: Exchange, session_id: str) -> None:
+    if not _is_known(exchange, session_id):
+        exchange.error(404, f"unknown session {session_id!r}")
+        return
+    exchange.json({"runs": exchange.app.background_work.run_rows(session_id)})
+
+
+def session_run_stop(exchange: Exchange, session_id: str, run_id: str) -> None:
+    if not _is_known(exchange, session_id):
+        exchange.error(404, f"unknown session {session_id!r}")
+        return
+    try:
+        rows = exchange.app.background_work.stop_run(session_id, run_id)
+    except KeyError:
+        exchange.error(404, f"unknown run {run_id!r} in session {session_id!r}")
+        return
+    exchange.json({"runs": rows})
