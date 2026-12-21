@@ -26,12 +26,15 @@ sys.path[:0] = [str(HERE), str(OWN_CHECKOUT / "tests"), str(OWN_CHECKOUT)]
 from _quit_daemon import DEAD_MODEL_HOST, QuitDaemon, wait_for_store_scan  # noqa: E402
 from scene import Scene, SceneFunction  # noqa: E402
 from scene_list import SCENES  # noqa: E402
-from scene_report import differences  # noqa: E402
+from scene_report import Played, differences  # noqa: E402
 from shared_store import play_shared_store  # noqa: E402
 from stable_names import StableNames  # noqa: E402
 
+SHARED_STORE = "shared_store"
+Recording = dict[str, Played]
 
-def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) -> dict[str, Any]:
+
+def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) -> Played:
     root = Path(tempfile.mkdtemp(prefix="obs-"))
     started = time.monotonic()
     daemon = QuitDaemon(
@@ -63,7 +66,7 @@ def play(name: str, scene_function: SceneFunction, checkout: Path, python: str) 
     }
 
 
-def play_all(checkout: Path, names: list[str], python: str, jobs: int) -> dict[str, Any]:
+def play_all(checkout: Path, names: list[str], python: str, jobs: int) -> Recording:
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {name: pool.submit(play, name, SCENES[name], checkout, python) for name in names}
         return {name: future.result() for name, future in futures.items()}
@@ -84,59 +87,80 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("checkouts", nargs="*", type=Path, help="one checkout to play")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("A", "B"))
     parser.add_argument(
-        "--scene", action="append", choices=sorted([*SCENES, "shared_store"]), dest="scenes"
+        "--scene", action="append", choices=sorted([*SCENES, SHARED_STORE]), dest="scenes"
     )
     parser.add_argument("--out", type=Path, help="folder to write each scene's recording into")
     parser.add_argument("--python", help="interpreter that runs the daemons")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--list", action="store_true")
     chosen = parser.parse_args()
-    if "shared_store" in (chosen.scenes or []) and (
-        not chosen.compare or chosen.scenes != ["shared_store"] or chosen.checkouts
+    if SHARED_STORE in (chosen.scenes or []) and (
+        not chosen.compare or chosen.scenes != [SHARED_STORE] or chosen.checkouts
     ):
         parser.error("use --scene shared_store alone with --compare MAIN_UI BRANCH_UI")
     return chosen
 
 
+def hand_over_one_store(main_checkout: Path, branch: Path, chosen: argparse.Namespace) -> int:
+    played = play_shared_store(
+        main_checkout,
+        branch,
+        chosen.python or default_python(main_checkout),
+        chosen.python or default_python(branch),
+    )
+    if chosen.out:
+        write_recording({SHARED_STORE: played}, chosen.out)
+    print(played["failed"] or "main read every session and the full two-run record")
+    return 1 if played["failed"] else 0
+
+
+def play_checkouts(
+    checkouts: list[Path], names: list[str], chosen: argparse.Namespace
+) -> list[Recording]:
+    with ThreadPoolExecutor(max_workers=len(checkouts)) as pool:
+        futures = [
+            pool.submit(
+                play_all, checkout, names, chosen.python or default_python(checkout), chosen.jobs
+            )
+            for checkout in checkouts
+        ]
+        return [future.result() for future in futures]
+
+
+def keep_recording(checkout: Path, recording: Recording, folder: Path | None) -> None:
+    slowest = max(played["seconds"] for played in recording.values())
+    print(f"{checkout}: {len(recording)} scenes, slowest {slowest}s", file=sys.stderr)
+    if folder:
+        write_recording(recording, folder)
+
+
+def report_failed(recording: Recording) -> int:
+    failed = [name for name, played in recording.items() if played["failed"]]
+    print("failed: " + ", ".join(failed) if failed else "every scene played")
+    return 1 if failed else 0
+
+
+def report_differences(first: Recording, second: Recording) -> int:
+    lines = differences(first, second)
+    print("\n".join(lines) if lines else "no step differs")
+    return 1 if lines else 0
+
+
 def main() -> int:
     chosen = arguments()
     if chosen.list:
-        print("\n".join([*SCENES, "shared_store"]))
+        print("\n".join([*SCENES, SHARED_STORE]))
         return 0
-    names = chosen.scenes or list(SCENES)
-    targets = [path.resolve() for path in (chosen.compare or chosen.checkouts or [OWN_CHECKOUT])]
-    if names == ["shared_store"]:
-        played = play_shared_store(
-            targets[0],
-            targets[1],
-            chosen.python or default_python(targets[0]),
-            chosen.python or default_python(targets[1]),
-        )
-        if chosen.out:
-            write_recording({"shared_store": played}, chosen.out)
-        print(played["failed"] or "main read every session and the full two-run record")
-        return 1 if played["failed"] else 0
-    with ThreadPoolExecutor(max_workers=len(targets)) as pool:
-        futures = [
-            pool.submit(
-                play_all, target, names, chosen.python or default_python(target), chosen.jobs
-            )
-            for target in targets
-        ]
-        recordings = [future.result() for future in futures]
+    checkouts = [path.resolve() for path in (chosen.compare or chosen.checkouts or [OWN_CHECKOUT])]
+    if chosen.scenes == [SHARED_STORE]:
+        return hand_over_one_store(*checkouts, chosen)
+    recordings = play_checkouts(checkouts, chosen.scenes or list(SCENES), chosen)
     sides = ["A", "B"] if chosen.compare else [""]
-    for target, recording, side in zip(targets, recordings, sides, strict=True):
-        slowest = max(played["seconds"] for played in recording.values())
-        print(f"{target}: {len(recording)} scenes, slowest {slowest}s", file=sys.stderr)
-        if chosen.out:
-            write_recording(recording, chosen.out / side)
-    if not chosen.compare:
-        failed = [name for name, played in recordings[0].items() if played["failed"]]
-        print("failed: " + ", ".join(failed) if failed else "every scene played")
-        return 1 if failed else 0
-    lines = differences(*recordings)
-    print("\n".join(lines) if lines else "no step differs")
-    return 1 if lines else 0
+    for checkout, recording, side in zip(checkouts, recordings, sides, strict=True):
+        keep_recording(checkout, recording, chosen.out / side if chosen.out else None)
+    if chosen.compare:
+        return report_differences(*recordings)
+    return report_failed(recordings[0])
 
 
 if __name__ == "__main__":
