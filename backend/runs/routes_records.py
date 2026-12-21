@@ -6,14 +6,15 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
 import msgspec
-from substrate import CRCMismatchError, RecordGapError
 from substrate import (
-    ProducerNotFoundError,
     RUN_STARTED,
+    CRCMismatchError,
+    ProducerNotFoundError,
+    RecordGapError,
     SequenceOutOfRangeError,
     describe_error,
     explain_producer,
@@ -21,193 +22,178 @@ from substrate import (
     run_graph,
     trace_ancestry,
 )
+from substrate_assays.assay_format import read_meta, read_report, read_rows, report_path
+
 from backend.exchange import Exchange
 from backend.paths import bench_results
-from topologies.session.workspace_access.git_rules import session_worktree_diff
-from topologies.session.session_management import state_folders
 from topologies.session.prompt_assembly.guidance_bundles.bundles import bundles_index
-from topologies.session.session_records.catalog import SAFE_RECORD_NAME
-from topologies.session.session_records.catalog import SESSION_PREFIXES
-from topologies.session.session_records.damage import PLAIN_RECORD
-from topologies.session.session_records.damage import damage_words
-from topologies.session.session_records.views import PROJECTIONS
-from topologies.session.session_records.views import read_events_for
+from topologies.session.session_management import state_folders
+from topologies.session.session_records.catalog import SAFE_RECORD_NAME, SESSION_PREFIXES
+from topologies.session.session_records.damage import PLAIN_RECORD, damage_words
+from topologies.session.session_records.views import PROJECTIONS, read_events_for
+from topologies.session.workspace_access.git_rules import session_worktree_diff
 
 if TYPE_CHECKING:
     from backend.app_state import App
 
-
-def _assays_index() -> list[dict[str, object]]:
-    from substrate_assays.assay_format import read_meta, read_rows
-
-    out: list[dict[str, object]] = []
-    br = bench_results()
-    if not br.exists():
-        return out
-    for cells in sorted(br.glob("*.jsonl")):
-        try:
-            meta, rows = read_meta(cells), read_rows(cells)
-        except Exception:  # noqa: BLE001 — a malformed/partial file shows empty, never crashes the rail
-            meta, rows = {}, []
-        out.append(
-            {
-                "name": cells.stem,
-                "fingerprint": meta.get("config_fp"),
-                "strong_model": meta.get("strong_model"),
-                "weak_models": meta.get("weak_models"),
-                "margin": meta.get("margin"),
-                "trials": meta.get("trials"),
-                "n_cells": len(rows),
-                "arms": sorted({str(r.get("arm")) for r in rows}),
-            }
-        )
-    return out
+_YES_WORDS = ("1", "true", "yes")
 
 
-def _assay_report(app: App, name: str) -> dict[str, object]:
-    from substrate_assays.assay_format import read_report, report_path
+def _asked(exchange: Exchange, key: str) -> str:
+    return parse_qs(urlparse(exchange.path).query).get(key, [""])[0]
 
+
+def _assay_row(cells: Path) -> dict[str, object]:
+    try:
+        meta, rows = read_meta(cells), read_rows(cells)
+    except (OSError, ValueError):
+        meta, rows = {}, []
+    return {
+        "name": cells.stem,
+        "fingerprint": meta.get("config_fp"),
+        "strong_model": meta.get("strong_model"),
+        "weak_models": meta.get("weak_models"),
+        "margin": meta.get("margin"),
+        "trials": meta.get("trials"),
+        "n_cells": len(rows),
+        "arms": sorted({str(row.get("arm")) for row in rows}),
+    }
+
+
+def _assay_report(app: App, name: str) -> dict[str, object] | None:
     cells = bench_results() / f"{name}.jsonl"
-    missing: dict[str, object] = {"error": f"no assay {name!r}"}
     if not SAFE_RECORD_NAME.match(name) or not cells.exists() or not report_path(cells).exists():
-        return missing
-    mtime = report_path(cells).stat().st_mtime
-    cached = app.assay_cache.get(name)
-    if cached and cached[0] == mtime:
-        return cached[1]
+        return None
+    modified = report_path(cells).stat().st_mtime
+    known_modified, known = app.assay_cache.get(name, (None, None))
+    if known_modified == modified:
+        return known
     stored = read_report(cells)
     if stored is None:
-        return missing
-    result: dict[str, object] = {
+        return None
+    report: dict[str, object] = {
         "name": name,
         "meta": stored["meta"],
         "report": stored["report"],
     }
-    app.assay_cache[name] = (mtime, result)
-    return result
+    app.assay_cache[name] = (modified, report)
+    return report
 
 
-def runs_clear(h: Exchange) -> None:
-
-    removed, kept = 0, 0
-    if state_folders.runs_dir().exists():
-        for rec in sorted(state_folders.runs_dir().glob("*.record")):
-            if not rec.stem.startswith(SESSION_PREFIXES) or h.app.one_shot_runs.is_live(rec.stem):
-                kept += 1
-                continue
-            try:
-                shutil.rmtree(rec)
-                removed += 1
-            except OSError:
-                kept += 1
-    h.json({"removed": removed, "kept": kept})
+def _may_go(app: App, record: Path) -> bool:
+    return record.stem.startswith(SESSION_PREFIXES) and not app.one_shot_runs.is_live(record.stem)
 
 
-def record_get(h: Exchange, rest: str) -> None:
-    parts = rest.split("/")
-    name = parts[0]
-    record = h.app.records.record_path(name)
+def _remove(record: Path) -> bool:
+    try:
+        shutil.rmtree(record)
+    except OSError:
+        return False
+    return True
+
+
+def runs_clear(exchange: Exchange) -> None:
+    records = sorted(state_folders.runs_dir().glob("*.record"))
+    removed = sum(_remove(record) for record in records if _may_go(exchange.app, record))
+    exchange.json({"removed": removed, "kept": len(records) - removed})
+
+
+def _whole_record(name: str, events: list[dict[str, Any]]) -> dict[str, object]:
+    starts = (event for event in events if event.get("kind") == RUN_STARTED)
+    started = next(starts, {}).get("payload") or {}
+    return {
+        "name": name,
+        "status": run_graph(events).status,
+        "events": events,
+        "manifest": started.get("topology"),
+    }
+
+
+def record_get(exchange: Exchange, rest: str) -> None:
+    name, *parts = rest.split("/")
+    record = exchange.app.records.record_path(name)
     if record is None:
-        h.error(404, f"no record {name!r}")
+        exchange.error(404, f"no record {name!r}")
         return
-    route = parts[1] if len(parts) > 1 else ""
+    projection = parts[0] if parts else ""
     try:
-        events = read_events_for(route, record)
+        events = read_events_for(projection, record)
     except (RecordGapError, CRCMismatchError) as exc:
-        h.record_torn(damage_words(exc, PLAIN_RECORD))
+        exchange.record_torn(damage_words(exc, PLAIN_RECORD))
         return
-    if len(parts) == 1:
-        manifest = next(
-            (
-                (e.get("payload") or {}).get("topology")
-                for e in events
-                if e.get("kind") == RUN_STARTED
-            ),
-            None,
-        )
-        g = run_graph(events)
-        h.json(
-            {
-                "name": name,
-                "status": g.status,
-                "events": events,
-                "manifest": manifest,
-            }
-        )
+    if not parts:
+        exchange.json(_whole_record(name, events))
         return
-    sub = route
-    if sub == "explain" and len(parts) >= 3:
-        _explain(h, name, events, parts[2])
+    if projection == "explain" and len(parts) > 1:
+        _explain(exchange, events, parts[1])
         return
-    proj = PROJECTIONS.get(sub)
-    if proj is None:
-        h.error(404, f"unknown projection {sub!r}")
+    project = PROJECTIONS.get(projection)
+    if project is None:
+        exchange.error(404, f"unknown projection {projection!r}")
         return
-    out = proj(events)
-    if sub == "run_graph" and isinstance(out, dict):
-        out["live"] = h.app.one_shot_runs.is_live(name)
-    h.json(out)
+    answer = project(events)
+    if projection == "run_graph" and isinstance(answer, dict):
+        answer["live"] = exchange.app.one_shot_runs.is_live(name)
+    exchange.json(answer)
 
 
-def records_diff(h: Exchange, q: dict[str, list[str]]) -> None:
-    a, b = q.get("a", [""])[0], q.get("b", [""])[0]
-    pa, pb = h.app.records.record_path(a), h.app.records.record_path(b)
-    if pa is None or pb is None:
-        h.error(404, f"unknown record(s): {a!r} / {b!r}")
+def records_diff(exchange: Exchange, query: dict[str, list[str]]) -> None:
+    one, other = query.get("a", [""])[0], query.get("b", [""])[0]
+    records = exchange.app.records
+    one_record, other_record = records.record_path(one), records.record_path(other)
+    if one_record is None or other_record is None:
+        exchange.error(404, f"unknown record(s): {one!r} / {other!r}")
         return
-    div = first_divergence(pa, pb)
-    if div is None:
-        h.json({"a": a, "b": b, "equivalent": True})
-    else:
-        h.json({"a": a, "b": b, "equivalent": False, "divergence": msgspec.to_builtins(div)})
+    divergence = first_divergence(one_record, other_record)
+    if divergence is None:
+        exchange.json({"a": one, "b": other, "equivalent": True})
+        return
+    found = msgspec.to_builtins(divergence)
+    exchange.json({"a": one, "b": other, "equivalent": False, "divergence": found})
 
 
-def _explain(h: Exchange, name: str, events: list[dict[str, object]], producer: str) -> None:
+def _explain(exchange: Exchange, events: list[dict[str, Any]], producer: str) -> None:
     try:
-        exp = explain_producer(events, producer)
-        chain = trace_ancestry(events, producer)
+        explanation = explain_producer(events, producer)
+        ancestry = trace_ancestry(events, producer)
     except (ProducerNotFoundError, SequenceOutOfRangeError) as exc:
-        h.error(404, str(exc))
+        exchange.error(404, str(exc))
         return
-    h.json(
+    exchange.json(
         {
-            "explanation": msgspec.to_builtins(exp),
-            "ancestry": [msgspec.to_builtins(e) for e in chain],
+            "explanation": msgspec.to_builtins(explanation),
+            "ancestry": [msgspec.to_builtins(step) for step in ancestry],
         }
     )
 
 
-def records_list(h: Exchange) -> None:
-    q = parse_qs(urlparse(h.path).query)
-    exclude = (q.get("exclude_sessions", ["false"])[0] or "false").lower() in (
-        "1",
-        "true",
-        "yes",
-    )
-    h.json(h.app.records.records_index(exclude_sessions=exclude))
+def records_list(exchange: Exchange) -> None:
+    exclude_sessions = _asked(exchange, "exclude_sessions").lower() in _YES_WORDS
+    exchange.json(exchange.app.records.records_index(exclude_sessions=exclude_sessions))
 
 
-def bundles_list(h: Exchange) -> None:
-    h.json(bundles_index())
+def bundles_list(exchange: Exchange) -> None:
+    exchange.json(bundles_index())
 
 
-def worktree_diff_get(h: Exchange) -> None:
-    wt = parse_qs(urlparse(h.path).query).get("path", [""])[0]
+def worktree_diff_get(exchange: Exchange) -> None:
     try:
-        h.json(session_worktree_diff(Path(wt)))
-    except Exception as exc:  # noqa: BLE001 — not a worktree / git issue -> typed error
-        h.json({"error": describe_error(exc), "diff": "", "files": []})
+        exchange.json(session_worktree_diff(Path(_asked(exchange, "path"))))
+    except Exception as exc:  # noqa: BLE001 — whatever git or the folder raises is the answer's text
+        exchange.json({"error": describe_error(exc), "diff": "", "files": []})
 
 
-def assays_list(h: Exchange) -> None:
-    h.json(_assays_index())
+def assays_list(exchange: Exchange) -> None:
+    exchange.json([_assay_row(cells) for cells in sorted(bench_results().glob("*.jsonl"))])
 
 
-def assay_get(h: Exchange, name: str) -> None:
-    res = _assay_report(h.app, name)
-    h.json(res, 404 if "error" in res else 200)
+def assay_get(exchange: Exchange, name: str) -> None:
+    report = _assay_report(exchange.app, name)
+    if report is None:
+        exchange.json({"error": f"no assay {name!r}"}, 404)
+        return
+    exchange.json(report)
 
 
-def child_name_get(h: Exchange) -> None:
-    cp = parse_qs(urlparse(h.path).query).get("path", [""])[0]
-    h.json({"name": h.app.records.resolve_child_name(cp)})
+def child_name_get(exchange: Exchange) -> None:
+    exchange.json({"name": exchange.app.records.resolve_child_name(_asked(exchange, "path"))})
