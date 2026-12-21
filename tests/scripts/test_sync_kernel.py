@@ -71,7 +71,9 @@ def digest(package):
 
 
 class DisposableInstall:
-    def __init__(self, temporary, patch, capture):
+    def __init__(
+        self, temporary: Path, patch: pytest.MonkeyPatch, capture: pytest.CaptureFixture[str]
+    ) -> None:
         self.ui = temporary / "substrate-ui"
         self.kernel = temporary / "substrate"
         self.home = temporary / "Disposable Home"
@@ -83,6 +85,15 @@ class DisposableInstall:
         self.problem = ""
         self.running = True
 
+        self.log = self.home / f"Library/Logs/{APP}/substrate.log"
+        self.head = self._write_ui()
+        self.kernel_head = self._write_kernel()
+        self.content = {Path(path).name: digest(self.kernel / path) for path in PACKAGES}
+        self._write_installed_app()
+        self._set_environment(patch)
+        self._replace_the_outside(patch)
+
+    def _write_ui(self) -> str:
         write(self.ui / "scripts/release/sync-kernel.sh", SCRIPT.read_text())
         shutil.copytree(
             SCRIPT.parent / "sync_kernel",
@@ -98,18 +109,21 @@ class DisposableInstall:
         write(self.ui / "build/entitlements.mac.plist", "signed entitlements")
         write(self.ui / "src/renderer/.gitignore", "/ignored.ts\n")
         write(self.ui / ".gitignore", "/.venv/\n/build/python/\n__pycache__/\n")
-        self.head = commit(self.ui)
+        head = commit(self.ui)
         write(self.ui / "runs/notes.md", "nonshipping evidence")
         write(self.ui / "src/renderer/__pycache__/ignored.pyc", "generated cache")
+        return head
 
+    def _write_kernel(self) -> str:
         wheel = f"[tool.hatch.build.targets.wheel]\npackages = {json.dumps(PACKAGES)}\n"
         write(self.kernel / "pyproject.toml", f'[project]\nversion = "2.0.0"\n{wheel}')
         for path in PACKAGES:
             write(self.kernel / path / "__init__.py", "# current kernel")
         token_count = self.kernel / "src/substrate_language_models/token_count.py"
         write(token_count, "def count_tokens(_):\n    return 2\n")
-        self.kernel_head = commit(self.kernel)
-        self.content = {Path(path).name: digest(self.kernel / path) for path in PACKAGES}
+        return commit(self.kernel)
+
+    def _write_installed_app(self) -> None:
         refresh = {
             "distribution": "substrate-kernel",
             "version": "2.0.0",
@@ -131,9 +145,9 @@ class DisposableInstall:
             "SubstrateKernelCommit": "prior",
         }
         self.info.write_bytes(plistlib.dumps(info))
-        self.log = self.home / f"Library/Logs/{APP}/substrate.log"
         write(self.log, self.ready_log())
 
+    def _set_environment(self, patch: pytest.MonkeyPatch) -> None:
         environment = {
             "HOME": str(self.home),
             "SUBSTRATE_APP": APP,
@@ -149,6 +163,8 @@ class DisposableInstall:
         }
         for key, value in environment.items():
             patch.setenv(key, value)
+
+    def _replace_the_outside(self, patch: pytest.MonkeyPatch) -> None:
         ticks = itertools.count()
         clock = SimpleNamespace(monotonic=lambda: next(ticks), sleep=lambda _: None)
         patch.setattr(installed_app, "time", clock)
@@ -157,7 +173,7 @@ class DisposableInstall:
 
         rename = Path.rename
 
-        def tracked_rename(path, target):
+        def tracked_rename(path: Path, target: Path) -> Path:
             incoming = ".incoming-" in path.name
             self.events.append("rename:incoming" if incoming else "rename:original")
             if self.problem == "promote" and incoming:
