@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Fail when a dead export, file, dependency or Python name is not one the baseline holds (Sprint
-626).
+"""Fail when a dead export, file, dependency or Python name is not one the baseline holds.
 
 knip (TypeScript) and vulture (Python) each hold a finding in a coarser unit than the finding:
 knip's `ignoreIssues` turns an issue type off for a whole file, and vulture has no way to hold an
@@ -37,8 +36,7 @@ version, as pre-commit does. Run through the UI's locked environment, as the oth
 
 Scope: knip reads knip.jsonc (generated `*.gen.ts` files are excluded there); vulture reads
 `VULTURE` at `--min-confidence 60`, with `vulture_whitelist.py` holding the names reached by
-name or by string. `signals_gen.py` is generated (523 of the 539 findings of the first run) and is
-not scanned.
+name or by string. `signals_gen.py` is generated and not scanned.
 """
 
 from __future__ import annotations
@@ -71,6 +69,7 @@ REPORT = re.compile(
     r"^(?P<path>.+?):(?P<line>\d+): (?P<message>.+) \(\d+% confidence(?:, \d+ lines?)?\)$"
 )
 NAMED = re.compile(r"^(?P<kind>unused \w+) '(?P<name>.+)'$")
+KNIP_LABELS = ("file", "owners")
 
 Key = tuple[str, str, str]
 
@@ -82,7 +81,7 @@ def _run(command: list[str], who: str, ok: set[int]) -> str:
     return done.stdout
 
 
-def _knip_symbol(item: dict | list) -> str:
+def _knip_symbol(item: dict | list[dict]) -> str:
     if isinstance(item, list):
         return "|".join(sorted(entry["name"] for entry in item))
     if item.get("namespace"):
@@ -90,37 +89,40 @@ def _knip_symbol(item: dict | list) -> str:
     return item["name"]
 
 
+def _knip_line(item: dict | list[dict]) -> int:
+    return 0 if isinstance(item, list) else item.get("line", 0)
+
+
 def knip_findings() -> dict[Key, int]:
-    found: dict[Key, int] = {}
     report = json.loads(_run(KNIP, "knip", {0}))
-    for row in report["issues"]:
-        for kind, items in row.items():
-            if kind in ("file", "owners"):
-                continue
-            for item in items:
-                line = 0 if isinstance(item, list) else item.get("line", 0)
-                found[(row["file"], kind, _knip_symbol(item))] = line
-    return found
+    return {
+        (row["file"], kind, _knip_symbol(item)): _knip_line(item)
+        for row in report["issues"]
+        for kind, items in row.items()
+        if kind not in KNIP_LABELS
+        for item in items
+    }
 
 
 def _source_line(path: str, line: int) -> str:
     return (ROOT / path).read_text(encoding="utf-8").splitlines()[line - 1].strip()
 
 
+def _vulture_finding(text: str) -> tuple[Key, int]:
+    parsed = REPORT.match(text)
+    if parsed is None:
+        sys.exit(f"check_dead_code: unrecognised vulture line: {text!r}")
+    path, line, message = parsed["path"], int(parsed["line"]), parsed["message"]
+    named = NAMED.match(message)
+    if named:
+        return (path, named["kind"], named["name"]), line
+    return (path, message.split(" after ")[0], _source_line(path, line)), line
+
+
 def vulture_findings() -> dict[Key, int]:
-    found: dict[Key, int] = {}
-    for text in _run(VULTURE, "vulture", VULTURE_OK).splitlines():
-        parsed = REPORT.match(text)
-        if parsed is None:
-            sys.exit(f"check_dead_code: unrecognised vulture line: {text!r}")
-        path, line, message = parsed["path"], int(parsed["line"]), parsed["message"]
-        named = NAMED.match(message)
-        if named:
-            found[(path, named["kind"], named["name"])] = line
-        else:
-            kind = message.split(" after ")[0]
-            found[(path, kind, _source_line(path, line))] = line
-    return found
+    return dict(
+        _vulture_finding(text) for text in _run(VULTURE, "vulture", VULTURE_OK).splitlines()
+    )
 
 
 def current_findings() -> dict[Key, int]:
@@ -130,11 +132,12 @@ def current_findings() -> dict[Key, int]:
 def load_baseline() -> dict[Key, str]:
     if not BASELINE.exists():
         return {}
-    data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    shared: dict[tuple[str, ...], int | str] = {
-        (e["file"], e["kind"], e["symbol"]): e.get("note", "") for e in data["findings"]
+    document = json.loads(BASELINE.read_text(encoding="utf-8"))
+    shared = {(e["file"], e["kind"], e["symbol"]): e.get("note", "") for e in document["findings"]}
+    return {
+        (path, kind, symbol): note
+        for (path, kind, symbol), note in merged_keyed("dead_code", shared, parts=3).items()
     }
-    return {(k[0], k[1], k[2]): str(v) for k, v in merged_keyed("dead_code", shared, 3).items()}
 
 
 def write_baseline(entries: dict[Key, str]) -> None:
@@ -162,17 +165,21 @@ def pruned(found: dict[Key, int], baseline: dict[Key, str]) -> dict[Key, str]:
     return {key: note for key, note in baseline.items() if key in found}
 
 
+def rewrite_baseline(found: dict[Key, int]) -> None:
+    if BASELINE.exists():
+        write_baseline(pruned(found, load_baseline()))
+    else:
+        write_baseline(dict.fromkeys(found, ""))
+
+
 def main(argv: list[str]) -> int:
     found = current_findings()
-    baseline = load_baseline()
     if "--prune" in argv:
-        first_run = not BASELINE.exists()
-        write_baseline({key: "" for key in found} if first_run else pruned(found, baseline))
+        rewrite_baseline(found)
         print(f"check_dead_code: wrote {BASELINE.relative_to(ROOT)}")
-        baseline = load_baseline()
-    problems = failures(found, baseline)
-    for line in problems:
-        print(line)
+    problems = failures(found, load_baseline())
+    for problem in problems:
+        print(problem)
     return 1 if problems else 0
 
 
