@@ -32,11 +32,6 @@
       "complexity": 23
     },
     {
-      "path": "backend/workspace/routes_write.py",
-      "function": "session_file_write",
-      "complexity": 15
-    },
-    {
       "path": "gen_demo_records.py",
       "function": "main",
       "complexity": 12
