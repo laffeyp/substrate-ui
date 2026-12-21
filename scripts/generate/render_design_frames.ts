@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The design sheet's frames as PNGs (sprint 403). Each editor card's Track 2 reads its window
-// screenshot beside the frame it answers to; this writes those frames from the sheet of record.
+// Writes frames of the design sheet as PNGs, to be read beside a screenshot of the window.
 //
 //   npx tsx scripts/generate/render_design_frames.ts <sheet.html> 24a 24h 16c
 //
-// writes runs/design/sheet-v11/<id>.png, one per frame card, at device scale 1 so a frame keeps the
-// size it is drawn at (1282 px wide for a window frame) and stays small enough to view (Addendum
-// A6).
+// Each frame goes to runs/design/sheet-v11/<id>.png at device scale 1, the size it is drawn at: a
+// window's frame is 1282 pixels wide, and small enough to open.
 
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";

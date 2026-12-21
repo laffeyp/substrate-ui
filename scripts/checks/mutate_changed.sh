@@ -1,32 +1,29 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# Mutation testing of the files this branch changed, run by hand (sprint 635).
+# Runs mutation tests over the files this branch changed against origin/main.
 #
-# Coverage says which code the specs ran; a mutation tester changes the code in small ways (flips a
-# comparison, deletes a statement) and checks that some spec fails. A mutant that survives marks code the
-# specs run but do not check. This is too slow for a commit hook or CI, so it is run on demand; Google
-# mutates only a change's covered lines at review time for the same reason (Petrovic and Ivankovic,
-# "State of Mutation Testing at Google", ICSE-SEIP 2018).
+# Usage: bash scripts/checks/mutate_changed.sh
 #
-# TypeScript: the files under src/renderer/ changed against origin/main, committed, staged, unstaged or untracked
-# (spec files, __tests__ directories and *.gen.ts excluded), mutated by StrykerJS (stryker.config.json) with
-# the client specs. Prints StrykerJS's clear-text report: the survivors and a score table.
+# A mutation tester changes the code in small ways and checks that some test fails. A mutant that
+# survives marks code the tests run and do not check. This takes too long for a commit hook or CI, so
+# it is run by hand.
 #
-# Python (sprint 636): the top-level modules and scripts/*/*.py changed the same way (not tests/, not the generated
-# signals_gen.py), mutated by mutmut 3 (setup.cfg) with the pytest suite, through
-# `uv run --project . --with mutmut==3.10.0`, so no kernel file changes. Prints `mutmut results`: the
-# mutants no test killed. mutmut 3 mutates the bodies of functions only, so a file with no function (a module of
-# constants) yields no mutants. server.py is not mutated (see setup.cfg).
+# A file counts as changed when it differs in a commit since the merge base, in the index or in the
+# working tree, or is untracked and not ignored.
 #
-# Run from anywhere: bash scripts/checks/mutate_changed.sh
+# TypeScript: the files under src/renderer/, without specs and generated files, through StrykerJS
+# (stryker.config.json) and the specs of the window. Prints the survivors and a table of scores.
+#
+# Python: the modules at the root and the scripts, without signals_gen.py, through mutmut 3
+# (setup.cfg) and the pytest suite. Prints the results by status and shows each survivor. mutmut
+# changes the bodies of functions alone, so a module without one has no mutants, which is reported
+# and is no failure. server.py is passed over: mutmut would write it out at about a million lines.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO"
 
-# Every path that differs from origin/main: commits on this branch since the merge base, plus the
-# working tree and index against HEAD, plus untracked files that .gitignore does not hide.
 changed_paths() {
   {
     git diff --name-only --diff-filter=d origin/main...HEAD
@@ -61,8 +58,6 @@ fi
 if [ "${#ts_files[@]}" -gt 0 ]; then
   echo "[mutate] TypeScript files to mutate (${#ts_files[@]}):"
   printf '  %s\n' "${ts_files[@]}"
-  # --mutate takes a comma-separated list and replaces the config file's "mutate" (StrykerJS
-  # docs/configuration.md, "Command Line vs. Config File" and "mutate").
   mutate_arg="$(IFS=,; echo "${ts_files[*]}")"
   npx stryker run --mutate "$mutate_arg"
 fi
@@ -74,8 +69,6 @@ if [ "${#py_files[@]}" -gt 0 ]; then
       echo "[mutate] server.py is not mutated: mutmut would write it out at about 1,000,000 lines (setup.cfg says why)."
       continue
     fi
-    # mutmut names a mutant <module path with dots>.x_<function>__mutmut_<n>: scripts/generate/gen_kinds.py is
-    # scripts.generate.gen_kinds.* (mutmut README, "Wildcards for testing mutants").
     mod="${f%.py}"
     patterns+=("${mod//\//.}.*")
   done
@@ -83,9 +76,6 @@ if [ "${#py_files[@]}" -gt 0 ]; then
     echo "[mutate] Python modules to mutate (${#patterns[@]}):"
     printf '  %s\n' "${patterns[@]}"
     mutmut=(uv run --project . --with mutmut==3.10.0 mutmut)
-    # With no mutant matching, `mutmut run` stops with an assertion ("Filtered for specific mutants, but nothing
-    # matches", mutmut/__main__.py, collect_source_file_mutation_data) and exit 1: the case of a module with no
-    # function body to mutate. That case is reported and is not a failure of the script.
     run_log="$(mktemp)"
     run_status=0
     "${mutmut[@]}" run "${patterns[@]}" 2>&1 | tee "$run_log" || run_status=$?
@@ -99,8 +89,6 @@ if [ "${#py_files[@]}" -gt 0 ]; then
       exit "$run_status"
     fi
     rm -f "$run_log"
-    # `mutmut results` lists the whole mutants/ directory, including modules this run did not select; keep the
-    # selected modules' lines (`    <mutant name>: <status>`), count them by status, and show each survivor.
     prefixes="$(printf '%s ' "${patterns[@]%\*}")"
     selected="$("${mutmut[@]}" results --all true | awk -v prefixes="$prefixes" '
       BEGIN { n = split(prefixes, p, " ") }
