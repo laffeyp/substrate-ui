@@ -27,8 +27,7 @@ max-doc-length = 100
 [lint.per-file-ignores]
 # Scripts, tests and the harness are not packages, so INP001 does not apply to them.
 "scripts/**" = ["INP001"]
-# Findings that are still there, until the cards of the harness mend them: PLC0415 and ANN401.
-"harness/**" = ["INP001", "PLC0415", "ANN401"]
+"harness/**" = ["INP001"]
 # Frozen files the editor gates open as they are: two modules copied from an earlier substrate, whose
 # bytes the gates compare. They keep these codes for good.
 "harness/fixtures/code/**" = ["W505", "PLC0415", "ANN401", "N818"]
