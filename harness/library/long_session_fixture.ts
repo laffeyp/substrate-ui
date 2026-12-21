@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Build the fixtures for the long-session gate (sprint 523): a hand-written Claude Code session
-// file and a deterministic tool-call script that together produce a record of 20,000+ envelopes,
-// one call streaming 10,000+ ToolProgress chunks totalling at least 2 MB.
+// The fixtures of a long session: a hand-written Claude Code session file and a deterministic
+// tool-call script that together produce a record of 20,000+ envelopes, one call streaming 10,000+
+// ToolProgress chunks totalling at least 2 MB.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

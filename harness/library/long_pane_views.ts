@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The views that read a focused pane's whole record, opened and closed (sprint 724), shared by the
-// frame profile (harness/shakeout/fold_frame_profile.ts) and the drawing-thread gate
-// (harness/shakeout/drawing_thread_free.ts). Each re-derived over every envelope each time the
-// record grew until sprint 724, so each is opened on a long pane and measured with the pane
-// streaming:
+// The views that read a focused pane's whole record, opened and closed, for the frame profile
+// (harness/shakeout/fold_frame_profile.ts) and the drawing-thread gate
+// (harness/shakeout/drawing_thread_free.ts). Each is opened on a long pane and measured with the
+// pane streaming:
 //   meta-down        the meta view's stream lens, rows down (⌘M)
 //   meta-side        the stream lens and the side graph
 //   editor           the editor view: its follow effect, the files column and the inspector's
 //                    column
 //   editor-activity  the editor's left column on its activity tab
 //   editor-inspector the inspector on a file the record touched (sample.py of the long-session
-//   fixture)
+//                    fixture)
 // `openView` returns when the view has drawn; `closeView` leaves it.
 
 import type { Page } from "playwright";
