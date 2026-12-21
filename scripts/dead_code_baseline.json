@@ -315,6 +315,12 @@
     {
       "file": "topologies/session/language_analysis/text_measurement/text.py",
       "kind": "unused attribute",
+      "symbol": "code_spans",
+      "note": "read by name in measures.format_rates"
+    },
+    {
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
+      "kind": "unused attribute",
       "symbol": "em_dashes",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
@@ -371,6 +377,12 @@
       "kind": "unused variable",
       "symbol": "code_blocks",
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
+    },
+    {
+      "file": "topologies/session/language_analysis/text_measurement/text.py",
+      "kind": "unused variable",
+      "symbol": "code_spans",
+      "note": "read by name in measures.format_rates"
     },
     {
       "file": "topologies/session/language_analysis/text_measurement/text.py",

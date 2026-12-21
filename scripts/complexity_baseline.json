@@ -92,11 +92,6 @@
       "complexity": 11
     },
     {
-      "path": "topologies/session/language_analysis/text_measurement/text.py",
-      "function": "parse",
-      "complexity": 31
-    },
-    {
       "path": "topologies/session/session_management/session_catalog/manifest_edits.py",
       "function": "ManifestEdits.set_driver_params",
       "complexity": 18
