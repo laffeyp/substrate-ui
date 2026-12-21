@@ -12,16 +12,6 @@
       "complexity": 36
     },
     {
-      "path": "backend/sessions/routes_events.py",
-      "function": "record_events_by_path",
-      "complexity": 12
-    },
-    {
-      "path": "backend/sessions/routes_events.py",
-      "function": "session_events",
-      "complexity": 11
-    },
-    {
       "path": "backend/sessions/routes_open.py",
       "function": "session_create",
       "complexity": 29
