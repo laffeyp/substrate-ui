@@ -25,28 +25,14 @@ from typing import Any
 
 from msgspec import Struct
 
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import (
+    BundleChainTooDeepError,
+    BundleCycleError,
+    BundleError,
+    BundleNotFoundError,
+    BundleShapeError,
+)
 from topologies.session.prompt_assembly.resource_names import check_path_component
-
-
-class BundleError(Exception):
-    pass
-
-
-class BundleNotFoundError(BundleError):
-    pass
-
-
-class BundleShapeError(BundleError):
-    pass
-
-
-class BundleCycleError(BundleError):
-    pass
-
-
-class BundleChainTooDeepError(BundleError):
-    pass
-
 
 _MAX_EXTENDS_DEPTH = 8
 _PROSE_SLOTS: tuple[str, ...] = ("methodology", "style", "per_turn")
@@ -283,11 +269,6 @@ def bundles_index() -> list[dict[str, object]]:
 __all__ = [
     "LEGACY_BUNDLE_NAMES",
     "Bundle",
-    "BundleChainTooDeepError",
-    "BundleCycleError",
-    "BundleError",
-    "BundleNotFoundError",
-    "BundleShapeError",
     "bundles_index",
     "list_bundles",
     "load_bundle",

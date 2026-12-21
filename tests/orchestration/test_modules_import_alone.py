@@ -77,6 +77,7 @@ _EXPECTED = {
         "topologies.session.prompt_assembly.fragments",
         "topologies.session.prompt_assembly.guidance_bundles",
         "topologies.session.prompt_assembly.guidance_bundles.bundles",
+        "topologies.session.prompt_assembly.guidance_bundles.exceptions",
         "topologies.session.prompt_assembly.guidance_bundles.guidance_level",
         "topologies.session.prompt_assembly.guidance_bundles.template",
         "topologies.session.prompt_assembly.history_window",

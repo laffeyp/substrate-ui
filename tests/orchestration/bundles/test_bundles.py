@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
-from topologies.session.prompt_assembly.guidance_bundles.bundles import BundleChainTooDeepError
-from topologies.session.prompt_assembly.guidance_bundles.bundles import BundleCycleError
-from topologies.session.prompt_assembly.guidance_bundles.bundles import BundleNotFoundError
-from topologies.session.prompt_assembly.guidance_bundles.bundles import BundleShapeError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleChainTooDeepError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleCycleError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleNotFoundError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleShapeError
 from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_extends
 

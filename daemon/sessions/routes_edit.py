@@ -13,7 +13,7 @@ from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
     guidance_bundle,
     guidance_level,
 )
-from topologies.session.prompt_assembly.guidance_bundles.bundles import BundleNotFoundError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleNotFoundError
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.name_index import NameCollision
 from daemon.exchange import Exchange

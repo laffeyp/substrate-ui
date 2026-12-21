@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from topologies.session.prompt_assembly.guidance_bundles.template import TemplateError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import TemplateError
 from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
 from topologies.session.prompt_assembly.guidance_bundles.template import render
 

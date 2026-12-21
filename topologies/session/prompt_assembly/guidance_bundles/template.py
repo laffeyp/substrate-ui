@@ -24,10 +24,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-
-class TemplateError(Exception):
-    pass
-
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import TemplateError
 
 _SLOT_PATTERN = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
 _IF_PATTERN = re.compile(
@@ -114,4 +111,4 @@ def _parse_slots_yaml(text: str) -> list[dict[str, Any]]:
     return slots
 
 
-__all__ = ["TemplateError", "parse_template_header", "render"]
+__all__ = ["parse_template_header", "render"]
