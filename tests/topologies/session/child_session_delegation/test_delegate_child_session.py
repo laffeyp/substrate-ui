@@ -32,8 +32,6 @@ from collections.abc import AsyncIterator
 import asyncio
 from msgspec import Struct
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 CHILD_SCRIPT: list[tuple[str, list[Any]]] = [("list_dir", ["."])] * 8
 
 

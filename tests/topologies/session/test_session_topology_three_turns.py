@@ -51,9 +51,6 @@ from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 from support.record_frames import read_frames
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
-
 _FIXTURES = Path(__file__).parents[2] / "fixtures"
 _FIXTURE_FILE = _FIXTURES / "three_turns.json"
 

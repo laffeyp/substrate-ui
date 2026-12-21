@@ -28,8 +28,6 @@ from topologies.session.prompt_assembly.notices import run_notice
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.git_commands import git_value
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 
 CALLER = ParentLink("caller")

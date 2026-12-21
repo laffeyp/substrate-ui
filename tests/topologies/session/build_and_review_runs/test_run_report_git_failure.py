@@ -25,8 +25,6 @@ from topologies.session.workspace_access.git_rules import ensure_repository
 
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 
 def _repository(tmp_path: Path) -> tuple[Path, str]:
     repository = tmp_path / "repository"

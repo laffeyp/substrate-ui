@@ -31,8 +31,6 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 
 def _factory(
     *,

@@ -38,8 +38,6 @@ from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import make_registry
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 SLOW = [("bash", ["sleep 30"])]
 

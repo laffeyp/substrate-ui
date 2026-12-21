@@ -24,8 +24,6 @@ from support.session_build import session_config
 import topologies.session.termination as session_topology_mod
 from substrate import Decision
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 
 def _scaffold_termination() -> TerminationPolicy:
     session = SessionTopology(

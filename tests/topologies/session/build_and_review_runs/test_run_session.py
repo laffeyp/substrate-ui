@@ -9,7 +9,6 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-import pytest
 
 from substrate import Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -23,8 +22,6 @@ from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.session_build import session_config
 from support.git_commands import git_value
-
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
 
 
 def _repo(tmp_path: Path) -> tuple[Path, str]:

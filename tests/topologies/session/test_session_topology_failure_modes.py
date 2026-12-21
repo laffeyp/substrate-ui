@@ -37,8 +37,6 @@ from support.session_build import session_config
 from support.record_frames import frames_of_kind
 from support.record_frames import read_frames
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 
 class _RaisingResponder:
     respond = arespond_respond_to

@@ -34,8 +34,6 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.tool_arguments import named_to_positional
 from support.git_commands import git_value
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 CALLER = ParentLink("caller")
 
 

@@ -29,8 +29,6 @@ from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from support.text import varied_text
 from support.session_build import session_config
 
-pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
-
 
 def _open(
     *,
