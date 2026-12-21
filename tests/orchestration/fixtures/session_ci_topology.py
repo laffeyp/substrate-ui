@@ -40,7 +40,7 @@ from substrate import (
     threshold_count,
 )
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from topologies.session.topology_definition import session_topology
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded

@@ -24,7 +24,7 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.session_catalog.manifest import SessionStatus  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
 from topologies.session.topology_definition import session_topology  # noqa: E402
-from topologies.session.topology_configuration import SessionConfig  # noqa: E402
+from topologies.session.configuration import SessionConfig  # noqa: E402
 
 import server  # noqa: E402
 

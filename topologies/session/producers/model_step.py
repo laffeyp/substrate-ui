@@ -47,7 +47,7 @@ from topologies.session.session_vocabulary.kinds import StopReason
 from topologies.session.session_vocabulary.kinds import ToolMode
 
 if TYPE_CHECKING:
-    from topologies.session.topology_configuration import SessionConfig
+    from topologies.session.configuration import SessionConfig
 
 MAX_CONSECUTIVE_FAILS = 3
 

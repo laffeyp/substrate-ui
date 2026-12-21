@@ -138,7 +138,7 @@ _EXPECTED = {
         "topologies.session.session_vocabulary.prompt_sources",
         "topologies.session.exceptions",
         "topologies.session.termination",
-        "topologies.session.topology_configuration",
+        "topologies.session.configuration",
         "topologies.session.topology_definition",
         "topologies.session.triggers",
         "topologies.session.triggers.ending_message",

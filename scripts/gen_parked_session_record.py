@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from topologies.session.events import Returned  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
 from topologies.session.topology_definition import session_topology  # noqa: E402
-from topologies.session.topology_configuration import SessionConfig  # noqa: E402
+from topologies.session.configuration import SessionConfig  # noqa: E402
 from topologies.session.session_vocabulary.kinds import SessionProducerKind  # noqa: E402
 from topologies.session.session_vocabulary.kinds import SessionTriggerId  # noqa: E402
 from substrate_tools.calculator import CALCULATOR  # noqa: E402

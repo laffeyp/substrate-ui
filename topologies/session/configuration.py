@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session topology's configuration as one frozen object.
-
-`SessionConfig` is the Parameter Object for `session_topology`. It is a build-time argument and
-never reaches a record, so its field annotations resolve lazily and the type-only imports below stay
-under `TYPE_CHECKING`.
-"""
+"""`SessionConfig`, everything a session topology is built from, as one frozen object. It never
+reaches a record, so the types of its fields are imported for the type checker alone."""
 
 from __future__ import annotations
 

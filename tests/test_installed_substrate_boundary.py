@@ -77,7 +77,7 @@ async def _run_topologies(root: Path, installed_origin: Path) -> None:
     from substrate_language_models.deterministic_responder import DeterministicResponder
     from topologies.session.events import UserMessage
     from topologies.session.language_analysis import view
-    from topologies.session.topology_configuration import SessionConfig
+    from topologies.session.configuration import SessionConfig
     from topologies.session.topology_definition import session_topology
 
     assert Path(substrate.__file__).resolve() == installed_origin

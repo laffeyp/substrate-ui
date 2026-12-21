@@ -24,7 +24,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 

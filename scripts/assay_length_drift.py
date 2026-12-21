@@ -33,7 +33,7 @@ from substrate import describe_error, read_record, Runtime
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology_definition import session_topology
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 
 QUESTIONS = [
     "Explain how a hash map handles collisions.",

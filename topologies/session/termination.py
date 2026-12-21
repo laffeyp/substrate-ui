@@ -11,7 +11,7 @@ from substrate import (
     finalise_on,
     pause_await_input,
 )
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from topologies.session.events import ReportWritten
 from topologies.session.events import SessionEnded
 from topologies.session.events import UserMessage

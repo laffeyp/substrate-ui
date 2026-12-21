@@ -40,7 +40,7 @@ def session_kinds() -> set[str]:
     from substrate_language_models.deterministic_responder import DeterministicResponder
     from topologies.session.build_and_review_runs.run_specification import RunSpec
     from topologies.session.events import LEGACY_SESSION_KINDS, TURN_END_KINDS
-    from topologies.session.topology_configuration import SessionConfig
+    from topologies.session.configuration import SessionConfig
     from topologies.session.topology_definition import session_topology
 
     run_spec = RunSpec(worktree=Path("/nonexistent"), base="", first_message="x")

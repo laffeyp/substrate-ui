@@ -24,7 +24,7 @@ from topologies.session.session_vocabulary.kinds import ReturnReason
 from topologies.session.session_vocabulary.kinds import SessionEndReason
 
 if TYPE_CHECKING:
-    from topologies.session.topology_configuration import SessionConfig
+    from topologies.session.configuration import SessionConfig
 
 
 def return_factory() -> Callable[[], Any]:

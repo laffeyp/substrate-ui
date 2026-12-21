@@ -15,7 +15,7 @@ from msgspec.structs import replace
 from substrate import Runtime, all_of, quiescence, read_record, threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelRequest, ModelResponse
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from topologies.session.topology_definition import session_topology
 from topologies.session.session_vocabulary.controls import LengthPosition
 from topologies.session.events import UserMessage

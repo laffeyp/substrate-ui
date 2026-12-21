@@ -29,7 +29,7 @@ from topologies.session.prompt_assembly.baseline import session_baseline
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.name_index import NameIndex
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from topologies.session.topology_definition import session_topology
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.session_tools.run_topology import ApplicationStarter

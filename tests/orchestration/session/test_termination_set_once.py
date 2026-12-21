@@ -14,7 +14,7 @@ from substrate import TerminationPolicy
 from topologies.session.events import SessionEnded
 from topologies.session.topology_definition import session_topology
 from support.ci_session import calculator_ci_session
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from substrate_tools.calculator import CALCULATOR
 
 

@@ -38,7 +38,7 @@ from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
 from topologies.session.session_vocabulary.prompt_sources import PromptSource
 
 if TYPE_CHECKING:
-    from topologies.session.topology_configuration import SessionConfig
+    from topologies.session.configuration import SessionConfig
 
 REWRITTEN_ON_CHANGE: dict[str, tuple[str, ...]] = {
     "bundle": ("bundle_style", "bundle_methodology", "per_turn"),

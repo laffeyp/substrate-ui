@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from substrate import Initial, Topology, Trigger
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 from topologies.session.producers.registrations import SessionProducers
 from topologies.session.producers.registrations import session_producers
 from topologies.session.build_and_review_runs.report_topology import ReportTopology

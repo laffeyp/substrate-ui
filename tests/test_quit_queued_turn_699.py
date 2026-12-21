@@ -28,7 +28,7 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from substrate import read_record
 from topologies.session.topology_definition import session_topology
-from topologies.session.topology_configuration import SessionConfig
+from topologies.session.configuration import SessionConfig
 
 
 def _registry(tmp_path: Path, app: server.App) -> Sessions:
