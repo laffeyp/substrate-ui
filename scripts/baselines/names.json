@@ -6,7 +6,6 @@
   "substrate-ui/backend/process.py": 2,
   "substrate-ui/backend/trace.py": 1,
   "substrate-ui/demo_topologies.py": 1,
-  "substrate-ui/src/main/application.ts": 1,
   "substrate-ui/src/preload/index.ts": 2,
   "substrate-ui/src/service_host/files.ts": 3,
   "substrate-ui/src/service_host/git.ts": 3,

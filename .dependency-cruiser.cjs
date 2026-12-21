@@ -124,15 +124,15 @@ module.exports = {
       severity: "error",
       from: { path: "^src/main/trace/" },
       to: {
-        path: "^src/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|backend_process|application)",
+        path: "^src/main/(hosts|ports|windows|channels|quit|deep_links|dialogs|backend_process|index)",
       },
     },
     {
       name: "main-only-root-wires",
-      comment: "Only src/main/index.ts and src/main/application.ts import src/main/application.ts.",
+      comment: "src/main/index.ts starts the app when it loads, so no module of src/main/ imports it.",
       severity: "error",
-      from: { path: "^src/main/", pathNot: "^src/main/(index|application)\\.ts$" },
-      to: { path: "^src/main/application\\.ts$" },
+      from: { path: "^src/main/" },
+      to: { path: "^src/main/index\\.ts$" },
     },
     {
       name: "main-no-host-internals",

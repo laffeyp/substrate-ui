@@ -3,15 +3,17 @@
 
 import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
 type Callable = (...args: unknown[]) => unknown;
 type Keyed = Record<string, unknown>;
 type Keys = (string | symbol)[];
 
 const ROOT = resolve(__dirname, "..", "..", "..");
-const APPLICATION = join(ROOT, "dist-main", "main", "application.js");
+const ENTRY = join(ROOT, "dist-main", "main", "index.js");
+const OWN_MODULE = /require\("(\.{1,2}\/[^"]+)"\)/g;
+const START = /^startApplication\(\);$/gm;
 const THROWING = ["execFileSync", "execSync", "execFile", "exec", "spawn", "spawnSync", "fork"];
 const TIMERS = ["setTimeout", "setInterval", "setImmediate"];
 
@@ -59,7 +61,7 @@ function restore(target: Keyed, originals: Keyed): void {
   for (const [name, original] of Object.entries(originals)) target[name] = original;
 }
 
-function load(): { failure: string | null; exported: unknown; log: LoadLog } {
+function load(modules: string[]): { failure: string | null; log: LoadLog } {
   const log: LoadLog = { seen: [], timers: [], spawned: [], reads: [], loaded: new Set() };
   const loader = createRequire(join(ROOT, "package.json"));
   const electron = {
@@ -109,10 +111,9 @@ function load(): { failure: string | null; exported: unknown; log: LoadLog } {
   const processBefore = listenerCounts(process);
   const appBefore = listenerCounts(electron.app);
   const ipcBefore = listenerCounts(electron.ipcMain);
-  let exported: unknown = null;
   let failure: string | null = null;
   try {
-    exported = loader(APPLICATION);
+    for (const path of modules) loader(path);
   } catch (error) {
     failure = String(error);
   } finally {
@@ -124,7 +125,7 @@ function load(): { failure: string | null; exported: unknown; log: LoadLog } {
   log.processAdded = added(processBefore, listenerCounts(process));
   log.appAdded = added(appBefore, listenerCounts(electron.app));
   log.ipcAdded = added(ipcBefore, listenerCounts(electron.ipcMain));
-  return { failure, exported, log };
+  return { failure, log };
 }
 
 interface LoadLog {
@@ -148,11 +149,9 @@ function originalTimerOf(name: string): unknown {
   return realTimers[name];
 }
 
-function report(failure: string | null, exported: unknown, log: LoadLog): void {
+function report(failure: string | null, log: LoadLog): void {
   const strayReads = log.reads.filter((target) => !log.loaded.has(target));
-  check("application.js loads under a stub electron", failure === null, failure ?? "");
-  const startable = (exported as { startApplication?: unknown } | null)?.startApplication;
-  check("it exports startApplication", typeof startable === "function");
+  check("the entry's modules load under a stub electron", failure === null, failure ?? "");
   check(
     "loading adds no listener to process",
     log.processAdded?.length === 0,
@@ -175,12 +174,16 @@ function report(failure: string | null, exported: unknown, log: LoadLog): void {
 }
 
 function main(): number {
-  if (!existsSync(APPLICATION)) {
-    console.error(`main_import_clean: ${APPLICATION} is missing; run npm run build first`);
+  if (!existsSync(ENTRY)) {
+    console.error(`main_import_clean: ${ENTRY} is missing; run npm run build first`);
     return 2;
   }
-  const { failure, exported, log } = load();
-  report(failure, exported, log);
+  const source = readFileSync(ENTRY, "utf8");
+  const modules = [...source.matchAll(OWN_MODULE)].map((own) => join(dirname(ENTRY), own[1]));
+  check("the entry starts the app once", [...source.matchAll(START)].length === 1);
+  check("the entry requires its modules", modules.length > 0);
+  const { failure, log } = load(modules);
+  report(failure, log);
   console.log(failures === 0 ? "main_import_clean: ok" : `main_import_clean: ${failures} FAILED`);
   return failures === 0 ? 0 : 1;
 }

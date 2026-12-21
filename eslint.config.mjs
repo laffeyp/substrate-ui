@@ -39,7 +39,7 @@ const callingInitialiser = ":matches(CallExpression, AwaitExpression, NewExpress
 const initialiserMessage = "A top-level initialiser under src/main/ is a literal, a new Map or Set, or a function; the call goes into a function that startApplication calls.";
 const nothingRunsAtImport = [
   {
-    selector: "Program > ExpressionStatement",
+    selector: "Program > ExpressionStatement[expression.callee.name!='startApplication']",
     message: "A module under src/main/ runs nothing when it loads; this statement goes into a function that startApplication calls.",
   },
   {
@@ -101,7 +101,7 @@ export default [
   },
   {
     files: ["src/main/**/*.ts"],
-    ignores: ["src/main/**/__tests__/**", "src/main/index.ts"],
+    ignores: ["src/main/**/__tests__/**"],
     rules: {
       "no-restricted-syntax": ["error", envelopeKindBan, ...nothingRunsAtImport],
     },

@@ -149,8 +149,8 @@ function hostPid(launch: Launch, kind: KillKind, windowId: number): number {
   return pid;
 }
 
-const RESTART_SITE = /restartWindowHost\(win, panes, hadWindowLink\);/g;
-const KILL_ALL = `restartWindowHost(win, panes, hadWindowLink);
+const RESTART_SITE = /restartWindowHost\(win, panes, hadWindowLink, around\);/g;
+const KILL_ALL = `restartWindowHost(win, panes, hadWindowLink, around);
             if (restart && !globalThis.__plantedRestartAll) {
                 globalThis.__plantedRestartAll = true;
                 for (const otherWindow of (0, window_hosts_1.windowHostIds)()) if (otherWindow !== windowId) (0, window_hosts_1.windowHostOf)(otherWindow).proc.kill();
@@ -162,11 +162,11 @@ function plantedHost(): string {
   return plantedApp({
     variable: "HOST_PLANT",
     prefix: "host-isolation-plant-",
-    file: "main/application.js",
+    file: "main/hosts/host_supervisor.js",
     edit: (src) => {
       if ((src.match(RESTART_SITE) ?? []).length !== 1)
         throw new Error(
-          "plant: the window-host restart is not in dist-main/main/application.js exactly once; the plant needs its edit point updated",
+          "plant: the window-host restart is not in dist-main/main/hosts/host_supervisor.js exactly once; the plant needs its edit point updated",
         );
       return src.replace(RESTART_SITE, KILL_ALL);
     },
