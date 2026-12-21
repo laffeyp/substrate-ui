@@ -9,6 +9,7 @@ import asyncio
 import threading
 import time
 from collections.abc import Callable, Coroutine, Sequence
+from concurrent.futures import Future
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -100,16 +101,30 @@ def stop_in_flight(
     wait_all_set([run.done for run in cancelled], tasks_deadline - time.monotonic())
 
 
-def run_on_worker(
-    start: Callable[[Runtime], Coroutine[Any, Any, Any]],
+def _stop_late_turn(handle: TurnHandle, done: threading.Event) -> None:
+    def still_running() -> list[RunInFlight]:
+        if done.is_set():
+            return []
+        return [RunInFlight(handle.loop, handle.task, handle.runtime, done)]
+
+    stop_in_flight(
+        still_running,
+        cause="timeout",
+        caller="turn_sync:timeout",
+        grace_seconds=_STOP_GRACE_S,
+    )
+
+
+def run_on_worker[T](
+    start: Callable[[Runtime], Coroutine[Any, Any, T]],
     record_root: Path,
     *,
     verb: str,
     timeout_seconds: float | None,
     handle_out: TurnHandle,
     on_pending_interrupt: Callable[[str, Runtime, asyncio.AbstractEventLoop, str], object],
-) -> Any:
-    box: dict[str, Any] = {}
+) -> T:
+    outcome: Future[T] = Future()
     ready = threading.Event()
     done = threading.Event()
 
@@ -123,14 +138,14 @@ def run_on_worker(
             handle_out.task = task
             handle_out.runtime = runtime
             if handle_out.pending is not None:
-                pending_session_id, pending_tier = handle_out.pending
-                on_pending_interrupt(pending_session_id, runtime, loop, pending_tier)
+                session_id, tier = handle_out.pending
+                on_pending_interrupt(session_id, runtime, loop, tier)
             ready.set()
-            box["result"] = loop.run_until_complete(task)
+            outcome.set_result(loop.run_until_complete(task))
         except asyncio.CancelledError:
-            box["cancelled"] = True
-        except Exception as exc:  # noqa: BLE001
-            box["error"] = exc
+            outcome.cancel()
+        except Exception as exc:  # noqa: BLE001 — carried to the caller, who raises it
+            outcome.set_exception(exc)
         finally:
             loop.close()
             done.set()
@@ -138,22 +153,11 @@ def run_on_worker(
     threading.Thread(target=worker, daemon=True).start()
     if not done.wait(timeout_seconds):
         ready.wait(1.0)
-        stop_in_flight(
-            lambda: (
-                [RunInFlight(handle_out.loop, handle_out.task, handle_out.runtime, done)]
-                if not done.is_set()
-                else []
-            ),
-            cause="timeout",
-            caller="turn_sync:timeout",
-            grace_seconds=_STOP_GRACE_S,
-        )
+        _stop_late_turn(handle_out, done)
         raise TimeoutError(
             f"TurnDispatcher.turn_sync: {verb} against {record_root} exceeded "
             f"{timeout_seconds}s and was cancelled"
         )
-    if box.get("cancelled"):
+    if outcome.cancelled():
         raise TimeoutError(f"{verb} against {record_root} was cancelled")
-    if "error" in box:
-        raise box["error"]
-    return box["result"]
+    return outcome.result(timeout=0)
