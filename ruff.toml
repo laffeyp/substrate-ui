@@ -8,9 +8,16 @@ line-length = 100
 extend-exclude = ["_deprecated", "process", "runs/**"]
 
 [lint]
-# ruff's defaults plus BLE (blind except) and S (bandit), as the kernel (lens audit F008).
+# ruff's defaults plus BLE (blind except) and S (bandit), as the kernel.
 # W505 holds comments and docstrings to 100 columns; `ruff format` wraps the code, and strings are data.
-extend-select = ["BLE", "S", "W505"]
+# The codes from N999 on are the rules of standards/python-form.md that ruff can check. Six more of them
+# are selected already: E402, E722, F401 and F841 by ruff's defaults, BLE001 by BLE and S110 by S.
+extend-select = [
+  "BLE", "S", "W505",
+  "N999", "N818", "INP001", "D100", "D104", "D400", "PLC0415",
+  "ERA001", "RUF012", "B006", "N801", "N802", "N806", "PLW0603", "B904", "SIM115",
+  "RUF006", "ASYNC210", "ASYNC230", "ASYNC251", "PT011", "ANN401", "SLF001", "FBT001",
+]
 # S603/S607: argv-list subprocess calls to tools the code names (git, uv, CLI adapters).
 ignore = ["S603", "S607"]
 
@@ -18,6 +25,17 @@ ignore = ["S603", "S607"]
 max-doc-length = 100
 
 [lint.per-file-ignores]
-# Frozen files the editor gates open as they are.
-"harness/fixtures/code/**" = ["W505"]
-"tests/**" = ["S101", "S102", "S108", "S310", "S110", "BLE001"]
+# Scripts, tests and the harness are not packages, so INP001 does not apply to them.
+"scripts/**" = ["INP001"]
+# Findings that are still there, until the cards of the harness mend them: PLC0415 and ANN401.
+"harness/**" = ["INP001", "PLC0415", "ANN401"]
+# Frozen files the editor gates open as they are: two modules copied from an earlier substrate, whose
+# bytes the gates compare. They keep these codes for good.
+"harness/fixtures/code/**" = ["W505", "PLC0415", "ANN401", "N818"]
+# Tests assert, run text they write, name scratch paths and open local URLs by design. The codes from
+# S110 on name findings that are still there, until the cards of the tests mend them.
+"tests/**" = [
+  "INP001", "S101", "S102", "S108", "S310",
+  "S110", "BLE001", "D100", "D400", "PLC0415", "N806", "PLW0603", "ASYNC210", "ASYNC251", "PT011",
+  "ANN401", "SLF001", "FBT001",
+]
