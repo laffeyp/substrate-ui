@@ -67,15 +67,16 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 |---|---|
 | `src/main/index.ts`, `src/main/menu.ts`, `src/shared/menu_commands.ts`, `src/preload/index.ts` | Spawns the backend, reads back the port, opens the window; the native menu; the bridge to the window. Compiled into `dist-main/`. |
 | `server.py`, `backend/` | The HTTP backend: its listeners, its routes, the trace and the quit. `server.py` starts it. |
-| `topologies/session/` | The complete session graph, its turns, children, language analysis, records and workspace mechanisms, composed with the installed Substrate library. |
+| `topologies/session/` | The session topology, `SessionTopology`, with its turns, child sessions, language analysis, records and workspace, built from the parts of the installed Substrate library. |
 | `backend/applications/` | The applications a session's tools and the server's routes start: their manifests and bundles, their builders and their runs. The example topologies they run are installed with substrate. |
 | `command_line/` | The verbs of `python -m command_line`. |
-| `src/renderer/index.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
+| `src/renderer/index.html`, `src/renderer/main.tsx`, `src/renderer/app/`, `src/renderer/window/`, `src/renderer/editor/` | The window: the page, the entry that mounts the React app, the app (`App.tsx`), its areas and the editor view. |
+| `src/window_host/`, `src/service_host/` | Two utility processes of Electron: one for each window, which carries its requests and streams to the backend, and one for the app, which reads, searches and writes workspace files. |
 | `src/renderer/controller/` | Per-pane controller. Signal vocabulary at `src/renderer/vocabulary/signals/versions/current.json`. |
 | `src/renderer/views/transcript/` | The transcript's React tree. |
-| `harness/shakeout/*.ts` | Playwright `_electron.launch` gates. |
+| `harness/shakeout/`, `harness/gates/` | Gates that drive the real window through Playwright's `_electron.launch`. `harness/gate_index.ts` puts the list of every gate together. |
 | `harness/observation/` | A tool, not a gate: plays scenes against a served daemon of a checkout and writes what it answered, traced and recorded; `observe.py --compare A B` names each step two checkouts disagree on. |
-| `tests/*.py` | pytest on the backend. |
+| `tests/` | pytest: one folder for each of `backend/`, `command_line/`, `topologies/`, `harness/` and `scripts/`. |
 | `scripts/release/release.sh` | The release pipeline. |
 | `scripts/release/fetch-python-runtime.sh` | Bundles CPython and the kernel wheel. |
 | `electron-builder.config.js` | macOS packaging. |
@@ -83,11 +84,13 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 Python stdlib + `msgspec` + the Substrate kernel as a library. React 18 and CodeMirror 6, bundled from `node_modules`. Vite builds the window.
 
 Substrate is a non-editable local dependency in this repository's own `.venv`; refresh it after
-library edits with `scripts/release/install-local-substrate.sh`. Product code uses its public core shapes
-and named model/tool/topology packages. Language analysis belongs here under
-`topologies/session/language_analysis/text_measurement/`. Import contracts and root-boundary tests enforce that
-direction. [Session and Substrate](docs/architecture/session-and-substrate.md) names every layer,
-the topology's files, and the local package workflow.
+library edits with `scripts/release/install-local-substrate.sh`. The app uses its public names, and
+the packages installed with it: `substrate_tools`, `substrate_language_models`, `substrate_assays`
+and `example_topologies`. Language analysis belongs here, under
+`topologies/session/language_analysis/text_measurement/`. The contracts of `.importlinter` and
+`tests/test_substrate_import_boundary.py` hold that direction.
+[Session and Substrate](docs/architecture/session-and-substrate.md) names every layer, the
+topology's files, and the local package workflow.
 
 ## Tests
 

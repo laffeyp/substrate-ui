@@ -3,20 +3,20 @@
 Substrate UI is an application built with the independently installed Substrate library.
 `topologies/session/` owns its working daily-driver topology and the product behavior built
 around it. Other product topologies can live beside `session/`. The public library does not
-need the UI repository to run a topology, inspect a record, or use its preserved examples.
+need the UI repository to run a topology, inspect a record, or use its example topologies.
 
 ## Architecture by kind of code
 
 | Kind | Architecture and named owners |
 |---|---|
-| Public Python computation library | Declarative topology shapes, single-writer Bus, asynchronous Runtime and durable records in the separate `substrate` package |
-| Product Python topology | Cohesive graph declaration and mechanisms in `topologies/session/`; public library objects compose the graph |
+| Public Python computation library | The parts, the Topology that arranges them and holds its Bus, and the durable run record, in the package `substrate`; its tools, model adapters and example topologies in packages beside it |
+| Product Python topology | `SessionTopology`, a named class composed of the library's parts, with its mechanisms, in `topologies/session/` |
 | Product Python services | Session opening, runs, registry, workspace, prompts, delegation and language features beside that graph in `topologies/session/` |
 | Applications | `backend/applications/` reads the applications' manifests, builds each application from the inputs of a run, and runs it; it is not the definition of a topology |
-| HTTP transport | `server.py` composes the server; `backend/` owns listeners, routes and request/response handling |
-| Command interface | `command_line/` owns CLI parsing and daemon interaction |
-| Electron TypeScript | `src/main/index.ts` enters the main-process composition; `src/main/` owns application lifecycle and host services; preload code defines the renderer bridge |
-| Renderer TypeScript/React | `src/renderer/window/` bootstraps windows; `src/renderer/app/` composes the application; `src/renderer/controller/` coordinates panes; `src/renderer/views/` and `src/renderer/editor/` render and edit |
+| HTTP transport | `server.py` starts the server; `backend/` holds the listeners, the routes, the trace and the quit |
+| Command interface | `command_line/` holds the verbs of `python -m command_line` and their client of the server |
+| Electron TypeScript | `src/main/index.ts` starts the app; `src/main/` holds the main process; `src/preload/index.ts` is the bridge to the window; `src/window_host/` and `src/service_host/` are the two utility processes; `src/shared/` holds what several processes read |
+| Renderer TypeScript/React | `src/renderer/main.tsx` starts the window and mounts the app; `src/renderer/app/` composes it; `src/renderer/controller/` coordinates panes; `src/renderer/window/`, `src/renderer/views/` and `src/renderer/editor/` draw it |
 | Test/observation code | `tests/` checks Python behavior; `harness/` drives UI flows, captures observations and checks signals. Fixtures are inputs, not product ownership boundaries |
 | Build/configuration/data | `scripts/`, package manifests and locks define tooling; shipped prompts/manifests retain explicit resource owners |
 
@@ -29,27 +29,26 @@ All paths below are under `topologies/session/`.
 
 | File | Role |
 |---|---|
-| `definition.py` | Assemble and return the complete public `Topology` declaration |
-| `events.py` | Session-owned typed payload definitions |
-| `bus.py` | External-event declarations, predicate budget and the public Runtime factory |
-| `producers.py` | Instantiate the session's public `Producer` objects around its computations |
-| `views.py` | The session's declared projections |
-| `predicates.py` | Conditions used by the graph |
-| `triggers.py` | Event-to-producer connections and policies |
-| `trigger_inputs.py` | Input construction for those connections |
-| `termination.py` | Pause/end policy and the existing prohibition on incompatible completion policy |
-| `config.py` | Configuration supplied to the session declaration |
+| `topology.py` | `SessionTopology(Topology)`: its constructor builds the parts and hands them to `Topology` |
+| `configuration.py` | `SessionConfig`, what that constructor takes |
+| `events.py` | The session's events and the fields of each |
+| `producers/` | The Producers, put together in `registrations.py` |
+| `session_inputs/input_producer.py` | `SESSION_INPUT`, the Producer of every event that comes from outside a run |
+| `views/` | The Views, in `projections.py`, and the state of a turn, in `turn_state.py` |
+| `predicates.py` | The Predicates several Triggers ask |
+| `triggers/` | The Triggers, in `factories.py`, and the input each one hands on, in `inputs.py` |
+| `termination.py` | When a run pauses and ends, and the refusal of a policy the session cannot have |
+| `build_and_review_runs/report_topology.py` | `ReportTopology`, which a build or a review includes |
 
-This is composition with a library. For example, `producers.py` imports `Producer` from
-`substrate` and constructs real producer declarations. It does not implement another producer
-engine. `definition.py` returns the same `Topology` type a small public example returns.
-Small examples can put these roles in one or two files; the mature session separates them to
-make its larger program legible.
+This is composition with a library. `producers/registrations.py` imports `Producer` from
+`substrate` and makes the session's Producers with it, and `topology.py` subclasses `Topology` as
+a small example does. Only the topology is subclassed; every part is an instance. A small example
+can put these roles in one file. The session keeps them apart so that a larger program can be read.
 
-`bus.py` does not subclass the Bus or invent a `BusSpec`. Its `create_runtime(record_root)`
-returns `Runtime(record_root, persistent=True, budget_us=50_000)`. The runtime creates the live
-Bus for a run. The session worker creates its Runtime on its running event loop and uses the
-same run/resume execution machinery as a public topology.
+The Topology makes its Bus from its other parts. `turn_execution/runtime_setup.py` makes the
+`Runtime` of a run, with a record kept on disk and 50,000 microseconds for a Predicate. The thread
+of a turn holds that `Runtime` while the run goes on, because an interrupt and the quit reach the
+run through it.
 
 ## Product layers around the graph
 
@@ -59,17 +58,17 @@ product mechanisms around the graph, with their existing homes inside the sessio
 HTTP routes and the Electron/React window expose and control them without becoming pieces of
 the public computation library.
 
-`language/analysis/` owns the algorithms, lexicons and reference data. The surrounding
-`language/` modules integrate analysis with the session and its child process, settings,
-producer and view. Session events such as language profiles travel through the same runtime
+`language_analysis/text_measurement/` owns the algorithms, lexicons and reference data. The modules
+of `language_analysis/` around it connect them with the session: its child process, settings,
+Producer and view. Session events such as language profiles travel through the same runtime
 record as other session events. Language analysis is a UI feature, not a public Substrate
 dependency.
 
-The library owns the preserved example factories, manifests, bundles and templates. `backend/applications/`
-and product resource lookup can discover them through the installed package while retaining
-the product's session manifests and shipped guidance. There is no second copy of those public
-toy topologies inside the session package. Richer examples are future work, separate from this
-core organization.
+The example topologies are substrate's. They are installed with it, as `example_topologies`, and the
+app holds no version of them. `backend/applications/` holds what a person starts them by: a manifest
+for each application, the bundle of guidance some have, the function that builds each from the inputs
+of a run, and the runs themselves. An import contract keeps `example_topologies` out of
+`topologies/`.
 
 ## Installed package boundary
 
