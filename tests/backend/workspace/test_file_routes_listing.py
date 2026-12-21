@@ -27,6 +27,8 @@ from fixtures.workspace_builder import (
 from support.file_routes import FILES, SESSION, Daemon, traced_events, open_session
 from support.server_trace import trace_mark, trace_records, traced_refusals
 
+NOTHING_FOUND = {"files": [], "folders": [], "truncated": False, "unreadable": 0}
+
 
 def test_files_lists_a_folder_directories_first_links_as_links(daemon: Daemon) -> None:
     mark = trace_mark()
@@ -150,81 +152,43 @@ def test_files_list_is_the_search_walk_without_the_ignored_and_the_skipped(daemo
     ]
 
 
+def _find_record(name_length: int, **changed: object) -> dict[str, object]:
+    return {
+        "fuzzy": False,
+        "name_length": name_length,
+        "files": 0,
+        "folders": 0,
+        "truncated": False,
+        "unreadable": 0,
+        **changed,
+    }
+
+
 def test_files_find_matches_names_of_files_and_folders(daemon: Daemon) -> None:
     mark = trace_mark()
-    none = {"files": [], "folders": [], "truncated": False, "unreadable": 0}
-    assert daemon.get("files/find?q=util") == (
-        200,
-        {**none, "files": ["src/deep/nested/util.py"]},
-    )
-    assert daemon.get("files/find?q=DEEP") == (200, {**none, "folders": ["src/deep"]})
-    assert daemon.get("files/find?q=ap&fuzzy=1") == (200, {**none, "files": ["src/app.py"]})
-    assert daemon.get("files/find?q=n") == (
-        200,
-        {
-            **none,
-            "files": [".gitignore", "big_lines.txt", "data/pic.bin", "latin.txt"],
-            "folders": ["src/deep/nested"],
-        },
-    )
-    assert daemon.get("files/find?q=needle") == (200, none), "a name, not text"
-    assert daemon.get("files/find?q=debug") == (200, none), "an ignored file is not found"
-    assert daemon.get("files/find") == (200, none)
-    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_FOUND)] == [
-        {
-            "fuzzy": False,
-            "name_length": 4,
-            "files": 1,
-            "folders": 0,
-            "truncated": False,
-            "unreadable": 0,
-        },
-        {
-            "fuzzy": False,
-            "name_length": 4,
-            "files": 0,
-            "folders": 1,
-            "truncated": False,
-            "unreadable": 0,
-        },
-        {
-            "fuzzy": True,
-            "name_length": 2,
-            "files": 1,
-            "folders": 0,
-            "truncated": False,
-            "unreadable": 0,
-        },
-        {
-            "fuzzy": False,
-            "name_length": 1,
-            "files": 4,
-            "folders": 1,
-            "truncated": False,
-            "unreadable": 0,
-        },
-        {
-            "fuzzy": False,
-            "name_length": 6,
-            "files": 0,
-            "folders": 0,
-            "truncated": False,
-            "unreadable": 0,
-        },
-        {
-            "fuzzy": False,
-            "name_length": 5,
-            "files": 0,
-            "folders": 0,
-            "truncated": False,
-            "unreadable": 0,
-        },
-        {
-            "fuzzy": False,
-            "name_length": 0,
-            "files": 0,
-            "folders": 0,
-            "truncated": False,
-            "unreadable": 0,
-        },
+    for query, found in (
+        ("?q=util", {"files": ["src/deep/nested/util.py"]}),
+        ("?q=DEEP", {"folders": ["src/deep"]}),
+        ("?q=ap&fuzzy=1", {"files": ["src/app.py"]}),
+        (
+            "?q=n",
+            {
+                "files": [".gitignore", "big_lines.txt", "data/pic.bin", "latin.txt"],
+                "folders": ["src/deep/nested"],
+            },
+        ),
+        ("?q=needle", {}),
+        ("?q=debug", {}),
+        ("", {}),
+    ):
+        assert daemon.get("files/find" + query) == (200, {**NOTHING_FOUND, **found}), query
+    recorded = [payload for _, payload in traced_events(mark, daemon.sid, Signal.FILES_FOUND)]
+    assert recorded == [
+        _find_record(4, files=1),
+        _find_record(4, folders=1),
+        _find_record(2, files=1, fuzzy=True),
+        _find_record(1, files=4, folders=1),
+        _find_record(6),
+        _find_record(5),
+        _find_record(0),
     ]

@@ -54,6 +54,24 @@ NO_MATCH = {
     "unreadable": 0,
 }
 
+README, UTIL = COMMITTED["README.md"], COMMITTED["src/deep/nested/util.py"]
+IN_README = {
+    "path": "README.md",
+    "text": "# Fixture\nfind the HAY here\n",
+    "before": README.decode(),
+    "sha256": sha256_hex(README),
+    "replaced": 1,
+    "buffer": False,
+}
+IN_UTIL = {
+    "path": "src/deep/nested/util.py",
+    "text": "HAY = 1\nHAYs = 2\nOTHER = 3\n",
+    "before": UTIL.decode(),
+    "sha256": sha256_hex(UTIL),
+    "replaced": 2,
+    "buffer": False,
+}
+
 
 def _searched(**counts: object) -> dict[str, object]:
     return {
@@ -248,98 +266,78 @@ def test_post_search_refusal_of_a_body_that_is_not_json_names_the_function_that_
     assert re.fullmatch(r"session_search_posted:\d+", refused[0]["cause"])
 
 
+def _prepared(daemon: Daemon, mark: int) -> list[tuple[str, int, int]]:
+    events = traced_events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED)
+    assert all(set(payload) == {"scope", "files", "replaced"} for _, payload in events)
+    return [(payload["scope"], payload["files"], payload["replaced"]) for _, payload in events]
+
+
 def test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing(
     daemon: Daemon,
 ) -> None:
     mark = trace_mark()
     before = workspace_files(daemon.ws)
-    readme, util = COMMITTED["README.md"], COMMITTED["src/deep/nested/util.py"]
-    in_readme = {
-        "path": "README.md",
-        "text": "# Fixture\nfind the HAY here\n",
-        "before": readme.decode(),
-        "sha256": sha256_hex(readme),
-        "replaced": 1,
-        "buffer": False,
-    }
-    in_util = {
-        "path": "src/deep/nested/util.py",
-        "text": "HAY = 1\nHAYs = 2\nOTHER = 3\n",
-        "before": util.decode(),
-        "sha256": sha256_hex(util),
-        "replaced": 2,
-        "buffer": False,
-    }
-    assert daemon.post("search/replace", {"q": "needle", "replace": "HAY"}) == (
-        200,
-        {"files": [in_readme, in_util], "replaced": 3},
-    )
-    assert daemon.post(
-        "search/replace", {"q": "needle", "replace": "HAY", "path": "README.md"}
-    ) == (
-        200,
-        {"files": [in_readme], "replaced": 1},
-    )
-    one = {
-        "q": "needle",
-        "replace": "HAY",
-        "path": "src/deep/nested/util.py",
-        "line": 2,
-        "index": 0,
-    }
-    assert daemon.post("search/replace", one) == (
-        200,
-        {
-            "files": [
-                {
-                    **in_util,
-                    "text": "NEEDLE = 1\nHAYs = 2\nOTHER = 3\n",
-                    "replaced": 1,
-                }
-            ],
-            "replaced": 1,
-        },
-    )
-    status, rx = daemon.post(
+    everywhere = {"q": "needle", "replace": "HAY"}
+    in_one_file = {**everywhere, "path": "README.md"}
+    one_match = {**everywhere, "path": "src/deep/nested/util.py", "line": 2, "index": 0}
+    second_line = {**IN_UTIL, "text": "NEEDLE = 1\nHAYs = 2\nOTHER = 3\n", "replaced": 1}
+    for request, files, replaced in (
+        (everywhere, [IN_README, IN_UTIL], 3),
+        (in_one_file, [IN_README], 1),
+        (one_match, [second_line], 1),
+    ):
+        answer = daemon.post("search/replace", request)
+        assert answer == (200, {"files": files, "replaced": replaced}), request
+    assert workspace_files(daemon.ws) == before
+    assert _prepared(daemon, mark) == [
+        (FilesReplacePreparedScope.ALL, 2, 3),
+        (FilesReplacePreparedScope.FILE, 1, 1),
+        (FilesReplacePreparedScope.ONE, 1, 1),
+    ]
+
+
+def test_search_replace_puts_a_group_of_the_pattern_in_the_new_text(daemon: Daemon) -> None:
+    mark = trace_mark()
+    before = workspace_files(daemon.ws)
+    status, answer = daemon.post(
         "search/replace", {"q": "ne(e)dle", "regex": True, "case": True, "replace": "[$1]"}
     )
     assert status == 200
-    assert [(f["path"], f["text"], f["replaced"]) for f in rx["files"]] == [
+    assert [(file["path"], file["text"], file["replaced"]) for file in answer["files"]] == [
         ("README.md", "# Fixture\nfind the [e] here\n", 1),
         ("src/deep/nested/util.py", "NEEDLE = 1\n[e]s = 2\nOTHER = 3\n", 1),
     ]
-    buffered = {"q": "OTHER", "replace": "X", "buffers": {"src/deep/nested/util.py": "OTHER = 9\n"}}
-    assert daemon.post("search/replace", buffered) == (
-        200,
-        {
-            "files": [
-                {
-                    "path": "src/deep/nested/util.py",
-                    "text": "X = 9\n",
-                    "before": "OTHER = 9\n",
-                    "sha256": sha256_hex(util),
-                    "replaced": 1,
-                    "buffer": True,
-                }
-            ],
-            "replaced": 1,
-        },
-    )
-    assert daemon.post("search/replace", {"q": "x", "replace": "y", "path": "nope.txt"}) == (
-        200,
-        {"files": [], "replaced": 0},
-    )
-    assert daemon.post("search/replace", None) == (200, {"files": [], "replaced": 0})
     assert workspace_files(daemon.ws) == before
-    prepared = FilesReplacePreparedScope
-    assert [e for _, e in traced_events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED)] == [
-        {"scope": prepared.ALL, "files": 2, "replaced": 3},
-        {"scope": prepared.FILE, "files": 1, "replaced": 1},
-        {"scope": prepared.ONE, "files": 1, "replaced": 1},
-        {"scope": prepared.ALL, "files": 2, "replaced": 2},
-        {"scope": prepared.ALL, "files": 1, "replaced": 1},
-        {"scope": prepared.FILE, "files": 0, "replaced": 0},
-        {"scope": prepared.ALL, "files": 0, "replaced": 0},
+    assert _prepared(daemon, mark) == [(FilesReplacePreparedScope.ALL, 2, 2)]
+
+
+def test_search_replace_works_from_the_buffer_it_is_sent(daemon: Daemon) -> None:
+    mark = trace_mark()
+    before = workspace_files(daemon.ws)
+    buffers = {"src/deep/nested/util.py": "OTHER = 9\n"}
+    answer = daemon.post("search/replace", {"q": "OTHER", "replace": "X", "buffers": buffers})
+    from_the_buffer = {
+        **IN_UTIL,
+        "text": "X = 9\n",
+        "before": "OTHER = 9\n",
+        "replaced": 1,
+        "buffer": True,
+    }
+    assert answer == (200, {"files": [from_the_buffer], "replaced": 1})
+    assert workspace_files(daemon.ws) == before
+    assert _prepared(daemon, mark) == [(FilesReplacePreparedScope.ALL, 1, 1)]
+
+
+def test_search_replace_of_nothing_is_an_empty_answer(daemon: Daemon) -> None:
+    mark = trace_mark()
+    before = workspace_files(daemon.ws)
+    for request in ({"q": "x", "replace": "y", "path": "nope.txt"}, None):
+        answer = daemon.post("search/replace", request)
+        assert answer == (200, {"files": [], "replaced": 0}), request
+    assert workspace_files(daemon.ws) == before
+    assert _prepared(daemon, mark) == [
+        (FilesReplacePreparedScope.FILE, 0, 0),
+        (FilesReplacePreparedScope.ALL, 0, 0),
     ]
 
 
