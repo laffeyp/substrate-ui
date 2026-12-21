@@ -62,7 +62,6 @@ VULTURE = [
     "server.py",
     "backend",
     "topologies",
-    "launch",
     "command_line",
     "demo_topologies.py",
     "gen_demo_records.py",

@@ -6,7 +6,6 @@
     "server.py",
     "backend",
     "topologies",
-    "launch",
     "command_line",
     "signals_gen.py",
     "demo_topologies.py",

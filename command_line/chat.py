@@ -20,7 +20,7 @@ from command_line.chat_stream import sse_stream
 from command_line.console import EXIT_CONFIG, EXIT_OK, console
 from command_line.daemon import ensure_daemon_running
 from command_line.exceptions import DaemonError, DaemonNotRunningError
-from launch.catalog import load_manifests
+from backend.applications.catalog import load_manifests
 from substrate import narrate, read_record
 from substrate.record.replay import assert_replayable
 from topologies.session.session_management.session_catalog.manifest import SessionStatus

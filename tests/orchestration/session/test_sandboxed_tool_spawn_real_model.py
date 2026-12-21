@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 import pytest
 
-from launch.one_shot_runs import RunReport
+from backend.applications.one_shot_runs import RunReport
 from topologies.session.session_records.session_record import turn_replies
 from substrate import Runtime, read_record
 from topologies.session.session_tools.run_topology import make_run_topology

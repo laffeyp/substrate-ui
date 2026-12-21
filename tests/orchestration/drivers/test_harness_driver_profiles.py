@@ -37,7 +37,6 @@ _ATTRIBUTION = re.compile(r"co-authored-by|generated with|noreply@anthropic|nore
 _SCANNED = {
     KERNEL: 60,
     ROOT / "topologies": 100,
-    ROOT / "launch": 1,
     ROOT / "backend": 25,
     ROOT / "command_line": 8,
     ROOT / "electron": 20,

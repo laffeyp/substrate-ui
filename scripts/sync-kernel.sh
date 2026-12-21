@@ -29,7 +29,7 @@ from urllib.parse import unquote, urlsplit
 REPO = Path(sys.argv[1])
 KERNEL = (REPO / "../substrate").resolve()
 SHIPPING = (
-    ":(top,glob)*.py", "topologies", "launch", "backend", "command_line",
+    ":(top,glob)*.py", "topologies", "backend", "command_line",
     "electron", "web", "harness", "scripts", "build", "electron-builder.config.js",
     "package.json", "package-lock.json", ".npmrc", ".node-version", ".nvmrc",
     ".python-version", "pyproject.toml", "uv.lock", "setup.cfg", "mypy.ini",

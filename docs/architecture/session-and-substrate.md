@@ -12,7 +12,7 @@ need the UI repository to run a topology, inspect a record, or use its preserved
 | Public Python computation library | Declarative topology shapes, single-writer Bus, asynchronous Runtime and durable records in the separate `substrate` package |
 | Product Python topology | Cohesive graph declaration and mechanisms in `topologies/session/`; public library objects compose the graph |
 | Product Python services | Session opening, runs, registry, workspace, prompts, delegation and language features beside that graph in `topologies/session/` |
-| Launch adapters | `launch/` loads manifests/catalog entries and bridges launching to concrete factories; it is not the definition of a topology |
+| Applications | `backend/applications/` reads the applications' manifests, builds each application from the inputs of a run, and runs it; it is not the definition of a topology |
 | HTTP transport | `server.py` composes the server; `backend/` owns listeners, routes and request/response handling |
 | Command interface | `command_line/` owns CLI parsing and daemon interaction |
 | Electron TypeScript | `electron/main.ts` enters the main-process composition; `electron/main/` owns application lifecycle and host services; preload code defines the renderer bridge |
@@ -65,7 +65,7 @@ producer and view. Session events such as language profiles travel through the s
 record as other session events. Language analysis is a UI feature, not a public Substrate
 dependency.
 
-The library owns the preserved example factories, manifests, bundles and templates. `launch/`
+The library owns the preserved example factories, manifests, bundles and templates. `backend/applications/`
 and product resource lookup can discover them through the installed package while retaining
 the product's session manifests and shipped guidance. There is no second copy of those public
 toy topologies inside the session package. Richer examples are future work, separate from this

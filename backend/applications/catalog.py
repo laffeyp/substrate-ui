@@ -2,10 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """An application and its manifest: schema, slots, the scan of `manifests/`, the wire form."""
 
-# NOTE: WHAT does this launch? launch/ ... launches what? Pretty unclear from its design. I don't
-# know if the separation between what I would call the server side stuff and the presentation side
-# stuff, right? Electron and React, right? And then the server side stuff, I don't know if that's
-# correctly boundary. Does it have the correct boundary?
 from __future__ import annotations
 
 import tomllib
@@ -17,7 +13,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from launch.exceptions import ManifestError
+from backend.applications.exceptions import ManifestError
 
 
 class SlotKind(StrEnum):
@@ -132,7 +128,7 @@ def load_manifests(
 
     entries: list[tuple[Path, ApplicationSpec]] = []
     previous_roots: dict[str, Path] = {}
-    for package in ("launch",):
+    for package in ("backend.applications",):
         with as_file(files(package).joinpath("manifests")) as manifest_root:
             scanned = list(_scan(manifest_root, on_error=on_error))
             for path, spec in scanned:

@@ -39,7 +39,7 @@ _SHIPPED_SESSION_BUNDLES = Path(
 
 
 def _shipped_application_bundle_roots() -> Iterator[Path]:
-    for package in ("launch",):
+    for package in ("backend.applications",):
         root = Path(str(files(package).joinpath("manifests")))
         if root.is_dir():
             yield root

@@ -16,10 +16,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import launch
 import topologies
 from _serving import call, serving
-from launch import one_shot_runs
+from backend.applications import one_shot_runs
 
 import server
 from backend import trace
@@ -135,7 +134,7 @@ def test_fault_where_names_a_function_in_a_file_under_daemon(
 def test_the_folders_whose_frames_count_are_the_daemon_and_orchestration_packages() -> None:
     assert trace._DAEMON_DIR == str(Path(trace.__file__).resolve().parent) + os.sep
     assert trace._TOPOLOGIES_DIR == str(Path(topologies.__file__).resolve().parent) + os.sep
-    assert trace._LAUNCH_DIR == str(Path(launch.__file__).resolve().parent) + os.sep
+    assert one_shot_runs.__file__.startswith(trace._DAEMON_DIR)
 
 
 def test_fault_where_names_a_function_in_a_file_under_orchestration(

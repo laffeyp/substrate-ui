@@ -84,7 +84,7 @@ def _last_answer(envs: list[dict[str, Any]]) -> str:
 @pytest.mark.timeout(60)
 async def test_list_topologies_read_back_by_model(tmp_path: Path) -> None:
     _require_model()
-    from launch.catalog import load_manifests
+    from backend.applications.catalog import load_manifests
     from topologies.session.session_tools.listings import make_list_topologies
 
     tools = {"list_topologies": make_list_topologies(sorted(load_manifests()))}

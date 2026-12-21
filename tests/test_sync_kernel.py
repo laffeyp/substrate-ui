@@ -432,7 +432,7 @@ def test_refuses_different_installed_ui_before_build(install, key):
     "path",
     (
         "server.py build/entitlements.mac.plist package-lock.json root_application.py "
-        "topologies/new.py launch/new.py backend/new.py command_line/new.py electron/new.ts "
+        "topologies/new.py backend/applications/new.py backend/new.py command_line/new.py electron/new.ts "
         "web/ignored.ts harness/new.ts scripts/new.sh uv.lock .python-version"
     ).split(),
 )

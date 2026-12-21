@@ -6,7 +6,6 @@ root_packages =
 	harness
 	substrate
 	substrate_command_line
-	launch
 	topologies
 	command_line
 exclude_type_checking_imports = True
@@ -27,6 +26,7 @@ layers =
 	(workspace)
 	(exchange)
 	(trace) | (paths) | (text_forms) | (waits) | (exceptions)
+	(applications)
 
 [importlinter:contract:daemon-not-server]
 name = nothing imports server at run time
@@ -34,7 +34,6 @@ type = forbidden
 source_modules =
 	command_line
 	backend
-	launch
 	topologies
 forbidden_modules =
 	server
@@ -46,7 +45,6 @@ source_modules =
 	command_line
 	backend
 	harness
-	launch
 	scripts
 	tests
 	topologies
@@ -67,7 +65,6 @@ name = session and product topologies import no daemon, server, seam or substrat
 type = forbidden
 allow_indirect_imports = true
 source_modules =
-	launch
 	topologies
 forbidden_modules =
 	backend
@@ -137,19 +134,18 @@ source_modules =
 forbidden_modules =
 	backend
 	backend.application_services.owners
-	launch
 	server
 	topologies.session.build_and_review_runs.start
 	topologies.session.session_management.session_creation
 	topologies.session.session_management.sessions
 	topologies.session.session_tools.assembly
 
-[importlinter:contract:launch-below-session-service]
-name = launch adapters do not import the session service or opening coordinator
+[importlinter:contract:applications-below-session-service]
+name = the applications do not import the session service or opening coordinator
 type = forbidden
 allow_indirect_imports = True
 source_modules =
-	launch
+	backend.applications
 forbidden_modules =
 	backend.application_services.owners
 	topologies.session.build_and_review_runs.start
@@ -164,7 +160,6 @@ allow_indirect_imports = true
 source_modules =
 	backend
 	harness
-	launch
 	scripts
 	topologies
 forbidden_modules =
@@ -187,7 +182,6 @@ source_modules =
 	command_line
 	backend
 	harness
-	launch
 	scripts
 	topologies
 forbidden_modules =
@@ -204,7 +198,6 @@ source_modules =
 	topologies.session.language_analysis.text_measurement
 forbidden_modules =
 	backend
-	launch
 	topologies.session.producers.registrations
 	topologies.session.session_vocabulary
 	topologies.session.topology

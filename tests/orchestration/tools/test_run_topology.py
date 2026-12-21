@@ -18,10 +18,10 @@ import pytest
 from msgspec import Struct
 
 from topologies.session.session_records.run_lineage.run_record import ParentLink
-from launch.catalog import load_manifests
+from backend.applications.catalog import load_manifests
 from topologies.session.session_management import state_folders
-from launch.builders import APP_BUILDERS
-from launch.one_shot_runs import OneShotRuns, RunReport
+from backend.applications.builders import APP_BUILDERS
+from backend.applications.one_shot_runs import OneShotRuns, RunReport
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders

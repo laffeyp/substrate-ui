@@ -109,7 +109,6 @@ def test_vulture_findings_parse_named_findings_and_unnamed_ones(
     assert "gen_demo_records.py" in command
     assert "backend" in command
     assert "topologies" in command
-    assert "launch" in command
     assert "command_line" in command
     assert "signals_gen.py" not in command
 

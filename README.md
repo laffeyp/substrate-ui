@@ -68,7 +68,7 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 | `electron/main.ts`, `main/menu.ts`, `menu_commands.ts`, `preload.ts` | Spawns the backend, reads back the port, opens the window; the native menu; the bridge to the window. Compiled into `dist-main/`. |
 | `server.py`, `backend/` | The HTTP backend: its listeners, its routes, the trace and the quit. `server.py` starts it. |
 | `topologies/session/` | The complete session graph, its turns, children, language analysis, records and workspace mechanisms, composed with the installed Substrate library. |
-| `launch/` | Product launch adapters and catalog/manifests; public examples remain in the installed library. |
+| `backend/applications/` | The applications a session's tools and the server's routes start: their manifests and bundles, their builders and their runs. The example topologies they run are installed with substrate. |
 | `command_line/` | The verbs of `python -m command_line`. |
 | `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
 | `web/controller/` | Per-pane controller. Signal vocabulary at `web/vocabulary/signals/versions/current.json`. |

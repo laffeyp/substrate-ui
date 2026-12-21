@@ -13,7 +13,6 @@ const PRODUCT_ROOTS = [
   "electron/",
   "backend/",
   "topologies/",
-  "launch/",
   "command_line/",
   "harness/",
   "scripts/",
@@ -190,11 +189,13 @@ function testsOfChangedData(changed: string[]): string[] {
     changed
       .filter(
         (path) =>
-          (path.startsWith("topologies/session/") || path.startsWith("launch/")) &&
+          (path.startsWith("topologies/session/") || path.startsWith("backend/applications/")) &&
           !path.endsWith(".py"),
       )
       .map((path) =>
-        path.startsWith("launch/") ? "applications" : path.split("/")[2].replace(/^shipped_/, ""),
+        path.startsWith("backend/applications/")
+          ? "applications"
+          : path.split("/")[2].replace(/^shipped_/, ""),
       ),
   );
   return [...folders].flatMap((folder) => [

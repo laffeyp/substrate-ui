@@ -15,9 +15,9 @@ import pytest
 from msgspec import Struct
 from substrate import Initial, Producer, RunStatus, Topology, View, ViewName
 
-from launch import one_shot_runs
-from launch.catalog import load_manifests
-from launch.one_shot_runs import (
+from backend.applications import one_shot_runs
+from backend.applications.catalog import load_manifests
+from backend.applications.one_shot_runs import (
     OneShotRuns,
     RunReport,
     StartedComposite,

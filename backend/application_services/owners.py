@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from launch.catalog import ApplicationCatalog
-from launch.one_shot_runs import OneShotRuns
+from backend.applications.catalog import ApplicationCatalog
+from backend.applications.one_shot_runs import OneShotRuns
 from topologies.session.session_management.background_work import BackgroundWork
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe

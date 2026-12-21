@@ -14,8 +14,8 @@ from typing import Any, get_type_hints
 import msgspec
 import pytest
 
-from launch.catalog import load_manifests
-from launch.one_shot_runs import RunReport
+from backend.applications.catalog import load_manifests
+from backend.applications.one_shot_runs import RunReport
 from topologies.session.session_tools.listings import ListApplicationsArgs
 from topologies.session.session_tools.listings import ListRecordsArgs
 from topologies.session.session_tools.listings import ListSessionsArgs

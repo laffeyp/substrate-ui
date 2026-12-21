@@ -20,8 +20,8 @@ from typing import Any
 from substrate import RUN_FINALISED, RunStatus, Runtime, describe_error, read_record
 
 from topologies.session.session_management import state_folders
-from launch.builders import APP_BUILDERS, validate_topology_inputs
-from launch.pair_coding import COMPOSITE_APP_BUILDERS
+from backend.applications.builders import APP_BUILDERS, validate_topology_inputs
+from backend.applications.pair_coding import COMPOSITE_APP_BUILDERS
 from topologies.session.model_drivers.responders import Responders
 from topologies.session.session_records import record_tail
 from topologies.session.turn_execution.threads import QUIT_CALLER

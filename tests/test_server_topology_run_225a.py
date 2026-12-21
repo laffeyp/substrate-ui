@@ -33,7 +33,7 @@ from substrate import (
     read_record,
     quiescence,
 )  # noqa: E402
-from launch import one_shot_runs  # noqa: E402
+from backend.applications import one_shot_runs  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402

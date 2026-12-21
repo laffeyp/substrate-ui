@@ -43,7 +43,7 @@ repos:
         entry: >-
           bash -c 'gate=../substrate/scripts/check_status_literals.sh;
           [ -f "$gate" ] || { echo "status-literals: missing $gate (the kernel checkout beside this repository)" >&2; exit 1; };
-          bash "$gate" *.py backend topologies launch command_line scripts web'
+          bash "$gate" *.py backend topologies command_line scripts web'
         language: unsupported
         pass_filenames: false
       - id: eslint
@@ -97,11 +97,11 @@ repos:
         types: [python]
       - id: import-layers
         name: import-layers
-        description: the daemon, topologies, launch and command_line packages' layers and substrate-ui's imports of substrate's public names only (import-linter 2.11, .importlinter)
+        description: the backend, topologies and command_line packages' layers and substrate-ui's imports of substrate's public names only (import-linter 2.11, .importlinter)
         entry: uv run --project . lint-imports
         language: unsupported
         pass_filenames: false
-        files: ^(server\.py|backend/.*\.py|(?:topologies|launch)/.*\.py|command_line/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
+        files: ^(server\.py|backend/.*\.py|topologies/.*\.py|command_line/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
       - id: server-refs
         name: server-refs
         description: no comment places a name that lives under backend/ in server.py

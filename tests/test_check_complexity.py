@@ -201,8 +201,8 @@ def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
         "", encoding="utf-8"
     )
     (repo / "topologies" / "session" / "__init__.py").write_text("", encoding="utf-8")
-    (repo / "launch").mkdir()
-    (repo / "launch" / "catalog.py").write_text("", encoding="utf-8")
+    (repo / "backend" / "applications").mkdir()
+    (repo / "backend" / "applications" / "catalog.py").write_text("", encoding="utf-8")
     (repo / "command_line").mkdir()
     (repo / "command_line" / "chat.py").write_text("", encoding="utf-8")
     fake = _fake_run(0, "[]")
@@ -211,10 +211,10 @@ def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
     files = fake.command[fake.command.index("--force-exclude") + 2 :]  # type: ignore[attr-defined]
     assert files == [
         *cc.MODULES,
+        "backend/applications/catalog.py",
         "backend/sessions/turn.py",
         "topologies/session/__init__.py",
         "topologies/session/turn_execution/queue.py",
-        "launch/catalog.py",
         "command_line/chat.py",
     ]
 

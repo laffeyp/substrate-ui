@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from launch.catalog import ApplicationSpec, load_manifests, spec_to_wire
-from launch.exceptions import ManifestError
+from backend.applications.catalog import ApplicationSpec, load_manifests, spec_to_wire
+from backend.applications.exceptions import ManifestError
 
 _VALID_MANIFEST = """
 name = "code_review"
@@ -102,9 +102,10 @@ def test_shipped_applications_directory_is_readable() -> None:
 
 @pytest.fixture
 def shipped_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    root = tmp_path / "launch" / "manifests"
-    root.mkdir(parents=True)
-    monkeypatch.setattr("launch.catalog.files", {"launch": tmp_path / "launch"}.__getitem__)
+    root = tmp_path / "manifests"
+    root.mkdir()
+    packages = {"backend.applications": tmp_path}
+    monkeypatch.setattr("backend.applications.catalog.files", packages.__getitem__)
     return root
 
 

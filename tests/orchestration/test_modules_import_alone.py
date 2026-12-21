@@ -14,7 +14,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 _PROGRAM = [
     "topologies",
-    "launch",
     "backend",
     "command_line",
     "signals_gen",
@@ -161,13 +160,13 @@ _EXPECTED = {
         "topologies.session.workspace_access.git_rules",
         "topologies.session.workspace_access.recent_workspaces",
     },
-    "launch": {
-        "launch",
-        "launch.builders",
-        "launch.catalog",
-        "launch.exceptions",
-        "launch.one_shot_runs",
-        "launch.pair_coding",
+    "backend.applications": {
+        "backend.applications",
+        "backend.applications.builders",
+        "backend.applications.catalog",
+        "backend.applications.exceptions",
+        "backend.applications.one_shot_runs",
+        "backend.applications.pair_coding",
     },
 }
 
@@ -186,7 +185,13 @@ print(json.dumps(failures))
 
 
 @pytest.mark.parametrize(
-    ("package", "floor"), [("topologies", 60), ("launch", 1), ("backend", 25), ("command_line", 8)]
+    ("package", "floor"),
+    [
+        ("topologies", 60),
+        ("backend/applications", 1),
+        ("backend", 25),
+        ("command_line", 8),
+    ],
 )
 def test_every_module_imports_alone(package: str, floor: int) -> None:
     paths = sorted((ROOT / package).rglob("*.py"))

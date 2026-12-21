@@ -42,7 +42,7 @@ class _StubRegistry:
 
 
 def test_list_topologies_returns_the_application_names() -> None:
-    from launch.catalog import load_manifests
+    from backend.applications.catalog import load_manifests
 
     names = sorted(load_manifests())
     out = run_decoded(make_list_topologies(names), [{}])
@@ -51,7 +51,7 @@ def test_list_topologies_returns_the_application_names() -> None:
 
 
 def test_list_applications_returns_shipped_specs() -> None:
-    from launch.catalog import load_manifests
+    from backend.applications.catalog import load_manifests
 
     tool = make_list_applications(load_manifests())
     out = run_decoded(tool, [{}])

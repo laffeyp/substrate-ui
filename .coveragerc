@@ -2,7 +2,7 @@
 #   uv run coverage run --rcfile=.coveragerc --branch -m pytest tests -q
 # Run in substrate-ui so the source paths and coverage outputs are relative to this checkout.
 #
-# Include the UI modules and packages, including topologies and launch. Listing scripts/ separately
+# Include the UI modules and packages, including topologies and backend. Listing scripts/ separately
 # lets coverage.py report its unexecuted modules even though it has no __init__.py.
 [run]
 branch = True

@@ -45,7 +45,7 @@ Open a file in a folder the index marks closed only when a current document poin
 
 - `electron/main.ts`, `electron/main/` (among them `daemon_process.ts`, which spawns the backend), `electron/menu_commands.ts`, `electron/preload.ts`
 - `server.py`, `backend/`
-- `topologies/session/`, `launch/`, `command_line/`
+- `topologies/session/`, `backend/applications/`, `command_line/`
 - `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/`, `web/controller/`, `web/views/transcript/`
 - `harness/shakeout/`, `harness/run_gates.ts`, `harness/gate_index.ts`
 - `tests/`
@@ -133,7 +133,7 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | 1 | `uv run --project . ruff check .` | 0 | Lint. The hook `ruff-check` runs the same command on staged files. |
 | 2 | `uv run --project . ruff format --check .` | 0 | Formatter. Fails if any file is out of format. The hook `ruff-format` runs it on staged files. |
 | 3 | `uv run --project . python scripts/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
-| 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p electron` into a cleared `dist-main/`, mypy on `server.py daemon topologies launch command_line`, `eslint web/ harness/ electron/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
+| 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p electron` into a cleared `dist-main/`, mypy on `server.py daemon topologies command_line`, `eslint web/ harness/ electron/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
 | 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test` over the client-spec folders of chapter 2. CI runs the specs as `npm run test:unit:coverage` (nyc) under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project . python -m pytest tests/ -q -p no:cacheprovider`. |
@@ -253,7 +253,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 - `npm run electron` compiles `electron/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`electron/main/daemon_process.ts`, the unpackaged branch).
 - Window source: edit under `web/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
-- Backend source: edit `server.py`, `backend/`, `topologies/`, `launch/`, `command_line/`. Restart `npm run electron`.
+- Backend source: edit `server.py`, `backend/`, `topologies/`, `backend/applications/`, `command_line/`. Restart `npm run electron`.
 - Library source: edit `../substrate/src/substrate/`, then `bash scripts/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
 - After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
 
@@ -291,7 +291,7 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | `typecheck` | `tsc --noEmit` | none | `npm run --silent typecheck` |
 | `signals` | every `emit` names a tag of the locked vocabulary | none | `npm run --silent signals` |
 | `comments` | a file holds no comment below the one at its top | none | `uv run --project . python ../substrate/scripts/strip_comments.py --check` |
-| `status-literals` | no status compared to a string literal; fails, naming it, when the kernel's gate script is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py daemon topologies launch command_line scripts web` |
+| `status-literals` | no status compared to a string literal; fails, naming it, when the kernel's gate script is missing | none | `bash ../substrate/scripts/check_status_literals.sh *.py daemon topologies command_line scripts web` |
 | `eslint` | `eslint web/ harness/ electron/ scripts/` | `eslint-suppressions.json` | `npm run --silent lint` |
 | `prettier` | staged `.ts` and `.tsx` files are formatted | none | `npx prettier --check` (prettier 3.10.2) |
 | `eslint-directive-reasons` | every `eslint-disable` comment states its reason after `--` | none | grep, in the hook entry |
@@ -454,7 +454,7 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 8.  process/BACKLOG.md
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
 10. electron/main.ts, electron/main/, electron/menu_commands.ts, electron/preload.ts, server.py, backend/
-11. topologies/session/, launch/, command_line/
+11. topologies/session/, backend/applications/, command_line/
 12. web/reveal.html, web/window/, web/app/, web/editor/, web/controller/, web/views/transcript/
 13. harness/shakeout/, harness/gate_index.ts, tests/
 14. scripts/release.sh, scripts/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml

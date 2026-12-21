@@ -68,7 +68,7 @@ from backend.workspace.routes_search import (
     session_search_replace,
 )
 from backend.workspace.routes_write import session_file_write, session_file_written
-from launch.catalog import spec_to_wire
+from backend.applications.catalog import spec_to_wire
 
 
 Match = Callable[[str], tuple[str, ...] | None]

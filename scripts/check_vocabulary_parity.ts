@@ -64,7 +64,6 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "server.py"),
   join(REPO_ROOT, "backend"),
   join(REPO_ROOT, "topologies"),
-  join(REPO_ROOT, "launch"),
   join(REPO_ROOT, "command_line"),
 ];
 const SCAN_EXTS = new Set([".ts", ".tsx", ".js", ".py"]);

@@ -109,43 +109,43 @@
       "note": "macOS system tool the file runs; seen by knip once the file is an entry (sprint 3, commit 5)"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "BOOL",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "INT",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "LINE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "ONE_SHOT",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "PROSE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "SESSION_COMPOSITE",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
-      "file": "launch/catalog.py",
+      "file": "backend/applications/catalog.py",
       "kind": "unused variable",
       "symbol": "required",
       "note": "moved unchanged from substrate, where no dead-code check ran"

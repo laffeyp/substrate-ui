@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from backend.exchange import Exchange
-from launch.one_shot_runs import StartedRun
+from backend.applications.one_shot_runs import StartedRun
 from topologies.session.exceptions import BuilderFailedError
 from topologies.session.exceptions import MissingInputError
 from topologies.session.exceptions import NoBuilderError
