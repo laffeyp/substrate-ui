@@ -177,11 +177,25 @@ def _fake_run(returncode: int, stdout: str, stderr: str = "") -> object:
     return run
 
 
+def _write_tree(repo: Path, *paths: str) -> None:
+    for name in (*cc.MODULES, *paths):
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+
+
+ONE_FILE_EACH = (
+    "backend/server.py",
+    "topologies/session.py",
+    "command_line/chat.py",
+    "scripts/checks/a_tool.py",
+)
+
+
 def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (repo / "scripts" / "checks" / "b_tool.py").write_text("", encoding="utf-8")
-    (repo / "scripts" / "checks" / "a_tool.py").write_text("", encoding="utf-8")
+    _write_tree(repo, *ONE_FILE_EACH)
     fake = _fake_run(0, '[{"code": "C901"}]')
     monkeypatch.setattr(subprocess, "run", fake)
     assert cc.run_ruff() == [{"code": "C901"}]
@@ -190,36 +204,45 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     assert command[command.index("--config") + 1] == "lint.mccabe.max-complexity = 10"
     assert "--exit-zero" in command
     files = command[command.index("--force-exclude") + 2 :]
-    assert files == [*cc.MODULES, "scripts/checks/a_tool.py", "scripts/checks/b_tool.py"]
+    assert files == [*cc.MODULES, *ONE_FILE_EACH]
     assert fake.kwargs["cwd"] == repo  # type: ignore[attr-defined]
 
 
-def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
+def test_run_ruff_passes_the_files_of_each_folder_in_order_and_at_any_depth(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (repo / "backend" / "sessions").mkdir(parents=True)
-    (repo / "backend" / "sessions" / "turn.py").write_text("", encoding="utf-8")
-    (repo / "topologies" / "session" / "turn_execution").mkdir(parents=True)
-    (repo / "topologies" / "session" / "turn_execution" / "queue.py").write_text(
-        "", encoding="utf-8"
-    )
-    (repo / "topologies" / "session" / "__init__.py").write_text("", encoding="utf-8")
-    (repo / "backend" / "applications").mkdir()
-    (repo / "backend" / "applications" / "catalog.py").write_text("", encoding="utf-8")
-    (repo / "command_line").mkdir()
-    (repo / "command_line" / "chat.py").write_text("", encoding="utf-8")
-    fake = _fake_run(0, "[]")
-    monkeypatch.setattr(subprocess, "run", fake)
-    cc.run_ruff()
-    files = fake.command[fake.command.index("--force-exclude") + 2 :]  # type: ignore[attr-defined]
-    assert files == [
-        *cc.MODULES,
+    files = [
         "backend/applications/catalog.py",
         "backend/sessions/turn.py",
         "topologies/session/__init__.py",
         "topologies/session/turn_execution/queue.py",
         "command_line/chat.py",
+        "scripts/checks/a_tool.py",
+        "scripts/checks/b_tool.py",
+        "scripts/release/sync_kernel/update.py",
     ]
+    _write_tree(repo, *reversed(files))
+    fake = _fake_run(0, "[]")
+    monkeypatch.setattr(subprocess, "run", fake)
+    cc.run_ruff()
+    command = fake.command  # type: ignore[attr-defined]
+    assert command[command.index("--force-exclude") + 2 :] == [*cc.MODULES, *files]
+
+
+@pytest.mark.parametrize("folder", cc.FOLDERS)
+def test_a_folder_that_gives_no_python_fails_by_its_name(repo: Path, folder: str) -> None:
+    _write_tree(repo, *(path for path in ONE_FILE_EACH if not path.startswith(f"{folder}/")))
+    with pytest.raises(SystemExit) as raised:
+        cc.run_ruff()
+    assert str(raised.value) == f"check_complexity: {folder} gives no Python file to read"
+
+
+def test_a_module_that_is_gone_fails_by_its_name(repo: Path) -> None:
+    _write_tree(repo, *ONE_FILE_EACH)
+    (repo / "server.py").unlink()
+    with pytest.raises(SystemExit) as raised:
+        cc.run_ruff()
+    assert str(raised.value) == "check_complexity: server.py gives no Python file to read"
 
 
 def test_run_ruff_exits_when_ruff_itself_fails(monkeypatch: pytest.MonkeyPatch) -> None:

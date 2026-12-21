@@ -40,6 +40,7 @@ import sys
 from pathlib import Path
 
 from baselines.entries import merged_keyed
+from source_files import require_files
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "scripts" / "checks" / "complexity_baseline.json"
@@ -48,6 +49,7 @@ MODULES = [
     "server.py",
     "signals_gen.py",
 ]
+FOLDERS = ("backend", "topologies", "command_line", "scripts")
 MESSAGE = re.compile(r"^`(?P<name>.+)` is too complex \((?P<complexity>\d+) > \d+\)$")
 
 Key = tuple[str, str]
@@ -70,18 +72,15 @@ def qualified_names(path: Path) -> dict[int, str]:
     return names
 
 
-def python_files(folder: str, pattern: str) -> list[str]:
-    return sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / folder).glob(pattern))
+def python_files(folder: str) -> list[str]:
+    return sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / folder).rglob("*.py"))
 
 
 def checked_files() -> list[str]:
-    return [
-        *MODULES,
-        *python_files("backend", "**/*.py"),
-        *python_files("topologies", "**/*.py"),
-        *python_files("command_line", "**/*.py"),
-        *python_files("scripts", "*/*.py"),
-    ]
+    modules = {module: [module] if (ROOT / module).is_file() else [] for module in MODULES}
+    found = modules | {folder: python_files(folder) for folder in FOLDERS}
+    require_files("check_complexity", "Python", found)
+    return [path for paths in found.values() for path in paths]
 
 
 def run_ruff() -> list[dict]:
