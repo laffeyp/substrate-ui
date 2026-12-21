@@ -12,18 +12,17 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOSITORY))
 
 import backend.app_state as app_state  # noqa: E402
 
-captured: dict[str, Any] = {}
+captured: dict[str, app_state.App] = {}
 make_app = app_state.App.__init__
 
 
-def make_and_capture(self: Any, *arguments: object, **keywords: object) -> None:
+def make_and_capture(self: app_state.App, *arguments: object, **keywords: object) -> None:
     make_app(self, *arguments, **keywords)
     captured["app"] = self
 

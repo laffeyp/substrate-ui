@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Predicate, Topology
+from substrate import Ctx, Predicate, Topology
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_tools.calculator import CALCULATOR
 from topologies.session.triggers import factories as triggers
@@ -27,7 +27,7 @@ TOOL_STEPS = 5
 def slow_the_tool_result_predicates(monkeypatch: pytest.MonkeyPatch) -> None:
     answers_reply = triggers.answers_reply
 
-    def slowed(context: Any) -> bool:
+    def slowed(context: Ctx[Any]) -> bool:
         time.sleep(SLOW_SECONDS)
         return answers_reply(context)
 

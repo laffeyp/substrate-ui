@@ -46,7 +46,7 @@ def process_alive(process_id: int) -> bool:
     return True
 
 
-def wait_for(condition: Callable[[], Any], what: str, seconds: float = 60.0) -> Any:
+def wait_for[Found](condition: Callable[[], Found], what: str, seconds: float = 60.0) -> Found:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         value = condition()

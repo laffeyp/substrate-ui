@@ -6,18 +6,23 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
+from typing import Protocol
 
 from substrate import Initial
+from substrate_language_models.model_call import Responder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 
 
+class NamedResponder(Responder, Protocol):
+    name: str
+
+
 def run_turn(
     root: Path,
-    driver: Any,
+    driver: NamedResponder,
     text: str,
     turn_index: int,
     *,
