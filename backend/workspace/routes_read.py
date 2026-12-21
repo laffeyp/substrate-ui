@@ -84,11 +84,6 @@ def session_workspace_root(exchange: Exchange, session_id: str) -> Path | None:
     return root
 
 
-def _send_frame(exchange: Exchange, frame: bytes) -> None:
-    exchange.wfile.write(frame)
-    exchange.wfile.flush()
-
-
 def session_files_watch(exchange: Exchange, session_id: str) -> None:
     root = session_workspace_root(exchange, session_id)
     if root is None:
@@ -99,7 +94,7 @@ def session_files_watch(exchange: Exchange, session_id: str) -> None:
     TRACE.emit(Signal.FILES_WATCH_OPENED, {"session_id": session_id, **opened})
     sent = 0
     with contextlib.suppress(OSError):
-        _send_frame(exchange, b"event: ready\ndata: " + msgspec.json.encode(opened) + b"\n\n")
+        exchange.send_frame(b"event: ready", b"data: " + msgspec.json.encode(opened))
         last_write = time.monotonic()
         while True:
             time.sleep(WATCH_POLL_S)
@@ -109,12 +104,11 @@ def session_files_watch(exchange: Exchange, session_id: str) -> None:
             changes = _workspace_changes(before, after)
             before = after
             if changes:
-                body = msgspec.json.encode({"changes": changes})
-                _send_frame(exchange, b"data: " + body + b"\n\n")
+                exchange.send_frame(b"data: " + msgspec.json.encode({"changes": changes}))
                 sent += 1
                 last_write = time.monotonic()
             elif time.monotonic() - last_write >= _WATCH_PING_S:
-                _send_frame(exchange, b": ping\n\n")
+                exchange.send_frame(b": ping")
                 last_write = time.monotonic()
     TRACE.emit(Signal.FILES_WATCH_CLOSED, {"session_id": session_id, "change_events": sent})
 

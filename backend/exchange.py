@@ -95,6 +95,10 @@ class Exchange(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
 
+    def send_frame(self, *lines: bytes) -> None:
+        self.wfile.write(b"\n".join(lines) + b"\n\n")
+        self.wfile.flush()
+
     def send(self, code: int, body: bytes, ctype: str) -> None:
         path = urlparse(self.path).path
         if code >= 400 and path.startswith("/api/"):

@@ -33,11 +33,6 @@ def _is_served(folder: Path) -> bool:
     return any(folder.is_relative_to(root.resolve()) for root in roots)
 
 
-def _send_frame(exchange: Exchange, frame: bytes) -> None:
-    exchange.wfile.write(frame)
-    exchange.wfile.flush()
-
-
 def record_events_by_path(exchange: Exchange, raw_path: str, since_seq: int) -> None:
     try:
         folder = Path(raw_path).resolve()
@@ -57,7 +52,7 @@ def record_events_by_path(exchange: Exchange, raw_path: str, since_seq: int) -> 
         while not finished:
             for envelope in follower.read_new():
                 if _is_end(envelope) or _sequence(envelope) > since_seq:
-                    _send_frame(exchange, b"data: " + msgspec.json.encode(envelope) + b"\n\n")
+                    exchange.send_frame(b"data: " + msgspec.json.encode(envelope))
                 finished = finished or _is_end(envelope)
             if not finished:
                 time.sleep(_RECORD_POLL_S)
@@ -68,11 +63,6 @@ def _place_to_go_on_from(exchange: Exchange, since_seq: int) -> int:
         return max(since_seq, int(exchange.headers.get("Last-Event-ID", since_seq)))
     except ValueError:
         return since_seq
-
-
-def _session_frame(envelope: dict[str, Any]) -> bytes:
-    number = str(_sequence(envelope)).encode()
-    return b"id: " + number + b"\ndata: " + msgspec.json.encode(envelope) + b"\n\n"
 
 
 def session_events(exchange: Exchange, session_id: str, since_seq: int) -> None:
@@ -88,12 +78,13 @@ def session_events(exchange: Exchange, session_id: str, since_seq: int) -> None:
         while True:
             unseen = [envelope for envelope in follower.read_new() if _sequence(envelope) > seen]
             for envelope in unseen:
-                _send_frame(exchange, _session_frame(envelope))
+                number, event = b"%d" % _sequence(envelope), msgspec.json.encode(envelope)
+                exchange.send_frame(b"id: " + number, b"data: " + event)
                 last_write = time.monotonic()
             if unseen and _is_end(unseen[-1]):
-                _send_frame(exchange, b"event: end\ndata: end\n\n")
+                exchange.send_frame(b"event: end", b"data: end")
                 return
             if time.monotonic() - last_write >= _PING_S:
-                _send_frame(exchange, b": ping\n\n")
+                exchange.send_frame(b": ping")
                 last_write = time.monotonic()
             time.sleep(_SESSION_POLL_S)

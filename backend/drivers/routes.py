@@ -47,13 +47,11 @@ def cli_pty_stream_endpoint(exchange: Exchange, cli_name: str, sign_in_id: str) 
         while True:
             output = sign_in.output_after(sent)
             if output.data:
-                exchange.wfile.write(b"data: " + base64.b64encode(output.data) + b"\n\n")
-                exchange.wfile.flush()
+                exchange.send_frame(b"data: " + base64.b64encode(output.data))
                 sent += len(output.data)
             if output.ended:
                 ending = msgspec.json.encode({"exit_code": output.exit_code})
-                exchange.wfile.write(b"event: exit\ndata: " + ending + b"\n\n")
-                exchange.wfile.flush()
+                exchange.send_frame(b"event: exit", b"data: " + ending)
                 return
             time.sleep(_STREAM_POLL_S)
 
