@@ -1,0 +1,13 @@
+# The names the app offered on main that have moved, for ../substrate/scripts/compare_offers.py.
+#
+# Each `line` stands word for word in the plan of the refactor,
+# ../substrate/process/planning/2026-12-16-refactor-direction/PLAN-2026-12-16-refactor-direction-r4.md.
+
+[[ruling]]
+line = "`scripts/` holds 41 files, one folder per group"
+[ruling.moved]
+"scripts/assay_length_drift" = "scripts/archive/assay_length_drift"
+"scripts/read_trace" = "scripts/development/read_trace"
+"scripts/run_best_of_n_verified" = "scripts/development/run_best_of_n_verified"
+"scripts/run_fanout_review" = "scripts/development/run_fanout_review"
+"scripts/run_research_sweep" = "scripts/development/run_research_sweep"
