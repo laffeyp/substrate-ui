@@ -12,6 +12,10 @@ from msgspec import Struct
 
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.session_records.run_lineage.run_record import RunRecord
+from topologies.session.session_vocabulary.controls import Control
+from topologies.session.session_vocabulary.controls import HandoffPosition
+from topologies.session.session_vocabulary.controls import LengthPosition
+from topologies.session.session_vocabulary.controls import TonePosition
 
 
 class SessionStatus(StrEnum):
@@ -54,38 +58,24 @@ class SessionManifest(Struct, frozen=True):
         return RunRecord(record_root=Path(self.record_root), parent=self.parent)
 
 
+def _check_position(control: Control, positions: type[StrEnum], given: str | None) -> None:
+    if given is None:
+        return
+    try:
+        positions(given)
+    except ValueError as exc:
+        raise ValueError(
+            f"{control} must be one of {[position.value for position in positions]}; got {given!r}"
+        ) from exc
+
+
 def check_controls(length: str | None, tone: str | None, handoff: str | None = None) -> None:
-    from topologies.session.session_vocabulary.controls import HandoffPosition
-    from topologies.session.session_vocabulary.controls import LengthPosition
-    from topologies.session.session_vocabulary.controls import TonePosition
-
-    if handoff is not None:
-        try:
-            HandoffPosition(handoff)
-        except ValueError as exc:
-            raise ValueError(
-                f"handoff must be one of {[p.value for p in HandoffPosition]}; got {handoff!r}"
-            ) from exc
-
-    if length is not None:
-        try:
-            LengthPosition(length)
-        except ValueError as exc:
-            raise ValueError(
-                f"length must be one of {[p.value for p in LengthPosition]}; got {length!r}"
-            ) from exc
-    if tone is not None:
-        try:
-            TonePosition(tone)
-        except ValueError as exc:
-            raise ValueError(
-                f"tone must be one of {[p.value for p in TonePosition]}; got {tone!r}"
-            ) from exc
+    _check_position(Control.HANDOFF, HandoffPosition, handoff)
+    _check_position(Control.LENGTH, LengthPosition, length)
+    _check_position(Control.TONE, TonePosition, tone)
 
 
 def manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
-    from topologies.session.session_vocabulary.controls import Control
-
     return {
         "session_id": m.session_id,
         "name": m.name,
@@ -110,60 +100,60 @@ def manifest_to_dict(m: SessionManifest) -> dict[str, Any]:
     }
 
 
-_VALID_STATUS: frozenset[str] = frozenset(
-    (SessionStatus.RUNNING, SessionStatus.PARKED, SessionStatus.INTERRUPTED, SessionStatus.ENDED)
-)
+def _status_of(raw: str) -> SessionStatus:
+    try:
+        return SessionStatus(raw)
+    except ValueError as exc:
+        raise ValueError(
+            f"manifest status={raw!r} not in {sorted(SessionStatus)}; manifest is corrupt"
+        ) from exc
+
+
+def _tools_of(raw: object) -> tuple[str, ...] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, (list, tuple)):
+        raise ValueError(f"manifest tools={raw!r} must be a list of strings or absent")
+    return tuple(str(tool) for tool in raw)
+
+
+def _text_or_none(value: object) -> str | None:
+    return None if value is None else str(value)
 
 
 def manifest_from_dict(d: dict[str, Any]) -> SessionManifest:
-    from topologies.session.session_vocabulary.controls import Control
-
-    status_raw = str(d["status"])
-    if status_raw not in _VALID_STATUS:
-        raise ValueError(
-            f"manifest status={status_raw!r} not in {sorted(_VALID_STATUS)}; manifest is corrupt"
-        )
-    tools_raw = d.get("tools")
-    tools: tuple[str, ...] | None
-    if tools_raw is None:
-        tools = None
-    elif isinstance(tools_raw, (list, tuple)):
-        tools = tuple(str(t) for t in tools_raw)
-    else:
-        raise ValueError(f"manifest tools={tools_raw!r} must be a list of strings or absent")
+    parent = d.get("composite_of")
+    driver_params = d.get("driver_params")
     return SessionManifest(
+        status=_status_of(str(d["status"])),
+        tools=_tools_of(d.get("tools")),
         session_id=str(d["session_id"]),
-        name=d.get("name") if d.get("name") is not None else None,
+        name=d.get("name"),
         created_at=float(d["created_at"]),
         driver=str(d["driver"]),
         workspace=str(d["workspace"]),
         workspace_shape=str(d["workspace_shape"]),
         record_root=str(d["record_root"]),
-        status=status_raw,  # type: ignore[arg-type]
-        bundle=d.get("bundle") if d.get("bundle") is not None else None,
+        bundle=d.get("bundle"),
         seed=str(d["seed"]),
-        tools=tools,
         role=str(d.get("role") or "default"),
         per_turn=str(d.get("per_turn") or ""),
-        parent=ParentLink(d["composite_of"]) if d.get("composite_of") is not None else None,
-        driver_params=(dict(d["driver_params"]) if d.get("driver_params") is not None else None),
-        length=str(d[Control.LENGTH]) if d.get(Control.LENGTH) is not None else None,
-        tone=str(d[Control.TONE]) if d.get(Control.TONE) is not None else None,
-        handoff=str(d[Control.HANDOFF]) if d.get(Control.HANDOFF) is not None else None,
+        parent=None if parent is None else ParentLink(parent),
+        driver_params=None if driver_params is None else dict(driver_params),
+        length=_text_or_none(d.get(Control.LENGTH)),
+        tone=_text_or_none(d.get(Control.TONE)),
+        handoff=_text_or_none(d.get(Control.HANDOFF)),
         language=bool(d.get("language", True)),
-        continued_session=(
-            str(d["continued_session"]) if d.get("continued_session") is not None else None
-        ),
+        continued_session=_text_or_none(d.get("continued_session")),
     )
 
 
-def replace(m: SessionManifest, **kwargs: Any) -> SessionManifest:
-    unknown = sorted(set(kwargs) - set(m.__struct_fields__))
+def replace(m: SessionManifest, **changes: object) -> SessionManifest:
+    unknown = sorted(set(changes) - set(m.__struct_fields__))
     if unknown:
         raise TypeError(f"a manifest has no field {', '.join(unknown)}")
     data = manifest_to_dict(m)
-    if "parent" in kwargs:
-        parent = kwargs.pop("parent")
-        data["composite_of"] = parent.session_id if parent is not None else None
-    data.update(kwargs)
-    return manifest_from_dict(data)
+    if "parent" in changes:
+        parent = changes.pop("parent")
+        data["composite_of"] = parent.session_id if isinstance(parent, ParentLink) else None
+    return manifest_from_dict({**data, **changes})

@@ -8,21 +8,20 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
 
 MANIFEST_FILENAME = "manifest.json"
 
 
-def atomic_write_json(path: Path, data: Any) -> None:
+def atomic_write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_str = tempfile.mkstemp(prefix=".tmp.", dir=str(path.parent))
-    tmp = Path(tmp_str)
+    descriptor, name = tempfile.mkstemp(prefix=".tmp.", dir=str(path.parent))
+    unfinished = Path(name)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fp:
-            json.dump(data, fp, indent=2, sort_keys=True)
-            fp.flush()
-            os.fsync(fp.fileno())
-        tmp.replace(path)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=2, sort_keys=True)
+            file.flush()
+            os.fsync(file.fileno())
+        unfinished.replace(path)
     except BaseException:
-        tmp.unlink(missing_ok=True)
+        unfinished.unlink(missing_ok=True)
         raise

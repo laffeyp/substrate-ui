@@ -84,3 +84,31 @@ def test_a_changed_parent_is_kept_and_an_unknown_field_is_refused(tmp_path: Path
     assert updated.parent == ParentLink("s_tree_root")
     with pytest.raises(TypeError):
         catalog.update("s_tree_leaf_a", no_such_field=1)
+
+
+def committed_manifest() -> dict[str, object]:
+    held = json.loads((COMMITTED / "s_tree_root" / MANIFEST_FILENAME).read_bytes())
+    assert isinstance(held, dict)
+    return held
+
+
+def test_a_manifest_of_the_first_keys_reads_with_the_defaults() -> None:
+    later = {"tools", "role", "per_turn", "driver_params", "length", "tone", "handoff", "language"}
+    old = {key: value for key, value in committed_manifest().items() if key not in later}
+
+    manifest = manifest_from_dict(old)
+
+    assert (manifest.role, manifest.per_turn, manifest.language) == ("default", "", True)
+    assert manifest.tools is manifest.driver_params is manifest.length is manifest.handoff is None
+
+
+def test_the_status_of_a_manifest_is_one_of_the_four() -> None:
+    assert manifest_from_dict(committed_manifest()).status in list(SessionStatus)
+
+    with pytest.raises(ValueError, match="status='gone' not in .*; manifest is corrupt"):
+        manifest_from_dict({**committed_manifest(), "status": "gone"})
+
+
+def test_tools_that_are_no_list_are_refused() -> None:
+    with pytest.raises(ValueError, match="tools='bash' must be a list of strings or absent"):
+        manifest_from_dict({**committed_manifest(), "tools": "bash"})
