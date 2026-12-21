@@ -70,9 +70,7 @@ def _registry(
 def _cleanup() -> Iterator[None]:
     yield
     while _TABLES:
-        runs = _TABLES.pop()
-        for parent in list(runs._runs):
-            runs.stop_runs_of(parent)
+        _TABLES.pop().stop_every_run(2.0)
 
 
 def _open(reg: Sessions, tmp_path: Path, sid: str) -> None:

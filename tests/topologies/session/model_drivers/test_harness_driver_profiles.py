@@ -7,6 +7,7 @@ e-mail address."""
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import os
 import re
 import shutil
@@ -102,7 +103,9 @@ def test_the_claude_profile_switches_off_its_own_setup() -> None:
     assert "--disable-slash-commands" not in flags
 
 
-def test_the_daemon_builds_claude_with_the_profile(responders: Responders) -> None:
+def test_the_daemon_builds_claude_with_the_profile(
+    responders: Responders, sent_to_program: Callable[[str, str], tuple[list[str], str]]
+) -> None:
     responder = responders.responder("claude", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
     assert responder.command[:2] == ("claude", "-p")
@@ -113,8 +116,8 @@ def test_the_daemon_builds_claude_with_the_profile(responders: Responders) -> No
         "--dangerously-skip-permissions",
     )
     assert responder.system_channel
-    argv, stdin_text = responder._call("P", "")
-    assert argv[-2:] == ["--system-prompt", ""] and stdin_text == "P"
+    arguments, stdin_text = sent_to_program("claude", "P")
+    assert arguments[-2:] == ["--system-prompt", ""] and stdin_text == "P"
 
 
 def test_the_daemon_builds_codex_to_run_outside_a_git_repo(responders: Responders) -> None:

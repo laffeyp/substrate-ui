@@ -5,6 +5,8 @@ and how it takes a tool server."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import json
 from pathlib import Path
 
@@ -25,11 +27,13 @@ def test_each_harness_profile_streams() -> None:
         assert (driver.stream_format, driver.stream_flags) == (stream_format, flags)
 
 
-def test_the_resolver_builds_a_streaming_responder(responders: Responders) -> None:
+def test_the_resolver_builds_a_streaming_responder(
+    responders: Responders, sent_to_program: Callable[[str, str], tuple[list[str], str]]
+) -> None:
     responder = responders.responder("codex", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder) and responder.stream_format == "codex-json"
-    argv, stdin_text = responder._call("P", "")
-    assert argv[-1] == "--json" and stdin_text == "P"
+    arguments, stdin_text = sent_to_program("codex", "P")
+    assert arguments[-1] == "--json" and stdin_text == "P"
 
 
 def test_mcp_flags_per_driver(responders: Responders) -> None:

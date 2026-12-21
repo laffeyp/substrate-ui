@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import threading
-import time
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
@@ -71,15 +70,6 @@ def one_shot_runs(
     )
 
 
-def until(condition: Callable[[], bool], seconds: float = 10.0) -> bool:
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        if condition():
-            return True
-        time.sleep(0.01)
-    return False
-
-
 def capture(raised: list[BaseException], work: Callable[[], object]) -> Callable[[], None]:
     def run() -> None:
         try:
@@ -90,43 +80,39 @@ def capture(raised: list[BaseException], work: Callable[[], object]) -> Callable
     return run
 
 
-def held_in_the_check() -> tuple[Callable[[], None], threading.Event, threading.Event]:
+def waiting_check() -> tuple[Callable[[], None], threading.Event, threading.Event]:
     reached, release = threading.Event(), threading.Event()
 
     def check() -> None:
         reached.set()
         release.wait(30)
+
+    return check, reached, release
+
+
+def held_in_the_check() -> tuple[Callable[[], None], threading.Event, threading.Event]:
+    wait, reached, release = waiting_check()
+
+    def check() -> None:
+        wait()
         raise StoppingError
 
     return check, reached, release
 
 
 @pytest.mark.timeout(30)
-def test_a_held_run_that_gets_its_loop_after_the_stop_began_is_stopped(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    table = RunTable()
-    release = threading.Event()
-    real = RunTable._run_on_thread
-
-    def late(held: Any, body: Any) -> None:
-        release.wait(30)
-        real(held, body)
-
-    monkeypatch.setattr(RunTable, "_run_on_thread", staticmethod(late))
+def test_a_held_run_that_gets_its_loop_after_the_stop_began_is_stopped(tmp_path: Path) -> None:
+    check, reached, release = waiting_check()
+    table = RunTable(check)
+    record = tmp_path / "record"
+    sessions = [RunSession("s_r_late", "worker", str(record))]
     starter = threading.Thread(
-        target=lambda: table.start(
-            PARENT,
-            "r_late",
-            "build",
-            [RunSession("s_r_late", "worker", str(tmp_path / "record"))],
-            sleeping_topology(),
-            tmp_path / "record",
-        )
+        target=lambda: table.start(PARENT, "r_late", "build", sessions, sleeping_topology(), record)
     )
     starter.start()
     try:
-        assert until(table.in_flight)
+        assert reached.wait(10)
+        assert table.in_flight()
         threading.Timer(1.2, release.set).start()
         table.stop_every_run(2.0)
         starter.join(10)
@@ -141,23 +127,21 @@ def test_a_held_run_that_gets_its_loop_after_the_stop_began_is_stopped(
 def test_an_application_run_that_gets_its_loop_after_the_stop_began_is_stopped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    release = threading.Event()
-    real = OneShotRuns._execute
-
-    def late(self: OneShotRuns, *arguments: object) -> Any:
-        release.wait(30)
-        return real(self, *arguments)
-
-    monkeypatch.setattr(OneShotRuns, "_execute", late)
-    runs = one_shot_runs(tmp_path, monkeypatch)
-    runs.start("best_of_n_verified", INPUTS, await_completion=False)
+    check, reached, release = waiting_check()
+    runs = one_shot_runs(tmp_path, monkeypatch, check)
+    starter = threading.Thread(
+        target=lambda: runs.start("best_of_n_verified", INPUTS, await_completion=False)
+    )
+    starter.start()
     try:
+        assert reached.wait(10)
         assert runs.in_flight()
         threading.Timer(0.5, release.set).start()
         runs.stop_every_run(2.0)
         assert not runs.in_flight()
     finally:
         release.set()
+        starter.join(10)
         runs.stop_every_run(2.0)
 
 

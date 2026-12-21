@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 from support.serving import call, serving  # noqa: E402
@@ -24,30 +24,30 @@ from types import SimpleNamespace
 from topologies.session.workspace_access import git_rules as workspace
 from topologies.session.build_and_review_runs import build
 
-_PWD = [
-    sys.executable,
-    "-c",
-    "import json, os; print(json.dumps({'type': 'result', 'result': os.getcwd(), 'usage': {}}))",
-]
+WRITES_ITS_FOLDER = """
+import json, os, sys
+with open(sys.argv[1], "a", encoding="utf-8") as folders:
+    folders.write(os.getcwd() + "\\n")
+print(json.dumps({"type": "result", "result": os.getcwd(), "usage": {}}))
+"""
 
 
 @pytest.fixture
-def built(app: server.App, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
-    monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(_PWD))
-    real = app.responders.responder
-    seen: list[tuple[str, Any]] = []
-
-    def spy(name: str, params: Any = None, **kw: object) -> Any:
-        responder = real(name, params, **kw)
-        seen.append((name, responder))
-        return responder
-
-    monkeypatch.setattr(app.responders, "responder", spy)
-    return seen
+def ran_in(
+    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[], set[Path]]:
+    folders = tmp_path / "folders.txt"
+    folders.touch()
+    command = [sys.executable, "-c", WRITES_ITS_FOLDER, str(folders)]
+    monkeypatch.setattr(app.cli_versions, "command", lambda name, version=None: list(command))
+    return lambda: {Path(line) for line in folders.read_text(encoding="utf-8").splitlines()}
 
 
 def test_each_reviewer_runs_in_its_own_worktree(
-    app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+    app: server.App,
+    tmp_path: Path,
+    ran_in: Callable[[], set[Path]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
@@ -82,13 +82,14 @@ def test_each_reviewer_runs_in_its_own_worktree(
         report = ended[rid].report
         assert ended[rid].outcome.value == "done"
         assert Path(report.reply.strip()).resolve() == wt
-    assert {Path(r._cwd).resolve() for _, r in built} >= {
-        (sb / "wt" / rid).resolve() for rid in run_ids
-    }
+    assert ran_in() >= {(sb / "wt" / rid).resolve() for rid in run_ids}
 
 
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
-    app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+    app: server.App,
+    tmp_path: Path,
+    ran_in: Callable[[], set[Path]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
@@ -121,7 +122,7 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     wt = (sb / "wt" / run_id).resolve()
     assert ended.outcome.value == "done" and ended.report.branch == branch
     assert Path(ended.report.reply.strip()).resolve() == wt
-    assert wt in {Path(r._cwd).resolve() for _, r in built}
+    assert wt in ran_in()
     git = ["git", "-C", str(repo)]
     branches = subprocess.run(
         [*git, "branch", "--format=%(refname:short)"], capture_output=True, text=True, check=True
@@ -133,7 +134,10 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
 
 
 def test_best_of_n_roles_run_in_a_run_folder_removed_after(
-    app: server.App, tmp_path: Path, built: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+    app: server.App,
+    tmp_path: Path,
+    ran_in: Callable[[], set[Path]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sb = tmp_path / "sessions"
     monkeypatch.setattr(state_folders, "sessions_base", lambda: sb)
@@ -154,7 +158,7 @@ def test_best_of_n_roles_run_in_a_run_folder_removed_after(
             timeout=60,
         )
     assert status == 200, body
-    folders = {Path(r._cwd) for _, r in built}
+    folders = ran_in()
     assert len(folders) == 1, folders
     (folder,) = folders
     assert folder.resolve() != Path(os.getcwd()).resolve()

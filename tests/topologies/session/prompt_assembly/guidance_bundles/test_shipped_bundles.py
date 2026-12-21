@@ -71,7 +71,7 @@ def test_first_shipped_bundle_wins(
         (bundle_dir / "bundle.toml").write_text(f'description = "{source}"\n', encoding="utf-8")
     monkeypatch.setattr(bundles, "_SHIPPED_SESSION_BUNDLES", session_root)
     monkeypatch.setattr(bundles, "files", app_packages.__getitem__)
-    monkeypatch.setattr(bundles, "_default_bundles_root", lambda: tmp_path / "user")
+    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path / "home"))
 
     bundle = load_bundle("shared")
     assert bundle.description == sources[0]
