@@ -93,8 +93,8 @@ def _stop(
     return stop, ending, language, catalog
 
 
-def test_only_the_first_caller_begins_the_stop() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
+def test_only_the_first_caller_begins_the_stop(tmp_path: Path) -> None:
+    stop, _, _, _ = _stop(tmp_path, {}, {})
     assert not stop.is_stopping()
     results: list[bool] = []
     callers = [
@@ -109,23 +109,24 @@ def test_only_the_first_caller_begins_the_stop() -> None:
     assert not stop.begin_stopping()
 
 
-def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
+def test_a_turn_is_refused_only_once_the_stop_has_begun(tmp_path: Path) -> None:
+    stop, _, _, _ = _stop(tmp_path, {}, {})
     stop.refuse_while_stopping()
     stop.begin_stopping()
     with pytest.raises(StoppingError, match="the daemon is shutting down"):
         stop.refuse_while_stopping()
 
 
-def test_two_stops_do_not_share_a_claim() -> None:
-    first = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
-    second = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
+def test_two_stops_do_not_share_a_claim(tmp_path: Path) -> None:
+    first, _, _, _ = _stop(tmp_path / "first", {}, {})
+    second, _, _, _ = _stop(tmp_path / "second", {}, {})
     assert first.begin_stopping() and second.begin_stopping()
 
 
-def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing() -> None:
-    language = Language()
-    stop = ProgramStop(language, BackgroundWork(), NoRuns())  # type: ignore[arg-type]
+def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing(
+    tmp_path: Path,
+) -> None:
+    stop, _, language, _ = _stop(tmp_path, {}, {})
     assert vars(stop.end_all_runs()) == dict.fromkeys(
         [
             "ended",

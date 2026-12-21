@@ -48,8 +48,8 @@ class ProgramStop:
         language_views: LanguageViews,
         background_work: BackgroundWork,
         one_shot_runs: RunsToStop,
-        catalog: SessionCatalog | None = None,
-        ending: SessionEnding | None = None,
+        catalog: SessionCatalog,
+        ending: SessionEnding,
     ) -> None:
         self._language_views = language_views
         self._background_work = background_work
@@ -83,9 +83,8 @@ class ProgramStop:
         self._language_views.stop()
         if self._background_work.runs_in_flight() or self._one_shot_runs.in_flight():
             deadline -= 2 * RUNS_STOP_WAIT_S
-        if self.catalog is not None and self.ending is not None:
-            self._stop_tasks(counts)
-            self._end_sessions(self.catalog, self.ending, counts, per_session_timeout, deadline)
+        self._stop_tasks(counts)
+        self._end_sessions(counts, per_session_timeout, deadline)
         self._stop_runs()
         return counts
 
@@ -106,14 +105,9 @@ class ProgramStop:
                 traceback.print_exception(error)
 
     def _end_sessions(
-        self,
-        catalog: SessionCatalog,
-        ending: SessionEnding,
-        counts: StopCounts,
-        per_session_timeout: float,
-        deadline: float,
+        self, counts: StopCounts, per_session_timeout: float, deadline: float
     ) -> None:
-        for manifest in list(catalog.list_all()):
+        for manifest in list(self.catalog.list_all()):
             if manifest.status in (SessionStatus.ENDED, SessionStatus.INTERRUPTED):
                 counts.skipped_ended += 1
                 continue
@@ -122,32 +116,24 @@ class ProgramStop:
                 counts.deferred += 1
                 print(f"[shutdown] deferred {manifest.session_id}: the sweep's deadline passed")
                 continue
-            wait = min(per_session_timeout, remaining)
-            self._end_session(catalog, ending, counts, manifest.session_id, wait)
+            self._end_session(counts, manifest.session_id, min(per_session_timeout, remaining))
 
-    def _end_session(
-        self,
-        catalog: SessionCatalog,
-        ending: SessionEnding,
-        counts: StopCounts,
-        session_id: str,
-        wait: float,
-    ) -> None:
+    def _end_session(self, counts: StopCounts, session_id: str, wait: float) -> None:
         try:
-            ending.interrupt_then_end(session_id, END_SOURCE, wait, lock_timeout_seconds=wait)
+            self.ending.interrupt_then_end(session_id, END_SOURCE, wait, lock_timeout_seconds=wait)
             counts.ended += 1
         except SessionBusyError:
             counts.busy += 1
             print(f"[shutdown] busy {session_id}: a turn held its lock past {wait:.0f}s")
         except FreshSessionRequiresUserMessageError:
-            self._mark_ended(catalog, counts, session_id)
+            self._mark_ended(counts, session_id)
         except Exception as error:  # noqa: BLE001 — the sessions after it are ended all the same
             traceback.print_exception(error)
             counts.failed += 1
 
-    def _mark_ended(self, catalog: SessionCatalog, counts: StopCounts, session_id: str) -> None:
+    def _mark_ended(self, counts: StopCounts, session_id: str) -> None:
         try:
-            catalog.update(session_id, status=SessionStatus.ENDED)
+            self.catalog.update(session_id, status=SessionStatus.ENDED)
             counts.skipped_fresh += 1
         except Exception:  # noqa: BLE001 — the session is counted as failed
             counts.failed += 1

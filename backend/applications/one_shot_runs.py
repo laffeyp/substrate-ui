@@ -41,6 +41,7 @@ from topologies.session.exceptions import (
 )
 from topologies.session.model_drivers.responders import Responders
 from topologies.session.session_management import state_folders
+from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_records import record_tail
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
 from topologies.session.turn_execution.threads import (
@@ -216,7 +217,7 @@ class OneShotRuns:
         self,
         applications: Callable[[], Mapping[str, ApplicationSpec]],
         responders: Responders,
-        catalog: Callable[[], Any],
+        catalog: Callable[[], SessionCatalog],
         on_fault: Callable[[str, BaseException, str], None],
         on_started: StartReport,
         on_finished: Callable[[str, str, str, int], None],
