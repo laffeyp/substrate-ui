@@ -16,6 +16,7 @@ from example_topologies.prompts import prompt_environment
 from example_topologies.research_sweep import Document, ResearchSweep
 from example_topologies.code_review import DEFAULT_ROLES
 
+from backend.applications.catalog import ApplicationSpec
 from topologies.session.model_drivers.responders import Responders
 
 
@@ -76,12 +77,9 @@ APP_BUILDERS: dict[str, Callable[[Responders, dict[str, Any], Path], Topology]] 
 }
 
 
-def validate_topology_inputs(spec: Any, inputs: dict[str, Any]) -> str | None:
+def validate_topology_inputs(spec: ApplicationSpec, inputs: dict[str, Any]) -> str | None:
     for field_name, field_spec in spec.inputs_schema.items():
-        if not isinstance(field_spec, dict):
-            continue
-        if "default" in field_spec:
-            continue
-        if field_name not in inputs:
+        is_required = isinstance(field_spec, dict) and "default" not in field_spec
+        if is_required and field_name not in inputs:
             return f"missing required input {field_name!r}"
     return None

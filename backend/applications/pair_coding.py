@@ -47,11 +47,11 @@ say so and stop.
 
 def pair_coding_application(
     *,
-    catalog: "SessionCatalog",
+    catalog: SessionCatalog,
     builder_driver_model: str,
     reviewer_driver_model: str,
     workspace: str,
-) -> tuple["SessionManifest", "SessionManifest"]:
+) -> tuple[SessionManifest, SessionManifest]:
     workspace_path = Path(workspace).expanduser().resolve()
     workspace_path.mkdir(parents=True, exist_ok=True)
 
@@ -90,7 +90,9 @@ def pair_coding_application(
     return builder_manifest, reviewer_manifest
 
 
-def build_pair_coding_sessions(catalog: Any, inputs: dict[str, Any]) -> tuple[Any, Any]:
+def build_pair_coding_sessions(
+    catalog: SessionCatalog, inputs: dict[str, Any]
+) -> tuple[SessionManifest, SessionManifest]:
     return pair_coding_application(
         catalog=catalog,
         builder_driver_model=str(inputs["builder_driver_model"]),
@@ -99,6 +101,8 @@ def build_pair_coding_sessions(catalog: Any, inputs: dict[str, Any]) -> tuple[An
     )
 
 
-COMPOSITE_APP_BUILDERS: dict[str, Callable[[Any, dict[str, Any]], tuple[Any, Any]]] = {
+COMPOSITE_APP_BUILDERS: dict[
+    str, Callable[[SessionCatalog, dict[str, Any]], tuple[SessionManifest, SessionManifest]]
+] = {
     "pair_coding": build_pair_coding_sessions,
 }
