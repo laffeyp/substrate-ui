@@ -1,73 +1,55 @@
-# Applications
+# The applications
 
-The launchable patterns library. Each is a substrate topology on real input, one command away. Every run lands on the record: lifecycle events, application events, one `ModelUsage` per model call. You can inspect, diff, and assay any of them.
+An application is a topology, or a pair of sessions, that is started from named inputs. A session's agent starts one with the tool `run_topology`, and a program with `POST /api/topology/<name>/run`. Each is declared in `manifests/<name>.manifest.toml`: its name, its inputs with their defaults, and the kind of its output. Every run writes a record, with one `ModelUsage` for each call of a model.
 
-Design_spec draft1 / product principle 6 bans "workflow," "step," and "task" as marketing reframes, including in code identifiers. The package was `workflows/` until 2026-07-31; it is `orchestration/applications/` now.
+| Application | What it runs | Its inputs |
+| --- | --- | --- |
+| `code_review` | `FanoutReview` of substrate | `repo`, `ref`, `quorum`, a model for each of the five roles, `judge_model` |
+| `best_of_n_verified` | `BestOfNVerified` of substrate | `task`, `n`, `max_rounds`, `drafter_model`, `verify_model` |
+| `research_sweep` | `ResearchSweep` of substrate | `question`, `documents`, `reader_model`, `critic_model`, `synthesizer_model` |
+| `pair_coding` | two sessions of the app | `workspace`, `builder_driver_model`, `reviewer_driver_model` |
+| `daily` | a session of the app, opened with `POST /api/session` | `driver_model` |
 
-Three topologies and one tool. `fanout_review` composes `code_review` and feeds it a real git diff. `research_sweep` is authored from the builder primitives, because map-reduce has no whole to compose against. `best_of_n_verified` composes `best_of_n_correction`. None invent kernel machinery. `delegate` is a tool_loop tool, not a topology, but it belongs here — it is the W2.1 deliverable: an agent hands a subtask to a child agent. Authoring pattern for anything new: substrate's `docs/adding-a-topology.md`.
+The first three are example topologies. Substrate owns them, with their records and tests, in `example_topologies/`, and this folder holds no version of them. `builders.py` makes each from the inputs of a run.
 
-## fanout_review — a review panel on a real git diff
+## code_review
 
-N role reviewers (security, performance, style, correctness, clarity) critique the changed files in parallel. A quorum fires a judge. `cancel_all_others` stops the stragglers.
+Reviewers in five roles, security, performance, style, correctness and clarity, read what a repository changed since `ref`, side by side. At `quorum` critiques a judge reads them and gives the verdict, and the reviewers still at work are stopped. The changes are those of tracked files and the untracked files that are new. A quorum above the number of roles counts as that number.
 
-`CodeReview` fed a real `git diff` instead of a demo blob. Composition, not engine change. The diff covers modified tracked files and any new untracked ones. `quorum` clamps to the number of roles so a narrow panel still adjudicates.
-
-```
-uv run --project ../substrate python scripts/run_fanout_review.py --repo <path> --ref HEAD~1 --model kimi-k2.6:cloud --quorum 3
-```
-
-Home: `example_topologies/fanout_review/` in substrate — `FanoutReview`, `changed_files`. Records: N `CritiquePosted` events, then one `VerdictRendered`. Contract: `tests/example_topologies/fanout_review/` in substrate.
-
-## best_of_n_verified — generate N, verify each, select the survivor
-
-A drafter model fans out N candidates. Each is verified. The judge selects the first that passes, or feeds failures into a correction round.
-
-The verifier is caller-supplied. Two shapes: a deterministic `check(response) -> (passed, reason)` where the answer is mechanically checkable (prefer this), or an independent judge Responder — judge family disjoint from the drafter family — where it isn't. Judge replies parse on the first PASS/FAIL token. Neither token means the parse fails closed, so a preambling model does not silently pass a wrong candidate.
-
-Composes `best_of_n_correction`.
-
-One verifier per candidate. The M-verifier adversarial refute panel the parity plan sketched (WORKFLOW-PARITY §W1.2) is a stronger, separate mechanism — deferred, not shipped. Noted here so the divergence from the plan is on the record (review F-20).
+The record holds a `ReviewSubject`, a `CritiquePosted` for each reviewer, and one `VerdictRendered`.
 
 ```
-uv run --project ../substrate python scripts/run_best_of_n_verified.py --task "..." --model kimi-k2.6:cloud \
-    --verifier-model glm-5.1:cloud --n 3
+uv run --project . python scripts/run_fanout_review.py --repo <path> --ref HEAD~1 --quorum 3
 ```
 
-Home: `example_topologies/best_of_n_verified/` in substrate. Records: N `Candidate`/`Verdict` pairs, then `Solved` or `Exhausted`. Every model call metered as `ModelUsage`. Contract: `tests/example_topologies/best_of_n_verified/` in substrate.
+## best_of_n_verified
 
-## research_sweep — map readers over documents, critique gaps, synthesize
+A model drafts `n` answers to a task, and each is verified. The first that passes is the answer. When none does, the reasons go into another round, up to `max_rounds`. Here the verifier is a model; it should be of another family than the drafter. Its reply is read for the first PASS or FAIL, and a reply with neither fails the draft.
 
-Map-reduce. A seeder emits one request per document. A reader extracts findings from each for the question — that is the map. A completeness critic names what the findings do not cover. A synthesizer writes the answer grounded in findings plus gaps — that is the reduce.
-
-Authored from primitives (seeder-fan plus fan-in quorum). No existing whole has that shape.
-
-A model call that fails on any of the three seams — reader, critic, synthesizer — becomes a recorded failure the sweep works around. The sweep never finalises with no answer.
+The record holds a `Candidate` and a verdict for each draft, and then `Solved` or `Exhausted`.
 
 ```
-uv run --project ../substrate python scripts/run_research_sweep.py --dir docs --glob '*.md' \
-    --question "..." --model kimi-k2.6:cloud
+uv run --project . python scripts/run_best_of_n_verified.py --task "..." --verifier-model claude --n 3
 ```
 
-Home: `example_topologies/research_sweep/` in substrate. Records: N `ReadRequest`/`Finding` pairs, then `Gaps`, then `Synthesis`. Every model call metered as `ModelUsage`. Contract: `tests/example_topologies/research_sweep/` in substrate.
+## research_sweep
 
-## delegate — an agent hands a subtask to a child agent, folds the answer back (W2.1)
+A reader takes each document and writes down what bears on the question. A critic names what the findings leave open. A synthesizer writes the answer from both. A model that fails is recorded, and the sweep goes on without it.
 
-A tool, not a topology. `make_delegate(...)` builds a `delegate` tool a tool_loop agent composes into its suite.
+`documents` is a list of objects with a `label` and a `text`. The record holds a `ReadRequest` and a `Finding` for each document, then `Gaps`, then `Synthesis`.
 
-`delegate(task)` runs a child agent on the subtask to a FinalAnswer at its own record root. The result folds back as an ordinary `ToolResult` carrying `{answer, child_root, steps}`. `child_root` is the run-granularity provenance link — the parent record cites the child.
+```
+uv run --project . python scripts/run_research_sweep.py --dir docs --glob '*.md' --question "..."
+```
 
-The child runs the real model on the real task. It gets its own `workspace/` subdir; its record lives in a sibling `record/` subdir so it cannot overwrite itself. It inherits the parent's capability set. Depth and fan-out are capped with typed failures.
+## pair_coding
 
-The tool seam is synchronous: the child runs to completion on a worker thread, blocking like `bash`. `embedded_substrate` is the concurrent-child shape, deferred.
+It opens two sessions on one workspace: a builder, and a reviewer that can read and not write. The builder is told to hand each change to the reviewer with the tool `delegate`. Ending or removing the builder ends the reviewer; ending the reviewer leaves the builder.
 
-Home: `orchestration/delegation/delegate_tool.py` and `orchestration/delegation/child_session.py`. Records: the child's own `tool_loop` record, cited from `ToolResult.output.child_root` on the parent. Contract: `tests/orchestration/delegation`.
+## Bundles
 
-## Verifying the library
+Four of the applications have a bundle of guidance, `manifests/<name>.bundle/`, which a session can open with by name.
 
-CI is the regression guard. Deterministic, no network. Each has its contract tests in substrate; `tests/orchestration/applications/test_builders.py` builds all three from a run's inputs and runs them to their ends. The contract tests assert model-facing text with spy responders — the diff reaches the panel, the question and document reach the reader, the task reaches the drafter, the candidate reaches the judge — not just event counts. Severing any of those inputs turns a test red (review F-11).
+## Tests
 
-Real-model runs are re-runnable, not committed. Each application was demonstrated once with a live model (sprints 137-141, `process/BLACKBOARD.md`). Real-model records are non-reproducible, so nothing lands in git as proof. Re-run yourself: `scripts/run_fanout_review.py`, `scripts/run_best_of_n_verified.py`, `scripts/run_research_sweep.py`. Each takes `--model <ollama-tag>`.
-
-## Assayability
-
-Every application is an assay approach. "Is this multi-agent pattern actually better than the simpler one?" is a board away, with honest statistics, because every model call is on the record as `ModelUsage`. The agency assay already found the top coder is the worst agent — the same machinery judges these. Measure it.
+`tests/orchestration/applications/` builds each of the three topologies from the inputs of a run and runs it to its end, checks that every input a manifest names is one the topology takes, and reads how a run reports its end. The three scripts run the topologies with a real model.
