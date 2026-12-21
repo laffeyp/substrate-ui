@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
 
 ID_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("run", re.compile(r"\bs_topo_[0-9a-f]{20}\b")),
@@ -65,7 +64,7 @@ class StableNames:
             value = pattern.sub(lambda found, kind=kind: self.name_of(kind, found.group(0)), value)
         return DIGEST.sub("<digest>", value)
 
-    def stable(self, value: Any, key: str = "") -> Any:
+    def stable(self, value: object, key: str = "") -> object:
         if isinstance(value, dict):
             return {
                 self.text(str(name)): self.stable(item, str(name)) for name, item in value.items()
@@ -88,7 +87,7 @@ class StableNames:
         return self.text(value)
 
     @staticmethod
-    def _stable_number(value: float, key: str) -> Any:
+    def _stable_number(value: float, key: str) -> float | str:
         if key in PORT_KEYS:
             return "<port>"
         if key in TIME_KEYS or key.endswith(("_ms", "_s", "_seconds", "_at")):

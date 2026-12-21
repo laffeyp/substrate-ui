@@ -7,12 +7,20 @@ from __future__ import annotations
 
 import difflib
 import json
-from typing import Any
+from typing import Any, TypedDict
 
 SHOWN_CHARACTERS = 240
 
 
-def first_difference(first: Any, second: Any, path: str = "") -> tuple[str, Any, Any] | None:
+class Played(TypedDict):
+    steps: list[list[Any]]
+    seconds: float
+    failed: str
+
+
+def first_difference(
+    first: object, second: object, path: str = ""
+) -> tuple[str, object, object] | None:
     if isinstance(first, dict) and isinstance(second, dict):
         for key in sorted(set(first) | set(second)):
             found = first_difference(
@@ -32,7 +40,7 @@ def first_difference(first: Any, second: Any, path: str = "") -> tuple[str, Any,
     return None if first == second else (path or "/", first, second)
 
 
-def shown(value: Any) -> str:
+def shown(value: object) -> str:
     text = json.dumps(value, sort_keys=True)
     return text if len(text) <= SHOWN_CHARACTERS else text[:SHOWN_CHARACTERS] + "..."
 
@@ -84,7 +92,7 @@ def step_lines(scene: str, first: list[list[Any]], second: list[list[Any]]) -> l
     return lines
 
 
-def differences(first: dict[str, Any], second: dict[str, Any]) -> list[str]:
+def differences(first: dict[str, Played], second: dict[str, Played]) -> list[str]:
     lines: list[str] = []
     for scene in sorted(set(first) | set(second)):
         if scene not in first or scene not in second:
