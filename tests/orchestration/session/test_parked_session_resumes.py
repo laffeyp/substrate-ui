@@ -20,7 +20,7 @@ import pytest
 from substrate import Runtime, read_record
 from topologies.session.events import UserMessage
 
-from scripts.gen_parked_session_record import parked_session_topology
+from scripts.generate.gen_parked_session_record import parked_session_topology
 
 _PARKED = Path(__file__).parent.parent / "fixtures" / "parked_session.record"
 

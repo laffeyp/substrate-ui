@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/sync-kernel.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/release/sync-kernel.sh"
 APP = "Substrate Next"
 IDENTITY = {
     "productName": APP,
@@ -74,7 +74,7 @@ class DisposableInstall:
         self.problem = ""
         self.running = True
 
-        write(self.ui / "scripts/sync-kernel.sh", SCRIPT.read_text())
+        write(self.ui / "scripts/release/sync-kernel.sh", SCRIPT.read_text())
         write(self.ui / "src/main/identity.json", json.dumps({"next": IDENTITY}))
         pin = '[tool.uv.sources]\nsubstrate-kernel = {path = "../substrate"}'
         write(self.ui / "pyproject.toml", pin)
@@ -303,7 +303,7 @@ exec(code)
             )
             stdout = SIGNER
         elif command == "bash":
-            assert arguments == ("scripts/install-local-substrate.sh",)
+            assert arguments == ("scripts/release/install-local-substrate.sh",)
             self.record("refresh")
         elif command == "npm":
             assert arguments[0] == "run"
@@ -381,7 +381,7 @@ def test_shell_entry_rejects_unknown_install_with_disposable_root(install):
     python.parent.mkdir()
     python.symlink_to(sys.executable)
     result = subprocess.run(
-        ["/bin/bash", install.ui / "scripts/sync-kernel.sh"],
+        ["/bin/bash", install.ui / "scripts/release/sync-kernel.sh"],
         env=dict(os.environ, SUBSTRATE_APP="Unknown"),
         text=True,
         capture_output=True,

@@ -19,7 +19,7 @@ Reviewers in five roles, security, performance, style, correctness and clarity, 
 The record holds a `ReviewSubject`, a `CritiquePosted` for each reviewer, and one `VerdictRendered`.
 
 ```
-uv run --project . python scripts/run_fanout_review.py --repo <path> --ref HEAD~1 --quorum 3
+uv run --project . python scripts/development/run_fanout_review.py --repo <path> --ref HEAD~1 --quorum 3
 ```
 
 ## best_of_n_verified
@@ -29,7 +29,7 @@ A model drafts `n` answers to a task, and each is verified. The first that passe
 The record holds a `Candidate` and a verdict for each draft, and then `Solved` or `Exhausted`.
 
 ```
-uv run --project . python scripts/run_best_of_n_verified.py --task "..." --verifier-model claude --n 3
+uv run --project . python scripts/development/run_best_of_n_verified.py --task "..." --verifier-model claude --n 3
 ```
 
 ## research_sweep
@@ -39,7 +39,7 @@ A reader takes each document and writes down what bears on the question. A criti
 `documents` is a list of objects with a `label` and a `text`. The record holds a `ReadRequest` and a `Finding` for each document, then `Gaps`, then `Synthesis`.
 
 ```
-uv run --project . python scripts/run_research_sweep.py --dir docs --glob '*.md' --question "..."
+uv run --project . python scripts/development/run_research_sweep.py --dir docs --glob '*.md' --question "..."
 ```
 
 ## pair_coding

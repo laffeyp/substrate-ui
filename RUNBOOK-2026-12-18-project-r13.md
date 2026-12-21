@@ -9,7 +9,7 @@
 | Last updated | 2026-12-18 |
 | Last run end to end | 2026-12-16, at `main` `4d07b964`: steps 1 — 7 of chapter 5 only, results in 10.1; steps 8 — 20 (bundle, gates against it, install) were not run, because step 17 onward replaces `/Applications/Substrate.app`. Before that: 2026-11-11, 22:03 — 22:16, no-Apple build + install, steps 1 — 20 all 0, build 1794463909; logs at `runs/packaged/sprint-486-20261111-220313/` (sprint 486). Test install: 2026-11-14, steps 1 — 20 and 17a all 0, Substrate Next build 1794724726 on kernel `6b92f483`; logs at `runs/packaged/sprint-351-20261114-223015/` (sprints 352, 353, 508). Round 11 sets no new row: no full chapter 5 run happened on branch `analysis-tooling`. Its runs were steps 1 — 7, all 0, at `runs/packaged/sprint-601-20261203T193459/` (sprint 601), and the hook list and `gates:electron` inside later cards. |
 | Scope | `substrate-ui/` only |
-| Depends on | `../substrate/`, installed into this repository's `.venv` by `bash scripts/install-local-substrate.sh` (non-editable; rerun after every library edit) |
+| Depends on | `../substrate/`, installed into this repository's `.venv` by `bash scripts/release/install-local-substrate.sh` (non-editable; rerun after every library edit) |
 | Workspace | `../README.md` says what every item around this repo is and where moved items went |
 | Methodology | `../sdd-kit-3/` (`../sdd-kit-4/` and `../sdd-kit-k2-beta/` are experiments, not in use) |
 
@@ -52,8 +52,8 @@ Open a file in a folder the index marks closed only when a current document poin
 
 ### 1.5 The build system
 
-- `scripts/release.sh`
-- `scripts/fetch-python-runtime.sh`
+- `scripts/release/release.sh`
+- `scripts/release/fetch-python-runtime.sh`
 - `electron-builder.config.js`
 - `package.json`
 - `.pre-commit-config.yaml`, `.github/workflows/ci.yml` (the checks, chapter 8A)
@@ -75,7 +75,7 @@ Open a file in a folder the index marks closed only when a current document poin
 | Backend tests | `tests/` |
 | Check list (commit hook and CI) | `.pre-commit-config.yaml`, run by `.githooks/pre-commit` |
 | CI | `.github/workflows/ci.yml` (jobs `server-tests`, `web`, `audit`, `secrets`) |
-| Baselines | `eslint-suppressions.json`, `scripts/complexity_baseline.json`, `scripts/dead_code_baseline.json`, `scripts/baselines/file_size.json`, `scripts/baselines/names.json`, `scripts/baselines/private_imports.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
+| Baselines | `eslint-suppressions.json`, `scripts/checks/complexity_baseline.json`, `scripts/checks/dead_code_baseline.json`, `scripts/checks/baselines/file_size.json`, `scripts/checks/baselines/names.json`, `scripts/checks/baselines/private_imports.json`, `.dependency-cruiser-known-violations.json`, `gitleaks-baseline.json` (chapter 8A) |
 | Client specs | the `__tests__/*.spec.ts` folders `package.json` `test:unit` names: under `src/renderer/app`, `src/renderer/window`, `src/renderer/window/pages`, `src/renderer/window/run_initials`, `src/renderer/surface`, `src/renderer/surface/input`, `src/renderer/views`, `src/renderer/views/transcript`, `src/renderer/editor`, `src/renderer/editor/codemirror`, `src/renderer/editor/instrumentation`, `src/renderer/controller`, `src/renderer/workspace`, and `src/main` |
 | Harness library specs | `harness/library/*.spec.ts` |
 | Gates | `harness/shakeout/*.ts` |
@@ -100,7 +100,7 @@ Open a file in a folder the index marks closed only when a current document poin
 - Node and `npm` on `PATH`. `package.json` names no `engines` minimum; this machine runs Node v25.9.0 and CI runs Node 22 (`actions/setup-node@v4`, `node-version: "22"`). The client-spec coverage gate read differently under 25.9.0 when it ran under c8 (chapter 8A.4).
 - `uvx` on `PATH` (it ships with `uv`): the commit hook runs `uvx pre-commit@4.7.0` and stops without it.
 - `../substrate/` checked out beside this repo.
-- Python 3.14.4 (`.python-version`); `bash scripts/install-local-substrate.sh` creates `.venv` with it and installs Substrate from `../substrate`.
+- Python 3.14.4 (`.python-version`); `bash scripts/release/install-local-substrate.sh` creates `.venv` with it and installs Substrate from `../substrate`.
 - First run of this repo: `npm ci`.
 - Release only: `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` in the environment. The three non-secret identifiers sit in the section "External SDK bridge mappings" of `WORKING_AGREEMENT.md`; the private key lives at `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, `chmod 600`, uncommitted.
 
@@ -132,12 +132,12 @@ Run from this repo's root. Each command's log goes to `runs/packaged/<sprint-id>
 | --- | --- | --- | --- |
 | 1 | `uv run --project . ruff check .` | 0 | Lint. The hook `ruff-check` runs the same command on staged files. |
 | 2 | `uv run --project . ruff format --check .` | 0 | Formatter. Fails if any file is out of format. The hook `ruff-format` runs it on staged files. |
-| 3 | `uv run --project . python scripts/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
+| 3 | `uv run --project . python scripts/generate/gen_kinds.py --check` | 0 | Generated kernel-name files are current. The hook `gen-kinds` runs it. |
 | 4 | `npm run build` | 0 | `tsc --noEmit`, `tsc -p harness`, `tsc -p src` into a cleared `dist-main/`, mypy on `server.py daemon topologies command_line`, `eslint src/ harness/ scripts/` against `eslint-suppressions.json`, `vite build` into `web/dist/`. |
 | 5 | `npm run test:unit` | 0 | Signal-vocabulary parity (`npm run signals`, also the hook `signals`), then `npx tsx --test` over the client-spec folders of chapter 2. CI runs the specs as `npm run test:unit:coverage` (nyc) under Node 22 (chapter 8A). |
 | 6 | `npx tsx harness/vm_smoke.ts` | 0 | Controller against the harness's own server. |
 | 7 | `npm run test:py` | 0 | `uv run --project . python -m pytest tests/ -q -p no:cacheprovider`. |
-| 8 | `npm run pack:runtime` | 0 | `scripts/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty kernel `src/` or `pyproject.toml` writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
+| 8 | `npm run pack:runtime` | 0 | `scripts/release/fetch-python-runtime.sh`: CPython 3.14.4, kernel wheel built from `../substrate` HEAD. A dirty kernel `src/` or `pyproject.toml` writes `build/python/VERIFICATION_BUILD` and marks the runtime not releasable. |
 | 9 | `npm run pack:dev` | 0 | Runs steps 4 and 8 first, then electron-builder with `-c.mac.identity=null -c.mac.notarize=false`. The log prints `skipped macOS code signing  reason=identity explicitly is set to null`. Writes `dist-electron/mac-arm64/Substrate.app` and `Substrate-<v>-arm64.dmg`. |
 | 10 | `SMOKE_UNSIGNED=1 SMOKE_DRIVER=deterministic SHAKEOUT_APP=$APP npx tsx harness/shakeout/packaged_app_smoke.ts` | 0 | `$APP = $PWD/dist-electron/mac-arm64/Substrate.app`. |
 | 11 | `SHAKEOUT_APP=$APP SHAKEOUT_AXIS=C SHAKEOUT_RUNS=1 npx tsx harness/run_flows.ts` | 0 | Electron flows against the bundle. |
@@ -227,7 +227,7 @@ The imported turns are history: the session's compaction drops the oldest of the
 
 ## 6. Build and release — with Apple
 
-`scripts/release.sh --notarize --install`, from this repo. Any stage fails, nothing lands. The stages, from the script's header (lines 14 — 27) and body (lines 65 — 88, where ruff, `gen_kinds.py --check`, pytest under an empty `HOME`, `npm run build`, `test:unit` and `vm_smoke` run):
+`scripts/release/release.sh --notarize --install`, from this repo. Any stage fails, nothing lands. The stages, from the script's header (lines 14 — 27) and body (lines 65 — 88, where ruff, `gen_kinds.py --check`, pytest under an empty `HOME`, `npm run build`, `test:unit` and `vm_smoke` run):
 
 | Stage | What |
 | --- | --- |
@@ -254,7 +254,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 - `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/backend_process.ts`, the unpackaged branch).
 - Window source: edit under `src/renderer/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `backend/`, `topologies/`, `backend/applications/`, `command_line/`. Restart `npm run electron`.
-- Library source: edit `../substrate/src/substrate/`, then `bash scripts/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
+- Library source: edit `../substrate/src/substrate/`, then `bash scripts/release/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
 - After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
 
 ---
@@ -299,14 +299,14 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | `ruff-check` | `ruff check` on staged Python | none | `uv run --project . ruff check --force-exclude` |
 | `ruff-format` | `ruff format --check` on staged Python | none | `uv run --project . ruff format --check --force-exclude` |
 | `import-layers` | the 44 import-linter contracts in `.importlinter`: daemon layers, public Substrate names only, session layer preservation, language-analysis isolation | none | `uv run --project . lint-imports` |
-| `server-refs` | no comment places a `backend/` name in `server.py` | none | `uv run --project . python scripts/check_server_refs.py` |
-| `gen-kinds` | the generated `*.gen.ts` kernel-name files are current | none | `uv run --project . python scripts/gen_kinds.py --check` |
-| `complexity-python` | McCabe complexity at most 10 (ruff `C901`) | `scripts/complexity_baseline.json` | `uv run --project . python scripts/check_complexity.py` |
-| `file-size` | no source file over 500 lines at 100 columns outside the baseline | `scripts/baselines/file_size.json` | `uv run --project . python scripts/check_file_size.py` |
-| `names` | no declared name with an abbreviation (`scripts/abbreviations.json`) outside the baseline | `scripts/baselines/names.json` | `uv run --project . python scripts/check_names.py` |
-| `private-imports` | no import of another module's private name outside the baseline | `scripts/baselines/private_imports.json` | `uv run --project . python scripts/check_private_imports.py` |
-| `gate-index` | every gate file has an entry in `harness/gate_index.ts` and every entry a tracked file | none | `uv run --project . python scripts/check_gate_index.py` |
-| `dead-code` | unused TypeScript exports, files and dependencies (knip 6.51.0) and Python names (vulture 2.16) | `scripts/dead_code_baseline.json` | `uv run --project . python scripts/check_dead_code.py` |
+| `server-refs` | no comment places a `backend/` name in `server.py` | none | `uv run --project . python scripts/checks/check_server_refs.py` |
+| `gen-kinds` | the generated `*.gen.ts` kernel-name files are current | none | `uv run --project . python scripts/generate/gen_kinds.py --check` |
+| `complexity-python` | McCabe complexity at most 10 (ruff `C901`) | `scripts/checks/complexity_baseline.json` | `uv run --project . python scripts/checks/check_complexity.py` |
+| `file-size` | no source file over 500 lines at 100 columns outside the baseline | `scripts/checks/baselines/file_size.json` | `uv run --project . python scripts/checks/check_file_size.py` |
+| `names` | no declared name with an abbreviation (`scripts/checks/abbreviations.json`) outside the baseline | `scripts/checks/baselines/names.json` | `uv run --project . python scripts/checks/check_names.py` |
+| `private-imports` | no import of another module's private name outside the baseline | `scripts/checks/baselines/private_imports.json` | `uv run --project . python scripts/checks/check_private_imports.py` |
+| `gate-index` | every gate file has an entry in `harness/gate_index.ts` and every entry a tracked file | none | `uv run --project . python scripts/checks/check_gate_index.py` |
+| `dead-code` | unused TypeScript exports, files and dependencies (knip 6.51.0) and Python names (vulture 2.16) | `scripts/checks/dead_code_baseline.json` | `uv run --project . python scripts/checks/check_dead_code.py` |
 | `shellcheck` | every shell file except `harness/fixtures/` and `runs/` | none | `shellcheck-py` `v0.11.0.1-1` |
 | `gitleaks` | the staged diff | `gitleaks-baseline.json` | gitleaks `v8.30.1` |
 
@@ -327,20 +327,20 @@ A step runs only while every earlier step in its job succeeded; `audit` and `sec
 
 | Command | What it does | Baseline | Pinned |
 | --- | --- | --- | --- |
-| `bash scripts/mutate_changed.sh` | Mutation testing of the files changed against `origin/main`: TypeScript under `src/renderer/` through StrykerJS (`stryker.config.json`, tap runner), Python through mutmut (`setup.cfg`). Too slow for a hook or CI. | none; it prints a mutation score and the survivors | StrykerJS 10.1.1; mutmut 3.10.0 |
+| `bash scripts/checks/mutate_changed.sh` | Mutation testing of the files changed against `origin/main`: TypeScript under `src/renderer/` through StrykerJS (`stryker.config.json`, tap runner), Python through mutmut (`setup.cfg`). Too slow for a hook or CI. | none; it prints a mutation score and the survivors | StrykerJS 10.1.1; mutmut 3.10.0 |
 | `npm run knip` | knip alone, without the baseline comparison | `knip.jsonc` | knip 6.51.0 |
 | `npm run dup`, `npm run cycles`, `npm run lint`, `npm run signals`, `npm run typecheck` | One check each, as the list or CI runs it | as in 8A.1 and 8A.2 | as in 8A.1 and 8A.2 |
 | `npm run test:unit:coverage` | The client specs under nyc with the thresholds; run under Node 22 | thresholds in `.nycrc.json` | nyc 18.0.0 |
 | `npm run test:unit`, `npm run test:py` | The specs and pytest without coverage | none | none |
 | `npm run gates:electron` | Electron gates against source; `csp_holds` and `electron_security` (the four window settings, sprint 637) are in the chain | none | Electron `^44.9.1` |
-| `uv run --project . python scripts/check_complexity.py --prune`, `... check_dead_code.py --prune` | Rewrite a baseline without its stale entries; never add one | their baseline files | this repository's `uv.lock` |
+| `uv run --project . python scripts/checks/check_complexity.py --prune`, `... check_dead_code.py --prune` | Rewrite a baseline without its stale entries; never add one | their baseline files | this repository's `uv.lock` |
 | `npx eslint src/renderer/ --prune-suppressions` | Remove unused ESLint suppressions (the form `eslint.config.mjs` gives; `npm run lint` covers `src/ harness/ scripts/`) | `eslint-suppressions.json` | `eslint` `^10.11.0` |
 
 ### 8A.4 Rules the chapter's checks follow
 
 - **Baselines follow moved code.** The ESLint suppressions, the complexity baseline, knip's ignores and the dead-code baseline, the duplicate-code threshold and dependency-cruiser's known violations name file paths, and the refactor moves code between files unchanged. A card that moves code carries the moved code's baseline entries to the new paths in the same commit, and no baseline's total rises. A tool's "suppress everything" command is not a way to carry entries: it also baselines every new finding the card added (`process/planning/2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling-r2.md`, Scope; a card's grade checks the totals).
 - **The client-spec coverage gate ran differently under Node 25.9.0 and Node 22 when it was c8** (`BLACKBOARD.md`, 2026-12-03). The gate is nyc now (`.nycrc.json`); whether the difference persists was not re-checked this round. Run it under Node 22, as CI does.
-- **Two things are outside every dependency scanner here.** The bundled CPython 3.14.4 (`PY_VER` and `PY_TAG` 20260414 in `scripts/fetch-python-runtime.sh`) and the kernel's `uv.lock`, which lives in `../substrate`. `npm audit` and Dependabot read `package-lock.json` (`.github/dependabot.yml`: `npm` and `github-actions`, weekly).
+- **Two things are outside every dependency scanner here.** The bundled CPython 3.14.4 (`PY_VER` and `PY_TAG` 20260414 in `scripts/release/fetch-python-runtime.sh`) and the kernel's `uv.lock`, which lives in `../substrate`. `npm audit` and Dependabot read `package-lock.json` (`.github/dependabot.yml`: `npm` and `github-actions`, weekly).
 - **The Electron checklist review is redone when `src/main/index.ts` or `src/preload/index.ts` changes.** The review: `process/planning/2026-12-03-analysis-tooling/REVIEW-2026-12-04-electron-security-checklist.md` (13 of 20 items met, 2 not applicable, 5 gaps). The gate `harness/shakeout/electron_security.ts` covers the four window settings only.
 - **The tar advisories in `audit-ci.jsonc` are revisited when `node-gyp` or `app-builder-lib` releases a version whose `tar` range includes 8.x.** The file lists 18 ids, all fixed only in tar 8, and its header gives the reason: `node-gyp` 12.4.0 `lib/install.js:233` calls the stream form of `extract`, which tar 8 removed (sprint 632). On that release, upgrade, then delete every id; audit-ci prints an allowlisted id the audit no longer finds.
 - **Audit-ci's allowlist is the only exemption.** Any other advisory at high or critical fails the `audit` job.
@@ -375,7 +375,7 @@ Turned on for `laffeyp/substrate-ui` on 2026-12-04 with `gh api` (`BLACKBOARD.md
 | --- | --- | --- |
 | `fetch-python-runtime.sh`: "source mode runs Python X.Y.Z; this script bundles 3.14.4" | `../substrate`'s `uv run python` is a different version | Align `uv.lock` and `.python-version` in `../substrate`, or bump `PY_TAG`/`PY_VER` in the script |
 | `fetch-python-runtime.sh`: `VERIFICATION BUILD` | `../substrate/src/` or `pyproject.toml` is dirty | Commit the kernel, or accept the unsigned bundle marked not releasable |
-| `pack:dev`: `build/icon.icns` not found | Icon not generated | `uv run python scripts/make_icon.py` |
+| `pack:dev`: `build/icon.icns` not found | Icon not generated | `uv run python scripts/generate/make_icon.py` |
 | `packaged_app_smoke.ts`: "wrong team: expected TeamIdentifier=…" | Unsigned bundle | Pass `SMOKE_UNSIGNED=1` on the no-Apple path |
 | `packaged_app_smoke.ts`: "stale build" | A source file is newer than the bundle | `npm run pack:dev` |
 | `packaged_app_smoke.ts`: "driver <name> not in /api/models roster" | `SMOKE_DRIVER` names a driver not installed | Omit the env var, or pass `deterministic` |
@@ -386,13 +386,13 @@ Turned on for `laffeyp/substrate-ui` on 2026-12-04 with `gh api` (`BLACKBOARD.md
 | `POST /api/session` with `continue_from`: 400 | The tool is not `claude_code`, the file is missing, or it holds no message | Name the session's `.jsonl` file by its full path |
 | `screencapture: could not create image from display` | The shell lacks Screen Recording permission | System Settings → Privacy & Security → Screen Recording → add the shell |
 | `ruff format --check .` exits 1 | A Python file written out of format | `uv run --project . ruff format .` and commit; required for a release |
-| A library change does not show up here | The library is installed non-editably | `bash scripts/install-local-substrate.sh` |
+| A library change does not show up here | The library is installed non-editably | `bash scripts/release/install-local-substrate.sh` |
 
 ### 10.1 Known failures on the current tree (checked 2026-12-16, `main` `4d07b964`)
 
 Steps 1 — 6 of chapter 5 each exited 0: ruff "All checks passed!", "629 files already formatted", `gen_kinds.py --check` silent, `npm run build` "built", `npm run test:unit` passed, `vm_smoke` "12 steps, all pass".
 
-Step 7, `npm run test:py`: exit 1, 1 failed, 2343 passed, 11 skipped, in 9m50s. The failure is `tests/test_installed_substrate_boundary.py::test_installed_substrate_runs_a_public_topology_and_a_headless_session`: "The installed substrate-kernel differs from the UI pin." The library in `.venv` did not match `../substrate`, whose `src/substrate/event.py`, `topology/definition.py` and `topology/registration.py` carried uncommitted edits during the run. The guard worked as written; `bash scripts/install-local-substrate.sh` clears it once the library checkout is in the state to be installed.
+Step 7, `npm run test:py`: exit 1, 1 failed, 2343 passed, 11 skipped, in 9m50s. The failure is `tests/test_installed_substrate_boundary.py::test_installed_substrate_runs_a_public_topology_and_a_headless_session`: "The installed substrate-kernel differs from the UI pin." The library in `.venv` did not match `../substrate`, whose `src/substrate/event.py`, `topology/definition.py` and `topology/registration.py` carried uncommitted edits during the run. The guard worked as written; `bash scripts/release/install-local-substrate.sh` clears it once the library checkout is in the state to be installed.
 
 Carried from round 11, not re-checked: the packaged-app smoke test failed some runs on one bundle (2026-12-03); and `npm run test:unit:coverage` read function coverage below threshold under Node 25.9.0 but not under Node 22, when the gate was c8 (it is nyc now, with different thresholds).
 
@@ -430,8 +430,8 @@ Carried from round 11, not re-checked: the packaged-app smoke test failed some r
 
 ## 14. References
 
-- `scripts/release.sh`, `scripts/fetch-python-runtime.sh`, `electron-builder.config.js`, `package.json`, `src/main/index.ts`, `WORKING_AGREEMENT.md`
-- `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `.coveragerc`, `audit-ci.jsonc`, `.jscpd.json`, `knip.jsonc`, `.dependency-cruiser.cjs`, `stryker.config.json`, `setup.cfg`, `scripts/mutate_changed.sh`, `scripts/check_complexity.py`, `scripts/check_dead_code.py`
+- `scripts/release/release.sh`, `scripts/release/fetch-python-runtime.sh`, `electron-builder.config.js`, `package.json`, `src/main/index.ts`, `WORKING_AGREEMENT.md`
+- `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `.coveragerc`, `audit-ci.jsonc`, `.jscpd.json`, `knip.jsonc`, `.dependency-cruiser.cjs`, `stryker.config.json`, `setup.cfg`, `scripts/checks/mutate_changed.sh`, `scripts/checks/check_complexity.py`, `scripts/checks/check_dead_code.py`
 - `process/planning/2026-12-03-analysis-tooling/PLAN-2026-12-03-analysis-tooling-r2.md`, `REVIEW-2026-12-04-electron-security-checklist.md` (same folder)
 - `process/sprints/sprint-190-build-release-runbook.md`: the sprint that wrote "Build and install — no Apple"
 
@@ -457,5 +457,5 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 11. topologies/session/, backend/applications/, command_line/
 12. src/renderer/index.html, src/renderer/window/, src/renderer/app/, src/renderer/editor/, src/renderer/controller/, src/renderer/views/transcript/
 13. harness/shakeout/, harness/gate_index.ts, tests/
-14. scripts/release.sh, scripts/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml
+14. scripts/release/release.sh, scripts/release/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml
 ```

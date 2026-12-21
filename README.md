@@ -35,7 +35,7 @@ Every event lands on an append-only log at `~/.substrate/sessions/<id>/record/`.
 ## Install
 
 ```
-bash scripts/install-local-substrate.sh
+bash scripts/release/install-local-substrate.sh
 npm ci
 npm run pack:dev
 ditto dist-electron/mac-arm64/Substrate.app /Applications/Substrate.app
@@ -43,12 +43,12 @@ xattr -dr com.apple.quarantine /Applications/Substrate.app
 open /Applications/Substrate.app
 ```
 
-The signed, notarized path is `scripts/release.sh --notarize --install`. `npm run pack:dev` builds the window, bundles the Python runtime and the kernel, and packages the app unsigned. The runbook has every step: `RUNBOOK-2026-12-18-project-r13.md` at the repo root.
+The signed, notarized path is `scripts/release/release.sh --notarize --install`. `npm run pack:dev` builds the window, bundles the Python runtime and the kernel, and packages the app unsigned. The runbook has every step: `RUNBOOK-2026-12-18-project-r13.md` at the repo root.
 
 ## Dev
 
 ```
-bash scripts/install-local-substrate.sh
+bash scripts/release/install-local-substrate.sh
 npm run build
 npm run electron
 ```
@@ -76,14 +76,14 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 | `harness/shakeout/*.ts` | Playwright `_electron.launch` gates. |
 | `harness/observation/` | A tool, not a gate: plays scenes against a served daemon of a checkout and writes what it answered, traced and recorded; `observe.py --compare A B` names each step two checkouts disagree on. |
 | `tests/*.py` | pytest on the backend. |
-| `scripts/release.sh` | The release pipeline. |
-| `scripts/fetch-python-runtime.sh` | Bundles CPython and the kernel wheel. |
+| `scripts/release/release.sh` | The release pipeline. |
+| `scripts/release/fetch-python-runtime.sh` | Bundles CPython and the kernel wheel. |
 | `electron-builder.config.js` | macOS packaging. |
 
 Python stdlib + `msgspec` + the Substrate kernel as a library. React 18 and CodeMirror 6, bundled from `node_modules`. Vite builds the window.
 
 Substrate is a non-editable local dependency in this repository's own `.venv`; refresh it after
-library edits with `scripts/install-local-substrate.sh`. Product code uses its public core shapes
+library edits with `scripts/release/install-local-substrate.sh`. Product code uses its public core shapes
 and named model/tool/topology packages. Language analysis belongs here under
 `topologies/session/language_analysis/text_measurement/`. Import contracts and root-boundary tests enforce that
 direction. [Session and Substrate](docs/architecture/session-and-substrate.md) names every layer,

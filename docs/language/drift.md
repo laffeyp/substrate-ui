@@ -1,6 +1,6 @@
 # The drift detector: Page–Hinkley on synthetic series
 
-*2026-10-13, sprint 305. `src/substrate/language/drift.py`; table by `scripts/language_drift_table.py` (4,000 series per cell, seeds fixed per setting); tests `tests/test_language_drift_305.py`.*
+*2026-10-13, sprint 305. `src/substrate/language/drift.py`; table by `scripts/archive/language_drift_table.py` (4,000 series per cell, seeds fixed per setting); tests `tests/test_language_drift_305.py`.*
 
 ## The test
 

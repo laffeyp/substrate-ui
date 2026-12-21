@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/fold_entries.py: each list a card's entry changes reaches its shared file, on fixtures in
-tmp_path, and the entry is deleted."""
+"""scripts/checks/fold_entries.py: each list a card's entry changes reaches its shared file, on
+fixtures in tmp_path, and the entry is deleted."""
 
 from __future__ import annotations
 

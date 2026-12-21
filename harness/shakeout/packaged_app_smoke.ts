@@ -120,7 +120,7 @@ const BUILD_SOURCES = [
   "src/service_host",
   "src/shared",
   "src/tsconfig.json",
-  "scripts/fetch-python-runtime.sh",
+  "scripts/release/fetch-python-runtime.sh",
 ];
 
 function bundleInputs(): string[] {

@@ -1,0 +1,20 @@
+{
+  "limit": 10,
+  "functions": [
+    {
+      "path": "gen_demo_records.py",
+      "function": "main",
+      "complexity": 12
+    },
+    {
+      "path": "scripts/development/read_trace.py",
+      "function": "main",
+      "complexity": 19
+    },
+    {
+      "path": "scripts/development/read_trace.py",
+      "function": "merge",
+      "complexity": 18
+    }
+  ]
+}

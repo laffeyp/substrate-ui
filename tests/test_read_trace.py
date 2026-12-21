@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/read_trace.py (plan 2026-11-05-sdd-signals item 6, sprint 378): the merge across a
-launch's files and the join to a session's kernel record, on fixture files. The window's wall times
-are set before the server's, so a merge by wall time alone would put the window's acks first."""
+"""scripts/development/read_trace.py (plan 2026-11-05-sdd-signals item 6, sprint 378): the merge
+across a launch's files and the join to a session's kernel record, on fixture files. The window's
+wall times are set before the server's, so a merge by wall time alone would put the window's acks
+first."""
 
 from __future__ import annotations
 

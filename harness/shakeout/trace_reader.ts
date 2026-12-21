@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The trace reader (scripts/read_trace.py, plan 2026-11-05-sdd-signals item 6, sprint 378). Pane 1
-// picks the sandbox and the deterministic model and sends "hello"; the app closes; the reader
-// prints the launch for pane 1. Its listing alone must say what the pane did, from pick to reply:
+// The trace reader (scripts/development/read_trace.py, plan 2026-11-05-sdd-signals item 6, sprint
+// 378). Pane 1 picks the sandbox and the deterministic model and sends "hello"; the app closes; the
+// reader prints the launch for pane 1. Its listing alone must say what the pane did, from pick to
+// reply:
 //   the picker's folder armed, then its commit, the session's open acked, the turn submitted, the
 //   turn acked, and the reply's drawn transcript row joined to the kernel's entry at its seq (a
 //   kernel line naming that seq and a kind), and no seq the kernel record lacks.
@@ -45,7 +46,7 @@ async function main(): Promise<void> {
         "--project",
         join(REPO, "..", "substrate"),
         "python",
-        join(REPO, "scripts", "read_trace.py"),
+        join(REPO, "scripts", "development", "read_trace.py"),
         "--home",
         launch.state,
         "--pane",

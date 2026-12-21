@@ -39,7 +39,7 @@
 
 ## Where Substrate and textstat differ
 
-`scripts/language_crosscheck_textstat.py` on the 600 replies:
+`scripts/archive/language_crosscheck_textstat.py` on the 600 replies:
 
 - **Syllables.** textstat reads NLTK's CMUdict (123,455 words); Substrate reads the cmudict package (126,052). On the 123,328 words both hold, 123,208 counts are equal; the other 120 changed their first pronunciation between editions. Words only the newer edition holds ("api", "algorithmic") get CMUdict counts here and pyphen hyphenation counts in textstat.
 - **Flesch reading ease.** Substrate minus textstat: median −0.92, quartiles −2.50 and 0.00, range −9.73 to 5.39. The formula is the same; the inputs differ. textstat splits a sentence at every `.`, `!` and `?`, does not count sentences of two words or fewer, joins hyphenated words, and reads markdown as text. substrate-text-1's differences are in `substrate-text-1.md`.

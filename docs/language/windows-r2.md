@@ -1,6 +1,6 @@
 # Window minimums for the language measures (round 2)
 
-*2026-10-13, sprint 306, round 2. Round 1 (`windows.md`) followed the table with a list of what the minimums "mean"; this round replaces it with the rule they set. `scripts/language_window_minimums.py`; constants in `src/substrate/language/measures.py` (`MIN_*`); applied by `profile` and `relation.lsm` from library 0.2.0; tests `tests/test_language_windows_306.py`. Library 0.1.0 (`measures.md`) reported every measure at any length.*
+*2026-10-13, sprint 306, round 2. Round 1 (`windows.md`) followed the table with a list of what the minimums "mean"; this round replaces it with the rule they set. `scripts/archive/language_window_minimums.py`; constants in `src/substrate/language/measures.py` (`MIN_*`); applied by `profile` and `relation.lsm` from library 0.2.0; tests `tests/test_language_windows_306.py`. Library 0.1.0 (`measures.md`) reported every measure at any length.*
 
 ## The criterion
 

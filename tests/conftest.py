@@ -42,7 +42,8 @@ if TYPE_CHECKING:
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _REPO)
-sys.path.insert(0, os.path.join(_REPO, "scripts"))
+for _folder in ("checks", "development", "generate"):
+    sys.path.insert(0, os.path.join(_REPO, "scripts", _folder))
 sys.path.insert(0, os.path.join(_REPO, "tests", "orchestration"))
 
 _TEST_HOME = tempfile.mkdtemp(prefix="substrate-test-home-")

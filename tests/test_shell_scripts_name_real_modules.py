@@ -16,7 +16,7 @@ PLAIN_IMPORT = re.compile(r"\bimport (?:\w+, )*(substrate[\w.]*)")
 
 def _names_in_scripts() -> list[tuple[str, str, str | None]]:
     found: list[tuple[str, str, str | None]] = []
-    for script in sorted(SCRIPTS.glob("*.sh")):
+    for script in sorted(SCRIPTS.glob("*/*.sh")):
         text = script.read_text(encoding="utf-8")
         for module, names in FROM_IMPORT.findall(text):
             found += [(script.name, module, name) for name in names.split(", ")]

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity gate
-on fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is replaced,
-or (for its own two branches) `subprocess.run` is replaced by a fake that returns canned output."""
+"""scripts/checks/check_complexity.py (sprint 610; tests sprint 620): each verdict of the complexity
+gate on fixture data. Ruff's JSON is a fixture in the test, never a run of ruff: `run_ruff` is
+replaced, or (for its own two branches) `subprocess.run` is replaced by a fake that returns canned
+output."""
 
 from __future__ import annotations
 
@@ -27,9 +28,11 @@ def _finding(path: Path, name: str, complexity: int, row: int, code: str = "C901
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "checks").mkdir(parents=True)
     monkeypatch.setattr(cc, "ROOT", tmp_path)
-    monkeypatch.setattr(cc, "BASELINE", tmp_path / "scripts" / "complexity_baseline.json")
+    monkeypatch.setattr(
+        cc, "BASELINE", tmp_path / "scripts" / "checks" / "complexity_baseline.json"
+    )
     monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
     return tmp_path
 
@@ -177,8 +180,8 @@ def _fake_run(returncode: int, stdout: str, stderr: str = "") -> object:
 def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (repo / "scripts" / "b_tool.py").write_text("", encoding="utf-8")
-    (repo / "scripts" / "a_tool.py").write_text("", encoding="utf-8")
+    (repo / "scripts" / "checks" / "b_tool.py").write_text("", encoding="utf-8")
+    (repo / "scripts" / "checks" / "a_tool.py").write_text("", encoding="utf-8")
     fake = _fake_run(0, '[{"code": "C901"}]')
     monkeypatch.setattr(subprocess, "run", fake)
     assert cc.run_ruff() == [{"code": "C901"}]
@@ -187,7 +190,7 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
     assert command[command.index("--config") + 1] == "lint.mccabe.max-complexity = 10"
     assert "--exit-zero" in command
     files = command[command.index("--force-exclude") + 2 :]
-    assert files == [*cc.MODULES, "scripts/a_tool.py", "scripts/b_tool.py"]
+    assert files == [*cc.MODULES, "scripts/checks/a_tool.py", "scripts/checks/b_tool.py"]
     assert fake.kwargs["cwd"] == repo  # type: ignore[attr-defined]
 
 
@@ -272,7 +275,9 @@ def test_main_prune_writes_the_first_baseline_from_every_finding(
     _module(repo)
     _ruff_reports(monkeypatch, repo, [("big", 12, 2), ("method", 14, 6)])
     assert cc.main(["--prune"]) == 0
-    assert "check_complexity: wrote scripts/complexity_baseline.json" in capsys.readouterr().out
+    assert (
+        "check_complexity: wrote scripts/checks/complexity_baseline.json" in capsys.readouterr().out
+    )
     assert cc.load_baseline() == {("a.py", "big"): 12, ("a.py", "Box.method"): 14}
 
 

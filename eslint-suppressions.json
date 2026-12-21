@@ -2686,7 +2686,7 @@
       "count": 7
     }
   },
-  "scripts/check_vocabulary_parity.ts": {
+  "scripts/checks/check_vocabulary_parity.ts": {
     "complexity": {
       "count": 3
     },

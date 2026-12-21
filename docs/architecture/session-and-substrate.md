@@ -74,7 +74,7 @@ core organization.
 ## Installed package boundary
 
 ```sh
-bash scripts/install-local-substrate.sh
+bash scripts/release/install-local-substrate.sh
 npm ci
 npm run build
 npm run electron
@@ -88,7 +88,7 @@ source-path fallback. This supports developing the library and its consumer toge
 publishing a package for every edit.
 
 `npm run pack:runtime` builds the local library wheel into the bundled Python environment
-using frozen UI runtime pins. `scripts/sync-kernel.sh` performs a guarded complete signed
+using frozen UI runtime pins. `scripts/release/sync-kernel.sh` performs a guarded complete signed
 candidate rebuild for an existing matching clean UI installation: verify candidate provenance,
 signature and isolated real smoke before quitting; preserve a backup; restore it if replacement
 or reopening fails. It does not copy source files into an installed package or bypass signing.

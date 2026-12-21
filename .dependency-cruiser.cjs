@@ -1,7 +1,7 @@
 const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const entriesFolder = join(__dirname, "scripts", "baselines", "entries");
+const entriesFolder = join(__dirname, "scripts", "checks", "baselines", "entries");
 const entryNames = readdirSync(entriesFolder).filter((name) => name.endsWith(".json")).sort();
 const productImports = entryNames.reduce((listed, name) => {
   const changes = JSON.parse(readFileSync(join(entriesFolder, name), "utf-8")).product_imports ?? {};

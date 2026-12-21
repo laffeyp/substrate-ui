@@ -7,8 +7,8 @@ Passed to vulture as a path beside the modules, so each line below counts as a u
 object; vulture matches an attribute by its name only.
 
 Each line names a name reached by name or by string, and says by what. Findings that nothing reaches
-are not here: scripts/dead_code_baseline.json holds them, one by one, and scripts/check_dead_code.py
-compares vulture's output with it (sprint 626).
+are not here: scripts/checks/dead_code_baseline.json holds them, one by one, and
+scripts/checks/check_dead_code.py compares vulture's output with it (sprint 626).
 """
 
 _ = None

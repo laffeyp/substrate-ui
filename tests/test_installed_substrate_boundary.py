@@ -24,7 +24,7 @@ from urllib.parse import unquote, urlsplit
 
 UI = Path(__file__).resolve().parents[1]
 DISTRIBUTION = "substrate-kernel"
-REFRESH = UI / "scripts" / "install-local-substrate.sh"
+REFRESH = UI / "scripts" / "release" / "install-local-substrate.sh"
 
 
 def _package_contents(root: Path) -> dict[str, bytes]:
@@ -64,7 +64,7 @@ def _verify_install(site: Path, checkout: Path) -> Path:
         current = _package_contents(checkout / path)
         assert current and _package_contents(site / Path(path).name) == current, (
             f"The installed {Path(path).name} differs from the UI pin. "
-            "Refresh it with scripts/install-local-substrate.sh."
+            "Refresh it with scripts/release/install-local-substrate.sh."
         )
     return origin
 
@@ -187,7 +187,7 @@ def test_refresh_verifier_refuses_stale_package_content(tmp_path: Path) -> None:
     )
     (checkout / "README.md").write_text("Fixture package\n")
     (checkout / "LICENSE").write_text("Fixture license\n")
-    script = ui / "scripts" / REFRESH.name
+    script = ui / "scripts" / "release" / REFRESH.name
     script.parent.mkdir(parents=True)
     shutil.copyfile(REFRESH, script)
     shutil.copyfile(UI / ".python-version", ui / ".python-version")

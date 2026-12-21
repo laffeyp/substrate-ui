@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-SCRIPT = REPO / "scripts" / "fetch-python-runtime.sh"
+SCRIPT = REPO / "scripts" / "release" / "fetch-python-runtime.sh"
 
 
 def test_bundle_python_matches_the_actual_ui_interpreter() -> None:
@@ -33,8 +33,8 @@ def test_bundle_python_matches_the_actual_ui_interpreter() -> None:
 
 
 def test_version_mismatch_stops_before_building(tmp_path: Path) -> None:
-    scripts = tmp_path / "scripts"
-    scripts.mkdir()
+    scripts = tmp_path / "scripts" / "release"
+    scripts.mkdir(parents=True)
     script = scripts / SCRIPT.name
     script.write_bytes(SCRIPT.read_bytes())
     (tmp_path / ".python-version").write_bytes((REPO / ".python-version").read_bytes())

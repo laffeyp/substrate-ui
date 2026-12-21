@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture data.
-knip's JSON and vulture's lines are fixtures in the test, never a run of either tool:
+"""scripts/checks/check_dead_code.py (sprint 626): each verdict of the dead-code gate on fixture
+data. knip's JSON and vulture's lines are fixtures in the test, never a run of either tool:
 `subprocess.run` is replaced by a fake that returns canned output, or `current_findings` is
 replaced."""
 
@@ -19,9 +19,11 @@ from baselines import entries
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "checks").mkdir(parents=True)
     monkeypatch.setattr(cdc, "ROOT", tmp_path)
-    monkeypatch.setattr(cdc, "BASELINE", tmp_path / "scripts" / "dead_code_baseline.json")
+    monkeypatch.setattr(
+        cdc, "BASELINE", tmp_path / "scripts" / "checks" / "dead_code_baseline.json"
+    )
     monkeypatch.setattr(entries, "ENTRIES", tmp_path / "entries")
     return tmp_path
 
@@ -225,7 +227,9 @@ def test_main_prune_writes_the_first_baseline_from_every_finding(
         lambda: {("a.ts", "exports", "e"): 2, ("a.py", "unused class", "C"): 5},
     )
     assert cdc.main(["--prune"]) == 0
-    assert "check_dead_code: wrote scripts/dead_code_baseline.json" in capsys.readouterr().out
+    assert (
+        "check_dead_code: wrote scripts/checks/dead_code_baseline.json" in capsys.readouterr().out
+    )
     assert cdc.load_baseline() == {("a.ts", "exports", "e"): "", ("a.py", "unused class", "C"): ""}
 
 

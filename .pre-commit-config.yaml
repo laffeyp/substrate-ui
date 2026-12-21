@@ -3,7 +3,7 @@
 #
 # Every hook but ShellCheck and gitleaks (the last two entries) is `repo: local`: the tools come from this repository's own
 # lockfiles (Node tools from package-lock.json, ruff from the UI uv.lock through
-# `uv run --project .`), except vulture, which scripts/check_dead_code.py runs through `uvx` at a pinned version; so pre-commit
+# `uv run --project .`), except vulture, which scripts/checks/check_dead_code.py runs through `uvx` at a pinned version; so pre-commit
 # installs no hook environment for them and fetches no hook repository at a floating version.
 # `language: unsupported` is pre-commit's name (4.4.0 on) for what `language: system` was: run the
 # command as found on the machine, in no environment of pre-commit's own.
@@ -105,55 +105,55 @@ repos:
       - id: server-refs
         name: server-refs
         description: no comment places a name that lives under backend/ in server.py
-        entry: uv run --project . python scripts/check_server_refs.py
+        entry: uv run --project . python scripts/checks/check_server_refs.py
         language: unsupported
         pass_filenames: false
         files: \.(py|ts|tsx|md)$
       - id: gen-kinds
         name: gen-kinds
         description: generated kernel names are current
-        entry: uv run --project . python scripts/gen_kinds.py --check
+        entry: uv run --project . python scripts/generate/gen_kinds.py --check
         language: unsupported
         pass_filenames: false
-      # Sprint 610: McCabe complexity at most 10 for the top-level Python modules and scripts/*.py.
-      # ruff has no baseline, so scripts/check_complexity.py compares ruff's C901 findings with
-      # scripts/complexity_baseline.json; the gate never writes (`--prune` does, by hand).
+      # Sprint 610: McCabe complexity at most 10 for the top-level Python modules and scripts/*/*.py.
+      # ruff has no baseline, so scripts/checks/check_complexity.py compares ruff's C901 findings with
+      # scripts/checks/complexity_baseline.json; the gate never writes (`--prune` does, by hand).
       - id: complexity-python
         name: complexity-python
         description: Python complexity limit (C901 at 10, with a baseline)
-        entry: uv run --project . python scripts/check_complexity.py
+        entry: uv run --project . python scripts/checks/check_complexity.py
         language: unsupported
         pass_filenames: false
       - id: file-size
         name: file-size
         description: no source file over 500 lines at 100 columns that the baseline does not hold
-        entry: uv run --project . python scripts/check_file_size.py
+        entry: uv run --project . python scripts/checks/check_file_size.py
         language: unsupported
         pass_filenames: false
       - id: names
         name: names
         description: no declared name with an abbreviation in a file the baseline does not hold
-        entry: uv run --project . python scripts/check_names.py
+        entry: uv run --project . python scripts/checks/check_names.py
         language: unsupported
         pass_filenames: false
       - id: private-imports
         name: private-imports
         description: no import of another module's private name that the baseline lacks
-        entry: uv run --project . python scripts/check_private_imports.py
+        entry: uv run --project . python scripts/checks/check_private_imports.py
         language: unsupported
         pass_filenames: false
       - id: gate-index
         name: gate-index
         description: every gate file has an index entry and every entry has a tracked file
-        entry: uv run --project . python scripts/check_gate_index.py
+        entry: uv run --project . python scripts/checks/check_gate_index.py
         language: unsupported
         pass_filenames: false
       # Sprint 626 (replaces sprint 624's `vulture` hook and sprint 623's CI step for knip): one script,
-      # scripts/check_dead_code.py, runs knip (6.51.0, node_modules/.bin/knip, `--reporter json`) and
+      # scripts/checks/check_dead_code.py, runs knip (6.51.0, node_modules/.bin/knip, `--reporter json`) and
       # vulture 2.16 (through `uvx`, `--min-confidence 60`, the level where its README reports unused
       # attributes, classes, functions, methods, properties and variables; 90% is imports, 100% arguments
       # and unreachable code) and compares each finding, keyed by file, kind and symbol, with
-      # scripts/dead_code_baseline.json. It fails on a finding the baseline does not list and on a baseline
+      # scripts/checks/dead_code_baseline.json. It fails on a finding the baseline does not list and on a baseline
       # entry no finding matches; `--prune` removes stale entries and never adds. knip can hold an unused
       # export only for a whole file, and a vulture whitelist cannot hold an unreachable-code line, so
       # neither tool's own holds are used for those; knip.jsonc keeps only the generated `*.gen.ts` files
@@ -162,7 +162,7 @@ repos:
       - id: dead-code
         name: dead-code
         description: unused TypeScript exports, files and dependencies (knip) and Python names (vulture), with a per-finding baseline
-        entry: uv run --project . python scripts/check_dead_code.py
+        entry: uv run --project . python scripts/checks/check_dead_code.py
         language: unsupported
         pass_filenames: false
   # ShellCheck, from the shellcheck-py wheel (a PyPI package that carries the ShellCheck binary), so no

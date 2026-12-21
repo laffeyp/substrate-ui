@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/source_files.py and the gates built on it (check_file_size, check_private_imports,
+"""scripts/checks/source_files.py and the gates built on it (check_file_size, check_private_imports,
 check_names): each verdict on throwaway git repositories, with the baseline files and the card
 entries pointed into tmp_path so no test reads or writes the committed ones."""
 

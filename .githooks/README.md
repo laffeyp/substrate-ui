@@ -18,7 +18,7 @@ Per-clone (git tracks the setting in `.git/config`, not in the tree).
 4. `eslint` — `npm run lint` (`eslint src/ harness/ scripts/`).
 5. `ruff-check` — `uv run --project . ruff check` on the staged Python files.
 6. `ruff-format` — `uv run --project . ruff format --check` on the staged Python files.
-7. `gen-kinds` — `uv run --project . python scripts/gen_kinds.py --check`: the generated kernel names are current.
+7. `gen-kinds` — `uv run --project . python scripts/generate/gen_kinds.py --check`: the generated kernel names are current.
 
 `pre-merge-commit` runs that same `pre-commit` hook before git records a merge commit (git runs it, not `pre-commit`, for a merge).
 

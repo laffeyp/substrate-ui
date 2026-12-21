@@ -1,6 +1,6 @@
 # The drift detector: Page–Hinkley on synthetic series (round 2)
 
-*2026-10-13, sprint 305, round 2. Round 1 (`drift.md`) listed what the table "says beyond the defaults" as problems; this round states the rules instead. `src/substrate/language/drift.py`; table by `scripts/language_drift_table.py` (4,000 series per cell, seeds fixed per setting); tests `tests/test_language_drift_305.py`.*
+*2026-10-13, sprint 305, round 2. Round 1 (`drift.md`) listed what the table "says beyond the defaults" as problems; this round states the rules instead. `src/substrate/language/drift.py`; table by `scripts/archive/language_drift_table.py` (4,000 series per cell, seeds fixed per setting); tests `tests/test_language_drift_305.py`.*
 
 ## The test
 

@@ -59,7 +59,7 @@ export function launchArgs(
       const keep = how.keep || broken.length > 0 || process.env.SHAKEOUT_KEEP_SCRATCH === "1";
       if (keep && process.env.SHAKEOUT_KEEP_SCRATCH !== "1")
         console.error(
-          `[scratch] kept ${state} (read it: uv run --project . python scripts/read_trace.py --home ${state})`,
+          `[scratch] kept ${state} (read it: uv run --project . python scripts/development/read_trace.py --home ${state})`,
         );
       if (keep) {
         keepScratch(dir);

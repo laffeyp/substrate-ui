@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""scripts/check_server_refs.py: a comment that places a moved name in server.py fails."""
+"""scripts/checks/check_server_refs.py: a comment that places a moved name in server.py fails."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 SERVER = "server" + ".py"
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_server_refs.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "checks" / "check_server_refs.py"
 
 
 def build_tree(root: Path, comment: str) -> None:
