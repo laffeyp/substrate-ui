@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Kernel sprint 330: the caller's hold on its runs (vocabulary § Z.1, research r9 § 4). A run
-returns at once; its start lands in the caller's record when it starts and its end at the caller's
-next model step, once; the caller can stop, step through and replay it; ending the caller stops
-its runs."""
+"""The caller's hold on its runs. A run returns at once; its start lands in the caller's record
+when it starts and its end at the caller's next model step, once; the caller can stop, step through
+and replay it; ending the caller stops its runs."""
 
 from __future__ import annotations
 
@@ -109,6 +108,8 @@ def test_the_caller_stops_a_run_and_ending_the_caller_stops_its_runs(tmp_path: P
     assert ended.outcome is RunOutcome.STOPPED
     ends = [e["payload"] for e in read_record(root) if e["kind"] == "SessionEnded"]
     assert ends and ends[-1]["reason"] == "caller_stop"
+    (request,) = [e for e in read_record(root) if e["kind"] == "SessionEndRequested"]
+    assert request["producer"]["kind"] == "session_input"
     root3 = tmp_path / "run3"
     table.start(
         CALLER, "r_3", "build", _session("r_3", root3), _factory(tmp_path, SLOW, "s_3"), root3
@@ -203,6 +204,7 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
     assert (
         len(calls) == 1 and len(starts) == 1 and starts[0]["payload"]["call_seq"] == calls[0]["seq"]
     )
+    assert starts[0]["producer"]["kind"] == "session_input"
     assert len(ends) == 1 and ends[0]["payload"]["outcome"] == "done"
     second = next(
         e["seq"] for e in events if e["kind"] == "UserMessage" and e["payload"]["turn_index"] == 1

@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The caller's hold on its runs (session vocabulary § Z.1, research r9 § 4).
+"""The caller's hold on its runs.
 
 A run started by a session belongs to that session. `RunTable.start` runs it on its own event loop
-in a worker thread and returns at once. When the run is started from inside the caller's tool, its
-`TopologyRunStarted` is posted into the caller's record then, with the seq of the `ToolCall` that
+in a worker thread and returns at once. When the run is started from inside the caller's tool, the
+caller's input Producer writes its `TopologyRunStarted` then, with the seq of the `ToolCall` that
 started it. When the run ends, the caller's next model step writes `TopologyRunEnded` and tells the
 model once, as it does for a background command (`BackgroundTaskEnded`). The caller can stop a run:
 its session is asked to end, and ends with reason `caller_stop`. Ending the caller stops all of its
 runs.
 
 The caller also steps through a run's events from a seq, and replays it (the kernel's level-2 check
-of every recorded decision). The caller's model reaches these through the `run` tool
-(`orchestration/session_runs/run_tool.py`); the app reads `listing`.
+of every recorded decision). The caller's model reaches these through the `run` tool, in
+`run_tool.py`; the app reads `listing`.
 """
 
 from __future__ import annotations
@@ -26,9 +26,10 @@ from typing import Any
 
 import msgspec
 
-from substrate import Runtime, Topology, describe_error, read_record, replay
+from substrate import Initial, Runtime, Topology, describe_error, read_record, replay
 from substrate_tools.tool import ToolContext
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.turn_execution.threads import QUIT_CALLER
 from topologies.session.turn_execution.threads import QUIT_CAUSE
@@ -115,7 +116,9 @@ class RunTable:
             started = TopologyRunStarted(
                 run_id=run_id, topology=topology, call_seq=call_seq, sessions=sessions
             )
-            runtime.loop.call_soon_threadsafe(runtime.inject_event, started)
+            runtime.loop.call_soon_threadsafe(
+                runtime.start_producer, Initial(SESSION_INPUT, started)
+            )
         return held
 
     def _refuse_or_leave(self, held: HeldRun) -> None:
@@ -173,7 +176,9 @@ class RunTable:
             session_id=held.sessions[0].session_id, source=SessionEndReason.CALLER_STOP
         )
         try:
-            held.loop.call_soon_threadsafe(held.runtime.inject_event, request)
+            held.loop.call_soon_threadsafe(
+                held.runtime.start_producer, Initial(SESSION_INPUT, request)
+            )
         except RuntimeError:
             pass
 
