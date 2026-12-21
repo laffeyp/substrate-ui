@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Sprint 528 — renderer crash recovery gate.
+// The window comes back after its renderer dies.
 //
 // Steps:
 //   1. Launch the app, bind pane 1 to a session.
@@ -10,25 +10,15 @@
 //   5. Read main.jsonl for RENDERER_GONE → RENDERER_RECOVERY_OFFERED →
 //      RENDERER_RECOVERY_CHOSEN → WINDOW_REOPENED.
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { _electron as electron, type ElectronApplication } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { traceRecords } from "../library/trace_reading";
 import { waitForApp } from "../library/window_reading";
 
 interface MainRecord {
   name: string;
   payload: Record<string, unknown>;
-}
-
-function mainRecords(state: string): MainRecord[] {
-  const traces = join(state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop()!;
-  return readFileSync(join(traces, boot, "main.jsonl"), "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as MainRecord);
 }
 
 async function reloadedPage(
@@ -99,7 +89,7 @@ async function main(): Promise<void> {
     );
 
     await app.close();
-    const records = mainRecords(launch.state);
+    const records = traceRecords<MainRecord>(launch.state, "main.jsonl");
     const tags = records.map((rec) => rec.name);
 
     const hasGone = tags.includes("RENDERER_GONE");
