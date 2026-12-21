@@ -13,6 +13,7 @@ import pytest
 from click.testing import CliRunner
 
 from command_line.__main__ import main
+from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
 from topologies.session.prompt_assembly.guidance_bundles.template import render
 
@@ -82,9 +83,7 @@ def test_template_body_renders_with_declared_slots_only(name: str) -> None:
 def test_wizard_writes_valid_bundle_for_each_template(
     template_name: str, piped_answers: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
-
-    monkeypatch.setattr("command_line.bundle._bundles_root_cli", lambda: tmp_path)
+    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
     bundle_name = f"{template_name}-wizard-test"
     piped = "\n".join(piped_answers)
     result = CliRunner().invoke(
@@ -93,5 +92,5 @@ def test_wizard_writes_valid_bundle_for_each_template(
         input=piped,
     )
     assert result.exit_code == 0, result.output
-    bundle = load_bundle(bundle_name, bundles_root=tmp_path)
+    bundle = load_bundle(bundle_name, bundles_root=tmp_path / "bundles")
     assert bundle.name == bundle_name

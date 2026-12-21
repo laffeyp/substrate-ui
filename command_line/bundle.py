@@ -4,21 +4,20 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 import click
 
 from command_line.console import EXIT_CONFIG, console
-from topologies.session.prompt_assembly.guidance_bundles.template import parse_template_header
-from topologies.session.prompt_assembly.guidance_bundles.template import render as render_template
-
-
-def _bundles_root_cli() -> Path:
-    from substrate import substrate_home
-
-    return substrate_home() / "bundles"
-
+from substrate import substrate_home
+from topologies.session.prompt_assembly.guidance_bundles.template import (
+    parse_template_header,
+    render,
+)
 
 _BUNDLE_TEMPLATE_TOML = """# bundle.toml — see the tech spec for slot semantics.
 
@@ -32,6 +31,19 @@ enabled = []
 """
 
 _BUNDLE_SLOTS = ("methodology.md", "style.md", "per-turn.md")
+_BUNDLE_FILES = ("bundle.toml", *_BUNDLE_SLOTS)
+
+
+def _bundles_root() -> Path:
+    return substrate_home() / "bundles"
+
+
+def _existing_bundle(name: str) -> Path:
+    folder = _bundles_root() / name
+    if not folder.exists():
+        console.print(f"[bundle] no bundle named {name!r} at {folder}")
+        raise SystemExit(EXIT_CONFIG)
+    return folder
 
 
 @click.group(
@@ -65,86 +77,78 @@ def bundle_group() -> None:
     "--wizard=<name> picks a specific shipped template.",
 )
 def bundle_create(name: str, template: str | None) -> None:
-    target = _bundles_root_cli() / name
-    if target.exists():
-        console.print(f"[bundle] {target} already exists")
+    folder = _bundles_root() / name
+    if folder.exists():
+        console.print(f"[bundle] {folder} already exists")
         raise SystemExit(EXIT_CONFIG)
-    target.mkdir(parents=True)
-    (target / "corpus").mkdir()
+    (folder / "corpus").mkdir(parents=True)
     if template is None:
-        for slot in _BUNDLE_SLOTS:
-            (target / slot).write_text("", encoding="utf-8")
-        (target / "bundle.toml").write_text(
-            _BUNDLE_TEMPLATE_TOML.format(name=name), encoding="utf-8"
-        )
-        console.print(f"[bundle] scaffolded {target}")
+        _write_empty_bundle(folder, name)
+        console.print(f"[bundle] scaffolded {folder}")
         return
-    _run_bundle_wizard(name, target, template)
+    slots, body = _read_template(template)
+    answers = {"name": name} | {str(slot["name"]): _ask(slot) for slot in slots}
+    _write_rendered_bundle(folder, render(body, answers))
+    console.print(f"[bundle] wizard wrote {folder} from template {template!r}")
 
 
-def _run_bundle_wizard(name: str, target: Path, template_name: str) -> None:
-    render = render_template
+def _write_empty_bundle(folder: Path, name: str) -> None:
+    for slot in _BUNDLE_SLOTS:
+        (folder / slot).write_text("", encoding="utf-8")
+    (folder / "bundle.toml").write_text(_BUNDLE_TEMPLATE_TOML.format(name=name), encoding="utf-8")
 
-    filename = f"{template_name}.tmpl.md"
-    template_path = files("topologies.session.prompt_assembly.guidance_bundles").joinpath(
-        "templates", filename
+
+def _read_template(template: str) -> tuple[list[dict[str, Any]], str]:
+    path = files("topologies.session.prompt_assembly.guidance_bundles").joinpath(
+        "templates", f"{template}.tmpl.md"
     )
-    if not template_path.is_file():
-        console.print(f"[bundle] no template at {template_path}")
+    if not path.is_file():
+        console.print(f"[bundle] no template at {path}")
         raise SystemExit(EXIT_CONFIG)
-    source = template_path.read_text(encoding="utf-8")
-    header, body = parse_template_header(source)
-
-    values: dict[str, str | bool] = {"name": name}
-    for slot in header["slots"]:
-        slot_name = str(slot["name"])
-        kind = str(slot.get("kind", "text_line"))
-        prompt = str(slot.get("prompt", slot_name))
-        if kind == "bool":
-            values[slot_name] = click.confirm(prompt, default=False)
-        elif kind == "pick":
-            choices = list(slot.get("choices") or [])
-            answer = click.prompt(
-                prompt,
-                type=click.Choice(choices) if choices else str,
-                default=choices[0] if choices else "",
-            )
-            values[slot_name] = str(answer)
-        else:
-            values[slot_name] = click.prompt(prompt, default="", show_default=False)
-
-    rendered = render(body, values)
-    _write_rendered_bundle(target, rendered)
-    console.print(f"[bundle] wizard wrote {target} from template {template_name!r}")
+    header, body = parse_template_header(path.read_text(encoding="utf-8"))
+    return header["slots"], body
 
 
-def _write_rendered_bundle(target: Path, rendered: str) -> None:
-    file_map = {
-        "bundle.toml": "bundle.toml",
-        "methodology.md": "methodology.md",
-        "style.md": "style.md",
-        "per-turn.md": "per-turn.md",
-    }
-    current: str | None = None
-    buffers: dict[str, list[str]] = {name: [] for name in file_map}
-    for line in rendered.splitlines(keepends=True):
-        stripped = line.strip()
-        if stripped.startswith("== ") and stripped.endswith(" =="):
-            header_name = stripped[3:-3].strip()
-            current = file_map.get(header_name)
-            continue
-        if current is not None:
-            buffers[current].append(line)
-    for filename, lines in buffers.items():
+def _ask(slot: dict[str, Any]) -> str | bool:
+    question = str(slot.get("prompt", slot["name"]))
+    kind = slot.get("kind")
+    if kind == "bool":
+        return click.confirm(question, default=False)
+    if kind == "pick":
+        return _ask_for_choice(question, list(slot.get("choices") or []))
+    return str(click.prompt(question, default="", show_default=False))
+
+
+def _ask_for_choice(question: str, choices: list[str]) -> str:
+    if not choices:
+        return str(click.prompt(question, type=str, default=""))
+    return str(click.prompt(question, type=click.Choice(choices), default=choices[0]))
+
+
+def _write_rendered_bundle(folder: Path, rendered: str) -> None:
+    for filename, lines in _sections(rendered).items():
         text = "".join(lines).strip("\n") + "\n" if lines else ""
-        (target / filename).write_text(text, encoding="utf-8")
+        (folder / filename).write_text(text, encoding="utf-8")
+
+
+def _sections(rendered: str) -> dict[str, list[str]]:
+    sections: dict[str, list[str]] = {filename: [] for filename in _BUNDLE_FILES}
+    current: list[str] | None = None
+    for line in rendered.splitlines(keepends=True):
+        heading = line.strip()
+        if heading.startswith("== ") and heading.endswith(" =="):
+            current = sections.get(heading[3:-3].strip())
+        elif current is not None:
+            current.append(line)
+    return sections
 
 
 @bundle_group.command("ls", help="List directories under `~/.substrate/bundles/`.")
 def bundle_ls() -> None:
-    if not _bundles_root_cli().exists():
+    root = _bundles_root()
+    if not root.exists():
         return
-    for entry in sorted(_bundles_root_cli().iterdir()):
+    for entry in sorted(root.iterdir()):
         if entry.is_dir():
             click.echo(entry.name)
 
@@ -152,35 +156,25 @@ def bundle_ls() -> None:
 @bundle_group.command("show", help="Print bundle.toml + methodology + corpus tree for a bundle.")
 @click.argument("name")
 def bundle_show(name: str) -> None:
-    target = _bundles_root_cli() / name
-    if not target.exists():
-        console.print(f"[bundle] no bundle named {name!r} at {target}")
-        raise SystemExit(EXIT_CONFIG)
-    click.echo(f"# {target}")
+    folder = _existing_bundle(name)
+    click.echo(f"# {folder}")
     click.echo()
-    for slot in ("bundle.toml", *_BUNDLE_SLOTS):
-        path = target / slot
+    for filename in _BUNDLE_FILES:
+        path = folder / filename
         if path.is_file():
-            click.echo(f"── {slot} ──")
+            click.echo(f"── {filename} ──")
             click.echo(path.read_text(encoding="utf-8").rstrip())
             click.echo()
-    corpus = target / "corpus"
+    corpus = folder / "corpus"
     if corpus.is_dir():
         click.echo("── corpus ──")
         for path in sorted(corpus.rglob("*")):
             if path.is_file():
-                click.echo(f"  {path.relative_to(target)}")
+                click.echo(f"  {path.relative_to(folder)}")
 
 
 @bundle_group.command("edit", help="Open the bundle dir in $EDITOR.")
 @click.argument("name")
 def bundle_edit(name: str) -> None:
-    import os as _os
-    import subprocess
-
-    target = _bundles_root_cli() / name
-    if not target.exists():
-        console.print(f"[bundle] no bundle named {name!r} at {target}")
-        raise SystemExit(EXIT_CONFIG)
-    editor = _os.environ.get("EDITOR", "vi")
-    subprocess.run([editor, str(target)], check=False)
+    folder = _existing_bundle(name)
+    subprocess.run([os.environ.get("EDITOR", "vi"), str(folder)], check=False)
