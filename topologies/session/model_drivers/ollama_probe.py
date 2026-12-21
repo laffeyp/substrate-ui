@@ -13,7 +13,7 @@ import msgspec
 from substrate_language_models.ollama.connection import ollama_base_url
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from topologies.session.model_drivers.model_class import classify
+from topologies.session.model_drivers.model_class import ModelClass, classify
 
 
 @dataclass(frozen=True)
@@ -79,13 +79,11 @@ class OllamaProbe:
 
     def model_class(self, name: str) -> str:
         if name in KNOWN_CLI_ADAPTERS:
-            return classify(is_cli=True)
+            return ModelClass.HARNESS_AGENT
         if name == "deterministic":
             return ""
         answer = self.answer(name)
-        if answer is None:
-            return classify(is_cli=False)
-        return classify(is_cli=False, parameter_size=answer.parameter_size)
+        return classify(answer.parameter_size if answer is not None else None)
 
     def supports_thinking(self, name: str) -> bool:
         answer = self.answer(name)

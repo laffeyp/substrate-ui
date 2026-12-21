@@ -1,29 +1,25 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A model's class (session vocabulary § P.7; sprints K278, K288).
+"""A model's class, which says how much of a harness the model brings.
 
-Four classes say how much of a harness a model brings:
-
-- `harness_agent`: a CLI that brings its own harness (`claude`, `codex`, `cursor-agent`).
-- `large`: an Ollama model of 70 billion parameters or more, or of unreported size. Substrate is
-  its whole harness.
-- `medium`: an Ollama model from 14 to under 70 billion parameters.
-- `small`: an Ollama model under 14 billion parameters. Its window is small (8,192 tokens for
-  `llama3:8b`), so it reads `default-small` and `dellm-small` in place of the full role prompt and
-  skill.
-
-Ollama reports parameter size two ways: `"8.0B"` for `llama3:8b`, `"1042000000000"` for
-`kimi-k2.6:cloud`. A size Ollama does not report leaves the model `large`.
+A driver's program brings its own. An Ollama model brings none, and is large, medium or small by its
+number of parameters; one whose size Ollama does not report is large. A small model has a small
+window, and reads the `-small` variant of a role prompt and of a skill.
 """
 
 from __future__ import annotations
 
 import re
+from enum import StrEnum
 
-HARNESS_AGENT = "harness_agent"
-LARGE = "large"
-MEDIUM = "medium"
-SMALL = "small"
+
+class ModelClass(StrEnum):
+    HARNESS_AGENT = "harness_agent"
+    LARGE = "large"
+    MEDIUM = "medium"
+    SMALL = "small"
+
+
 SMALL_BELOW_PARAMETERS = 14_000_000_000
 MEDIUM_BELOW_PARAMETERS = 70_000_000_000
 
@@ -34,36 +30,27 @@ _SIZE = re.compile(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*([KMBT]?)\s*$", re.IGNORECASE)
 def parameter_count(reported: object) -> int | None:
     if isinstance(reported, (int, float)):
         return int(reported)
-    m = _SIZE.match(str(reported or ""))
-    if not m:
+    size = _SIZE.match(str(reported or ""))
+    if size is None:
         return None
-    return int(float(m.group(1)) * _SUFFIX[m.group(2).upper()])
+    return int(float(size.group(1)) * _SUFFIX[size.group(2).upper()])
 
 
-def classify(*, is_cli: bool, parameter_size: object = None) -> str:
-    if is_cli:
-        return HARNESS_AGENT
-    count = parameter_count(parameter_size)
-    if count is None:
-        return LARGE
-    if count < SMALL_BELOW_PARAMETERS:
-        return SMALL
-    if count < MEDIUM_BELOW_PARAMETERS:
-        return MEDIUM
-    return LARGE
+def classify(reported_size: object) -> ModelClass:
+    count = parameter_count(reported_size)
+    if count is None or count >= MEDIUM_BELOW_PARAMETERS:
+        return ModelClass.LARGE
+    return ModelClass.SMALL if count < SMALL_BELOW_PARAMETERS else ModelClass.MEDIUM
 
 
 def class_variant(name: str, model_class: str) -> str:
-    return f"{name}-small" if model_class == SMALL else name
+    return f"{name}-small" if model_class == ModelClass.SMALL else name
 
 
 __all__ = [
-    "HARNESS_AGENT",
-    "LARGE",
-    "MEDIUM",
     "MEDIUM_BELOW_PARAMETERS",
-    "SMALL",
     "SMALL_BELOW_PARAMETERS",
+    "ModelClass",
     "class_variant",
     "classify",
     "parameter_count",

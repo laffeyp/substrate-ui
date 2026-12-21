@@ -1,41 +1,58 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""K278, K288: model classes (session vocabulary § P.7).
-
-A CLI is a harness agent; an Ollama model is small below 14B parameters, medium below 70B, and
-large otherwise. A small model also reads `default-small` and `dellm-small`.
-"""
+"""A model's class: how a reported size is read, where the classes part, and who reads `-small`."""
 
 from __future__ import annotations
 
-from topologies.session.model_drivers.model_class import HARNESS_AGENT
-from topologies.session.model_drivers.model_class import LARGE
-from topologies.session.model_drivers.model_class import MEDIUM
-from topologies.session.model_drivers.model_class import SMALL
+import pytest
+
+from topologies.session.model_drivers.model_class import ModelClass
 from topologies.session.model_drivers.model_class import class_variant
 from topologies.session.model_drivers.model_class import classify
 from topologies.session.model_drivers.model_class import parameter_count
+from topologies.session.model_drivers.ollama_probe import OllamaProbe
 
 
-def test_both_reported_forms_parse() -> None:
-    assert parameter_count("8.0B") == 8_000_000_000
-    assert parameter_count("1042000000000") == 1_042_000_000_000
-    assert parameter_count("494.03M") == 494_030_000
-    assert parameter_count("") is None and parameter_count(None) is None
+@pytest.mark.parametrize(
+    ("reported", "count"),
+    [
+        ("8.0B", 8_000_000_000),
+        ("1042000000000", 1_042_000_000_000),
+        ("494.03M", 494_030_000),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_a_size_is_read_in_both_forms_ollama_reports(
+    reported: str | None, count: int | None
+) -> None:
+    assert parameter_count(reported) == count
 
 
-def test_the_four_classes() -> None:
-    assert classify(is_cli=True) == HARNESS_AGENT
-    assert classify(is_cli=False, parameter_size="8.0B") == SMALL
-    assert classify(is_cli=False, parameter_size="13.9B") == SMALL
-    assert classify(is_cli=False, parameter_size="14B") == MEDIUM
-    assert classify(is_cli=False, parameter_size="32.8B") == MEDIUM
-    assert classify(is_cli=False, parameter_size="70B") == LARGE
-    assert classify(is_cli=False, parameter_size="1042000000000") == LARGE
-    assert classify(is_cli=False) == LARGE
+@pytest.mark.parametrize(
+    ("reported", "model_class"),
+    [
+        ("8.0B", ModelClass.SMALL),
+        ("13.9B", ModelClass.SMALL),
+        ("14B", ModelClass.MEDIUM),
+        ("32.8B", ModelClass.MEDIUM),
+        ("70B", ModelClass.LARGE),
+        ("1042000000000", ModelClass.LARGE),
+        (None, ModelClass.LARGE),
+    ],
+)
+def test_an_ollama_model_is_classed_by_its_size(
+    reported: str | None, model_class: ModelClass
+) -> None:
+    assert classify(reported) is model_class
 
 
-def test_class_variant_is_for_role_prompts_and_skills() -> None:
-    assert class_variant("default", SMALL) == "default-small"
-    assert class_variant("default", MEDIUM) == "default"
-    assert class_variant("default", LARGE) == "default"
+def test_a_driver_brings_its_own_harness() -> None:
+    assert OllamaProbe().model_class("claude") == ModelClass.HARNESS_AGENT
+
+
+def test_a_small_model_alone_reads_the_small_variant() -> None:
+    variants = {model_class: class_variant("default", model_class) for model_class in ModelClass}
+
+    assert variants.pop(ModelClass.SMALL) == "default-small"
+    assert set(variants.values()) == {"default"}

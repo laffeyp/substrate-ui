@@ -11,10 +11,7 @@ from __future__ import annotations
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import GuidanceLevel
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import guidance_bundle
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import guidance_level
-from topologies.session.model_drivers.model_class import HARNESS_AGENT
-from topologies.session.model_drivers.model_class import LARGE
-from topologies.session.model_drivers.model_class import MEDIUM
-from topologies.session.model_drivers.model_class import SMALL
+from topologies.session.model_drivers.model_class import ModelClass
 from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_extends
 from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
@@ -24,7 +21,7 @@ from substrate_language_models.token_count import count_tokens
 
 
 def test_each_class_has_a_default_level() -> None:
-    assert [guidance_level(c) for c in (HARNESS_AGENT, LARGE, MEDIUM, SMALL)] == [
+    assert [guidance_level(model_class) for model_class in ModelClass] == [
         GuidanceLevel.HIGH,
         GuidanceLevel.HIGH,
         GuidanceLevel.MEDIUM,
@@ -71,8 +68,8 @@ def test_the_old_low_name_still_loads() -> None:
 
 
 def test_a_small_model_reads_dellm_small() -> None:
-    small = resolve_skill("dellm", None, SMALL)
-    full = resolve_skill("dellm", None, LARGE)
+    small = resolve_skill("dellm", None, ModelClass.SMALL)
+    full = resolve_skill("dellm", None, ModelClass.LARGE)
     assert small is not None and small[1].parent.name == "dellm-small"
     assert full is not None and full[1].parent.name == "dellm"
     assert len(small[0]) < len(full[0]) / 3
