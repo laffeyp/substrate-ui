@@ -51,7 +51,7 @@ module.exports = {
 
   asarUnpack: [
     "server.py",
-    "demo_topologies.py",
+    "scripts/generate/demo_topologies.py",
     "signals_gen.py",
     "backend/**",
     "topologies/**",
@@ -63,7 +63,7 @@ module.exports = {
     "dist-main/**/*",
     "web/dist/**/*",
     "server.py",
-    "demo_topologies.py",
+    "scripts/generate/demo_topologies.py",
     "signals_gen.py",
     "backend/**",
     "topologies/**",

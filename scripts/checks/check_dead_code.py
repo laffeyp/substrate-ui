@@ -63,8 +63,6 @@ VULTURE = [
     "backend",
     "topologies",
     "command_line",
-    "demo_topologies.py",
-    "gen_demo_records.py",
     "scripts",
     "vulture_whitelist.py",
 ]

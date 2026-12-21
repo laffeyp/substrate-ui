@@ -108,7 +108,7 @@ def test_vulture_findings_parse_named_findings_and_unnamed_ones(
     command = commands[0]
     assert command[:2] == ["uvx", "vulture@2.16"]
     assert command[command.index("--min-confidence") + 1] == "60"
-    assert "gen_demo_records.py" in command
+    assert "scripts" in command
     assert "backend" in command
     assert "topologies" in command
     assert "command_line" in command

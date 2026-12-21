@@ -75,7 +75,7 @@ if [ "${#py_files[@]}" -gt 0 ]; then
       continue
     fi
     # mutmut names a mutant <module path with dots>.x_<function>__mutmut_<n>: scripts/generate/gen_kinds.py is
-    # scripts.generate.gen_kinds.*, demo_topologies.py is demo_topologies.* (mutmut README, "Wildcards for testing mutants").
+    # scripts.generate.gen_kinds.* (mutmut README, "Wildcards for testing mutants").
     mod="${f%.py}"
     patterns+=("${mod//\//.}.*")
   done

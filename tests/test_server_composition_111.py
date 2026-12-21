@@ -120,7 +120,7 @@ def test_the_claude_catalog_defaults_to_the_current_models() -> None:
 
 def test_demo_records_need_an_explicit_directory() -> None:
     proc = subprocess.run(
-        [sys.executable, str(REPO / "gen_demo_records.py")],
+        [sys.executable, str(REPO / "scripts" / "generate" / "gen_demo_records.py")],
         cwd=REPO,
         capture_output=True,
         text=True,

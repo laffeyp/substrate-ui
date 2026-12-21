@@ -2,7 +2,7 @@
   "limit": 10,
   "functions": [
     {
-      "path": "gen_demo_records.py",
+      "path": "scripts/generate/gen_demo_records.py",
       "function": "main",
       "complexity": 12
     },

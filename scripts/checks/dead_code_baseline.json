@@ -49,13 +49,13 @@
       "note": "a click command; the decorator registers it on its group and nothing names it"
     },
     {
-      "file": "demo_topologies.py",
+      "file": "scripts/generate/demo_topologies.py",
       "kind": "unused function",
       "symbol": "approval_event",
       "note": "no reference anywhere in the repository (first seen 2026-12-03, line 84)"
     },
     {
-      "file": "gen_demo_records.py",
+      "file": "scripts/generate/gen_demo_records.py",
       "kind": "unreachable code",
       "symbol": "yield Ping(n=1)",
       "note": "the yield after the raise makes boomer an async generator; unreachable by construction"

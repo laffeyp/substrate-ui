@@ -46,9 +46,7 @@ BASELINE = ROOT / "scripts" / "checks" / "complexity_baseline.json"
 LIMIT = 10
 MODULES = [
     "server.py",
-    "demo_topologies.py",
     "signals_gen.py",
-    "gen_demo_records.py",
 ]
 MESSAGE = re.compile(r"^`(?P<name>.+)` is too complex \((?P<complexity>\d+) > \d+\)$")
 

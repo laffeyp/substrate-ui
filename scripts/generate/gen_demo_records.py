@@ -17,7 +17,7 @@ Written to the runs directory named on the command line; nothing has a default, 
 record of the same name there is deleted first and the user's own `~/.substrate/runs` is the
 server's live store (lens audit F341). The test suite generates them into its own temp state root
 (tests/conftest.py). To preview them in a running console, point it at a scratch home:
-    SUBSTRATE_HOME=/tmp/demo-home uv run python ../substrate-ui/gen_demo_records.py
+    SUBSTRATE_HOME=/tmp/demo-home uv run python scripts/generate/gen_demo_records.py
     /tmp/demo-home/runs
 """
 
@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -40,12 +41,15 @@ from substrate import (
     quiescence,
     threshold_count,
 )
-from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.tool import Tool
 from substrate_tools.suite import file_and_shell_suite
 
 from demo_topologies import resumable_topology, scripted_calls_topology
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 
 
 class Ping(Struct, frozen=True):
@@ -213,8 +217,6 @@ async def main(runs: Path) -> None:
 
 
 if __name__ == "__main__":
-    import sys
-
     if len(sys.argv) != 2:
         sys.exit("usage: gen_demo_records.py <runs-dir>")
     asyncio.run(main(Path(sys.argv[1])))

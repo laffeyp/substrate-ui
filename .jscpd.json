@@ -7,8 +7,6 @@
     "topologies",
     "command_line",
     "signals_gen.py",
-    "demo_topologies.py",
-    "gen_demo_records.py",
     "scripts"
   ],
   "format": [
