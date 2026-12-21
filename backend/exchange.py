@@ -46,6 +46,7 @@ _CT = {
     ".css": "text/css",
     ".json": "application/json",
 }
+_PAGE_ADDRESSES = ("", "/", "/reveal.html")
 
 
 class Exchange(BaseHTTPRequestHandler):
@@ -204,8 +205,8 @@ class Exchange(BaseHTTPRequestHandler):
             return True
 
     def _static(self, path: str) -> None:
-        if path in ("", "/"):
-            self._static_root(WEB, "/reveal.html")
+        if path in _PAGE_ADDRESSES:
+            self._static_root(WEB, "/index.html")
             return
         self._static_root(WEB, path)
 

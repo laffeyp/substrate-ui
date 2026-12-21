@@ -86,7 +86,7 @@ function boot(): void {
   registry.subscribe((paneId, snap) => mirrorSnapshot(paneId, snap));
 
   const host = document.getElementById("root");
-  if (!host) throw new Error("reveal.html has no #root");
+  if (!host) throw new Error("index.html has no #root");
   installSaveBeforeSend();
   ReactDOMClient.createRoot(host).render(React.createElement(App));
 

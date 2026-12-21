@@ -315,6 +315,12 @@ def test_static_index_is_served(base: str) -> None:
     assert "<title>substrate · reveal</title>" in body
 
 
+def test_the_page_answers_at_both_its_addresses(base: str) -> None:
+    with urlopen(base + "/", timeout=10) as root, urlopen(base + "/reveal.html", timeout=10) as old:
+        assert old.read() == root.read()
+        assert old.headers["Content-Type"] == "text/html"
+
+
 def test_clear_runs_prunes_generated_runs_but_keeps_demos_and_fixtures(
     app: server.App, base: str
 ) -> None:

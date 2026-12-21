@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!-- Copyright (C) 2026 Peter Laffey -->
+<!-- The page of every window. Its one module makes the pane registry and draws the window into
+     #root. Scripts, styles and images come from the app's own server only. React's style props set
+     styles through the DOM, which style-src does not govern, and every stylesheet is a file the
+     build emits. connect-src is 'none': it governs fetch, EventSource, WebSocket, XMLHttpRequest
+     and sendBeacon, and the page calls none of them. Its requests and streams go to its window host
+     over a MessagePort (src/renderer/transport/window_link.ts). The icon is empty, so that no load
+     asks for /favicon.ico. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>substrate · reveal</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'">
+<script type="module" src="./window/boot.ts"></script>
+</head>
+<body>
+<div id="root"></div>
+</body>
+</html>

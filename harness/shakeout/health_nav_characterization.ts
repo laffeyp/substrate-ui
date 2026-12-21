@@ -7,7 +7,7 @@
 // Stage 4 set the CSP's connect-src to 'none' (sprint 693: this gate's CSP pins changed with that
 // card, and only they: part 3 below). This gate records what the shell does, so each stage can name
 // what it changed and show the rest unchanged. Nothing here is a wish: every assertion states what
-// src/main/ and src/renderer/reveal.html do now.
+// src/main/ and src/renderer/index.html do now.
 //
 // 1. The health probe (src/main/backend_readiness.ts pollHealth). A fake daemon stands in for `uv
 //    run python server.py` (a `uv` on PATH and a SHELL that reports that PATH, both written by this
@@ -46,7 +46,7 @@
 //    NAVIGATION_BLOCKED holds exactly these records, in this order, and nothing else. Stage 8's
 //    page is a file: page, where a file: address is no longer refused by the renderer and the
 //    filter must decide it.
-// 3. The CSP (src/renderer/reveal.html), enforced (the launch does not bypass it; csp_holds.ts asks
+// 3. The CSP (src/renderer/index.html), enforced (the launch does not bypass it; csp_holds.ts asks
 //    for the same). The page's five directives are read and compared: default-src, script-src and
 //    style-src 'self'; img-src 'self' data:; connect-src 'none' (sprint 693; it was 'self' until
 //    then, and the page's own-origin fetch succeeded). Held, with a second local server that

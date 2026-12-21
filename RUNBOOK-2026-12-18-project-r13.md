@@ -46,7 +46,7 @@ Open a file in a folder the index marks closed only when a current document poin
 - `src/main/index.ts`, `src/main/` (among them `backend_process.ts`, which spawns the backend), `src/shared/menu_commands.ts`, `src/preload/index.ts`
 - `server.py`, `backend/`
 - `topologies/session/`, `backend/applications/`, `command_line/`
-- `src/renderer/reveal.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/`, `src/renderer/controller/`, `src/renderer/views/transcript/`
+- `src/renderer/index.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/`, `src/renderer/controller/`, `src/renderer/views/transcript/`
 - `harness/shakeout/`, `harness/run_gates.ts`, `harness/gate_index.ts`
 - `tests/`
 
@@ -455,7 +455,7 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
 10. src/main/index.ts, src/main/, src/shared/menu_commands.ts, src/preload/index.ts, server.py, backend/
 11. topologies/session/, backend/applications/, command_line/
-12. src/renderer/reveal.html, src/renderer/window/, src/renderer/app/, src/renderer/editor/, src/renderer/controller/, src/renderer/views/transcript/
+12. src/renderer/index.html, src/renderer/window/, src/renderer/app/, src/renderer/editor/, src/renderer/controller/, src/renderer/views/transcript/
 13. harness/shakeout/, harness/gate_index.ts, tests/
 14. scripts/release.sh, scripts/fetch-python-runtime.sh, electron-builder.config.js, package.json, .pre-commit-config.yaml, .github/workflows/ci.yml
 ```

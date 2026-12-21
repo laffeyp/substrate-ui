@@ -174,10 +174,10 @@ module.exports = {
     {
       name: "window-only-from-entry",
       comment:
-        "Only src/renderer/reveal.html and modules under src/renderer/window/ import src/renderer/window/; no other module " +
+        "Only src/renderer/index.html and modules under src/renderer/window/ import src/renderer/window/; no other module " +
         "under src/renderer/ does.",
       severity: "error",
-      from: { path: "^src/renderer/(?!window/)", pathNot: "^src/renderer/reveal\\.html$" },
+      from: { path: "^src/renderer/(?!window/)", pathNot: "^src/renderer/index\\.html$" },
       to: { path: "^src/renderer/window/" },
     },
   ],

@@ -70,7 +70,7 @@ The window is Electron over a Python HTTP backend. Electron spawns the backend o
 | `topologies/session/` | The complete session graph, its turns, children, language analysis, records and workspace mechanisms, composed with the installed Substrate library. |
 | `backend/applications/` | The applications a session's tools and the server's routes start: their manifests and bundles, their builders and their runs. The example topologies they run are installed with substrate. |
 | `command_line/` | The verbs of `python -m command_line`. |
-| `src/renderer/reveal.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
+| `src/renderer/index.html`, `src/renderer/window/`, `src/renderer/app/`, `src/renderer/editor/` | The window: the page, its bootstrap, the React app (`App.tsx`) and the editor view. |
 | `src/renderer/controller/` | Per-pane controller. Signal vocabulary at `src/renderer/vocabulary/signals/versions/current.json`. |
 | `src/renderer/views/transcript/` | The transcript's React tree. |
 | `harness/shakeout/*.ts` | Playwright `_electron.launch` gates. |
