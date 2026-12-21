@@ -82,7 +82,7 @@ def long_file(lines: int) -> str:
 
 def test_file_size_fails_a_file_over_the_limit_that_no_baseline_holds(repositories, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"big.py": long_file(501), "ok.py": long_file(500)})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     assert check_file_size.main([]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "substrate-ui/big.py: 501 lines at 100 columns, over 500"
@@ -96,7 +96,7 @@ def test_file_size_measures_a_file_through_its_wrapped_lines(repositories) -> No
 
 def test_file_size_update_writes_the_baseline_and_then_holds(repositories, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"big.py": long_file(501)})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     assert check_file_size.main(["--update"]) == 0
     assert json.loads(check_file_size.BASELINE.read_text()) == {"substrate-ui/big.py": 501}
     assert capsys.readouterr().out == "check_file_size: 1 files over 500 held in the baseline\n"
@@ -104,7 +104,7 @@ def test_file_size_update_writes_the_baseline_and_then_holds(repositories, capsy
 
 def test_file_size_fails_a_file_that_outgrew_its_baseline(repositories, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"big.py": long_file(520)})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     check_file_size.BASELINE.write_text(json.dumps({"substrate-ui/big.py": 510}))
     assert check_file_size.main([]) == 1
     assert (
@@ -114,7 +114,7 @@ def test_file_size_fails_a_file_that_outgrew_its_baseline(repositories, capsys) 
 
 def test_file_size_applies_a_card_entry_over_the_baseline(repositories, tmp_path, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"big.py": long_file(520)})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     check_file_size.BASELINE.write_text(json.dumps({"substrate-ui/big.py": 510}))
     (tmp_path / "entries").mkdir()
     (tmp_path / "entries" / "card.json").write_text(
@@ -140,7 +140,7 @@ def test_file_size_fails_a_baseline_the_file_has_shrunk_below(
     repositories, capsys, lines, held, verdict
 ) -> None:
     write_tracked(repositories["substrate-ui"], {"big.py": long_file(lines)})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     check_file_size.BASELINE.write_text(json.dumps({"substrate-ui/big.py": held}))
     failed = check_file_size.main([])
     printed = capsys.readouterr().out
@@ -184,7 +184,7 @@ def test_private_imports_tells_private_from_dunder_names() -> None:
 
 def test_private_imports_main_fails_a_file_over_its_baseline(repositories, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"m.py": PRIVATE_SOURCE, "n.py": CLEAN})
-    write_tracked(repositories["substrate"], {"w.ts": "export {};\n"})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     assert check_private_imports.main([]) == 1
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "substrate-ui/m.py: 4 private imports, baseline 0"
@@ -194,7 +194,7 @@ def test_private_imports_main_fails_a_file_over_its_baseline(repositories, capsy
 
 def test_private_imports_main_holds_findings_the_baseline_names(repositories, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"m.py": PRIVATE_SOURCE})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     assert check_private_imports.main(["--update"]) == 0
     assert json.loads(check_private_imports.BASELINE.read_text()) == {"substrate-ui/m.py": 4}
     assert capsys.readouterr().out == "check_private_imports: 4 findings in 1 files held\n"
@@ -263,7 +263,7 @@ def test_names_reports_retired_words_within_the_named_folders(repositories, caps
 
 def test_names_main_fails_a_file_over_its_baseline_and_updates(repositories, capsys) -> None:
     write_tracked(repositories["substrate-ui"], {"m.py": NAMED_SOURCE, "n.py": CLEAN})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     assert check_names.main([]) == 1
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "substrate-ui/m.py: 6 abbreviated names, baseline 0"
@@ -276,9 +276,31 @@ def test_names_main_fails_a_file_over_its_baseline_and_updates(repositories, cap
 @pytest.mark.parametrize("module", [check_file_size, check_names, check_private_imports])
 def test_a_baseline_entry_for_a_deleted_file_fails(repositories, capsys, module) -> None:
     write_tracked(repositories["substrate-ui"], {"m.py": CLEAN})
-    write_tracked(repositories["substrate"], {})
+    write_tracked(repositories["substrate"], {"k.py": CLEAN})
     module.BASELINE.write_text(json.dumps({"substrate-ui/gone.py": 600}))
     assert module.main([]) == 1
     assert capsys.readouterr().out == (
         "substrate-ui/gone.py: in the baseline but the file is gone; drop its entry\n"
     )
+
+
+@pytest.mark.parametrize("module", [check_file_size, check_names, check_private_imports])
+def test_a_repository_with_no_source_file_fails(repositories, module) -> None:
+    write_tracked(repositories["substrate-ui"], {"m.py": CLEAN})
+    write_tracked(repositories["substrate"], {"notes.md": "text\n"})
+    with pytest.raises(SystemExit, match="substrate gives no .* file to read"):
+        module.main([])
+
+
+@pytest.mark.parametrize("module", [check_file_size, check_names, check_private_imports])
+def test_a_repository_that_is_gone_fails(repositories, module) -> None:
+    write_tracked(repositories["substrate-ui"], {"m.py": CLEAN})
+    with pytest.raises(SystemExit, match="substrate gives no .* file to read"):
+        module.main([])
+
+
+def test_private_imports_fails_a_repository_with_no_python(repositories) -> None:
+    write_tracked(repositories["substrate-ui"], {"m.py": CLEAN})
+    write_tracked(repositories["substrate"], {"w.ts": "export {};\n"})
+    with pytest.raises(SystemExit, match=r"substrate gives no \*\.py file to read"):
+        check_private_imports.main([])

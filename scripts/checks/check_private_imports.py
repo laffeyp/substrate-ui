@@ -69,7 +69,7 @@ def findings(path: Path) -> list[tuple[int, str]]:
 
 
 def main(arguments: list[str]) -> int:
-    found = {path.as_posix(): findings(path) for path in source_files() if path.suffix == ".py"}
+    found = {path.as_posix(): findings(path) for path in source_files(("*.py",))}
     if "--update" in arguments:
         write_baseline(BASELINE, {path: len(uses) for path, uses in found.items() if uses})
     held = merged(NAME, read_counts(BASELINE))

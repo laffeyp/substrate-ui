@@ -4,6 +4,7 @@
 
 import subprocess
 import sys
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,20 +32,31 @@ def absolute(path: Path) -> Path:
     return REPOSITORIES[path.parts[0]].joinpath(*path.parts[1:])
 
 
-def source_files() -> list[Path]:
-    found: list[Path] = []
-    for name, root in REPOSITORIES.items():
-        listing = subprocess.run(
-            ["git", "ls-files", *PATTERNS],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.splitlines()
-        for relative in listing:
-            if not skipped(relative) and absolute(Path(name) / relative).is_file():
-                found.append(Path(name) / relative)
-    return sorted(found)
+def require_files(check: str, kind: str, found: Mapping[str, Collection[object]]) -> None:
+    empty = [place for place, files in found.items() if not files]
+    if empty:
+        sys.exit("\n".join(f"{check}: {place} gives no {kind} file to read" for place in empty))
+
+
+def tracked(root: Path, patterns: tuple[str, ...]) -> list[str]:
+    if not root.is_dir():
+        return []
+    listing = subprocess.run(
+        ["git", "ls-files", *patterns], cwd=root, capture_output=True, text=True, check=True
+    )
+    return listing.stdout.splitlines()
+
+
+def repository_files(name: str, patterns: tuple[str, ...]) -> list[Path]:
+    listed = tracked(REPOSITORIES[name], patterns)
+    paths = [Path(name) / relative for relative in listed if not skipped(relative)]
+    return [path for path in paths if absolute(path).is_file()]
+
+
+def source_files(patterns: tuple[str, ...] = PATTERNS) -> list[Path]:
+    found = {name: repository_files(name, patterns) for name in REPOSITORIES}
+    require_files("source_files", " ".join(patterns), found)
+    return sorted(path for paths in found.values() for path in paths)
 
 
 if __name__ == "__main__":
