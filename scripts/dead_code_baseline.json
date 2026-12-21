@@ -469,6 +469,12 @@
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
     {
+      "file": "topologies/session/session_records/context_slice.py",
+      "kind": "unused variable",
+      "symbol": "is_one_event_cut",
+      "note": "ContextSlice NamedTuple field; vulture treats the class-body name as unused"
+    },
+    {
       "file": "topologies/session/session_vocabulary/kinds.py",
       "kind": "unused variable",
       "symbol": "BUNDLE_CHANGED",

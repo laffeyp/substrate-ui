@@ -13,11 +13,14 @@ than the cap by itself is included alone with a trailing note.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from msgspec import Struct
 
+from substrate import Initial, Producer, Topology
 from topologies.session.session_records.context_slice import extract_context_slice
 from topologies.session.child_session_delegation.delegate_tool import CONTEXT_SLICE_CAP_BYTES
 from topologies.session.child_session_delegation.delegate_tool import prefix_context_slice
@@ -162,3 +165,24 @@ def test_prefix_returns_task_unchanged_when_slice_is_empty(monkeypatch: pytest.M
         {"parent_seq_range": [0, 10], "kinds": ["FinalAnswer"]},
     )
     assert prefixed == "solo"
+
+
+async def test_a_large_event_is_elided_and_a_later_small_one_is_kept(tmp_path: Path) -> None:
+    class Said(Struct, frozen=True):
+        text: str
+
+    async def _say(_given: object) -> AsyncIterator[Said]:
+        for text in ("a", "b" * 400, "c"):
+            yield Said(text)
+
+    say = Producer(_say, (Said,))
+    await Topology(producers=(say,), initial=(Initial(say, {}),)).run(tmp_path)
+
+    cut = extract_context_slice(tmp_path, (0, 2**31), ("Said",), cap_bytes=200)
+    one = extract_context_slice(tmp_path, (0, 2**31), ("Said",), cap_bytes=10)
+
+    assert '"a"' in cut.text and '"c"' in cut.text and '"bbb' not in cut.text
+    assert (cut.elided_count, cut.is_one_event_cut) == (1, False)
+    assert cut.text.endswith(f"\n... 1 events elided; narrow the range ({cut.elided_bytes} bytes)")
+    assert (one.elided_count, one.is_one_event_cut) == (2, True)
+    assert "larger than the 10-byte slice cap; 2 more matching events elided" in one.text

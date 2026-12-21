@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from substrate import read_record
 from topologies.session.events import FinalAnswer
@@ -37,55 +37,65 @@ def slice_kind_matches(env: Mapping[str, Any], kinds: set[str]) -> bool:
     return FinalAnswer.__name__ in kinds and is_final_reply(kind, payload)
 
 
+class ContextSlice(NamedTuple):
+    text: str = ""
+    elided_count: int = 0
+    elided_bytes: int = 0
+    is_one_event_cut: bool = False
+
+
+def _size(block: str) -> int:
+    return len(block.encode("utf-8"))
+
+
+def _slice_of_one_large_event(block: str, others: list[str], cap_bytes: int) -> ContextSlice:
+    others_bytes = sum(_size(other) for other in others)
+    left_out = (
+        f"{len(others)} more matching events elided ({others_bytes} bytes)"
+        if others
+        else "no other events fit"
+    )
+    note = (
+        f"\n... this single event is {_size(block)} bytes, larger than the "
+        f"{cap_bytes}-byte slice cap; {left_out}"
+    )
+    return ContextSlice(block + note, len(others), others_bytes, is_one_event_cut=True)
+
+
+def _slice_within(blocks: list[str], cap_bytes: int) -> ContextSlice:
+    kept: list[str] = []
+    elided: list[int] = []
+    room = cap_bytes
+    for block in blocks:
+        if _size(block) <= room:
+            kept.append(block)
+            room -= _size(block)
+        else:
+            elided.append(_size(block))
+    text = "\n".join(kept)
+    if elided:
+        text += f"\n... {len(elided)} events elided; narrow the range ({sum(elided)} bytes)"
+    return ContextSlice(text, len(elided), sum(elided))
+
+
 def extract_context_slice(
     record_root: Path,
     parent_seq_range: tuple[int, int],
     kinds: tuple[str, ...],
     cap_bytes: int,
-) -> tuple[str, int, int, bool]:
-    lo, hi = parent_seq_range
-    kinds_set = set(kinds) if kinds else None
-    matching: list[dict[str, Any]] = []
-    for env in read_record(record_root, resolve_blobs=True):
-        seq = int(env.get("seq", -1))
-        if seq < lo or seq > hi:
-            continue
-        if kinds_set is not None and not slice_kind_matches(env, kinds_set):
-            continue
-        matching.append(env)
-    if not matching:
-        return "", 0, 0, False
-    kept: list[str] = []
-    kept_bytes = 0
-    elided: list[int] = []
-    for i, env in enumerate(matching):
-        block = format_context_event(env)
-        block_bytes = len(block.encode("utf-8"))
-        if not kept and block_bytes > cap_bytes:
-            rest_bytes = [
-                len(format_context_event(other).encode("utf-8")) for other in matching[i + 1 :]
-            ]
-            rest_count = len(rest_bytes)
-            rest_bytes_total = sum(rest_bytes)
-            note = (
-                f"\n... this single event is {block_bytes} bytes, larger than the "
-                f"{cap_bytes}-byte slice cap"
-            )
-            if rest_count:
-                note += f"; {rest_count} more matching events elided ({rest_bytes_total} bytes)"
-            else:
-                note += "; no other events fit"
-            return block + note, rest_count, rest_bytes_total, True
-        if kept_bytes + block_bytes > cap_bytes:
-            elided.append(block_bytes)
-            continue
-        kept.append(block)
-        kept_bytes += block_bytes
-    text = "\n".join(kept)
-    if elided:
-        elided_bytes = sum(elided)
-        text += f"\n... {len(elided)} events elided; narrow the range ({elided_bytes} bytes)"
-    return text, len(elided), sum(elided), False
+) -> ContextSlice:
+    first, last = parent_seq_range
+    blocks = [
+        format_context_event(event)
+        for event in read_record(record_root, resolve_blobs=True)
+        if first <= int(event.get("seq", -1)) <= last
+        and (not kinds or slice_kind_matches(event, set(kinds)))
+    ]
+    if not blocks:
+        return ContextSlice()
+    if _size(blocks[0]) > cap_bytes:
+        return _slice_of_one_large_event(blocks[0], blocks[1:], cap_bytes)
+    return _slice_within(blocks, cap_bytes)
 
 
 def format_context_event(env: dict[str, Any]) -> str:
@@ -100,6 +110,7 @@ def format_context_event(env: dict[str, Any]) -> str:
 
 
 __all__ = [
+    "ContextSlice",
     "extract_context_slice",
     "format_context_event",
     "parse_slice_request",
