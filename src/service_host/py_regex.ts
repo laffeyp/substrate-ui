@@ -41,7 +41,7 @@
 //   - A capture group under a quantifier keeps its last iteration's text in Python and loses it
 //     when an iteration starts in JavaScript, so `capturesQuantified` is told to the replace, which
 //     then refuses a replacement that reads `$n`.
-// harness/file_service_parity.ts `caseSearchPatterns` runs the daemon's own `search_regex` and this
+// harness/file_service_parity/search_patterns.ts runs the daemon's own `search_regex` and this
 // module over a generated set of patterns and lines and compares every match.
 
 import { Unsupported } from "./daemon_forms";

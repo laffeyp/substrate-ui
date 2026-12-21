@@ -1,7 +1,122 @@
 {
-  "harness/file_service_parity.ts": {
+  "harness/file_service_parity/answers.ts": {
     "id-length": {
-      "count": 113
+      "count": 3
+    }
+  },
+  "harness/file_service_parity/diff_git_failures.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/file_service_parity/diff_workspaces.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "harness/file_service_parity/diffs.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/file_service_parity/listing_cases.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "harness/file_service_parity/listing_workspaces.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity/listings.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/file_service_parity/read_cases.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity/read_checks.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity/reads.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity/search_large_bodies.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity/search_patterns.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/file_service_parity/search_workspaces.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/file_service_parity/searches.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "harness/file_service_parity/service_links.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "harness/file_service_parity/watch_cases.ts": {
+    "id-length": {
+      "count": 12
+    }
+  },
+  "harness/file_service_parity/watch_changes.ts": {
+    "id-length": {
+      "count": 17
+    }
+  },
+  "harness/file_service_parity/watch_streams.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "harness/file_service_parity/workspaces.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "harness/file_service_parity/write_cases.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "harness/file_service_parity/write_checks.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/file_service_parity/write_failures.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "harness/file_service_parity/write_worlds.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "harness/file_service_parity/writes.ts": {
+    "id-length": {
+      "count": 5
     }
   },
   "harness/flows/attach_existing.ts": {

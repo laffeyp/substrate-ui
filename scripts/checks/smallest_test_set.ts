@@ -264,9 +264,15 @@ function changesMoreThanImports(base: string, path: string): boolean {
   );
 }
 
+function isPartOf(path: string, gate: string): boolean {
+  return path === gate || path.startsWith(gate.replace(/\.ts$/, "/"));
+}
+
 function selectGates(changed: string[], base: string): string[] {
   return gateIndex
-    .filter((entry) => changed.includes(entry.path) && changesMoreThanImports(base, entry.path))
+    .filter((entry) =>
+      changed.some((path) => isPartOf(path, entry.path) && changesMoreThanImports(base, path)),
+    )
     .map((entry) => entry.name);
 }
 
