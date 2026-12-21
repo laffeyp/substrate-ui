@@ -8,12 +8,13 @@ Closes the async loop 225a's await_completion=false opens.
 from __future__ import annotations
 
 import json
-import threading
 import time
 from pathlib import Path
 
 import pytest
 from _serving import call, serving  # noqa: E402
+from backend.applications.one_shot_runs import ApplicationRun  # noqa: E402
+from substrate import RunStatus  # noqa: E402
 
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
@@ -95,34 +96,19 @@ def test_missing_run_id_returns_400(base: str) -> None:
 def test_a_run_whose_worker_died_reports_failed_not_running(
     app: server.App, base: str, tmp_path: Path
 ) -> None:
-    dead = threading.Event()
-    dead.set()
-    app.one_shot_runs.register(
-        "r_dead",
-        {
-            "record_root": tmp_path / "never-written",
-            "done": dead,
-            "started_at": time.time(),
-            "application": "research_sweep",
-            "error": "RuntimeError: boom",
-        },
-    )
+    never_written = tmp_path / "never-written"
+    dead = ApplicationRun("r_dead", "research_sweep", never_written, started_at=time.time())
+    dead.fail("RuntimeError: boom")
+    dead.close()
+    app.one_shot_runs.register(dead)
     status, body = _get(f"{base}/api/topology/research_sweep/status?run_id=r_dead")
     assert status == 200
     assert body["status"] == "failed"
     assert body["output"] == {"error": "RuntimeError: boom"}
 
-    paused = threading.Event()
-    paused.set()
-    app.one_shot_runs.register(
-        "r_paused",
-        {
-            "record_root": tmp_path / "never-written",
-            "done": paused,
-            "started_at": time.time(),
-            "application": "research_sweep",
-            "result_status": "paused",
-        },
-    )
+    paused = ApplicationRun("r_paused", "research_sweep", never_written, started_at=time.time())
+    paused.finish(RunStatus.PAUSED)
+    paused.close()
+    app.one_shot_runs.register(paused)
     _, body = _get(f"{base}/api/topology/research_sweep/status?run_id=r_paused")
     assert body["status"] == "paused", "a run that returned reports its own status"

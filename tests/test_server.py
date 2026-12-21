@@ -24,6 +24,7 @@ import server  # noqa: E402  the module under test
 from topologies.session.model_drivers.cli_versions import VersionTree  # noqa: E402
 from topologies.session.model_drivers.driver import ModelFamily, ModelPin  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
+from backend.applications.one_shot_runs import ApplicationRun  # noqa: E402
 
 
 CODE_REVIEW_RECORD = (
@@ -213,12 +214,11 @@ def test_run_graph_reports_server_authoritative_liveness(
 
     done = _topology_run(app, base)
     name = Path(done["record_root"]).stem
-    release, finished = threading.Event(), threading.Event()
-    writer = threading.Thread(target=lambda: (release.wait(), finished.set()), daemon=True)
+    release = threading.Event()
+    run = ApplicationRun(name, "best_of_n_verified", Path(done["record_root"]), started_at=0.0)
+    writer = threading.Thread(target=lambda: (release.wait(), run.close()), daemon=True)
     writer.start()
-    app.one_shot_runs.register(
-        name, {"done": finished, "started_at": 0.0, "record_root": done["record_root"]}
-    )
+    app.one_shot_runs.register(run)
     assert get(base, f"/api/records/{name}/run_graph")["live"] is True
     release.set()
     writer.join(timeout=5)

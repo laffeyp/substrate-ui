@@ -141,12 +141,6 @@
     {
       "file": "backend/applications/catalog.py",
       "kind": "unused variable",
-      "symbol": "SESSION_COMPOSITE",
-      "note": "moved unchanged from substrate, where no dead-code check ran"
-    },
-    {
-      "file": "backend/applications/catalog.py",
-      "kind": "unused variable",
       "symbol": "default_bundle",
       "note": "the manifests write it and the tests read it"
     },

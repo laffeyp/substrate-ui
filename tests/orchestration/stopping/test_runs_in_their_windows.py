@@ -19,7 +19,7 @@ from msgspec import Struct
 from topologies.session.session_management import state_folders
 from backend.applications.builders import APP_BUILDERS
 from backend.applications.catalog import load_manifests
-from backend.applications.one_shot_runs import OneShotRuns
+from backend.applications.one_shot_runs import ApplicationRun, OneShotRuns
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
@@ -218,21 +218,18 @@ def test_a_registered_run_is_live_until_its_done_event_is_set_and_is_not_forgott
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     runs = one_shot_runs(tmp_path, monkeypatch)
-    done = threading.Event()
-    runs.register(
+    registered = ApplicationRun(
         "s_topo_registered",
-        {
-            "record_root": tmp_path / "registered.record",
-            "started_at": 0.0,
-            "application": "best_of_n_verified",
-            "done": done,
-        },
+        "best_of_n_verified",
+        tmp_path / "registered.record",
+        started_at=0.0,
     )
+    runs.register(registered)
     assert runs.is_live("s_topo_registered")
     runs.start("best_of_n_verified", INPUTS, await_completion=False)
     try:
         assert runs.is_live("s_topo_registered")
-        done.set()
+        registered.close()
         assert not runs.is_live("s_topo_registered")
         runs.start("best_of_n_verified", INPUTS, await_completion=False)
         with pytest.raises(UnknownRunError):
