@@ -70,7 +70,6 @@ _SMALL: Producer[Any, Any] = Producer(_small, (Note,))
 _BLOB_FINISHED = Topology(
     producers=(_WRITER, _SMALL),
     initial=(Initial(_WRITER, None), Initial(_SMALL, None)),
-    baseline={"seed": 649},
     termination=quiescence(),
 )
 _BLOB_PAUSED = Topology(

@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 from substrate import (
-    KindCount,
+    Event,
     Record,
+    View,
+    ViewName,
     assert_replayable,
     decisions_between,
     read_record,
@@ -17,8 +19,45 @@ from substrate import (
     run_graph,
     view_at,
 )
+from substrate.event import (
+    ProducerCompleted,
+    ProducerStarted,
+    RunStarted,
+    TerminationMatched,
+    TriggerFired,
+)
+from topologies.session.events import (
+    ModelReply,
+    PromptComposed,
+    PromptFragment,
+    Returned,
+    SessionStarted,
+    UserMessage,
+)
 
 RECORDS = [Path(__file__).resolve().parents[3] / "fixtures" / "parked_session.record"]
+
+HEARD = (
+    ModelReply,
+    ProducerCompleted,
+    ProducerStarted,
+    PromptComposed,
+    PromptFragment,
+    Returned,
+    RunStarted,
+    SessionStarted,
+    TerminationMatched,
+    TriggerFired,
+    UserMessage,
+)
+
+
+def _counted(counts: Counter[str], event: Event) -> Counter[str]:
+    return counts + Counter([event.kind])
+
+
+def _count_of_each_kind() -> View[Counter[str]]:
+    return View(ViewName("kinds"), Counter, Counter, on=HEARD, fold=_counted)
 
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)
@@ -39,12 +78,10 @@ def test_every_projection_agrees_across_record_path_and_envelope_list(path: Path
         assert [e.seq for e in decisions_between(source, 1, 5)] == [
             e["seq"] for e in envs if 1 <= e["seq"] <= 5 and e["kind"].startswith("substrate.")
         ]
-        for kind, n in counts.items():
-            assert view_at(source, last, KindCount(kind)) == n
+        assert view_at(source, last, _count_of_each_kind()) == counts
         mid = last // 2
-        for kind in counts:
-            expected = sum(1 for e in envs if e["kind"] == kind and e["seq"] <= mid)
-            assert view_at(source, mid, KindCount(kind)) == expected
+        expected = Counter(e["kind"] for e in envs if e["seq"] <= mid)
+        assert view_at(source, mid, _count_of_each_kind()) == expected
 
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.name)
