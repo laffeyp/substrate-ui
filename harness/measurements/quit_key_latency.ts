@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// quit_key_latency.ts — does a real ⌘Q reach the app while its page is busy? (research
-// 2026-11-18-window-productionizing r3, § 0.2 "Not yet judged", § 6.)
+// Does a real ⌘Q reach the app while its page is busy?
 //
 // A measurement, not a gate. Launches the source build with a window that takes focus (the gates'
 // isolation is turned off for this one launch), makes it frontmost, sends ⌘Q through System Events,
@@ -19,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { launchArgs } from "../library/launch";
+import { sleep } from "../library/step_verdicts";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 
@@ -26,7 +26,6 @@ const MODE = process.env.QUIT_MODE || "idle";
 const LINES = Number(process.env.QUIT_LINES || 20_000);
 const AFTER_S = Number(process.env.QUIT_AFTER_S || 8);
 const out = (o: unknown) => console.log(JSON.stringify(o));
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function quitRequestedAt(state: string): number | null {
   const traces = join(state, "electron", "logs", "traces");

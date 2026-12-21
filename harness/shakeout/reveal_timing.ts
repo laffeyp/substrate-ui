@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The reveal's visible timing end-to-end: the single-timeline ordering (sprint 04), the three
-// display policies (sprint 05), and pause/jump-to-live (sprint 07), driven through the real render
-// and rAF.
+// The reveal's visible timing end-to-end: the single-timeline ordering, the three display policies,
+// and pause/jump-to-live, driven through the real render and rAF.
 //
 // Steps: bind pane 1 (deterministic); per scenario open a fresh turn so a park boundary separates
 // it, set a slow word rate (3 w/s) and the policy under test, then inject a one-word ModelThinking
@@ -19,6 +18,7 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { sleep } from "../library/step_verdicts";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 const THINK_TEXT = Array.from({ length: 18 }, (_, i) => `k${i}`).join(" ");
@@ -43,7 +43,6 @@ const TOTAL = `((${THINK}) + (${REPLY}))`;
 
 let nextSeq = 800000;
 const num = (win: Page, expr: string): Promise<number> => win.evaluate<number>(expr);
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 interface Frame {
   kind: "ModelThinking" | "ModelReplyFragment";

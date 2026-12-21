@@ -358,7 +358,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 5
+      "count": 4
     }
   },
   "harness/measurements/replay_memory.ts": {
@@ -2157,7 +2157,7 @@
   },
   "harness/shakeout/reveal_timing.ts": {
     "id-length": {
-      "count": 7
+      "count": 6
     }
   },
   "harness/shakeout/run_panes.ts": {
