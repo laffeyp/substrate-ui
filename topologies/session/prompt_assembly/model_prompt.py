@@ -10,8 +10,8 @@ work that ended. The model step adds the directive a call needs, records the tex
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from typing import Any
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, NamedTuple
 
 from topologies.session.prompt_assembly.guidance_bundles.bundles import LEGACY_BUNDLE_NAMES
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import LEVEL_BUNDLES
@@ -68,82 +68,11 @@ TURN_EVENT_KINDS = frozenset(
 )
 
 
-def group_by_turn(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    turns: list[list[dict[str, Any]]] = []
-    current: list[dict[str, Any]] | None = None
-    for env in events:
-        kind = env.get("kind", "")
-        if kind == KIND_USER_MESSAGE:
-            if current is not None:
-                turns.append(current)
-            current = [env]
-            continue
-        if current is None:
-            continue
-        if kind in TURN_EVENT_KINDS:
-            current.append(env)
-    if current is not None:
-        turns.append(current)
-    return turns
-
-
-def session_changed_line(field: str, old: str, new: str) -> str:
-    if field == "per_turn":
-        return "Environment update: the reminder line beside each message changed."
-    if field == "bundle":
-        old_level, new_level = _LEVEL_OF.get(_canonical(old)), _LEVEL_OF.get(_canonical(new))
-        if old_level and new_level:
-            return f"Environment update: guidance changed from {old_level} to {new_level}."
-    return f"Environment update: {field} changed from {old or '(none)'} to {new or '(none)'}."
-
-
-_LEVEL_OF: dict[str, str] = {bundle: str(level) for level, bundle in LEVEL_BUNDLES.items()}
-
-
-def _canonical(bundle: str) -> str:
-    return LEGACY_BUNDLE_NAMES.get(bundle, bundle)
-
-
-def result_lines(kind: str, payload: Mapping[str, Any], tool: str, seq: int) -> tuple[str, str]:
-    ok = payload.get("ok", True)
-    if kind == KIND_HARNESS_TOOL_RESULT:
-        marker = "HARNESS RESULT"
-        out = payload.get("output", "")
-    else:
-        marker = "RESULT"
-        out = payload.get("output") if ok else payload.get("error", "")
-    whole = f"{marker if ok else marker + '(fail)'}: {out}"
-    placeholder = f"{marker} [cleared: {tool}, seq {seq}, {len(str(out))} chars]"
-    return whole, placeholder
-
-
-def attachment_lines(attachments: Iterable[object] | None) -> list[str]:
-    out: list[str] = []
-    for a in attachments or ():
-        if not isinstance(a, Mapping):
-            continue
-        out.append(f"[attached {a.get('kind', '?')} {a.get('label', '')}]")
-        text = str(a.get("text") or "")
-        if text:
-            out += [text, "[end attached]"]
-    return out
-
-
-def render_turns(
-    kept_turns: list[list[dict[str, Any]]],
-    after_current_user: list[str] | None = None,
-    cleared_through: int | None = None,
-) -> list[str]:
-    lines: list[str] = []
-    state = TurnRender()
-    if kept_turns:
-        lines.append(transcript_header(kept_turns[0], kept_turns[-1]))
-    for turn_idx, turn in enumerate(kept_turns):
-        state.last_reply = None
-        beside = after_current_user if turn_idx == len(kept_turns) - 1 else None
-        for env in turn:
-            lines.extend(event_lines(env, state, beside, cleared_through))
-    return lines
+class PromptHead(NamedTuple):
+    system_text: str
+    text: str
+    reminder: str
+    fragment_seqs: tuple[int, ...]
 
 
 class TurnRender:
@@ -154,63 +83,166 @@ class TurnRender:
         self.last_reply: str | None = None
 
 
-def transcript_header(first_turn: list[dict[str, Any]], last_turn: list[dict[str, Any]]) -> str:
-    first = first_turn[0].get("payload") or {}
-    last = last_turn[0].get("payload") or {}
-    first_idx = int(first.get("turn_index", 0)) if isinstance(first, Mapping) else 0
-    last_idx = int(last.get("turn_index", 0)) if isinstance(last, Mapping) else 0
-    return f"[transcript: turns {first_idx}..{last_idx}]"
+def group_by_turn(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    turns: list[list[dict[str, Any]]] = []
+    for event in events:
+        kind = event.get("kind", "")
+        if kind == KIND_USER_MESSAGE:
+            turns.append([event])
+        elif turns and kind in TURN_EVENT_KINDS:
+            turns[-1].append(event)
+    return turns
+
+
+_LEVEL_OF: dict[str, str] = {bundle: str(level) for level, bundle in LEVEL_BUNDLES.items()}
+
+
+def _level_of(bundle: str) -> str | None:
+    return _LEVEL_OF.get(LEGACY_BUNDLE_NAMES.get(bundle, bundle))
+
+
+def session_changed_line(field: str, old: str, new: str) -> str:
+    if field == "per_turn":
+        return "Environment update: the reminder line beside each message changed."
+    old_level, new_level = _level_of(old), _level_of(new)
+    if field == "bundle" and old_level and new_level:
+        return f"Environment update: guidance changed from {old_level} to {new_level}."
+    return f"Environment update: {field} changed from {old or '(none)'} to {new or '(none)'}."
+
+
+def result_lines(kind: str, payload: Mapping[str, Any], tool: str, seq: int) -> tuple[str, str]:
+    ok = payload.get("ok", True)
+    if kind == KIND_HARNESS_TOOL_RESULT:
+        marker = "HARNESS RESULT"
+        output = payload.get("output", "")
+    else:
+        marker = "RESULT"
+        output = payload.get("output") if ok else payload.get("error", "")
+    whole = f"{marker if ok else marker + '(fail)'}: {output}"
+    placeholder = f"{marker} [cleared: {tool}, seq {seq}, {len(str(output))} chars]"
+    return whole, placeholder
+
+
+def tool_of_result(kind: str, payload: Mapping[str, Any], harness_tools: dict[str, str]) -> str:
+    if kind == KIND_TOOL_RESULT:
+        return str(payload.get("tool", "?"))
+    return harness_tools.get(str(payload.get("call_id", "")), "?")
+
+
+def keep_harness_tool(payload: Mapping[str, Any], harness_tools: dict[str, str]) -> None:
+    harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
+
+
+def attachment_lines(attachments: Iterable[object] | None) -> list[str]:
+    lines: list[str] = []
+    for attachment in attachments or ():
+        if not isinstance(attachment, Mapping):
+            continue
+        lines.append(f"[attached {attachment.get('kind', '?')} {attachment.get('label', '')}]")
+        text = str(attachment.get("text") or "")
+        if text:
+            lines += [text, "[end attached]"]
+    return lines
+
+
+def _message_lines(payload: Mapping[str, Any], _state: TurnRender) -> list[str]:
+    text = str(payload.get("assembled_prompt") or payload.get("text", ""))
+    return [f"USER: {text}", *attachment_lines(payload.get("attachments"))]
+
+
+def _change_lines(payload: Mapping[str, Any], _state: TurnRender) -> list[str]:
+    field, old, new = (str(payload.get(name, "")) for name in ("field", "old", "new"))
+    return [session_changed_line(field, old, new)]
+
+
+def _reply_lines(payload: Mapping[str, Any], state: TurnRender) -> list[str]:
+    if payload.get("stop_reason") == StopReason.TOOL_USE:
+        return []
+    state.last_reply = str(payload.get("text", ""))
+    return [f"MODEL: {state.last_reply}"] if state.last_reply else []
+
+
+def _call_lines(payload: Mapping[str, Any], _state: TurnRender) -> list[str]:
+    return [f"TOOL {payload.get('tool', '?')}: args={payload.get('args', [])}"]
+
+
+def _harness_call_lines(payload: Mapping[str, Any], state: TurnRender) -> list[str]:
+    keep_harness_tool(payload, state.harness_tools)
+    return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
+
+
+def _final_answer_lines(payload: Mapping[str, Any], state: TurnRender) -> list[str]:
+    text = str(payload.get("text", ""))
+    return [f"FINAL: {text}"] if text != state.last_reply else []
+
+
+_LINES_OF: dict[str, Callable[[Mapping[str, Any], TurnRender], list[str]]] = {
+    KIND_USER_MESSAGE: _message_lines,
+    KIND_SESSION_CHANGED: _change_lines,
+    KIND_MODEL_REPLY: _reply_lines,
+    KIND_TOOL_CALL: _call_lines,
+    KIND_HARNESS_TOOL_CALL: _harness_call_lines,
+    KIND_BACKGROUND_TASK_ENDED: lambda payload, _state: [ended_task_line(payload)],
+    KIND_TOPOLOGY_RUN_ENDED: lambda payload, _state: [ended_run_line(payload)],
+    KIND_FINAL_ANSWER: _final_answer_lines,
+}
+
+
+def _result_line(
+    event: Mapping[str, Any],
+    payload: Mapping[str, Any],
+    harness_tools: dict[str, str],
+    cleared_through: int | None,
+) -> str:
+    kind, seq = event["kind"], int(event.get("seq", 0))
+    tool = tool_of_result(kind, payload, harness_tools)
+    whole, placeholder = result_lines(kind, payload, tool, seq)
+    is_cleared = cleared_through is not None and seq <= cleared_through
+    return placeholder if is_cleared else whole
 
 
 def event_lines(
-    env: Mapping[str, Any],
+    event: Mapping[str, Any],
     state: TurnRender,
     after_user: list[str] | None = None,
     cleared_through: int | None = None,
 ) -> list[str]:
-    payload = env.get("payload") or {}
-    kind = env.get("kind", "")
+    payload = event.get("payload") or {}
+    kind = event.get("kind", "")
     if not isinstance(payload, Mapping):
         return []
-    if kind == KIND_USER_MESSAGE:
-        text = str(payload.get("assembled_prompt") or payload.get("text", ""))
-        return [f"USER: {text}", *attachment_lines(payload.get("attachments")), *(after_user or [])]
-    if kind == KIND_SESSION_CHANGED:
-        return [
-            session_changed_line(
-                str(payload.get("field", "")),
-                str(payload.get("old", "")),
-                str(payload.get("new", "")),
-            )
-        ]
-    if kind == KIND_MODEL_REPLY:
-        if payload.get("stop_reason") == StopReason.TOOL_USE:
-            return []
-        state.last_reply = str(payload.get("text", ""))
-        return [f"MODEL: {state.last_reply}"] if state.last_reply else []
-    if kind == KIND_TOOL_CALL:
-        return [f"TOOL {payload.get('tool', '?')}: args={payload.get('args', [])}"]
     if kind in (KIND_TOOL_RESULT, KIND_HARNESS_TOOL_RESULT):
-        seq = int(env.get("seq", 0))
-        tool = (
-            str(payload.get("tool", "?"))
-            if kind == KIND_TOOL_RESULT
-            else state.harness_tools.get(str(payload.get("call_id", "")), "?")
-        )
-        whole, placeholder = result_lines(kind, payload, tool, seq)
-        cleared = cleared_through is not None and seq <= cleared_through
-        return [placeholder if cleared else whole]
-    if kind == KIND_HARNESS_TOOL_CALL:
-        state.harness_tools[str(payload.get("call_id", ""))] = str(payload.get("tool", "?"))
-        return [f"HARNESS TOOL {payload.get('tool', '?')}: args={payload.get('args', {})}"]
-    if kind == KIND_BACKGROUND_TASK_ENDED:
-        return [ended_task_line(payload)]
-    if kind == KIND_TOPOLOGY_RUN_ENDED:
-        return [ended_run_line(payload)]
-    if kind == KIND_FINAL_ANSWER:
-        final = str(payload.get("text", ""))
-        return [f"FINAL: {final}"] if final != state.last_reply else []
-    return []
+        return [_result_line(event, payload, state.harness_tools, cleared_through)]
+    if kind not in _LINES_OF:
+        return []
+    lines = _LINES_OF[kind](payload, state)
+    return [*lines, *(after_user or [])] if kind == KIND_USER_MESSAGE else lines
+
+
+def _turn_index_of(turn: list[dict[str, Any]]) -> int:
+    payload = turn[0].get("payload") or {}
+    return int(payload.get("turn_index", 0)) if isinstance(payload, Mapping) else 0
+
+
+def transcript_header(first_turn: list[dict[str, Any]], last_turn: list[dict[str, Any]]) -> str:
+    return f"[transcript: turns {_turn_index_of(first_turn)}..{_turn_index_of(last_turn)}]"
+
+
+def render_turns(
+    kept_turns: list[list[dict[str, Any]]],
+    after_current_user: list[str] | None = None,
+    cleared_through: int | None = None,
+) -> list[str]:
+    if not kept_turns:
+        return []
+    lines = [transcript_header(kept_turns[0], kept_turns[-1])]
+    state = TurnRender()
+    for number, turn in enumerate(kept_turns, start=1):
+        state.last_reply = None
+        beside = after_current_user if number == len(kept_turns) else None
+        for event in turn:
+            lines.extend(event_lines(event, state, beside, cleared_through))
+    return lines
 
 
 def is_driver_turn(turn: list[dict[str, Any]]) -> bool:
@@ -218,40 +250,39 @@ def is_driver_turn(turn: list[dict[str, Any]]) -> bool:
     return isinstance(payload, Mapping) and payload.get("slash_source") == DRIVER_SLASH_SOURCE
 
 
+def _texts_by_precedence(fragments: list[tuple[int, dict[str, Any]]]) -> list[str]:
+    ordered = sorted(
+        fragments, key=lambda numbered: (int(numbered[1].get("precedence", 0)), numbered[0])
+    )
+    return [str(fragment["text"]) for _seq, fragment in ordered]
+
+
 def head_block(
     seed: str,
     fragments: list[tuple[int, dict[str, Any]]],
     system_sources: frozenset[str] | None = None,
-) -> tuple[str, str, str, tuple[int, ...]]:
-
-    system_parts: list[tuple[int, int, str]] = []
-    parts: list[tuple[int, int, str]] = []
-    used: list[int] = []
-    per_turn: tuple[int, str] | None = None
-    for seq, frag in fragments:
-        text = str(frag.get("text", ""))
-        if not text:
-            continue
-        source = parse_prompt_source(str(frag.get("source", "")))
-        if source == PromptSource.USER_MESSAGE:
+) -> PromptHead:
+    on_system = SYSTEM_SOURCES if system_sources is None else system_sources
+    system: list[tuple[int, dict[str, Any]]] = []
+    body: list[tuple[int, dict[str, Any]]] = []
+    reminders: list[tuple[int, dict[str, Any]]] = []
+    for seq, fragment in fragments:
+        source = parse_prompt_source(str(fragment.get("source", "")))
+        if not str(fragment.get("text", "")) or source == PromptSource.USER_MESSAGE:
             continue
         if source == PromptSource.PER_TURN:
-            if per_turn is None or seq > per_turn[0]:
-                per_turn = (seq, text)
-            continue
-        on_system = system_sources if system_sources is not None else SYSTEM_SOURCES
-        target = system_parts if source in on_system else parts
-        target.append((int(frag.get("precedence", 0)), seq, text))
-        used.append(seq)
-    if per_turn is not None:
-        used.append(per_turn[0])
-    system_parts.sort(key=lambda p: (p[0], p[1]))
-    parts.sort(key=lambda p: (p[0], p[1]))
-    head = [seed.rstrip()] if seed else []
-    head += [text for _p, _s, text in parts]
-    system = "\n\n".join(text for _p, _s, text in system_parts)
-    reminder = per_turn[1] if per_turn is not None else ""
-    return system, "\n\n".join(head), reminder, tuple(sorted(used))
+            reminders.append((seq, fragment))
+        elif source in on_system:
+            system.append((seq, fragment))
+        else:
+            body.append((seq, fragment))
+    newest = [max(reminders, key=lambda numbered: numbered[0])] if reminders else []
+    return PromptHead(
+        system_text="\n\n".join(_texts_by_precedence(system)),
+        text="\n\n".join([*([seed.rstrip()] if seed else []), *_texts_by_precedence(body)]),
+        reminder=str(newest[0][1]["text"]) if newest else "",
+        fragment_seqs=tuple(sorted(seq for seq, _fragment in system + body + newest)),
+    )
 
 
 def compose_model_prompt(
@@ -264,13 +295,13 @@ def compose_model_prompt(
     system_sources: frozenset[str] | None = None,
     cleared_through: int | None = None,
 ) -> tuple[str, str, tuple[int, ...]]:
-    system, head_text, reminder, used_seqs = head_block(seed, fragments, system_sources)
-    beside = ([reminder] if reminder else []) + list(after_message or [])
-    turns = [t for t in group_by_turn(history) if not is_driver_turn(t)]
-    blocks = [head_text] if head_text else []
+    head = head_block(seed, fragments, system_sources)
+    beside = ([head.reminder] if head.reminder else []) + list(after_message or [])
+    turns = [turn for turn in group_by_turn(history) if not is_driver_turn(turn)]
+    blocks = [head.text] if head.text else []
     if turns:
         blocks.append("\n".join(render_turns(turns, beside, cleared_through)))
     else:
         blocks += beside
     blocks += notices or []
-    return system, "\n\n".join(blocks), used_seqs
+    return head.system_text, "\n\n".join(blocks), head.fragment_seqs

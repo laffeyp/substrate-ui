@@ -390,8 +390,6 @@
   "substrate-ui/topologies/session/model_drivers/responders.py": 1,
   "substrate-ui/topologies/session/model_drivers/roster.py": 2,
   "substrate-ui/topologies/session/prompt_assembly/baseline.py": 2,
-  "substrate-ui/topologies/session/prompt_assembly/history_window.py": 3,
-  "substrate-ui/topologies/session/prompt_assembly/model_prompt.py": 3,
   "substrate-ui/topologies/session/prompt_assembly/model_skills/skills.py": 3,
   "substrate-ui/topologies/session/session_inputs/attachments.py": 2,
   "substrate-ui/topologies/session/session_inputs/interrupt.py": 2,
