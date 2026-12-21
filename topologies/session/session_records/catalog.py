@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 import threading
 from pathlib import Path
+from typing import Any
 
 from substrate import (
     CRCMismatchError,
@@ -45,6 +46,50 @@ def _segment_fingerprint(path: Path) -> SegmentFingerprint:
             continue
         out.append((seg.name, stat_result.st_size, stat_result.st_mtime_ns))
     return tuple(out)
+
+
+def _source_of(name: str) -> str:
+    return "run" if name.startswith(SESSION_PREFIXES) else "demo"
+
+
+def _damaged_row(name: str, damage: BaseException) -> dict[str, object]:
+    return {
+        "name": name,
+        "run_id": "",
+        "status": RunStatus.INCOMPLETE,
+        "final_reason": None,
+        "paused_on": None,
+        "total_events": 0,
+        "producers_failed": 0,
+        "application_events": 0,
+        "source": _source_of(name),
+        "damage": damage_words(damage, PLAIN_RECORD),
+    }
+
+
+def _row(name: str, events: list[dict[str, Any]]) -> dict[str, object]:
+    counts = narration_summary(events)
+    graph = run_graph(events)
+    starts = (event.get("payload") or {} for event in events if event.get("kind") == RUN_STARTED)
+    first_start = next(starts, None)
+    return {
+        "name": name,
+        "run_id": "" if first_start is None else str(first_start.get("run_id")),
+        "status": graph.status,
+        "final_reason": graph.final_reason,
+        "paused_on": graph.paused_on,
+        "total_events": counts.total_events,
+        "producers_failed": counts.producers_failed
+        + counts.input_build_failures
+        + counts.predicate_quarantines
+        + counts.invalid_emissions,
+        "application_events": counts.application_events,
+        "source": _source_of(name),
+    }
+
+
+def _is_of_a_session(name: str) -> bool:
+    return name.startswith(SESSION_PREFIXES) or _SESSION_ID_RE.match(name) is not None
 
 
 class RecordCatalog:
@@ -92,55 +137,16 @@ class RecordCatalog:
         try:
             events = list(read_record(path))
         except (RecordGapError, CRCMismatchError) as exc:
-            return {
-                "name": name,
-                "run_id": "",
-                "status": RunStatus.INCOMPLETE,
-                "final_reason": None,
-                "paused_on": None,
-                "total_events": 0,
-                "producers_failed": 0,
-                "application_events": 0,
-                "source": "run" if name.startswith(SESSION_PREFIXES) else "demo",
-                "damage": damage_words(exc, PLAIN_RECORD),
-            }
-        s = narration_summary(events)
-        g = run_graph(events)
-        run_id = next(
-            (
-                str((e.get("payload") or {}).get("run_id"))
-                for e in events
-                if e.get("kind") == RUN_STARTED
-            ),
-            "",
-        )
-        row: dict[str, object] = {
-            "name": name,
-            "run_id": run_id,
-            "status": g.status,
-            "final_reason": g.final_reason,
-            "paused_on": g.paused_on,
-            "total_events": s.total_events,
-            "producers_failed": s.producers_failed
-            + s.input_build_failures
-            + s.predicate_quarantines
-            + s.invalid_emissions,
-            "application_events": s.application_events,
-            "source": "run" if name.startswith(SESSION_PREFIXES) else "demo",
-        }
+            return _damaged_row(name, exc)
+        row = _row(name, events)
         with self._summary_lock:
             self._summary_cache[key] = (fingerprint, row)
         return row
 
-    def records_index(self, exclude_sessions: bool = False) -> list[dict[str, object]]:
-        out: list[dict[str, object]] = []
-        for name in self._record_names():
-            if exclude_sessions and (
-                name.startswith(SESSION_PREFIXES) or _SESSION_ID_RE.match(name)
-            ):
-                continue
-            path = self.record_path(name)
-            if path is None:
-                continue
-            out.append(self._record_summary(name, path))
-        return out
+    def records_index(self, *, exclude_sessions: bool = False) -> list[dict[str, object]]:
+        return [
+            self._record_summary(name, path)
+            for name in self._record_names()
+            if not (exclude_sessions and _is_of_a_session(name))
+            and (path := self.record_path(name)) is not None
+        ]
