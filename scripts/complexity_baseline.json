@@ -17,11 +17,6 @@
       "complexity": 29
     },
     {
-      "path": "backend/sessions/routes_turn.py",
-      "function": "session_turn",
-      "complexity": 23
-    },
-    {
       "path": "gen_demo_records.py",
       "function": "main",
       "complexity": 12

@@ -171,6 +171,12 @@
     {
       "file": "topologies/session/events.py",
       "kind": "unused variable",
+      "symbol": "assembled_prompt",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
       "symbol": "awaiting",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },

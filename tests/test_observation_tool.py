@@ -150,8 +150,8 @@ PLANTED = {
     ),
     "a trace payload": (
         "backend/sessions/routes_turn.py",
-        '"by_reference": by_reference',
-        '"by_reference": by_reference + 1',
+        '"by_reference": asked.by_reference',
+        '"by_reference": asked.by_reference + 1',
         f"{SCENE} | trace",
     ),
     "a record's kinds": (
