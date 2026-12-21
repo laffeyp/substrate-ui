@@ -9,10 +9,12 @@ name nothing on the wire: no Producer emits them and no record carries them.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any
 
 from msgspec import Struct
+from msgspec.structs import replace
 
 from substrate import PRODUCER_COMPLETED, PRODUCER_FAILED, PRODUCER_STARTED, RUN_STARTED
 from topologies.session.events import ModelReply
@@ -57,54 +59,64 @@ _PHASE_BY_PRODUCER: dict[str, Phase] = {
 }
 
 
-def _subject_kind(payload: Any) -> str | None:
-    if not isinstance(payload, dict):
-        return None
-    ref = payload.get("producer")
-    return ref.get("kind") if isinstance(ref, dict) else None
+def _subject_kind(payload: dict[str, Any]) -> str:
+    producer = payload.get("producer")
+    return str(producer.get("kind", "")) if isinstance(producer, dict) else ""
+
+
+def _start_the_session(_state: TurnState, _payload: dict[str, Any]) -> TurnState:
+    return INITIAL_TURN_STATE
+
+
+def _open_the_turn(state: TurnState, payload: dict[str, Any]) -> TurnState:
+    return TurnState(Phase.TURN_OPEN, int(payload.get("turn_index", state.turn_index)))
+
+
+def _enter_the_producers_phase(state: TurnState, payload: dict[str, Any]) -> TurnState:
+    return replace(state, phase=_PHASE_BY_PRODUCER.get(_subject_kind(payload), state.phase))
+
+
+def _leave_the_tool(state: TurnState, payload: dict[str, Any]) -> TurnState:
+    if state.phase is Phase.TOOL and _subject_kind(payload) == SessionProducerKind.TOOL:
+        return replace(state, phase=Phase.MODEL_STEP)
+    return state
+
+
+def _note_the_replys_place(state: TurnState, payload: dict[str, Any]) -> TurnState:
+    return replace(
+        state,
+        turn_index=int(payload.get("turn_index", state.turn_index)),
+        step=int(payload.get("step", state.step)),
+    )
+
+
+def _note_the_results_step(state: TurnState, payload: dict[str, Any]) -> TurnState:
+    return replace(state, step=int(payload.get("step", state.step)))
+
+
+def _return_the_turn(state: TurnState, _payload: dict[str, Any]) -> TurnState:
+    return replace(state, phase=Phase.RETURN)
+
+
+def _end_the_session(state: TurnState, _payload: dict[str, Any]) -> TurnState:
+    return replace(state, phase=Phase.END)
+
+
+_STEP_BY_KIND: dict[str, Callable[[TurnState, dict[str, Any]], TurnState]] = {
+    RUN_STARTED: _start_the_session,
+    UserMessage.__name__: _open_the_turn,
+    PRODUCER_STARTED: _enter_the_producers_phase,
+    PRODUCER_COMPLETED: _leave_the_tool,
+    PRODUCER_FAILED: _leave_the_tool,
+    ModelReply.__name__: _note_the_replys_place,
+    ToolResult.__name__: _note_the_results_step,
+    Returned.__name__: _return_the_turn,
+    SessionEnded.__name__: _end_the_session,
+}
 
 
 def advance(state: TurnState, event: Event) -> TurnState:
-    kind = event.kind
-    payload = event.payload if isinstance(event.payload, dict) else {}
-
-    if kind == RUN_STARTED:
-        return TurnState(phase=Phase.SESSION_PROMPT, turn_index=0, step=0)
-
-    if kind == UserMessage.__name__:
-        return TurnState(
-            phase=Phase.TURN_OPEN,
-            turn_index=int(payload.get("turn_index", state.turn_index)),
-            step=0,
-        )
-
-    if kind == PRODUCER_STARTED:
-        phase = _PHASE_BY_PRODUCER.get(_subject_kind(payload) or "")
-        return state if phase is None else TurnState(phase, state.turn_index, state.step)
-
-    if kind in (PRODUCER_COMPLETED, PRODUCER_FAILED):
-        if state.phase is Phase.TOOL and _subject_kind(payload) == SessionProducerKind.TOOL:
-            return TurnState(Phase.MODEL_STEP, state.turn_index, state.step)
+    step = _STEP_BY_KIND.get(event.kind)
+    if step is None:
         return state
-
-    if kind == ModelReply.__name__:
-        return TurnState(
-            phase=state.phase,
-            turn_index=int(payload.get("turn_index", state.turn_index)),
-            step=int(payload.get("step", state.step)),
-        )
-
-    if kind == ToolResult.__name__:
-        return TurnState(
-            phase=state.phase,
-            turn_index=state.turn_index,
-            step=int(payload.get("step", state.step)),
-        )
-
-    if kind == Returned.__name__:
-        return TurnState(Phase.RETURN, state.turn_index, state.step)
-
-    if kind == SessionEnded.__name__:
-        return TurnState(Phase.END, state.turn_index, state.step)
-
-    return state
+    return step(state, event.payload if isinstance(event.payload, dict) else {})
