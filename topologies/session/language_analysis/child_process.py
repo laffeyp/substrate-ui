@@ -1,29 +1,17 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The language view computed in a child process (sprint 722).
+"""The language view of a large record, computed in a process of its own.
 
-`language_view` reads a record whole and measures every text in it: 19 s on a 8.3 MB record, 128 to
-235 s on real ones. Run in the daemon's interpreter it holds the interpreter lock for the length of
-each long call, and every other request in every window slows with it (Python `threading`
-documentation: the GIL lets one thread run Python code at a time). Run in a child process the
-daemon's interpreter stays free; the daemon's thread waits on a pipe, which holds no lock.
-
-Two halves live here. `LanguageChildren` is the daemon's: it starts the child as the module
-`topologies.session.language_analysis.child_process` with the daemon's interpreter
-(`sys.executable`;
-in the packaged app the bundled one, whose environment the daemon hands in through
-`child_environment`) and the program's root as its working directory, so the program's packages
-import, reads its answer without holding any lock, and kills it when the daemon stops, when the
-request that started it is gone, or when the daemon's thread leaves the wait. `main` is the child's
-entry: it loads the record, calls the same `language_view`, and writes the view as JSON on stdout
-(exit 0) or the exception, with its causes, as JSON on stdout (exit 1).
-
-The child ends itself when its parent does (it polls `os.getppid`), so a daemon that exits with
-`os._exit` or is killed leaves none behind.
+`language_view` holds the interpreter for as long as a record is long. In a child process it leaves
+the daemon's interpreter free, and the daemon's thread waits on a pipe. `LanguageChildren` is the
+daemon's half: it starts a child, reads its answer, and ends it when the daemon stops or the request
+is gone. `main` is the child's half: it writes the view as JSON, or says why there is none. The
+child ends itself when its parent has ended.
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
 import selectors
 import subprocess
@@ -35,6 +23,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import msgspec
+from msgspec import Struct
 from substrate import CRCMismatchError, RecordGapError, SegmentDamagedError
 
 from topologies.session.language_analysis.exceptions import (
@@ -53,7 +42,23 @@ POLL_S = 0.25
 PARENT_POLL_S = 0.5
 CAUSE_LEVELS = 3
 STDERR_TAIL_BYTES = 2000
+STOP_SECONDS = 2.0
+
+VIEW_EXIT = 0
+FAILED_EXIT = 1
 DAMAGED_EXIT = 2
+
+
+class _Cause(Struct, frozen=True):
+    type: str
+    message: str
+
+
+class _Damage(Struct, frozen=True):
+    message: str
+    segment: str = ""
+    line: int | None = None
+    expected_seq: int | None = None
 
 
 def child_command(record_root: Path) -> list[str]:
@@ -62,9 +67,9 @@ def child_command(record_root: Path) -> list[str]:
 
 def _holds_at_most(record_root: Path, limit: int) -> bool:
     total = 0
-    for _folder, _names, files in os.walk(record_root):
+    for folder, _, files in os.walk(record_root):
         for name in files:
-            total += os.stat(os.path.join(_folder, name)).st_size
+            total += os.stat(os.path.join(folder, name)).st_size
             if total > limit:
                 return False
     return True
@@ -90,45 +95,43 @@ def _collect(proc: subprocess.Popen[bytes], abandoned: Callable[[], bool]) -> tu
     return bytes(stdout), bytes(stderr)
 
 
-def _rebuild(chain: list[dict[str, str]]) -> BaseException:
-    exc: BaseException | None = None
-    for item in reversed(chain):
-        made = cast(BaseException, type(item["type"], (Exception,), {})(item["message"]))
-        made.__cause__ = exc
-        exc = made
-    assert exc is not None  # noqa: S101 — the child writes at least the exception itself
-    return exc
+def _failure_of(causes: list[_Cause]) -> Exception:
+    first, *below = [
+        cast(Exception, type(cause.type, (Exception,), {})(cause.message)) for cause in causes
+    ]
+    raised = first
+    for cause in below:
+        raised.__cause__ = cause
+        raised = cause
+    return first
 
 
-def _damage_of(exc: BaseException) -> dict[str, Any]:
-    return {
-        "message": str(exc),
-        "segment": getattr(exc, "segment", ""),
-        "line": getattr(exc, "line", None),
-        "expected_seq": getattr(exc, "expected_seq", None),
-    }
+def _damage_of(error: RecordGapError | CRCMismatchError) -> _Damage:
+    if not isinstance(error, SegmentDamagedError):
+        return _Damage(str(error))
+    return _Damage(str(error), error.segment, error.line, error.expected_seq)
 
 
-def _rebuild_damage(said: dict[str, Any]) -> CRCMismatchError:
-    if said["expected_seq"] is None:
-        return CRCMismatchError(said["message"])
+def _error_of(damage: _Damage) -> CRCMismatchError:
+    if damage.expected_seq is None:
+        return CRCMismatchError(damage.message)
     return SegmentDamagedError(
-        said["message"],
+        damage.message,
         frames=[],
         cut=0,
-        segment=said["segment"],
-        line=said["line"],
-        expected_seq=said["expected_seq"],
+        segment=damage.segment,
+        line=damage.line,
+        expected_seq=damage.expected_seq,
     )
 
 
 def _answer(code: int, stdout: bytes, stderr: bytes) -> dict[str, Any]:
-    if code == 0:
-        return cast(dict[str, Any], msgspec.json.decode(stdout))
+    if code == VIEW_EXIT:
+        return msgspec.json.decode(stdout, type=dict[str, Any])
     if code == DAMAGED_EXIT:
-        raise _rebuild_damage(msgspec.json.decode(stdout))
-    if code == 1:
-        raise _rebuild(msgspec.json.decode(stdout))
+        raise _error_of(msgspec.json.decode(stdout, type=_Damage))
+    if code == FAILED_EXIT:
+        raise _failure_of(msgspec.json.decode(stdout, type=list[_Cause]))
     tail = stderr[-STDERR_TAIL_BYTES:].decode("utf-8", errors="replace").strip()
     raise ChildDiedError(f"the language child ended with code {code}: {tail}")
 
@@ -161,10 +164,8 @@ class LanguageChildren:
             if proc.poll() is None:
                 proc.kill()
         for proc in started:
-            try:
-                proc.wait(timeout=2.0)
-            except subprocess.TimeoutExpired:
-                pass
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                proc.wait(timeout=STOP_SECONDS)
         return len(started)
 
     def _start(self, record_root: Path) -> subprocess.Popen[bytes]:
@@ -193,13 +194,13 @@ class LanguageChildren:
             self._running.discard(proc)
 
 
-def _chain(exc: BaseException) -> list[dict[str, str]]:
-    out: list[dict[str, str]] = []
-    link: BaseException | None = exc
-    while link is not None and len(out) < CAUSE_LEVELS:
-        out.append({"type": type(link).__name__, "message": str(link)})
+def _causes_of(error: BaseException) -> list[_Cause]:
+    causes: list[_Cause] = []
+    link: BaseException | None = error
+    while link is not None and len(causes) < CAUSE_LEVELS:
+        causes.append(_Cause(type(link).__name__, str(link)))
         link = link.__cause__
-    return out
+    return causes
 
 
 def _end_with_parent(parent: int) -> None:
@@ -219,11 +220,11 @@ def main(argv: list[str]) -> int:
     answer = sys.stdout.buffer
     sys.stdout = sys.stderr
     try:
-        body, code = msgspec.json.encode(language_view(record_root)), 0
+        body, code = msgspec.json.encode(language_view(record_root)), VIEW_EXIT
     except (RecordGapError, CRCMismatchError) as exc:
         body, code = msgspec.json.encode(_damage_of(exc)), DAMAGED_EXIT
     except Exception as exc:  # noqa: BLE001 — every failure is reported to the daemon, which answers it
-        body, code = msgspec.json.encode(_chain(exc)), 1
+        body, code = msgspec.json.encode(_causes_of(exc)), FAILED_EXIT
     answer.write(body)
     answer.flush()
     return code
