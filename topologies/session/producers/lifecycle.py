@@ -20,45 +20,41 @@ from topologies.session.events import ToolCallOrigin
 from topologies.session.events import ToolProgress
 from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
-from topologies.session.session_vocabulary.kinds import ReturnReason
-from topologies.session.session_vocabulary.kinds import SessionEndReason
 
 if TYPE_CHECKING:
     from topologies.session.configuration import SessionConfig
 
+type Given = Mapping[str, Any]
 
-def return_factory() -> Callable[[], Any]:
-    async def _return(inp: Any) -> AsyncIterator[Returned]:
+
+def return_factory() -> Callable[[], Callable[[Given], AsyncIterator[Returned]]]:
+    async def _return(given: Given) -> AsyncIterator[Returned]:
         yield Returned(
-            turn_index=int(inp.get("turn_index", 0)),
-            reason=str(inp.get("reason", ReturnReason.REPLIED)),
-            detail=str(inp.get("detail", "")),
+            turn_index=int(given["turn_index"]),
+            reason=str(given["reason"]),
+            detail=str(given.get("detail", "")),
         )
 
     return lambda: _return
 
 
-def session_end_factory() -> Callable[[], Any]:
-    async def _session_end(inp: Any) -> AsyncIterator[SessionEnded]:
-        reason = (
-            str(inp.get("reason", SessionEndReason.USER_EXIT))
-            if hasattr(inp, "get")
-            else str(SessionEndReason.USER_EXIT)
-        )
-        total_turns = int(inp.get("total_turns", 0)) if hasattr(inp, "get") else 0
-        yield SessionEnded(reason=reason, total_turns=total_turns)
+def session_end_factory() -> Callable[[], Callable[[Given], AsyncIterator[SessionEnded]]]:
+    async def _session_end(given: Given) -> AsyncIterator[SessionEnded]:
+        yield SessionEnded(reason=str(given["reason"]), total_turns=int(given["total_turns"]))
 
     return lambda: _session_end
 
 
-def session_started_factory(config: SessionConfig) -> Callable[[], Any]:
+def session_started_factory(
+    config: SessionConfig,
+) -> Callable[[], Callable[[Given], AsyncIterator[SessionStarted]]]:
     tool_names = tuple(sorted(config.tools.keys()))
     driver_command = tuple(
         str(a)
         for a in (config.driver.command if isinstance(config.driver, CommandMetadata) else ())
     )
 
-    async def _session_started(_inp: Any) -> AsyncIterator[SessionStarted]:
+    async def _session_started(_given: Given) -> AsyncIterator[SessionStarted]:
         yield SessionStarted(
             session_id=config.session_id,
             seed=config.seed,
@@ -82,8 +78,10 @@ def session_started_factory(config: SessionConfig) -> Callable[[], Any]:
     return lambda: _session_started
 
 
-def first_message_factory(user_message: UserMessage) -> Callable[[], Any]:
-    async def _first_message(_inp: Any) -> AsyncIterator[UserMessage]:
+def first_message_factory(
+    user_message: UserMessage,
+) -> Callable[[], Callable[[Given], AsyncIterator[UserMessage]]]:
+    async def _first_message(_given: Given) -> AsyncIterator[UserMessage]:
         yield user_message
 
     return lambda: _first_message

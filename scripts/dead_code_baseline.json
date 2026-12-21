@@ -219,6 +219,12 @@
     {
       "file": "topologies/session/events.py",
       "kind": "unused variable",
+      "symbol": "total_turns",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
       "symbol": "strategy",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },
