@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Write two finished sessions into $SUBSTRATE_HOME for the both_session_shapes gate (U119).
+"""Write two finished sessions into $SUBSTRATE_HOME, and print their ids as JSON.
 
-`old` holds what a session wrote before vocabulary v0.3 (ModelReply, FinalAnswer, Park); `new`
-holds the v0.3 shape (a tool-only ModelReply, ModelReply per call with stop_reason and usage,
-Returned), opened by the SessionWarning a failed prompt source writes since kernel K263. Both carry
-the same two turns. Each record is written by the kernel itself: a one-producer topology yields the
-events, so the record is valid and attachable. Prints the two session ids as JSON on stdout.
+Both hold the same two turns. `old` holds the shape of the first sessions: a turn ends with
+ModelReply, FinalAnswer (the same text) and Park. `new` holds today's: a ModelReply for each model
+call, with its stop_reason and usage, and Returned at the end of the turn; it opens with the
+SessionWarning that a prompt source writes when it fails. A topology of one Producer yields the
+events of each, so substrate writes the records, and the window can attach to them.
+
+The gate both_session_shapes runs it: python harness/shakeout/fixtures/write_session_shapes.py
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from msgspec import Struct
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from substrate import all_completed, Runtime
+from substrate import all_completed
 from topologies.session.events import (
     FinalAnswer,
     ModelReply,
@@ -99,7 +101,7 @@ def _new() -> list[Any]:
 def _topology(events: list[Any]) -> Topology:
     schemas = tuple({type(e).__name__: type(e) for e in events}.values())
 
-    async def fixture(_inp: Any) -> AsyncIterator[Any]:
+    async def fixture(_started: dict[str, object]) -> AsyncIterator[Any]:
         for e in events:
             yield e
 
@@ -128,11 +130,8 @@ def main() -> None:
             bundle=None,
             seed="",
         )
-        asyncio.run(
-            Runtime(Path(manifest.record_root), persistent=True).run(
-                _topology(events), name="session"
-            )
-        )
+        record_root = Path(manifest.record_root)
+        asyncio.run(_topology(events).run(record_root, name="session", persistent=True))
         ids[label] = sid
     print(json.dumps(ids))
 
