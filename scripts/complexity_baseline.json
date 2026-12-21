@@ -75,11 +75,6 @@
       "path": "scripts/read_trace.py",
       "function": "merge",
       "complexity": 18
-    },
-    {
-      "path": "server.py",
-      "function": "main",
-      "complexity": 11
     }
   ]
 }
