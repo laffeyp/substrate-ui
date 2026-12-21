@@ -33,6 +33,7 @@ const PY_TREE_SCANS = [
   "tests/harness/test_harness_session_shapes_fixture.py",
   "tests/harness/test_observation_tool.py",
   "tests/scripts/test_shell_scripts_name_real_modules.py",
+  "tests/test_structure.py",
   "tests/test_substrate_import_boundary.py",
 ];
 

@@ -102,6 +102,12 @@ repos:
         language: unsupported
         pass_filenames: false
         files: ^(server\.py|backend/.*\.py|topologies/.*\.py|command_line/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
+      - id: structure
+        name: structure
+        description: the app's Python has the modules its form names and keeps the rules for files and folders
+        entry: uv run --project . python -m pytest tests/test_structure.py -q -p no:cacheprovider
+        language: unsupported
+        pass_filenames: false
       - id: server-refs
         name: server-refs
         description: no comment places a name that lives under backend/ in server.py
