@@ -5,15 +5,15 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from substrate_tools.tool import Tool
 from substrate import (
-    Ctx,
     Initial,
     PerEvent,
+    Predicate,
     Producer,
     RegistrationError,
     Topology,
@@ -39,21 +39,48 @@ _CI_TURNS_DEFAULT: tuple[str, ...] = (
 )
 
 
-def _ci_stepper_factory(turns: tuple[str, ...]) -> Any:
-    async def _stepper(inp: Any) -> AsyncIterator[UserMessage]:
-        turn_index = int(inp.get("turn_index", 0)) if hasattr(inp, "get") else 0
-        if turn_index >= len(turns):
-            return
-        text = turns[turn_index]
-        yield UserMessage(
-            text=text,
-            turn_index=turn_index,
-            assembled_prompt="",
-            slash_source="ci",
-        )
+StepperBody = Callable[[Mapping[str, int]], AsyncIterator[UserMessage]]
+
+
+def _ci_stepper_factory(turns: tuple[str, ...]) -> StepperBody:
+    async def _stepper(given: Mapping[str, int]) -> AsyncIterator[UserMessage]:
+        turn_index = given["turn_index"]
+        if turn_index < len(turns):
+            yield UserMessage(
+                text=turns[turn_index],
+                turn_index=turn_index,
+                assembled_prompt="",
+                slash_source="ci",
+            )
 
     _stepper.__qualname__ = "_ci_stepper_factory.<locals>.<lambda>"
     return _stepper
+
+
+def _refuse_a_script_without_its_end(turns: tuple[str, ...]) -> None:
+    if not turns:
+        raise RegistrationError(
+            "ci_session_topology: turns is empty; the last entry must be '/exit' so the CI "
+            "record finalises via end-on-exit → SessionEnded."
+        )
+    if turns[-1] != "/exit":
+        raise RegistrationError(
+            f"ci_session_topology: turns[-1] must be '/exit' (got {turns[-1]!r}); "
+            "the CI record needs a clean finalisation via end-on-exit → SessionEnded."
+        )
+
+
+def _next_turn(
+    stepper: Producer[Mapping[str, int], UserMessage], turn_count: int
+) -> Trigger[Returned, Mapping[str, int]]:
+    return Trigger(
+        on=Returned,
+        start=stepper,
+        when=Predicate(lambda context: context.event.turn_index + 1 < turn_count),
+        input=lambda context: {"turn_index": context.event.turn_index + 1},
+        name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
+        policy=PerEvent(),
+    )
 
 
 def ci_session_topology(
@@ -67,61 +94,36 @@ def ci_session_topology(
     bundle: str | None = None,
     parent_context: dict[str, Any] | None = None,
 ) -> Topology:
-    if not turns:
-        raise RegistrationError(
-            "ci_session_topology: turns is empty; the last entry must be '/exit' so the CI "
-            "record finalises via end-on-exit → SessionEnded."
+    _refuse_a_script_without_its_end(turns)
+    session = SessionTopology(
+        SessionConfig(
+            driver=DeterministicResponder(seed=0),
+            driver_name="deterministic",
+            driver_context_tokens=4096,
+            seed=_CI_SEED,
+            tools=tools,
+            per_turn=per_turn,
+            turn_max_steps=8,
+            session_id=session_id,
+            workspace_path=_CI_WORKSPACE,
+            role=role,
+            role_repo_root=role_repo_root,
+            bundle=bundle,
+            parent_context=parent_context,
+            termination=threshold_count(SessionEnded.__name__, 1),
         )
-    if turns[-1] != "/exit":
-        raise RegistrationError(
-            f"ci_session_topology: turns[-1] must be '/exit' (got {turns[-1]!r}); "
-            "the CI record needs a clean finalisation via end-on-exit → SessionEnded."
-        )
-
-    cfg = SessionConfig(
-        driver=DeterministicResponder(seed=0),
-        driver_name="deterministic",
-        driver_context_tokens=4096,
-        seed=_CI_SEED,
-        tools=tools,
-        per_turn=per_turn,
-        max_turns=200,
-        turn_max_steps=8,
-        session_id=session_id,
-        workspace_path=_CI_WORKSPACE,
-        script=None,
-        role=role,
-        role_repo_root=role_repo_root,
-        bundle=bundle,
-        parent_context=parent_context,
-        termination=threshold_count(SessionEnded.__name__, 1),
     )
-    base = SessionTopology(config=cfg)
-
-    driver_stepper: Producer[Any, Any] = Producer(
+    stepper: Producer[Mapping[str, int], UserMessage] = Producer(
         _ci_stepper_factory(turns),
         (UserMessage,),
         name=SessionProducerKind.DRIVER_STEPPER,
         deterministic=True,
     )
-
-    def _more_turns(c: Ctx[Returned]) -> bool:
-        return c.event.turn_index + 1 < len(turns)
-
-    returned_trigger: Trigger[Returned, Any] = Trigger(
-        on=Returned,
-        start=driver_stepper,
-        when=_more_turns,
-        input=lambda c: {"turn_index": c.event.turn_index + 1},
-        name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
-        policy=PerEvent(),
-    )
-
     return Topology(
-        producers=base.producers + (driver_stepper,),
-        views=base.views,
-        triggers=base.triggers + (returned_trigger,),
-        routes=base.routes,
-        initial=base.initial + (Initial(driver_stepper, {"turn_index": 0}),),
-        termination=base.termination,
+        producers=(*session.producers, stepper),
+        views=session.views,
+        triggers=(*session.triggers, _next_turn(stepper, len(turns))),
+        routes=session.routes,
+        initial=(*session.initial, Initial(stepper, {"turn_index": 0})),
+        termination=session.termination,
     )
