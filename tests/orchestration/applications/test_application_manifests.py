@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.applications.catalog import ApplicationSpec, load_manifests, spec_to_wire
+from backend.applications.catalog import ApplicationSpec, OnError, load_manifests, spec_to_wire
 from backend.applications.exceptions import ManifestError
 
 _VALID_MANIFEST = """
@@ -67,13 +67,13 @@ def test_malformed_toml_skip_policy_is_default(tmp_path: Path) -> None:
 def test_malformed_toml_raise_policy_surfaces(tmp_path: Path) -> None:
     (tmp_path / "broken.manifest.toml").write_text("this = is [ not toml", encoding="utf-8")
     with pytest.raises(ManifestError, match="broken.manifest.toml"):
-        load_manifests(root=tmp_path, on_error="raise")
+        load_manifests(root=tmp_path, on_error=OnError.RAISE)
 
 
 def test_missing_required_keys_raise_policy(tmp_path: Path) -> None:
     (tmp_path / "partial.manifest.toml").write_text('name = "x"\n', encoding="utf-8")
     with pytest.raises(ManifestError, match="missing top-level keys"):
-        load_manifests(root=tmp_path, on_error="raise")
+        load_manifests(root=tmp_path, on_error=OnError.RAISE)
 
 
 def test_bad_runs_value_raises(tmp_path: Path) -> None:
@@ -81,7 +81,7 @@ def test_bad_runs_value_raises(tmp_path: Path) -> None:
         'name = "x"\ndescription = "d"\nruns = "forever"\n', encoding="utf-8"
     )
     with pytest.raises(ManifestError) as excinfo:
-        load_manifests(root=tmp_path, on_error="raise")
+        load_manifests(root=tmp_path, on_error=OnError.RAISE)
     message = str(excinfo.value)
     assert "'forever'" in message
     for valid in ("one-shot", "session", "session_composite"):
@@ -140,5 +140,5 @@ def test_the_default_scan_applies_on_error(shipped_root: Path) -> None:
 
     assert list(load_manifests()) == ["code_review"]
     with pytest.raises(ManifestError, match="TOML parse failed") as exc:
-        load_manifests(on_error="raise")
+        load_manifests(on_error=OnError.RAISE)
     assert exc.value.path == broken

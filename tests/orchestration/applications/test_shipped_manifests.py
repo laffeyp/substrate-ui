@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from backend.applications.catalog import ApplicationSpec, load_manifests
+from backend.applications.catalog import ApplicationSpec, OnError, load_manifests
 
 if TYPE_CHECKING:
     from server import App
@@ -37,14 +37,14 @@ def test_all_five_manifests_present_in_order(specs: dict[str, ApplicationSpec]) 
 
 def test_the_applications_package_holds_every_shipped_manifest() -> None:
     with as_file(files("backend.applications").joinpath("manifests")) as root:
-        assert list(load_manifests(root=root, on_error="raise")) == _SHIPPED_NAMES
+        assert list(load_manifests(root=root, on_error=OnError.RAISE)) == _SHIPPED_NAMES
 
 
 def test_applications_route_preserves_shipped_manifest_order(app: App, tmp_path: Path) -> None:
     from _serving import call, serving
 
     app.install_registry(base=tmp_path)
-    app.applications.load(on_error="raise")
+    app.applications.load(on_error=OnError.RAISE)
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/applications")
 

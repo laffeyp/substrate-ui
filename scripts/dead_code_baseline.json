@@ -147,6 +147,12 @@
     {
       "file": "backend/applications/catalog.py",
       "kind": "unused variable",
+      "symbol": "default_bundle",
+      "note": "the manifests write it and the tests read it"
+    },
+    {
+      "file": "backend/applications/catalog.py",
+      "kind": "unused variable",
       "symbol": "required",
       "note": "moved unchanged from substrate, where no dead-code check ran"
     },
