@@ -16,9 +16,8 @@ from urllib.error import HTTPError
 from urllib.request import Request
 from urllib.request import urlopen
 import os
-from substrate import read_record
+from substrate import PRODUCER_STARTED, SubstrateError, read_record
 import time
-from substrate import PRODUCER_STARTED
 
 
 @contextmanager
@@ -100,20 +99,23 @@ def record_tail_seq(record_root: Path) -> int:
     return max((int(e["seq"]) for e in read_record(record_root)), default=-1)
 
 
+def _has_started_the_model(record_root: Path, after_seq: int) -> bool:
+    try:
+        events = list(read_record(record_root))
+    except (OSError, SubstrateError):
+        return False
+    return any(
+        event["kind"] == PRODUCER_STARTED
+        and event["seq"] > after_seq
+        and event["payload"]["producer"]["kind"] == "model"
+        for event in events
+    )
+
+
 def wait_model_started(record_root: Path, after_seq: int = -1, timeout: float = 10.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        try:
-            for env in read_record(record_root):
-                producer = (env.get("payload") or {}).get("producer") or {}
-                if (
-                    env.get("kind") == PRODUCER_STARTED
-                    and int(env.get("seq", -1)) > after_seq
-                    and isinstance(producer, dict)
-                    and producer.get("kind") == "model"
-                ):
-                    return
-        except Exception:  # noqa: BLE001 — record not created yet or mid-write; poll again
-            pass
+        if _has_started_the_model(record_root, after_seq):
+            return
         time.sleep(0.02)
     raise AssertionError(f"the model call never started in {record_root}")

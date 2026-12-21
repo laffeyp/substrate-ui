@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import threading
-import time
 from collections.abc import AsyncIterator
 from enum import StrEnum
 from pathlib import Path
@@ -16,7 +15,7 @@ import pytest
 from support.serving import call, serving  # noqa: E402
 from msgspec import Struct
 from substrate import read_record  # noqa: E402
-from substrate import PRODUCER_CANCELLED, PRODUCER_STARTED  # noqa: E402
+from substrate import PRODUCER_CANCELLED  # noqa: E402
 from substrate import PerEvent, any_of, pause_await_input, quiescence  # noqa: E402
 from substrate import Initial, Producer, ProducerCancelled, Topology, Trigger  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
@@ -26,7 +25,7 @@ from support.registry_build import make_registry  # noqa: E402
 from topologies.session.events import Park
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.session_inputs.interrupt import PENDING_INTERRUPT
-from support.serving import post
+from support.serving import post, wait_model_started
 
 
 class SlowReply(Struct, frozen=True):
@@ -102,22 +101,6 @@ def _create(base: str, workspace: Path) -> str:
     return body["session_id"]
 
 
-def _wait_for_model_started(record_root: Path, timeout: float = 5.0) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        try:
-            for env in read_record(record_root):
-                if env.get("kind") != PRODUCER_STARTED:
-                    continue
-                producer = (env.get("payload") or {}).get("producer") or {}
-                if isinstance(producer, dict) and producer.get("kind") == "model":
-                    return
-        except Exception:  # noqa: BLE001 — mid-write; poll again
-            pass
-        time.sleep(0.05)
-    raise AssertionError("model producer never started within timeout")
-
-
 @pytest.mark.timeout(20)
 def test_interrupt_parks_the_session_with_producer_cancelled_and_provenance(
     base: str, tmp_path: Path
@@ -135,7 +118,7 @@ def test_interrupt_parks_the_session_with_producer_cancelled_and_provenance(
     t.start()
 
     record_root = tmp_path / sid / "record"
-    _wait_for_model_started(record_root, timeout=5.0)
+    wait_model_started(record_root, timeout=5.0)
 
     int_status, int_body = post(base + f"/api/session/{sid}/interrupt", None)
     assert int_status == 200
@@ -190,7 +173,7 @@ def test_interrupt_with_max_wait_ms_zero_returns_landed_false(base: str, tmp_pat
     t.start()
 
     record_root = tmp_path / sid / "record"
-    _wait_for_model_started(record_root, timeout=5.0)
+    wait_model_started(record_root, timeout=5.0)
 
     int_status, int_body = post(base + f"/api/session/{sid}/interrupt?max_wait_ms=0", None)
     assert int_status == 200
