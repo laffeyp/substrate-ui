@@ -100,7 +100,8 @@ def session_turn(h: Exchange, session_id: str) -> None:
         slash_source = f"skill:{skill_raw}"
     if body.get("driver_command"):
         driver_name = cast(SessionManifest, h.app.sessions.catalog.get(session_id)).driver
-        if not (KNOWN_CLI_ADAPTERS.get(driver_name) or {}).get("slash_commands"):
+        driver = KNOWN_CLI_ADAPTERS.get(driver_name)
+        if driver is None or not driver.slash_commands:
             h.error(400, f"This driver has no slash commands ({driver_name}).")
             return
         if not text.startswith("/"):

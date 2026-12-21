@@ -19,13 +19,13 @@ from topologies.session.model_drivers.responders import Responders
 
 def test_each_harness_profile_streams() -> None:
     expected = {
-        "claude": ("claude-stream-json", ["--output-format", "stream-json", "--verbose"]),
-        "codex": ("codex-json", ["--json"]),
-        "cursor-agent": ("cursor-stream-json", ["--output-format", "stream-json"]),
+        "claude": ("claude-stream-json", ("--output-format", "stream-json", "--verbose")),
+        "codex": ("codex-json", ("--json",)),
+        "cursor-agent": ("cursor-stream-json", ("--output-format", "stream-json")),
     }
-    for name, (fmt, flags) in expected.items():
-        profile = cli_catalog.KNOWN_CLI_ADAPTERS[name]
-        assert (profile["stream_format"], profile["stream_flags"]) == (fmt, flags)
+    for name, (stream_format, flags) in expected.items():
+        driver = cli_catalog.KNOWN_CLI_ADAPTERS[name]
+        assert (driver.stream_format, driver.stream_flags) == (stream_format, flags)
 
 
 def test_the_resolver_builds_a_streaming_responder(responders: Responders) -> None:

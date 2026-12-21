@@ -113,11 +113,10 @@ def test_the_default_address_is_the_cli_fallback(monkeypatch: pytest.MonkeyPatch
 
 
 def test_the_claude_catalog_defaults_to_the_current_models() -> None:
-    families = {f["id"]: f for f in cli_catalog.KNOWN_CLI_ADAPTERS["claude"]["versions"]}
+    families = {family.id: family for family in cli_catalog.KNOWN_CLI_ADAPTERS["claude"].versions}
     for family, model in (("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-5-5")):
-        pin = families[family]["default_pin"]
-        flags = {p["id"]: p["flag"] for p in families[family]["pins"]}
-        assert flags[pin] == ["--model", model]
+        pin = families[family].pin(families[family].default_pin)
+        assert pin is not None and pin.flag == ("--model", model)
 
 
 def test_demo_records_need_an_explicit_directory() -> None:

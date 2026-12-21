@@ -116,7 +116,7 @@ layers =
 	turn_execution.dispatcher : turn_execution.exceptions : turn_execution.handles : turn_execution.queue : turn_execution.threads
 	language_analysis.child_process : language_analysis.exceptions : language_analysis.lines : language_analysis.producer : language_analysis.settings : language_analysis.view : language_analysis.views_cache : model_drivers.mcp_channel : prompt_assembly.baseline : prompt_assembly.continued_session : prompt_assembly.fragments : prompt_assembly.history_window : prompt_assembly.interrupt_fragment : prompt_assembly.model_prompt : prompt_assembly.model_skills.skills : prompt_assembly.notices : prompt_assembly.roles : prompt_assembly.session_prompt_producer : session_management.session_catalog.catalog : session_management.session_catalog.end_callbacks : session_management.session_catalog.exceptions : session_management.session_catalog.manifest : session_management.session_catalog.manifest_edits : session_management.session_catalog.manifest_file : session_management.session_catalog.name_index : session_management.session_catalog.record_status : session_management.session_catalog.status_buckets
 	prompt_assembly.guidance_bundles.bundles : prompt_assembly.guidance_bundles.exceptions : prompt_assembly.guidance_bundles.guidance_level : prompt_assembly.guidance_bundles.template : session_records.catalog : session_records.context_slice : session_records.damage : session_records.handoff_measure : session_records.record_tail : session_records.session_record : session_records.views : workspace_access.exceptions : workspace_access.folder : workspace_access.git_rules : workspace_access.recent_workspaces
-	model_drivers.cli_catalog : model_drivers.cli_versions : model_drivers.context_window : model_drivers.model_class : model_drivers.ollama_probe : model_drivers.responders : model_drivers.roster
+	model_drivers.cli_catalog : model_drivers.cli_versions : model_drivers.context_window : model_drivers.driver : model_drivers.model_class : model_drivers.ollama_probe : model_drivers.responders : model_drivers.roster
 	session_records.run_lineage.parent_links : session_records.run_lineage.run_record : session_records.run_lineage.run_sequence
 	events : exceptions : prompt_assembly.resource_names : session_inputs.input_producer : session_management.state_folders : session_vocabulary.controls : session_vocabulary.kinds : session_vocabulary.prompt_sources : turn_execution.runtime_setup
 	language_analysis.text_measurement.catalog.form : language_analysis.text_measurement.catalog.lexicon : language_analysis.text_measurement.catalog.measure : language_analysis.text_measurement.catalog.relation : language_analysis.text_measurement.drift : language_analysis.text_measurement.lexicon : language_analysis.text_measurement.measures : language_analysis.text_measurement.profile : language_analysis.text_measurement.relation : language_analysis.text_measurement.text
@@ -506,7 +506,7 @@ containers =
 	topologies.session.model_drivers
 exhaustive = true
 layers =
-	cli_catalog : cli_versions : context_window : mcp_channel : model_class : ollama_probe : responders : response_execution : roster
+	cli_catalog : cli_versions : context_window : driver : mcp_channel : model_class : ollama_probe : responders : response_execution : roster
 
 [importlinter:contract:members-topologies-session-producers]
 name = Explicit child membership: topologies.session.producers

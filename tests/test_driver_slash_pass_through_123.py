@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import msgspec
 import pytest
 from _serving import call, serving
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
@@ -54,7 +55,8 @@ def test_the_command_goes_out_as_written_and_stays_out_of_history(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     echo = _Echo()
-    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS["claude"], "slash_commands", True)
+    claude = msgspec.structs.replace(cli_catalog.KNOWN_CLI_ADAPTERS["claude"], slash_commands=True)
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "claude", claude)
     monkeypatch.setattr(app.responders, "responder", lambda *a, **k: echo)
     _s, body = call("POST", base + "/api/session", {"driver": "claude", "bundle": "harness"})
     sid = body["session_id"]

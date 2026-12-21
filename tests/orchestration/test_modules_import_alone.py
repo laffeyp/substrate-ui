@@ -60,6 +60,7 @@ _EXPECTED = {
         "topologies.session.model_drivers.cli_catalog",
         "topologies.session.model_drivers.cli_versions",
         "topologies.session.model_drivers.context_window",
+        "topologies.session.model_drivers.driver",
         "topologies.session.model_drivers.mcp_channel",
         "topologies.session.model_drivers.model_class",
         "topologies.session.model_drivers.ollama_probe",

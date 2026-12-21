@@ -39,6 +39,7 @@ import pytest
 
 import server
 from topologies.session.model_drivers import cli_catalog
+from topologies.session.model_drivers.driver import Driver
 from daemon.drivers import login
 from _serving import serving
 from signals_gen import ApiRefusedArea
@@ -179,7 +180,8 @@ def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., str]:
             f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(FAKE_CLI))} {mode}\n"
         )
         script.chmod(0o755)
-        monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, name, {"login_command": [name]})
+        driver = Driver(name=name, login_command=(name,))
+        monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, name, driver)
         return name
 
     return register
@@ -209,13 +211,12 @@ def test_start_refuses_a_cli_it_cannot_spawn(
     base: str, cli: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mark = _mark()
-    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "no-login", {"command": ["no-login"]})
-    monkeypatch.setitem(
-        cli_catalog.KNOWN_CLI_ADAPTERS, "no-binary", {"login_command": ["fake-login-not-on-path"]}
-    )
-    monkeypatch.setitem(
-        cli_catalog.KNOWN_CLI_ADAPTERS, "shell-string", {"login_command": "claude auth login"}
-    )
+    for driver in (
+        Driver(name="no-login", command=("no-login",)),
+        Driver(name="no-binary", login_command=("fake-login-not-on-path",)),
+        Driver(name="shell-string", login_command="claude auth login"),  # type: ignore[arg-type]
+    ):
+        monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, driver.name, driver)
     cases = [
         ("not-a-cli", 400, {"error": "unknown cli 'not-a-cli'"}),
         ("no-login", 400, {"error": "cli 'no-login' has no login_command"}),

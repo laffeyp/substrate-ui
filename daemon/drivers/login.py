@@ -9,6 +9,7 @@ import signal
 import subprocess
 import threading
 import uuid
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import msgspec
@@ -23,60 +24,69 @@ if TYPE_CHECKING:
 _CLI_PTY_MAX_BUFFER = 512 * 1024
 
 
+def _claude_is_signed_in(printed: str, _said: str) -> bool:
+    try:
+        return bool(msgspec.json.decode(printed.encode()).get("loggedIn"))
+    except msgspec.DecodeError:
+        return False
+
+
+def _is_not_signed_out(_printed: str, said: str) -> bool:
+    return "Not logged in" not in said
+
+
+_IS_SIGNED_IN: dict[str, Callable[[str, str], bool]] = {
+    "claude": _claude_is_signed_in,
+    "codex": _is_not_signed_out,
+    "cursor-agent": _is_not_signed_out,
+}
+
+_LOGIN_ENVIRONMENT: dict[str, dict[str, str]] = {"cursor-agent": {"NO_OPEN_BROWSER": "1"}}
+
+
 def cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:
-    entry = KNOWN_CLI_ADAPTERS.get(cli_name)
-    if entry is None:
+    driver = KNOWN_CLI_ADAPTERS.get(cli_name)
+    if driver is None:
         return {"authed": None, "raw": "", "detail": "unknown cli"}
-    status_cmd = entry.get("status_command")
-    if not status_cmd:
+    if not driver.status_command:
         return {"authed": None, "raw": "", "detail": "no status_command"}
-    if not isinstance(status_cmd, list):
+    if not isinstance(driver.status_command, tuple):
         raise TypeError(f"cli {cli_name!r}: status_command must be an argv list")
     try:
-        proc = subprocess.run(  # noqa: S603 — operator-chosen CLI in the catalog
-            status_cmd, capture_output=True, text=True, timeout=timeout
+        proc = subprocess.run(
+            driver.status_command, capture_output=True, text=True, timeout=timeout
         )
     except subprocess.TimeoutExpired:
         return {"authed": False, "raw": "", "detail": "status probe timed out"}
     except FileNotFoundError:
         return {"authed": False, "raw": "", "detail": "cli binary not found"}
     combined = (proc.stdout + proc.stderr).strip()
-    if cli_name == "claude":
-        try:
-            j = msgspec.json.decode(proc.stdout.encode())
-            return {"authed": bool(j.get("loggedIn")), "raw": combined}
-        except (msgspec.DecodeError, ValueError):
-            return {"authed": False, "raw": combined}
-    if cli_name == "codex":
-        return {"authed": "Not logged in" not in combined, "raw": combined}
-    if cli_name == "cursor-agent":
-        return {"authed": "Not logged in" not in combined, "raw": combined}
-    return {"authed": None, "raw": combined, "detail": "no parser"}
+    is_signed_in = _IS_SIGNED_IN.get(cli_name)
+    if is_signed_in is None:
+        return {"authed": None, "raw": combined, "detail": "no parser"}
+    return {"authed": is_signed_in(proc.stdout, combined), "raw": combined}
 
 
 def cli_pty_start(app: App, cli_name: str) -> str:
     import fcntl
     import pty
 
-    entry = KNOWN_CLI_ADAPTERS.get(cli_name)
-    if entry is None:
+    driver = KNOWN_CLI_ADAPTERS.get(cli_name)
+    if driver is None:
         raise ValueError(f"unknown cli {cli_name!r}")
-    login_cmd = entry.get("login_command")
-    if not login_cmd:
+    if not driver.login_command:
         raise ValueError(f"cli {cli_name!r} has no login_command")
-    if not isinstance(login_cmd, list):
+    if not isinstance(driver.login_command, tuple):
         raise TypeError(f"cli {cli_name!r}: login_command must be an argv list")
 
     master_fd, slave_fd = pty.openpty()
     flag = fcntl.fcntl(master_fd, fcntl.F_GETFL)
     fcntl.fcntl(master_fd, fcntl.F_SETFL, flag | os.O_NONBLOCK)
 
-    env = dict(os.environ)
-    if cli_name == "cursor-agent":
-        env["NO_OPEN_BROWSER"] = "1"
+    env = {**os.environ, **_LOGIN_ENVIRONMENT.get(cli_name, {})}
 
     proc = subprocess.Popen(  # noqa: S603 — operator-chosen CLI in the catalog
-        login_cmd,
+        driver.login_command,
         stdin=slave_fd,
         stdout=slave_fd,
         stderr=slave_fd,

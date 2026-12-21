@@ -13,7 +13,7 @@ import pytest
 
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers import roster
-from topologies.session.model_drivers.cli_versions import CliVersions
+from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 
 
@@ -21,7 +21,7 @@ from topologies.session.model_drivers.ollama_probe import OllamaProbe
 def every_cli_installed(monkeypatch: pytest.MonkeyPatch) -> CliVersions:
     versions = CliVersions()
     monkeypatch.setattr("shutil.which", lambda command: f"/bin/{command}")
-    monkeypatch.setattr(versions, "probe", lambda name: {})
+    monkeypatch.setattr(versions, "probe", lambda name: VersionTree((), None, "curated"))
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
     return versions
 
@@ -35,7 +35,7 @@ def test_unset_discovers_every_installed_cli(
 ) -> None:
     monkeypatch.delenv("SUBSTRATE_CLI_ADAPTERS", raising=False)
     assert _cli(every_cli_installed) == sorted(
-        n for n, e in cli_catalog.KNOWN_CLI_ADAPTERS.items() if e.get("command")
+        name for name, driver in cli_catalog.KNOWN_CLI_ADAPTERS.items() if driver.command
     )
 
 

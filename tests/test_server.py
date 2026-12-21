@@ -21,6 +21,8 @@ from _serving import call, serving  # noqa: E402
 from substrate import run_graph  # noqa: E402
 
 import server  # noqa: E402  the module under test
+from topologies.session.model_drivers.cli_versions import VersionTree  # noqa: E402
+from topologies.session.model_drivers.driver import ModelFamily, ModelPin  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 
 
@@ -294,13 +296,9 @@ def test_models_endpoint_lists_drivers_with_a_default(
     monkeypatch.setattr(
         shutil, "which", lambda cmd, *a, **k: "/bin/x" if cmd == "cursor-agent" else None
     )
+    auto = ModelFamily("auto", "Auto", "auto", (ModelPin("auto", "auto", ("--model", "auto")),))
     monkeypatch.setattr(
-        app.cli_versions,
-        "probe",
-        lambda name: {
-            "families": [{"family": "auto", "models": ["auto"]}],
-            "source": "curated",
-        },
+        app.cli_versions, "probe", lambda name: VersionTree((auto,), "auto", "curated")
     )
 
     d = get(base, "/api/models")

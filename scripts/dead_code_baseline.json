@@ -415,6 +415,12 @@
       "note": "Unchanged language analysis moved from public library; same finding verified against baseline source with Vulture 2.16 (R3-056)."
     },
     {
+      "file": "topologies/session/model_drivers/cli_versions.py",
+      "kind": "unused variable",
+      "symbol": "default_pin_id",
+      "note": "a field of the JSON answer of /api/models"
+    },
+    {
       "file": "topologies/session/model_drivers/context_window.py",
       "kind": "unused variable",
       "symbol": "CONTEXT_SOURCE_LIVE",

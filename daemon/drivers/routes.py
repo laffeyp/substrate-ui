@@ -3,10 +3,6 @@
 """The driver routes: CLI sign-in in a pty, sign-out, a CLI's sign-in status, and the model
 roster."""
 
-
-# NOTE: what is a "driver" What is the concept of a driver here and why there are only two files in
-# here? What could they be driving?
-
 from __future__ import annotations
 
 import subprocess
@@ -90,19 +86,18 @@ def cli_pty_close_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
 
 
 def cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
-    entry = KNOWN_CLI_ADAPTERS.get(cli_name)
-    if entry is None:
+    driver = KNOWN_CLI_ADAPTERS.get(cli_name)
+    if driver is None:
         h.error(404, f"unknown cli {cli_name!r}")
         return
-    logout_cmd = entry.get("logout_command")
-    if not logout_cmd:
+    if not driver.logout_command:
         h.error(400, f"cli {cli_name!r} has no logout_command")
         return
-    if not isinstance(logout_cmd, list):
+    if not isinstance(driver.logout_command, tuple):
         h.error(500, f"cli {cli_name!r}: logout_command must be an argv list")
         return
     try:
-        proc = subprocess.run(logout_cmd, capture_output=True, text=True, timeout=15)  # noqa: S603
+        proc = subprocess.run(driver.logout_command, capture_output=True, text=True, timeout=15)
     except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
         h.error(500, f"logout failed: {exc}")
         return

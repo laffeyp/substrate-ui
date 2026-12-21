@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import os
-from typing import Any
 
 import msgspec
 from substrate_language_models.ollama.connection import ollama_base_url
@@ -39,15 +38,12 @@ def agent_models(versions: CliVersions, probe: OllamaProbe) -> dict[str, object]
     )
     cli = sorted(
         name
-        for name, entry in KNOWN_CLI_ADAPTERS.items()
+        for name, driver in KNOWN_CLI_ADAPTERS.items()
         if (allowed is None or name in allowed)
-        and (cmd := entry.get("command"))
-        and isinstance(cmd, list)
-        and shutil.which(cmd[0])
+        and driver.command
+        and shutil.which(driver.command[0])
     )
-    cli_login_supported = sorted(
-        name for name in cli if KNOWN_CLI_ADAPTERS[name].get("login_command")
-    )
+    cli_login_supported = sorted(name for name in cli if KNOWN_CLI_ADAPTERS[name].login_command)
     prefer = [
         "kimi-k2.7-code:cloud",
         "glm-5.2:cloud",
@@ -58,11 +54,8 @@ def agent_models(versions: CliVersions, probe: OllamaProbe) -> dict[str, object]
         (m for m in prefer if m in ollama),
         cli[0] if cli else (ollama[0] if ollama else "deterministic"),
     )
-    version_trees: dict[str, dict[str, Any]] = {}
-    for name in cli:
-        tree = versions.probe(name)
-        if tree.get("families"):
-            version_trees[name] = tree
+    probed = {name: versions.probe(name) for name in cli}
+    version_trees = {name: tree for name, tree in probed.items() if tree.families}
     reasoning_levels = {name: probe.reasoning(name) for name in [*ollama, *cli, "deterministic"]}
     return {
         "models": [*ollama, *cli, "deterministic"],

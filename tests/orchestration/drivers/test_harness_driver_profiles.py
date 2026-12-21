@@ -87,17 +87,17 @@ def test_no_email_or_attribution_in_substrate_code_or_texts() -> None:
 
 
 def test_the_claude_profile_switches_off_its_own_setup() -> None:
-    entry = cli_catalog.KNOWN_CLI_ADAPTERS["claude"]
-    flags = entry["isolation_flags"]
-    assert flags == [
+    driver = cli_catalog.KNOWN_CLI_ADAPTERS["claude"]
+    flags = driver.isolation_flags
+    assert flags == (
         "--strict-mcp-config",
         "--setting-sources",
         "",
         "--dangerously-skip-permissions",
-    ]
+    )
     assert "--tools" not in flags
-    assert entry["system_flag"] == ["--system-prompt"]
-    assert entry["env"] == {"CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1"}
+    assert driver.system_flag == ("--system-prompt",)
+    assert driver.env == {"CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1"}
     assert "--disable-slash-commands" not in flags
 
 
@@ -136,10 +136,10 @@ def test_the_cursor_model_list_heading_is_not_a_model() -> None:
     )
     parsed = cli_versions.parse_cursor_agent_list_models(text)
     assert parsed is not None
-    pins = [p["id"] for fam in parsed["families"] for p in fam["pins"]]
+    pins = [pin.id for family in parsed.families for pin in family.pins]
     assert pins == ["auto", "gpt-5.3-codex-low", "composer-2.5"]
-    assert parsed["default_pin_id"] == "auto"
-    assert parsed["default_family"] == "auto"
+    assert parsed.default_pin_id == "auto"
+    assert parsed.default_family == "auto"
 
 
 def test_the_daemon_builds_cursor_agent_trusted_and_forced(responders: Responders) -> None:

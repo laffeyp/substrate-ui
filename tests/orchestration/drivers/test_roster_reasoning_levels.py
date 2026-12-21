@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from topologies.session.model_drivers import roster
-from topologies.session.model_drivers.cli_versions import CliVersions
+from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.ollama_probe import thinking_to_levels
 
@@ -108,7 +108,7 @@ def test_failed_probe_degrades_to_no_levels_uncached(monkeypatch: pytest.MonkeyP
 def test_api_models_payload_carries_levels_per_entry(monkeypatch: pytest.MonkeyPatch) -> None:
     versions = CliVersions()
     monkeypatch.setattr("shutil.which", lambda command: f"/bin/{command}")
-    monkeypatch.setattr(versions, "probe", lambda name: {})
+    monkeypatch.setattr(versions, "probe", lambda name: VersionTree((), None, "curated"))
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
     monkeypatch.delenv("SUBSTRATE_CLI_ADAPTERS", raising=False)
     answer = roster.agent_models(versions, OllamaProbe())

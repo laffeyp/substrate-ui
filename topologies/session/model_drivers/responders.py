@@ -18,6 +18,7 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.cli_versions import effort_argv
+from topologies.session.model_drivers.driver import McpStyle
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_MCP_SERVER
@@ -38,6 +39,21 @@ def _params_cache_key(params: dict[str, Any] | None) -> tuple[tuple[str, Any], .
     if not params:
         return ()
     return tuple(sorted((k, v) for k, v in params.items() if k != DriverParamKey.SCRIPT))
+
+
+def _claude_url_flags(url: str) -> list[str]:
+    server = {"mcpServers": {SUBSTRATE_MCP_SERVER: {"type": "http", "url": url}}}
+    return ["--mcp-config", json.dumps(server)]
+
+
+def _codex_url_flags(url: str) -> list[str]:
+    return ["-c", f"mcp_servers.{SUBSTRATE_MCP_SERVER}.url={json.dumps(url)}"]
+
+
+_URL_FLAGS: dict[McpStyle, Callable[[str], list[str]]] = {
+    McpStyle.CLAUDE_CONFIG: _claude_url_flags,
+    McpStyle.CODEX_CONFIG: _codex_url_flags,
+}
 
 
 class Responders:
@@ -68,21 +84,16 @@ class Responders:
     def mcp_flags(
         self, name: str, session_id: str | None, workspace: str | None = None
     ) -> list[str]:
-        style = KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style")
-        if not style or not session_id or not self.mcp_base:
+        driver = KNOWN_CLI_ADAPTERS.get(name)
+        if driver is None or driver.mcp_style is None or not session_id or not self.mcp_base:
             return []
-        url = self._mcp_url(session_id)
-        if style == "cursor-workspace-file":
+        if driver.mcp_style is McpStyle.CURSOR_WORKSPACE_FILE:
             return ["--approve-mcps"] if self._owned_workspace(workspace) else []
-        if style == "claude-mcp-config":
-            server = {"mcpServers": {SUBSTRATE_MCP_SERVER: {"type": "http", "url": url}}}
-            return ["--mcp-config", json.dumps(server)]
-        if style == "codex-config":
-            return ["-c", f"mcp_servers.{SUBSTRATE_MCP_SERVER}.url={json.dumps(url)}"]
-        raise ValueError(f"{name}: unknown mcp_style {style!r}")
+        return _URL_FLAGS[driver.mcp_style](self._mcp_url(session_id))
 
     def write_mcp_config(self, name: str, session_id: str, workspace: str) -> None:
-        if KNOWN_CLI_ADAPTERS.get(name, {}).get("mcp_style") != "cursor-workspace-file":
+        driver = KNOWN_CLI_ADAPTERS.get(name)
+        if driver is None or driver.mcp_style is not McpStyle.CURSOR_WORKSPACE_FILE:
             return
         if not self.mcp_base or not self._owned_workspace(workspace):
             return
@@ -121,15 +132,15 @@ class Responders:
                 if isinstance(effort, str):
                     cli_cmd = effort_argv(name, effort, cli_cmd)
             display_name = f"{name}:{version}" if version else name
-            profile = KNOWN_CLI_ADAPTERS[name]
+            driver = KNOWN_CLI_ADAPTERS[name]
             responder: Any = CommandLineResponder(
                 cli_cmd + mcp_argv,
                 name=display_name,
                 cwd=cli_workspace,
-                system_flag=profile.get("system_flag"),
-                env=profile.get("env"),
-                stream_format=profile.get("stream_format"),
-                stream_flags=profile.get("stream_flags"),
+                system_flag=list(driver.system_flag) or None,
+                env=driver.env,
+                stream_format=driver.stream_format,
+                stream_flags=list(driver.stream_flags),
             )
         else:
             p = params or {}

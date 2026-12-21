@@ -93,7 +93,7 @@ class OllamaProbe:
 
     def reasoning(self, name: str) -> dict[str, Any]:
         if name in KNOWN_CLI_ADAPTERS:
-            levels = KNOWN_CLI_ADAPTERS[name].get("reasoning_levels") or []
+            levels = KNOWN_CLI_ADAPTERS[name].reasoning_levels
             return {"levels": list(levels), "default": None, "can_disable": False}
         if name == "deterministic":
             return {"levels": [], "default": None, "can_disable": False}

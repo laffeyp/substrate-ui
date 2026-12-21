@@ -44,6 +44,7 @@ import pytest
 import server
 from daemon import waits
 from topologies.session.model_drivers import cli_catalog
+from topologies.session.model_drivers.driver import Driver
 from daemon.drivers import login
 from _serving import call, serving
 
@@ -110,7 +111,9 @@ def test_a_pty_master_numbered_above_1100_is_drained_to_its_end(
     script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setitem(
-        cli_catalog.KNOWN_CLI_ADAPTERS, "descriptor-login", {"login_command": ["descriptor-login"]}
+        cli_catalog.KNOWN_CLI_ADAPTERS,
+        "descriptor-login",
+        Driver(name="descriptor-login", login_command=("descriptor-login",)),
     )
     sid = login.cli_pty_start(app, "descriptor-login")
     session = app.cli_pty_sessions[sid]

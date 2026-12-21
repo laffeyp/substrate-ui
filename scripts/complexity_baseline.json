@@ -4,7 +4,7 @@
     {
       "path": "daemon/drivers/login.py",
       "function": "cli_pty_start",
-      "complexity": 16
+      "complexity": 15
     },
     {
       "path": "daemon/drivers/login.py",
@@ -100,11 +100,6 @@
       "path": "topologies/session/language_analysis/text_measurement/text.py",
       "function": "parse",
       "complexity": 31
-    },
-    {
-      "path": "topologies/session/model_drivers/cli_versions.py",
-      "function": "parse_cursor_agent_list_models",
-      "complexity": 12
     },
     {
       "path": "topologies/session/model_drivers/response_execution.py",
