@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 FIXTURE = (
-    Path(__file__).resolve().parent.parent
+    Path(__file__).resolve().parents[2]
     / "harness"
     / "shakeout"
     / "fixtures"

@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 SOURCE = (
-    Path(__file__).resolve().parent.parent
+    Path(__file__).resolve().parents[2]
     / "process/planning/2026-12-10-master-refactor/breakdown/build_breakdown.py"
 )
 HEADER = "id\tplan\tstage\tkind\ttitle\tneeds\twrites\tchecks\n"

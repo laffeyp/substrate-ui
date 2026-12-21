@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 SERVER = "server" + ".py"
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "checks" / "check_server_refs.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "checks" / "check_server_refs.py"
 
 
 def build_tree(root: Path, comment: str) -> None:

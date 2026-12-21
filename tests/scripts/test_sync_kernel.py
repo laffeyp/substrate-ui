@@ -20,7 +20,7 @@ import pytest
 from sync_kernel import installed_app
 from sync_kernel.update import main
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/release/sync-kernel.sh"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts/release/sync-kernel.sh"
 APP = "Substrate Next"
 IDENTITY = {
     "productName": APP,

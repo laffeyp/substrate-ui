@@ -22,7 +22,7 @@ from importlib.metadata import distribution
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-UI = Path(__file__).resolve().parents[1]
+UI = Path(__file__).resolve().parents[2]
 DISTRIBUTION = "substrate-kernel"
 REFRESH = UI / "scripts" / "release" / "install-local-substrate.sh"
 

@@ -9,7 +9,7 @@ import importlib
 import re
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 AUDIT = SCRIPTS / "release" / "sync_kernel" / "runtime_audit.py"
 FROM_IMPORT = re.compile(r"from (substrate[\w.]*) import (\w+(?:, \w+)*)")
 PLAIN_IMPORT = re.compile(r"\bimport (?:\w+, )*(substrate[\w.]*)")

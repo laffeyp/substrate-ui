@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-HARNESS = Path(__file__).resolve().parent.parent / "harness"
+HARNESS = Path(__file__).resolve().parents[2] / "harness"
 IMPORT = re.compile(
     r"from ((?:daemon|topologies|launch|command_line|substrate)[\w.]*) import ([\w, ]+)"
 )

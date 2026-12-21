@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "harness" / "observation"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "harness" / "observation"))
 
 import observe  # noqa: E402
 import shared_store as store  # noqa: E402

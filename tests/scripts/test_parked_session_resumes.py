@@ -22,7 +22,7 @@ from topologies.session.events import UserMessage
 
 from scripts.generate.gen_parked_session_record import parked_session_topology
 
-_PARKED = Path(__file__).parents[2] / "fixtures" / "parked_session.record"
+_PARKED = Path(__file__).parents[1] / "fixtures" / "parked_session.record"
 
 
 @pytest.mark.timeout(30)
