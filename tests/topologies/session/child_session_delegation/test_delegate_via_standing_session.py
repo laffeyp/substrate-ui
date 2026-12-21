@@ -42,6 +42,7 @@ from support.registry_build import delegate_owners, make_registry
 from collections.abc import AsyncIterator
 from msgspec import Struct
 from topologies.session.events import UserMessage as SessionUserMessage
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 
 
 def scratch_ws(name: str) -> str:
@@ -69,13 +70,16 @@ def _reviewer_topology(record_root: Path) -> Topology:
 
 
 async def _open_reviewer(record_root: Path) -> None:
-    await Runtime(record_root, persistent=True).resume(
+    await Runtime(record_root, persistent=True).resume_with(
         _reviewer_topology(record_root),
-        resume_event=UserMessage(
-            text="hello",
-            turn_index=0,
-            assembled_prompt="hello",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="hello",
+                turn_index=0,
+                assembled_prompt="hello",
+                slash_source="chat",
+            ),
         ),
     )
 
@@ -186,13 +190,16 @@ async def test_delegate_reads_only_this_turns_final_answer(tmp_path: Path) -> No
     )
     reviewer_record = base / "s_reviewer" / "record"
     await _open_reviewer(reviewer_record)
-    await Runtime(reviewer_record, persistent=True).resume(
+    await Runtime(reviewer_record, persistent=True).resume_with(
         _reviewer_topology(reviewer_record),
-        resume_event=SessionUserMessage(
-            text="prior turn one",
-            turn_index=1,
-            assembled_prompt="prior turn one",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            SessionUserMessage(
+                text="prior turn one",
+                turn_index=1,
+                assembled_prompt="prior turn one",
+                slash_source="chat",
+            ),
         ),
     )
     prior_last_final_seq, prior_last_final_text = turn_replies(read_record(reviewer_record))[-1]

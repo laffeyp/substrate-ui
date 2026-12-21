@@ -39,12 +39,13 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, Topology, read_record
+from substrate import Initial, Runtime, Topology, read_record
 from substrate.record.replay import assert_replayable
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.assertions import assert_event, assert_no_event, assert_sequence
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.ci_session import calculator_ci_session
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
@@ -207,13 +208,16 @@ async def test_piece_a_pauses_between_turns_and_finalises_on_exit(tmp_path: Path
     turns = _load_turns()
     record_root = tmp_path / "test-piece-a-pauses"
     for turn_index, text in enumerate(turns):
-        result = await Runtime(record_root, persistent=True).resume(
+        result = await Runtime(record_root, persistent=True).resume_with(
             _production_session_factory(session_id="test-piece-a-pauses"),
-            resume_event=UserMessage(
-                text=text,
-                turn_index=turn_index,
-                assembled_prompt=text,
-                slash_source="chat",
+            Initial(
+                SESSION_INPUT,
+                UserMessage(
+                    text=text,
+                    turn_index=turn_index,
+                    assembled_prompt=text,
+                    slash_source="chat",
+                ),
             ),
         )
         if turn_index < 2:

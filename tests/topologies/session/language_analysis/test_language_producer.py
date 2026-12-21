@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from substrate import PRODUCER_FAILED, Runtime, TRIGGER_FIRED, read_record
+from substrate import Initial, PRODUCER_FAILED, Runtime, TRIGGER_FIRED, read_record
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.events import LanguageDrift
 from topologies.session.events import LanguageProfile
@@ -22,6 +22,7 @@ from topologies.session.events import Returned
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.kinds import SessionTriggerId
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.assertions import normalize, pin_frames
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
@@ -76,7 +77,11 @@ def _turn(root: Path, driver: Any, text: str, turn: int, *, language: bool = Tru
         )
     )
     rt = Runtime(root, persistent=True)
-    asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))
+    asyncio.run(
+        rt.run(topo, name="session")
+        if turn == 0
+        else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+    )
 
 
 def _events(root: Path) -> list[dict[str, Any]]:

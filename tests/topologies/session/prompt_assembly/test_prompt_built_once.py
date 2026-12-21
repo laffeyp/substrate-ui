@@ -15,9 +15,10 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
@@ -58,7 +59,7 @@ def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[st
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
-        asyncio.run(rt.resume(topo, resume_event=um))
+        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
 def _composed(root: Path) -> list[str]:
@@ -126,6 +127,6 @@ def test_a_resume_never_writes_a_second_first_message(tmp_path: Path) -> None:
             ),
         )
     )
-    asyncio.run(Runtime(root, persistent=True).resume(topo, resume_event=um))
+    asyncio.run(Runtime(root, persistent=True).resume_with(topo, Initial(SESSION_INPUT, um)))
     texts = [e["payload"]["text"] for e in read_record(root) if e["kind"] == "UserMessage"]
     assert texts == ["FIRST", "SECOND"], texts

@@ -15,12 +15,13 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import PRODUCER_COMPLETED, Runtime, read_record
+from substrate import Initial, PRODUCER_COMPLETED, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from support.ci_session import calculator_ci_session
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
 
 from support.text import varied_text
@@ -142,7 +143,9 @@ def test_a_resume_writes_no_second_first_message(tmp_path: Path) -> None:
     root = tmp_path / "rec"
     asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path), name="session"))
     asyncio.run(
-        Runtime(root, persistent=True).resume(_topo(tmp_path), resume_event=_um("and again", 1))
+        Runtime(root, persistent=True).resume_with(
+            _topo(tmp_path), Initial(SESSION_INPUT, _um("and again", 1))
+        )
     )
     envs = list(read_record(root))
     assert [e["payload"]["text"] for e in envs if e["kind"] == "UserMessage"] == [

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from substrate_testing.tool_arguments import run_decoded
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_table import RunTable
@@ -33,6 +33,7 @@ from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from topologies.session.workspace_access.git_rules import ensure_repository
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
@@ -181,19 +182,23 @@ def test_a_caller_session_records_the_start_and_is_told_the_end(tmp_path: Path) 
 
     root = tmp_path / "caller"
     asyncio.run(
-        Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume_with(
             caller([("start_run", [])]),
-            resume_event=UserMessage(
-                text="build it", turn_index=0, assembled_prompt="", slash_source="chat"
+            Initial(
+                SESSION_INPUT,
+                UserMessage(
+                    text="build it", turn_index=0, assembled_prompt="", slash_source="chat"
+                ),
             ),
         )
     )
     _wait(table, ParentLink("s_caller"), "r_5")
     asyncio.run(
-        Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume_with(
             caller([]),
-            resume_event=UserMessage(
-                text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
+            Initial(
+                SESSION_INPUT,
+                UserMessage(text="and?", turn_index=1, assembled_prompt="", slash_source="chat"),
             ),
         )
     )

@@ -22,12 +22,13 @@ from pathlib import Path
 
 import pytest
 
-from substrate import BLOB_THRESHOLD_BYTES, Runtime, read_record
+from substrate import BLOB_THRESHOLD_BYTES, Initial, Runtime, read_record
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.response_execution import thinking_frames
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 
 THINKING = "SECRET-REASONING-7f3a9c the model worked this out step by step before answering."
@@ -83,10 +84,11 @@ def test_thinking_frames_split_at_the_blob_threshold() -> None:
 async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -> None:
     topo = _topology("s_think_554", tmp_path / "ws")
     root = tmp_path / "record"
-    result = await Runtime(root, persistent=True).resume(
+    result = await Runtime(root, persistent=True).resume_with(
         topo,
-        resume_event=UserMessage(
-            text="think", turn_index=0, assembled_prompt="think", slash_source="chat"
+        Initial(
+            SESSION_INPUT,
+            UserMessage(text="think", turn_index=0, assembled_prompt="think", slash_source="chat"),
         ),
     )
     assert result.status == "paused"
@@ -109,17 +111,19 @@ async def test_thinking_is_recorded_as_frames_before_the_reply(tmp_path: Path) -
 @pytest.mark.asyncio
 async def test_thinking_never_enters_any_prompt(tmp_path: Path) -> None:
     root = tmp_path / "record"
-    r0 = await Runtime(root, persistent=True).resume(
+    r0 = await Runtime(root, persistent=True).resume_with(
         _topology("s_think_554", tmp_path / "ws"),
-        resume_event=UserMessage(
-            text="think", turn_index=0, assembled_prompt="think", slash_source="chat"
+        Initial(
+            SESSION_INPUT,
+            UserMessage(text="think", turn_index=0, assembled_prompt="think", slash_source="chat"),
         ),
     )
     assert r0.status == "paused"
-    r1 = await Runtime(root, persistent=True).resume(
+    r1 = await Runtime(root, persistent=True).resume_with(
         _topology("s_think_554", tmp_path / "ws"),
-        resume_event=UserMessage(
-            text="again", turn_index=1, assembled_prompt="again", slash_source="chat"
+        Initial(
+            SESSION_INPUT,
+            UserMessage(text="again", turn_index=1, assembled_prompt="again", slash_source="chat"),
         ),
     )
     assert r1.status == "paused"

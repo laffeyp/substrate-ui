@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.command_line.responder import CommandLineResponder
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.command_line.stream_parsers import (
@@ -37,6 +37,7 @@ from substrate_tools.background_tasks import TaskTable
 from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 
 pytestmark = pytest.mark.skipif(
@@ -135,7 +136,11 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(
             )
         )
         rt = Runtime(root, persistent=True)
-        asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
+        asyncio.run(
+            rt.run(topo, name="session")
+            if i == 0
+            else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+        )
 
     envs = list(read_record(root, resolve_blobs=True))
     if name == "claude":

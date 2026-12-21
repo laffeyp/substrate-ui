@@ -16,12 +16,13 @@ from typing import Any
 import pytest
 
 from substrate_testing.tool_arguments import run_decoded
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_skills.skills import list_skills
 from topologies.session.prompt_assembly.model_skills.skills import make_skill_tool
 from topologies.session.prompt_assembly.model_skills.skills import resolve_skill
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -56,7 +57,7 @@ def _turn(root: Path, driver: Capture, text: str, turn_index: int, slash: str = 
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
-        asyncio.run(rt.resume(topo, resume_event=um))
+        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
 def _events(root: Path) -> list[dict[str, Any]]:

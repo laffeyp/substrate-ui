@@ -32,12 +32,13 @@ from typing import Any
 import httpx
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 import json
 
@@ -142,8 +143,8 @@ async def test_live_compaction_fires_and_model_still_answers(tmp_path: Path) -> 
         message = UserMessage(
             text=_turn_text(i), turn_index=i, assembled_prompt="", slash_source="test"
         )
-        result = await Runtime(root, persistent=True).resume(
-            _topology(None, workspace), resume_event=message
+        result = await Runtime(root, persistent=True).resume_with(
+            _topology(None, workspace), Initial(SESSION_INPUT, message)
         )
         assert result.status == "paused", f"turn {i + 1}: {result.status}"
         if _compactions():

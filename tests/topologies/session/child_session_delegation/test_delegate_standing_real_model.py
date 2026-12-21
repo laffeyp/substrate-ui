@@ -45,11 +45,12 @@ import httpx
 import pytest
 
 from topologies.session.session_records.session_record import turn_replies
-from substrate import Runtime, Topology, read_record
+from substrate import Initial, Runtime, Topology, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 from support.registry_build import delegate_owners, make_registry
 
@@ -121,13 +122,16 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
     )
     reviewer_record = sessions_base / "s_reviewer" / "record"
 
-    await Runtime(reviewer_record, persistent=True).resume(
+    await Runtime(reviewer_record, persistent=True).resume_with(
         factory(None),
-        resume_event=UserMessage(
-            text="what is your name?",
-            turn_index=0,
-            assembled_prompt="what is your name?",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="what is your name?",
+                turn_index=0,
+                assembled_prompt="what is your name?",
+                slash_source="chat",
+            ),
         ),
     )
     first_finals = turn_replies(read_record(reviewer_record))
@@ -227,21 +231,24 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
 
     reviewer_users_after_turn_1 = len(reviewer_users)
 
-    result_2 = await Runtime(parent_record, persistent=True).resume(
+    result_2 = await Runtime(parent_record, persistent=True).resume_with(
         parent_factory,
-        resume_event=UserMessage(
-            text=(
-                "Delegate to the same 'reviewer' standing session again. "
-                "Ask it: 'remind me — what is your name, and what is 2 + 2?' "
-                "Quote exactly what it said."
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text=(
+                    "Delegate to the same 'reviewer' standing session again. "
+                    "Ask it: 'remind me — what is your name, and what is 2 + 2?' "
+                    "Quote exactly what it said."
+                ),
+                turn_index=1,
+                assembled_prompt=(
+                    "Delegate to the same 'reviewer' standing session again. "
+                    "Ask it: 'remind me — what is your name, and what is 2 + 2?' "
+                    "Quote exactly what it said."
+                ),
+                slash_source="test",
             ),
-            turn_index=1,
-            assembled_prompt=(
-                "Delegate to the same 'reviewer' standing session again. "
-                "Ask it: 'remind me — what is your name, and what is 2 + 2?' "
-                "Quote exactly what it said."
-            ),
-            slash_source="test",
         ),
     )
     assert result_2.status == "paused", f"parent turn 2 expected paused, got {result_2.status}"

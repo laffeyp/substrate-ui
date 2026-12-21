@@ -9,13 +9,14 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from topologies.session.language_analysis.view import language_view
 from topologies.session.language_analysis.text_measurement.drift import DEFAULT_DRIFT
 from topologies.session.events import LanguageDrift
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_vocabulary.controls import Control
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -56,7 +57,11 @@ def _turn(root: Path, driver: Any, turn: int, *, language: bool, length: str) ->
         )
     )
     rt = Runtime(root, persistent=True)
-    asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))
+    asyncio.run(
+        rt.run(topo, name="session")
+        if turn == 0
+        else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+    )
 
 
 def _record(tmp_path: Path, *, language: bool = True) -> Path:

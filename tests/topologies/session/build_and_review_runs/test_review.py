@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from substrate_testing.tool_arguments import run_decoded
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_specification import RunDriver
@@ -31,6 +31,7 @@ import asyncio
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.build_and_review_runs.run_tool import make_run_tool
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.tool_arguments import named_to_positional
 
 pytestmark = pytest.mark.filterwarnings(r"ignore:SessionTopology\(record_root=None\)")
@@ -204,20 +205,24 @@ def test_a_caller_starts_two_reviews_and_reads_both(
 
     root = tmp_path / "caller"
     asyncio.run(
-        Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume_with(
             caller([("review", [{"target": "feature", "styles": ["defects", "design"]}])]),
-            resume_event=UserMessage(
-                text="review it", turn_index=0, assembled_prompt="", slash_source="chat"
+            Initial(
+                SESSION_INPUT,
+                UserMessage(
+                    text="review it", turn_index=0, assembled_prompt="", slash_source="chat"
+                ),
             ),
         )
     )
     for rid in ("r_c-defects", "r_c-design"):
         _wait(table, ParentLink("s_caller"), rid)
     asyncio.run(
-        Runtime(root, persistent=True).resume(
+        Runtime(root, persistent=True).resume_with(
             caller([]),
-            resume_event=UserMessage(
-                text="and?", turn_index=1, assembled_prompt="", slash_source="chat"
+            Initial(
+                SESSION_INPUT,
+                UserMessage(text="and?", turn_index=1, assembled_prompt="", slash_source="chat"),
             ),
         )
     )

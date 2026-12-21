@@ -14,11 +14,12 @@ import asyncio
 import json
 from pathlib import Path
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -52,7 +53,11 @@ def _session(root: Path, turns: int) -> None:
             )
         )
         rt = Runtime(root, persistent=True)
-        asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
+        asyncio.run(
+            rt.run(topo, name="session")
+            if i == 0
+            else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+        )
 
 
 def test_the_recorded_input_is_a_small_ticket_and_the_prompt_matches_the_record(

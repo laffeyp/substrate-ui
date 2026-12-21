@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime
+from substrate import Initial, Runtime
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.language_analysis.lines import line_json
 from topologies.session.session_vocabulary.kinds import LanguagePairing as Pairing
@@ -23,6 +23,7 @@ from topologies.session.language_analysis.text_measurement.profile import profil
 from topologies.session.language_analysis.text_measurement.profile import LIBRARY_VERSION
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -64,7 +65,11 @@ def _turn(root: Path, driver: Scripted, text: str, turn: int, slash: str, length
         )
     )
     rt = Runtime(root, persistent=True)
-    asyncio.run(rt.run(topo, name="session") if turn == 0 else rt.resume(topo, resume_event=um))
+    asyncio.run(
+        rt.run(topo, name="session")
+        if turn == 0
+        else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+    )
 
 
 def _record(tmp_path: Path) -> Path:

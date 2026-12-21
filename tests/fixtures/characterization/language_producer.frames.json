@@ -12,7 +12,7 @@
     "vocab_version": "0.8"
    },
    "name": "session",
-   "run_id": "01MAB2JVX2TVEG0CY4C9WV6G4S",
+   "run_id": "01MACW94GN6P1B9XC91Z6926KN",
    "topology": {
     "exports": {},
     "initial_producers": [
@@ -1832,7 +1832,7 @@
   "producer": null,
   "schema": "substrate.RunStarted@1",
   "seq": 0,
-  "t": 1797815627.684554
+  "t": 1797876126.232453
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1840,14 +1840,14 @@
    "factory": "session_started",
    "firing_key": null,
    "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-   "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3X",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ1",
    "resolved_input": {},
    "trigger_id": "session_started"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 1,
-  "t": 1797815627.6856909
+  "t": 1797876126.2340858
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1855,20 +1855,20 @@
    "factory": "session_prompt",
    "firing_key": "__initial__",
    "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-   "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Y",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ2",
    "resolved_input": {},
    "trigger_id": "__initial__"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 2,
-  "t": 1797815627.68575
+  "t": 1797876126.234158
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3X",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ1",
     "kind": "session_started",
     "parent": null
    }
@@ -1876,7 +1876,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 3,
-  "t": 1797815627.685843
+  "t": 1797876126.2342699
  },
  {
   "kind": "SessionStarted",
@@ -1900,19 +1900,19 @@
    "workspace_shape": "flat"
   },
   "producer": {
-   "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3X",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ1",
    "kind": "session_started",
    "parent": null
   },
   "schema": "SessionStarted@1",
   "seq": 4,
-  "t": 1797815627.6858912
+  "t": 1797876126.234334
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3X",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ1",
     "kind": "session_started",
     "parent": null
    }
@@ -1920,13 +1920,13 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 5,
-  "t": 1797815627.685929
+  "t": 1797876126.234386
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Y",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ2",
     "kind": "session_prompt",
     "parent": null
    }
@@ -1934,13 +1934,13 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 6,
-  "t": 1797815627.685954
+  "t": 1797876126.23442
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Y",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ2",
     "kind": "session_prompt",
     "parent": null
    }
@@ -1948,7 +1948,7 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 7,
-  "t": 1797815627.685971
+  "t": 1797876126.234445
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1956,20 +1956,20 @@
    "factory": "first_message",
    "firing_key": null,
    "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-   "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Z",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ3",
    "resolved_input": {},
    "trigger_id": "first-message-on-session-prompt"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 8,
-  "t": 1797815627.686006
+  "t": 1797876126.2344918
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Z",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ3",
     "kind": "first_message",
     "parent": null
    }
@@ -1977,7 +1977,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 9,
-  "t": 1797815627.686076
+  "t": 1797876126.234577
  },
  {
   "kind": "UserMessage",
@@ -1988,13 +1988,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Z",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ3",
    "kind": "first_message",
    "parent": null
   },
   "schema": "UserMessage@1",
   "seq": 10,
-  "t": 1797815627.686104
+  "t": 1797876126.234615
  },
  {
   "kind": "substrate.TriggerFired",
@@ -2002,7 +2002,7 @@
    "factory": "model",
    "firing_key": null,
    "input_sha256": "sha256:141708a307e562c3f71a725c0e1afb3f69f56a34c7c155482ac0b647922f0dfb",
-   "instance": "01MAB2JVX6WQ8STBPTHBV8PFJC",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ4",
    "resolved_input": {
     "final": false,
     "fragments": [],
@@ -2026,13 +2026,13 @@
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 11,
-  "t": 1797815627.686225
+  "t": 1797876126.234751
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX5PQ6A0PTMH0QWTC3Z",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ3",
     "kind": "first_message",
     "parent": null
    }
@@ -2040,21 +2040,21 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 12,
-  "t": 1797815627.686261
+  "t": 1797876126.234804
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX6WQ8STBPTHBV8PFJC",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ4",
     "kind": "model",
-    "parent": "01MAB2JVX5PQ6A0PTMH0QWTC3Z"
+    "parent": "01MACW94GT4EWTM5J1VYBN1MZ3"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 13,
-  "t": 1797815627.688954
+  "t": 1797876126.238689
  },
  {
   "kind": "PromptComposed",
@@ -2066,13 +2066,13 @@
    "total_tokens": 20
   },
   "producer": {
-   "instance": "01MAB2JVX6WQ8STBPTHBV8PFJC",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ4",
    "kind": "model",
-   "parent": "01MAB2JVX5PQ6A0PTMH0QWTC3Z"
+   "parent": "01MACW94GT4EWTM5J1VYBN1MZ3"
   },
   "schema": "PromptComposed@1",
   "seq": 14,
-  "t": 1797815627.688992
+  "t": 1797876126.238743
  },
  {
   "kind": "ModelReply",
@@ -2089,13 +2089,13 @@
    }
   },
   "producer": {
-   "instance": "01MAB2JVX6WQ8STBPTHBV8PFJC",
+   "instance": "01MACW94GT4EWTM5J1VYBN1MZ4",
    "kind": "model",
-   "parent": "01MAB2JVX5PQ6A0PTMH0QWTC3Z"
+   "parent": "01MACW94GT4EWTM5J1VYBN1MZ3"
   },
   "schema": "ModelReply@1",
   "seq": 15,
-  "t": 1797815627.689033
+  "t": 1797876126.238801
  },
  {
   "kind": "substrate.TriggerFired",
@@ -2103,7 +2103,7 @@
    "factory": "language",
    "firing_key": null,
    "input_sha256": "sha256:4caf948b4157a58883706096282d5296750d5eb8ab96fa6a1a86ac379ffb19d4",
-   "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+   "instance": "01MACW94GYGVPS4S02B62621H9",
    "resolved_input": {
     "from_seq": 10,
     "to_seq": 15,
@@ -2114,35 +2114,35 @@
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 16,
-  "t": 1797815627.6891131
+  "t": 1797876126.2389052
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX6WQ8STBPTHBV8PFJC",
+    "instance": "01MACW94GT4EWTM5J1VYBN1MZ4",
     "kind": "model",
-    "parent": "01MAB2JVX5PQ6A0PTMH0QWTC3Z"
+    "parent": "01MACW94GT4EWTM5J1VYBN1MZ3"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 17,
-  "t": 1797815627.689141
+  "t": 1797876126.238944
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+    "instance": "01MACW94GYGVPS4S02B62621H9",
     "kind": "language",
-    "parent": "01MAB2JVX6WQ8STBPTHBV8PFJC"
+    "parent": "01MACW94GT4EWTM5J1VYBN1MZ4"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 18,
-  "t": 1797815627.71605
+  "t": 1797876126.277693
  },
  {
   "kind": "LanguageProfile",
@@ -2233,13 +2233,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+   "instance": "01MACW94GYGVPS4S02B62621H9",
    "kind": "language",
-   "parent": "01MAB2JVX6WQ8STBPTHBV8PFJC"
+   "parent": "01MACW94GT4EWTM5J1VYBN1MZ4"
   },
   "schema": "LanguageProfile@1",
   "seq": 19,
-  "t": 1797815627.7161758
+  "t": 1797876126.27788
  },
  {
   "kind": "LanguageProfile",
@@ -2330,13 +2330,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+   "instance": "01MACW94GYGVPS4S02B62621H9",
    "kind": "language",
-   "parent": "01MAB2JVX6WQ8STBPTHBV8PFJC"
+   "parent": "01MACW94GT4EWTM5J1VYBN1MZ4"
   },
   "schema": "LanguageProfile@1",
   "seq": 20,
-  "t": 1797815627.71634
+  "t": 1797876126.2781281
  },
  {
   "kind": "LanguageProfile",
@@ -2360,13 +2360,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+   "instance": "01MACW94GYGVPS4S02B62621H9",
    "kind": "language",
-   "parent": "01MAB2JVX6WQ8STBPTHBV8PFJC"
+   "parent": "01MACW94GT4EWTM5J1VYBN1MZ4"
   },
   "schema": "LanguageProfile@1",
   "seq": 21,
-  "t": 1797815627.716449
+  "t": 1797876126.278293
  },
  {
   "kind": "LanguageProfile",
@@ -2390,27 +2390,27 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+   "instance": "01MACW94GYGVPS4S02B62621H9",
    "kind": "language",
-   "parent": "01MAB2JVX6WQ8STBPTHBV8PFJC"
+   "parent": "01MACW94GT4EWTM5J1VYBN1MZ4"
   },
   "schema": "LanguageProfile@1",
   "seq": 22,
-  "t": 1797815627.716497
+  "t": 1797876126.278364
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVX9V9TEQSFH8ZHN9VT0",
+    "instance": "01MACW94GYGVPS4S02B62621H9",
     "kind": "language",
-    "parent": "01MAB2JVX6WQ8STBPTHBV8PFJC"
+    "parent": "01MACW94GT4EWTM5J1VYBN1MZ4"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 23,
-  "t": 1797815627.716527
+  "t": 1797876126.278408
  },
  {
   "kind": "substrate.TriggerFired",
@@ -2418,7 +2418,7 @@
    "factory": "return",
    "firing_key": null,
    "input_sha256": "sha256:0b75f345cff93a741c54a4a3634279e0c33a67ee0511803391d6f85194d50f1a",
-   "instance": "01MAB2JVY494AMA0NRVZHRA6PW",
+   "instance": "01MACW94J662T63BW5HCM819NB",
    "resolved_input": {
     "reason": "replied",
     "turn_index": 0
@@ -2428,13 +2428,13 @@
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 24,
-  "t": 1797815627.7165818
+  "t": 1797876126.2784882
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVY494AMA0NRVZHRA6PW",
+    "instance": "01MACW94J662T63BW5HCM819NB",
     "kind": "return",
     "parent": null
    }
@@ -2442,7 +2442,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 25,
-  "t": 1797815627.7166631
+  "t": 1797876126.2786062
  },
  {
   "kind": "Returned",
@@ -2452,13 +2452,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MAB2JVY494AMA0NRVZHRA6PW",
+   "instance": "01MACW94J662T63BW5HCM819NB",
    "kind": "return",
    "parent": null
   },
   "schema": "Returned@1",
   "seq": 26,
-  "t": 1797815627.716693
+  "t": 1797876126.278649
  },
  {
   "kind": "substrate.TerminationMatched",
@@ -2470,7 +2470,41 @@
   "producer": null,
   "schema": "substrate.TerminationMatched@1",
   "seq": 27,
-  "t": 1797815627.716724
+  "t": 1797876126.278692
+ },
+ {
+  "kind": "substrate.TriggerFired",
+  "payload": {
+   "factory": "session_input",
+   "firing_key": "__initial__",
+   "input_sha256": "sha256:6e3ee30f061452bf150f6f454a2f1beb333cc333d52d94cb5a1156de5590bb78",
+   "instance": "01MACW94JABSW5KAPGRR6012J4",
+   "resolved_input": {
+    "assembled_prompt": "",
+    "slash_source": "chat",
+    "text": "And the host?",
+    "turn_index": 1
+   },
+   "trigger_id": "__initial__"
+  },
+  "producer": null,
+  "schema": "substrate.TriggerFired@1",
+  "seq": 28,
+  "t": 1797876126.2828538
+ },
+ {
+  "kind": "substrate.ProducerStarted",
+  "payload": {
+   "producer": {
+    "instance": "01MACW94JABSW5KAPGRR6012J4",
+    "kind": "session_input",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerStarted@1",
+  "seq": 29,
+  "t": 1797876126.282963
  },
  {
   "kind": "UserMessage",
@@ -2480,18 +2514,22 @@
    "text": "And the host?",
    "turn_index": 1
   },
-  "producer": null,
+  "producer": {
+   "instance": "01MACW94JABSW5KAPGRR6012J4",
+   "kind": "session_input",
+   "parent": null
+  },
   "schema": "UserMessage@1",
-  "seq": 28,
-  "t": 1797815627.7196841
+  "seq": 30,
+  "t": 1797876126.283007
  },
  {
   "kind": "substrate.TriggerFired",
   "payload": {
    "factory": "model",
    "firing_key": null,
-   "input_sha256": "sha256:ea9b97b0dc234ac2aa3f40c90bd9d42ed3283a198af8d6945f5f42aaa333fe00",
-   "instance": "01MAB2JVY7CQBSGB88CZ4HJM6K",
+   "input_sha256": "sha256:1541a184f5766d9fdaa23c8ae1b53aed93f84102b6d901d89406ef31ea6dd72c",
+   "instance": "01MACW94JBZKWAKZEX5AGGY5EG",
    "resolved_input": {
     "final": false,
     "fragments": [],
@@ -2502,7 +2540,7 @@
      "from_seq": 10,
      "live_from_seq": 10,
      "scale": 1,
-     "to_seq": 28,
+     "to_seq": 30,
      "tokens_after": 48,
      "tokens_before": 48
     },
@@ -2514,22 +2552,36 @@
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
-  "seq": 29,
-  "t": 1797815627.719813
+  "seq": 31,
+  "t": 1797876126.283166
+ },
+ {
+  "kind": "substrate.ProducerCompleted",
+  "payload": {
+   "producer": {
+    "instance": "01MACW94JABSW5KAPGRR6012J4",
+    "kind": "session_input",
+    "parent": null
+   }
+  },
+  "producer": null,
+  "schema": "substrate.ProducerCompleted@1",
+  "seq": 32,
+  "t": 1797876126.283225
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVY7CQBSGB88CZ4HJM6K",
+    "instance": "01MACW94JBZKWAKZEX5AGGY5EG",
     "kind": "model",
-    "parent": null
+    "parent": "01MACW94JABSW5KAPGRR6012J4"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
-  "seq": 30,
-  "t": 1797815627.723052
+  "seq": 33,
+  "t": 1797876126.287856
  },
  {
   "kind": "PromptComposed",
@@ -2541,13 +2593,13 @@
    "total_tokens": 42
   },
   "producer": {
-   "instance": "01MAB2JVY7CQBSGB88CZ4HJM6K",
+   "instance": "01MACW94JBZKWAKZEX5AGGY5EG",
    "kind": "model",
-   "parent": null
+   "parent": "01MACW94JABSW5KAPGRR6012J4"
   },
   "schema": "PromptComposed@1",
-  "seq": 31,
-  "t": 1797815627.723098
+  "seq": 34,
+  "t": 1797876126.287914
  },
  {
   "kind": "ModelReply",
@@ -2564,60 +2616,60 @@
    }
   },
   "producer": {
-   "instance": "01MAB2JVY7CQBSGB88CZ4HJM6K",
+   "instance": "01MACW94JBZKWAKZEX5AGGY5EG",
    "kind": "model",
-   "parent": null
+   "parent": "01MACW94JABSW5KAPGRR6012J4"
   },
   "schema": "ModelReply@1",
-  "seq": 32,
-  "t": 1797815627.7231371
+  "seq": 35,
+  "t": 1797876126.287971
  },
  {
   "kind": "substrate.TriggerFired",
   "payload": {
    "factory": "language",
    "firing_key": null,
-   "input_sha256": "sha256:b3029391e948a7fe4911eb1fa41f017ba2ae813235ba038964a296384f7faeb6",
-   "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+   "input_sha256": "sha256:946b19b21be82c4405508be5991c26f4888ef8a3da740bea62a5fce522e2c198",
+   "instance": "01MACW94JGVZHRMQDMQTS9E84H",
    "resolved_input": {
-    "from_seq": 28,
-    "to_seq": 32,
+    "from_seq": 30,
+    "to_seq": 35,
     "turn_index": 1
    },
    "trigger_id": "language-on-reply"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
-  "seq": 33,
-  "t": 1797815627.723208
+  "seq": 36,
+  "t": 1797876126.28807
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVY7CQBSGB88CZ4HJM6K",
+    "instance": "01MACW94JBZKWAKZEX5AGGY5EG",
     "kind": "model",
-    "parent": null
+    "parent": "01MACW94JABSW5KAPGRR6012J4"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
-  "seq": 34,
-  "t": 1797815627.723238
+  "seq": 37,
+  "t": 1797876126.2881112
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+    "instance": "01MACW94JGVZHRMQDMQTS9E84H",
     "kind": "language",
-    "parent": "01MAB2JVY7CQBSGB88CZ4HJM6K"
+    "parent": "01MACW94JBZKWAKZEX5AGGY5EG"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
-  "seq": 35,
-  "t": 1797815627.729731
+  "seq": 38,
+  "t": 1797876126.297677
  },
  {
   "kind": "LanguageProfile",
@@ -2702,19 +2754,19 @@
    },
    "pairing": null,
    "preprocessing": "substrate-text-1",
-   "source_seq": 28,
+   "source_seq": 30,
    "step": null,
    "stream": "user",
    "turn_index": 1
   },
   "producer": {
-   "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+   "instance": "01MACW94JGVZHRMQDMQTS9E84H",
    "kind": "language",
-   "parent": "01MAB2JVY7CQBSGB88CZ4HJM6K"
+   "parent": "01MACW94JBZKWAKZEX5AGGY5EG"
   },
   "schema": "LanguageProfile@1",
-  "seq": 36,
-  "t": 1797815627.7298481
+  "seq": 39,
+  "t": 1797876126.297859
  },
  {
   "kind": "LanguageProfile",
@@ -2799,19 +2851,19 @@
    },
    "pairing": null,
    "preprocessing": "substrate-text-1",
-   "source_seq": 32,
+   "source_seq": 35,
    "step": 0,
    "stream": "model",
    "turn_index": 1
   },
   "producer": {
-   "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+   "instance": "01MACW94JGVZHRMQDMQTS9E84H",
    "kind": "language",
-   "parent": "01MAB2JVY7CQBSGB88CZ4HJM6K"
+   "parent": "01MACW94JBZKWAKZEX5AGGY5EG"
   },
   "schema": "LanguageProfile@1",
-  "seq": 37,
-  "t": 1797815627.730016
+  "seq": 40,
+  "t": 1797876126.298105
  },
  {
   "kind": "LanguageProfile",
@@ -2829,19 +2881,19 @@
    },
    "pairing": "final",
    "preprocessing": "substrate-text-1",
-   "source_seq": 32,
+   "source_seq": 35,
    "step": null,
    "stream": "relation",
    "turn_index": 1
   },
   "producer": {
-   "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+   "instance": "01MACW94JGVZHRMQDMQTS9E84H",
    "kind": "language",
-   "parent": "01MAB2JVY7CQBSGB88CZ4HJM6K"
+   "parent": "01MACW94JBZKWAKZEX5AGGY5EG"
   },
   "schema": "LanguageProfile@1",
-  "seq": 38,
-  "t": 1797815627.73012
+  "seq": 41,
+  "t": 1797876126.298265
  },
  {
   "kind": "LanguageProfile",
@@ -2859,33 +2911,33 @@
    },
    "pairing": "turn",
    "preprocessing": "substrate-text-1",
-   "source_seq": 32,
+   "source_seq": 35,
    "step": null,
    "stream": "relation",
    "turn_index": 1
   },
   "producer": {
-   "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+   "instance": "01MACW94JGVZHRMQDMQTS9E84H",
    "kind": "language",
-   "parent": "01MAB2JVY7CQBSGB88CZ4HJM6K"
+   "parent": "01MACW94JBZKWAKZEX5AGGY5EG"
   },
   "schema": "LanguageProfile@1",
-  "seq": 39,
-  "t": 1797815627.730171
+  "seq": 42,
+  "t": 1797876126.298336
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVYB3ZWNJGJDXDHANCDP",
+    "instance": "01MACW94JGVZHRMQDMQTS9E84H",
     "kind": "language",
-    "parent": "01MAB2JVY7CQBSGB88CZ4HJM6K"
+    "parent": "01MACW94JBZKWAKZEX5AGGY5EG"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
-  "seq": 40,
-  "t": 1797815627.7302022
+  "seq": 43,
+  "t": 1797876126.298381
  },
  {
   "kind": "substrate.TriggerFired",
@@ -2893,7 +2945,7 @@
    "factory": "return",
    "firing_key": null,
    "input_sha256": "sha256:2ff14b5f0ef8fe4f997bd5875f4477a467390464576c767baa4580efbdf08dc4",
-   "instance": "01MAB2JVYJAMCTKAM53XW4P94C",
+   "instance": "01MACW94JTTFHHQTNW398S6F9A",
    "resolved_input": {
     "reason": "replied",
     "turn_index": 1
@@ -2902,22 +2954,22 @@
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
-  "seq": 41,
-  "t": 1797815627.730249
+  "seq": 44,
+  "t": 1797876126.2984462
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MAB2JVYJAMCTKAM53XW4P94C",
+    "instance": "01MACW94JTTFHHQTNW398S6F9A",
     "kind": "return",
     "parent": null
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
-  "seq": 42,
-  "t": 1797815627.7303271
+  "seq": 45,
+  "t": 1797876126.2985501
  },
  {
   "kind": "Returned",
@@ -2927,13 +2979,13 @@
    "turn_index": 1
   },
   "producer": {
-   "instance": "01MAB2JVYJAMCTKAM53XW4P94C",
+   "instance": "01MACW94JTTFHHQTNW398S6F9A",
    "kind": "return",
    "parent": null
   },
   "schema": "Returned@1",
-  "seq": 43,
-  "t": 1797815627.7303538
+  "seq": 46,
+  "t": 1797876126.298589
  },
  {
   "kind": "substrate.TerminationMatched",
@@ -2944,7 +2996,7 @@
   },
   "producer": null,
   "schema": "substrate.TerminationMatched@1",
-  "seq": 44,
-  "t": 1797815627.730378
+  "seq": 47,
+  "t": 1797876126.298623
  }
 ]

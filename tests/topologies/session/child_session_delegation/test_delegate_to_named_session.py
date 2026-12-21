@@ -12,12 +12,13 @@ from pathlib import Path
 from typing import Any
 
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
 from support.registry_build import delegate_owners, make_registry
@@ -57,13 +58,16 @@ def test_path_1_routes_into_standing_session_with_real_registry(tmp_path: Path) 
     reviewer_record = sessions_base / "s_reviewer" / "record"
 
     asyncio.run(
-        Runtime(reviewer_record, persistent=True).resume(
+        Runtime(reviewer_record, persistent=True).resume_with(
             _reviewer_factory(registry.catalog.get("s_reviewer")),
-            resume_event=UserMessage(
-                text="hello",
-                turn_index=0,
-                assembled_prompt="hello",
-                slash_source="chat",
+            Initial(
+                SESSION_INPUT,
+                UserMessage(
+                    text="hello",
+                    turn_index=0,
+                    assembled_prompt="hello",
+                    slash_source="chat",
+                ),
             ),
         )
     )

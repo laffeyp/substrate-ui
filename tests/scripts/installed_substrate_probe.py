@@ -32,6 +32,7 @@ from topologies.session.configuration import SessionConfig  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
 from topologies.session.language_analysis import view  # noqa: E402
 from topologies.session.topology import SessionTopology  # noqa: E402
+from topologies.session.session_inputs.input_producer import SESSION_INPUT  # noqa: E402
 
 USER_TEXT = "Where is the setting?"
 MODEL_TEXT = "The setting is in the configuration file."
@@ -108,7 +109,9 @@ async def _run_a_session(root: Path, workspace: Path) -> None:
             language=True,
         )
     )
-    result = await Runtime(root, persistent=True).resume(session, resume_event=message)
+    result = await Runtime(root, persistent=True).resume_with(
+        session, Initial(SESSION_INPUT, message)
+    )
     assert result.status == "paused"
 
 

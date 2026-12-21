@@ -22,11 +22,12 @@ from pathlib import Path
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.assertions import assert_event, assert_no_event
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 
@@ -60,13 +61,16 @@ async def test_one_turn_scripted_pauses_on_returned(tmp_path: Path) -> None:
         session_id="sess-1",
         script=[("add", [2, 3]), ("mul", [5, 4])],
     )
-    result = await Runtime(record_root, persistent=True).resume(
+    result = await Runtime(record_root, persistent=True).resume_with(
         factory,
-        resume_event=UserMessage(
-            text="please compute (2 + 3) * 4",
-            turn_index=0,
-            assembled_prompt="please compute (2 + 3) * 4",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="please compute (2 + 3) * 4",
+                turn_index=0,
+                assembled_prompt="please compute (2 + 3) * 4",
+                slash_source="chat",
+            ),
         ),
     )
     assert result.status == "paused"
@@ -85,23 +89,29 @@ async def test_one_turn_scripted_pauses_on_returned(tmp_path: Path) -> None:
 async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
     record_root = tmp_path / "sess-2"
     factory = _factory(session_id="sess-2", script=[("add", [1, 1])])
-    await Runtime(record_root, persistent=True).resume(
+    await Runtime(record_root, persistent=True).resume_with(
         factory,
-        resume_event=UserMessage(
-            text="first",
-            turn_index=0,
-            assembled_prompt="first",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="first",
+                turn_index=0,
+                assembled_prompt="first",
+                slash_source="chat",
+            ),
         ),
     )
     factory_2 = _factory(session_id="sess-2", script=[("add", [10, 20])])
-    result = await Runtime(record_root, persistent=True).resume(
+    result = await Runtime(record_root, persistent=True).resume_with(
         factory_2,
-        resume_event=UserMessage(
-            text="second",
-            turn_index=1,
-            assembled_prompt="second",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="second",
+                turn_index=1,
+                assembled_prompt="second",
+                slash_source="chat",
+            ),
         ),
     )
     assert result.status == "paused"
@@ -116,23 +126,29 @@ async def test_second_turn_appends_to_the_same_record(tmp_path: Path) -> None:
 async def test_slash_exit_lands_session_ended_user_exit(tmp_path: Path) -> None:
     record_root = tmp_path / "sess-3"
     factory = _factory(session_id="sess-3", script=[("add", [1, 1])])
-    await Runtime(record_root, persistent=True).resume(
+    await Runtime(record_root, persistent=True).resume_with(
         factory,
-        resume_event=UserMessage(
-            text="hi",
-            turn_index=0,
-            assembled_prompt="hi",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="hi",
+                turn_index=0,
+                assembled_prompt="hi",
+                slash_source="chat",
+            ),
         ),
     )
     factory_exit = _factory(session_id="sess-3", script=[])
-    result = await Runtime(record_root, persistent=True).resume(
+    result = await Runtime(record_root, persistent=True).resume_with(
         factory_exit,
-        resume_event=UserMessage(
-            text="/exit",
-            turn_index=1,
-            assembled_prompt="/exit",
-            slash_source="chat",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="/exit",
+                turn_index=1,
+                assembled_prompt="/exit",
+                slash_source="chat",
+            ),
         ),
     )
     assert result.status == "finalised"

@@ -13,12 +13,13 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.token_count import count_tokens
 from substrate_tools.tool import Tool, ToolContext
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 
 from support.session_build import session_config
 from support.text import varied_text
@@ -91,7 +92,7 @@ def _session(root: Path, requests: list[str], calls_a_turn: int) -> list[dict[st
         asyncio.run(
             runtime.run(topology, name="session")
             if index == 0
-            else runtime.resume(topology, resume_event=message)
+            else runtime.resume_with(topology, Initial(SESSION_INPUT, message))
         )
     return list(read_record(root, resolve_blobs=True))
 

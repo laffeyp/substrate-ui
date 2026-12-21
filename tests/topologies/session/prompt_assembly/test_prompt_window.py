@@ -14,7 +14,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_language_models.token_count import count_tokens
@@ -23,6 +23,7 @@ from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.prompt_assembly.model_prompt import group_by_turn
 from topologies.session.prompt_assembly.model_prompt import head_block
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 
@@ -134,7 +135,11 @@ def test_a_session_that_overflows_records_the_compaction(tmp_path: Path) -> None
             )
         )
         rt = Runtime(root, persistent=True)
-        asyncio.run(rt.run(topo, name="session") if i == 0 else rt.resume(topo, resume_event=um))
+        asyncio.run(
+            rt.run(topo, name="session")
+            if i == 0
+            else rt.resume_with(topo, Initial(SESSION_INPUT, um))
+        )
     compactions = [e for e in read_record(root) if e["kind"] == "TranscriptCompacted"]
     assert compactions, "twenty 300-word exchanges at an 8,192-token window recorded no compaction"
     for e in compactions:

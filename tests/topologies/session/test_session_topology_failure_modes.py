@@ -26,9 +26,10 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, Topology, read_record
+from substrate import Initial, Runtime, Topology, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.tool import Tool, ToolContext
 from substrate_tools.calculator import CALCULATOR
 from substrate_testing.responders import arespond_respond_to
@@ -146,7 +147,9 @@ async def test_return_on_model_error_then_resume(tmp_path: Path) -> None:
         assembled_prompt="recover please",
         slash_source="test",
     )
-    result_2 = await Runtime(root, persistent=True).resume(ok_topology, resume_event=resume_event)
+    result_2 = await Runtime(root, persistent=True).resume_with(
+        ok_topology, Initial(SESSION_INPUT, resume_event)
+    )
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
     envelopes = _read(root)
@@ -230,7 +233,9 @@ async def test_return_on_interrupt_then_resume(tmp_path: Path) -> None:
         assembled_prompt="continue please",
         slash_source="test",
     )
-    result_2 = await Runtime(root, persistent=True).resume(ok_topology, resume_event=resume_event)
+    result_2 = await Runtime(root, persistent=True).resume_with(
+        ok_topology, Initial(SESSION_INPUT, resume_event)
+    )
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
     envelopes = _read(root)
@@ -260,24 +265,30 @@ async def test_end_on_turn_cap_finalises_with_turn_cap_reason(tmp_path: Path) ->
         workspace=str(tmp_path / "ws"),
         max_turns=2,
     )
-    result_2 = await Runtime(root, persistent=True).resume(
+    result_2 = await Runtime(root, persistent=True).resume_with(
         topo_next,
-        resume_event=UserMessage(
-            text="second message",
-            turn_index=1,
-            assembled_prompt="second message",
-            slash_source="test",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="second message",
+                turn_index=1,
+                assembled_prompt="second message",
+                slash_source="test",
+            ),
         ),
     )
     assert result_2.status == "paused", f"turn 2 expected paused, got {result_2.status}"
 
-    result_3 = await Runtime(root, persistent=True).resume(
+    result_3 = await Runtime(root, persistent=True).resume_with(
         topo_next,
-        resume_event=UserMessage(
-            text="third message triggers cap",
-            turn_index=2,
-            assembled_prompt="third message triggers cap",
-            slash_source="test",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="third message triggers cap",
+                turn_index=2,
+                assembled_prompt="third message triggers cap",
+                slash_source="test",
+            ),
         ),
     )
     assert result_3.status == "finalised", (
@@ -345,13 +356,16 @@ async def test_trailing_fails_counter_resets_between_turns(tmp_path: Path) -> No
         f"turn 1 expected one wrap-up reply via the driver, got {len(wrap_ups_1)}"
     )
 
-    r2 = await Runtime(root, persistent=True).resume(
+    r2 = await Runtime(root, persistent=True).resume_with(
         _build_boom(first_text="unused-on-resume"),
-        resume_event=UserMessage(
-            text="try again",
-            turn_index=1,
-            assembled_prompt="try again",
-            slash_source="test",
+        Initial(
+            SESSION_INPUT,
+            UserMessage(
+                text="try again",
+                turn_index=1,
+                assembled_prompt="try again",
+                slash_source="test",
+            ),
         ),
     )
     assert r2.status == "paused", f"turn 2 expected paused, got {r2.status}"

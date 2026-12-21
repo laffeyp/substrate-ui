@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly.fragments import control_fragments
@@ -27,6 +27,7 @@ from topologies.session.session_vocabulary.controls import TonePosition
 from topologies.session.session_vocabulary.prompt_sources import SESSION_OPEN_SOURCES
 from topologies.session.session_vocabulary.prompt_sources import SYSTEM_SOURCES
 from topologies.session.session_vocabulary.prompt_sources import PromptSource
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 from support.registry_build import make_registry
 
@@ -66,7 +67,7 @@ def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: s
     if turn_index == 0:
         asyncio.run(rt.run(topo, name="session"))
     else:
-        asyncio.run(rt.resume(topo, resume_event=um))
+        asyncio.run(rt.resume_with(topo, Initial(SESSION_INPUT, um)))
 
 
 def _events(root: Path) -> list[dict[str, Any]]:

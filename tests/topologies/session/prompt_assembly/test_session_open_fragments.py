@@ -16,12 +16,13 @@ from typing import Any
 
 import pytest
 
-from substrate import Runtime, read_record
+from substrate import Initial, Runtime, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from topologies.session.prompt_assembly import fragments as fragment_sources
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 
 
@@ -70,7 +71,9 @@ def test_every_link_of_a_bundle_chain_reaches_the_prompt_across_a_resume(
     root = tmp_path / "rec"
     asyncio.run(Runtime(root, persistent=True).run(_topo(tmp_path, _um("one", 0))))
     asyncio.run(
-        Runtime(root, persistent=True).resume(_topo(tmp_path, None), resume_event=_um("two", 1))
+        Runtime(root, persistent=True).resume_with(
+            _topo(tmp_path, None), Initial(SESSION_INPUT, _um("two", 1))
+        )
     )
     envs = list(read_record(root))
     fragments = [e for e in envs if e["kind"] == "PromptFragment"]

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from msgspec.structs import replace
 
-from substrate import Runtime, all_of, quiescence, read_record, threshold_count
+from substrate import Initial, Runtime, all_of, quiescence, read_record, threshold_count
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelRequest, ModelResponse
 from topologies.session.configuration import SessionConfig
@@ -22,6 +22,7 @@ from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import CONTINUED_SLASH_SOURCE
 from topologies.session.session_vocabulary.kinds import SessionEndReason
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from support.session_build import session_config
 
 
@@ -115,7 +116,7 @@ async def test_ending_message_never_calls_the_model(
     assert any(event["kind"] == "ModelReply" for event in read_record(root))
 
     ending = UserMessage(text=message, turn_index=1, assembled_prompt="", slash_source=source)
-    result = await Runtime(root, persistent=True).resume(
+    result = await Runtime(root, persistent=True).resume_with(
         SessionTopology(
             replace(
                 config,
@@ -124,7 +125,7 @@ async def test_ending_message_never_calls_the_model(
                 termination=all_of(threshold_count("SessionEnded", 1), quiescence()),
             )
         ),
-        resume_event=ending,
+        Initial(SESSION_INPUT, ending),
     )
     events = list(read_record(root))
     opening_index, ending_index = (
