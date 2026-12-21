@@ -7,22 +7,24 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from concurrent.futures import Future, wait
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-from topologies.session.language_analysis.exceptions import ChildAbandonedError
 from topologies.session.language_analysis.child_process import LanguageChildren
+from topologies.session.language_analysis.exceptions import ChildAbandonedError
+
+type View = dict[str, Any]
+type FlightKey = tuple[Path, int]
 
 
 class _LanguageFlight:
     def __init__(self) -> None:
-        self.done = threading.Event()
-        self.view: dict[str, Any] | None = None
-        self.error: BaseException | None = None
+        self.view: Future[View] = Future()
         self.joiners = 0
 
 
-def empty_language_view() -> dict[str, Any]:
+def empty_language_view() -> View:
     return {"lines": [], "lanes": {}, "shifts": [], "changes": [], "last_seq": -1}
 
 
@@ -36,88 +38,67 @@ class LanguageViews:
     def __init__(self, children: LanguageChildren) -> None:
         self._children = children
         self._lock = threading.Lock()
-        self._cache: dict[Path, tuple[int, dict[str, Any]]] = {}
-        self._flying: dict[tuple[Path, int], _LanguageFlight] = {}
+        self._cache: dict[Path, tuple[int, View]] = {}
+        self._flying: dict[FlightKey, _LanguageFlight] = {}
 
-    def view(
-        self, record_root: Path, abandoned: Callable[[], bool], wait_seconds: float
-    ) -> dict[str, Any]:
-        size = record_bytes(record_root)
-        flight, computes = self._claim(record_root, size)
-        if not computes:
-            return self._join(record_root, flight, abandoned, wait_seconds)
+    def view(self, record_root: Path, abandoned: Callable[[], bool], wait_seconds: float) -> View:
+        key = (record_root, record_bytes(record_root))
+        with self._lock:
+            cached_size, cached = self._cache.get(record_root, (None, {}))
+            if cached_size == key[1]:
+                return cached
+            joined = self._flying.get(key)
+            if joined is not None:
+                joined.joiners += 1
+            else:
+                started = self._flying[key] = _LanguageFlight()
+        if joined is not None:
+            return self._wait_for(joined, abandoned, wait_seconds)
+        return self._compute(key, started, abandoned)
+
+    def stop(self) -> int:
+        return self._children.stop_all()
+
+    def _wait_for(
+        self, flight: _LanguageFlight, abandoned: Callable[[], bool], wait_seconds: float
+    ) -> View:
+        while not wait([flight.view], wait_seconds).done:
+            if abandoned():
+                with self._lock:
+                    flight.joiners -= 1
+                raise ChildAbandonedError("the request for the language view is gone")
+        return flight.view.result()
+
+    def _compute(
+        self, key: FlightKey, flight: _LanguageFlight, abandoned: Callable[[], bool]
+    ) -> View:
+        record_root, size = key
         try:
             view = (
                 empty_language_view()
                 if size < 0
                 else self._children.compute(
-                    record_root,
-                    lambda: abandoned() and self._abandon(record_root, size, flight),
+                    record_root, lambda: abandoned() and self._leave(key, flight)
                 )
             )
-        except ChildAbandonedError:
-            self._settle(record_root, size, flight, None, None)
+        except BaseException as error:
+            self._land(key, flight)
+            flight.view.set_exception(error)
             raise
-        except BaseException as exc:
-            self._settle(record_root, size, flight, None, exc)
-            raise
-        self._settle(record_root, size, flight, view, None)
+        with self._lock:
+            self._cache[record_root] = (size, view)
+        self._land(key, flight)
+        flight.view.set_result(view)
         return view
 
-    def stop(self) -> int:
-        return self._children.stop_all()
-
-    def _join(
-        self,
-        record_root: Path,
-        flight: _LanguageFlight,
-        abandoned: Callable[[], bool],
-        wait_seconds: float,
-    ) -> dict[str, Any]:
-        while not flight.done.wait(wait_seconds):
-            if abandoned():
-                with self._lock:
-                    flight.joiners -= 1
-                raise ChildAbandonedError("the request for the language view is gone")
-        if flight.error is not None:
-            raise flight.error
-        return cast(dict[str, Any], flight.view)
-
-    def _claim(self, record_root: Path, size: int) -> tuple[_LanguageFlight, bool]:
+    def _leave(self, key: FlightKey, flight: _LanguageFlight) -> bool:
         with self._lock:
-            cached = self._cache.get(record_root)
-            if cached is not None and cached[0] == size:
-                hit = _LanguageFlight()
-                hit.view = cached[1]
-                hit.done.set()
-                return hit, False
-            flight = self._flying.get((record_root, size))
-            if flight is not None:
-                flight.joiners += 1
-                return flight, False
-            flight = self._flying[(record_root, size)] = _LanguageFlight()
-            return flight, True
-
-    def _abandon(self, record_root: Path, size: int, flight: _LanguageFlight) -> bool:
-        with self._lock:
-            if flight.joiners > 0 or self._flying.get((record_root, size)) is not flight:
+            if flight.joiners > 0 or self._flying.get(key) is not flight:
                 return False
-            del self._flying[(record_root, size)]
+            del self._flying[key]
             return True
 
-    def _settle(
-        self,
-        record_root: Path,
-        size: int,
-        flight: _LanguageFlight,
-        view: dict[str, Any] | None,
-        error: BaseException | None,
-    ) -> None:
+    def _land(self, key: FlightKey, flight: _LanguageFlight) -> None:
         with self._lock:
-            if view is not None:
-                self._cache[record_root] = (size, view)
-            if self._flying.get((record_root, size)) is flight:
-                del self._flying[(record_root, size)]
-        flight.view = view
-        flight.error = error
-        flight.done.set()
+            if self._flying.get(key) is flight:
+                del self._flying[key]
