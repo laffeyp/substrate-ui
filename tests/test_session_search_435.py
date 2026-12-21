@@ -178,19 +178,15 @@ def test_a_fixed_replacement_is_taken_as_written(tmp_path: Path) -> None:
 
 
 def test_gitignore_globs() -> None:
-    g = _Glob("**/gen/*.ts", "")
-    assert (
-        g.matches("gen/a.ts", False)
-        and g.matches("x/y/gen/a.ts", False)
-        and not g.matches("gen/sub/a.ts", False)
-    )
-    d = _Glob("out/", "pkg")
-    assert (
-        d.matches("pkg/out", True)
-        and d.matches("pkg/x/out", True)
-        and not d.matches("pkg/out", False)
-        and not d.matches("out", True)
-    )
-    assert _Glob("[!a]bc", "").matches("xbc", False) and not _Glob("[!a]bc", "").matches(
-        "abc", False
-    )
+    generated = _Glob("**/gen/*.ts", "")
+    assert generated.matches("gen/a.ts", is_folder=False)
+    assert generated.matches("x/y/gen/a.ts", is_folder=False)
+    assert not generated.matches("gen/sub/a.ts", is_folder=False)
+    built = _Glob("out/", "pkg")
+    assert built.matches("pkg/out", is_folder=True)
+    assert built.matches("pkg/x/out", is_folder=True)
+    assert not built.matches("pkg/out", is_folder=False)
+    assert not built.matches("out", is_folder=True)
+    not_a = _Glob("[!a]bc", "")
+    assert not_a.matches("xbc", is_folder=False)
+    assert not not_a.matches("abc", is_folder=False)

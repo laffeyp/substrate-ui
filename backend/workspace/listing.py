@@ -1,229 +1,242 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A workspace folder's listing, the walk of its files with their ignore rules, and the find by
-name."""
+"""What a workspace folder holds: one folder's entries, every file the ignore rules leave, and the
+names a query finds."""
 
 from __future__ import annotations
 
 import os
 import re
 from pathlib import Path
+from typing import TypedDict
+
+from msgspec import Struct
 
 from backend.workspace.exceptions import SearchQueryError
 from topologies.session.workspace_access.folder import workspace_target
 
 WRITE_TEMP_PREFIX = ".substrate-write-"
 
-
-def workspace_list(root: Path, rel: str) -> dict[str, object]:
-    target = workspace_target(root, rel or ".")
-    if not target.is_dir():
-        raise NotADirectoryError(f"{rel!r} is not a directory")
-    entries: list[dict[str, object]] = []
-    for child in target.iterdir():
-        if child.name.startswith(WRITE_TEMP_PREFIX):
-            continue
-        st = child.lstat()
-        kind = "link" if child.is_symlink() else "dir" if child.is_dir() else "file"
-        entries.append(
-            {"name": child.name, "kind": kind, "size": st.st_size, "modified": st.st_mtime}
-        )
-    entries.sort(key=lambda e: (e["kind"] != "dir", str(e["name"]).lower(), str(e["name"])))
-    base = root.resolve(strict=True)
-    return {"dir": str(target.relative_to(base)) if target != base else "", "entries": entries}
-
-
 WORKSPACE_SKIP_NAMES = frozenset({".git", ".svn", ".hg", ".jj", ".DS_Store", "Thumbs.db"})
 WORKSPACE_SKIP_DIRS = frozenset({"node_modules", "bower_components"})
 WORKSPACE_IGNORE_FILES = (".gitignore", ".ignore")
 WORKSPACE_WALK_MAX_FILES = 50_000
+WORKSPACE_FIND_MAX_FILES = 512
+
+FolderEntry = TypedDict("FolderEntry", {"name": str, "kind": str, "size": int, "modified": float})
+FolderListing = TypedDict("FolderListing", {"dir": str, "entries": list[FolderEntry]})
+NamesFound = TypedDict(
+    "NamesFound",
+    {"files": list[str], "folders": list[str], "truncated": bool, "unreadable": int},
+)
 
 
-def _glob_regex(pat: str) -> str:
-    out: list[str] = []
-    i = 0
-    while i < len(pat):
-        c = pat[i]
-        if c == "*" and pat[i : i + 2] == "**":
-            if pat[i + 2 : i + 3] == "/":
-                out.append("(?:.*/)?")
-                i += 3
-            else:
-                out.append(".*")
-                i += 2
-            continue
-        if c == "*":
-            out.append("[^/]*")
-        elif c == "?":
-            out.append("[^/]")
-        elif c == "[":
-            end = pat.find("]", i + 2 if pat[i + 1 : i + 2] in ("!", "^") else i + 1)
-            if end < 0:
-                out.append(re.escape(c))
-            else:
-                body = pat[i + 1 : end]
-                neg = body[:1] in ("!", "^")
-                body = body[1:] if neg else body
-                out.append("[" + ("^" if neg else "") + body.replace("\\", "\\\\") + "]")
-                i = end + 1
-                continue
-        elif c == "\\" and i + 1 < len(pat):
-            out.append(re.escape(pat[i + 1]))
-            i += 2
-            continue
-        else:
-            out.append(re.escape(c))
-        i += 1
-    return "".join(out)
+def _folder_entry(child: Path) -> FolderEntry:
+    facts = child.lstat()
+    kind = "link" if child.is_symlink() else "dir" if child.is_dir() else "file"
+    return {"name": child.name, "kind": kind, "size": facts.st_size, "modified": facts.st_mtime}
+
+
+def _folders_first(entry: FolderEntry) -> tuple[bool, str, str]:
+    return entry["kind"] != "dir", entry["name"].lower(), entry["name"]
+
+
+def workspace_list(root: Path, rel: str) -> FolderListing:
+    target = workspace_target(root, rel or ".")
+    if not target.is_dir():
+        raise NotADirectoryError(f"{rel!r} is not a directory")
+    entries = [
+        _folder_entry(child)
+        for child in target.iterdir()
+        if not child.name.startswith(WRITE_TEMP_PREFIX)
+    ]
+    entries.sort(key=_folders_first)
+    base = root.resolve(strict=True)
+    return {"dir": str(target.relative_to(base)) if target != base else "", "entries": entries}
+
+
+_GLOB_PART = re.compile(
+    r"\*\*/|\*\*|\*|\?|\[(?P<negation>[!^]?)(?P<members>[^\]]*)\]|\\(?P<escaped>.)|.", re.DOTALL
+)
+_WILDCARDS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+
+
+def _part_regex(part: re.Match[str]) -> str:
+    whole, negation, members, escaped = part.group(0, "negation", "members", "escaped")
+    if whole in _WILDCARDS:
+        return _WILDCARDS[whole]
+    if members is None:
+        return re.escape(escaped or whole)
+    return "[" + ("^" if negation else "") + members.replace("\\", "\\\\") + "]"
 
 
 class _Glob:
     def __init__(self, line: str, base: str) -> None:
         self.negate = line.startswith("!")
-        pat = line[1:] if self.negate else line
-        if pat.startswith("\\!") or pat.startswith("\\#"):
-            pat = pat[1:]
-        self.dir_only = pat.endswith("/")
-        pat = pat.rstrip("/")
-        self.anchored = "/" in pat
-        pat = pat.lstrip("/")
-        self.base = base
-        self.rx = re.compile(_glob_regex(pat), re.DOTALL)
+        pattern = line.removeprefix("!")
+        if pattern.startswith(("\\!", "\\#")):
+            pattern = pattern[1:]
+        self._folders_only = pattern.endswith("/")
+        pattern = pattern.rstrip("/")
+        self._anchored = "/" in pattern
+        self._base = base
+        self._regex = re.compile(_GLOB_PART.sub(_part_regex, pattern.lstrip("/")), re.DOTALL)
 
-    def matches(self, rel: str, is_dir: bool) -> bool:
-        if self.dir_only and not is_dir:
+    def matches(self, path: str, *, is_folder: bool) -> bool:
+        if self._folders_only and not is_folder:
             return False
-        if self.base:
-            if not rel.startswith(self.base + "/"):
+        if self._base:
+            if not path.startswith(self._base + "/"):
                 return False
-            rel = rel[len(self.base) + 1 :]
-        return bool(self.rx.fullmatch(rel if self.anchored else rel.rsplit("/", 1)[-1]))
+            path = path[len(self._base) + 1 :]
+        return bool(self._regex.fullmatch(path if self._anchored else path.rsplit("/", 1)[-1]))
+
+
+def _ignore_lines(folder: Path) -> list[str]:
+    lines: list[str] = []
+    for name in WORKSPACE_IGNORE_FILES:
+        try:
+            lines += (folder / name).read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+    return [line if line.endswith("\\ ") else line.rstrip() for line in lines]
 
 
 def _ignore_rules(folder: Path, base: str) -> list[_Glob]:
     rules: list[_Glob] = []
-    for name in WORKSPACE_IGNORE_FILES:
-        try:
-            text = (folder / name).read_text(encoding="utf-8", errors="replace")
-        except OSError:
+    for line in _ignore_lines(folder):
+        if not line or line.startswith("#"):
             continue
-        for raw in text.splitlines():
-            line = raw.rstrip() if not raw.endswith("\\ ") else raw
-            if not line or line.startswith("#"):
-                continue
-            try:
-                rules.append(_Glob(line, base))
-            except re.error:
-                continue
+        try:
+            rules.append(_Glob(line, base))
+        except re.error:
+            continue
     return rules
 
 
-def _ignored(rules: list[_Glob], rel: str, is_dir: bool) -> bool:
-    out = False
-    for r in rules:
-        if r.matches(rel, is_dir):
-            out = not r.negate
-    return out
+def _ignored(rules: list[_Glob], path: str, *, is_folder: bool) -> bool:
+    last = next((rule for rule in reversed(rules) if rule.matches(path, is_folder=is_folder)), None)
+    return last is not None and not last.negate
 
 
-def _globs(spec: str) -> list[_Glob]:
-    out: list[_Glob] = []
-    for part in spec.split(","):
-        p = part.strip()
-        if p.startswith("./"):
-            p = "/" + p[2:]
-        if p:
-            try:
-                out.append(_Glob(p, ""))
-            except re.error as exc:
-                raise SearchQueryError(f"glob {p!r}: {exc}") from None
-    return out
+def _globs(listed: str) -> list[_Glob]:
+    globs: list[_Glob] = []
+    for part in listed.split(","):
+        pattern = part.strip()
+        if pattern.startswith("./"):
+            pattern = "/" + pattern[2:]
+        if not pattern:
+            continue
+        try:
+            globs.append(_Glob(pattern, ""))
+        except re.error as exc:
+            raise SearchQueryError(f"glob {pattern!r}: {exc}") from exc
+    return globs
+
+
+def folders_above(path: str) -> list[str]:
+    parts = path.split("/")
+    return ["/".join(parts[:count]) for count in range(1, len(parts))]
+
+
+class _Walk:
+    def __init__(self, include: str, exclude: str) -> None:
+        self._include, self._exclude = _globs(include), _globs(exclude)
+        self.files: list[str] = []
+        self.unreadable: list[str] = []
+        self.truncated = False
+
+    def visit(self, folder: Path, place: str, rules: list[_Glob]) -> None:
+        rules = rules + _ignore_rules(folder, place)
+        try:
+            entries = sorted(os.scandir(folder), key=lambda entry: entry.name)
+        except OSError:
+            self.unreadable.append(place)
+            return
+        for entry in entries:
+            if self.truncated:
+                return
+            path = f"{place}/{entry.name}" if place else entry.name
+            if self._passes_over(entry, path, rules):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                self.visit(Path(entry.path), path, rules)
+            elif entry.is_file(follow_symlinks=False) and self._includes(path):
+                self._add(path)
+
+    def _passes_over(self, entry: os.DirEntry[str], path: str, rules: list[_Glob]) -> bool:
+        if entry.name in WORKSPACE_SKIP_NAMES or entry.name.startswith(WRITE_TEMP_PREFIX):
+            return True
+        if entry.is_symlink():
+            return True
+        is_folder = entry.is_dir(follow_symlinks=False)
+        if is_folder and entry.name in WORKSPACE_SKIP_DIRS:
+            return True
+        return _ignored(rules, path, is_folder=is_folder) or any(
+            glob.matches(path, is_folder=is_folder) for glob in self._exclude
+        )
+
+    def _includes(self, path: str) -> bool:
+        if not self._include:
+            return True
+        return any(
+            glob.matches(path, is_folder=False)
+            or any(glob.matches(folder, is_folder=True) for folder in folders_above(path))
+            for glob in self._include
+        )
+
+    def _add(self, path: str) -> None:
+        if len(self.files) == WORKSPACE_WALK_MAX_FILES:
+            self.truncated = True
+        else:
+            self.files.append(path)
+
+
+class WalkedFiles(Struct, frozen=True):
+    files: list[str]
+    truncated: bool
+    unreadable: int
+
+
+def _walk(root: Path, include: str, exclude: str) -> _Walk:
+    walk = _Walk(include, exclude)
+    walk.visit(root.resolve(strict=True), "", [])
+    return walk
+
+
+def walk_workspace(root: Path, include: str = "", exclude: str = "") -> WalkedFiles:
+    walk = _walk(root, include, exclude)
+    return WalkedFiles(sorted(walk.files), walk.truncated, len(walk.unreadable))
 
 
 def workspace_files(
     root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
 ) -> tuple[list[str], bool]:
-    base = root.resolve(strict=True)
-    inc, exc = _globs(include), _globs(exclude)
-    found: list[str] = []
-    cut = False
-
-    def included(rel: str) -> bool:
-        if not inc:
-            return True
-        parts = rel.split("/")
-        return any(
-            g.matches("/".join(parts[:n]), n < len(parts))
-            for g in inc
-            for n in range(1, len(parts) + 1)
-        )
-
-    def walk(folder: Path, rel_dir: str, rules: list[_Glob]) -> None:
-        nonlocal cut
-        rules = rules + _ignore_rules(folder, rel_dir)
-        try:
-            entries = sorted(os.scandir(folder), key=lambda e: e.name)
-        except OSError:
-            if unreadable is not None:
-                unreadable.append(rel_dir)
-            return
-        for entry in entries:
-            if cut:
-                return
-            if (
-                entry.name in WORKSPACE_SKIP_NAMES
-                or entry.name.startswith(WRITE_TEMP_PREFIX)
-                or entry.is_symlink()
-            ):
-                continue
-            rel = f"{rel_dir}/{entry.name}" if rel_dir else entry.name
-            is_dir = entry.is_dir(follow_symlinks=False)
-            if is_dir and entry.name in WORKSPACE_SKIP_DIRS:
-                continue
-            if _ignored(rules, rel, is_dir) or any(g.matches(rel, is_dir) for g in exc):
-                continue
-            if is_dir:
-                walk(Path(entry.path), rel, rules)
-            elif entry.is_file(follow_symlinks=False) and included(rel):
-                if len(found) == WORKSPACE_WALK_MAX_FILES:
-                    cut = True
-                    return
-                found.append(rel)
-
-    walk(base, "", [])
-    found.sort()
-    return found, cut
-
-
-WORKSPACE_FIND_MAX_FILES = 512
+    walk = _walk(root, include, exclude)
+    if unreadable is not None:
+        unreadable += walk.unreadable
+    return sorted(walk.files), walk.truncated
 
 
 def _name_regex(query: str, *, fuzzy: bool) -> re.Pattern[str]:
-    q = query.lower()
-    return re.compile(".*".join(re.escape(c) for c in q) if fuzzy else re.escape(q))
+    letters = [re.escape(letter) for letter in query.lower()]
+    return re.compile((".*" if fuzzy else "").join(letters))
 
 
-def workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> dict[str, object]:
+def workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> NamesFound:
     if not query:
         return {"files": [], "folders": [], "truncated": False, "unreadable": 0}
-    rx = _name_regex(query, fuzzy=fuzzy)
-    unreadable: list[str] = []
-    paths, truncated = workspace_files(root, unreadable=unreadable)
-    files: list[str] = []
-    folders: set[str] = set()
-    for rel in paths:
-        parts = rel.split("/")
-        for n in range(1, len(parts)):
-            if rx.search(parts[n - 1].lower()):
-                folders.add("/".join(parts[:n]))
-        if rx.search(parts[-1].lower()):
-            if len(files) == WORKSPACE_FIND_MAX_FILES:
-                truncated = True
-            else:
-                files.append(rel)
+    wanted = _name_regex(query, fuzzy=fuzzy)
+
+    def is_found(path: str) -> bool:
+        return wanted.search(path.rsplit("/", 1)[-1].lower()) is not None
+
+    walked = walk_workspace(root)
+    files = [path for path in walked.files if is_found(path)]
+    folders = {folder for path in walked.files for folder in folders_above(path)}
     return {
-        "files": files,
-        "folders": sorted(folders),
-        "truncated": truncated,
-        "unreadable": len(unreadable),
+        "files": files[:WORKSPACE_FIND_MAX_FILES],
+        "folders": sorted(folder for folder in folders if is_found(folder)),
+        "truncated": walked.truncated or len(files) > WORKSPACE_FIND_MAX_FILES,
+        "unreadable": walked.unreadable,
     }

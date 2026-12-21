@@ -17,7 +17,6 @@
   "substrate-ui/backend/sessions/routes_work.py": 5,
   "substrate-ui/backend/trace.py": 1,
   "substrate-ui/backend/workspace/git.py": 4,
-  "substrate-ui/backend/workspace/listing.py": 1,
   "substrate-ui/backend/workspace/read.py": 4,
   "substrate-ui/backend/workspace/routes_read.py": 7,
   "substrate-ui/backend/workspace/routes_search.py": 6,
