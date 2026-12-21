@@ -177,10 +177,8 @@ failed = []
 
 
 def is_test_helper(module):
-    parts = module.split('.')
-    return parts[-1] == 'testing_support' or (
-        parts[0] == 'substrate_testing' and parts[1] != 'conformance'
-    )
+    package, member = module.split('.')[:2]
+    return package == 'substrate_testing' and member != 'conformance'
 
 
 def check_package(package):

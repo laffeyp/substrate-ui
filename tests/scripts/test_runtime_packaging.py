@@ -142,8 +142,6 @@ def test_gate_imports_production_packages_and_skips_test_helpers(
         site_packages, "substrate/production/worker.py", "assert __name__.endswith('.worker')\n"
     )
     for name in (
-        "substrate/testing_support/__init__.py",
-        "substrate/production/testing_support.py",
         "substrate/production/__main__.py",
         "substrate_testing/runtime_faults.py",
     ):
