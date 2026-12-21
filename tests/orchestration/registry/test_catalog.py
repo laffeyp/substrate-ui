@@ -11,7 +11,7 @@ import pytest
 
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.session_management.session_catalog.name_index import NameIndex
 
 
@@ -48,7 +48,7 @@ def test_create_writes_the_manifest_and_the_name(tmp_path: Path) -> None:
 def test_a_taken_name_leaves_no_manifest(tmp_path: Path) -> None:
     catalog, _ = build(tmp_path / "sessions")
     create(catalog, "s_one", "alpha", tmp_path)
-    with pytest.raises(NameCollision):
+    with pytest.raises(NameCollisionError):
         create(catalog, "s_two", "alpha", tmp_path)
     assert catalog.get("s_two") is None
     assert not (tmp_path / "sessions" / "s_two" / "manifest.json").exists()
@@ -109,7 +109,7 @@ def test_a_created_session_is_handed_over_once_and_a_refused_one_is_not(tmp_path
         base, NameIndex(base), lambda manifest: handed.append(manifest.session_id)
     )
     create(catalog, "s_one", "alpha", tmp_path)
-    with pytest.raises(NameCollision):
+    with pytest.raises(NameCollisionError):
         create(catalog, "s_two", "alpha", tmp_path)
     create(catalog, "s_three", None, tmp_path)
     assert handed == ["s_one", "s_three"]

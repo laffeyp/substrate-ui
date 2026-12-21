@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from topologies.session.session_management.session_catalog.name_index import BY_NAME_LOCK_FILENAME
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.session_management.session_catalog.name_index import NameIndex
 
 HOLD_THE_LOCK = (
@@ -42,7 +42,7 @@ def test_a_taken_name_raises_with_the_first_session(tmp_path: Path) -> None:
     index = NameIndex(tmp_path)
     with index.claim("reviewer", "s_one"):
         pass
-    with pytest.raises(NameCollision) as raised:
+    with pytest.raises(NameCollisionError) as raised:
         with index.claim("reviewer", "s_two"):
             pass
     assert raised.value.existing_session_id == "s_one"

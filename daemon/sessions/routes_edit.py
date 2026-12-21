@@ -15,7 +15,7 @@ from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
 )
 from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleNotFoundError
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from daemon.exchange import Exchange
 from daemon.trace import TRACE
 from topologies.session.model_drivers.cli_versions import cache_layout_refusal
@@ -131,7 +131,7 @@ def session_patch(exchange: Exchange, session_id: str) -> None:
         try:
             updated = exchange.app.sessions.catalog.set_name(session_id, new_name)
         except Exception as exc:
-            if isinstance(exc, NameCollision):
+            if isinstance(exc, NameCollisionError):
                 exchange.json(
                     {
                         "error": "name already taken",

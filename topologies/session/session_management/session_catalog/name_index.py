@@ -11,17 +11,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.session_management.session_catalog.manifest_file import atomic_write_json
 
 BY_NAME_FILENAME = "by-name.json"
 BY_NAME_LOCK_FILENAME = ".by-name.lock"
-
-
-class NameCollision(Exception):
-    def __init__(self, name: str, existing_session_id: str) -> None:
-        super().__init__(f"session name {name!r} already taken by {existing_session_id!r}")
-        self.name = name
-        self.existing_session_id = existing_session_id
 
 
 class _FlockedIndex:
@@ -74,7 +68,7 @@ class NameIndex:
     def claim(self, name: str, session_id: str) -> Iterator[None]:
         with _flocked(self._base / BY_NAME_FILENAME) as index:
             if name in index and index[name] != session_id:
-                raise NameCollision(name=name, existing_session_id=index[name])
+                raise NameCollisionError(name=name, existing_session_id=index[name])
             index[name] = session_id
             yield
             self._by_name = dict(index)
@@ -82,7 +76,7 @@ class NameIndex:
     def rename(self, session_id: str, old_name: str | None, new_name: str) -> None:
         with _flocked(self._base / BY_NAME_FILENAME) as index:
             if new_name in index and index[new_name] != session_id:
-                raise NameCollision(name=new_name, existing_session_id=index[new_name])
+                raise NameCollisionError(name=new_name, existing_session_id=index[new_name])
             if old_name is not None and old_name in index:
                 del index[old_name]
             index[new_name] = session_id

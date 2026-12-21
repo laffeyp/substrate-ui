@@ -5,7 +5,7 @@
 Two behaviors under test:
 
   1. A second `create` with the same `name` and a different `session_id` raises
-     `NameCollision` carrying the FIRST session's id. The caller shapes the 409
+     `NameCollisionError` carrying the FIRST session's id. The caller shapes the 409
      response `{"error": "name already taken", "existing_session_id": ...}`.
   2. 100 concurrent `create` calls with distinct session_ids AND distinct names
      all succeed. No two share a session_id; no by-name.json entry is dropped
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from support.registry_build import make_registry
 
 
@@ -46,7 +46,7 @@ def test_second_create_with_same_name_raises_collision(tmp_path: Path) -> None:
         seed="hi",
     )
     assert first.session_id == "s_first"
-    with pytest.raises(NameCollision) as info:
+    with pytest.raises(NameCollisionError) as info:
         r.catalog.create(
             session_id="s_second",
             name="reviewer",
@@ -133,7 +133,7 @@ def test_concurrent_colliders_serialize_and_the_first_wins(tmp_path: Path) -> No
             )
             with outcomes_lock:
                 outcomes.append((sid, "created", None))
-        except NameCollision as exc:
+        except NameCollisionError as exc:
             with outcomes_lock:
                 outcomes.append((sid, "collision", exc.existing_session_id))
 

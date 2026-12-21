@@ -102,6 +102,7 @@ _EXPECTED = {
         "topologies.session.session_management.session_catalog",
         "topologies.session.session_management.session_catalog.catalog",
         "topologies.session.session_management.session_catalog.end_callbacks",
+        "topologies.session.session_management.session_catalog.exceptions",
         "topologies.session.session_management.session_catalog.manifest",
         "topologies.session.session_management.session_catalog.manifest_edits",
         "topologies.session.session_management.session_catalog.manifest_file",

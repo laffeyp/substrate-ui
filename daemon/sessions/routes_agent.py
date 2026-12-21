@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from signals_gen import Signal
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
 from daemon.exchange import Exchange
 from topologies.session.exceptions import StoppingError
@@ -84,7 +84,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
                 bundle=None,
                 seed="",
             )
-        except NameCollision as exc:
+        except NameCollisionError as exc:
             session_id = exc.existing_session_id
 
     from topologies.session.events import UserMessage as SessionUserMessage

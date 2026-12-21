@@ -15,7 +15,7 @@ from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
     guidance_bundle,
     guidance_level,
 )
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from daemon.exchange import Exchange
 from topologies.session.session_management import state_folders
 from topologies.session.model_drivers.cli_versions import cache_layout_refusal
@@ -165,7 +165,7 @@ def session_create(h: Exchange) -> None:
                 h.app.sessions.removal.delete(session_id)
                 h.error(400, f"driver_params: {exc}")
                 return
-    except NameCollision as exc:
+    except NameCollisionError as exc:
         h.json(
             {"error": "name already taken", "existing_session_id": exc.existing_session_id},
             409,

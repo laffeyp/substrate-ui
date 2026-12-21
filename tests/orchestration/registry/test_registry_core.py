@@ -23,7 +23,7 @@ import pytest
 
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.topology_definition import session_topology
-from topologies.session.session_management.session_catalog.name_index import NameCollision
+from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from support.session_build import session_config
@@ -81,7 +81,7 @@ def test_registry_rejects_duplicate_name(tmp_path: Path) -> None:
         bundle=None,
         seed="",
     )
-    with pytest.raises(NameCollision) as excinfo:
+    with pytest.raises(NameCollisionError) as excinfo:
         reg.catalog.create(
             session_id="s_b",
             name="dup",
