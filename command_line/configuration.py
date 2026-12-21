@@ -4,50 +4,50 @@
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct
+
 from command_line.console import console
+from substrate import substrate_home
+
+
+class Defaults(Struct, frozen=True):
+    driver: str
+    workspace: str
 
 
 def config_path_default() -> Path:
-    from substrate import substrate_home
-
     return substrate_home() / "config.toml"
 
 
-def load_config(path: Path | None = None) -> dict[str, Any]:
-    import tomllib
-
-    p = path if path is not None else config_path_default()
-    if not p.exists():
+def load_config() -> dict[str, Any]:
+    path = config_path_default()
+    if not path.exists():
         return {}
-    try:
-        with p.open("rb") as fp:
-            return tomllib.load(fp)
-    except tomllib.TOMLDecodeError as exc:
-        console.print(f"[config] {p}: {type(exc).__name__}: {exc}; using defaults")
-        return {}
+    with path.open("rb") as file:
+        try:
+            return tomllib.load(file)
+        except tomllib.TOMLDecodeError as error:
+            console.print(f"[config] {path}: {type(error).__name__}: {error}; using defaults")
+            return {}
 
 
-def defaults() -> dict[str, Any]:
-    section = load_config().get("defaults", {})
-    if not isinstance(section, dict):
-        section = {}
-    return {
-        "driver": str(section.get("driver", "deterministic")),
-        "role": str(section.get("role", "default")),
-        "bundle": section.get("bundle") or None,
-        "workspace": str(section.get("workspace", ".")),
-        "isolate": bool(section.get("isolate", False)),
-    }
+def _section(name: str) -> dict[str, Any]:
+    section = load_config().get(name, {})
+    return section if isinstance(section, dict) else {}
+
+
+def defaults() -> Defaults:
+    section = _section("defaults")
+    return Defaults(
+        driver=str(section.get("driver", "deterministic")),
+        workspace=str(section.get("workspace", ".")),
+    )
 
 
 def daemon_server_path() -> str | None:
-    section = load_config().get("daemon", {})
-    if not isinstance(section, dict):
-        return None
-    path = section.get("server_path")
-    if not path or not isinstance(path, str):
-        return None
-    return path
+    path = _section("daemon").get("server_path")
+    return path if isinstance(path, str) and path else None

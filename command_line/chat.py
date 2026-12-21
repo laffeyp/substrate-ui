@@ -312,8 +312,8 @@ def chat(
     verbose: bool = False,
 ) -> None:
     defaults = configuration.defaults()
-    driver = driver or defaults["driver"]
-    workspace_val = workspace or defaults["workspace"]
+    driver = driver or defaults.driver
+    workspace_val = workspace or defaults.workspace
     if not workspace_val.startswith("~"):
         workspace_val = os.path.abspath(workspace_val)
     ensure_daemon_running()
