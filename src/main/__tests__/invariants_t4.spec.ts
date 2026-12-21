@@ -35,7 +35,7 @@ test("T4: a backlog that keeps draining breaks nothing, even when a row's own dr
   );
 });
 
-test("T4: rows the window leaves undrawn break nothing while the latest row is drawn (sprint 529)", () => {
+test("T4: rows the window leaves undrawn break nothing while the latest row is drawn", () => {
   const { c, at } = clocked();
   const seen: Broken[] = [];
   const step = (ms: number, r: Rec) => {

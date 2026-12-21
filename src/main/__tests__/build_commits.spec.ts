@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The commits a packaged build reports on APP_BOOTED (src/main/build_commits.ts, sprint 354), read
-// from Info.plist fixtures: a kernel built from committed source, one built from uncommitted
-// changes (fetch-python-runtime.sh marks it not releasable), and a plist without the keys.
+// The commits a packaged build reports on APP_BOOTED, read from Info.plist fixtures: a kernel built
+// from committed source, one built from uncommitted changes (fetch-python-runtime.sh marks it not
+// releasable), and a plist without the keys.
 //
 // Run: `npm run test:unit`
 
