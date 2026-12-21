@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
@@ -182,9 +183,9 @@ def _dispatch(
 ) -> list[tuple[str, tuple[Any, ...]]]:
     calls: list[tuple[str, tuple[Any, ...]]] = []
 
-    def recorder(name: str) -> Any:
-        def record(*args: object) -> None:
-            calls.append((name, args[1:]))
+    def recorder(name: str) -> Callable[..., None]:
+        def record(_handler: object, *given: object) -> None:
+            calls.append((name, given))
 
         return record
 
@@ -193,14 +194,14 @@ def _dispatch(
     for name in METHOD_NAMES:
         monkeypatch.setattr(Handler, name, recorder(name))
     monkeypatch.setattr(handler_module, "spec_to_wire", lambda spec: f"wire:{spec}")
-    monkeypatch.setattr(
-        Handler, "app", SimpleNamespace(applications=SimpleNamespace(specs=lambda: {"x": "spec-x"}))
-    )
-    monkeypatch.setattr(Handler, "_refuse_foreign_host", lambda self: False)
-    h = Handler.__new__(Handler)
-    h.path = target
-    h.command = command
-    getattr(h, f"do_{command}")()
+    applications = SimpleNamespace(specs=lambda: {"x": "spec-x"})
+    monkeypatch.setattr(Handler, "app", SimpleNamespace(applications=applications))
+    handler = Handler.__new__(Handler)
+    handler.path = target
+    handler.command = command
+    handler.server = SimpleNamespace(server_address=("127.0.0.1", 8799))
+    handler.headers = {"Host": "127.0.0.1:8799"}
+    getattr(handler, f"do_{command}")()
     return calls
 
 

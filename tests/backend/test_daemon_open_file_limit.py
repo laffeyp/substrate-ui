@@ -199,9 +199,9 @@ def test_the_raise_is_a_function_of_the_limits_it_finds() -> None:
         resource.setrlimit(resource.RLIMIT_NOFILE, (before, hard))
     assert after >= before
     ceilings = [daemon_process.OPEN_FILE_LIMIT_CAP]
-    per_proc = daemon_process._kern_maxfilesperproc()
-    if per_proc is not None:
-        ceilings.append(per_proc)
+    per_process = re.search(r"kern\.maxfilesperproc (\d+)", line)
+    if per_process is not None:
+        ceilings.append(int(per_process.group(1)))
     if hard != resource.RLIM_INFINITY:
         ceilings.append(hard)
     assert after <= max(before, min(ceilings))

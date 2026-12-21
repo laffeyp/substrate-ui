@@ -11,10 +11,9 @@ import time
 from pathlib import Path
 
 import pytest
-from support.serving import call, call_raw, serving  # noqa: E402
+from support.serving import BODY_LIMIT_BYTES, call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
-from backend import exchange  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 from topologies.session.model_drivers import cli_catalog  # noqa: E402
 from topologies.session.model_drivers.driver import Driver  # noqa: E402
@@ -89,7 +88,7 @@ def test_a_body_over_the_cap_is_413(base: str) -> None:
         "POST",
         base + "/api/session",
         None,
-        headers={"Content-Length": str(exchange._MAX_BODY_BYTES + 1)},
+        headers={"Content-Length": str(BODY_LIMIT_BYTES + 1)},
     )
     assert status == 413
 

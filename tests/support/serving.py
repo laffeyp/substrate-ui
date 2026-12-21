@@ -19,6 +19,8 @@ import os
 from substrate import PRODUCER_STARTED, SubstrateError, read_record
 import time
 
+BODY_LIMIT_BYTES = 4 * 1024 * 1024
+
 
 @contextmanager
 def serving(app: server.App) -> Iterator[str]:

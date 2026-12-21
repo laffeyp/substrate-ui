@@ -8,15 +8,13 @@ hook that was there before, so Python prints it as it did."""
 from __future__ import annotations
 
 import json
-import os
 import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
-import topologies
 from support.serving import call, serving
 from backend.applications import one_shot_runs
 
@@ -26,6 +24,8 @@ from topologies.session.session_management import state_folders
 from backend.trace import fault_where, install_fault_hooks
 from support.server_trace import trace_mark
 from support.server_trace import trace_records
+
+PROGRAM = Path(trace.__file__).resolve().parents[1]
 
 
 def test_a_background_run_that_raises_writes_run_faulted(
@@ -39,7 +39,7 @@ def test_a_background_run_that_raises_writes_run_faulted(
         def __init__(self, _root: object, **_keywords: object) -> None:
             pass
 
-        async def run(self, *_a: object, **_k: object) -> Any:
+        async def run(self, *_arguments: object, **_keywords: object) -> NoReturn:
             raise RuntimeError("planted by test_server_faults")
 
     monkeypatch.setattr(one_shot_runs, "Runtime", Planted)
@@ -112,59 +112,22 @@ def _raise_from(filename: str) -> BaseException:
     raise AssertionError("the probe did not raise")
 
 
-def test_fault_where_names_a_function_in_a_file_under_daemon(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    daemon_dir = str(tmp_path / "daemon") + os.sep
-    monkeypatch.setattr(trace, "_BACKEND_DIR", daemon_dir)
-    exc = _raise_from(daemon_dir + "probe.py")
-    assert fault_where(exc) == "probe_function"
+@pytest.mark.parametrize("folder", ["backend", "backend/applications", "topologies"])
+def test_fault_where_names_a_function_in_a_file_of_the_program(folder: str) -> None:
+    fault = _raise_from(str(PROGRAM / folder / "probe.py"))
+    assert fault_where(fault) == "probe_function"
 
 
-def test_the_folders_whose_frames_count_are_the_daemon_and_orchestration_packages() -> None:
-    assert trace._BACKEND_DIR == str(Path(trace.__file__).resolve().parent) + os.sep
-    assert trace._TOPOLOGIES_DIR == str(Path(topologies.__file__).resolve().parent) + os.sep
-    assert one_shot_runs.__file__.startswith(trace._BACKEND_DIR)
-
-
-def test_fault_where_names_a_function_in_a_file_under_orchestration(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    orchestration_dir = str(tmp_path / "topologies") + os.sep
-    monkeypatch.setattr(trace, "_TOPOLOGIES_DIR", orchestration_dir)
-    exc = _raise_from(orchestration_dir + "probe.py")
-    assert fault_where(exc) == "probe_function"
-
-
-def test_fault_where_names_the_deepest_function_between_the_route_and_the_fault(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    daemon_dir = str(tmp_path / "daemon") + os.sep
-    orchestration_dir = str(tmp_path / "topologies") + os.sep
-    monkeypatch.setattr(trace, "_BACKEND_DIR", daemon_dir)
-    monkeypatch.setattr(trace, "_TOPOLOGIES_DIR", orchestration_dir)
-    inner: dict[str, Any] = {}
-    exec(  # noqa: S102 - a fixed probe
-        compile(
-            "def deep_function():\n    raise ValueError('probe')\n",
-            orchestration_dir + "deep.py",
-            "exec",
-        ),
-        inner,
-    )
-    outer: dict[str, Any] = {"deep_function": inner["deep_function"]}
-    exec(  # noqa: S102 - a fixed probe
-        compile(
-            "def route_function():\n    deep_function()\n", daemon_dir + "route_probe.py", "exec"
-        ),
-        outer,
-    )
-    try:
-        outer["route_function"]()
-    except ValueError as exc:
-        assert fault_where(exc) == "deep_function"
-    else:
-        raise AssertionError("the probe did not raise")
+def test_fault_where_names_the_deepest_function_between_the_route_and_the_fault() -> None:
+    namespace: dict[str, Any] = {}
+    for filename, source in (
+        ("topologies/deep.py", "def deep_function():\n    raise ValueError('probe')\n"),
+        ("backend/route_probe.py", "def route_function():\n    deep_function()\n"),
+    ):
+        exec(compile(source, str(PROGRAM / filename), "exec"), namespace)
+    with pytest.raises(ValueError, match="probe") as raised:
+        namespace["route_function"]()
+    assert fault_where(raised.value) == "deep_function"
 
 
 def test_fault_where_ignores_a_file_outside_server_and_daemon(tmp_path: Path) -> None:

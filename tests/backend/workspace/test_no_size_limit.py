@@ -11,9 +11,8 @@ from pathlib import Path
 import pytest
 
 import server
-from backend import exchange
 from backend.workspace.search import workspace_search
-from support.serving import call, call_raw, serving
+from support.serving import BODY_LIMIT_BYTES, call, call_raw, serving
 from support.git_commands import git
 from support.server_trace import TRACE
 
@@ -38,7 +37,7 @@ def ws(tmp_path: Path) -> Path:
 
 def test_large_files_read_save_compare_and_search_as_small_ones(app: server.App, ws: Path) -> None:
     for name in ("big.txt", "latin.txt", "blob.bin"):
-        assert (ws / name).stat().st_size > exchange._MAX_BODY_BYTES
+        assert (ws / name).stat().st_size > BODY_LIMIT_BYTES
     with serving(app) as base:
         status, body = call(
             "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
@@ -76,7 +75,7 @@ def test_large_files_read_save_compare_and_search_as_small_ones(app: server.App,
             "POST",
             base + "/api/session",
             None,
-            headers={"Content-Length": str(exchange._MAX_BODY_BYTES + 1)},
+            headers={"Content-Length": str(BODY_LIMIT_BYTES + 1)},
         )
         assert status == 413
     events = [json.loads(x) for x in TRACE.read_text().splitlines()[mark:]]

@@ -10,13 +10,22 @@ registered first now, and the clear asks `is_live` just before each delete.
 from __future__ import annotations
 
 import threading
-from typing import Any
+from pathlib import Path
 
 import pytest
 import server
 from support.serving import call, serving
+
+from backend.applications.one_shot_runs import StartedRun
 from topologies.session.session_management import state_folders
-from backend.applications.one_shot_runs import OneShotRuns, StartedRun
+
+INPUTS = {
+    "task": "double 3",
+    "drafter_model": "deterministic",
+    "verify_model": "deterministic",
+    "n": 1,
+    "max_rounds": 1,
+}
 
 
 @pytest.mark.timeout(60)
@@ -25,26 +34,20 @@ def test_a_clear_keeps_the_record_of_a_run_held_between_its_folder_and_its_start
 ) -> None:
     app.applications.load()
     reached, release = threading.Event(), threading.Event()
-    forget_finished = OneShotRuns._forget_finished
+    make_folder = Path.mkdir
 
-    def held(self: OneShotRuns) -> None:
-        reached.set()
-        release.wait(30)
-        forget_finished(self)
+    def make_and_hold(folder: Path, *given: object, **settings: object) -> None:
+        make_folder(folder, *given, **settings)
+        if folder.name.startswith("s_topo_"):
+            reached.set()
+            release.wait(30)
 
-    monkeypatch.setattr(OneShotRuns, "_forget_finished", held)
     earlier = set(state_folders.runs_dir().glob("s_topo_*.record"))
+    monkeypatch.setattr(Path, "mkdir", make_and_hold)
     started: list[StartedRun] = []
-    inputs: dict[str, Any] = {
-        "task": "double 3",
-        "drafter_model": "deterministic",
-        "verify_model": "deterministic",
-        "n": 1,
-        "max_rounds": 1,
-    }
     starter = threading.Thread(
         target=lambda: started.append(
-            app.one_shot_runs.start("best_of_n_verified", inputs, await_completion=True)
+            app.one_shot_runs.start("best_of_n_verified", INPUTS, await_completion=True)
         )
     )
     starter.start()

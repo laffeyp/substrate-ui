@@ -194,12 +194,25 @@ class QuitDaemon:
     def wait_for_run_driver(self) -> int:
         return int(wait_for(lambda: self.stand_in_ids("run_driver"), "a run driver started")[0])
 
-    def quit(self) -> QuitOutcome:
+    def pause(self) -> None:
+        self._running_process().send_signal(signal.SIGSTOP)
+
+    def resume(self) -> None:
+        self._running_process().send_signal(signal.SIGCONT)
+
+    def wait_for_exit(self, timeout: float) -> int:
+        return self._running_process().wait(timeout=timeout)
+
+    def _running_process(self) -> subprocess.Popen[str]:
         assert self._process is not None
+        return self._process
+
+    def quit(self) -> QuitOutcome:
+        process = self._running_process()
         started = time.monotonic()
-        self._process.send_signal(signal.SIGTERM)
+        process.send_signal(signal.SIGTERM)
         try:
-            code: int | None = self._process.wait(timeout=90)
+            code: int | None = process.wait(timeout=90)
         except subprocess.TimeoutExpired:
             code = None
         return QuitOutcome(code, time.monotonic() - started)

@@ -7,7 +7,6 @@ from __future__ import annotations
 import http.client
 import json
 import os
-import signal
 import socket
 import subprocess
 import sys
@@ -97,8 +96,7 @@ def resume_once_waited_for(owner: QuitDaemon, second: Path) -> None:
             seconds=20,
         )
     finally:
-        assert owner._process is not None
-        owner._process.send_signal(signal.SIGCONT)
+        owner.resume()
 
 
 @pytest.fixture
@@ -196,8 +194,7 @@ def test_a_daemon_started_after_a_crash_waits_for_the_last_one_to_stop(
     parent = {"SUBSTRATE_PARENT_PID": str(owning_app.pid)}
     with QuitDaemon(root / "first", extra_environment=parent) as owner:
         wait_for_store_scan(owner)
-        assert owner._process is not None
-        owner._process.send_signal(signal.SIGSTOP)
+        owner.pause()
         owning_app.kill()
         owning_app.wait()
         second = root / "second"
@@ -207,5 +204,5 @@ def test_a_daemon_started_after_a_crash_waits_for_the_last_one_to_stop(
         resumed.start()
         with QuitDaemon(second) as restarted:
             assert restarted.call("GET", "/api/applications")[0] == 200
-            assert owner._process.wait(timeout=10) == 0
+            assert owner.wait_for_exit(timeout=10) == 0
         resumed.join(5)
