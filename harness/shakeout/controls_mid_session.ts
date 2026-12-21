@@ -19,28 +19,10 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { sendMessage, takeTurn } from "../library/pane_driving";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
 const SID = `window.__vm.get(1).snapshot().sessionId`;
-
-async function type(win: Page, text: string): Promise<void> {
-  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
-  await bar.click();
-  await bar.fill(text);
-  await win.keyboard.press("Enter");
-}
-
-async function turn(win: Page, text: string): Promise<void> {
-  const before = (await win.evaluate(
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`,
-  )) as number;
-  await type(win, text);
-  await waitForExpression(
-    win,
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`,
-    { timeout: 20_000 },
-  );
-}
 
 type Delivery = {
   field: string;
@@ -82,14 +64,14 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    await turn(win, "hello");
+    await takeTurn(win, "hello", BAR);
     const start = (await win.evaluate(BAR)) as string;
     if (
       !/ · guidance \S+ · length normal · tone neutral · handoff normal · think auto$/.test(start)
     )
       throw new Error(`the bar line reads ${JSON.stringify(start)}`);
 
-    await type(win, "/tone blunt");
+    await sendMessage(win, "/tone blunt");
     await waitForExpression(win, `/ · tone blunt · handoff normal · think auto$/.test(${BAR})`, {
       timeout: 5_000,
     }).catch(async () => {
@@ -99,12 +81,12 @@ async function main(): Promise<void> {
     });
     if ((await manifest(win)).tone !== "blunt")
       throw new Error(`the manifest's tone is ${JSON.stringify((await manifest(win)).tone)}`);
-    await turn(win, "again");
+    await takeTurn(win, "again", BAR);
     const tone = (await changes(win)).find((c) => c.field === "tone");
     if (!tone || tone.old !== "neutral" || tone.new !== "blunt")
       throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
 
-    await type(win, "/guidance low");
+    await sendMessage(win, "/guidance low");
     await waitForExpression(
       win,
       `/ · guidance low · length normal · tone blunt · handoff normal · think auto$/.test(${BAR})`,
@@ -116,12 +98,12 @@ async function main(): Promise<void> {
     });
     if ((await manifest(win)).bundle !== "standard-low")
       throw new Error(`the manifest's bundle is ${JSON.stringify((await manifest(win)).bundle)}`);
-    await turn(win, "once more");
+    await takeTurn(win, "once more", BAR);
     const bundle = (await changes(win)).find((c) => c.field === "bundle");
     if (!bundle || bundle.new !== "standard-low")
       throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
 
-    await type(win, "/handoff eager");
+    await sendMessage(win, "/handoff eager");
     await waitForExpression(win, `/ · handoff eager · think auto$/.test(${BAR})`, {
       timeout: 5_000,
     }).catch(async () => {
@@ -131,7 +113,7 @@ async function main(): Promise<void> {
     });
     if ((await manifest(win)).handoff !== "eager")
       throw new Error(`the manifest's handoff is ${JSON.stringify((await manifest(win)).handoff)}`);
-    await turn(win, "hand it off");
+    await takeTurn(win, "hand it off", BAR);
     const handoff = (await changes(win)).find((c) => c.field === "handoff");
     if (!handoff || handoff.old !== "normal" || handoff.new !== "eager")
       throw new Error(`the record's changes: ${JSON.stringify(await changes(win))}`);
@@ -152,7 +134,7 @@ async function main(): Promise<void> {
     }
 
     const barBefore = (await win.evaluate(BAR)) as string;
-    await type(win, "/length enormous");
+    await sendMessage(win, "/length enormous");
     await waitForExpression(
       win,
       `window.__vm.get(1).snapshot().transcript.some((r) => /enormous/.test(r.text || "") && r.role !== "user")`,

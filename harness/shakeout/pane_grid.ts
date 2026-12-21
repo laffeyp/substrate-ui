@@ -11,10 +11,11 @@
 // which then runs the full height. A close focuses the first pane left, so a second Close Pane
 // closes pane 1 and leaves pane 2 the whole grid and no gutter.
 
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { dragCols } from "../../src/renderer/surface/tiling";
+import { clickMenuItemIfThere } from "../library/main_process_driving";
 
 type Box = { x: number; y: number; w: number; h: number };
 const PANES = `Array.from(document.querySelectorAll("[data-pane]")).filter((e) => e.offsetParent !== null)`;
@@ -50,12 +51,6 @@ async function waitPanes(win: Page, n: number): Promise<void> {
     throw new Error(`expected ${n} panes; ${await win.evaluate(`${PANES}.length`)} shown`);
   });
   await settled(win);
-}
-
-async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();
-  }, id);
 }
 
 const gutters = (win: Page, cursor: string) =>
@@ -109,7 +104,7 @@ async function main(): Promise<void> {
       `a 120px gutter drag: pane 1 at ${all["1"].w.toFixed(3)} of the grid, the rule's ${share.toFixed(3)}`,
     );
 
-    await clickMenu(app, "menu-close-pane");
+    await clickMenuItemIfThere(app, "menu-close-pane");
     await waitPanes(win, 2);
     all = await boxes(win);
     expectBox(
@@ -124,7 +119,7 @@ async function main(): Promise<void> {
       );
     seen.push(`Close Pane on pane 3: pane 2 runs the full height`);
 
-    await clickMenu(app, "menu-close-pane");
+    await clickMenuItemIfThere(app, "menu-close-pane");
     await waitPanes(win, 1);
     expectBox(await boxes(win), "2", { x: 0, y: 0, w: 1, h: 1 }, "after the second close");
     const left = [...(await gutters(win, "col-resize")), ...(await gutters(win, "row-resize"))];

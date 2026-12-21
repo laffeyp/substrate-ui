@@ -11,7 +11,7 @@
 //   server.jsonl's TURN_ACCEPTED counts 1 attachment, 1 by reference.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -20,7 +20,7 @@ import { waitForApp } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
-import { bootedPayload } from "../library/trace_reading";
+import { bootedPayload, latestBoot } from "../library/trace_reading";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const MARKER = "the first line is marker 4471";
@@ -112,9 +112,8 @@ async function main(): Promise<void> {
       .map((e) => String(e.payload.text ?? ""));
     if (!replies.some((t) => t.includes("4471")))
       throw new Error(`the reply has no marker: ${JSON.stringify(replies)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

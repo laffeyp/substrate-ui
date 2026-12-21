@@ -12,7 +12,7 @@ import { _electron as electron, type ElectronApplication, type Page } from "play
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { clickMenuItem } from "../library/main_process_driving";
-import { waitForApp } from "../library/window_reading";
+import { waitForApp, countModelRows } from "../library/window_reading";
 
 type Vm = {
   get(
@@ -38,7 +38,7 @@ async function menuModel(app: ElectronApplication): Promise<Record<string, Item[
 }
 
 async function send(win: Page, text: string): Promise<string> {
-  const before = await modelRows(win);
+  const before = await countModelRows(win);
   const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
   await bar.click();
   await bar.fill(text);
@@ -55,14 +55,6 @@ async function send(win: Page, text: string): Promise<string> {
   return win.evaluate(() => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().sessionId!);
 }
 
-const modelRows = (win: Page) =>
-  win.evaluate(
-    () =>
-      (window as unknown as { __vm: Vm }).__vm
-        .get(1)!
-        .snapshot()
-        .transcript.filter((r) => r.role === "model").length,
-  );
 const windowCount = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length);
 
@@ -134,7 +126,7 @@ async function main(): Promise<void> {
 
     await bindPaneAsUser(one);
     const sidOne = await send(one, "hello from one");
-    const rowsOne = await modelRows(one);
+    const rowsOne = await countModelRows(one);
 
     const [two] = await Promise.all([
       app.waitForEvent("window", { timeout: 20_000 }),
@@ -153,7 +145,7 @@ async function main(): Promise<void> {
     const stillOne = await one.evaluate(
       () => (window as unknown as { __vm: Vm }).__vm.get(1)!.snapshot().sessionId,
     );
-    if (stillOne !== sidOne || (await modelRows(one)) !== rowsOne)
+    if (stillOne !== sidOne || (await countModelRows(one)) !== rowsOne)
       throw new Error("New Window changed window 1's session or transcript");
 
     await bindPaneAsUser(two);
@@ -168,7 +160,7 @@ async function main(): Promise<void> {
     if (two.isClosed() === false)
       throw new Error("Close Window closed a window other than the second");
     await send(one, "still here");
-    if ((await modelRows(one)) < rowsOne + 1)
+    if ((await countModelRows(one)) < rowsOne + 1)
       throw new Error("window 1 did not answer after window 2 closed");
 
     await clickMenuItem(app, "menu-close-window");

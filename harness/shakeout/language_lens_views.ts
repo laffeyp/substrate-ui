@@ -11,37 +11,16 @@
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
-import {
-  LANGUAGE_MEASURES,
-  LANGUAGE_WATCHED,
-} from "../../src/renderer/vocabulary/language_measures.gen";
+
 import { fmt, fmtSigned, niceCeil } from "../../src/renderer/views/language_series";
 import { LANE_W } from "../../src/renderer/views/language_view";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { takeTurn } from "../library/pane_driving";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
-
-async function type(win: Page, text: string): Promise<void> {
-  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
-  await bar.click();
-  await bar.fill(text);
-  await win.keyboard.press("Enter");
-}
-
-async function turn(win: Page, text: string): Promise<void> {
-  const before = (await win.evaluate(
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`,
-  )) as number;
-  await type(win, text);
-  await waitForExpression(
-    win,
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`,
-    { timeout: 20_000 },
-  );
-}
 
 const visible = (attr: string) =>
   `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
@@ -67,11 +46,12 @@ async function main(): Promise<void> {
     await waitForApp(win);
     await bindPaneAsUser(win);
     for (let i = 0; i < 23; i++)
-      await turn(
+      await takeTurn(
         win,
         Array(3 + ((i * 7) % 11))
           .fill(`w${i}`)
           .join(" "),
+        BAR,
       );
     const sid = (await win.evaluate(`window.__vm.get(1).snapshot().sessionId`)) as string;
     const view = await daemonOf(win).json<{

@@ -7,12 +7,13 @@
 // nothing lit; ↑ ↑ ↵ sets the tone to formal. With the bar empty, ↑ recalls the sent message.
 
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { pollUntil } from "../library/step_verdicts";
+import { stateAfterKey } from "../library/pane_driving";
 
 const STATE = `(() => {
   const pane = document.querySelector('[data-pane="1"]');
@@ -20,11 +21,6 @@ const STATE = `(() => {
   return { lit: lit.length ? lit[0].getAttribute("data-slash-row") : "", value: pane.querySelector("[data-input-bar]").value };
 })()`;
 type S = { lit: string; value: string };
-async function press(win: Page, key: string): Promise<S> {
-  await win.keyboard.press(key);
-  await settled(win);
-  return win.evaluate(STATE) as Promise<S>;
-}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -47,20 +43,20 @@ async function main(): Promise<void> {
     await bar.click();
     await bar.fill("/tone ");
     await settled(win);
-    let s = await press(win, "ArrowUp");
+    let s = await stateAfterKey<S>(win, "ArrowUp", STATE);
     if (s.lit !== "/tone dry" || s.value !== "/tone ")
       throw new Error(
         `↑ from the bar gave ${JSON.stringify(s)}; want /tone dry lit, the bar unchanged`,
       );
-    s = await press(win, "ArrowUp");
+    s = await stateAfterKey<S>(win, "ArrowUp", STATE);
     if (s.lit !== "/tone formal") throw new Error(`a second ↑ gave ${JSON.stringify(s)}`);
-    await press(win, "ArrowDown");
-    s = await press(win, "ArrowDown");
+    await stateAfterKey<S>(win, "ArrowDown", STATE);
+    s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     if (s.lit !== "" || s.value !== "/tone ")
       throw new Error(`↓ past the bottom row gave ${JSON.stringify(s)}; want the bar, nothing lit`);
-    await press(win, "ArrowUp");
-    await press(win, "ArrowUp");
-    await press(win, "Enter");
+    await stateAfterKey<S>(win, "ArrowUp", STATE);
+    await stateAfterKey<S>(win, "ArrowUp", STATE);
+    await stateAfterKey<S>(win, "Enter", STATE);
     const sid = await win.evaluate<string>(`window.__vm.get(1).snapshot().sessionId`);
     await pollUntil(
       "the manifest's tone",
@@ -73,7 +69,7 @@ async function main(): Promise<void> {
 
     await bar.click();
     await bar.fill("");
-    s = await press(win, "ArrowUp");
+    s = await stateAfterKey<S>(win, "ArrowUp", STATE);
     if (!s.value.includes("hello") && !s.value.startsWith("/tone"))
       throw new Error(`↑ on an empty bar recalled ${JSON.stringify(s.value)}`);
     console.log(

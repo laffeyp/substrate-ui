@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { Tracked } from "../library/request_tracker";
 import { pollUntil } from "../library/step_verdicts";
+import { clickInPage } from "../library/pane_driving";
 
 export interface CardRead {
   drawnAt: number | null;
@@ -48,11 +49,6 @@ export const rosterListsCli = (win: Page, pane: number, cli: string) =>
   return (c.snapshot().driverGroups || []).some(function (g) { return g.entries.indexOf(${JSON.stringify(cli)}) >= 0; });
 })()`);
 
-export const domClick = (target: Locator) =>
-  target.evaluate((element) => {
-    (element as HTMLElement).click();
-  });
-
 export async function pickCli(win: Page, pane: number, cli: string): Promise<number> {
   const inPane = (selector: string) => win.locator(`[data-pane="${pane}"] ${selector}`);
   const act = async (what: string, action: () => Promise<unknown>) => {
@@ -70,14 +66,18 @@ export async function pickCli(win: Page, pane: number, cli: string): Promise<num
   const row = inPane(`[data-model-row="${cli}"] > span`).first();
   if (!(await row.isVisible()))
     await act("the cli agents header click", () =>
-      domClick(inPane('[data-model-row="cli agents"] > span').first()),
+      clickInPage(inPane('[data-model-row="cli agents"] > span').first()),
     );
   await act(`the ${cli} row showing`, () => row.waitFor({ state: "visible" }));
   const pickAt = Date.now();
-  await act(`the ${cli} row click`, () => domClick(row));
-  await act("the guidance row click", () => domClick(inPane('[data-guidance-row="auto"]').first()));
-  await act("the length row click", () => domClick(inPane('[data-length-row="normal"]').first()));
-  await act("the tone row click", () => domClick(inPane('[data-tone-row="neutral"]').first()));
+  await act(`the ${cli} row click`, () => clickInPage(row));
+  await act("the guidance row click", () =>
+    clickInPage(inPane('[data-guidance-row="auto"]').first()),
+  );
+  await act("the length row click", () =>
+    clickInPage(inPane('[data-length-row="normal"]').first()),
+  );
+  await act("the tone row click", () => clickInPage(inPane('[data-tone-row="neutral"]').first()));
   return pickAt;
 }
 

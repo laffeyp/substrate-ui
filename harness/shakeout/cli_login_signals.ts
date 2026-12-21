@@ -15,15 +15,15 @@
 // window-1.jsonl then holds, for codex: CLI_STATUS_CHECKED authed false, CLI_LOGIN_PROMPTED pane 1,
 // then CLI_LOGIN_FINISHED signed_in, failed, dismissed, all in pane 1's context.
 
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { CliLoginFinishedOutcome, Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 
 const CLI = "codex";
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
+
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 
 async function main(): Promise<void> {
@@ -86,18 +86,18 @@ async function main(): Promise<void> {
     await win.reload();
     await waitForApp(win);
 
-    const input = visible(win, "input[data-ws-input]");
+    const input = firstVisible(win, "input[data-ws-input]");
     await input.waitFor({ timeout: 15_000 });
     await input.click();
     await win.keyboard.press("Enter");
-    await visible(win, '[data-model-half][data-armed="1"]').waitFor({ timeout: 15_000 });
+    await firstVisible(win, '[data-model-half][data-armed="1"]').waitFor({ timeout: 15_000 });
     const row = win.locator(`[data-model-row="${CLI}"] > span`).first();
     if (!(await row.isVisible()))
-      await visible(win, '[data-model-row="cli agents"] > span').click();
+      await firstVisible(win, '[data-model-row="cli agents"] > span').click();
     await row.click();
-    await visible(win, '[data-guidance-row="auto"]').click();
-    await visible(win, '[data-length-row="normal"]').click();
-    await visible(win, '[data-tone-row="neutral"]').click();
+    await firstVisible(win, '[data-guidance-row="auto"]').click();
+    await firstVisible(win, '[data-length-row="normal"]').click();
+    await firstVisible(win, '[data-tone-row="neutral"]').click();
 
     const card = win.getByText("login inside substrate").first();
     await card.waitFor({ timeout: 15_000 }).catch(() => {
@@ -118,12 +118,12 @@ async function main(): Promise<void> {
           );
         });
     await ended(1);
-    await visible(win, "button:has-text('retry')").click();
+    await firstVisible(win, "button:has-text('retry')").click();
     await ended(2);
-    await visible(win, "button:has-text('retry')").click();
-    await visible(win, "button:has-text('cancel')").waitFor({ timeout: 10_000 });
+    await firstVisible(win, "button:has-text('retry')").click();
+    await firstVisible(win, "button:has-text('cancel')").waitFor({ timeout: 10_000 });
     await settled(win);
-    await visible(win, "button:has-text('cancel')").click();
+    await firstVisible(win, "button:has-text('cancel')").click();
     await ended(3);
 
     await app.close();

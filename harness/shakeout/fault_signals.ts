@@ -32,6 +32,7 @@ import { _electron as electron, type ElectronApplication } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { clearStreamState, settled, waitForApp } from "../library/window_reading";
+import { CheckList } from "../library/step_verdicts";
 
 type Rec = {
   boot_id: string;
@@ -53,11 +54,7 @@ const read = (boot: string, file: string): Rec[] => {
         .map((l) => JSON.parse(l) as Rec)
     : [];
 };
-const failures: string[] = [];
-const check = (ok: boolean, what: string) => {
-  if (!ok) failures.push(what);
-  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
-};
+const checks = new CheckList();
 
 async function mainHas(
   boot: string,
@@ -71,7 +68,7 @@ async function mainHas(
     if (r) return r;
     await new Promise((res) => setTimeout(res, 100));
   }
-  check(false, `${what}: not in main.jsonl within ${ms} ms`);
+  checks.check(false, `${what}: not in main.jsonl within ${ms} ms`);
   return undefined;
 }
 
@@ -110,7 +107,7 @@ async function first(): Promise<string> {
   });
   await mainHas(boot, (r) => r.name === "WINDOW_UNRESPONSIVE", "WINDOW_UNRESPONSIVE");
   const back = await mainHas(boot, (r) => r.name === "WINDOW_RESPONSIVE", "WINDOW_RESPONSIVE");
-  check(
+  checks.check(
     !!back &&
       typeof back.payload.unresponsive_ms === "number" &&
       (back.payload.unresponsive_ms as number) >= 500,
@@ -142,7 +139,7 @@ async function first(): Promise<string> {
     if (g) process.kill(g.pid, "SIGKILL");
     return g ? g.pid : null;
   });
-  check(gpu !== null, `a GPU process to kill (pid ${gpu})`);
+  checks.check(gpu !== null, `a GPU process to kill (pid ${gpu})`);
   await mainHas(
     boot,
     (r) => r.name === "CHILD_PROCESS_GONE" && r.payload.type === "gpu",
@@ -202,16 +199,16 @@ async function main(): Promise<void> {
     const wf = w1
       .filter((r) => r.name === "WINDOW_FAULTED")
       .map((r) => `${r.payload.source}:${r.payload.error_type}`);
-    check(
+    checks.check(
       wf[0] === "error:TypeError" && wf[1] === "rejection:RangeError",
       `window faults from the timer and the rejection (${wf.join(", ")})`,
     );
-    check(
+    checks.check(
       wf.length === 3 && wf[2] === "error:TypeError",
       `the render error reaches WINDOW_FAULTED (${wf.join(", ")})`,
     );
     const gone = m1.find((r) => r.name === "RENDERER_GONE");
-    check(
+    checks.check(
       !!gone &&
         gone.window_id === 1 &&
         ["crashed", "killed", "abnormal_exit"].includes(String(gone.payload.reason)) &&
@@ -219,7 +216,7 @@ async function main(): Promise<void> {
       `RENDERER_GONE in window 1 (${JSON.stringify(gone?.payload)})`,
     );
     const pre = m1.find((r) => r.name === "WINDOW_FAULTED");
-    check(
+    checks.check(
       !!pre &&
         pre.window_id === 1 &&
         pre.payload.error_type === "SyntaxError" &&
@@ -229,15 +226,15 @@ async function main(): Promise<void> {
     const mf = m1
       .filter((r) => r.name === "MAIN_FAULTED")
       .map((r) => `${r.payload.source}:${r.payload.error_type}`);
-    check(
+    checks.check(
       mf.join(",") === "rejection:RangeError,exception:TypeError",
       `MAIN_FAULTED (${mf.join(", ")})`,
     );
-    check(
+    checks.check(
       m1.filter((r) => r.name === "WINDOW_UNRESPONSIVE").length === 1,
       "one WINDOW_UNRESPONSIVE for the one hang",
     );
-    check(
+    checks.check(
       m1[m1.length - 1]?.name !== "APP_QUIT_COMPLETED",
       `launch 1 killed before its closing record (last: ${m1[m1.length - 1]?.name})`,
     );
@@ -251,12 +248,12 @@ async function main(): Promise<void> {
       s2[0]?.payload.context as
         { state?: { boot_id?: string; last?: { name?: string } } } | undefined
     )?.state;
-    check(
+    checks.check(
       s2.length === 1 && st?.boot_id === b1 && st?.last?.name === m1[m1.length - 1]?.name,
       `launch 2 reports S2 for launch 1 (${JSON.stringify(st)})`,
     );
-    check(m2[m2.length - 1]?.name === "APP_QUIT_COMPLETED", "launch 2 closes");
-    check(
+    checks.check(m2[m2.length - 1]?.name === "APP_QUIT_COMPLETED", "launch 2 closes");
+    checks.check(
       m2.filter((r) => r.name === "INVARIANT_BROKEN").length === 1,
       `launch 2 breaks no other rule (${m2
         .filter((r) => r.name === "INVARIANT_BROKEN")
@@ -275,7 +272,7 @@ async function main(): Promise<void> {
     await Promise.race([exited, new Promise((r) => setTimeout(r, 30_000))]);
     await app3.close().catch(() => undefined);
     const s3 = read(b3, "server.jsonl");
-    check(
+    checks.check(
       s3.length === 1 &&
         s3[0].name === "SERVER_UNCAUGHT" &&
         s3[0].payload.error_type === "FileExistsError" &&
@@ -284,11 +281,11 @@ async function main(): Promise<void> {
     );
     const m3 = read(b3, "main.jsonl");
     const ex = m3.find((r) => r.name === "SERVER_EXITED");
-    check(
+    checks.check(
       !!ex && ex.payload.expected === false && ex.payload.error_type === "FileExistsError",
       `SERVER_EXITED (${JSON.stringify(ex?.payload)})`,
     );
-    check(
+    checks.check(
       m3.filter((r) => r.name === "INVARIANT_BROKEN").length === 0,
       `launch 3 breaks no rule (${m3
         .filter((r) => r.name === "INVARIANT_BROKEN")
@@ -301,12 +298,12 @@ async function main(): Promise<void> {
         readdirSync(join(traces, b)).map((f) => readFileSync(join(traces, b, f), "utf8")),
       )
       .join("");
-    check(!text.includes("planted"), "no planted message text in any trace file (E1)");
-    code = failures.length ? 1 : 0;
+    checks.check(!text.includes("planted"), "no planted message text in any trace file (E1)");
+    code = checks.failures.length ? 1 : 0;
     console.log(
       code === 0
         ? "fault_signals: ok — every planted fault is in the trace, and the next boot reports the unclosed one (S2)"
-        : `fault_signals: FAIL — ${failures.length} check(s): ${failures.join("; ")}`,
+        : `fault_signals: FAIL — ${checks.failures.length} check(s): ${checks.failures.join("; ")}`,
     );
   } catch (e) {
     console.error(`fault_signals: FAIL — ${(e as Error).message}`);

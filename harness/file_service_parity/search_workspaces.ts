@@ -62,7 +62,3 @@ export function oddSearchWorkspace(base: string): Fixture {
   });
   return fixture;
 }
-
-export const unlockSearch = (fixture: Fixture): void => {
-  fs.chmodSync(join(fixture.ws, "locked"), 0o700);
-};

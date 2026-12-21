@@ -12,38 +12,13 @@ import {
 import { FileService } from "../src/service_host/files";
 import { runSearchJob } from "../src/service_host/search";
 import { searchWorkers, type SearchWorkerStats } from "../src/service_host/search_worker_pool";
-import type { HostPort } from "../src/window_host/host_port";
+
+import { hostEnd } from "./library/host_ports";
 
 interface HostData {
   mode: "worker" | "loop";
   links: MessagePort[];
   control: MessagePort;
-}
-
-export function hostEnd(port: MessagePort): HostPort {
-  const end: HostPort = {
-    on(event: "message" | "close", listener: ((ev: { data: unknown }) => void) & (() => void)) {
-      if (event === "message")
-        port.on("message", (data: unknown) => {
-          listener({ data });
-        });
-      else
-        port.on("close", () => {
-          listener();
-        });
-      return end;
-    },
-    postMessage: (message: unknown) => {
-      port.postMessage(message);
-    },
-    start: () => {
-      port.start();
-    },
-    close: () => {
-      port.close();
-    },
-  };
-  return end;
 }
 
 function host(): void {

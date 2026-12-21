@@ -5,15 +5,12 @@ import { join } from "node:path";
 import { DaemonRequests, daemonSocketPath, type RequestResult } from "../src/window_host/requests";
 import { installRecords, type SessionManifest } from "./library/committed_records";
 import { ServerHandle } from "./flows/test_server";
+import { CheckCount } from "./library/step_verdicts";
 
 export const FIXTURES = join(__dirname, "fixtures", "golden_master");
 const SOCKET_PATH_LIMIT = 104;
 
-let failures = 0;
-export function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
+export const checks = new CheckCount();
 
 export interface DaemonRig {
   requests: DaemonRequests;
@@ -51,8 +48,10 @@ export function runTest(name: string, body: () => void | Promise<void>): void {
   Promise.resolve()
     .then(body)
     .then(() => {
-      console.log(failures === 0 ? `${name}: ok` : `${name}: ${failures} check(s) FAILED`);
-      process.exit(failures === 0 ? 0 : 1);
+      console.log(
+        checks.failures === 0 ? `${name}: ok` : `${name}: ${checks.failures} check(s) FAILED`,
+      );
+      process.exit(checks.failures === 0 ? 0 : 1);
     })
     .catch((err: unknown) => {
       console.error(

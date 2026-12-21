@@ -11,7 +11,8 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { settled, waitForApp, waitForExpression, numberInPage } from "../library/window_reading";
+import { pressSettled } from "../library/pane_driving";
 
 const RATE = `globalThis.__substrateSettings.getSnapshot().revealRate`;
 const RATE_T = `globalThis.__substrateSettings.getSnapshot().revealRateThinking`;
@@ -20,69 +21,66 @@ const EDITOR_SHOWN = `Array.from(document.querySelectorAll("[data-editor-view]")
 const DETAILS = `Array.from(document.querySelectorAll('[data-vm-transcript-mount="terminal"] details')).find((e) => e.offsetParent !== null)`;
 const DETAILS_OPEN = `(() => { const d = ${DETAILS}; return d ? d.open : null; })()`;
 
-const num = (win: Page, expr: string): Promise<number> => win.evaluate<number>(expr);
 const flag = (win: Page, expr: string): Promise<boolean | null> =>
   win.evaluate<boolean | null>(expr);
 
-async function press(win: Page, chord: string): Promise<void> {
-  await win.keyboard.press(chord);
-  await settled(win);
-}
-
 async function speedKeys(win: Page): Promise<string> {
-  const r0 = await num(win, RATE);
-  await press(win, "Meta+]");
-  if ((await num(win, RATE)) !== r0 + 10)
+  const r0 = await numberInPage(win, RATE);
+  await pressSettled(win, "Meta+]");
+  if ((await numberInPage(win, RATE)) !== r0 + 10)
     throw new Error(
-      `⌘] left revealRate at ${await num(win, RATE)}, expected ${r0 + 10} (BracketRight did not register)`,
+      `⌘] left revealRate at ${await numberInPage(win, RATE)}, expected ${r0 + 10} (BracketRight did not register)`,
     );
-  await press(win, "Meta+[");
-  if ((await num(win, RATE)) !== r0)
+  await pressSettled(win, "Meta+[");
+  if ((await numberInPage(win, RATE)) !== r0)
     throw new Error(
-      `⌘[ left revealRate at ${await num(win, RATE)}, expected ${r0} (BracketLeft did not register)`,
+      `⌘[ left revealRate at ${await numberInPage(win, RATE)}, expected ${r0} (BracketLeft did not register)`,
     );
   return `⌘]/⌘[ moved revealRate ${r0}→${r0 + 10}→${r0}`;
 }
 
 async function thinkingChannel(win: Page): Promise<string> {
-  const t0 = await num(win, RATE_T);
-  const rHold = await num(win, RATE);
-  await press(win, "Meta+Shift+]");
-  if ((await num(win, RATE_T)) !== t0 + 10)
+  const t0 = await numberInPage(win, RATE_T);
+  const rHold = await numberInPage(win, RATE);
+  await pressSettled(win, "Meta+Shift+]");
+  if ((await numberInPage(win, RATE_T)) !== t0 + 10)
     throw new Error(
-      `⌘⇧] left revealRateThinking at ${await num(win, RATE_T)}, expected ${t0 + 10} (shifted BracketRight did not register)`,
+      `⌘⇧] left revealRateThinking at ${await numberInPage(win, RATE_T)}, expected ${t0 + 10} (shifted BracketRight did not register)`,
     );
-  if ((await num(win, RATE)) !== rHold)
-    throw new Error(`⌘⇧] moved revealRate to ${await num(win, RATE)}, expected ${rHold}`);
-  await press(win, "Meta+Shift+[");
-  if ((await num(win, RATE_T)) !== t0)
+  if ((await numberInPage(win, RATE)) !== rHold)
+    throw new Error(`⌘⇧] moved revealRate to ${await numberInPage(win, RATE)}, expected ${rHold}`);
+  await pressSettled(win, "Meta+Shift+[");
+  if ((await numberInPage(win, RATE_T)) !== t0)
     throw new Error(
-      `⌘⇧[ left revealRateThinking at ${await num(win, RATE_T)}, expected ${t0} (shifted BracketLeft did not register)`,
+      `⌘⇧[ left revealRateThinking at ${await numberInPage(win, RATE_T)}, expected ${t0} (shifted BracketLeft did not register)`,
     );
   return `⌘⇧]/⌘⇧[ moved revealRateThinking ${t0}→${t0 + 10}→${t0}, revealRate held at ${rHold}`;
 }
 
 async function clampFloor(win: Page): Promise<string> {
-  for (let i = 0; i < 25 && (await num(win, RATE)) > 0; i++) await press(win, "Meta+[");
-  if ((await num(win, RATE)) !== 0)
-    throw new Error(`revealRate did not reach the floor: ${await num(win, RATE)}`);
-  await press(win, "Meta+[");
-  if ((await num(win, RATE)) !== 0)
-    throw new Error(`⌘[ at the floor drove revealRate to ${await num(win, RATE)}, expected 0`);
+  for (let i = 0; i < 25 && (await numberInPage(win, RATE)) > 0; i++)
+    await pressSettled(win, "Meta+[");
+  if ((await numberInPage(win, RATE)) !== 0)
+    throw new Error(`revealRate did not reach the floor: ${await numberInPage(win, RATE)}`);
+  await pressSettled(win, "Meta+[");
+  if ((await numberInPage(win, RATE)) !== 0)
+    throw new Error(
+      `⌘[ at the floor drove revealRate to ${await numberInPage(win, RATE)}, expected 0`,
+    );
   return "⌘[ clamps revealRate at 0";
 }
 
 async function editorInert(win: Page): Promise<string> {
-  await press(win, "Meta+Shift+E");
+  await pressSettled(win, "Meta+Shift+E");
   await waitForExpression(win, EDITOR_SHOWN, { timeout: 15_000 });
-  const rEditor = await num(win, RATE);
-  await press(win, "Meta+]");
-  await press(win, "Meta+[");
-  if ((await num(win, RATE)) !== rEditor)
+  const rEditor = await numberInPage(win, RATE);
+  await pressSettled(win, "Meta+]");
+  await pressSettled(win, "Meta+[");
+  if ((await numberInPage(win, RATE)) !== rEditor)
     throw new Error(
-      `the brackets moved revealRate in the editor to ${await num(win, RATE)}, expected ${rEditor}`,
+      `the brackets moved revealRate in the editor to ${await numberInPage(win, RATE)}, expected ${rEditor}`,
     );
-  await press(win, "Meta+Shift+E");
+  await pressSettled(win, "Meta+Shift+E");
   await waitForExpression(win, `!(${EDITOR_SHOWN})`, { timeout: 15_000 });
   return "the editor owns the brackets (revealRate inert)";
 }
@@ -97,12 +95,12 @@ async function expandKey(win: Page): Promise<string> {
     throw new Error(`thinkingOpen was ${await flag(win, OPEN)} before ⌘T, expected false`);
   if ((await flag(win, DETAILS_OPEN)) !== false)
     throw new Error("the thinking row's <details> was open before ⌘T");
-  await press(win, "Meta+t");
+  await pressSettled(win, "Meta+t");
   if ((await flag(win, OPEN)) !== true)
     throw new Error(`⌘T left thinkingOpen ${await flag(win, OPEN)}, expected true`);
   if ((await flag(win, DETAILS_OPEN)) !== true)
     throw new Error("⌘T did not open the thinking row's <details>");
-  await press(win, "Meta+t");
+  await pressSettled(win, "Meta+t");
   if ((await flag(win, OPEN)) !== false)
     throw new Error(`a second ⌘T left thinkingOpen ${await flag(win, OPEN)}, expected false`);
   if ((await flag(win, DETAILS_OPEN)) !== false)

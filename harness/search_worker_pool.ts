@@ -13,12 +13,9 @@ import type { SearchJob } from "../src/service_host/search_job";
 import { SearchWorkers } from "../src/service_host/search_worker_pool";
 import { scratchDir } from "./library/scratch_folders";
 import { NO_MATCH } from "./service_host_thread";
+import { CheckCount } from "./library/step_verdicts";
 
-let failures = 0;
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail === "" ? "" : ` — ${detail}`}`);
-}
+const checks = new CheckCount();
 
 const median = (values: number[]): number =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -44,7 +41,7 @@ async function caseMemory(): Promise<void> {
   const done = await pool.run(plainJob("/", "q=x"), new AbortController().signal);
   await sleep(100);
   const stats = pool.stats();
-  check(
+  checks.check(
     "D: a Worker that reaches its 64 MB limit answers null, ends alone and leaves the host standing",
     done === null && stats.exited === 1 && stats.busy === 0 && stats.idle === 0,
     `${JSON.stringify(stats)} after ${(performance.now() - began).toFixed(0)} ms`,
@@ -53,7 +50,7 @@ async function caseMemory(): Promise<void> {
     plainJob(scratchDir("search-stall-ok-"), "q=x"),
     new AbortController().signal,
   );
-  check(
+  checks.check(
     "D: a pool with the real entry answers after that",
     sound !== null && sound.body === NO_MATCH,
     sound === null ? "null" : sound.body,
@@ -82,7 +79,7 @@ async function caseColdAndWarm(): Promise<void> {
   console.log(
     `  D: a search of 200 files, median of 15: a Worker each job ${coldMs.toFixed(1)} ms (first ${coldTimes[0].toFixed(1)}), a Worker kept ${warmMs.toFixed(1)} ms (first ${warmTimes[0].toFixed(1)}); spawned ${cold.stats().spawned} and ${warm.stats().spawned}`,
   );
-  check(
+  checks.check(
     "D: a Worker kept for the next job is faster than a new one a job, and 15 jobs spawn one",
     warmMs < coldMs && warm.stats().spawned === 1 && cold.stats().spawned === 15,
     `${warmMs.toFixed(1)} against ${coldMs.toFixed(1)} ms`,
@@ -112,7 +109,7 @@ async function caseLargeBody(): Promise<void> {
   console.log(
     `  D: a ${(Buffer.byteLength(body) / 1e6).toFixed(1)} MB body: ${workerMs.toFixed(0)} ms through a warm Worker, ${loopMs.toFixed(0)} ms on this thread`,
   );
-  check(
+  checks.check(
     "D: the 7 MB body is answered through a Worker with the answer the same job gives on one thread",
     viaWorker !== null &&
       inLoop !== null &&
@@ -128,9 +125,11 @@ async function main(): Promise<number> {
   await caseColdAndWarm();
   await caseLargeBody();
   console.log(
-    failures === 0 ? "search_worker_pool: ok" : `search_worker_pool: ${failures} check(s) FAILED`,
+    checks.failures === 0
+      ? "search_worker_pool: ok"
+      : `search_worker_pool: ${checks.failures} check(s) FAILED`,
   );
-  return failures === 0 ? 0 : 1;
+  return checks.failures === 0 ? 0 : 1;
 }
 
 main()

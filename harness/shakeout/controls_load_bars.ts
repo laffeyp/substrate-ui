@@ -3,13 +3,12 @@
 
 import { basename } from "node:path";
 import type { Locator } from "playwright";
-import { focusPane, sendFromPane } from "../library/pane_driving";
+import { focusPane, sendFromPane, clickInPage } from "../library/pane_driving";
 import type { Tracked } from "../library/request_tracker";
 import {
   BOUND,
   begin,
   countRows,
-  domClick,
   hasRow,
   idOf,
   record,
@@ -56,15 +55,15 @@ export async function armFolder(rig: Rig): Promise<void> {
       await path.fill(workspace);
       await win.keyboard.press("Enter");
       await inPane('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible" });
-      await domClick(inPane('[data-model-row="deterministic"] > span').first());
+      await clickInPage(inPane('[data-model-row="deterministic"] > span').first());
       await inPane('[data-guidance-half] [data-guidance-row="auto"][data-lit="1"]')
         .first()
         .waitFor({ state: "visible" });
-      await domClick(inPane('[data-guidance-row="auto"]').first());
+      await clickInPage(inPane('[data-guidance-row="auto"]').first());
       await inPane('[data-length-half] [data-length-row="normal"][data-lit="1"]')
         .first()
         .waitFor({ state: "visible" });
-      await domClick(inPane('[data-length-row="normal"]').first());
+      await clickInPage(inPane('[data-length-row="normal"]').first());
       await inPane('[data-tone-half] [data-tone-row="neutral"][data-lit="1"]')
         .first()
         .waitFor({ state: "visible" });
@@ -92,7 +91,7 @@ export async function armFolder(rig: Rig): Promise<void> {
     return;
   }
   await row(C07, async (probe) => {
-    await domClick(pickTone);
+    await clickInPage(pickTone);
     const shown = await shownWithin(C07.bound, probe.t0, recents);
     if (shown === null)
       probe.note = `pane ${OPEN_PANE}'s recents then: ${JSON.stringify(await recentPaths())}`;

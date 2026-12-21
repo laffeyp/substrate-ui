@@ -6,8 +6,8 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { editorSnapshot, untilSettled } from "../library/window_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
+import { isSameJson } from "../library/json_text";
 
-export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 export const rows = (win: Page) =>
   win.evaluate(
     `Array.from(document.querySelectorAll("[data-search-line]")).map(function (e) { return e.getAttribute("data-search-line"); })`,
@@ -53,7 +53,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "jpeg by its extension",
     () => names(),
-    (n) => same(n, ["file:assets/hero.jpeg"]),
+    (n) => isSameJson(n, ["file:assets/hero.jpeg"]),
     10_000,
   );
   await untilSettled(
@@ -90,7 +90,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "a path fragment",
     () => names(),
-    (n) => same(n, ["file:src/lib/cart.ts"]),
+    (n) => isSameJson(n, ["file:src/lib/cart.ts"]),
     10_000,
   );
   await win.locator('[data-search-input="query"]').first().fill("tax");
@@ -138,7 +138,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the folded rows",
     () => rows(win),
-    (r) => same(r, folded),
+    (r) => isSameJson(r, folded),
     10_000,
   );
   await untilSettled(
@@ -162,7 +162,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the exact-case rows",
     () => rows(win),
-    (r) => same(r, [...exact, "src/lib/tax.ts:1"]),
+    (r) => isSameJson(r, [...exact, "src/lib/tax.ts:1"]),
     10_000,
   );
   await win.locator('[data-search-toggle="word"]').first().click();
@@ -170,7 +170,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the whole-word rows",
     () => rows(win),
-    (r) => same(r, exact),
+    (r) => isSameJson(r, exact),
     10_000,
   );
   await win.locator('[data-search-toggle="word"]').first().click();
@@ -180,7 +180,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the pattern's rows",
     () => rows(win),
-    (r) => same(r, ["src/lib/menu.ts:2", "src/lib/menu.ts:3"]),
+    (r) => isSameJson(r, ["src/lib/menu.ts:2", "src/lib/menu.ts:3"]),
     10_000,
   );
   await win.locator('[data-search-toggle="regexp"]').first().click();
@@ -190,7 +190,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the folded rows again",
     () => rows(win),
-    (r) => same(r, folded),
+    (r) => isSameJson(r, folded),
     10_000,
   );
   await win.locator("[data-search-details]").first().click();
@@ -199,7 +199,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the rows without tests",
     () => rows(win),
-    (r) => same(r, folded.slice(0, 6)),
+    (r) => isSameJson(r, folded.slice(0, 6)),
     10_000,
   );
   const out = await outside(win);
@@ -212,7 +212,7 @@ export async function checkQueries(win: Page, shots: string, folded: string[], e
     win,
     "the whole-word rows again",
     () => rows(win),
-    (r) => same(r, exact),
+    (r) => isSameJson(r, exact),
     10_000,
   );
 

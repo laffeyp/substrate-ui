@@ -19,7 +19,7 @@ import {
   sessionEventsPath,
   type RequestResult,
 } from "../src/window_host/requests";
-import { burst, check, runTest, withDaemon } from "./daemon_requests_rig";
+import { burst, runTest, withDaemon, checks } from "./daemon_requests_rig";
 import { type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";
 
@@ -52,7 +52,7 @@ async function checkSocketReuse(solo: DaemonRequests): Promise<void> {
   const second = await bundles(solo);
   const ridesOne =
     answered(first) && answered(second) && !first.reusedSocket && second.reusedSocket;
-  check(
+  checks.check(
     "reuse: two sequential requests from one host go over one socket",
     ridesOne &&
       answered(second) &&
@@ -74,13 +74,13 @@ async function checkUnreadBody(solo: DaemonRequests, expected: RequestResult): P
     deadlineMs: 10_000,
   });
   const after = await bundles(solo);
-  check(
+  checks.check(
     "reuse: a refusal whose body was unread answers 404 and closes its connection",
     answered(refused) && refused.status === 404 && refused.headers.connection === "close",
     describe(refused),
   );
   const intact = answered(after) && answered(expected) && after.body.equals(expected.body);
-  check(
+  checks.check(
     "reuse: the request after that refusal answers 200 on a fresh connection",
     intact && answered(after) && after.status === 200 && !after.reusedSocket,
     describe(after),
@@ -98,7 +98,7 @@ async function checkReadBody(solo: DaemonRequests): Promise<void> {
   const next = await bundles(solo);
   const kept =
     answered(read) && read.headers.connection !== "close" && answered(next) && next.reusedSocket;
-  check(
+  checks.check(
     "reuse: a request whose body its route read keeps its connection",
     kept && answered(read) && read.status === 400,
     `${describe(read)}; next ${describe(next)}`,
@@ -122,7 +122,7 @@ async function checkStreamsClose(
       req.on("error", () => resolve(undefined));
       req.end();
     });
-    check(
+    checks.check(
       `stream: the ${label} stream answers Connection: close`,
       connection === "close",
       String(connection),
@@ -148,7 +148,7 @@ async function checkResetRetry(dir: string): Promise<void> {
   try {
     const one = await requests.request({ path: "/a", deadlineMs: 5_000 });
     const two = await requests.request({ path: "/b", deadlineMs: 5_000 });
-    check(
+    checks.check(
       "reset: ECONNRESET on a reused connection before any answer byte is sent once more, on a fresh connection",
       one.kind === "response" &&
         two.kind === "response" &&
@@ -160,7 +160,7 @@ async function checkResetRetry(dir: string): Promise<void> {
     mode = "fresh-reset";
     const fresh = new DaemonRequests({ socketPath: path, maxSockets: 1 });
     const failed = await fresh.request({ path: "/c", deadlineMs: 5_000 });
-    check(
+    checks.check(
       "reset: ECONNRESET on a fresh connection is not retried",
       failed.kind === "failed" && failed.code === "ECONNRESET" && fresh.resetRetries === 0,
       `${failed.kind === "failed" ? failed.code : failed.kind}, resetRetries ${fresh.resetRetries}`,
@@ -181,7 +181,7 @@ async function checkBurstReuse(requests: DaemonRequests): Promise<void> {
     reused += results.filter((result) => result.kind === "response" && result.reusedSocket).length;
     sent += results.length;
   }
-  check(
+  checks.check(
     "reuse: 200 requests over 64 sockets reuse them (card 680 measured 0 of 200 on the HTTP/1.0 daemon)",
     reused > 0,
     `${reused} of ${sent} on a reused connection`,

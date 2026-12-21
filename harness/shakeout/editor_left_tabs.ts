@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { activeTab, settled, untilSettled, waitForApp } from "../library/window_reading";
+import { activeTab, untilSettled, waitForApp } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
@@ -28,38 +28,12 @@ import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { isSameJson } from "../library/json_text";
+import { takeEditorTurn } from "../library/pane_driving";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
-async function turn(win: Page, text: string): Promise<void> {
-  const before = await returned(win);
-  const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
-  await box.click();
-  await box.fill(text);
-  await win.keyboard.press("Enter");
-  await untilSettled(
-    win,
-    "the turn's Returned",
-    () => returned(win),
-    (n) => n > before,
-    300_000,
-  );
-  await settled(win);
-}
+
 const leftRows = (win: Page, kind: string) =>
   win.evaluate(
     `Array.from(document.querySelectorAll('[data-left-row="${kind}"]')).map(function (e) { return { path: e.getAttribute("data-path"), lit: e.getAttribute("data-lit") === "1" }; })`,
@@ -147,7 +121,7 @@ async function main(): Promise<void> {
       "the open rows",
       () => leftRows(win, "open"),
       (r) =>
-        same(r, [
+        isSameJson(r, [
           { path: "src/menu.ts", lit: false },
           { path: "src/cart.ts", lit: true },
         ]),
@@ -165,7 +139,7 @@ async function main(): Promise<void> {
       (a) => a === "src/menu.ts",
     );
 
-    await turn(win, "Use read_file on src/tax.ts. Then reply done.");
+    await takeEditorTurn(win, "Use read_file on src/tax.ts. Then reply done.");
     await win.locator('[data-editor-left-tab="files"]').first().click();
     await win.locator('[data-tree-row="README.md"]').first().click();
     await untilSettled(
@@ -220,7 +194,7 @@ async function main(): Promise<void> {
       win,
       "the activity rows",
       async () => (await leftRows(win, "activity")).map((r) => r.path),
-      (r) => same(r, want),
+      (r) => isSameJson(r, want),
     );
     const outside = (await win.evaluate(
       `(function () { var col = document.querySelector("[data-editor-area=left]").getBoundingClientRect(); return Array.from(document.querySelectorAll("[data-editor-left-tab], [data-left-row] > span, [data-editor-fold=left]")).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && (r.right > col.right + 0.5 || r.left < col.left - 0.5); }).map(function (e) { return e.outerHTML.slice(0, 70); }); })()`,
@@ -244,7 +218,7 @@ async function main(): Promise<void> {
     const opened = recs
       .filter((r) => r.name === "EDITOR_FILE_OPENED")
       .map((r) => String(r.payload.how));
-    if (!same(opened.slice(openedBefore), ["tree", "activity"]))
+    if (!isSameJson(opened.slice(openedBefore), ["tree", "activity"]))
       throw new Error(
         `EDITOR_FILE_OPENED after the open tab: ${JSON.stringify(opened.slice(openedBefore))}`,
       );
@@ -252,7 +226,7 @@ async function main(): Promise<void> {
       .filter((r) => r.name === "EDITOR_DRAWN")
       .map((r) => String(r.payload.left_tab))
       .filter((t, i, a) => t !== a[i - 1]);
-    if (!same(tabs, ["files", "open", "files", "activity"]))
+    if (!isSameJson(tabs, ["files", "open", "files", "activity"]))
       throw new Error(`EDITOR_DRAWN.left_tab ${JSON.stringify(tabs)}`);
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.left_tab !== "activity")

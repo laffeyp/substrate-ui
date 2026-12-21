@@ -7,7 +7,7 @@ import type { ElectronApplication, Page } from "playwright";
 import { waitForApp } from "../library/window_reading";
 import { Steps, pollUntil } from "../library/step_verdicts";
 import { daemonAt } from "../library/daemon_client";
-import { splitLargest } from "../library/pane_driving";
+import { splitLargest, clickInPage } from "../library/pane_driving";
 import { Network, pendingLine, type Tracked } from "../library/request_tracker";
 import {
   ATTACH_BOUND,
@@ -17,7 +17,7 @@ import {
   type TurnStart,
 } from "../library/streaming_sessions";
 import { PoolOccupancy, mostAtOnce } from "./pool_occupancy";
-import { domClick, pickCli, rosterListsCli, told, waitCard, watchCard } from "./signin_card";
+import { pickCli, rosterListsCli, told, waitCard, watchCard } from "./signin_card";
 import { streamPanes } from "./stream_panes";
 
 export const CLI = "codex";
@@ -313,7 +313,7 @@ export async function cancelCard(win: Page, pane: number, opened: Opened): Promi
     return;
   }
   const cancelAt = Date.now();
-  await domClick(
+  await clickInPage(
     win.locator(`[data-signin-gate-card="${pane}"] button`).filter({ hasText: "cancel" }).first(),
   );
   const closed = () => Promise.resolve(sent("close", "POST", cancelAt)[0]);

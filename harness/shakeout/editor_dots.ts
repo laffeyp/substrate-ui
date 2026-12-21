@@ -22,13 +22,13 @@
 // relay in front of the daemon's socket must have seen no `/files` or `/diff` request. A plain
 // folder, bound the same way, must give DIFF_READ base none and no dot.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { buildKind, windowRecords, fileServiceRecords } from "../library/trace_reading";
+import { buildKind, windowRecords, fileServiceRecords, latestBoot } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
@@ -202,10 +202,9 @@ async function run(
         );
       }
     }
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const lines = (f: string) =>
-      readFileSync(join(traces, boot, f), "utf8")
+      readFileSync(join(boot, f), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

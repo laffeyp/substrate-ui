@@ -11,10 +11,11 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible } from "../library/window_reading";
+import { clickText } from "../library/pane_driving";
 
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
+
 const envelopes = (win: Page) =>
   win.evaluate(() =>
     ((window as any).__vm.get(1).snapshot().rawEnvelopes as Env[]).map((e) => ({
@@ -23,15 +24,7 @@ const envelopes = (win: Page) =>
       payload: e.payload,
     })),
   );
-const chip = async (win: Page, text: string) => {
-  await win
-    .locator("span")
-    .filter({ hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await settled(win);
-};
+
 const IO_KINDS = ["UserMessage", "ModelReply", "FinalAnswer", "ToolResult"];
 
 async function main(): Promise<void> {
@@ -43,7 +36,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
@@ -51,7 +44,7 @@ async function main(): Promise<void> {
       { timeout: 30_000 },
     );
     await win.keyboard.press("Meta+m");
-    await visible(win, '[data-vm-transcript-mount="reveal"]').waitFor({ timeout: 10_000 });
+    await firstVisible(win, '[data-vm-transcript-mount="reveal"]').waitFor({ timeout: 10_000 });
     await settled(win);
     const envs = await envelopes(win);
 
@@ -93,7 +86,7 @@ async function main(): Promise<void> {
     await inspect.waitFor({ state: "hidden", timeout: 5_000 });
     seen.push(`inspector UserMessage seq ${user.seq}, the record's payload exactly, closes`);
 
-    await chip(win, "i/o");
+    await clickText(win, "i/o");
     const want = envs.filter((e) => IO_KINDS.includes(e.kind) && e.payload).map((e) => e.seq);
     const docs = await win.evaluate(() => {
       const foot = Array.from(document.querySelectorAll("div")).find(
@@ -125,7 +118,7 @@ async function main(): Promise<void> {
       `i/o ${docs.length} documents, seqs ${JSON.stringify(got)}, first "UserMessage · input" hello`,
     );
 
-    await chip(win, "scene");
+    await clickText(win, "scene");
     await win
       .getByText(/^no 2-D grid on this record\./)
       .filter({ visible: true })

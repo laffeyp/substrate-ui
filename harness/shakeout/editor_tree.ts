@@ -24,18 +24,18 @@
 
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs, type Launch } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { buildKind, windowRecords, fileServiceRecords } from "../library/trace_reading";
+import { buildKind, windowRecords, fileServiceRecords, latestBoot } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import type { Anchor } from "../../src/renderer/editor/instrumentation/pixel_anchor";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { runFolder } from "../library/run_folder";
-import { setContentSize } from "../library/main_process_driving";
+import { sizeWindow } from "../library/main_process_driving";
 
 interface Want {
   rel: string;
@@ -120,12 +120,6 @@ async function domRows(win: Page): Promise<Want[]> {
   );
 }
 
-async function size(app: ElectronApplication, win: Page, w: number, h: number): Promise<void> {
-  await setContentSize(app, w, h);
-  await win.waitForFunction((cw) => window.innerWidth === cw, w, { timeout: 10_000 });
-  await settled(win);
-}
-
 async function runTree(
   name: string,
   root: string,
@@ -139,7 +133,7 @@ async function runTree(
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await size(app, win, 1512, 945);
+    await sizeWindow(app, win, 1512, 945);
     await bindPaneAsUser(win, "deterministic", { folder: root });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
@@ -239,10 +233,9 @@ async function runTree(
           `${name}, ${r.step}: the pixels ${JSON.stringify(r.anchor)} and the record ${JSON.stringify(p)} disagree`,
         );
     }
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const lines = (f: string) =>
-      readFileSync(join(traces, boot, f), "utf8")
+      readFileSync(join(boot, f), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

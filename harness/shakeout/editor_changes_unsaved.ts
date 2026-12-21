@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
@@ -43,19 +43,7 @@ const statusVs = (win: Page) =>
   win.evaluate(
     `(function () { var e = document.querySelector("[data-status-vs]"); return e ? e.textContent : null; })()`,
   ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 const sums = (cs: Card[]) =>
   cs.reduce(
     (t, c) => {
@@ -104,7 +92,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );

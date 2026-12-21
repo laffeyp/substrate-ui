@@ -34,8 +34,8 @@ import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { isSameJson } from "../library/json_text";
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page, kind: string) =>
   win.evaluate(
     `Array.from(document.querySelectorAll('[data-quick-row="${kind}"]')).map(function (e) { return e.getAttribute("data-path"); })`,
@@ -109,7 +109,7 @@ async function main(): Promise<void> {
       win,
       "the matches",
       () => rows(win, "match"),
-      (r) => same(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]),
+      (r) => isSameJson(r, ["src/lib/cart.ts", "tests/cart.test.ts", "src/ui/CartDrawer.tsx"]),
       10_000,
     );
     const lit = await win.evaluate(
@@ -123,7 +123,7 @@ async function main(): Promise<void> {
         win.evaluate(
           `Array.from(document.querySelectorAll("[data-quick-dot]")).map(function (e) { return e.getAttribute("data-quick-dot"); })`,
         ) as Promise<string[]>,
-      (d) => same(d, ["src/lib/cart.ts"]),
+      (d) => isSameJson(d, ["src/lib/cart.ts"]),
       10_000,
     );
     const inside = await win.evaluate(
@@ -169,7 +169,7 @@ async function main(): Promise<void> {
       win,
       "RECENT",
       () => rows(win, "recent"),
-      (r) => same(r, ["tests/cart.test.ts"]),
+      (r) => isSameJson(r, ["tests/cart.test.ts"]),
       10_000,
     );
 
@@ -224,7 +224,7 @@ async function main(): Promise<void> {
     const opened = recs
       .filter((r) => r.name === "EDITOR_FILE_OPENED")
       .map((r) => String(r.payload.how));
-    if (!same(opened, ["quick_open", "tree", "quick_open"]))
+    if (!isSameJson(opened, ["quick_open", "tree", "quick_open"]))
       throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
     const routed = recs.filter(
       (r) => r.name === "KEY_ROUTED" && r.payload.action === "quick-open",

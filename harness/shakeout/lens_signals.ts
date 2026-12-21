@@ -7,13 +7,11 @@
 // window-1.jsonl then holds exactly seven LENS_CHANGED, in that order, each in pane 1's context
 // with pane 1's session.
 
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { settled, waitForApp, waitForExpression, firstVisible } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
-
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -23,7 +21,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
@@ -34,7 +32,7 @@ async function main(): Promise<void> {
       () => (window as any).__vm.get(1).snapshot().sessionId as string,
     );
 
-    await visible(win, "textarea[data-input-bar]").fill("/language");
+    await firstVisible(win, "textarea[data-input-bar]").fill("/language");
     await win.keyboard.press("Enter");
     await waitForExpression(win, `document.querySelectorAll("[data-lang-row]").length > 0`, {
       timeout: 10_000,

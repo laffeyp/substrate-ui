@@ -22,12 +22,10 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs, type Launch } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
-
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
+import { waitForApp, firstVisible } from "../library/window_reading";
 
 type Rec = { name: string; window_id: number | null; payload: Record<string, unknown> };
 function mainRecords(launch: Launch): Rec[] {
@@ -210,7 +208,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,

@@ -12,12 +12,7 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-
-type Signal = { name: string; payload?: Record<string, unknown> };
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
-const signals = (win: Page) =>
-  win.evaluate(() => (window as unknown as { __vmSignals?: Signal[] }).__vmSignals ?? []);
+import { settled, waitForApp, firstVisible, windowSignals } from "../library/window_reading";
 
 const footer = (win: Page) =>
   win.evaluate(() => {
@@ -48,7 +43,7 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await visible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
+    await firstVisible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
 
     const unbound = await waitFooter(
       win,
@@ -58,14 +53,14 @@ async function main(): Promise<void> {
     seen.push(`unbound ${JSON.stringify(unbound)}`);
 
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
       undefined,
       { timeout: 30_000 },
     );
-    const crumb = (await visible(win, "[data-crumb]").innerText()).trim();
+    const crumb = (await firstVisible(win, "[data-crumb]").innerText()).trim();
     const bound = await waitFooter(
       win,
       (s) => s[0] === "● live" && s[1] === `session ${crumb}`,
@@ -82,8 +77,8 @@ async function main(): Promise<void> {
     await waitFooter(win, (s) => s[2] === "⌘M toggles meta", "the meta hint back after Escape");
     seen.push("records hint, and back");
 
-    await visible(win, "textarea[data-input-bar]").fill("/");
-    await visible(win, '[data-slash-row="/exit"]').click();
+    await firstVisible(win, "textarea[data-input-bar]").fill("/");
+    await firstVisible(win, '[data-slash-row="/exit"]').click();
     await win.getByText("end session", { exact: true }).filter({ visible: true }).first().click();
     await win.waitForFunction(
       () =>
@@ -156,7 +151,7 @@ async function main(): Promise<void> {
     }
     seen.push("first run shows the template's texts");
 
-    const before = (await signals(win)).length;
+    const before = (await windowSignals(win)).length;
     await win
       .getByText("DRIVERS ON THIS MACHINE", { exact: true })
       .locator("xpath=following-sibling::*")
@@ -166,7 +161,7 @@ async function main(): Promise<void> {
     await win
       .getByText("DRIVERS ON THIS MACHINE", { exact: true })
       .waitFor({ state: "hidden", timeout: 5_000 });
-    const picked = (await signals(win)).slice(before).find((s) => s.name === "DRIVER_PICKED");
+    const picked = (await windowSignals(win)).slice(before).find((s) => s.name === "DRIVER_PICKED");
     if (!picked || picked.payload?.driver !== "deterministic")
       throw new Error(
         `expected DRIVER_PICKED {driver: deterministic}; got ${JSON.stringify(picked ?? null)}`,

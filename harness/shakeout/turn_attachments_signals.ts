@@ -13,23 +13,14 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { daemonOf } from "../library/daemon_client";
+import { callDaemon } from "../library/daemon_client";
+import { latestBoot } from "../library/trace_reading";
 
 type Rec = { name: string; payload: Record<string, unknown> };
-
-async function call(
-  win: Page,
-  method: string,
-  url: string,
-  body?: unknown,
-): Promise<{ status: number; data: any }> {
-  const got = await daemonOf(win).call(method, url, body);
-  return { status: got.status, data: got.data };
-}
 
 function recordEntries(root: string): any[] {
   return readdirSync(root)
@@ -59,12 +50,12 @@ async function main(): Promise<void> {
     );
     const s = `/api/session/${encodeURIComponent(sid)}`;
 
-    const made = await call(win, "PUT", `${s}/file?path=attached.txt`, {
+    const made = await callDaemon(win, "PUT", `${s}/file?path=attached.txt`, {
       text: "alpha\nbeta\ngamma\n",
     });
     if (made.status !== 200)
       throw new Error(`writing attached.txt: ${made.status} ${JSON.stringify(made.data)}`);
-    const before = await call(win, "GET", s);
+    const before = await callDaemon(win, "GET", s);
     const root = before.data.record as string;
     const first = recordEntries(root).find((e) => e.kind === "UserMessage");
     const attachments = [
@@ -73,10 +64,10 @@ async function main(): Promise<void> {
       { kind: "event", label: "turn 0", ref: `seq:${first.seq}` },
       { kind: "file", label: "gone.txt", ref: "gone.txt" },
     ];
-    const turn = await call(win, "POST", `${s}/turn`, { text: "look at these", attachments });
+    const turn = await callDaemon(win, "POST", `${s}/turn`, { text: "look at these", attachments });
     if (turn.status !== 200)
       throw new Error(`the turn with attachments: ${turn.status} ${JSON.stringify(turn.data)}`);
-    const bad = await call(win, "POST", `${s}/turn`, {
+    const bad = await callDaemon(win, "POST", `${s}/turn`, {
       text: "and this",
       attachments: [{ kind: "file", label: "x", ref: "../outside.txt" }],
     });
@@ -84,9 +75,8 @@ async function main(): Promise<void> {
       throw new Error(`an attachment outside the workspace answered ${bad.status}, expected 400`);
     await app.close();
 
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const recs = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const recs = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as Rec)
@@ -110,7 +100,7 @@ async function main(): Promise<void> {
       throw new Error(
         `server.jsonl's turn records: ${JSON.stringify(shape)}, expected ${JSON.stringify(want)}`,
       );
-    const all = readFileSync(join(traces, boot, "server.jsonl"), "utf8");
+    const all = readFileSync(join(boot, "server.jsonl"), "utf8");
     if (all.includes("attached.txt") || all.includes("gamma") || all.includes("gone.txt"))
       throw new Error("a path or text reached the trace (E1)");
 

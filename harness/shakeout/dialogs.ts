@@ -14,10 +14,9 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible, isSettingsOpen } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const signals = (win: Page) =>
   win.evaluate(() =>
     ((window as unknown as { __vmSignals?: { name: string }[] }).__vmSignals ?? []).map(
@@ -30,12 +29,12 @@ const sizeLabel = (win: Page) =>
     .filter({ visible: true })
     .first()
     .innerText();
-const settingsOpen = (win: Page) => win.getByText("SETTINGS · ⌘,", { exact: true }).isVisible();
+
 const endOpen = (win: Page) => win.getByText(/^End session/).isVisible();
 
 async function openEnd(win: Page): Promise<void> {
-  await visible(win, "textarea[data-input-bar]").fill("/");
-  await visible(win, '[data-slash-row="/exit"]').click();
+  await firstVisible(win, "textarea[data-input-bar]").fill("/");
+  await firstVisible(win, '[data-slash-row="/exit"]').click();
   await win.getByText(/^End session/).waitFor({ timeout: 5_000 });
 }
 
@@ -48,7 +47,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
@@ -114,7 +113,7 @@ async function main(): Promise<void> {
     );
     await win.keyboard.press("Escape");
     await settled(win);
-    if (await settingsOpen(win)) throw new Error("Escape left the settings dialog open");
+    if (await isSettingsOpen(win)) throw new Error("Escape left the settings dialog open");
     seen.push(`settings ${before} → ${raised}, Escape closes`);
 
     await win.reload();

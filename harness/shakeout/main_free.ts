@@ -77,6 +77,7 @@ import {
   startStreams,
   type Session,
 } from "../library/streaming_sessions";
+import { gitOutput } from "../library/scratch_repository";
 
 const net = new Network();
 
@@ -156,9 +157,6 @@ interface StageResult {
   windowRecs: number;
   mainRecs: number;
 }
-
-const git = (...args: string[]) =>
-  (spawnSync("git", args, { encoding: "utf8" }).stdout || "").trim();
 
 interface Rig {
   app: ElectronApplication;
@@ -375,7 +373,7 @@ async function run(): Promise<number> {
   let rig: Rig | null = null;
   try {
     console.log(
-      `main_free: ${spawnSync("sysctl", ["-n", "machdep.cpu.brand_string"], { encoding: "utf8" }).stdout.trim()}, node ${process.version}, commit ${git("rev-parse", "--short=12", "HEAD")} (${git("rev-parse", "--abbrev-ref", "HEAD")}), ${new Date().toISOString()}`,
+      `main_free: ${spawnSync("sysctl", ["-n", "machdep.cpu.brand_string"], { encoding: "utf8" }).stdout.trim()}, node ${process.version}, commit ${gitOutput("rev-parse", "--short=12", "HEAD")} (${gitOutput("rev-parse", "--abbrev-ref", "HEAD")}), ${new Date().toISOString()}`,
     );
     console.log(
       `main_free: ${WINDOWS} windows x ${PANES} panes, ${STREAM_PER_S} lines/s per pane, ${RAMP ? `ramp ${RAMP_STEPS.join(",")} workers x ${STAGE_S} s` : `${WORKERS} workers until server.jsonl passes ${TRACE_MB} MB, then ${HOLD_S} s`}`,

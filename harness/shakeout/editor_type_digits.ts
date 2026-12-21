@@ -21,13 +21,12 @@
 // Screenshots go to runs/packaged/sprint-468-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import {
   bootedPayload,
   buildKind,
@@ -38,14 +37,12 @@ import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { digestOf } from "../library/digests";
+import { bytesRowText } from "../library/editor_reading";
 
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
 const BIG = 3 * 1024 * 1024;
-const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
-const row = (win: Page, path: string, r: number) =>
-  win.evaluate(
-    `(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`,
-  ) as Promise<string | null>;
+
 const attr = (win: Page, sel: string, name: string) =>
   win.evaluate(
     `(function () { var e = document.querySelector(${JSON.stringify(sel)}); return e ? e.getAttribute(${JSON.stringify(name)}) : null; })()`,
@@ -60,19 +57,7 @@ const codeLines = (win: Page) =>
   win.evaluate(
     `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
   ) as Promise<string[]>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 async function main(): Promise<void> {
   const shots = runFolder("sprint-468", buildKind());
   const big = Buffer.alloc(BIG);
@@ -96,7 +81,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -142,7 +127,7 @@ async function main(): Promise<void> {
     const hexRow = await untilSettled(
       win,
       "hex row 4 typed",
-      () => row(win, "blob.bin", 4),
+      () => bytesRowText(win, "blob.bin", 4),
       (t) => !!t && t.startsWith("00000040  40 42 42 43"),
     );
     if ((await attr(win, `${view} [data-byte="65"]`, "data-changed")) !== "1")
@@ -166,7 +151,7 @@ async function main(): Promise<void> {
     const binRow = await untilSettled(
       win,
       "binary row 11 typed",
-      () => row(win, "blob.bin", 11),
+      () => bytesRowText(win, "blob.bin", 11),
       (t) => !!t && t.startsWith("00000042: 01000100 01000011"),
     );
     await win.screenshot({ path: join(shots, "binary-typed.png") });
@@ -176,7 +161,7 @@ async function main(): Promise<void> {
     const octRow = await untilSettled(
       win,
       "octal row 4 typed",
-      () => row(win, "blob.bin", 4),
+      () => bytesRowText(win, "blob.bin", 4),
       (t) => !!t && t.startsWith("0000100   100 102 104 105 104"),
     );
     await win.screenshot({ path: join(shots, "octal-typed.png") });
@@ -184,7 +169,7 @@ async function main(): Promise<void> {
     const undone = await untilSettled(
       win,
       "octal row 4 after Undo",
-      () => row(win, "blob.bin", 4),
+      () => bytesRowText(win, "blob.bin", 4),
       (t) => !!t && t.startsWith("0000100   100 102 104 103 104"),
     );
     await pick("text");
@@ -200,7 +185,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hex row 4 typed again",
-      () => row(win, "blob.bin", 4),
+      () => bytesRowText(win, "blob.bin", 4),
       (t) => !!t && t.startsWith("00000040  40 42 44 45 44 45"),
     );
     await clickMenuItem(app, "menu-save");
@@ -227,12 +212,12 @@ async function main(): Promise<void> {
       (n) => n === 0,
     );
     await win.screenshot({ path: join(shots, "saved.png") });
-    const bigSha = sha(disk("big.bin"));
+    const bigSha = digestOf(disk("big.bin"));
     await win.locator('[data-tree-row="big.bin"]').first().click();
     await untilSettled(
       win,
       "big.bin in hex",
-      () => row(win, "big.bin", 0),
+      () => bytesRowText(win, "big.bin", 0),
       (t) => !!t && t.startsWith("00000000  00 41 00 00"),
     );
     await untilSettled(
@@ -247,7 +232,7 @@ async function main(): Promise<void> {
       () => statusPos(win),
       (t) => !!t && t.startsWith("big.bin · 0x0 · ") && !t.includes("read-only"),
     );
-    if (sha(disk("big.bin")) !== bigSha) throw new Error("big.bin changed on disk");
+    if (digestOf(disk("big.bin")) !== bigSha) throw new Error("big.bin changed on disk");
     await app.close();
 
     const recs = windowRecords(launch);

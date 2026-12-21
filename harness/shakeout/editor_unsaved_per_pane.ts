@@ -16,15 +16,12 @@ import { watchDaemon } from "../library/daemon_relay";
 import { writesNotAtDaemon } from "../library/service_host_route_checks";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
-import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { report, type Step, StepReader } from "./multiple_pane_steps";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 
-let at = "start";
-const read = (win: Page, label: string, pane: number, shots: string) => {
-  at = label;
-  return readStep(win, label, pane, shots);
-};
+const reader = new StepReader();
+
 const dots = (win: Page) =>
   win.evaluate(() =>
     Array.from(document.querySelectorAll("[data-editor-tab-unsaved]"))
@@ -67,7 +64,7 @@ async function main(): Promise<void> {
     await openFile(win, A.root, keptA);
     await openFile(win, A.root, editA);
     await typeAtTop(win, markA);
-    steps.push(await read(win, "S4 pane 1 edited", 1, shots));
+    steps.push(await reader.read(win, "S4 pane 1 edited", 1, shots));
     const d1 = await dots(win);
     if (JSON.stringify(d1) !== JSON.stringify([editA]))
       errs.push(`S4 pane 1: unsaved dots on ${JSON.stringify(d1)}; edited ${editA}`);
@@ -86,7 +83,7 @@ async function main(): Promise<void> {
     if (d2a.length) errs.push(`S4 pane 2, before any edit: unsaved dots on ${JSON.stringify(d2a)}`);
     await openFile(win, B.root, editB);
     await typeAtTop(win, markB);
-    steps.push(await read(win, "S4 pane 2 edited", 2, shots));
+    steps.push(await reader.read(win, "S4 pane 2 edited", 2, shots));
     const d2 = await dots(win);
     if (JSON.stringify(d2) !== JSON.stringify([editB]))
       errs.push(`S4 pane 2: unsaved dots on ${JSON.stringify(d2)}; edited ${editB}`);
@@ -120,7 +117,7 @@ async function main(): Promise<void> {
     );
     await focusPane(win, 2);
     await openEditor(win);
-    steps.push(await read(win, "S5 pane 2 after pane 1's send", 2, shots));
+    steps.push(await reader.read(win, "S5 pane 2 after pane 1's send", 2, shots));
     const d2b = await dots(win);
     if (JSON.stringify(d2b) !== JSON.stringify([editB]))
       errs.push(
@@ -129,7 +126,7 @@ async function main(): Promise<void> {
     await leaveEditor(win);
     await focusPane(win, 1);
     await openEditor(win);
-    steps.push(await read(win, "S5 pane 1 after its send", 1, shots));
+    steps.push(await reader.read(win, "S5 pane 1 after its send", 1, shots));
     const d1b = await dots(win);
     if (d1b.length) errs.push(`S5 pane 1 after its send: unsaved dots on ${JSON.stringify(d1b)}`);
     await leaveEditor(win);
@@ -158,7 +155,7 @@ async function main(): Promise<void> {
     code = 0;
   } catch (e) {
     console.error(
-      `editor_unsaved_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`,
+      `editor_unsaved_per_pane: FAIL at "${reader.at}" — ${(e as Error).message.split("\n")[0]}`,
     );
   } finally {
     await app.close().catch(() => undefined);

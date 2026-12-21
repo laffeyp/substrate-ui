@@ -25,6 +25,7 @@ import { watchDaemon } from "../library/daemon_relay";
 import { Network, heldRequests } from "../library/request_tracker";
 import { scratchRepository } from "../library/scratch_repository";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { CheckCount } from "../library/step_verdicts";
 
 const DAEMON_FETCH_ROUTES =
   /^\/api\/(session\/[^/?]+\/(file|files|files\/list|files\/find|diff|bytes|lines|search|search\/replace)(\?|$)|session\/[^/?]+$|cli\/)/;
@@ -40,11 +41,7 @@ const shownLines = (win: Page): Promise<string[]> =>
     `(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
   );
 
-let failures = 0;
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
+const checks = new CheckCount();
 
 async function main(): Promise<number> {
   const base =
@@ -138,14 +135,14 @@ async function main(): Promise<number> {
     await settled(win);
 
     const mine = seen.filter((entry) => DAEMON_FETCH_ROUTES.test(entry.path.split("#")[0]));
-    check(
+    checks.check(
       "the page started no daemonFetch request while the editor opened, listed, read, saved and searched",
       mine.length === 0,
       mine.length === 0
         ? `${seen.length} requests seen in all`
         : mine.map((entry) => `${entry.method} ${entry.path} (${entry.type})`).join("; "),
     );
-    check(
+    checks.check(
       "the work was done: the file is saved on disk, the search listed it, the tree showed it",
       readFileSync(cart, "utf8") === saved,
     );
@@ -157,7 +154,7 @@ async function main(): Promise<number> {
       () => seen.some((entry) => entry.path === "/api/bundles"),
       (found) => found,
     );
-    check(
+    checks.check(
       "control: a page image load of /api/bundles is recorded by the session, so the probe can see requests",
       seen.some((entry) => entry.path === "/api/bundles"),
     );
@@ -165,7 +162,7 @@ async function main(): Promise<number> {
       `probe: ${seen.length} requests seen: ${[...new Set(seen.map((entry) => `${entry.method} ${entry.path.replace(/\/api\/session\/[^/]+/, "/api/session/<id>").split("?")[0]}`))].join("; ")}`,
     );
     const held = await heldRequests("daemon_fetch_probe", net, [1], plant);
-    check(
+    checks.check(
       "no request is held: none without an answer at the end, none ended by its deadline",
       held.length === 0,
       held.join("; "),
@@ -175,9 +172,11 @@ async function main(): Promise<number> {
     plant?.stop();
   }
   console.log(
-    failures === 0 ? "daemon_fetch_probe: ok" : `daemon_fetch_probe: ${failures} check(s) FAILED`,
+    checks.failures === 0
+      ? "daemon_fetch_probe: ok"
+      : `daemon_fetch_probe: ${checks.failures} check(s) FAILED`,
   );
-  return failures === 0 ? 0 : 1;
+  return checks.failures === 0 ? 0 : 1;
 }
 
 main()

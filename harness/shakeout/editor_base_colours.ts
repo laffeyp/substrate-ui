@@ -14,14 +14,14 @@
 // Screenshots go to runs/packaged/sprint-450-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload, buildKind } from "../library/trace_reading";
+import { bootedPayload, buildKind, latestBoot } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 
@@ -98,13 +98,12 @@ async function look(
     )) as string | null;
     await win.screenshot({ path: shot });
     await app.close();
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
-    const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const main = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

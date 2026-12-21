@@ -10,10 +10,11 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { stateAfterKey } from "../library/pane_driving";
 
 const STATE = `(() => {
   const lit = document.querySelector('[data-records-lit="1"]');
@@ -26,11 +27,6 @@ const STATE = `(() => {
   };
 })()`;
 type S = { lit: string; litIsSession: boolean; sessions: number; onRecords: boolean };
-async function press(win: Page, key: string): Promise<S> {
-  await win.keyboard.press(key);
-  await settled(win);
-  return win.evaluate(STATE) as Promise<S>;
-}
 
 async function main(): Promise<void> {
   const folder = join(__dirname, ".scratch", "records-keys-" + process.pid);
@@ -63,34 +59,35 @@ async function main(): Promise<void> {
       `document.activeElement && document.activeElement.blur && document.activeElement.blur()`,
     );
 
-    let s = await press(win, "ArrowDown");
-    for (let i = 0; i < 10 && !s.lit.includes(leaf); i++) s = await press(win, "ArrowDown");
+    let s = await stateAfterKey<S>(win, "ArrowDown", STATE);
+    for (let i = 0; i < 10 && !s.lit.includes(leaf); i++)
+      s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     if (!s.lit.includes(leaf))
       throw new Error(`↓ never lit the folder's row: ${JSON.stringify(s)}`);
     const folderRow = s.lit;
-    s = await press(win, "ArrowRight");
+    s = await stateAfterKey<S>(win, "ArrowRight", STATE);
     await waitForExpression(win, `document.querySelectorAll("[data-records-session]").length > 0`, {
       timeout: 10_000,
     }).catch(() => {
       throw new Error("→ on the folder's row showed no session");
     });
-    s = await press(win, "ArrowDown");
+    s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     if (!s.litIsSession) throw new Error(`↓ under the opened row lit ${JSON.stringify(s)}`);
-    s = await press(win, "ArrowLeft");
+    s = await stateAfterKey<S>(win, "ArrowLeft", STATE);
     if (s.lit !== folderRow || s.sessions !== 0)
       throw new Error(`← on a session gave ${JSON.stringify(s)}; want the folder lit and folded`);
-    s = await press(win, "Shift+Enter");
+    s = await stateAfterKey<S>(win, "Shift+Enter", STATE);
     await waitForExpression(win, `document.querySelectorAll("[data-records-session]").length > 0`, {
       timeout: 10_000,
     }).catch(() => {
       throw new Error("⇧↵ on the folder's row did not open it");
     });
-    s = await press(win, "ArrowDown");
+    s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     if (!s.litIsSession) throw new Error(`↓ after ⇧↵ lit ${JSON.stringify(s)}`);
     const name = (await win.evaluate(
       `(document.querySelector('[data-records-lit="1"][data-records-session] > span:nth-child(2)') || {}).textContent || ""`,
     )) as string;
-    s = await press(win, "Enter");
+    s = await stateAfterKey<S>(win, "Enter", STATE);
     await waitForExpression(
       win,
       `!document.querySelector("[data-records-workspaces]") && !!window.__vm.get(1).snapshot().sessionId`,

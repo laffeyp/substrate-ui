@@ -10,21 +10,22 @@ import { MessageChannel } from "node:worker_threads";
 import { DaemonRequests } from "../../src/window_host/requests";
 import { routedDaemon } from "../../src/window_host/routed_daemon";
 import { ServiceLink } from "../../src/window_host/service_link";
-import { scratchDir } from "../library/scratch_folders";
+import { scratchDir, unlockFolder } from "../library/scratch_folders";
 import { answerHashOf, daemonCall, rawOf, sameAnswer } from "./answers";
 import type { ReadCase } from "./read_cases";
 import { runReadCase } from "./read_checks";
 import { caseReadRefusals } from "./read_refusals";
 import { openWorld } from "./read_world";
 import { replaceCases } from "./replace_cases";
-import { check, row, timed } from "./report";
+import { row, timed, checks } from "./report";
 import { oddSearchCases, searchGetCases, searchPostCases, searchRegexCases } from "./search_cases";
 import { caseSearchLarge } from "./search_large_bodies";
 import { caseSearchPatterns } from "./search_patterns";
-import { oddSearchWorkspace, searchWorkspace, unlockSearch } from "./search_workspaces";
-import { hostEnd, newService, rawLink, rawRead } from "./service_links";
+import { oddSearchWorkspace, searchWorkspace } from "./search_workspaces";
+import { newService, rawLink, rawRead } from "./service_links";
 import { session } from "./test_daemon";
 import type { Fixture } from "./workspaces";
+import { hostEnd } from "../library/host_ports";
 
 async function searchWorld(
   daemonSocket: string,
@@ -70,7 +71,7 @@ async function caseSearchRefusals(daemonSocket: string): Promise<void> {
           deadlineMs: 30_000,
         }),
       );
-      check(
+      checks.check(
         `${route} POST of ${what}: the daemon's 404 and its text, through the window host`,
         direct.status === 404 && sameAnswer(routed, direct),
         `${direct.status} ${direct.body.toString("utf8")}`,
@@ -99,7 +100,7 @@ async function caseSearchCancel(): Promise<void> {
   const began = Date.now();
   const whole = await rawRead(link, "search", "s_x", ws, "q=needle");
   const took = Date.now() - began;
-  check(
+  checks.check(
     "search, a whole read of 40,000 files answers (the control: it takes long enough for a cancel to land first)",
     whole !== null && whole.status === 200 && took > 200,
     `${took} ms`,
@@ -116,7 +117,7 @@ async function caseSearchCancel(): Promise<void> {
   await sleep(40);
   link.port.postMessage({ op: "cancel", id });
   await sleep(took + 600);
-  check(
+  checks.check(
     "search, a cancelled read answers nothing and reports no tag",
     heard.length === 0 && svc.reports.length === 0,
     `heard ${JSON.stringify(heard)}; ${svc.reports.length} report(s)`,
@@ -134,7 +135,7 @@ export async function caseSearches(daemonSocket: string): Promise<void> {
       true,
     );
   } finally {
-    unlockSearch(main);
+    unlockFolder(main);
   }
   await searchWorld(
     daemonSocket,

@@ -32,12 +32,9 @@ import {
   type PoolStats,
 } from "../src/window_host/requests";
 import { scratchDir } from "./library/scratch_folders";
+import { CheckCount } from "./library/step_verdicts";
 
-let failures = 0;
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
+const checks = new CheckCount();
 
 const SHORT_SOCKETS = 4;
 const HELD = 40;
@@ -134,17 +131,17 @@ type Load = Awaited<ReturnType<typeof underLoad>>;
 function burstChecks(split: Load, heldAtStub: number): void {
   const burst = outcome(split.burst);
   const { held } = split.stats;
-  check(
+  checks.check(
     `a burst of ${BURST} short requests beside ${HELD} held requests and ${STREAMS} streams: all answer 200`,
     burst.answered === BURST,
     shown(burst),
   );
-  check(
+  checks.check(
     `...and none waits over ${BOUND_MS} ms for a socket`,
     burst.answered === BURST && burst.maxQueuedMs <= BOUND_MS,
     shown(burst),
   );
-  check(
+  checks.check(
     `the held requests are in flight, none waiting (no cap on the held lane)`,
     heldAtStub === HELD &&
       held.peakInFlight === HELD &&
@@ -156,26 +153,26 @@ function burstChecks(split: Load, heldAtStub: number): void {
 
 function statsChecks(stats: PoolStats): void {
   const { short, streams } = stats;
-  check(
+  checks.check(
     `the short lane's peak is within its ${SHORT_SOCKETS} sockets and its sockets count is its cap`,
     short.peakInFlight === SHORT_SOCKETS &&
       short.sockets === SHORT_SOCKETS &&
       short.peakSockets <= SHORT_SOCKETS,
     `peak in flight ${short.peakInFlight}, peak sockets ${short.peakSockets}`,
   );
-  check(
+  checks.check(
     `the short lane queued the rest of the burst, and says how long each waited`,
     short.peakQueued === BURST - SHORT_SOCKETS &&
       short.queueWaitMs.p99 !== null &&
       short.admitted === BURST,
     `peak queued ${short.peakQueued}, admitted ${short.admitted}, p99 ${short.queueWaitMs.p99?.toFixed(2)} ms`,
   );
-  check(
+  checks.check(
     `streams are counted apart from both lanes`,
     streams.peakOpen === STREAMS && streams.open === STREAMS && short.peakInFlight <= SHORT_SOCKETS,
     `${streams.open} open, peak ${streams.peakOpen}`,
   );
-  check(
+  checks.check(
     `no connect was refused and none retried`,
     stats.refusedConnects + stats.retries + stats.resetRetries === 0,
     JSON.stringify({
@@ -192,7 +189,7 @@ function fileCheck(written: PoolStats | null): void {
     written.held.peakInFlight === HELD &&
     written.streams.peakOpen === STREAMS &&
     written.short.admitted === BURST;
-  check(
+  checks.check(
     `SUBSTRATE_POOL_STATS_DIR: the host writes host-<pid>.json with the pool's measurements`,
     ok,
     written
@@ -228,7 +225,7 @@ function readStats(dir: string): PoolStats | null {
 async function sharedLane(daemon: { release: () => void }, socket: string): Promise<void> {
   const shared = await underLoad(socket, undefined, false, 1_500);
   const burst = outcome(shared.burst);
-  check(
+  checks.check(
     `control: with the held requests on the short lane's ${SHORT_SOCKETS} sockets, the short burst is starved`,
     burst.answered < BURST || burst.maxQueuedMs > BOUND_MS,
     shared.burst === "timed out" ? "no short request answered in 1.5 s" : shown(burst),
@@ -246,12 +243,12 @@ async function laneChoice(daemon: { release: () => void }, socket: string): Prom
   void probe.request({ path: "/held", deadlineMs: 10_000, held: true });
   await sleep(100);
   const lanes = probe.poolStats();
-  check(
+  checks.check(
     `a request's lane: a deadline short of "none" is short, "none" is held, an explicit \`held\` wins`,
     lanes.short.peakInFlight === 2 && lanes.held.peakInFlight === 2,
     `short ${lanes.short.peakInFlight}, held ${lanes.held.peakInFlight}`,
   );
-  check(
+  checks.check(
     `HELD_FROM_DEADLINE_MS equals the host's NO_DEADLINE_MS`,
     HELD_FROM_DEADLINE_MS === NO_DEADLINE_MS,
     `${HELD_FROM_DEADLINE_MS} and ${NO_DEADLINE_MS}`,
@@ -275,8 +272,10 @@ async function main(): Promise<void> {
     daemon.server.closeAllConnections();
     daemon.server.close();
   }
-  console.log(failures === 0 ? "pool_lanes: ok" : `pool_lanes: ${failures} check(s) failed`);
-  process.exit(failures === 0 ? 0 : 1);
+  console.log(
+    checks.failures === 0 ? "pool_lanes: ok" : `pool_lanes: ${checks.failures} check(s) failed`,
+  );
+  process.exit(checks.failures === 0 ? 0 : 1);
 }
 
 main().catch((err) => {

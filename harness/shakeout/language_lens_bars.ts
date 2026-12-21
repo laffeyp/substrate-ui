@@ -9,7 +9,7 @@
 // selection to turn 2; ↵ opens the stream.
 
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import {
   LANGUAGE_MEASURES,
   LANGUAGE_WATCHED,
@@ -19,27 +19,9 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
+import { sendMessage, takeTurn } from "../library/pane_driving";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
-
-async function type(win: Page, text: string): Promise<void> {
-  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
-  await bar.click();
-  await bar.fill(text);
-  await win.keyboard.press("Enter");
-}
-
-async function turn(win: Page, text: string): Promise<void> {
-  const before = (await win.evaluate(
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`,
-  )) as number;
-  await type(win, text);
-  await waitForExpression(
-    win,
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`,
-    { timeout: 20_000 },
-  );
-}
 
 const visible = (attr: string) =>
   `Array.from(document.querySelectorAll('[${attr}]')).filter((e) => e.offsetParent !== null || e.getClientRects().length)`;
@@ -52,12 +34,12 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    await turn(win, "one");
-    await turn(win, "two");
-    await type(win, "/length full");
+    await takeTurn(win, "one", BAR);
+    await takeTurn(win, "two", BAR);
+    await sendMessage(win, "/length full");
     await settled(win);
-    await turn(win, "three");
-    await turn(win, "four");
+    await takeTurn(win, "three", BAR);
+    await takeTurn(win, "four", BAR);
     const sid = (await win.evaluate(`window.__vm.get(1).snapshot().sessionId`)) as string;
 
     await win.keyboard.press("Meta+m");

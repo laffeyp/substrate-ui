@@ -7,11 +7,12 @@
 // row and folds it.
 
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { repositoryScratchDir } from "../library/scratch_folders";
+import { stateAfterKey } from "../library/pane_driving";
 
 const STATE = `(() => {
   const rows = Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).filter((e) => e.offsetParent !== null);
@@ -23,11 +24,6 @@ const STATE = `(() => {
   };
 })()`;
 type S = { lit: string; litIsSession: boolean; sessions: number };
-async function press(win: Page, key: string): Promise<S> {
-  await win.keyboard.press(key);
-  await settled(win);
-  return win.evaluate(STATE) as Promise<S>;
-}
 
 async function main(): Promise<void> {
   const folder = repositoryScratchDir("ws-left-");
@@ -54,11 +50,12 @@ async function main(): Promise<void> {
 
     await win.locator("input[data-ws-input]").first().click();
     let s = (await win.evaluate(STATE)) as S;
-    for (let i = 0; i < 8 && !s.lit.includes(leaf); i++) s = await press(win, "ArrowDown");
+    for (let i = 0; i < 8 && !s.lit.includes(leaf); i++)
+      s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     if (!s.lit.includes(leaf))
       throw new Error(`↓ never lit the folder's row: ${JSON.stringify(s)}`);
     const folderRow = s.lit;
-    s = await press(win, "Shift+Enter");
+    s = await stateAfterKey<S>(win, "Shift+Enter", STATE);
     await waitForExpression(
       win,
       `Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`,
@@ -66,10 +63,10 @@ async function main(): Promise<void> {
     ).catch(() => {
       throw new Error("⇧↵ on the folder's row showed no session");
     });
-    s = await press(win, "ArrowDown");
+    s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     if (!s.litIsSession) throw new Error(`↓ under the opened row lit ${JSON.stringify(s)}`);
     const session = s.lit;
-    s = await press(win, "ArrowLeft");
+    s = await stateAfterKey<S>(win, "ArrowLeft", STATE);
     if (s.lit !== folderRow || s.sessions !== 0)
       throw new Error(
         `← on "${session}" gave ${JSON.stringify(s)}; want the folder's row lit and folded`,

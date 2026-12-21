@@ -18,10 +18,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible } from "../library/window_reading";
 import { VOLATILE_TEXT, normalizeVolatileText } from "./volatile_text";
 import { setContentSize } from "../library/main_process_driving";
 import { EDITOR_SCREENS, captureEditorScreens, prepareWorkspace } from "./editor_screens";
+import { clickText } from "../library/pane_driving";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const FOLDER = join(REPO_ROOT, "harness", "shakeout", ".scratch", "pixel");
@@ -95,19 +96,6 @@ async function shoot(
   console.log(`[pixel] ${screen}`);
 }
 
-const visible = (win: Page, selector: string) =>
-  win.locator(selector).filter({ visible: true }).first();
-
-async function clickText(win: Page, text: string): Promise<void> {
-  await win
-    .locator("span")
-    .filter({ hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await settled(win);
-}
-
 async function main(): Promise<void> {
   const label = process.argv[2];
   if (!label) throw new Error("usage: npx tsx harness/pixel/screen_capture.ts <label>");
@@ -128,11 +116,11 @@ async function main(): Promise<void> {
         globalThis as unknown as { __substrateSettings: { set(patch: object): void } }
       ).__substrateSettings.set({ revealRate: 0, revealRateThinking: 0 }),
     );
-    await visible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
+    await firstVisible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
     await shoot(app, win, dir, "panes-picker", done);
 
     await bindPaneAsUser(win, "deterministic", { folder: FOLDER });
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => {
@@ -150,7 +138,7 @@ async function main(): Promise<void> {
     await shoot(app, win, dir, "panes-one-turn", done);
 
     await win.keyboard.press("Meta+m");
-    await visible(win, '[data-vm-transcript-mount="reveal"]').waitFor({ timeout: 10_000 });
+    await firstVisible(win, '[data-vm-transcript-mount="reveal"]').waitFor({ timeout: 10_000 });
     await settled(win);
     await shoot(app, win, dir, "meta-stream-down", done);
 
@@ -185,18 +173,18 @@ async function main(): Promise<void> {
     await clickText(win, "stream+graph");
 
     await win.keyboard.press("Meta+m");
-    await visible(win, '[data-vm-transcript-mount="terminal"]').waitFor({ timeout: 10_000 });
+    await firstVisible(win, '[data-vm-transcript-mount="terminal"]').waitFor({ timeout: 10_000 });
     await win
       .locator("[data-top-bar] span", { hasText: /^records$/ })
       .first()
       .click();
-    await visible(win, "[data-records-workspaces]").waitFor({ timeout: 10_000 });
-    await visible(win, "[data-records-workspaces] [data-records-lit]").click();
-    await visible(win, "[data-records-session]").waitFor({ timeout: 10_000 });
+    await firstVisible(win, "[data-records-workspaces]").waitFor({ timeout: 10_000 });
+    await firstVisible(win, "[data-records-workspaces] [data-records-lit]").click();
+    await firstVisible(win, "[data-records-session]").waitFor({ timeout: 10_000 });
     await settled(win);
     await shoot(app, win, dir, "records", done);
     await win.keyboard.press("Escape");
-    await visible(win, '[data-vm-transcript-mount="terminal"]').waitFor({ timeout: 10_000 });
+    await firstVisible(win, '[data-vm-transcript-mount="terminal"]').waitFor({ timeout: 10_000 });
 
     await win.keyboard.press("Meta+,");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
@@ -205,8 +193,8 @@ async function main(): Promise<void> {
     await win.keyboard.press("Escape");
     await settled(win);
 
-    await visible(win, "textarea[data-input-bar]").fill("/");
-    await visible(win, '[data-slash-row="/exit"]').click();
+    await firstVisible(win, "textarea[data-input-bar]").fill("/");
+    await firstVisible(win, '[data-slash-row="/exit"]').click();
     await win.getByText(/^End session/).waitFor({ timeout: 5_000 });
     await settled(win);
     await shoot(app, win, dir, "end-dialog", done);

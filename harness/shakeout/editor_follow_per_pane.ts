@@ -18,17 +18,14 @@ import { settled, waitForApp, waitForExpression } from "../library/window_readin
 import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { focusPane, openEditor, openFile } from "../library/pane_driving";
-import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { report, type Step, StepReader } from "./multiple_pane_steps";
 import { readEnvelopes, sessionRecord } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 import { daemonAt } from "../library/daemon_client";
 
-let at = "start";
-const read = (win: Page, label: string, pane: number, shots: string) => {
-  at = label;
-  return readStep(win, label, pane, shots);
-};
+const reader = new StepReader();
+
 const MARK = "SPRINT_500_S8_MARKER";
 
 async function scripted(
@@ -113,7 +110,7 @@ async function main(): Promise<void> {
     await focusPane(win, 2);
     await openEditor(win);
     await openFile(win, B.root, fileB);
-    steps.push(await read(win, "S8 pane 2 shows its file", 2, shots));
+    steps.push(await reader.read(win, "S8 pane 2 shows its file", 2, shots));
     const before = await codeText(win);
 
     await turn(base, sidA);
@@ -123,7 +120,7 @@ async function main(): Promise<void> {
       errs.push(`session A's turn: ${fileA} holds its line ${countA1} times, was ${countA0}`);
     const afterA = await codeText(win);
     if (afterA !== before) errs.push("pane 2's shown buffer changed on session A's turn");
-    steps.push(await read(win, "S8 after session A's turn", 2, shots));
+    steps.push(await reader.read(win, "S8 after session A's turn", 2, shots));
 
     await turn(base, sidB);
     await win
@@ -139,7 +136,7 @@ async function main(): Promise<void> {
         { timeout: 15_000 },
       )
       .catch(() => errs.push("session B's edit did not reach pane 2's buffer"));
-    steps.push(await read(win, "S8 after session B's turn", 2, shots));
+    steps.push(await reader.read(win, "S8 after session B's turn", 2, shots));
     await app.close();
 
     const recs = windowRecords(launch);
@@ -174,7 +171,7 @@ async function main(): Promise<void> {
     code = 0;
   } catch (e) {
     console.error(
-      `editor_follow_per_pane: FAIL at "${at}" — ${(e as Error).message.split("\n").slice(0, 4).join(" / ")}`,
+      `editor_follow_per_pane: FAIL at "${reader.at}" — ${(e as Error).message.split("\n").slice(0, 4).join(" / ")}`,
     );
   } finally {
     await app.close().catch(() => undefined);

@@ -29,13 +29,10 @@ import { daemonAt } from "../library/daemon_client";
 import { launchArgs } from "../library/launch";
 import { backendPids } from "../library/process_lookup";
 import { scratchDir } from "../library/scratch_folders";
+import { CheckList } from "../library/step_verdicts";
 
 const APP = process.env.SHAKEOUT_APP || "";
-const fails: string[] = [];
-const check = (ok: boolean, what: string) => {
-  process.stdout.write(`${ok ? "ok  " : "FAIL"} ${what}\n`);
-  if (!ok) fails.push(what);
-};
+const checks = new CheckList();
 
 type Rec = { name: string; payload: Record<string, unknown> };
 function mainTrace(state: string): Rec[] {
@@ -75,20 +72,20 @@ async function f6AndF5(): Promise<void> {
     const windowsAfterClose = await app.evaluate(
       ({ BrowserWindow }) => BrowserWindow.getAllWindows().length,
     );
-    check(windowsAfterClose === 0, `F6 all windows closed (${windowsAfterClose} left)`);
-    check(await healthy(port), "F6 backend still serving after the last window closed");
+    checks.check(windowsAfterClose === 0, `F6 all windows closed (${windowsAfterClose} left)`);
+    checks.check(await healthy(port), "F6 backend still serving after the last window closed");
     const reopened = app.waitForEvent("window", { timeout: 15_000 });
     await app.evaluate(({ app: a }) => {
       a.emit("activate");
     });
     const win2 = await reopened;
     await win2.waitForLoadState("load");
-    check(
+    checks.check(
       new URL(win2.url()).port === port,
       `F6 activate reopened a window on the same backend (port ${port})`,
     );
     const after = backendPids(state);
-    check(
+    checks.check(
       after.length === 1 && after[0] === before[0],
       `F6 one backend, unchanged (before ${before}, after ${after})`,
     );
@@ -139,7 +136,10 @@ async function f6AndF5(): Promise<void> {
         () => true,
         () => false,
       );
-    check(attached, `F5 deep link attached the record and streamed its events (${launched.name})`);
+    checks.check(
+      attached,
+      `F5 deep link attached the record and streamed its events (${launched.name})`,
+    );
 
     const wsDir = scratchDir("lifecycle-f5-ws-");
     const created = (await daemon.post("/api/session", {
@@ -176,7 +176,7 @@ async function f6AndF5(): Promise<void> {
         () => true,
         () => false,
       );
-    check(opened, `F5 a session link attached the session (${sid})`);
+    checks.check(opened, `F5 a session link attached the session (${sid})`);
     const chip = await win2
       .waitForFunction(
         (leaf) =>
@@ -191,14 +191,14 @@ async function f6AndF5(): Promise<void> {
     const chipText = await win2.evaluate(
       () => document.querySelector(".hover-top-bar-ws-chip")?.textContent ?? "",
     );
-    check(chip, `F5 the pane's workspace chip names the session's folder (${chipText})`);
+    checks.check(chip, `F5 the pane's workspace chip names the session's folder (${chipText})`);
   } finally {
     await app.close().catch(() => undefined);
   }
   for (let i = 0; i < 50 && backendPids(state).length; i++)
     await new Promise((r) => setTimeout(r, 100));
-  check(backendPids(state).length === 0, "F6 no backend left after quit");
-  launch.cleanup({ keep: fails.length > 0 });
+  checks.check(backendPids(state).length === 0, "F6 no backend left after quit");
+  launch.cleanup({ keep: checks.failures.length > 0 });
 }
 
 async function f7(): Promise<void> {
@@ -221,16 +221,16 @@ async function f7(): Promise<void> {
   await app.close().catch(() => undefined);
   const m = err.match(/ERRORBOX (\[.*\])/);
   const box = m ? (JSON.parse(m[1]) as string[]) : null;
-  check(
+  checks.check(
     !!box && /could not start/.test(box[0]),
     `F7 error dialog shown (${box ? box[0] : "none"})`,
   );
-  check(
+  checks.check(
     !!box && /substrate\.log/.test(box[1]) === !!APP,
     `F7 dialog names the log file in packaged mode`,
   );
-  check(backendPids(state).length === 0, "F7 no backend left behind");
-  launch.cleanup({ keep: fails.length > 0 });
+  checks.check(backendPids(state).length === 0, "F7 no backend left behind");
+  launch.cleanup({ keep: checks.failures.length > 0 });
 }
 
 async function f8(): Promise<void> {
@@ -252,7 +252,7 @@ async function f8(): Promise<void> {
       }) as typeof dialog.showMessageBox;
     });
     const pids = backendPids(state);
-    check(pids.length === 1, `F8 one backend before the kill (${pids})`);
+    checks.check(pids.length === 1, `F8 one backend before the kill (${pids})`);
     if (pids.length) process.kill(pids[0], "SIGKILL");
     await Promise.race([exited, new Promise((r) => setTimeout(r, 20_000))]);
   } finally {
@@ -260,36 +260,36 @@ async function f8(): Promise<void> {
   }
   const m = err.match(/MSGBOX (\[.*\])/);
   const box = m ? (JSON.parse(m[1]) as string[]) : null;
-  check(
+  checks.check(
     !!box && /backend stopped/.test(box[0]),
     `F8 dialog shown when the backend died (${box ? box[0] : "none"})`,
   );
-  check(
+  checks.check(
     !!box && /was killed \(SIGKILL\)|exited with code/.test(box[1]),
     `F8 dialog says how it stopped (${box ? box[1].split("\n")[0] : ""})`,
   );
-  check(backendPids(state).length === 0, "F8 no backend left after Quit");
+  checks.check(backendPids(state).length === 0, "F8 no backend left after Quit");
   const t = mainTrace(state);
   const exit = named(t, "SERVER_EXITED");
-  check(
+  checks.check(
     exit.length === 1 && exit[0].payload.expected === false,
     `F8 trace: SERVER_EXITED expected false (${JSON.stringify(exit.map((r) => r.payload))})`,
   );
-  check(
+  checks.check(
     named(t, "APP_QUIT_REQUESTED")
       .map((r) => r.payload.cause)
       .join() === "backend_died",
     "F8 trace: APP_QUIT_REQUESTED backend_died",
   );
-  check(
+  checks.check(
     t[t.length - 1]?.name === "APP_QUIT_COMPLETED" && t[t.length - 1]?.payload.signals_lost === 0,
     `F8 trace: closed by APP_QUIT_COMPLETED, nothing lost (last ${t[t.length - 1]?.name})`,
   );
-  check(
+  checks.check(
     named(t, "WINDOW_CLOSED").length === named(t, "WINDOW_OPENED").length,
     `F8 trace: a WINDOW_CLOSED for each window, before the close (${t.map((r) => r.name).join(" ")})`,
   );
-  launch.cleanup({ keep: fails.length > 0 });
+  launch.cleanup({ keep: checks.failures.length > 0 });
 }
 
 async function f9(): Promise<void> {
@@ -311,19 +311,19 @@ async function f9(): Promise<void> {
   });
   await Promise.race([exited, new Promise((r) => setTimeout(r, 30_000))]);
   await app.close().catch(() => undefined);
-  check(
+  checks.check(
     /ERRORBOX \["Substrate could not start"/.test(err),
     "F9 error dialog shown when the backend's import fails",
   );
   const t = mainTrace(state);
-  check(named(t, "SERVER_SPAWNED").length === 1, "F9 trace: SERVER_SPAWNED");
-  check(named(t, "SERVER_BOUND").length === 0, "F9 trace: no SERVER_BOUND");
+  checks.check(named(t, "SERVER_SPAWNED").length === 1, "F9 trace: SERVER_SPAWNED");
+  checks.check(named(t, "SERVER_BOUND").length === 0, "F9 trace: no SERVER_BOUND");
   const exit = named(t, "SERVER_EXITED");
-  check(
+  checks.check(
     exit.length === 1 && exit[0].payload.expected === false,
     `F9 trace: SERVER_EXITED expected false (${JSON.stringify(exit.map((r) => r.payload))})`,
   );
-  check(
+  checks.check(
     named(t, "APP_QUIT_REQUESTED")
       .map((r) => r.payload.cause)
       .join() === "startup_failed",
@@ -331,11 +331,11 @@ async function f9(): Promise<void> {
       .map((r) => String(r.payload.cause))
       .join()})`,
   );
-  check(
+  checks.check(
     t[t.length - 1]?.name === "APP_QUIT_COMPLETED",
     `F9 trace: closed by APP_QUIT_COMPLETED (last ${t[t.length - 1]?.name})`,
   );
-  launch.cleanup({ keep: fails.length > 0 });
+  launch.cleanup({ keep: checks.failures.length > 0 });
 }
 
 (async () => {
@@ -344,9 +344,11 @@ async function f9(): Promise<void> {
   await f8();
   await f9();
   process.stdout.write(
-    fails.length ? `lifecycle_gates: ${fails.length} FAILED\n` : "lifecycle_gates: all passed\n",
+    checks.failures.length
+      ? `lifecycle_gates: ${checks.failures.length} FAILED\n`
+      : "lifecycle_gates: all passed\n",
   );
-  process.exit(fails.length ? 1 : 0);
+  process.exit(checks.failures.length ? 1 : 0);
 })().catch((e) => {
   console.error(e);
   process.exit(2);

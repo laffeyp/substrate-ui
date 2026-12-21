@@ -17,10 +17,11 @@ import { READ_EXTRAS, readCases, readLinks } from "./read_cases";
 import { runReadCase } from "./read_checks";
 import { caseReadRefusals } from "./read_refusals";
 import { openWorld } from "./read_world";
-import { check, row, timed } from "./report";
-import { hostEnd, newService, rawLink, rawRead } from "./service_links";
+import { row, timed, checks } from "./report";
+import { newService, rawLink, rawRead } from "./service_links";
 import { session } from "./test_daemon";
 import { put, repoWorkspace, rows } from "./workspaces";
+import { hostEnd } from "../library/host_ports";
 
 const READ_REFUSALS: ReadonlyArray<readonly [string, string]> = [
   ["file", "file?path=a.txt"],
@@ -40,20 +41,20 @@ async function caseLineIndexes(): Promise<void> {
   await read("f0.txt");
   await read("f0.txt", 1500);
   await read("f0.txt", 2999);
-  check(
+  checks.check(
     "line index: three reads of one version scan the file once",
     scans() === 1,
     `${scans()} scan(s)`,
   );
   await Promise.all([read("f1.txt"), read("f1.txt", 1200), read("f1.txt", 2000)]);
-  check(
+  checks.check(
     "line index: three reads of one version at once share one scan",
     scans() === 2,
     `${scans()} scan(s)`,
   );
   writeFileSync(join(ws, "f0.txt"), rows(3000) + "more\n");
   const changed = await read("f0.txt", 2999);
-  check(
+  checks.check(
     "line index: a changed file is scanned again, and the new line is read",
     scans() === 3 &&
       changed !== null &&
@@ -63,13 +64,13 @@ async function caseLineIndexes(): Promise<void> {
   for (let n = 2; n < 10; n++) await read(`f${n}.txt`);
   const before = scans();
   await read("f9.txt");
-  check(
+  checks.check(
     "line index: the last eight versions are kept: the newest is read with no scan",
     scans() === before,
     `${scans()} scan(s) after ${before}`,
   );
   await read("f1.txt");
-  check(
+  checks.check(
     "line index: a version past the eighth is scanned again",
     scans() === before + 1,
     `${scans()} scan(s) after ${before}`,
@@ -99,7 +100,7 @@ async function caseReadLinks(daemonSocket: string): Promise<void> {
     method: "GET",
     deadlineMs: 400,
   });
-  check(
+  checks.check(
     "read links: with no link to the service host the read waits for one under its deadline and asks the daemon for no read",
     waited.kind === "timeout" && !asked.some((path) => path.endsWith("/file?path=README.md")),
     JSON.stringify(asked),
@@ -114,7 +115,7 @@ async function caseReadLinks(daemonSocket: string): Promise<void> {
   });
   controller.abort(new Cancelled("the pane closed"));
   const stoppedResult = await stopped;
-  check(
+  checks.check(
     "read links: a read its caller cancels ends as cancelled with the caller's reason",
     stoppedResult.kind === "cancelled" && stoppedResult.why === "the pane closed",
     JSON.stringify(stoppedResult),
@@ -134,7 +135,7 @@ async function caseReadLinks(daemonSocket: string): Promise<void> {
       deadlineMs: 10_000,
     }),
   );
-  check(
+  checks.check(
     "read links: a link that closes under a read sends the read to the daemon, and its answer is the daemon's",
     sameAnswer(fellBack, direct) &&
       asked.filter((path) => path.endsWith("/file?path=README.md")).length === 1,

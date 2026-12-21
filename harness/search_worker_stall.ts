@@ -38,17 +38,15 @@ import type { DaemonLike, RequestResult, RequestSpec } from "../src/window_host/
 import { routedDaemon } from "../src/window_host/routed_daemon";
 import { ServiceLink } from "../src/window_host/service_link";
 import { scratchDir } from "./library/scratch_folders";
-import { NO_MATCH, WindowLink, hostEnd, startHost, type Host } from "./service_host_thread";
+import { NO_MATCH, WindowLink, startHost, type Host } from "./service_host_thread";
+import { hostEnd } from "./library/host_ports";
+import { CheckCount } from "./library/step_verdicts";
 
 const PLANTED = process.env.SEARCH_STALL_PLANT === "loop";
 const PROBE_BOUND_MS = 500;
 const THREAD_GONE_MS = 100;
 
-let failures = 0;
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail === "" ? "" : ` — ${detail}`}`);
-}
+const checks = new CheckCount();
 
 const bombLine = (runLength: number): string => `${"a".repeat(runLength)}b\n`;
 
@@ -162,17 +160,17 @@ async function probeWindow2(
 const worst = (times: number[]): number => Math.max(...times);
 
 function checkProbe(label: string, probe: Probe): void {
-  check(
+  checks.check(
     `${label}: window 2's watch reports its change in under ${PROBE_BOUND_MS} ms`,
     probe.watchMs !== null && probe.watchMs < PROBE_BOUND_MS,
     `${probe.watchMs === null ? "no frame" : `${probe.watchMs.toFixed(0)} ms`}`,
   );
-  check(
+  checks.check(
     `${label}: window 2's file read answers in under ${PROBE_BOUND_MS} ms, five times`,
     worst(probe.readMs) < PROBE_BOUND_MS,
     `slowest ${worst(probe.readMs).toFixed(0)} ms of [${probe.readMs.map((ms) => ms.toFixed(0)).join(", ")}]`,
   );
-  check(
+  checks.check(
     `${label}: window 2's own search answers in under ${PROBE_BOUND_MS} ms and finds its three files`,
     probe.searchMs !== null && probe.searchMs < PROBE_BOUND_MS && probe.searchFiles === 3,
     `${probe.searchMs === null ? "no answer" : `${probe.searchMs.toFixed(0)} ms`}, ${probe.searchFiles} file(s)`,
@@ -197,12 +195,12 @@ async function caseBounded(runLength: number): Promise<number> {
     );
     const took = performance.now() - began;
     const text = answer?.bytes === undefined ? "" : Buffer.from(answer.bytes).toString("utf8");
-    check(
+    checks.check(
       "A: window 1's search ran long enough to be a stall (the control)",
       took > 1000,
       `${took.toFixed(0)} ms`,
     );
-    check(
+    checks.check(
       "A: window 1's search is answered, with the answer of a search that finds nothing",
       answer?.ev === "answer" && text === NO_MATCH,
       text.slice(0, 120),
@@ -239,30 +237,30 @@ async function checkCancel(
   const cancelledAt = performance.now();
   one.cancel(searchId);
   const gone = await threadGoneAfter(hostThread, cancelledAt, 2000);
-  check(
+  checks.check(
     `B: window 1's cancel ends the Worker's thread within ${THREAD_GONE_MS} ms (the pool's terminate to exit)`,
     gone !== null && gone.killExitMs < THREAD_GONE_MS,
     gone === null ? "no exit seen" : `${gone.killExitMs.toFixed(1)} ms`,
   );
-  check(
+  checks.check(
     `B: and this script saw it gone within ${THREAD_GONE_MS} ms of posting the cancel`,
     gone !== null && gone.waitedMs < THREAD_GONE_MS,
     gone === null ? "no exit seen" : `${gone.waitedMs.toFixed(1)} ms`,
   );
   await sleep(300);
-  check(
+  checks.check(
     "B: the cancelled search answered nothing",
     one.messagesFor(searchId).length === 0,
     JSON.stringify(one.messagesFor(searchId).map((message) => message.ev)),
   );
   const after = await hostThread.stats();
-  check(
+  checks.check(
     "B: no Worker is busy and the cancelled one is counted",
     after !== null && after.busy === 0 && after.killed === 1,
     JSON.stringify(after),
   );
   const again = await one.read("search", root, "q=nothing", undefined, 5000);
-  check(
+  checks.check(
     "B: window 1's next search is answered",
     again !== null && again.status === 200,
     again === null ? "no answer" : `${again.ms.toFixed(0)} ms`,
@@ -279,7 +277,7 @@ async function caseUnbounded(): Promise<void> {
     await sleep(300);
     if (!PLANTED) {
       const busy = await hostThread.stats();
-      check(
+      checks.check(
         "B: the pool holds one busy Worker, mid-match, 300 ms in",
         busy !== null && busy.busy === 1 && busy.spawned === 1,
         JSON.stringify(busy),
@@ -339,18 +337,22 @@ async function caseDeadline(): Promise<void> {
       deadlineMs: 800,
     });
     const took = performance.now() - began;
-    check(
+    checks.check(
       "C: a search past its 800 ms deadline ends as a timeout at the deadline",
       result.kind === "timeout" && took > 700 && took < 1100,
       `${result.kind} after ${took.toFixed(0)} ms`,
     );
     const gone = PLANTED ? null : await threadGoneAfter(hostThread, performance.now(), 2000);
-    check(
+    checks.check(
       `C: the deadline ends the Worker's thread within ${THREAD_GONE_MS} ms`,
       PLANTED || (gone !== null && gone.killExitMs < THREAD_GONE_MS),
       gone === null ? "no exit seen" : `${gone.killExitMs.toFixed(1)} ms`,
     );
-    check("C: the daemon was asked for no search", asked.length === 0, JSON.stringify(asked));
+    checks.check(
+      "C: the daemon was asked for no search",
+      asked.length === 0,
+      JSON.stringify(asked),
+    );
   } finally {
     await hostThread.stop();
   }
@@ -365,9 +367,11 @@ async function main(): Promise<number> {
   await caseUnbounded();
   await caseDeadline();
   console.log(
-    failures === 0 ? "search_worker_stall: ok" : `search_worker_stall: ${failures} check(s) FAILED`,
+    checks.failures === 0
+      ? "search_worker_stall: ok"
+      : `search_worker_stall: ${checks.failures} check(s) FAILED`,
   );
-  return failures === 0 ? 0 : 1;
+  return checks.failures === 0 ? 0 : 1;
 }
 
 main()

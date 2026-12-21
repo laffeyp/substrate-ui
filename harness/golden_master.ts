@@ -44,6 +44,7 @@ import {
   type SessionManifest,
 } from "./library/committed_records";
 import { isEventFile } from "./library/record_reading";
+import { jsonWithSortedKeys } from "./library/json_text";
 
 const REPO = join(__dirname, "..");
 const DEFAULT_DIR = join(__dirname, "fixtures", "golden_master");
@@ -339,13 +340,6 @@ function renderCapture(capture: Capture): string {
   return `{\n  "record": ${JSON.stringify(capture.record)},\n  "streams": {\n    "session": [\n${lines(capture.streams.session)}\n    ],\n    "by_path": [\n${lines(capture.streams.by_path)}\n    ]\n  }\n}\n`;
 }
 
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, item: unknown) =>
-    item && typeof item === "object" && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : 1)))
-      : item,
-  );
-
 const seqOf = (event: StreamEvent | undefined): string =>
   event?.event === "envelope"
     ? `seq ${String(event.envelope.seq)} kind ${String(event.envelope.kind)}`
@@ -353,7 +347,7 @@ const seqOf = (event: StreamEvent | undefined): string =>
 
 function differingField(want: Record<string, unknown>, got: Record<string, unknown>): string {
   for (const key of new Set([...Object.keys(want), ...Object.keys(got)])) {
-    if (canonical(want[key]) === canonical(got[key])) continue;
+    if (jsonWithSortedKeys(want[key]) === jsonWithSortedKeys(got[key])) continue;
     const inner =
       want[key] && got[key] && typeof want[key] === "object" && typeof got[key] === "object"
         ? differingField(want[key] as Record<string, unknown>, got[key] as Record<string, unknown>)
@@ -366,7 +360,7 @@ function differingField(want: Record<string, unknown>, got: Record<string, unkno
 function firstDifference(want: StreamEvent[], got: StreamEvent[]): string | null {
   const shared = Math.min(want.length, got.length);
   for (let index = 0; index < shared; index++) {
-    if (canonical(want[index]) === canonical(got[index])) continue;
+    if (jsonWithSortedKeys(want[index]) === jsonWithSortedKeys(got[index])) continue;
     const [left, right] = [want[index], got[index]];
     if (left.event === "envelope" && right.event === "envelope") {
       return `event #${index}, ${seqOf(left)}: the ${differingField(left.envelope, right.envelope)} differs\n    want ${JSON.stringify(left)}\n    got  ${JSON.stringify(right)}`;

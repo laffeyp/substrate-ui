@@ -41,6 +41,7 @@ import { Network, heldRequests } from "../library/request_tracker";
 import { createSession } from "../library/streaming_sessions";
 import { scratchRepository } from "../library/scratch_repository";
 import { setContentSize } from "../library/main_process_driving";
+import { CheckCount } from "../library/step_verdicts";
 
 const CLI = "codex";
 const TYPED = "abcdefghijklmnopqrst";
@@ -55,11 +56,7 @@ const planted = (launch: Parameters<typeof watchDaemon>[0]): HangPlant | DaemonW
 const relayOf = (plant: HangPlant | DaemonWatch): DaemonWatch | null =>
   "seen" in plant ? plant : null;
 
-let failures = 0;
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
+const checks = new CheckCount();
 
 const domClick = (win: Page, selector: string) =>
   win
@@ -124,12 +121,12 @@ function checkWatchesNotAtDaemon(plant: HangPlant | DaemonWatch): void {
   const relay = relayOf(plant);
   const watchesAtDaemon = relay?.seen({ path: /^\/api\/session\/[^/]+\/files\/watch$/ }) ?? [];
   const manifestsAtDaemon = relay?.seen({ method: "GET", path: /^\/api\/session\/[^/]+$/ }) ?? [];
-  check(
+  checks.check(
     "the daemon was asked for no files/watch: the editor's tree and search watches ran in the service host",
     relay !== null && watchesAtDaemon.length === 0,
     `${watchesAtDaemon.length} watch request(s) at the daemon's socket`,
   );
-  check(
+  checks.check(
     "control: the relay sees the daemon's requests, the session manifests among them (the window host reads the workspace from one)",
     manifestsAtDaemon.length > 0,
     `${manifestsAtDaemon.length} manifest request(s)`,
@@ -207,7 +204,7 @@ async function main(): Promise<number> {
       (card) => card !== null && card.text.includes(PROMPT),
       BOUND,
     );
-    check(
+    checks.check(
       "E03: the sign-in card drew and its pty stream delivered the prompt",
       prompted !== null && prompted.text.includes(PROMPT),
     );
@@ -224,7 +221,7 @@ async function main(): Promise<number> {
       BOUND,
     );
     const delays = await echoDelays(win);
-    check(
+    checks.check(
       "E03: twenty typed bytes echoed through the stream, each within 2 s of its keydown",
       echoed !== null &&
         echoed.text.includes(PROMPT + TYPED) &&
@@ -241,7 +238,7 @@ async function main(): Promise<number> {
       (card) => card !== null && card.exited,
       BOUND,
     );
-    check(
+    checks.check(
       "E03: the child's exit event closed the card's stream and the card shows the exit",
       exited !== null && exited.exited,
       `${Date.now() - enterAt} ms from Enter`,
@@ -269,7 +266,7 @@ async function main(): Promise<number> {
     );
     const hasHit = () =>
       win.evaluate<boolean>(`!!document.querySelector('[data-search-line^="fresh.txt:"]')`);
-    check("E02: before the write the search finds nothing", !(await hasHit()));
+    checks.check("E02: before the write the search finds nothing", !(await hasHit()));
     const wroteAt = Date.now();
     writeFileSync(join(ws, "fresh.txt"), "a line holding needleword here\n");
     const rows = await untilSettled(
@@ -279,7 +276,7 @@ async function main(): Promise<number> {
       (r) => r.includes("fresh.txt"),
       BOUND,
     );
-    check(
+    checks.check(
       "E01: the tree showed a file written from outside, which only the watch's change event refreshes",
       rows.includes("fresh.txt"),
       `${Date.now() - wroteAt} ms from the write to the row`,
@@ -292,7 +289,7 @@ async function main(): Promise<number> {
       (found) => found,
       BOUND,
     );
-    check(
+    checks.check(
       "E02: the search tab re-ran when the watch reported the change and found the new file",
       await hasHit(),
       `${Date.now() - wroteAt} ms from the write`,
@@ -303,19 +300,19 @@ async function main(): Promise<number> {
     const streamRoutes = seen.filter((entry) =>
       /\/files\/watch(\?|$)|\/pty\/stream\//.test(new URL(entry.url).pathname),
     );
-    check(
+    checks.check(
       "the page opened no EventSource: no request of that type from the first pane to the last step",
       eventSources.length === 0,
       eventSources.length === 0
         ? `${seen.length} requests seen in all`
         : eventSources.map((entry) => `${entry.method} ${entry.url}`).join("; "),
     );
-    check(
+    checks.check(
       "the page requested no watch or pty-stream route",
       streamRoutes.length === 0,
       streamRoutes.map((entry) => entry.url).join("; "),
     );
-    check(
+    checks.check(
       "the page received no server-sent message through Chromium",
       messages === 0,
       `${messages} message(s)`,
@@ -331,7 +328,7 @@ async function main(): Promise<number> {
       () => seen.length > before && seen.some((entry) => entry.type === "EventSource"),
       (found) => found,
     );
-    check(
+    checks.check(
       "control: an EventSource the gate makes from the page is recorded by the session, so the probe can see one",
       seen.some(
         (entry) => entry.type === "EventSource" && new URL(entry.url).pathname === "/api/bundles",
@@ -342,7 +339,7 @@ async function main(): Promise<number> {
     );
     checkWatchesNotAtDaemon(plant);
     const held = await heldRequests("daemon_events_probe", net, [1], plant);
-    check(
+    checks.check(
       "no request is held: none without an answer at the end, none ended by its deadline",
       held.length === 0,
       held.join("; "),
@@ -353,9 +350,11 @@ async function main(): Promise<number> {
     launch.cleanup();
   }
   console.log(
-    failures === 0 ? "daemon_events_probe: ok" : `daemon_events_probe: ${failures} check(s) FAILED`,
+    checks.failures === 0
+      ? "daemon_events_probe: ok"
+      : `daemon_events_probe: ${checks.failures} check(s) FAILED`,
   );
-  return failures === 0 ? 0 : 1;
+  return checks.failures === 0 ? 0 : 1;
 }
 
 main()

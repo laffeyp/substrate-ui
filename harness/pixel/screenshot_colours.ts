@@ -137,6 +137,9 @@ export function hexColour(hex: string): Rgb {
   return [channel(1), channel(3), channel(5)];
 }
 
+export const colourDistance = (one: Rgb, other: Rgb): number =>
+  Math.hypot(one[0] - other[0], one[1] - other[1], one[2] - other[2]);
+
 export function cssColour(css: string): Rgb {
   const match = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [0, 0, 0];

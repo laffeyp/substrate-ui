@@ -11,14 +11,14 @@
 // A screenshot of the row goes to runs/packaged/sprint-452-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { commitAll, initRepository } from "../library/scratch_repository";
-import { windowRecords } from "../library/trace_reading";
+import { windowRecords, latestBoot } from "../library/trace_reading";
 import { revealByWheel } from "../library/transcript_reveal";
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -27,19 +27,7 @@ const sentChips = (win: Page) =>
   win.evaluate(
     `Array.from(document.querySelectorAll("[data-sent-chip]")).map(function (e) { return { ref: e.getAttribute("data-sent-chip"), dashed: e.getAttribute("data-by-reference") === "1", title: e.getAttribute("title"), label: e.textContent }; })`,
   ) as Promise<Chip[]>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
@@ -71,7 +59,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -114,7 +102,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "look's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 2,
       30_000,
     );
@@ -165,9 +153,8 @@ async function main(): Promise<void> {
       throw new Error(
         `TRANSCRIPT_CHIPS_DRAWN ${JSON.stringify(drawn)}, the message at seq ${userSeq}`,
       );
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
@@ -176,7 +163,7 @@ async function main(): Promise<void> {
       .map((r) => [r.payload.attachments, r.payload.by_reference]);
     if (JSON.stringify(accepted) !== "[[0,0],[2,1]]")
       throw new Error(`TURN_ACCEPTED ${JSON.stringify(accepted)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const booted = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> })

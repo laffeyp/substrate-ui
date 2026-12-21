@@ -36,19 +36,15 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { settled, waitForApp, waitForExpression, firstVisible } from "../library/window_reading";
 import { windowRecords, type WindowRecord } from "../library/trace_reading";
+import { CheckList } from "../library/step_verdicts";
 
 const REPO = join(__dirname, "..", "..");
-const failures: string[] = [];
-const check = (ok: boolean, what: string) => {
-  if (!ok) failures.push(what);
-  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
-};
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
+const checks = new CheckList();
 
 async function slash(win: Page, line: string): Promise<void> {
-  const input = visible(win, "textarea[data-input-bar]");
+  const input = firstVisible(win, "textarea[data-input-bar]");
   await input.click();
   await input.fill(line);
   await win.keyboard.press("Enter");
@@ -77,14 +73,14 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
       undefined,
       { timeout: 30_000 },
     );
-    await visible(win, "textarea[data-input-bar]").fill("again");
+    await firstVisible(win, "textarea[data-input-bar]").fill("again");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => {
@@ -114,7 +110,7 @@ async function main(): Promise<void> {
       tabs: string[] = [];
     await step((all) => {
       const findRecs = all.filter(([n]) => /^FIND_/.test(n));
-      check(
+      checks.check(
         JSON.stringify(findRecs) ===
           JSON.stringify([
             ["FIND_OPENED", { scope: "transcript" }],
@@ -128,7 +124,7 @@ async function main(): Promise<void> {
       );
     });
     await win.keyboard.press("Meta+f");
-    const find = visible(win, 'input[placeholder="find in transcript"]');
+    const find = firstVisible(win, 'input[placeholder="find in transcript"]');
     await find.waitFor({ state: "visible", timeout: 5_000 });
     await find.click();
     await win.keyboard.type("ab");
@@ -141,7 +137,7 @@ async function main(): Promise<void> {
 
     await step((all) => {
       const cards = all.filter(([n]) => n === "TOP_BAR_CARD_SET");
-      check(
+      checks.check(
         JSON.stringify(cards) ===
           JSON.stringify([
             ["TOP_BAR_CARD_SET", { card: "model", open: true, cause: "click" }],
@@ -154,22 +150,25 @@ async function main(): Promise<void> {
         `cards (${JSON.stringify(cards)})`,
       );
     });
-    await visible(win, "[data-model-chip]").click();
+    await firstVisible(win, "[data-model-chip]").click();
     await settled(win);
-    await visible(win, ".hover-top-bar-ws-chip").click();
+    await firstVisible(win, ".hover-top-bar-ws-chip").click();
     await settled(win);
     await win.keyboard.press("Escape");
     await settled(win);
-    await visible(win, "[data-model-chip]").click();
+    await firstVisible(win, "[data-model-chip]").click();
     await settled(win);
-    await visible(win, "[data-vm-transcript-mount]").click({ position: { x: 5, y: 5 } });
+    await firstVisible(win, "[data-vm-transcript-mount]").click({ position: { x: 5, y: 5 } });
     await settled(win);
 
     await win.keyboard.press("Meta+m");
-    await visible(win, '[data-lens-chip="stream"]').waitFor({ state: "visible", timeout: 10_000 });
+    await firstVisible(win, '[data-lens-chip="stream"]').waitFor({
+      state: "visible",
+      timeout: 10_000,
+    });
     await step((all) => {
       const metaRecs = all.filter(([n]) => /^(STREAM_|SEQ_SELECTED|FIND_SCOPE_SET)/.test(n));
-      check(
+      checks.check(
         JSON.stringify(metaRecs) ===
           JSON.stringify([
             ["STREAM_DIRECTION_SET", { direction: "side" }],
@@ -185,7 +184,7 @@ async function main(): Promise<void> {
       );
     });
     await win.getByText("→ side", { exact: true }).click();
-    const seg = visible(win, ".hover-side-seg");
+    const seg = firstVisible(win, ".hover-side-seg");
     await seg.waitFor({ state: "visible", timeout: 5_000 });
     segSeq = Number((await seg.getAttribute("title"))!.match(/seq (\d+)/)![1]);
     await seg.click();
@@ -196,7 +195,7 @@ async function main(): Promise<void> {
     await win.getByText("app", { exact: true }).click();
     await win.getByText("all", { exact: true }).click();
     await win.getByText("all", { exact: true }).click();
-    const row = visible(win, "[data-stream-row]");
+    const row = firstVisible(win, "[data-stream-row]");
     rowSeq = Number(await row.getAttribute("data-stream-row"));
     await row.click();
     await settled(win);
@@ -210,16 +209,16 @@ async function main(): Promise<void> {
     await step((all) => {
       const lang = all.filter(([n]) => /^(LANGUAGE_|SEQ_SELECTED)/.test(n));
       const streams = lang.filter(([n]) => n === "LANGUAGE_STREAM_SET").map(([, p]) => p.stream);
-      check(
+      checks.check(
         streams.length === tabs.length && streams[streams.length - 1] === "model",
         `LANGUAGE_STREAM_SET for each tab changed to, back to model (${JSON.stringify(streams)})`,
       );
-      check(
+      checks.check(
         lang.some(([n]) => n === "LANGUAGE_VIEW_SET"),
         `LANGUAGE_VIEW_SET (${JSON.stringify(lang)})`,
       );
       const sels = lang.filter(([n]) => n === "SEQ_SELECTED").map(([, p]) => p);
-      check(
+      checks.check(
         sels.length === 3 &&
           sels[0].how === "language_row" &&
           sels[1].how === "language_key" &&
@@ -229,7 +228,7 @@ async function main(): Promise<void> {
         `SEQ_SELECTED: a language row, then ↓ and ↑ (${JSON.stringify(sels)})`,
       );
       const lanes = lang.filter(([n]) => n === "LANGUAGE_LANE_SET").map(([, p]) => p.lane);
-      check(
+      checks.check(
         JSON.stringify(lanes) === "[1,0]",
         `LANGUAGE_LANE_SET → then ← (${JSON.stringify(lanes)})`,
       );
@@ -249,7 +248,7 @@ async function main(): Promise<void> {
       .first()
       .click();
     await settled(win);
-    await visible(win, "[data-lang-row]").click();
+    await firstVisible(win, "[data-lang-row]").click();
     await settled(win);
     await win.evaluate(
       `document.activeElement && document.activeElement.blur && document.activeElement.blur()`,
@@ -273,7 +272,7 @@ async function main(): Promise<void> {
     await step((all) => {
       const tools = all.filter(([n]) => /^TOOL_/.test(n));
       const toggled = tools.filter(([n]) => n === "TOOL_CARD_TOGGLED").map(([, p]) => p);
-      check(
+      checks.check(
         toggled.length === 2 &&
           toggled[0].open === !openBefore &&
           toggled[1].open === openBefore &&
@@ -285,7 +284,7 @@ async function main(): Promise<void> {
       const modes = tools
         .filter(([n]) => n === "TOOL_OUTPUT_MODE_SET")
         .map(([, p]) => `${p.mode}:${p.cause}`);
-      check(
+      checks.check(
         modes.join(",") === "expanded:key,collapsed:slash,expanded:slash",
         `TOOL_OUTPUT_MODE_SET (${modes.join(", ")})`,
       );
@@ -301,7 +300,7 @@ async function main(): Promise<void> {
 
     await step((all) => {
       const cards = all.filter(([n]) => n === "TOP_BAR_CARD_SET");
-      check(
+      checks.check(
         JSON.stringify(cards) ===
           JSON.stringify([
             ["TOP_BAR_CARD_SET", { card: "model", open: true, cause: "click" }],
@@ -310,7 +309,7 @@ async function main(): Promise<void> {
         `a model picked closes the card (${JSON.stringify(cards)})`,
       );
     });
-    await visible(win, "[data-model-chip]").click();
+    await firstVisible(win, "[data-model-chip]").click();
     await settled(win);
     await win.keyboard.press("Meta+d");
     await settled(win);
@@ -353,19 +352,19 @@ async function main(): Promise<void> {
       "TOOL_CARD_TOGGLED",
     ]);
     const offPane = recs.filter((r: WindowRecord) => PANE_TAGS.has(r.name) && r.pane_id !== 1);
-    check(
+    checks.check(
       offPane.length === 0,
       `every pane tag in pane 1's context, on disk (${offPane.map((r) => r.name).join(", ") || "all"})`,
     );
-    check(
+    checks.check(
       !JSON.stringify(recs.filter((r) => r.name.startsWith("FIND_"))).includes("ab"),
       "the find query's text is not written (E1)",
     );
-    code = failures.length ? 1 : 0;
+    code = checks.failures.length ? 1 : 0;
     console.log(
       code === 0
         ? "action_signals: ok — find, the top bar cards, meta's stream and language lenses, a tool card and the fold toggle are each written once per change"
-        : `action_signals: FAIL — ${failures.length} check(s): ${failures.join("; ")}`,
+        : `action_signals: FAIL — ${checks.failures.length} check(s): ${checks.failures.join("; ")}`,
     );
   } catch (e) {
     console.error(`action_signals: FAIL — ${(e as Error).message}`);

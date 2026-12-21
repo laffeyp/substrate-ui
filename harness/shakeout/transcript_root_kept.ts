@@ -15,10 +15,11 @@
 // pane 2's two elements are still in the page. On the tree before sprint 323 the last step fails:
 // pane 2's root and row are replaced.
 
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
+import { clickMenuItemIfThere } from "../library/main_process_driving";
 
 async function turn(win: Page, text: string, pane = 1): Promise<void> {
   const before = (await win.evaluate(
@@ -70,12 +71,6 @@ const kept = (win: Page, id: number, name: string) =>
     [id, name] as const,
   );
 
-async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();
-  }, id);
-}
-
 async function main(): Promise<void> {
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
@@ -124,7 +119,7 @@ async function main(): Promise<void> {
       throw new Error("pane 2's transcript has no row after a turn");
     await win.locator('[data-pane="1"]').click({ position: { x: 5, y: 5 } });
     await settled(win);
-    await clickMenu(app, "menu-close-pane");
+    await clickMenuItemIfThere(app, "menu-close-pane");
     await win.waitForFunction(
       () => document.querySelectorAll("[data-pane]").length === 1,
       undefined,

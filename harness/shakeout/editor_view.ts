@@ -12,33 +12,17 @@
 // SHAKEOUT_APP=<Substrate.app> runs the bundle, and the gate then requires that launch's APP_BOOTED
 // to read packaged: true.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
-import { buildKind, type WindowRecord, windowRecords } from "../library/trace_reading";
+import { settled, waitForApp, firstVisible, isAnyDrawn } from "../library/window_reading";
+import { buildKind, type WindowRecord, windowRecords, latestBoot } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { runFolder } from "../library/run_folder";
-import { setContentSize } from "../library/main_process_driving";
-
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
-const shown = (win: Page, sel: string) =>
-  win.evaluate(
-    (q) =>
-      Array.from(document.querySelectorAll(q)).some(
-        (e) => (e as HTMLElement).offsetParent !== null,
-      ),
-    sel,
-  );
-
-async function size(app: ElectronApplication, win: Page, w: number, h: number): Promise<void> {
-  await setContentSize(app, w, h);
-  await win.waitForFunction((cw) => window.innerWidth === cw, w, { timeout: 10_000 });
-  await settled(win);
-}
+import { sizeWindow } from "../library/main_process_driving";
 
 async function expectView(win: Page, editor: boolean, what: string): Promise<void> {
   await win
@@ -79,15 +63,15 @@ async function main(): Promise<void> {
 
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await visible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
+    await firstVisible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
     await win.keyboard.press("Meta+Shift+E");
     await settled(win);
-    if (await shown(win, "[data-editor-view]"))
+    if (await isAnyDrawn(win, "[data-editor-view]"))
       throw new Error("the editor opened over a pane with no session");
-    if (!(await shown(win, "input[data-ws-input]")))
+    if (!(await isAnyDrawn(win, "input[data-ws-input]")))
       throw new Error("the picker left after a refused ⌘⇧E");
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () =>
@@ -104,11 +88,11 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E on a session");
     for (const area of ["left", "centre", "right", "bottom"])
-      if (!(await shown(win, `[data-editor-area="${area}"]`)))
+      if (!(await isAnyDrawn(win, `[data-editor-area="${area}"]`)))
         throw new Error(`area ${area} not drawn`);
-    if (!(await shown(win, '[data-editor-area="bottom"] textarea[data-input-bar]')))
+    if (!(await isAnyDrawn(win, '[data-editor-area="bottom"] textarea[data-input-bar]')))
       throw new Error("the input bar is not in the bottom panel");
-    if (await shown(win, '[data-vm-transcript-mount="terminal"]'))
+    if (await isAnyDrawn(win, '[data-vm-transcript-mount="terminal"]'))
       throw new Error("the panes are still drawn under the editor");
     const geo = await win.evaluate(() =>
       Object.fromEntries(
@@ -118,9 +102,9 @@ async function main(): Promise<void> {
         }),
       ),
     );
-    await size(app, win, 1512, 945);
+    await sizeWindow(app, win, 1512, 945);
     await win.screenshot({ path: join(shots, "editor-1512x945.png") });
-    await size(app, win, 504, 945);
+    await sizeWindow(app, win, 504, 945);
     await win.screenshot({ path: join(shots, "editor-504x945.png") });
     const narrow = await win.evaluate(() => {
       const c = document.querySelector('[data-editor-area="centre"]')!.getBoundingClientRect();
@@ -137,16 +121,16 @@ async function main(): Promise<void> {
       throw new Error(
         `at 504 px: centre ${narrow.centre} px, labels wrapped ${narrow.wrapped}, sideways scroll ${narrow.scrollX}`,
       );
-    if (!(await shown(win, '[data-editor-area="bottom"] textarea[data-input-bar]')))
+    if (!(await isAnyDrawn(win, '[data-editor-area="bottom"] textarea[data-input-bar]')))
       throw new Error("at 504 px the input bar is not shown");
-    await size(app, win, 1512, 945);
-    await visible(win, '[data-editor-area="bottom"] textarea[data-input-bar]').click();
+    await sizeWindow(app, win, 1512, 945);
+    await firstVisible(win, '[data-editor-area="bottom"] textarea[data-input-bar]').click();
     await win.keyboard.press("Escape");
     await settled(win);
     await expectView(win, true, "Escape in the editor with no turn running");
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, false, "⌘⇧E after Escape");
-    if (!(await shown(win, '[data-vm-transcript-mount="terminal"]')))
+    if (!(await isAnyDrawn(win, '[data-vm-transcript-mount="terminal"]')))
       throw new Error("the panes did not return");
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E again");
@@ -273,9 +257,8 @@ async function main(): Promise<void> {
     )
       throw new Error(`KEY_ROUTED: ${routed.join(" ")}`);
     if (packaged) {
-      const traces = join(launch.state, "electron", "logs", "traces");
-      const boot = readdirSync(traces).sort().pop()!;
-      const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+      const boot = latestBoot(launch.state);
+      const booted = readFileSync(join(boot, "main.jsonl"), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> })

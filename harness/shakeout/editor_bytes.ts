@@ -18,37 +18,22 @@
 // Screenshots go to runs/packaged/sprint-463-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { settled, untilSettled, waitForApp, countReturned } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords, latestBoot } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { bytesRowText } from "../library/editor_reading";
 
 const BIG = 12 * 1024 * 1024;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
-const row = (win: Page, path: string, r: number) =>
-  win.evaluate(
-    `(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`,
-  ) as Promise<string | null>;
+
 const codeLines = (win: Page) =>
   win.evaluate(
     `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
@@ -93,7 +78,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -104,7 +89,7 @@ async function main(): Promise<void> {
     forms.hex = await untilSettled(
       win,
       "pic.jpg in hex",
-      () => row(win, "pic.jpg", 0),
+      () => bytesRowText(win, "pic.jpg", 0),
       (t) =>
         !!t &&
         t.startsWith(
@@ -121,7 +106,7 @@ async function main(): Promise<void> {
       forms[f] = await untilSettled(
         win,
         `pic.jpg in ${f}`,
-        () => row(win, "pic.jpg", 0),
+        () => bytesRowText(win, "pic.jpg", 0),
         (t) => !!t && t.startsWith(want[f]),
       );
       await win.screenshot({ path: join(shots, `pic-${f}.png`) });
@@ -140,14 +125,14 @@ async function main(): Promise<void> {
     const wav = await untilSettled(
       win,
       "sound.wav in hex",
-      () => row(win, "sound.wav", 0),
+      () => bytesRowText(win, "sound.wav", 0),
       (t) => !!t && t.endsWith("|RIFF$...WAVEfmt |"),
     );
     await win.locator('[data-tree-row="big.bin"]').first().click();
     await untilSettled(
       win,
       "big.bin open",
-      () => row(win, "big.bin", 0),
+      () => bytesRowText(win, "big.bin", 0),
       (t) => !!t && t.startsWith("00000000  00 00 00 00"),
     );
     const lastRow = BIG / 16 - 1,
@@ -158,7 +143,7 @@ async function main(): Promise<void> {
     const end = await untilSettled(
       win,
       "big.bin's last row",
-      () => row(win, "big.bin", lastRow),
+      () => bytesRowText(win, "big.bin", lastRow),
       (t) =>
         !!t && t.startsWith(`${hexOf(lastOff)}  00 00 00 00 00 00 00 00  00 00 00 00 00 bf ff f0`),
     );
@@ -173,7 +158,7 @@ async function main(): Promise<void> {
     const midText = await untilSettled(
       win,
       "big.bin's middle row",
-      () => row(win, "big.bin", midRow),
+      () => bytesRowText(win, "big.bin", midRow),
       (t) => !!t && !t.includes("…") && t.startsWith(hexOf(midRow * 16)),
     );
     const midBytes = (midRow * 16).toString(16).padStart(8, "0").match(/../g)!.join(" ");
@@ -199,10 +184,9 @@ async function main(): Promise<void> {
       ])
     )
       throw new Error(`EDITOR_BYTES_VIEWED ${JSON.stringify(viewed)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
-      readFileSync(join(traces, boot, file), "utf8")
+      readFileSync(join(boot, file), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }),

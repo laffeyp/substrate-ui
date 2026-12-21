@@ -148,3 +148,26 @@ export async function pollUntil<T>(
   }
   return value;
 }
+
+export class CheckCount {
+  private failed = 0;
+  constructor(private readonly dash = "—") {}
+
+  get failures(): number {
+    return this.failed;
+  }
+
+  check(label: string, held: boolean, detail = ""): void {
+    if (!held) this.failed += 1;
+    console.log(`${held ? "PASS" : "FAIL"}  ${label}${detail ? ` ${this.dash} ${detail}` : ""}`);
+  }
+}
+
+export class CheckList {
+  readonly failures: string[] = [];
+
+  check(held: boolean, what: string): void {
+    if (!held) this.failures.push(what);
+    console.log(`${held ? "ok  " : "FAIL"} ${what}`);
+  }
+}

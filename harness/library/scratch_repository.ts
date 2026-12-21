@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { scratchDir } from "./scratch_folders";
@@ -47,3 +47,6 @@ export function scratchRepository(name: string, options: RepositoryOptions = {})
   writeFiles(repository, options.uncommitted ?? {});
   return repository;
 }
+
+export const gitOutput = (...args: string[]): string =>
+  (spawnSync("git", args, { encoding: "utf8" }).stdout || "").trim();

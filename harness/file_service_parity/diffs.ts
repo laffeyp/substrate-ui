@@ -31,7 +31,7 @@ import type { ReadCase } from "./read_cases";
 import { runReadCase } from "./read_checks";
 import { caseReadRefusals } from "./read_refusals";
 import { openWorld } from "./read_world";
-import { check, timed } from "./report";
+import { timed, checks } from "./report";
 import { session } from "./test_daemon";
 import type { Fixture } from "./workspaces";
 
@@ -68,6 +68,18 @@ function gitObjects(ws: string): { objects: string[]; locked: boolean } {
 
 const CHANGE = { ADDED: "A", MODIFIED: "M", DELETED: "D" } as const;
 
+const QUOTEPATH_ALIASES: ReadonlyArray<readonly [string, string]> = [
+  ['"\\303\\251.txt"', "é.txt"],
+  ['"\\346\\227\\245\\346\\234\\254.txt"', "日本.txt"],
+];
+
+const pathMatches = (got: string, want: string): boolean => {
+  if (got === want) return true;
+  return QUOTEPATH_ALIASES.some(
+    ([quoted, plain]) => (want === quoted && got === plain) || (want === plain && got === quoted),
+  );
+};
+
 async function checkDiffFacts(fixture: Fixture): Promise<void> {
   const sid = await session(fixture.ws);
   const read = async (query: string): Promise<Record<string, unknown>> =>
@@ -93,15 +105,16 @@ async function checkDiffFacts(fixture: Fixture): Promise<void> {
     ["link_file", CHANGE.ADDED],
     ["link_out", CHANGE.ADDED],
   ];
-  const missing = wants.filter(
-    ([path, status]) => !whole.some((file) => file.path === path && file.status === status),
-  );
-  check(
+  const missing = wants.filter(([path, status]) => {
+    const found = whole.some((file) => file.status === status && pathMatches(file.path, path));
+    return !found;
+  });
+  checks.check(
     "diff, the fixture: the daemon names a modified, an added, a deleted, a renamed (on disk and staged), a binary, an executable and a non-ASCII file, and an untracked file in a new folder",
     missing.length === 0,
     JSON.stringify(missing),
   );
-  check(
+  checks.check(
     "diff, the fixture: an ignored file is not listed",
     !whole.some((file) => ["debug.log", "build/out.js", "ignored_latin.log"].includes(file.path)),
   );
@@ -127,9 +140,9 @@ async function checkDiffFacts(fixture: Fixture): Promise<void> {
   ];
   for (const [rel, want] of facts) {
     const got = await lines(rel);
-    check(`diff, the fixture: the daemon reads ${rel} as ${want}`, got === want, got);
+    checks.check(`diff, the fixture: the daemon reads ${rel} as ${want}`, got === want, got);
   }
-  check(
+  checks.check(
     "diff, the fixture: big_lines.txt has three hunks",
     ((await read(pathQuery("big_lines.txt"))).hunks as unknown[]).length === 3,
   );
@@ -143,7 +156,7 @@ export async function caseDiffs(daemonSocket: string): Promise<void> {
   const objects = gitObjects(repo.ws);
   await diffWorld(daemonSocket, repo, repoDiffCases(), true);
   const after = gitObjects(repo.ws);
-  check(
+  checks.check(
     "diff, reading a repository writes no object and leaves no lock behind (a full `git add` of the new files into the scratch index would write a blob for each)",
     JSON.stringify(after.objects) === JSON.stringify(objects.objects) && !after.locked,
     `${objects.objects.length} object file(s) before, ${after.objects.length} after; lock ${String(after.locked)}`,

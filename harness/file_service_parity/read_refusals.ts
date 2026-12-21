@@ -11,7 +11,7 @@ import type { ServiceLink } from "../../src/window_host/service_link";
 import { scratchDir } from "../library/scratch_folders";
 import { answerHashOf, daemonGet, rawOf, sameAnswer } from "./answers";
 import type { ReadWorld } from "./read_world";
-import { check, row } from "./report";
+import { row, checks } from "./report";
 import { rawRead } from "./service_links";
 import { session } from "./test_daemon";
 
@@ -48,7 +48,7 @@ export async function caseReadRefusals(
           hostLink,
         ).request({ path: target, method: "GET", deadlineMs: 30_000 }),
       );
-      check(
+      checks.check(
         `read, ${route} of ${what}: the daemon's 404 and its text, through the window host`,
         direct.status === 404 && sameAnswer(routed, direct),
         `${direct.status} ${direct.body.toString("utf8")}`,
@@ -64,7 +64,7 @@ export async function caseReadRefusals(
       gone,
       rest.includes("?") ? rest.slice(rest.indexOf("?") + 1) : "",
     );
-    check(
+    checks.check(
       `read, ${route} of a workspace that is gone: the service host refuses a root that is not a folder`,
       raw === null,
     );

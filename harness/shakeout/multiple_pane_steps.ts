@@ -82,6 +82,19 @@ export async function read(win: Page, label: string, pane: number, shots: string
   };
 }
 
+export class StepReader {
+  private label = "start";
+
+  get at(): string {
+    return this.label;
+  }
+
+  read(win: Page, label: string, pane: number, shots: string): Promise<Step> {
+    this.label = label;
+    return read(win, label, pane, shots);
+  }
+}
+
 export function report(gate: string, steps: Step[], recs: WindowRecord[]): string[] {
   const errs: string[] = [];
   console.log(`${gate}: step | pane | DOM tabs (active) | pixels tabs, folds | trace`);

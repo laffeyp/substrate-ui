@@ -11,12 +11,13 @@
 // share one top). Screenshots go to runs/packaged/sprint-461-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
+import { latestBoot } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const FOLDER = `narrow_text_${process.pid}_` + "abcdefghij".repeat(6);
@@ -29,19 +30,7 @@ type Fit = {
   client: number;
   items: number[];
 };
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 const fit = (win: Page, column: string, line: string) =>
   win.evaluate(`(function () {
   var col = document.querySelector(${JSON.stringify(column)}); var el = col && col.querySelector(${JSON.stringify(line)});
@@ -102,7 +91,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -167,9 +156,8 @@ async function main(): Promise<void> {
     check(`panes at ${width}`, pStart, pBar);
     await app.close();
 
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const booted = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> })

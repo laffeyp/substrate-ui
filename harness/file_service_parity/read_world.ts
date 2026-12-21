@@ -7,9 +7,10 @@ import { MessageChannel, type MessagePort as NodePort } from "node:worker_thread
 import { DaemonRequests } from "../../src/window_host/requests";
 import { routedDaemon } from "../../src/window_host/routed_daemon";
 import { ServiceLink } from "../../src/window_host/service_link";
-import { hostEnd, newService, rawLink, type Harness } from "./service_links";
+import { newService, rawLink, type Harness } from "./service_links";
 import { session } from "./test_daemon";
 import type { Fixture } from "./workspaces";
+import { hostEnd } from "../library/host_ports";
 
 export interface ReadWorld {
   fixture: Fixture;

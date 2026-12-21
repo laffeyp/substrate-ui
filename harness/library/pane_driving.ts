@@ -3,8 +3,15 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
-import { settled, waitForExpression } from "./window_reading";
+import type { Locator, Page } from "playwright";
+import {
+  countModelRows,
+  countReturned,
+  isAnyDrawn,
+  settled,
+  untilSettled,
+  waitForExpression,
+} from "./window_reading";
 import { pollUntil, READ_BOUND } from "./step_verdicts";
 
 const vm = (n: number) => `window.__vm.get(${n})`;
@@ -148,20 +155,91 @@ export async function splitLargest(win: Page, count: number): Promise<void> {
   );
 }
 
-const editorShown = (win: Page) =>
-  win.evaluate<boolean>(
-    "Array.from(document.querySelectorAll('[data-editor-view]')).some(function (e) { return e.offsetParent !== null; })",
-  );
-
 export async function setEditor(win: Page, on: boolean, bound: number): Promise<void> {
-  if ((await editorShown(win)) === on) return;
+  if ((await isAnyDrawn(win, "[data-editor-view]")) === on) return;
   await win.keyboard.press("Meta+Shift+E");
   await pollUntil(
     `the editor ${on ? "shown" : "hidden"}`,
     bound,
-    () => editorShown(win),
+    () => isAnyDrawn(win, "[data-editor-view]"),
     (shown) => shown === on,
   );
+}
+
+export async function clickText(win: Page, text: string): Promise<void> {
+  await win
+    .locator("span")
+    .filter({ hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await settled(win);
+}
+
+export const clickInPage = (target: Locator): Promise<void> =>
+  target.evaluate((element) => {
+    (element as HTMLElement).click();
+  });
+
+export async function pressTimes(win: Page, key: string, times = 1): Promise<void> {
+  for (let press = 0; press < times; press++) await win.keyboard.press(key);
+}
+
+export async function pressSettled(win: Page, key: string): Promise<void> {
+  await win.keyboard.press(key);
+  await settled(win);
+}
+
+export async function stateAfterKey<State>(
+  win: Page,
+  key: string,
+  expression: string,
+): Promise<State> {
+  await pressSettled(win, key);
+  return win.evaluate<State>(expression);
+}
+
+export async function sendMessage(win: Page, text: string): Promise<void> {
+  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
+  await bar.click();
+  await bar.fill(text);
+  await win.keyboard.press("Enter");
+}
+
+export async function sendSettled(win: Page, text: string): Promise<void> {
+  await sendMessage(win, text);
+  await settled(win);
+}
+
+export async function takeTurn(
+  win: Page,
+  text: string,
+  barExpression: string,
+  send = sendMessage,
+): Promise<void> {
+  const before = await countModelRows(win);
+  await send(win, text);
+  await waitForExpression(
+    win,
+    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${barExpression})`,
+    { timeout: 20_000 },
+  );
+}
+
+export async function takeEditorTurn(win: Page, text: string): Promise<void> {
+  const before = await countReturned(win);
+  const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
+  await box.click();
+  await box.fill(text);
+  await win.keyboard.press("Enter");
+  await untilSettled(
+    win,
+    "the turn's Returned",
+    () => countReturned(win),
+    (returned) => returned > before,
+    300_000,
+  );
+  await settled(win);
 }
 
 export async function sendFromPane(win: Page, pane: number, text: string): Promise<void> {

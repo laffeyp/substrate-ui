@@ -20,6 +20,7 @@ import { decodePng } from "../pixel/png";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { hexColour } from "../pixel/screenshot_colours";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
 const FILES = (
@@ -45,8 +46,8 @@ const PALETTE: Record<string, string> = {
   "number (475)": "#cc8fb8",
   "meta (475)": "#9c8fc4",
 };
-const rgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
-const GROUND = rgb("#212327");
+
+const GROUND = hexColour("#212327");
 
 async function census(win: Page, label: string, shot: string): Promise<void> {
   const box = await win.evaluate(() => {
@@ -75,7 +76,7 @@ async function census(win: Page, label: string, shot: string): Promise<void> {
       let best = "other",
         bd = 40;
       for (const [k, h] of Object.entries(PALETTE)) {
-        const q = rgb(h);
+        const q = hexColour(h);
         const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
         if (d < bd) {
           bd = d;

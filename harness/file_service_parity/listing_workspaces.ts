@@ -212,10 +212,6 @@ export function listingWorkspace(base: string): Fixture {
   return fixture;
 }
 
-export const unlockListing = (fixture: Fixture): void => {
-  fs.chmodSync(join(fixture.ws, "locked"), 0o700);
-};
-
 export function oddWorkspace(base: string): Fixture {
   const fixture = repoWorkspace(base);
   put(fixture.ws, {

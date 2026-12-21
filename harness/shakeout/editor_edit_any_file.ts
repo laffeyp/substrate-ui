@@ -19,27 +19,28 @@
 // Screenshots go to runs/packaged/sprint-467-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import {
   bootedPayload,
   buildKind,
-  windowRecords,
   fileServiceRecords,
+  latestBoot,
+  windowRecords,
 } from "../library/trace_reading";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { digestOf } from "../library/digests";
 
 const WORDS = "café crème";
 const BLOB = Buffer.from(Array.from({ length: 256 }, (_, k) => k));
-const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+
 const codeLines = (win: Page) =>
   win.evaluate(
     `(function () { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
@@ -69,19 +70,7 @@ const statusPos = (win: Page) =>
   win.evaluate(
     `(function () { var e = document.querySelector("[data-status-pos]"); return e ? e.textContent : null; })()`,
   ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 async function main(): Promise<void> {
   const shots = runFolder("sprint-467", buildKind());
   const MARK = Buffer.from([0xff, 0xfe]);
@@ -95,12 +84,11 @@ async function main(): Promise<void> {
   writeFileSync(join(repo, ".substrate-write-gate"), "a write's temp file");
   const disk = (name: string) => readFileSync(join(repo, name));
   const launch = launchArgs();
-  const traces = join(launch.state, "electron", "logs", "traces");
   const serverRecs = () => {
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     return {
       boot,
-      recs: readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+      recs: readFileSync(join(boot, "server.jsonl"), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }),
@@ -120,7 +108,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -247,7 +235,7 @@ async function main(): Promise<void> {
     await win.locator("[data-editor-code] .cm-line").first().click();
     await clickMenuItem(app, "menu-save");
     await untilSettled(win, "blob.bin's first save", writes, (n) => n === 3);
-    if (sha(disk("blob.bin")) !== sha(BLOB))
+    if (digestOf(disk("blob.bin")) !== digestOf(BLOB))
       throw new Error("blob.bin saved unchanged is not the same bytes");
     await untilSettled(
       win,
@@ -293,7 +281,7 @@ async function main(): Promise<void> {
     const saved = recs.filter((r) => r.name === "EDITOR_FILE_SAVED").length;
     if (saved !== 4) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
     const { boot, recs: server } = serverRecs();
-    const mainRecs = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const mainRecs = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

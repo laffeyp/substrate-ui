@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { readPixels } from "../pixel/editor_anchor_reading";
@@ -38,6 +38,7 @@ import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, resultOf } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { takeEditorTurn } from "../library/pane_driving";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 const CART =
@@ -47,34 +48,6 @@ async function lines(win: Page): Promise<string[]> {
   return win.evaluate(
     `(() => { var h = document.querySelector("[data-editor-code]"); var r = h && h.shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
   );
-}
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
-async function turn(win: Page, text: string): Promise<void> {
-  const before = await returned(win);
-  const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
-  await box.click();
-  await box.fill(text);
-  await win.keyboard.press("Enter");
-  await untilSettled(
-    win,
-    "the turn's Returned",
-    () => returned(win),
-    (n) => n > before,
-    300_000,
-  );
-  await settled(win);
 }
 
 async function main(): Promise<void> {
@@ -141,7 +114,7 @@ async function main(): Promise<void> {
       (l) => l[0] === "export const line1 = 1;",
     );
 
-    await turn(
+    await takeEditorTurn(
       win,
       "Use edit_file on src/cart.ts to replace exactly `export const line10 = 10;` with `export const line10 = 1000;`. Then use edit_file on src/other.ts to replace exactly `export const z = 0;` with `export const z = 9;`. Do not read the files first. Then reply done.",
     );
@@ -170,7 +143,7 @@ async function main(): Promise<void> {
       (v) => v,
     );
 
-    const before2 = await returned(win);
+    const before2 = await countReturned(win);
     const box2 = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box2.click();
     await box2.fill(
@@ -198,7 +171,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "turn 2's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n > before2,
       300_000,
     );
@@ -233,7 +206,7 @@ async function main(): Promise<void> {
       throw new Error(
         `turn 3: the switch to the scripted driver: HTTP ${switched.status} ${switched.text}`,
       );
-    await turn(win, "Edit src/cart.ts.");
+    await takeEditorTurn(win, "Edit src/cart.ts.");
     const shot = join(shots, "after.png");
     const px = await readPixels(win, shot, 0);
     if ("error" in px.anchor3 || px.anchor3.follow_marks !== 0)

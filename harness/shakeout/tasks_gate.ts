@@ -18,13 +18,10 @@ import { launchArgs } from "../library/launch";
 import { backendPids, descendantsMatching } from "../library/process_lookup";
 import { TaskStatus } from "../../src/renderer/vocabulary/statuses.gen";
 import { daemonOf } from "../library/daemon_client";
+import { CheckList } from "../library/step_verdicts";
 
 const DRIVER_OVERRIDE = process.env.TASKS_DRIVER || "";
-const fails: string[] = [];
-const check = (ok: boolean, what: string) => {
-  process.stdout.write(`${ok ? "ok  " : "FAIL"} ${what}\n`);
-  if (!ok) fails.push(what);
-};
+const checks = new CheckList();
 
 const launch = launchArgs({ roster: "live" });
 
@@ -56,37 +53,39 @@ const sleepers = (): number => descendantsMatching(backendPids(launch.state), /^
     );
     await win.waitForSelector("[data-vm-task-stop]", { timeout: 120_000 });
     const label = await win.locator("[data-vm-tasks]").first().innerText();
-    check(
+    checks.check(
       /sleep 301/.test(label),
       `the strip lists the task (${label.replace(/\s+/g, " ").trim()})`,
     );
-    check(sleepers() === before + 1, "one sleep 301 process is running");
+    checks.check(sleepers() === before + 1, "one sleep 301 process is running");
     const taskId = await win
       .locator("[data-vm-task-stop]")
       .first()
       .getAttribute("data-vm-task-stop");
     await win.locator("[data-vm-task-stop]").first().click();
     await win.waitForSelector("[data-vm-task-stop]", { state: "detached", timeout: 15_000 });
-    check(true, "the task line left the strip after stop");
+    checks.check(true, "the task line left the strip after stop");
     const tasks = (
       await daemonOf(win).json<{
         tasks: { task_id: string; status: string; stopped_because: string | null }[];
       }>(`/api/session/${encodeURIComponent(sid)}/tasks`)
     ).tasks;
     const t = tasks.find((x) => x.task_id === taskId);
-    check(
+    checks.check(
       !!t && t.status === TaskStatus.STOPPED && t.stopped_because === "stopped from the app",
       `the daemon reports ${taskId} stopped from the app (${t ? t.status + ", " + t.stopped_because : "missing"})`,
     );
-    check(sleepers() === before, "no sleep 301 process is left");
+    checks.check(sleepers() === before, "no sleep 301 process is left");
   } catch (e) {
-    check(false, `flow error: ${e instanceof Error ? e.message : String(e)}`);
+    checks.check(false, `flow error: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     await app?.close().catch(() => undefined);
-    launch.cleanup({ keep: fails.length > 0 });
+    launch.cleanup({ keep: checks.failures.length > 0 });
   }
   process.stdout.write(
-    fails.length ? `tasks_gate: ${fails.length} FAILED\n` : "tasks_gate: all passed\n",
+    checks.failures.length
+      ? `tasks_gate: ${checks.failures.length} FAILED\n`
+      : "tasks_gate: all passed\n",
   );
-  process.exit(fails.length ? 1 : 0);
+  process.exit(checks.failures.length ? 1 : 0);
 })();

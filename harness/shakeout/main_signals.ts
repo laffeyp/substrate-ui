@@ -16,11 +16,12 @@
 // Every window-scoped record carries its window's id in the record context. Run against a bundle
 // with SHAKEOUT_APP=<Substrate.app>.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
+import { readJsonl } from "../library/trace_reading";
 
 type Rec = {
   proc_seq: number;
@@ -28,11 +29,6 @@ type Rec = {
   name: string;
   payload: Record<string, unknown>;
 };
-const read = (p: string): Rec[] =>
-  readFileSync(p, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as Rec);
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -100,8 +96,8 @@ async function main(): Promise<void> {
 
     const root = join(logs, "traces");
     const dir = join(root, readdirSync(root).sort().pop()!);
-    const m = read(join(dir, "main.jsonl"));
-    const server = read(join(dir, "server.jsonl"));
+    const m = readJsonl<Rec>(join(dir, "main.jsonl"));
+    const server = readJsonl<Rec>(join(dir, "server.jsonl"));
     const want: [string, (r: Rec) => boolean][] = [
       ["APP_BOOTED", () => true],
       [

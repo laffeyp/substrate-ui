@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { revealByWheel } from "../library/transcript_reveal";
@@ -26,6 +26,7 @@ import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { pressTimes } from "../library/pane_driving";
 
 const CART = "export const total = 1;\nexport function add(a, b) {\n  return a + b;\n}\n";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
@@ -37,22 +38,6 @@ const firstLine = (win: Page) =>
   win.evaluate(
     `(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`,
   ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
-async function press(win: Page, key: string, times = 1): Promise<void> {
-  for (let i = 0; i < times; i++) await win.keyboard.press(key);
-}
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-454", buildKind());
@@ -75,7 +60,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -108,32 +93,32 @@ async function main(): Promise<void> {
     );
 
     await win.locator("[data-editor-code] .cm-line", { hasText: "return a + b;" }).first().click();
-    await press(win, "Meta+ArrowRight");
+    await pressTimes(win, "Meta+ArrowRight");
     await win.keyboard.type(" // three");
     const typedLines = (await win.evaluate(
       `Array.from(document.querySelector("[data-editor-code]").shadowRoot.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; })`,
     )) as string[];
-    await press(win, "Meta+ArrowUp");
-    await press(win, "ArrowDown");
-    await press(win, "Shift+ArrowDown", 2);
-    await press(win, "Alt+KeyA");
+    await pressTimes(win, "Meta+ArrowUp");
+    await pressTimes(win, "ArrowDown");
+    await pressTimes(win, "Shift+ArrowDown", 2);
+    await pressTimes(win, "Alt+KeyA");
     await untilSettled(
       win,
       "the lines chip",
       () => chips(win),
       (c) => JSON.stringify(c) === JSON.stringify(["cart.ts 2–3"]),
     );
-    await press(win, "Meta+ArrowUp");
-    await press(win, "ArrowRight", 7);
-    await press(win, "Shift+ArrowRight", 15);
-    await press(win, "Alt+KeyA");
+    await pressTimes(win, "Meta+ArrowUp");
+    await pressTimes(win, "ArrowRight", 7);
+    await pressTimes(win, "Shift+ArrowRight", 15);
+    await pressTimes(win, "Alt+KeyA");
     await untilSettled(
       win,
       "the in-line chip",
       () => chips(win),
       (c) => c.length === 2 && c[1] === "cart.ts 1:8–22",
     );
-    await press(win, "ArrowRight");
+    await pressTimes(win, "ArrowRight");
     const cdp = await win.context().newCDPSession(win);
     await cdp.send("Input.dispatchKeyEvent", {
       type: "keyDown",
@@ -157,10 +142,10 @@ async function main(): Promise<void> {
       () => chips(win),
       (c) => c.length === 3 && c[2] === "cart.ts",
     );
-    await press(win, "Meta+ArrowUp");
-    await press(win, "ArrowDown");
-    await press(win, "Shift+ArrowDown", 2);
-    await press(win, "Alt+KeyA");
+    await pressTimes(win, "Meta+ArrowUp");
+    await pressTimes(win, "ArrowDown");
+    await pressTimes(win, "Shift+ArrowDown", 2);
+    await pressTimes(win, "Alt+KeyA");
     await settled(win);
     if ((await chips(win)).length !== 3)
       throw new Error(`the same range twice: ${JSON.stringify(await chips(win))}`);
@@ -169,7 +154,7 @@ async function main(): Promise<void> {
     )) as string[];
     if (JSON.stringify(afterLines) !== JSON.stringify(typedLines))
       throw new Error(`⌥A typed into the code: ${JSON.stringify(afterLines)}`);
-    await press(win, "Meta+Shift+A");
+    await pressTimes(win, "Meta+Shift+A");
     await settled(win);
     if ((await chips(win)).length !== 3)
       throw new Error(`⌘⇧A added a chip: ${JSON.stringify(await chips(win))}`);
@@ -182,7 +167,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "look's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 2,
       30_000,
     );

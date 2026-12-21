@@ -15,21 +15,12 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp, paneEnvelopes } from "../library/window_reading";
 import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const envs = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }
-      ).__vm
-        .get(1)
-        .snapshot().rawEnvelopes ?? [],
-  ) as Promise<Env[]>;
+
 const menuSource = (win: Page) =>
   win.evaluate(
     `(function () { var m = document.querySelector("[data-context-menu]"); return m ? m.getAttribute("data-context-menu") : null; })()`,
@@ -79,7 +70,7 @@ async function main(): Promise<void> {
     const running = await untilSettled(
       win,
       "the bash call on the record",
-      () => envs(win),
+      () => paneEnvelopes(win),
       (es) => {
         const at = es.find((e) => e.kind === "UserMessage" && e.payload.text === ask);
         return (
@@ -118,7 +109,7 @@ async function main(): Promise<void> {
     if (!inCode) throw new Error("the focus did not go back to the code after Escape");
     const t0 = Date.now();
     while (Date.now() - t0 < 2_000) await settled(win);
-    if ((await envs(win)).some((e) => e.seq > asked.seq && e.kind === "Returned"))
+    if ((await paneEnvelopes(win)).some((e) => e.seq > asked.seq && e.kind === "Returned"))
       throw new Error("the turn ended after the menu's Escape");
     if (windowRecords(launch).some((r) => r.name === "TURN_INTERRUPTED"))
       throw new Error("the menu's Escape interrupted the turn");
@@ -128,7 +119,7 @@ async function main(): Promise<void> {
     const ended = await untilSettled(
       win,
       "the turn's Returned",
-      () => envs(win),
+      () => paneEnvelopes(win),
       (es) => es.some((e) => e.seq > asked.seq && e.kind === "Returned"),
       10_000,
     );

@@ -12,7 +12,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { readDiff } from "../../src/service_host/git";
 import { scratchDir } from "../library/scratch_folders";
 import { diffRepoWorkspace } from "./diff_workspaces";
-import { check, hash, row } from "./report";
+import { hash, row, checks } from "./report";
 import { newService, rawLink, until } from "./service_links";
 import type { Fixture } from "./workspaces";
 
@@ -115,7 +115,7 @@ export async function caseGitMissingAndSlow(world: FailureWorld): Promise<void> 
     const label = rel === "" ? "the whole workspace" : rel;
     const gone = await hostFunction(fixture.ws, rel, empty);
     const goneWant = daemonFunction(fixture.ws, rel, pythonEnv(`${uvPath}:${empty}`));
-    check(
+    checks.check(
       `diff, git missing, ${label}: the answer is the daemon's, a base of none with nothing changed (its Python run with no git on PATH)`,
       gone.text === goneWant && gone.text.includes('"base":"none"'),
       gone.text.slice(0, 160),
@@ -124,7 +124,7 @@ export async function caseGitMissingAndSlow(world: FailureWorld): Promise<void> 
     const began = Date.now();
     const late = await hostFunction(fixture.ws, rel, slowPath, 300);
     const lateWant = daemonFunction(fixture.ws, rel, pythonEnv(slowPath), 0.3);
-    check(
+    checks.check(
       `diff, git past its deadline, ${label}: the answer is the daemon's with its deadline shortened to 300 ms, and the host gave up within 5 s`,
       late.text === lateWant && Date.now() - began < 5_000 + 20_000,
       late.text.slice(0, 120),
@@ -133,7 +133,7 @@ export async function caseGitMissingAndSlow(world: FailureWorld): Promise<void> 
   }
   await sleep(200);
   const started = pidsOf(world.pidFile);
-  check(
+  checks.check(
     "diff, git past its deadline: every git it started was killed",
     started.length > 0 && started.every((pid) => !pidAlive(pid)),
     JSON.stringify(started.map((pid) => [pid, pidAlive(pid)])),
@@ -167,7 +167,7 @@ export async function caseGitCancel(world: FailureWorld): Promise<void> {
   link.port.postMessage({ op: "cancel", id });
   await sleep(400);
   process.env.PATH = before;
-  check(
+  checks.check(
     "diff, a cancelled read: the git it started is killed, no answer is sent and no tag is reported",
     pids.length === 1 &&
       pids.every((pid) => !pidAlive(pid)) &&
@@ -175,7 +175,7 @@ export async function caseGitCancel(world: FailureWorld): Promise<void> {
       svc.reports.length === 0,
     `${JSON.stringify(pids.map((pid) => [pid, pidAlive(pid)]))} heard ${JSON.stringify(heard)} reports ${svc.reports.length}`,
   );
-  check(
+  checks.check(
     "diff, a cancelled read: no git is started after the cancel",
     pidsOf(world.pidFile).length === 1,
   );

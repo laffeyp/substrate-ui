@@ -66,6 +66,7 @@ import {
 import { READ_BOUND, pollUntil } from "../library/step_verdicts";
 import { ATTACH_BOUND, REPLY_BOUND, smallWorkspace } from "../library/streaming_sessions";
 import { drawnActiveTab, drawnTreeRows } from "../library/editor_reading";
+import { jsonWithSortedKeys } from "../library/json_text";
 
 const FIXTURE = join(__dirname, "..", "fixtures", "window_trace", "scripted_session.json");
 
@@ -156,20 +157,16 @@ function normalise(records: WindowRecord[]): Trace {
   return { entries: out };
 }
 
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, item: unknown) =>
-    item && typeof item === "object" && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : 1)))
-      : item,
-  );
-
 const show = (entry: Entry | undefined) =>
-  entry ? `${entry.tag} pane ${String(entry.pane)} ${canonical(entry.payload)}` : "no entry";
+  entry
+    ? `${entry.tag} pane ${String(entry.pane)} ${jsonWithSortedKeys(entry.payload)}`
+    : "no entry";
 
 function firstDifference(want: Trace, got: Trace): string | null {
   const shared = Math.min(want.entries.length, got.entries.length);
   for (let index = 0; index < shared; index++) {
-    if (canonical(want.entries[index]) === canonical(got.entries[index])) continue;
+    if (jsonWithSortedKeys(want.entries[index]) === jsonWithSortedKeys(got.entries[index]))
+      continue;
     return `entry #${index}: want ${show(want.entries[index])}; got ${show(got.entries[index])}`;
   }
   if (want.entries.length === got.entries.length) return null;
@@ -185,7 +182,7 @@ function withoutAnAttach(trace: Trace): Trace {
 }
 
 const render = (trace: Trace) =>
-  `{\n  "entries": [\n${trace.entries.map((entry) => `    ${canonical(entry)}`).join(",\n")}\n  ]\n}\n`;
+  `{\n  "entries": [\n${trace.entries.map((entry) => `    ${jsonWithSortedKeys(entry)}`).join(",\n")}\n  ]\n}\n`;
 function readTrace(file: string): Trace {
   const trace = JSON.parse(readFileSync(file, "utf8")) as Trace;
   const known = new Set<string>(Object.values(Signal));

@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
+import { readJsonl } from "../library/trace_reading";
 
 type Rec = {
   boot_id: string;
@@ -28,13 +29,6 @@ type Rec = {
   name: string;
   payload?: Record<string, unknown>;
 };
-
-function readJsonl(path: string): Rec[] {
-  return readFileSync(path, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as Rec);
-}
 
 async function main(): Promise<void> {
   const plant = process.env.TRACE_PLANT || "";
@@ -128,7 +122,7 @@ async function main(): Promise<void> {
     }
     await app.close();
 
-    const main = readJsonl(join(traceDir, "main.jsonl"));
+    const main = readJsonl<Rec>(join(traceDir, "main.jsonl"));
     if (main[0]?.name !== "APP_BOOTED")
       throw new Error(`main.jsonl does not open with APP_BOOTED: ${main[0]?.name}`);
     for (const f of [
@@ -212,7 +206,7 @@ async function main(): Promise<void> {
       throw new Error("main.jsonl proc_seq or boot_id out of order");
 
     const server = existsSync(join(traceDir, "server.jsonl"))
-      ? readJsonl(join(traceDir, "server.jsonl"))
+      ? readJsonl<Rec>(join(traceDir, "server.jsonl"))
       : [];
     if (server[0]?.name !== "SERVER_STARTED")
       throw new Error(`server.jsonl does not open with SERVER_STARTED: ${server[0]?.name}`);
@@ -283,7 +277,7 @@ async function main(): Promise<void> {
       throw new Error(`signals_lost ${String(last.payload?.signals_lost)}`);
     if (winFiles.length !== 1)
       throw new Error(`expected one window file, found ${winFiles.join(", ") || "none"}`);
-    const recs = readJsonl(join(traceDir, winFiles[0]));
+    const recs = readJsonl<Rec>(join(traceDir, winFiles[0]));
     if (!recs.length) throw new Error("the window file is empty");
     if (recs.some((r, i) => r.proc_seq !== i))
       throw new Error("window records out of proc_seq order");

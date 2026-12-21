@@ -3,9 +3,9 @@
 // The listing group: each workspace built, its cases run, its refusals asked once.
 
 import { join } from "node:path";
-import { scratchDir } from "../library/scratch_folders";
+import { scratchDir, unlockFolder } from "../library/scratch_folders";
 import { capCases, listingCases, lowerCases, oddCases } from "./listing_cases";
-import { capWorkspace, listingWorkspace, oddWorkspace, unlockListing } from "./listing_workspaces";
+import { capWorkspace, listingWorkspace, oddWorkspace } from "./listing_workspaces";
 import type { ReadCase } from "./read_cases";
 import { runReadCase } from "./read_checks";
 import { caseReadRefusals } from "./read_refusals";
@@ -39,7 +39,7 @@ export async function caseListings(daemonSocket: string): Promise<void> {
   try {
     await listingWorld(daemonSocket, main, listingCases(), true);
   } finally {
-    unlockListing(main);
+    unlockFolder(main);
   }
   await listingWorld(
     daemonSocket,

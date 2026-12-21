@@ -26,31 +26,29 @@ import {
   WorkspaceAddedOutcome,
 } from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonAt } from "../library/daemon_client";
 import { watchDaemon } from "../library/daemon_relay";
 
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
-
 async function pickPane(win: Page, folder: string): Promise<void> {
-  const input = visible(win, "input[data-ws-input]");
+  const input = firstVisible(win, "input[data-ws-input]");
   await input.click();
   await input.fill(folder);
   await win.keyboard.press("Enter");
-  await visible(win, '[data-model-half][data-armed="1"]').waitFor({ timeout: 15_000 });
-  await visible(win, '[data-model-row="deterministic"] > span').click();
-  await visible(win, '[data-guidance-row="auto"][data-lit="1"]').waitFor({ timeout: 15_000 });
-  await visible(win, '[data-guidance-row="auto"]').click();
-  await visible(win, '[data-length-row="normal"][data-lit="1"]').waitFor({ timeout: 15_000 });
-  await visible(win, '[data-length-row="terse"]').click();
-  await visible(win, '[data-tone-row="neutral"][data-lit="1"]').waitFor({ timeout: 15_000 });
-  await visible(win, '[data-tone-row="blunt"]').click();
-  await visible(win, "[data-input-bar]").waitFor({ timeout: 15_000 });
+  await firstVisible(win, '[data-model-half][data-armed="1"]').waitFor({ timeout: 15_000 });
+  await firstVisible(win, '[data-model-row="deterministic"] > span').click();
+  await firstVisible(win, '[data-guidance-row="auto"][data-lit="1"]').waitFor({ timeout: 15_000 });
+  await firstVisible(win, '[data-guidance-row="auto"]').click();
+  await firstVisible(win, '[data-length-row="normal"][data-lit="1"]').waitFor({ timeout: 15_000 });
+  await firstVisible(win, '[data-length-row="terse"]').click();
+  await firstVisible(win, '[data-tone-row="neutral"][data-lit="1"]').waitFor({ timeout: 15_000 });
+  await firstVisible(win, '[data-tone-row="blunt"]').click();
+  await firstVisible(win, "[data-input-bar]").waitFor({ timeout: 15_000 });
 }
 
 async function say(win: Page, text: string): Promise<void> {
-  await visible(win, "textarea[data-input-bar]").fill(text);
+  await firstVisible(win, "textarea[data-input-bar]").fill(text);
   await win.keyboard.press("Enter");
   await settled(win);
 }

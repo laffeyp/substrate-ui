@@ -11,19 +11,18 @@
 //            undo and redo in main.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { chooseKeyLayout } from "../library/pane_driving";
 import { launchArgs } from "../library/launch";
 import { settled, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, windowRecords } from "../library/trace_reading";
+import { bootedPayload, windowRecords, latestBoot } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { clickMenuItem } from "../library/main_process_driving";
+import { digestOfFile } from "../library/digests";
 
-const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(
     `(() => { var r = document.querySelector("[data-editor-code]").shadowRoot; return r ? Array.from(r.querySelectorAll(".cm-line")).map(function (e) { return e.textContent; }) : []; })()`,
@@ -69,7 +68,7 @@ async function main(): Promise<void> {
           .snapshot().workspacePath,
     );
     const cart = join(ws, "src/cart.ts");
-    const before = sha(cart);
+    const before = digestOfFile(cart);
 
     await bar.click();
     await win.keyboard.type("draft");
@@ -138,7 +137,7 @@ async function main(): Promise<void> {
     await settled(win);
     if ((await lines(win))[0] !== "export const a = 1;")
       throw new Error("Undo on a clean buffer changed it");
-    if (sha(cart) !== before) throw new Error("an undo changed the file on disk");
+    if (digestOfFile(cart) !== before) throw new Error("an undo changed the file on disk");
 
     await app.close();
     const recs = windowRecords(launch);
@@ -148,9 +147,8 @@ async function main(): Promise<void> {
     const want = ["undo→page", "undo→buffer", "redo→buffer", "undo→buffer", "undo→none"];
     if (JSON.stringify(routed) !== JSON.stringify(want))
       throw new Error(`UNDO_ROUTED ${JSON.stringify(routed)}; want ${JSON.stringify(want)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const main = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

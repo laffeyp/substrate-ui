@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { Unsupported } from "../../src/service_host/daemon_forms";
 import { compileQuery, spansOf } from "../../src/service_host/search_pattern";
-import { check, hash, noteTime, row } from "./report";
+import { hash, noteTime, row, checks } from "./report";
 
 const PYTHON_PATTERNS = [
   "import json, random, signal, sys",
@@ -113,7 +113,7 @@ export function caseSearchPatterns(): void {
   console.log(
     `  patterns: ${JSON.stringify(totals)}; refused by the host, by reason: ${JSON.stringify([...reasons].sort((a, b) => b[1] - a[1]))}`,
   );
-  check(
+  checks.check(
     "patterns: over 9,000 generated cases the host answers at least 3,000, each equal to Python's matches line by line, and never a pattern Python refuses",
     totals.cases >= 9_000 && totals.answered >= 3_000 && totals.bad === 0,
     JSON.stringify(totals),

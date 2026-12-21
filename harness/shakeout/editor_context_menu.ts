@@ -21,13 +21,14 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { pressTimes } from "../library/pane_driving";
 
 const CART =
   [
@@ -51,22 +52,7 @@ const firstLine = (win: Page) =>
   win.evaluate(
     `(function () { var r = document.querySelector("[data-editor-code]").shadowRoot; var l = r && r.querySelector(".cm-line"); return l ? l.textContent : null; })()`,
   ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
-async function press(win: Page, key: string, times = 1): Promise<void> {
-  for (let i = 0; i < times; i++) await win.keyboard.press(key);
-}
+
 const shownMenu = (win: Page, source: string, detail: string) =>
   untilSettled(
     win,
@@ -109,7 +95,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -138,8 +124,8 @@ async function main(): Promise<void> {
 
     await win.locator('[data-tree-row="src/lib"]').first().click({ button: "right" });
     await shownMenu(win, "tree", "lib/");
-    await press(win, "ArrowDown");
-    await press(win, "Enter");
+    await pressTimes(win, "ArrowDown");
+    await pressTimes(win, "Enter");
     await noMenu(win, "the folder menu closed by ↵");
     await untilSettled(
       win,
@@ -157,7 +143,7 @@ async function main(): Promise<void> {
     );
     await win.locator('[data-editor-tab="src/cart.ts"]').first().click({ button: "right" });
     await shownMenu(win, "tab", "cart.ts");
-    await press(win, "Escape");
+    await pressTimes(win, "Escape");
     await noMenu(win, "the tab menu closed by Escape");
     if ((await chips(win)).length !== 2)
       throw new Error(`Escape added a chip: ${JSON.stringify(await chips(win))}`);
@@ -166,9 +152,9 @@ async function main(): Promise<void> {
       .locator("[data-editor-code] .cm-line", { hasText: "export const a = 1;" })
       .first()
       .click();
-    await press(win, "Meta+ArrowUp");
-    await press(win, "ArrowDown");
-    await press(win, "Shift+ArrowDown", 2);
+    await pressTimes(win, "Meta+ArrowUp");
+    await pressTimes(win, "ArrowDown");
+    await pressTimes(win, "Shift+ArrowDown", 2);
     await win
       .locator("[data-editor-code] .cm-line", { hasText: "export const b = 2;" })
       .first()
@@ -188,7 +174,7 @@ async function main(): Promise<void> {
     );
     if (!focusBack) throw new Error("the focus did not go back to the code after the pick");
 
-    await press(win, "Meta+Shift+F");
+    await pressTimes(win, "Meta+Shift+F");
     await win.locator('[data-search-input="query"]').first().fill("const c");
     await untilSettled(
       win,
@@ -225,7 +211,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "look's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 2,
       30_000,
     );

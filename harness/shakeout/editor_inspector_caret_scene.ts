@@ -6,22 +6,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { settled } from "../library/window_reading";
-import { daemonOf } from "../library/daemon_client";
+import { callDaemon } from "../library/daemon_client";
 
 export const FILE = "src/cart.ts";
 
 const HAND = "// cart: the items and their total\n// kept by hand\n";
-
-export async function call(
-  win: Page,
-  method: string,
-  url: string,
-  body?: unknown,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each endpoint's body has its own fields; callers coerce the one they read
-): Promise<{ status: number; data: any }> {
-  const got = await daemonOf(win).call(method, url, body);
-  return { status: got.status, data: got.data };
-}
 
 export async function checkCaretAfterSaves(win: Page, ws: string, api: string): Promise<void> {
   writeFileSync(
@@ -29,8 +18,8 @@ export async function checkCaretAfterSaves(win: Page, ws: string, api: string): 
     readFileSync(join(ws, FILE), "utf8").replace("TAX_RATE = 0.08;", "TAX_RATE = 0.0825;"),
   );
 
-  const read = await call(win, "GET", `${api}/file?path=${encodeURIComponent(FILE)}`);
-  const saved = await call(win, "PUT", `${api}/file?path=${encodeURIComponent(FILE)}`, {
+  const read = await callDaemon(win, "GET", `${api}/file?path=${encodeURIComponent(FILE)}`);
+  const saved = await callDaemon(win, "PUT", `${api}/file?path=${encodeURIComponent(FILE)}`, {
     text: HAND + String(read.data.text),
     base_sha256: read.data.sha256,
     view: "editor",
@@ -83,8 +72,8 @@ export async function checkCaretAfterSaves(win: Page, ws: string, api: string): 
   );
   if (lit !== String(totalLine))
     throw new Error(`OUTLINE lights total at line ${lit}; the file has it at ${totalLine}`);
-  const again = await call(win, "GET", `${api}/file?path=${encodeURIComponent(FILE)}`);
-  const resaved = await call(win, "PUT", `${api}/file?path=${encodeURIComponent(FILE)}`, {
+  const again = await callDaemon(win, "GET", `${api}/file?path=${encodeURIComponent(FILE)}`);
+  const resaved = await callDaemon(win, "PUT", `${api}/file?path=${encodeURIComponent(FILE)}`, {
     text: String(again.data.text),
     base_sha256: again.data.sha256,
     view: "editor",

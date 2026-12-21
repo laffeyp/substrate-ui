@@ -37,11 +37,15 @@ export function writtenRecords<T>(launch: { state: string }, file: string): T[] 
   return out;
 }
 
-export function traceRecords<T>(state: string, file: string): T[] {
-  return readFileSync(join(latestBoot(state), file), "utf8")
+export function readJsonl<T>(path: string): T[] {
+  return readFileSync(path, "utf8")
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
+}
+
+export function traceRecords<T>(state: string, file: string): T[] {
+  return readJsonl<T>(join(latestBoot(state), file));
 }
 
 export interface InvariantBreak {

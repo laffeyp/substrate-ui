@@ -9,7 +9,7 @@ import { FileWrittenWritten, Signal } from "../../src/shared/signals.gen";
 import { movedRequest } from "../../src/window_host/moved_routes";
 import { scratchDir } from "../library/scratch_folders";
 import { answerHashOf, daemonCall, rawOf, sameAnswer } from "./answers";
-import { check, hash, row, timed } from "./report";
+import { hash, row, timed, checks } from "./report";
 import { session } from "./test_daemon";
 import { served, writeCases } from "./write_cases";
 import { runWriteCase } from "./write_checks";
@@ -25,7 +25,7 @@ async function caseWrites(daemonSocket: string): Promise<void> {
     recordEdits(trio.routed),
   ];
   const entries = JSON.parse(fromDaemon) as unknown[];
-  check(
+  checks.check(
     `write, the records: the daemon's holds ${entries.length} FileWritten entries, the service host's and the window host's hold the same, seq and payload`,
     entries.length >= 40 && fromService === fromDaemon && fromRouted === fromDaemon,
     `${fromDaemon.length} / ${fromService.length} / ${fromRouted.length} bytes`,
@@ -49,7 +49,7 @@ async function caseWriteOffRecord(daemonSocket: string): Promise<void> {
   const answers = trio.side.reports
     .filter((r) => r.name === Signal.FILE_WRITTEN)
     .map((r) => (r.name === Signal.FILE_WRITTEN ? [r.payload.written, r.payload.seq] : null));
-  check(
+  checks.check(
     "write, off the record: every save is off_record with no seq, and no entry is on any record",
     answers.length === 4 &&
       answers.every((a) => a?.[0] === FileWrittenWritten.OFF_RECORD && a[1] === null) &&
@@ -82,14 +82,14 @@ async function caseWriteRefusals(daemonSocket: string): Promise<void> {
         deadlineMs: 30_000,
       }),
     );
-    check(
+    checks.check(
       `write, ${what}: the daemon's 404 and its text, through the window host, which asked the daemon for the PUT`,
       direct.status === 404 && sameAnswer(via, direct) && side.asked.includes(`PUT ${target}`),
       `${direct.status} ${direct.body.toString("utf8")}`,
     );
     row("write", `refusal: ${what}`, answerHashOf(direct), answerHashOf(via));
   }
-  check(
+  checks.check(
     "write, refused sessions: the record was asked nothing",
     side.edits.length === 0 && side.reports.length === 0,
   );
@@ -99,7 +99,7 @@ async function caseWriteRefusals(daemonSocket: string): Promise<void> {
 function checkWriteRouting(): void {
   const put = movedRequest("PUT", "/api/session/s_a1/file?path=a.txt", '{"text":"x"}');
   const read = movedRequest("GET", "/api/session/s_a1/file?path=a.txt");
-  check(
+  checks.check(
     "write routing: PUT /file is route write with its query and its body; GET /file is still the read",
     [
       put?.route === "write",
@@ -108,7 +108,7 @@ function checkWriteRouting(): void {
       read?.route === "file",
     ].every(Boolean),
   );
-  check(
+  checks.check(
     "write routing: a PUT with no body carries an empty one",
     movedRequest("PUT", "/api/session/s_a1/file?path=a")?.body === "",
   );
@@ -119,7 +119,7 @@ function checkWriteRouting(): void {
     movedRequest("PUT", "/api/session/s%5Fa1/file", "{}"),
     movedRequest("DELETE", "/api/session/s_a1/file"),
   ];
-  check(
+  checks.check(
     "write routing: a PUT of bytes, a POST to /file, a PUT to /files, a PUT with a percent escape in its path and a DELETE are the daemon's",
     daemons.every((moved) => moved === null),
   );

@@ -11,7 +11,7 @@ import { answerHashOf, daemonCall, rawOf, sameAnswer, targetOf, type Raw } from 
 import { expectedReport } from "./expected_reports";
 import { CASE_SESSION, type ReadCase } from "./read_cases";
 import { ROUTE_PATH, routeOf, type ReadWorld } from "./read_world";
-import { check, noteTime, row } from "./report";
+import { noteTime, row, checks } from "./report";
 import { rawRead } from "./service_links";
 
 interface ReadOutcome {
@@ -28,17 +28,17 @@ interface ReadOutcome {
 
 function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
   const { label, direct, raw, routed } = outcome;
-  check(
+  checks.check(
     `${label}: the daemon answers 200`,
     direct.status === 200,
     `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`,
   );
-  check(
+  checks.check(
     `${label}: the service host's answer equals the daemon's: status, reason phrase, content type, cache control, length, every byte`,
     raw !== null && sameAnswer(raw, direct),
     raw === null ? "refused" : `${raw.status} ${raw.length} against ${direct.length}`,
   );
-  check(
+  checks.check(
     `${label}: the window host's answer equals the daemon's and the daemon was asked for no read`,
     sameAnswer(routed, direct) && outcome.readsAtDaemon.length === 0,
     JSON.stringify(outcome.readsAtDaemon),
@@ -50,7 +50,7 @@ function checkServed(world: ReadWorld, outcome: ReadOutcome): void {
     new URLSearchParams(outcome.query),
     outcome.request,
   );
-  check(
+  checks.check(
     `${label}: the tag reported is the daemon's (${want?.name ?? "none"}), once for each of the two reads`,
     want !== null &&
       outcome.reports.length === 2 &&
@@ -84,17 +84,17 @@ function underAnswer(outcome: ReadOutcome): { got: ListedFiles | null; want: str
 function checkUnder(world: ReadWorld, outcome: ReadOutcome): void {
   const { label, direct, raw, routed } = outcome;
   const { got, want } = underAnswer(outcome);
-  check(
+  checks.check(
     `${label}: the daemon answers 200 with every file`,
     direct.status === 200,
     `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`,
   );
-  check(
+  checks.check(
     `${label}: the service host lists the files under the folder, the daemon's whole list filtered to it, with no stop`,
     raw?.status === 200 && listsOnly(got, want),
     got === null ? "refused" : `${got.files.length} against ${want.length}`,
   );
-  check(
+  checks.check(
     `${label}: the window host's answer is the service host's and the daemon was asked for no read`,
     raw !== null && sameAnswer(routed, raw) && outcome.readsAtDaemon.length === 0,
     JSON.stringify(outcome.readsAtDaemon),
@@ -105,7 +105,7 @@ function checkUnder(world: ReadWorld, outcome: ReadOutcome): void {
     truncated: false,
     unreadable: got === null ? 0 : got.unreadable,
   });
-  check(
+  checks.check(
     `${label}: FILES_LISTED_ALL is reported once for each of the two reads, with the files it listed`,
     outcome.reports.length === 2 &&
       outcome.reports.every(
@@ -124,12 +124,12 @@ function checkDaemons(kind: ReadCase["kind"], outcome: ReadOutcome): void {
       : kind === "faults"
         ? direct.status === 500
         : direct.status === 200;
-  check(
+  checks.check(
     `${label}: the daemon ${kind === "refuses" ? "refuses it with 400 or 404" : kind === "faults" ? "faults on it with 500" : "answers it with 200"}`,
     said,
     `${direct.status} ${direct.body.toString("utf8").slice(0, 120)}`,
   );
-  check(
+  checks.check(
     `${label}: the service host does not answer it, and the window host's answer is the daemon's, text and status included; the daemon was asked once and no tag was reported`,
     raw === null &&
       sameAnswer(routed, direct) &&

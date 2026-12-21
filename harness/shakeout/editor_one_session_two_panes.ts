@@ -12,16 +12,12 @@ import { waitForApp } from "../library/window_reading";
 import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
-import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { report, type Step, StepReader } from "./multiple_pane_steps";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
 import { daemonAt } from "../library/daemon_client";
 
-let at = "start";
-const read = (win: Page, label: string, pane: number, shots: string) => {
-  at = label;
-  return readStep(win, label, pane, shots);
-};
+const reader = new StepReader();
 
 async function attach(win: Page, pane: number, sid: string): Promise<void> {
   await win.evaluate(
@@ -86,7 +82,7 @@ async function main(): Promise<void> {
     );
     await openEditor(win);
     for (const f of pane1) await openFile(win, A.root, f);
-    steps.push(await read(win, "S2 pane 1 opened", 1, shots));
+    steps.push(await reader.read(win, "S2 pane 1 opened", 1, shots));
     await leaveEditor(win);
 
     await win.keyboard.press("Meta+d");
@@ -98,19 +94,19 @@ async function main(): Promise<void> {
     await attach(win, 2, sidA);
     await focusPane(win, 2);
     await openEditor(win);
-    const fresh = await read(win, "S2 pane 2 on the same session, first open", 2, shots);
+    const fresh = await reader.read(win, "S2 pane 2 on the same session, first open", 2, shots);
     steps.push(fresh);
     if (fresh.tabs.length)
       errs.push(`${fresh.label}: ${fresh.tabs.length} tabs before any was opened`);
     for (const f of pane2) await openFile(win, A.root, f);
-    const p2 = await read(win, "S2 pane 2 opened", 2, shots);
+    const p2 = await reader.read(win, "S2 pane 2 opened", 2, shots);
     steps.push(p2);
     expect(p2, pane2, pane2[1]);
     await leaveEditor(win);
 
     await focusPane(win, 1);
     await openEditor(win);
-    const back = await read(win, "S2 pane 1 again", 1, shots);
+    const back = await reader.read(win, "S2 pane 1 again", 1, shots);
     steps.push(back);
     expect(back, pane1, pane1[2]);
     await leaveEditor(win);
@@ -123,13 +119,13 @@ async function main(): Promise<void> {
     await focusPane(win, 2);
     await firstTurn(win, 2);
     await openEditor(win);
-    const rb = await read(win, "S9 pane 2 rebound, first open", 2, shots);
+    const rb = await reader.read(win, "S9 pane 2 rebound, first open", 2, shots);
     steps.push(rb);
     const leftover = rb.tabs.filter((t) => t.startsWith("alpha/"));
     if (leftover.length)
       errs.push(`${rb.label}: tabs of the old session kept: ${JSON.stringify(leftover)}`);
     for (const f of rebound) await openFile(win, B.root, f);
-    const rb2 = await read(win, "S9 pane 2 rebound, opened", 2, shots);
+    const rb2 = await reader.read(win, "S9 pane 2 rebound, opened", 2, shots);
     steps.push(rb2);
     expect(rb2, rebound, rebound[1]);
     await leaveEditor(win);
@@ -143,7 +139,7 @@ async function main(): Promise<void> {
     code = 0;
   } catch (e) {
     console.error(
-      `editor_one_session_two_panes: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`,
+      `editor_one_session_two_panes: FAIL at "${reader.at}" — ${(e as Error).message.split("\n")[0]}`,
     );
   } finally {
     await app.close().catch(() => undefined);

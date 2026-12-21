@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { clickMenuItem } from "../library/main_process_driving";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible, windowSignals } from "../library/window_reading";
 
 async function endSource(state: string, sessionId: string): Promise<string | null> {
   const dir = join(state, "sessions", sessionId, "record");
@@ -31,9 +31,7 @@ async function endSource(state: string, sessionId: string): Promise<string | nul
 }
 
 type Signal = { name: string; payload?: Record<string, unknown> };
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
-const signals = (win: Page) =>
-  win.evaluate(() => (window as unknown as { __vmSignals?: Signal[] }).__vmSignals ?? []);
+
 const paneCount = (win: Page) =>
   win.evaluate(
     () =>
@@ -45,7 +43,7 @@ const sessionOf = (win: Page, pane: number) =>
   win.evaluate((id) => (window as any).__vm.get(id)?.snapshot().sessionId ?? null, pane);
 
 async function oneTurn(win: Page, pane: number): Promise<void> {
-  await visible(win, `[data-pane="${pane}"] textarea[data-input-bar]`).fill("hello");
+  await firstVisible(win, `[data-pane="${pane}"] textarea[data-input-bar]`).fill("hello");
   await win.keyboard.press("Enter");
 }
 
@@ -95,7 +93,7 @@ async function main(): Promise<void> {
     const second = await sessionOf(win, 2);
     if (!first || !second || first === second)
       throw new Error(`expected two sessions; got ${first}, ${second}`);
-    const before = (await signals(win)).length;
+    const before = (await windowSignals(win)).length;
     await clickMenuItem(app, "menu-close-pane");
     await win.waitForFunction(
       () =>
@@ -113,7 +111,7 @@ async function main(): Promise<void> {
       before,
       { timeout: 10_000 },
     );
-    const ends = (await signals(win))
+    const ends = (await windowSignals(win))
       .slice(before)
       .filter((s) => s.name === "SESSION_END_REQUESTED");
     if (
@@ -135,14 +133,14 @@ async function main(): Promise<void> {
       `accelerator CmdOrCtrl+W; Close Pane ended ${second} (user_close, on the record too) and left pane 1 on ${first}`,
     );
 
-    const beforeLast = (await signals(win)).length;
+    const beforeLast = (await windowSignals(win)).length;
     await clickMenuItem(app, "menu-close-pane");
     await clickMenuItem(app, "menu-settings");
     await win.getByText("SETTINGS · ⌘,", { exact: true }).waitFor({ timeout: 5_000 });
     await win.keyboard.press("Escape");
     await settled(win);
     const left = await paneCount(win);
-    const endsLast = (await signals(win))
+    const endsLast = (await windowSignals(win))
       .slice(beforeLast)
       .filter((s) => s.name === "SESSION_END_REQUESTED");
     if (left !== 1 || endsLast.length)

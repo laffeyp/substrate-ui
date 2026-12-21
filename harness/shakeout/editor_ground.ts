@@ -15,21 +15,16 @@ import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
-import { averageColour, type Rgb } from "../pixel/screenshot_colours";
+import { averageColour, type Rgb, hexColour, colourDistance } from "../pixel/screenshot_colours";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { buildKind } from "../library/trace_reading";
 import { setContentSize } from "../library/main_process_driving";
 
 const FIXTURES = join(__dirname, "..", "fixtures", "code");
-const hex = (h: string): Rgb => [
-  parseInt(h.slice(1, 3), 16),
-  parseInt(h.slice(3, 5), 16),
-  parseInt(h.slice(5, 7), 16),
-];
-const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const INSET = hex("#1a1c20");
-const RAISED = hex("#212327");
+
+const INSET = hexColour("#1a1c20");
+const RAISED = hexColour("#212327");
 
 interface Rect {
   x: number;
@@ -122,7 +117,7 @@ async function main(): Promise<void> {
         errs.push(`${name}: the sample box fell outside the screenshot`);
         return;
       }
-      const d = dist(got, want);
+      const d = colourDistance(got, want);
       report.push(`${name} rgb(${got.join(",")}) Δ ${d.toFixed(1)}`);
       if (d >= 6) errs.push(`${name} decodes rgb(${got.join(",")}), want rgb(${want.join(",")})`);
     };
@@ -138,7 +133,7 @@ async function main(): Promise<void> {
         width: 60,
         height: 20,
       });
-      const d = dist(got, want);
+      const d = colourDistance(got, want);
       report.push(`${name} rgb(${got.join(",")}) Δ ${d.toFixed(1)}`);
       if (d >= 6) errs.push(`${name} decodes rgb(${got.join(",")}), want rgb(${want.join(",")})`);
     };

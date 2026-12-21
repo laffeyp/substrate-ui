@@ -8,22 +8,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { MessageChannel, type MessagePort as NodePort } from "node:worker_threads";
 import { FileService, type TraceReport } from "../../src/service_host/files";
 import type { WatchFn } from "../../src/service_host/watch";
-import type { HostPort } from "../../src/window_host/host_port";
-import type { Raw } from "./answers";
 
-export function hostEnd(port: NodePort): HostPort {
-  const end: HostPort = {
-    on(event: "message" | "close", listener: ((ev: { data: unknown }) => void) & (() => void)) {
-      if (event === "message") port.on("message", (data: unknown) => listener({ data }));
-      else port.on("close", () => listener());
-      return end;
-    },
-    postMessage: (message: unknown) => port.postMessage(message),
-    start: () => port.start(),
-    close: () => port.close(),
-  };
-  return end;
-}
+import type { Raw } from "./answers";
+import { hostEnd } from "../library/host_ports";
 
 function countingWatch(): { watch: WatchFn; opened: () => number; closed: () => number } {
   let opened = 0;

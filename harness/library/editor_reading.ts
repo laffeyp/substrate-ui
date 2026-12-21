@@ -15,3 +15,8 @@ export const drawnActiveTab = (win: Page) =>
   win.evaluate<string | null>(
     "(function () { var t = document.querySelector('[data-editor-tab][data-active=\"1\"]'); return t ? t.getAttribute('data-editor-tab') : null; })()",
   );
+
+export const bytesRowText = (win: Page, path: string, row: number) =>
+  win.evaluate<string | null>(
+    `(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${row}"]'); return e ? e.textContent : null; })()`,
+  );

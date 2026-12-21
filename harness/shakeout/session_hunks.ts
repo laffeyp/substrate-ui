@@ -12,7 +12,7 @@
 // request but that one.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -22,6 +22,7 @@ import { watchDaemon } from "../library/daemon_relay";
 import { commitAll, git, initRepository } from "../library/scratch_repository";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
+import { latestBoot } from "../library/trace_reading";
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
@@ -119,10 +120,9 @@ async function main(): Promise<void> {
     const out = await read("../outside.txt");
     if (out.status !== 400) throw new Error(`a path outside the workspace answered ${out.status}`);
     await app.close();
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const lines = (f: string) =>
-      readFileSync(join(traces, boot, f), "utf8")
+      readFileSync(join(boot, f), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

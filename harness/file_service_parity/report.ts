@@ -5,6 +5,7 @@
 // variables.
 
 import { createHash } from "node:crypto";
+import { CheckCount } from "../library/step_verdicts";
 
 interface ParityRow {
   route: string;
@@ -22,15 +23,10 @@ interface Timing {
 const WHOLE_GROUP = "(group)";
 const SLOWEST_SHOWN = 25;
 
-let failures = 0;
+export const checks = new CheckCount();
 let currentGroup = "setup";
 const table: ParityRow[] = [];
 const timings: Timing[] = [];
-
-export function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
-}
 
 export const hash = (text: string | Buffer): string =>
   createHash("sha256").update(text).digest("hex").slice(0, 12);
@@ -69,10 +65,7 @@ function printParityTable(): void {
 
 function failRowsThatDiffer(): void {
   for (const { route, case: name, daemon, service } of table)
-    if (daemon !== service) {
-      failures += 1;
-      console.log(`FAIL  hashes differ: ${route} ${name}`);
-    }
+    if (daemon !== service) checks.check(`hashes differ: ${route} ${name}`, false);
 }
 
 function secondsOf(group: string): string {
@@ -99,7 +92,9 @@ export function printVerdict(): number {
   failRowsThatDiffer();
   printTimings();
   console.log(
-    failures === 0 ? "file_service_parity: ok" : `file_service_parity: ${failures} check(s) FAILED`,
+    checks.failures === 0
+      ? "file_service_parity: ok"
+      : `file_service_parity: ${checks.failures} check(s) FAILED`,
   );
-  return failures === 0 ? 0 : 1;
+  return checks.failures === 0 ? 0 : 1;
 }

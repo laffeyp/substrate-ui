@@ -22,7 +22,7 @@
 //   API_REFUSED files 409.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -33,12 +33,15 @@ import {
   unsavedBuffers,
   untilSettled,
   waitForApp,
+  countReturned,
+  transcriptRows,
 } from "../library/window_reading";
 import {
   bootedPayload,
   buildKind,
   windowRecords,
   fileServiceRecords,
+  latestBoot,
 } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon } from "../library/daemon_relay";
@@ -49,39 +52,10 @@ import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { isSameJson } from "../library/json_text";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-type Row = { seq: number; role: string; text: string };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
-const transcript = (win: Page) =>
-  win.evaluate(() =>
-    (
-      window as unknown as {
-        __vm: {
-          get(n: number): {
-            snapshot(): { transcript: { seq: number; role: string; text: string }[] };
-          };
-        };
-      }
-    ).__vm
-      .get(1)
-      .snapshot()
-      .transcript.map((r) => ({ seq: r.seq, role: r.role, text: r.text })),
-  ) as Promise<Row[]>;
 
 const tabDots = (win: Page) =>
   win.evaluate(
@@ -181,7 +155,7 @@ async function editIn(win: Page, rel: string): Promise<string[]> {
     win,
     `${rel}'s text drawn`,
     () => lines(win),
-    (l) => same(l, [...FILES[rel].lines, ""]),
+    (l) => isSameJson(l, [...FILES[rel].lines, ""]),
   );
   await win.locator("[data-editor-code] .cm-line").first().click();
   await EDITS[rel].run(win);
@@ -255,18 +229,18 @@ async function main(): Promise<void> {
       win,
       "three unsaved",
       () => unsavedBuffers(win),
-      (u) => same([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]),
+      (u) => isSameJson([...u].sort(), ["src/cart.ts", "src/menu.ts", "src/tax.ts"]),
     );
     await win.mouse.move(700, 600);
     await untilSettled(
       win,
       "three tabs dotted",
       () => tabDots(win),
-      (d) => same(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]),
+      (d) => isSameJson(d, ["src/cart.ts", "src/menu.ts", "src/tax.ts"]),
     );
     writeFileSync(join(ws, "src/tax.ts"), ON_DISK);
 
-    const before = await returned(win);
+    const before = await countReturned(win);
     const box = win.locator('[data-editor-area="bottom"] textarea[data-input-bar]').first();
     await box.click();
     await box.fill(ASK);
@@ -274,7 +248,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "the turn's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n > before,
       300_000,
     );
@@ -295,14 +269,14 @@ async function main(): Promise<void> {
       win,
       "unsaved: tax.ts alone",
       () => unsavedBuffers(win),
-      (u) => same(u, ["src/tax.ts"]),
+      (u) => isSameJson(u, ["src/tax.ts"]),
     );
     await win.mouse.move(700, 600);
     await untilSettled(
       win,
       "tax.ts's tab alone dotted",
       () => tabDots(win),
-      (d) => same(d, ["src/tax.ts"]),
+      (d) => isSameJson(d, ["src/tax.ts"]),
     );
     await win.locator('[data-editor-tab="src/tax.ts"]').first().hover();
     await untilSettled(
@@ -312,7 +286,7 @@ async function main(): Promise<void> {
         await win.locator('[data-editor-tab-close="src/tax.ts"]').isVisible(),
         await tabDots(win),
       ],
-      ([x, d]) => x === true && same(d, []),
+      ([x, d]) => x === true && isSameJson(d, []),
     );
     const tabsShot = join(shots, "tabs-hover.png");
     await win.screenshot({ path: tabsShot, clip: { x: 0, y: 30, width: 1000, height: 60 } });
@@ -323,7 +297,7 @@ async function main(): Promise<void> {
       () => win.locator('[data-save-conflict="src/tax.ts"]').count(),
       (n) => n === 1,
     );
-    const rows = await transcript(win);
+    const rows = await transcriptRows(win);
     const at = rows.findIndex((r) => r.role === "user" && r.text === ASK);
     const warning = rows[at + 1];
     if (
@@ -369,7 +343,10 @@ async function main(): Promise<void> {
     if (!asked) throw new Error("no UserMessage for the message");
     const sends = envs.filter((e) => e.kind === "FileWritten" && e.payload.view === "send");
     if (
-      !same(sends.map((e) => String(e.payload.path)).sort(), ["src/cart.ts", "src/menu.ts"]) ||
+      !isSameJson(sends.map((e) => String(e.payload.path)).sort(), [
+        "src/cart.ts",
+        "src/menu.ts",
+      ]) ||
       sends.some((e) => e.seq > asked.seq)
     ) {
       throw new Error(
@@ -410,7 +387,7 @@ async function main(): Promise<void> {
     const recs = windowRecords(launch);
     const savedFor = recs.filter((r) => r.name === "EDITOR_SAVED_FOR_SEND");
     if (
-      !same(
+      !isSameJson(
         savedFor.map((r) => [r.payload.files, r.payload.refused, r.pane_id]),
         [[2, 1, 1]],
       )
@@ -418,7 +395,7 @@ async function main(): Promise<void> {
       throw new Error(`EDITOR_SAVED_FOR_SEND ${JSON.stringify(savedFor.map((r) => r.payload))}`);
     const submitted = recs.filter((r) => r.name === "TURN_SUBMITTED");
     if (
-      !same(
+      !isSameJson(
         submitted.map((r) => r.payload.saved),
         [0, 2],
       )
@@ -438,9 +415,8 @@ async function main(): Promise<void> {
       throw new Error("EDITOR_SAVED_FOR_SEND does not come just before its TURN_SUBMITTED");
     const conflicted = recs.filter((r) => r.name === "EDITOR_SAVE_CONFLICTED").length;
     if (conflicted !== 1) throw new Error(`EDITOR_SAVE_CONFLICTED ×${conflicted}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

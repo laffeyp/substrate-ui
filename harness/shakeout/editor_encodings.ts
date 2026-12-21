@@ -14,13 +14,13 @@
 // A screenshot of latin.txt with INFO goes to runs/packaged/sprint-462-<stamp>-<source|packaged>/.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords, latestBoot } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { scratchRepository } from "../library/scratch_repository";
@@ -37,19 +37,7 @@ const infoEncoding = (win: Page) =>
   win.evaluate(
     `(function () { var row = Array.from(document.querySelectorAll("[data-info-row]")).find(function (e) { return e.textContent.indexOf("encoding") === 0; }); return row ? row.textContent.replace(/^encoding/, "").trim() : null; })()`,
   ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 async function main(): Promise<void> {
   const shots = runFolder("sprint-462", buildKind());
   const latin = Buffer.from(`${WORDS}\n`, "latin1");
@@ -80,7 +68,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -165,10 +153,9 @@ async function main(): Promise<void> {
     if (refused.length) throw new Error(`EDITOR_KEY_REFUSED ${JSON.stringify(refused)}`);
     const saved = recs.filter((r) => r.name === "EDITOR_FILE_SAVED").length;
     if (saved !== 1) throw new Error(`EDITOR_FILE_SAVED ×${saved}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
-      readFileSync(join(traces, boot, file), "utf8")
+      readFileSync(join(boot, file), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }),

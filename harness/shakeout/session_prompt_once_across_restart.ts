@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { closeWithin, launchArgs } from "../library/launch";
-import { waitForApp } from "../library/window_reading";
+import { waitForApp, countModelRows } from "../library/window_reading";
 
 type Row = { role: string; text: string };
 type Pane = {
@@ -37,16 +37,6 @@ type Pane = {
 };
 type Vm = { get(id: number): Pane | null };
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-
-async function replies(win: Page): Promise<number> {
-  return win.evaluate(
-    () =>
-      (window as unknown as { __vm: Vm }).__vm
-        .get(1)!
-        .snapshot()
-        .transcript.filter((r) => r.role === "model").length,
-  );
-}
 
 async function waitForReplies(win: Page, n: number): Promise<void> {
   await win.waitForFunction(
@@ -148,7 +138,7 @@ async function main(): Promise<void> {
     await win.evaluate(async (id) => {
       await (window as unknown as { __vm: Vm }).__vm.get(1)!.attach.attachExisting(id);
     }, sid);
-    const before = await replies(win);
+    const before = await countModelRows(win);
     await win.evaluate(async () => {
       await (window as unknown as { __vm: Vm }).__vm.get(1)!.input.sendTurn("two");
     });

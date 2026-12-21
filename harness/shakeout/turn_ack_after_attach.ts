@@ -13,10 +13,11 @@
 //         one;
 //   trace — no INVARIANT_BROKEN (library/launch.ts fails the launch on any; S8 among them).
 // Five rounds, each a fresh session. SHAKEOUT_APP=<Substrate.app> runs the bundle.
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import { launchArgs } from "../library/launch";
+import { latestBoot } from "../library/trace_reading";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 
 const ROUNDS = 5;
@@ -58,15 +59,7 @@ async function main(): Promise<void> {
       sids.push(sid);
     }
     await app.close();
-    const boot = join(
-      launch.state,
-      "electron",
-      "logs",
-      "traces",
-      readdirSync(join(launch.state, "electron", "logs", "traces"))
-        .sort()
-        .pop()!,
-    );
+    const boot = latestBoot(launch.state);
     const read = (f: string): Rec[] =>
       readFileSync(join(boot, f), "utf8")
         .split("\n")

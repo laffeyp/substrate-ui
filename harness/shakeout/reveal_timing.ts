@@ -19,7 +19,7 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { sleep } from "../library/step_verdicts";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { settled, waitForApp, waitForExpression, numberInPage } from "../library/window_reading";
 
 const THINK_TEXT = Array.from({ length: 18 }, (_, i) => `k${i}`).join(" ");
 const REPLY_TEXT = Array.from({ length: 8 }, (_, i) => `v${i}`).join(" ");
@@ -42,7 +42,6 @@ const REPLY = len("◆");
 const TOTAL = `((${THINK}) + (${REPLY}))`;
 
 let nextSeq = 800000;
-const num = (win: Page, expr: string): Promise<number> => win.evaluate<number>(expr);
 
 interface Frame {
   kind: "ModelThinking" | "ModelReplyFragment";
@@ -69,7 +68,7 @@ async function setReveal(win: Page, patch: Record<string, unknown>): Promise<voi
 }
 
 async function freshTurn(win: Page, text: string): Promise<void> {
-  const before = await num(win, `window.__vm.get(1).snapshot().transcript.length`);
+  const before = await numberInPage(win, `window.__vm.get(1).snapshot().transcript.length`);
   await win.evaluate(`window.__vm.get(1).input.sendTurn(${JSON.stringify(text)})`);
   await waitForExpression(
     win,
@@ -99,15 +98,15 @@ async function ordering(win: Page): Promise<string> {
   });
   await seedAndFill(win, 1);
   await waitForExpression(win, `(${THINK}) >= 2`, { timeout: 15_000 });
-  const held = await num(win, REPLY);
+  const held = await numberInPage(win, REPLY);
   if (held !== 0)
     throw new Error(
       `ordering: reply showed ${held} chars while the thinking row was still filling, expected 0`,
     );
   await waitForExpression(win, `(${REPLY}) > 0`, { timeout: 40_000 });
-  const atStart = await num(win, THINK);
+  const atStart = await numberInPage(win, THINK);
   await sleep(400);
-  const later = await num(win, THINK);
+  const later = await numberInPage(win, THINK);
   if (atStart !== later)
     throw new Error(
       `ordering: the thinking row grew from ${atStart} to ${later} chars after the reply began — not a single timeline`,
@@ -130,10 +129,10 @@ async function policies(win: Page): Promise<string> {
   await seedAndFill(win, 2);
   await waitForExpression(win, `(${TOTAL}) === ${ARRIVED}`, { timeout: 4_000 }).catch(async () => {
     throw new Error(
-      `policies/realtime: the rows did not reach the arrived ${ARRIVED} chars within the wait (total ${await num(win, TOTAL)}) — real-time metered`,
+      `policies/realtime: the rows did not reach the arrived ${ARRIVED} chars within the wait (total ${await numberInPage(win, TOTAL)}) — real-time metered`,
     );
   });
-  if ((await num(win, REPLY)) <= 0)
+  if ((await numberInPage(win, REPLY)) <= 0)
     throw new Error("policies/realtime: the reply row is empty under real-time");
 
   await freshTurn(win, "gate strict");
@@ -145,12 +144,12 @@ async function policies(win: Page): Promise<string> {
   });
   await seedAndFill(win, 3);
   await waitForExpression(win, `(${THINK}) >= 2`, { timeout: 15_000 });
-  const strictReply = await num(win, REPLY);
+  const strictReply = await numberInPage(win, REPLY);
   if (strictReply !== 0)
     throw new Error(
       `policies/strict: reply showed ${strictReply} chars shortly after injection, expected 0 (metering)`,
     );
-  const strictTotal = await num(win, TOTAL);
+  const strictTotal = await numberInPage(win, TOTAL);
   if (!(strictTotal < ARRIVED))
     throw new Error(
       `policies/strict: revealed ${strictTotal} already at the arrived ${ARRIVED} — not metering`,
@@ -166,7 +165,7 @@ async function policies(win: Page): Promise<string> {
   });
   await seedAndFill(win, 4);
   const within = async (label: string): Promise<number> => {
-    const t = await num(win, TOTAL);
+    const t = await numberInPage(win, TOTAL);
     if (t > ARRIVED)
       throw new Error(`policies/offset ${label}: revealed ${t} exceeds the arrived ${ARRIVED}`);
     if (t < ARRIVED - OFFSET_CAP)
@@ -193,9 +192,9 @@ async function pauseJump(win: Page): Promise<string> {
   await waitForExpression(win, `(${THINK}) >= 6 && (${TOTAL}) < ${ARRIVED}`, { timeout: 15_000 });
   await win.keyboard.press("Meta+.");
   await settled(win);
-  const frozen = await num(win, TOTAL);
+  const frozen = await numberInPage(win, TOTAL);
   await sleep(600);
-  const after = await num(win, TOTAL);
+  const after = await numberInPage(win, TOTAL);
   if (after !== frozen)
     throw new Error(
       `pause: revealed grew from ${frozen} to ${after} chars across 600 ms while paused`,
@@ -204,7 +203,7 @@ async function pauseJump(win: Page): Promise<string> {
   await settled(win);
   await waitForExpression(win, `(${TOTAL}) > ${frozen}`, { timeout: 15_000 }).catch(async () => {
     throw new Error(
-      `pause: revealed stayed at ${await num(win, TOTAL)} after a second ⌘. — did not resume`,
+      `pause: revealed stayed at ${await numberInPage(win, TOTAL)} after a second ⌘. — did not resume`,
     );
   });
 
@@ -217,11 +216,11 @@ async function pauseJump(win: Page): Promise<string> {
   });
   await seedAndFill(win, 6);
   await waitForExpression(win, `(${THINK}) >= 6 && (${TOTAL}) < ${ARRIVED}`, { timeout: 15_000 });
-  const beforeJump = await num(win, TOTAL);
+  const beforeJump = await numberInPage(win, TOTAL);
   await win.keyboard.press("Meta+Shift+.");
   await waitForExpression(win, `(${TOTAL}) === ${ARRIVED}`, { timeout: 4_000 }).catch(async () => {
     throw new Error(
-      `jump: revealed reached ${await num(win, TOTAL)} after ⌘⇧., not the arrived ${ARRIVED}`,
+      `jump: revealed reached ${await numberInPage(win, TOTAL)} after ⌘⇧., not the arrived ${ARRIVED}`,
     );
   });
   return `pause: frozen at ${frozen} across 600 ms, resumed; jump: ${beforeJump} jumped to the arrived ${ARRIVED}`;

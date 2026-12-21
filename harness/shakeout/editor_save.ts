@@ -18,7 +18,7 @@
 //   FILE_WRITTEN on the server per save, all six at_rest; API_REFUSED files 409 twice.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -30,6 +30,7 @@ import {
   buildKind,
   windowRecords,
   fileServiceRecords,
+  latestBoot,
 } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon } from "../library/daemon_relay";
@@ -360,9 +361,8 @@ async function main(): Promise<void> {
       throw new Error(
         `the third row names seq ${row3.seq}: ${named ? `${named.name} ${JSON.stringify(named.payload)}` : "missing"}`,
       );
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

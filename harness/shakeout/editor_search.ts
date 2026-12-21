@@ -43,6 +43,7 @@ import {
   buildKind,
   windowRecords,
   fileServiceRecords,
+  latestBoot,
 } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { watchDaemon } from "../library/daemon_relay";
@@ -52,7 +53,8 @@ import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-import { checkQueries, rows, same, summary } from "./editor_search_query_scene";
+import { checkQueries, rows, summary } from "./editor_search_query_scene";
+import { isSameJson } from "../library/json_text";
 
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(
@@ -173,7 +175,7 @@ async function main(): Promise<void> {
       win,
       "the rows with the unsaved edit",
       () => rows(win),
-      (r) => same(r, ["src/lib/cart.ts:1", ...exact]),
+      (r) => isSameJson(r, ["src/lib/cart.ts:1", ...exact]),
       10_000,
     );
     if (disk("src/lib/cart.ts").includes("/*"))
@@ -204,7 +206,7 @@ async function main(): Promise<void> {
       "the rows after one",
       () => rows(win),
       (r) =>
-        same(r, [
+        isSameJson(r, [
           "src/lib/cart.ts:1",
           "src/lib/cart.ts:2",
           "src/lib/menu.ts:2",
@@ -225,7 +227,7 @@ async function main(): Promise<void> {
       win,
       "the rows after the file",
       () => rows(win),
-      (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]),
+      (r) => isSameJson(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]),
       10_000,
     );
     await win.locator('[data-search-input="replace"]').first().focus();
@@ -257,7 +259,7 @@ async function main(): Promise<void> {
       win,
       "the rows after undo",
       () => rows(win),
-      (r) => same(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]),
+      (r) => isSameJson(r, ["src/lib/cart.ts:1", "src/lib/cart.ts:2"]),
       10_000,
     );
     await untilSettled(
@@ -323,7 +325,12 @@ async function main(): Promise<void> {
     const envs = readEnvelopes(record);
     const written = envs.filter((e) => e.kind === "FileWritten").map((e) => String(e.payload.path));
     if (
-      !same(written, ["src/lib/cart.ts", "src/lib/menu.ts", "src/lib/cart.ts", "src/lib/cart.ts"])
+      !isSameJson(written, [
+        "src/lib/cart.ts",
+        "src/lib/menu.ts",
+        "src/lib/cart.ts",
+        "src/lib/cart.ts",
+      ])
     )
       throw new Error(`the record's FileWritten: ${JSON.stringify(written)}`);
 
@@ -332,7 +339,7 @@ async function main(): Promise<void> {
       .filter((r) => r.name === "EDITOR_DRAWN")
       .map((r) => String(r.payload.left_tab))
       .filter((t, i, a) => t !== a[i - 1]);
-    if (!same(drawnTabs, ["files", "search", "files", "search", "files"]))
+    if (!isSameJson(drawnTabs, ["files", "search", "files", "search", "files"]))
       throw new Error(`EDITOR_DRAWN.left_tab ${JSON.stringify(drawnTabs)}`);
     const named = recs.find((r) => r.proc_seq === row3.seq);
     if (!named || named.name !== "EDITOR_DRAWN" || named.payload.left_tab !== "search")
@@ -363,20 +370,19 @@ async function main(): Promise<void> {
         (r) =>
           `${String(r.payload.scope)}:${String(r.payload.files)}:${String(r.payload.count)}:${String(r.payload.refused)}:${String(r.payload.buffers)}`,
       );
-    if (!same(replaced, ["one:1:1:0:1", "file:1:2:0:0", "all:1:2:0:0"]))
+    if (!isSameJson(replaced, ["one:1:1:0:1", "file:1:2:0:0", "all:1:2:0:0"]))
       throw new Error(`EDITOR_SEARCH_REPLACED ${JSON.stringify(replaced)}`);
     const undone = recs
       .filter((r) => r.name === "EDITOR_SEARCH_REPLACE_UNDONE")
       .map((r) => `${String(r.payload.files)}:${String(r.payload.refused)}`);
-    if (!same(undone, ["1:0"]))
+    if (!isSameJson(undone, ["1:0"]))
       throw new Error(`EDITOR_SEARCH_REPLACE_UNDONE ${JSON.stringify(undone)}`);
     const opened = recs
       .filter((r) => r.name === "EDITOR_FILE_OPENED")
       .map((r) => String(r.payload.how));
     if (opened.length !== 3 || opened.some((h) => h !== "search"))
       throw new Error(`EDITOR_FILE_OPENED ${JSON.stringify(opened)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const server = fileServiceRecords(launch, [
       Signal.FILES_SEARCHED,
       Signal.FILES_REPLACE_PREPARED,
@@ -386,7 +392,7 @@ async function main(): Promise<void> {
       (request) => request.method === "POST" && request.status === 413,
     );
     if (atDaemon.length) throw new Error(atDaemon.join("; "));
-    const daemonWrote = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const daemonWrote = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .filter((l) => /"name": ?"FILES_(SEARCHED|REPLACE_PREPARED)"/.test(l)).length;
@@ -408,14 +414,14 @@ async function main(): Promise<void> {
         (r) =>
           `${String(r.payload.scope)}:${String(r.payload.files)}:${String(r.payload.replaced)}`,
       );
-    if (!same(prepared, ["one:1:1", "file:1:2", "all:1:2"]))
+    if (!isSameJson(prepared, ["one:1:1", "file:1:2", "all:1:2"]))
       throw new Error(`FILES_REPLACE_PREPARED ${JSON.stringify(prepared)}`);
     const unread = server.filter(
       (r) => r.name === "FILES_SEARCHED" && Number(r.payload.unreadable) !== 0,
     ).length;
     if (unread) throw new Error(`FILES_SEARCHED reported unreadable folders ${unread} times`);
-    const allTraces = readdirSync(join(traces, boot))
-      .map((f) => readFileSync(join(traces, boot, f), "utf8"))
+    const allTraces = readdirSync(boot)
+      .map((f) => readFileSync(join(boot, f), "utf8"))
       .join("\n");
     for (const secret of ["priceCents", "amountCents", "\\\\s\\\\d"])
       if (allTraces.includes(secret)) throw new Error(`the query ${secret} is in the trace`);

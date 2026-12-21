@@ -7,9 +7,10 @@
 // ← lights cli agents, folded, with the workspace still armed; ← again goes back.
 
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { waitForApp } from "../library/window_reading";
+import { stateAfterKey } from "../library/pane_driving";
 
 const STATE = `(() => {
   const half = Array.from(document.querySelectorAll("[data-model-half]")).find((e) => e.offsetParent !== null);
@@ -21,11 +22,6 @@ const STATE = `(() => {
   };
 })()`;
 type S = { armed: string; lit: string; open: boolean };
-async function press(win: Page, key: string): Promise<S> {
-  await win.keyboard.press(key);
-  await settled(win);
-  return win.evaluate(STATE) as Promise<S>;
-}
 
 async function main(): Promise<void> {
   const launch = launchArgs({ roster: "live" });
@@ -41,20 +37,20 @@ async function main(): Promise<void> {
       .first()
       .waitFor({ state: "attached", timeout: 20_000 });
     await input.click();
-    let s = await press(win, "Enter");
+    let s = await stateAfterKey<S>(win, "Enter", STATE);
     if (s.armed !== "1" || s.lit !== "cli agents") throw new Error(`↵ gave ${JSON.stringify(s)}`);
-    s = await press(win, "ArrowRight");
+    s = await stateAfterKey<S>(win, "ArrowRight", STATE);
     if (!s.open) throw new Error(`→ did not open cli agents: ${JSON.stringify(s)}`);
-    s = await press(win, "ArrowDown");
+    s = await stateAfterKey<S>(win, "ArrowDown", STATE);
     const agent = s.lit;
     if (!agent || agent === "cli agents" || agent === "ollama · cloud")
       throw new Error(`↓ under cli agents lit ${JSON.stringify(s)}`);
-    s = await press(win, "ArrowLeft");
+    s = await stateAfterKey<S>(win, "ArrowLeft", STATE);
     if (s.armed !== "1" || s.lit !== "cli agents" || s.open)
       throw new Error(
         `← on ${agent} gave ${JSON.stringify(s)}; want cli agents lit and folded, still armed`,
       );
-    s = await press(win, "ArrowLeft");
+    s = await stateAfterKey<S>(win, "ArrowLeft", STATE);
     if (s.armed !== "0")
       throw new Error(
         `← on a folded cli agents gave ${JSON.stringify(s)}; want the workspace column`,

@@ -9,13 +9,13 @@ import { writeFileSync } from "node:fs";
 import * as net from "node:net";
 import { join } from "node:path";
 import { Signal } from "../../src/shared/signals.gen";
-import { scratchDir } from "../library/scratch_folders";
+import { scratchDir, unlockFolder } from "../library/scratch_folders";
 import { rawOf, sameAnswer, type Raw } from "./answers";
 import { runReadCase } from "./read_checks";
 import { ROUTE_PATH, openWorld, type ReadWorld } from "./read_world";
-import { check, hash, row, timed } from "./report";
+import { hash, row, timed, checks } from "./report";
 import { spost } from "./search_cases";
-import { searchWorkspace, unlockSearch } from "./search_workspaces";
+import { searchWorkspace } from "./search_workspaces";
 import { rawRead } from "./service_links";
 import { local } from "./test_daemon";
 import type { Fixture } from "./workspaces";
@@ -97,7 +97,7 @@ async function checkLargeRequest(
   const text = JSON.stringify(body);
   const label = `${route}, a ${(Buffer.byteLength(text) / 1e6).toFixed(1)} MB body (${String(body.q).slice(0, 28)})`;
   const refusal = await daemonRefusesSize(rest, world.session, Buffer.byteLength(text));
-  check(
+  checks.check(
     `${label}: the daemon refuses the size with 413 and its text`,
     refusal.status === 413 &&
       refusal.body === `{"error":"request body over ${DAEMON_BODY_CAP} bytes"}`,
@@ -115,17 +115,17 @@ async function checkLargeRequest(
     }),
   );
   const want = daemonSearchFunction(fixture.ws, { kind: route, ...body });
-  check(
+  checks.check(
     `${label}: the daemon's own function finds a file in the buffer (the answer is not empty)`,
     (JSON.parse(want) as { files: unknown[] }).files.length > 0,
     want.slice(0, 120),
   );
-  check(
+  checks.check(
     `${label}: the service host answers 200 with the daemon's own function's answer`,
     raw !== null && raw.status === 200 && normalised(raw) === want,
     raw === null ? "refused" : `${raw.status} ${raw.length}`,
   );
-  check(
+  checks.check(
     `${label}: the window host answers the same, and the daemon was asked for no ${route}`,
     sameAnswer(routed, raw ?? routed) &&
       normalised(routed) === want &&
@@ -133,7 +133,7 @@ async function checkLargeRequest(
     JSON.stringify(world.asked),
   );
   const reports = world.service.reports.slice(reportsBefore);
-  check(
+  checks.check(
     `${label}: the tag reported is the daemon's, once for each of the two reads`,
     reports.length === 2 &&
       reports.every(
@@ -151,7 +151,7 @@ export async function caseSearchLarge(daemonSocket: string): Promise<void> {
     const opened = await openWorld(daemonSocket, fixture);
     const { world } = opened;
     const big = bigText(135_000);
-    check(
+    checks.check(
       "search, the 7 MB buffer is over the daemon's cap",
       Buffer.byteLength(big) > 7_000_000 && Buffer.byteLength(big) > DAEMON_BODY_CAP,
       `${Buffer.byteLength(big)} bytes`,
@@ -211,6 +211,6 @@ export async function caseSearchLarge(daemonSocket: string): Promise<void> {
     );
     near.close();
   } finally {
-    unlockSearch(fixture);
+    unlockFolder(fixture);
   }
 }

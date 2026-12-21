@@ -15,18 +15,19 @@
 // runs/packaged/sprint-471-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the
 // bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { scratchRepository } from "../library/scratch_repository";
-import { bootedPayload, buildKind } from "../library/trace_reading";
+import { bootedPayload, buildKind, latestBoot } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
+import { bytesRowText } from "../library/editor_reading";
 
 const LINES = 1_000_000;
 const BIG = 12 * 1024 * 1024;
@@ -47,23 +48,7 @@ const statusPos = (win: Page) =>
   win.evaluate(
     `(function () { var e = document.querySelector("[data-status-pos]"); return e ? e.textContent : null; })()`,
   ) as Promise<string | null>;
-const row = (win: Page, path: string, r: number) =>
-  win.evaluate(
-    `(function () { var e = document.querySelector('[data-bytes-view="${path}"] [data-bytes-row="${r}"]'); return e ? e.textContent : null; })()`,
-  ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 interface Slices {
   lines: { ok: boolean; data: { from: number; total: number; lines: { text: string }[] } };
   bytes: { ok: boolean; data: { size: number; length: number; data: string } };
@@ -94,7 +79,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -182,7 +167,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "big.bin row 1 typed",
-      () => row(win, "big.bin", 1),
+      () => bytesRowText(win, "big.bin", 1),
       (t) => !!t && t.startsWith("00000010  ff 11 12"),
       60_000,
     );
@@ -225,10 +210,9 @@ async function main(): Promise<void> {
       throw new Error(`/bytes: ${JSON.stringify(slices.bytes).slice(0, 300)}`);
     await app.close();
 
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const server = ["server.jsonl", "main.jsonl"].flatMap((file) =>
-      readFileSync(join(traces, boot, file), "utf8")
+      readFileSync(join(boot, file), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> }),

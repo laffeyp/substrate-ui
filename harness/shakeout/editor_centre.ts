@@ -19,13 +19,13 @@
 //            FILE_READ per open; no session end: ⌘W in the editor closes the tab, not the session.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords, latestBoot } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { decodePng } from "../pixel/png";
 import { boxesHoldingColour } from "../pixel/screenshot_colours";
@@ -199,10 +199,9 @@ async function main(): Promise<void> {
       throw new Error(
         `the pixels name seq ${anchor.seq}; the record is ${rec ? `${rec.name} ${JSON.stringify(rec.payload)}` : "missing"}`,
       );
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const lines = (f: string) =>
-      readFileSync(join(traces, boot, f), "utf8")
+      readFileSync(join(boot, f), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

@@ -41,7 +41,7 @@ import {
   untilSettled,
   waitForApp,
 } from "../library/window_reading";
-import { buildKind, windowRecords } from "../library/trace_reading";
+import { buildKind, windowRecords, latestBoot } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, openEditor, openFile } from "../library/pane_driving";
 import { runFolder } from "../library/run_folder";
@@ -383,9 +383,8 @@ async function main(): Promise<void> {
       errs.push(`EDITOR_LINK_FOLLOWED ${JSON.stringify(follows)}`);
     if (viaLink !== 2)
       errs.push(`EDITOR_FILE_OPENED how link ${viaLink}; two new tabs came from links`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const main = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const main = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
@@ -394,8 +393,8 @@ async function main(): Promise<void> {
     ).length;
     if (blocked !== 2)
       errs.push(`NAVIGATION_BLOCKED external ${blocked}; two addresses were followed`);
-    for (const f of readdirSync(join(traces, boot))) {
-      const t = readFileSync(join(traces, boot, f), "utf8");
+    for (const f of readdirSync(boot)) {
+      const t = readFileSync(join(boot, f), "utf8");
       for (const leak of ["example.org", "nothing-here", "RUNBOOK.md", "licensing-and-use"])
         if (t.includes(leak)) errs.push(`${f} holds "${leak}" (E1)`);
     }

@@ -13,36 +13,19 @@
 // runs/packaged/sprint-460-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the
 // bundle.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { commitAll, initRepository } from "../library/scratch_repository";
-import { settled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { settled, waitForApp, transcriptRows, paneEnvelopes } from "../library/window_reading";
+import { windowRecords, latestBoot } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const ASK = "What single colour fills the attached image? Answer with the colour's name only.";
-type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-type Row = { seq: number; role: string; text: string };
-const envs = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }
-      ).__vm
-        .get(1)
-        .snapshot().rawEnvelopes ?? [],
-  ) as Promise<Env[]>;
-const transcript = (win: Page) =>
-  win.evaluate(() =>
-    (window as unknown as { __vm: { get(n: number): { snapshot(): { transcript: Row[] } } } }).__vm
-      .get(1)
-      .snapshot()
-      .transcript.map((r) => ({ seq: r.seq, role: r.role, text: r.text })),
-  ) as Promise<Row[]>;
+
 async function until<T>(
   win: Page,
   what: string,
@@ -126,7 +109,7 @@ async function main(): Promise<void> {
     await until(
       win,
       "the first turn's Returned",
-      () => envs(win),
+      () => paneEnvelopes(win),
       (es) => es.some((e) => e.kind === "Returned"),
       300_000,
     );
@@ -150,7 +133,7 @@ async function main(): Promise<void> {
     const done = await until(
       win,
       "the question's Returned",
-      () => envs(win),
+      () => paneEnvelopes(win),
       (es) => {
         const at = es.find((e) => e.kind === "UserMessage" && e.payload.text === ASK);
         return !!at && es.some((e) => e.seq > at.seq && e.kind === "Returned");
@@ -177,7 +160,7 @@ async function main(): Promise<void> {
       throw new Error(
         `no Read of src/red.png after the question: ${JSON.stringify(done.filter((e) => e.seq > asked.seq && e.kind === "HarnessToolCall").map((e) => e.payload))}`,
       );
-    const reply = (await transcript(win))
+    const reply = (await transcriptRows(win))
       .filter((r) => r.role === "model" && r.seq > asked.seq)
       .map((r) => r.text)
       .join(" ");
@@ -222,9 +205,8 @@ async function main(): Promise<void> {
       .map((r) => [r.payload.chips, r.payload.by_reference]);
     if (JSON.stringify(drawn) !== "[[1,1]]")
       throw new Error(`TRANSCRIPT_CHIPS_DRAWN ${JSON.stringify(drawn)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
@@ -233,7 +215,7 @@ async function main(): Promise<void> {
       .map((r) => [r.payload.attachments, r.payload.by_reference]);
     if (JSON.stringify(accepted) !== "[[0,0],[1,1]]")
       throw new Error(`TURN_ACCEPTED ${JSON.stringify(accepted)}`);
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const booted = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> })

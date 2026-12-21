@@ -47,16 +47,15 @@ import { scratchDir } from "./library/scratch_folders";
 import {
   Fam,
   all,
-  check,
   closeChecks,
   deadlineChecks,
-  failures,
   queuedChecks,
   recording,
   stubHandler,
   windowChecks,
   within,
   type Context,
+  checks,
 } from "./request_deadlines_port_scenes";
 
 const CLASSIFY: Array<[string, RequestTimedOutRouteFamily]> = [
@@ -121,16 +120,16 @@ const SURVIVAL: Array<[string, string, boolean]> = [
 function tableChecks(): void {
   const families = Object.values(Fam);
   const unbounded = new Set<RequestTimedOutRouteFamily>([Fam.TURN, Fam.LANGUAGE]);
-  check(
+  checks.check(
     "table: every route family the vocabulary names has an entry",
     families.every((family) => family in ROUTE_DEADLINES_MS),
     `${families.length} families`,
   );
-  check(
+  checks.check(
     "table: the held turn POST and /language have no deadline",
     all(ROUTE_DEADLINES_MS[Fam.TURN] === null, ROUTE_DEADLINES_MS[Fam.LANGUAGE] === null),
   );
-  check(
+  checks.check(
     "table: every other family has a positive deadline",
     families
       .filter((family) => !unbounded.has(family))
@@ -139,7 +138,7 @@ function tableChecks(): void {
   const wrong = CLASSIFY.filter(([path, family]) => routeFamily(path) !== family).map(
     ([path]) => `${path} -> ${routeFamily(path)}`,
   );
-  check(
+  checks.check(
     "table: each path classifies as the daemon routes it",
     wrong.length === 0,
     `${CLASSIFY.length} paths; wrong: ${wrong.join("; ") || "none"}`,
@@ -147,12 +146,12 @@ function tableChecks(): void {
   const badSurvival = SURVIVAL.filter(
     ([method, path, completes]) => completesOnClose(method, path) !== completes,
   ).map(([method, path]) => `${method} ${path}`);
-  check(
+  checks.check(
     "table: a request completes on close exactly when it can change state",
     badSurvival.length === 0,
     badSurvival.join("; "),
   );
-  check(
+  checks.check(
     "table: a caller's own timeoutMs replaces the family's",
     all(
       deadlineOf(Fam.SESSION, 123) === 123,
@@ -177,7 +176,7 @@ async function deadChecks(context: Context): Promise<void> {
   const gone = new DaemonRequests({ socketPath: join(context.dir, "none.sock") });
   const first = Date.now();
   const absent = await gone.request({ path: "/api/models", deadlineMs: NO_DEADLINE_MS });
-  check(
+  checks.check(
     "dead: a socket that is gone fails a request with no deadline at once",
     all(
       absent.kind === "failed",
@@ -199,7 +198,7 @@ async function deadChecks(context: Context): Promise<void> {
     deadlineMs: NO_DEADLINE_MS,
   });
   const tookNone = Date.now() - opened;
-  check(
+  checks.check(
     "dead: a refusing daemon fails a request with no deadline after the retry bound, where it retried for ever",
     all(
       noDeadline.kind === "failed",
@@ -210,7 +209,7 @@ async function deadChecks(context: Context): Promise<void> {
   );
   const second = Date.now();
   const shortDeadline = await dead.request({ path: "/api/models", deadlineMs: 400 });
-  check(
+  checks.check(
     "dead: a request with a deadline passed ends at the deadline",
     all(shortDeadline.kind === "timeout", Date.now() - second < 900),
     `${shortDeadline.kind} after ${Date.now() - second} ms`,
@@ -241,9 +240,11 @@ async function main(): Promise<void> {
 main().then(
   () => {
     console.log(
-      failures === 0 ? "request_deadlines: ok" : `request_deadlines: ${failures} check(s) FAILED`,
+      checks.failures === 0
+        ? "request_deadlines: ok"
+        : `request_deadlines: ${checks.failures} check(s) FAILED`,
     );
-    process.exit(failures === 0 ? 0 : 1);
+    process.exit(checks.failures === 0 ? 0 : 1);
   },
   (err: unknown) => {
     console.error(`request_deadlines: the run failed — ${String(err)}`);

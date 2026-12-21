@@ -19,25 +19,21 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
 import { decodePng } from "../pixel/png";
 import { ciede2000, lab } from "../pixel/colour_difference";
 import { scratchRepository } from "../library/scratch_repository";
 import { bootedPayload, buildKind } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { hexColour, colourDistance } from "../pixel/screenshot_colours";
 
 type Rgb = [number, number, number];
-const hex = (h: string): Rgb => [
-  parseInt(h.slice(1, 3), 16),
-  parseInt(h.slice(3, 5), 16),
-  parseInt(h.slice(5, 7), 16),
-];
-const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
 const GROUND: Record<"new" | "original" | "ghost", Rgb> = {
-  new: hex("#1a1c20"),
-  original: hex("#212327"),
-  ghost: hex("#212327"),
+  new: hexColour("#1a1c20"),
+  original: hexColour("#212327"),
+  ghost: hexColour("#212327"),
 };
 type Cls = "keyword" | "string" | "number" | "type" | "name" | "meta";
 const PALETTE: Record<"new" | "original" | "ghost", Record<Cls, string>> = {
@@ -121,19 +117,7 @@ const statusLanguage = (win: Page) =>
   win.evaluate(
     `(function () { var e = document.querySelector("[data-status-language]"); return e ? e.textContent : null; })()`,
   ) as Promise<string | null>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 async function main(): Promise<void> {
   const shots = runFolder("sprint-481", buildKind());
   const repo = scratchRepository("editor-highlight-seen", {
@@ -153,7 +137,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -187,7 +171,7 @@ async function main(): Promise<void> {
             for (let x = Math.ceil(b.x * scale); x < Math.floor((b.x + b.w) * scale); x++) {
               const i = (y * img.width + x) * 4;
               const c: Rgb = [img.data[i], img.data[i + 1], img.data[i + 2]];
-              px.push({ c, d: dist(c, GROUND[look]) });
+              px.push({ c, d: colourDistance(c, GROUND[look]) });
             }
           }
           px.sort((a, z) => z.d - a.d);
@@ -202,7 +186,8 @@ async function main(): Promise<void> {
         win,
         `${look} ${f.name} drawn in its colours`,
         decode,
-        (o) => !!o[first[0]] && dist(o[first[0]]!, hex(PALETTE[look][first[1]])) < 40,
+        (o) =>
+          !!o[first[0]] && colourDistance(o[first[0]]!, hexColour(PALETTE[look][first[1]])) < 40,
         20_000,
       );
       for (const [token, cls] of f.tokens) {
@@ -211,16 +196,16 @@ async function main(): Promise<void> {
         report.push(
           `${look} ${f.name} ${token}=${got ? `rgb(${got.join(",")})` : "none"} want ${want}`,
         );
-        if (!got || dist(got, hex(want)) >= 40)
+        if (!got || colourDistance(got, hexColour(want)) >= 40)
           throw new Error(
-            `${look} ${f.name}: ${token} drawn ${got ? `rgb(${got.join(",")})` : "not found"}, want ${want} (distance ${got ? Math.round(dist(got, hex(want))) : "-"})`,
+            `${look} ${f.name}: ${token} drawn ${got ? `rgb(${got.join(",")})` : "not found"}, want ${want} (distance ${got ? Math.round(colourDistance(got, hexColour(want))) : "-"})`,
           );
         if (look === "new" && cls !== "name" && !seenBy[cls]) seenBy[cls] = got;
         if (look === "ghost" && !seenGhost[cls]) seenGhost[cls] = got;
       }
-      if (f.name === "main.rs" && dist(seen.fn!, seen.total!) <= 60)
+      if (f.name === "main.rs" && colourDistance(seen.fn!, seen.total!) <= 60)
         throw new Error(
-          `main.rs: the keyword and the bound name are ${Math.round(dist(seen.fn!, seen.total!))} apart`,
+          `main.rs: the keyword and the bound name are ${Math.round(colourDistance(seen.fn!, seen.total!))} apart`,
         );
     };
     for (const f of FILES) await checkFile(f, "new");

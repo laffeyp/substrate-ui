@@ -18,10 +18,11 @@ import { routedDaemon } from "../../src/window_host/routed_daemon";
 import { ServiceLink } from "../../src/window_host/service_link";
 import { daemonAt } from "../library/daemon_client";
 import { scratchDir } from "../library/scratch_folders";
-import { check, hash } from "./report";
-import { hostEnd, rawLink } from "./service_links";
+import { hash, checks } from "./report";
+import { rawLink } from "./service_links";
 import { local } from "./test_daemon";
 import { BOM, put, repoWorkspace, utf16, type Fixture } from "./workspaces";
+import { hostEnd } from "../library/host_ports";
 
 const WRITE_EXTRAS: Record<string, string | Buffer> = {
   "bom.txt": Buffer.concat([BOM, Buffer.from("bom é\n")]),
@@ -190,7 +191,7 @@ export async function newTrio(
     await writeWorld("routed", base, record),
   ];
   const initial = treeOf(daemon.fixture);
-  check(
+  checks.check(
     "write worlds start alike",
     [service, routed].every((world) => isDeepStrictEqual(treeOf(world.fixture), initial)),
   );

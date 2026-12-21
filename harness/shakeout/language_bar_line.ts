@@ -19,23 +19,16 @@
 //      selection as SEQ_SELECTED how language_open at the shift's source seq, in pane 1 (v0.24).
 
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import { Signal, SeqSelectedHow } from "../../src/renderer/vocabulary/signals.gen";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
+import { sendSettled } from "../library/pane_driving";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
-
-async function type(win: Page, text: string): Promise<void> {
-  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
-  await bar.click();
-  await bar.fill(text);
-  await win.keyboard.press("Enter");
-  await settled(win);
-}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -69,9 +62,9 @@ async function main(): Promise<void> {
         return { ...answer, json: v };
       },
     });
-    await type(win, "one");
+    await sendSettled(win, "one");
     await waitForExpression(win, `/returned/.test(${BAR})`, { timeout: 20_000 });
-    await type(win, "two");
+    await sendSettled(win, "two");
     await waitForExpression(
       win,
       `/returned/.test(${BAR}) && (window.__vm.get(1).snapshot().language?.lines || []).some((l) => l.stream === "model" && l.turn === 1) && window.__vm.get(1).snapshot().language.shifts.length === 1`,
@@ -87,7 +80,7 @@ async function main(): Promise<void> {
     if (title !== "words up, flagged at turn 0. Length is normal.")
       throw new Error(`the shift's hover reads ${JSON.stringify(title)}`);
 
-    await type(win, "/language off");
+    await sendSettled(win, "/language off");
     const plain = (await win.evaluate(BAR)) as string;
     if (
       !/ · guidance \S+ · length normal · tone neutral · handoff normal · think auto$/.test(plain)
@@ -95,14 +88,14 @@ async function main(): Promise<void> {
       throw new Error(
         `with /language off the line does not end with its named settings: ${JSON.stringify(plain)}`,
       );
-    await type(win, "/language on");
+    await sendSettled(win, "/language on");
     if (!((await win.evaluate(BAR)) as string).includes("words ↑"))
       throw new Error("/language on did not bring the shift back");
-    await type(win, "/language clear");
+    await sendSettled(win, "/language clear");
     if (((await win.evaluate(BAR)) as string).includes("words ↑"))
       throw new Error("/language clear left the shift on the line");
 
-    await type(win, "/language");
+    await sendSettled(win, "/language");
     await waitForExpression(
       win,
       `Array.from(document.querySelectorAll('[data-lang]')).some((e) => e.getClientRects().length)`,

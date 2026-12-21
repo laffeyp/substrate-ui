@@ -21,8 +21,6 @@
 //   pixels — the anchor decodes from a screenshot of the edited buffer and names an EDITOR_DRAWN.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
@@ -37,8 +35,7 @@ import { readPixels } from "../pixel/editor_anchor_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-
-const sha = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
+import { digestOfFile } from "../library/digests";
 
 async function lines(win: Page): Promise<string[]> {
   return win.evaluate(
@@ -98,7 +95,7 @@ async function main(): Promise<void> {
           .snapshot().workspacePath,
     );
     const cart = join(ws, "src/cart.ts");
-    const before = sha(cart);
+    const before = digestOfFile(cart);
     await win.keyboard.press("Meta+Shift+E");
     await win.locator('[data-tree-row="src"]').first().click();
     await win.locator('[data-tree-row="src/cart.ts"]').first().click();
@@ -170,7 +167,7 @@ async function main(): Promise<void> {
       (u) => JSON.stringify(u) === JSON.stringify(["src/cart.ts"]),
       10_000,
     );
-    if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
+    if (digestOfFile(cart) !== before) throw new Error("the file on disk changed with no save");
     const shot = join(shots, "vim.png");
     const px = await readPixels(win, shot, 0);
     if ("error" in px.anchor) throw new Error(`the anchor does not decode: ${px.anchor.error}`);
@@ -270,7 +267,7 @@ async function main(): Promise<void> {
       (v) => !v,
       10_000,
     );
-    if (sha(cart) !== before) throw new Error("the file on disk changed with no save");
+    if (digestOfFile(cart) !== before) throw new Error("the file on disk changed with no save");
 
     await daemonOf(win).call("POST", `/api/session/${encodeURIComponent(sid)}/end`);
     await win.waitForFunction(

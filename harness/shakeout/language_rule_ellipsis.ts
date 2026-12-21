@@ -9,32 +9,13 @@
 // its hover carries the whole text.
 
 import { _electron as electron } from "playwright";
-import type { Page } from "playwright";
+
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { waitForApp, waitForExpression } from "../library/window_reading";
+import { takeTurn, sendSettled } from "../library/pane_driving";
 
 const BAR = `(document.querySelector('[data-pane="1"] [data-session-bar-line]')?.textContent || "").replace(/\\s+/g, " ").trim()`;
-
-async function type(win: Page, text: string): Promise<void> {
-  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
-  await bar.click();
-  await bar.fill(text);
-  await win.keyboard.press("Enter");
-  await settled(win);
-}
-
-async function turn(win: Page, text: string): Promise<void> {
-  const before = (await win.evaluate(
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`,
-  )) as number;
-  await type(win, text);
-  await waitForExpression(
-    win,
-    `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before} && /returned/.test(${BAR})`,
-    { timeout: 20_000 },
-  );
-}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -44,11 +25,11 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win);
-    await turn(win, "one");
-    await type(win, "/guidance low");
-    await type(win, "/tone blunt");
-    await type(win, "/length full");
-    await turn(win, "two");
+    await takeTurn(win, "one", BAR, sendSettled);
+    await sendSettled(win, "/guidance low");
+    await sendSettled(win, "/tone blunt");
+    await sendSettled(win, "/length full");
+    await takeTurn(win, "two", BAR, sendSettled);
     await win.keyboard.press("Meta+m");
     await win.getByText("language", { exact: true }).first().click();
     await waitForExpression(

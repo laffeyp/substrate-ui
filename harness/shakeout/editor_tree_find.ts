@@ -27,14 +27,15 @@ import {
   buildKind,
   windowRecords,
   fileServiceRecords,
+  latestBoot,
 } from "../library/trace_reading";
 import { watchDaemon } from "../library/daemon_relay";
 import { readsNotAtDaemon } from "../library/service_host_route_checks";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { isSameJson } from "../library/json_text";
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const rows = (win: Page) =>
   win.evaluate(
     `Array.from(document.querySelectorAll("[data-tree-row]")).map(function (e) { return e.getAttribute("data-tree-row"); })`,
@@ -102,7 +103,7 @@ async function main(): Promise<void> {
       win,
       "the filtered rows",
       () => rows(win),
-      (r) => same(r, ["src", "src/cart", "src/cart/Cart.ts"]),
+      (r) => isSameJson(r, ["src", "src/cart", "src/cart/Cart.ts"]),
       10_000,
     );
     const litText = await win.evaluate(
@@ -116,7 +117,7 @@ async function main(): Promise<void> {
       win,
       "the tree in highlight",
       () => rows(win),
-      (r) => same(r, before),
+      (r) => isSameJson(r, before),
       10_000,
     );
     await untilSettled(
@@ -170,7 +171,7 @@ async function main(): Promise<void> {
       win,
       "fuzzy ckt",
       () => rows(win),
-      (r) => same(r, ["src", "src/lib", "src/lib/checkout.ts"]),
+      (r) => isSameJson(r, ["src", "src/lib", "src/lib/checkout.ts"]),
       10_000,
     );
     await win.locator('[data-tree-find-toggle="fuzzy"]').first().click();
@@ -221,8 +222,7 @@ async function main(): Promise<void> {
       throw new Error(
         `EDITOR_DRAWN.tree_rows never 3 (the filtered rows): ${JSON.stringify(drawn)}`,
       );
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const atDaemon = readsNotAtDaemon(relay);
     if (atDaemon.length > 0) throw new Error(atDaemon.join("; "));
     const found = fileServiceRecords(launch, [Signal.FILES_FOUND]);
@@ -236,8 +236,8 @@ async function main(): Promise<void> {
         throw new Error(`FILES_FOUND lacks ${want}: ${JSON.stringify(serverFound)}`);
     const unread = found.filter((r) => Number(r.payload.unreadable) !== 0).length;
     if (unread) throw new Error(`FILES_FOUND reported unreadable folders ${unread} times`);
-    const allTraces = readdirSync(join(traces, boot))
-      .map((f) => readFileSync(join(traces, boot, f), "utf8"))
+    const allTraces = readdirSync(boot)
+      .map((f) => readFileSync(join(boot, f), "utf8"))
       .join("\n");
     if (allTraces.includes('"ckt"') || allTraces.includes("=ckt"))
       throw new Error("the name ckt is in the trace");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
@@ -10,7 +10,7 @@ import { BOOT_BOUND } from "./window_boot_measure";
 import { isTurnPost, type Network } from "../library/request_tracker";
 import type { Verdict } from "../library/step_verdicts";
 import type { TurnStart } from "../library/streaming_sessions";
-import { fileServiceRecords } from "../library/trace_reading";
+import { fileServiceRecords, latestBoot } from "../library/trace_reading";
 
 const TOP_SLOWEST = 20;
 const MAX_PENDING_LINES = 40;
@@ -119,11 +119,10 @@ export class FourWindowsReport {
   }
 
   printTrace(launch: Launch, verdicts: Verdict[]): void {
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop() as string;
+    const boot = latestBoot(launch.state);
     const names = (file: string) => {
       try {
-        return readFileSync(join(traces, boot, file), "utf8")
+        return readFileSync(join(boot, file), "utf8")
           .split("\n")
           .filter(Boolean)
           .map((line) => (JSON.parse(line) as { name: string }).name);

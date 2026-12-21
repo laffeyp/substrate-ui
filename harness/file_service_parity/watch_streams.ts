@@ -14,7 +14,7 @@ import type { DaemonRequests, StreamEnd } from "../../src/window_host/requests";
 import { routedDaemon } from "../../src/window_host/routed_daemon";
 import type { ServiceLink } from "../../src/window_host/service_link";
 import type { SseEvent } from "../../src/window_host/sse_parser";
-import { check, hash } from "./report";
+import { hash, checks } from "./report";
 import { local } from "./test_daemon";
 import { CHANGED_FILE, type Fixture } from "./workspaces";
 
@@ -180,7 +180,7 @@ export const EXPECTED_CHANGES: Change[] = [
 export const READY_12 = `event: ready\ndata: ${JSON.stringify({ files: 12, truncated: false })}\n\n`;
 
 export function checkAnswer(label: string, answer: Answer, ready: string): void {
-  check(
+  checks.check(
     `${label}: status 200, text/event-stream, no-cache, no buffering`,
     answer.status === 200 &&
       answer.headers["content-type"] === "text/event-stream" &&
@@ -188,13 +188,13 @@ export function checkAnswer(label: string, answer: Answer, ready: string): void 
       answer.headers["x-accel-buffering"] === "no",
     JSON.stringify(answer.headers),
   );
-  check(
+  checks.check(
     `${label}: the ready frame is ${JSON.stringify(ready)}, byte for byte`,
     readyOf(answer.raw) === ready,
     JSON.stringify(readyOf(answer.raw)),
   );
   const data = dataFrames(answer.raw);
-  check(
+  checks.check(
     `${label}: each change frame equals its own JSON re-encoded without spaces`,
     data.length > 0 &&
       data.every(
@@ -204,7 +204,7 @@ export function checkAnswer(label: string, answer: Answer, ready: string): void 
       ),
     `${data.length} frame(s)`,
   );
-  check(
+  checks.check(
     `${label}: each event is sorted by path`,
     data.every(
       (frame) => JSON.stringify(changesOf(frame)) === JSON.stringify(sorted(changesOf(frame))),

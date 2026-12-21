@@ -13,20 +13,15 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { waitForApp, waitForExpression, firstVisible } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
+import { pressSettled } from "../library/pane_driving";
 
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const blur = (win: Page) =>
   win.evaluate(
     `document.activeElement && document.activeElement.blur && document.activeElement.blur()`,
   );
-
-async function press(win: Page, key: string): Promise<void> {
-  await win.keyboard.press(key);
-  await settled(win);
-}
 
 async function main(): Promise<void> {
   const folder = join(__dirname, ".scratch", "key-signals-" + process.pid);
@@ -38,22 +33,22 @@ async function main(): Promise<void> {
   try {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
-    await visible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
+    await firstVisible(win, "input[data-ws-input]").waitFor({ timeout: 15_000 });
     await blur(win);
-    await press(win, "ArrowDown");
+    await pressSettled(win, "ArrowDown");
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").click();
+    await firstVisible(win, "textarea[data-input-bar]").click();
     await win.keyboard.type("hello");
-    await press(win, "Enter");
+    await pressSettled(win, "Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
       undefined,
       { timeout: 30_000 },
     );
     await blur(win);
-    await press(win, "Escape");
-    await visible(win, "textarea[data-input-bar]").fill("/language");
-    await press(win, "Enter");
+    await pressSettled(win, "Escape");
+    await firstVisible(win, "textarea[data-input-bar]").fill("/language");
+    await pressSettled(win, "Enter");
     await waitForExpression(
       win,
       `window.__vmSignals.some((s) => s.name === "VIEW_CHANGED" && s.payload.cause === "language")`,
@@ -65,8 +60,8 @@ async function main(): Promise<void> {
       throw new Error("the language lens drew no turn rows");
     });
     await blur(win);
-    await press(win, "ArrowUp");
-    await press(win, "Meta+m");
+    await pressSettled(win, "ArrowUp");
+    await pressSettled(win, "Meta+m");
     await daemonOf(win).post("/api/session", {
       driver: "deterministic",
       workspace: folder,
@@ -83,7 +78,7 @@ async function main(): Promise<void> {
       { timeout: 10_000 },
     );
     await blur(win);
-    await press(win, "ArrowDown");
+    await pressSettled(win, "ArrowDown");
 
     await app.close();
     const got = windowRecords(launch).filter((r) => r.name === "KEY_ROUTED");

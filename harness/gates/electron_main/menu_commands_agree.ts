@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
+import { CheckCount } from "../../library/step_verdicts";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
 const SENT = /send\(getWin\(\), "([a-z-]+)"\)/g;
@@ -12,12 +13,7 @@ const LISTED = /export const MENU_COMMANDS = \[([^\]]*)\]/;
 const SPELLED = /const menuWords[^=]*= \[([^\]]*)\]/;
 const WORD = /"([a-z-]+)"/g;
 
-let failures = 0;
-
-function check(label: string, held: boolean, detail = ""): void {
-  if (!held) failures += 1;
-  console.log(`${held ? "PASS" : "FAIL"}  ${label}${detail ? ` - ${detail}` : ""}`);
-}
+const checks = new CheckCount("-");
 
 function wordsIn(path: string, pattern: RegExp): string[] {
   const source = readFileSync(join(ROOT, path), "utf8");
@@ -48,37 +44,39 @@ function main(): number {
   const listed = wordsOf("src/shared/menu_commands.ts", LISTED);
   const spelled = wordsOf("src/preload/index.ts", SPELLED);
   const heard = [...wordsIn("src/preload/index.ts", HEARD), ...spelled].sort();
-  check("the list holds 13 words", listed.length === 13, String(listed.length));
-  check("the list holds each word once", new Set(listed).size === listed.length);
-  check(
+  checks.check("the list holds 13 words", listed.length === 13, String(listed.length));
+  checks.check("the list holds each word once", new Set(listed).size === listed.length);
+  checks.check(
     "the menu sends no word outside the list",
     missingFrom(sent, listed).length === 0,
     String(missingFrom(sent, listed)),
   );
-  check(
+  checks.check(
     "the menu sends every word in the list",
     missingFrom(listed, sent).length === 0,
     String(missingFrom(listed, sent)),
   );
-  check(
+  checks.check(
     "preload hears no word outside the list",
     missingFrom(heard, listed).length === 0,
     String(missingFrom(heard, listed)),
   );
-  check(
+  checks.check(
     "preload hears every word in the list",
     missingFrom(listed, heard).length === 0,
     String(missingFrom(listed, heard)),
   );
-  check("preload hears each word once", new Set(heard).size === heard.length);
+  checks.check("preload hears each word once", new Set(heard).size === heard.length);
   for (const word of ["open-record", "close-window"]) {
     const lines = pageReads(word);
-    check(`the page reads no "${word}"`, lines.length === 0, lines.join("; "));
+    checks.check(`the page reads no "${word}"`, lines.length === 0, lines.join("; "));
   }
   console.log(
-    failures === 0 ? "menu_commands_agree: ok" : `menu_commands_agree: ${failures} FAILED`,
+    checks.failures === 0
+      ? "menu_commands_agree: ok"
+      : `menu_commands_agree: ${checks.failures} FAILED`,
   );
-  return failures === 0 ? 0 : 1;
+  return checks.failures === 0 ? 0 : 1;
 }
 
 process.exit(main());

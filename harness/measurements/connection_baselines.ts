@@ -44,6 +44,7 @@ import { median, p90, round } from "../library/statistics";
 import { w1Build, w1Open, type OpenResult } from "./baseline_long_record_open";
 import { quitRun, type QuitResult } from "./baseline_quit_run";
 import { HOLD_MS, PANES, RESULT_PREFIX } from "./baseline_settings";
+import { gitOutput } from "../library/scratch_repository";
 
 const RUNS = Number(process.env.RUNS ?? 10);
 const KINDS = (process.env.BASELINES ?? "quit-1w,quit-4w,w1-open").split(",");
@@ -66,13 +67,10 @@ function child(
   };
 }
 
-const git = (...args: string[]) =>
-  (spawnSync("git", args, { encoding: "utf8" }).stdout || "").trim();
-
 function describeMachine(): void {
   const sysctl = (key: string) =>
     (spawnSync("sysctl", ["-n", key], { encoding: "utf8" }).stdout || "").trim();
-  const dirty = git("status", "--porcelain", "--untracked-files=no")
+  const dirty = gitOutput("status", "--porcelain", "--untracked-files=no")
     .split("\n")
     .filter(Boolean).length;
   const others = (spawnSync("ps", ["-axo", "command="], { encoding: "utf8" }).stdout || "")
@@ -84,7 +82,7 @@ function describeMachine(): void {
     `connection_baselines: machine ${sysctl("machdep.cpu.brand_string")}, ${cpus().length} cores, ${round(totalmem() / 2 ** 30, 0)} GiB, macOS ${(spawnSync("sw_vers", ["-productVersion"], { encoding: "utf8" }).stdout || "").trim()}, node ${process.version}`,
   );
   console.log(
-    `connection_baselines: commit ${git("rev-parse", "--short=12", "HEAD")} (${git("rev-parse", "--abbrev-ref", "HEAD")}), ${dirty} modified tracked file(s); ${others} other Substrate or Electron main process(es) running; ${RUNS} run(s) each, ${PANES} panes per window; ${new Date().toISOString()}`,
+    `connection_baselines: commit ${gitOutput("rev-parse", "--short=12", "HEAD")} (${gitOutput("rev-parse", "--abbrev-ref", "HEAD")}), ${dirty} modified tracked file(s); ${others} other Substrate or Electron main process(es) running; ${RUNS} run(s) each, ${PANES} panes per window; ${new Date().toISOString()}`,
   );
 }
 

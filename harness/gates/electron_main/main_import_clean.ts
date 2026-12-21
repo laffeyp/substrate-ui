@@ -5,6 +5,7 @@ import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { CheckCount } from "../../library/step_verdicts";
 
 type Callable = (...args: unknown[]) => unknown;
 type Keyed = Record<string, unknown>;
@@ -17,12 +18,7 @@ const START = /^startApplication\(\);$/gm;
 const THROWING = ["execFileSync", "execSync", "execFile", "exec", "spawn", "spawnSync", "fork"];
 const TIMERS = ["setTimeout", "setInterval", "setImmediate"];
 
-let failures = 0;
-
-function check(label: string, held: boolean, detail = ""): void {
-  if (!held) failures += 1;
-  console.log(`${held ? "PASS" : "FAIL"}  ${label}${detail ? ` - ${detail}` : ""}`);
-}
+const checks = new CheckCount("-");
 
 function touched(label: string, seen: string[]): EventEmitter {
   const emitter = new EventEmitter();
@@ -151,26 +147,30 @@ function originalTimerOf(name: string): unknown {
 
 function report(failure: string | null, log: LoadLog): void {
   const strayReads = log.reads.filter((target) => !log.loaded.has(target));
-  check("the entry's modules load under a stub electron", failure === null, failure ?? "");
-  check(
+  checks.check("the entry's modules load under a stub electron", failure === null, failure ?? "");
+  checks.check(
     "loading adds no listener to process",
     log.processAdded?.length === 0,
     String(log.processAdded),
   );
-  check("loading adds no listener to app", log.appAdded?.length === 0, String(log.appAdded));
-  check("loading adds no listener to ipcMain", log.ipcAdded?.length === 0, String(log.ipcAdded));
-  check("loading starts no timer", log.timers.length === 0, log.timers.join(","));
-  check("loading touches no electron member", log.seen.length === 0, log.seen.join(","));
-  check(
+  checks.check("loading adds no listener to app", log.appAdded?.length === 0, String(log.appAdded));
+  checks.check(
+    "loading adds no listener to ipcMain",
+    log.ipcAdded?.length === 0,
+    String(log.ipcAdded),
+  );
+  checks.check("loading starts no timer", log.timers.length === 0, log.timers.join(","));
+  checks.check("loading touches no electron member", log.seen.length === 0, log.seen.join(","));
+  checks.check(
     "loading never calls requestSingleInstanceLock, setName or setPath",
     !log.seen.some((use) => /requestSingleInstanceLock|setName|setPath/.test(use)),
   );
-  check(
+  checks.check(
     "loading reads no file but the modules it loads",
     strayReads.length === 0,
     strayReads.join(","),
   );
-  check("loading starts no child process", log.spawned.length === 0, log.spawned.join(","));
+  checks.check("loading starts no child process", log.spawned.length === 0, log.spawned.join(","));
 }
 
 function main(): number {
@@ -180,12 +180,16 @@ function main(): number {
   }
   const source = readFileSync(ENTRY, "utf8");
   const modules = [...source.matchAll(OWN_MODULE)].map((own) => join(dirname(ENTRY), own[1]));
-  check("the entry starts the app once", [...source.matchAll(START)].length === 1);
-  check("the entry requires its modules", modules.length > 0);
+  checks.check("the entry starts the app once", [...source.matchAll(START)].length === 1);
+  checks.check("the entry requires its modules", modules.length > 0);
   const { failure, log } = load(modules);
   report(failure, log);
-  console.log(failures === 0 ? "main_import_clean: ok" : `main_import_clean: ${failures} FAILED`);
-  return failures === 0 ? 0 : 1;
+  console.log(
+    checks.failures === 0
+      ? "main_import_clean: ok"
+      : `main_import_clean: ${checks.failures} FAILED`,
+  );
+  return checks.failures === 0 ? 0 : 1;
 }
 
 process.exit(main());

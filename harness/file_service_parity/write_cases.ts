@@ -22,8 +22,7 @@ const hashOfFile = (ws: string, rel: string): string =>
   createHash("sha256")
     .update(fs.readFileSync(join(ws, rel)))
     .digest("hex");
-export const asText = (body: unknown): string =>
-  typeof body === "string" ? body : JSON.stringify(body);
+
 export const bodyFor = (c: WriteCase, ws: string): unknown =>
   typeof c.body === "function" ? (c.body as (dir: string) => unknown)(ws) : c.body;
 export const served = (

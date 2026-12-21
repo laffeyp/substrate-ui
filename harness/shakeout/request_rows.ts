@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { ElectronApplication, Locator, Page } from "playwright";
+import type { ElectronApplication, Page } from "playwright";
 import { Signal } from "../../src/renderer/vocabulary/signals.gen";
-import { forEachJsonlLine, windowRecords, type WindowRecord } from "../library/trace_reading";
+import {
+  forEachJsonlLine,
+  windowRecords,
+  type WindowRecord,
+  latestBoot,
+} from "../library/trace_reading";
 import type { Launch } from "../library/launch";
 import { printVerdicts, POLL_MS, Steps, sleep } from "../library/step_verdicts";
 import { paneState, sendFromPane } from "../library/pane_driving";
@@ -189,11 +193,6 @@ export async function typeLine(win: Page, pane: number, text: string): Promise<s
   return "";
 }
 
-export const domClick = (target: Locator) =>
-  target.evaluate((element) => {
-    (element as HTMLElement).click();
-  });
-
 export async function clickText(win: Page, within: string, label: string): Promise<void> {
   const found = await win.evaluate<boolean>(`(function () {
     var root = document.querySelector(${JSON.stringify(within)});
@@ -260,10 +259,9 @@ export function printTrace(launch: Launch): void {
         .map((record) => Date.parse(record.wall)),
     ),
   );
-  const traces = join(launch.state, "electron", "logs", "traces");
-  const boot = readdirSync(traces).sort().pop() as string;
+  const boot = latestBoot(launch.state);
   const links: number[] = [];
-  forEachJsonlLine(join(traces, boot, "main.jsonl"), (line) => {
+  forEachJsonlLine(join(boot, "main.jsonl"), (line) => {
     const record = JSON.parse(line) as { name: string; wall: string };
     if (record.name === String(Signal.DEEP_LINK_RECEIVED)) links.push(Date.parse(record.wall));
   });

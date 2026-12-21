@@ -5,6 +5,7 @@ import type { ElectronApplication, JSHandle, Page } from "playwright";
 import type { Launch } from "./launch";
 import { backendPids } from "./process_lookup";
 import { sleep, type Steps } from "./step_verdicts";
+import { settled } from "./window_reading";
 
 export const QUIT_BOUND = 3_000;
 const DEFAULT_WIDTH = 1512;
@@ -119,4 +120,21 @@ export async function quit(
     why: `the quit took ${ms} ms`,
     streams: "",
   });
+}
+
+export async function clickMenuItemIfThere(app: ElectronApplication, id: string): Promise<void> {
+  await app.evaluate(({ Menu }, itemId) => {
+    Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();
+  }, id);
+}
+
+export async function sizeWindow(
+  app: ElectronApplication,
+  win: Page,
+  width: number,
+  height: number,
+): Promise<void> {
+  await setContentSize(app, width, height);
+  await win.waitForFunction((wanted) => window.innerWidth === wanted, width, { timeout: 10_000 });
+  await settled(win);
 }

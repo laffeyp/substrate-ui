@@ -26,9 +26,10 @@ import {
   type RequestResult,
   type StreamEnd,
 } from "../src/window_host/requests";
-import { FIXTURES, burst, check, runTest, withDaemon } from "./daemon_requests_rig";
+import { FIXTURES, burst, runTest, withDaemon, checks } from "./daemon_requests_rig";
 import { type SessionManifest } from "./library/committed_records";
 import { scratchDir } from "./library/scratch_folders";
+import { jsonWithSortedKeys } from "./library/json_text";
 
 const ms = (value: number): string => `${value.toFixed(1)} ms`;
 
@@ -37,13 +38,6 @@ type StreamEvent =
   | { event: "envelope"; envelope: unknown }
   | { event: "close" }
   | { event: "error" };
-
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, item: unknown) =>
-    item && typeof item === "object" && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : 1)))
-      : item,
-  );
 
 function observeStream(
   requests: DaemonRequests,
@@ -69,7 +63,7 @@ function observeStream(
 function firstDifference(want: StreamEvent[], got: StreamEvent[]): string | null {
   const shared = Math.min(want.length, got.length);
   for (let index = 0; index < shared; index++) {
-    if (canonical(want[index]) !== canonical(got[index]))
+    if (jsonWithSortedKeys(want[index]) !== jsonWithSortedKeys(got[index]))
       return `event #${index}: want ${JSON.stringify(want[index])}, got ${JSON.stringify(got[index])}`;
   }
   return want.length === got.length ? null : `${want.length} events wanted, ${got.length} received`;
@@ -106,14 +100,14 @@ async function checkRecords(
     const envelopes = observed[index].events.filter((event) => event.event === "envelope").length;
     compared += job.want.length;
     if (difference) differing += 1;
-    check(
+    checks.check(
       `records: ${job.name} ${job.stream} stream equals the capture`,
       difference === null,
       difference ??
         `${envelopes} envelopes, ${job.want.length} events, ends ${observed[index].events.at(-1)?.event}`,
     );
   });
-  check(
+  checks.check(
     "records: zero differences over all streams",
     differing === 0,
     `${compared} events compared in ${jobs.length} streams, ${differing} streams differ`,
@@ -134,7 +128,7 @@ async function checkHeldRoute(requests: DaemonRequests, held: string): Promise<v
   const t0 = performance.now();
   const timedOut = await requests.request({ path: "/api/bundles", deadlineMs: 100 });
   const took = performance.now() - t0;
-  check(
+  checks.check(
     "deadline: 100 ms on a held route answers a typed timeout",
     isTimeout(timedOut, 100) && took >= 99 && took < 1000,
     `${timedOut.kind} after ${ms(took)}`,
@@ -149,7 +143,7 @@ async function checkHeldRoute(requests: DaemonRequests, held: string): Promise<v
   await sleep(50);
   stop.abort("pane closed");
   const cancelled = await pending;
-  check(
+  checks.check(
     "cancel: the caller's abort answers a typed cancelled with its reason",
     isCancelled(cancelled, "pane closed"),
     JSON.stringify(cancelled),
@@ -162,7 +156,7 @@ async function checkHeldRoute(requests: DaemonRequests, held: string): Promise<v
     deadlineMs: 10_000,
     signal: before.signal,
   });
-  check(
+  checks.check(
     "cancel: a signal already aborted answers cancelled at once",
     isCancelled(already, "window closed"),
     JSON.stringify(already),
@@ -185,7 +179,7 @@ async function checkHeldRoute(requests: DaemonRequests, held: string): Promise<v
   );
   const causeIs = (err: unknown, kind: new (...args: never[]) => Error): boolean =>
     (err as Error).cause instanceof kind;
-  check(
+  checks.check(
     "cause: Node's AbortError carries each reason as error.cause",
     causeIs(byDeadline, DeadlineExceeded) && causeIs(byCancel, Cancelled),
     `code ${(byDeadline as { code?: string }).code}, node ${process.versions.node}`,
@@ -210,12 +204,12 @@ async function checkQueue(held: string): Promise<void> {
   const queuedWhile = narrow.agentState().queued;
   queuedStop.abort("pane closed");
   const queuedAnswer = await queuedCancel;
-  check(
+  checks.check(
     "queue: a request waiting for the one socket times out typed at its own deadline",
     isTimeout(queuedTimeout) && queuedTook >= 99 && queuedTook < 1000,
     `${queuedTimeout.kind} after ${ms(queuedTook)} while the held request had 10 s`,
   );
-  check(
+  checks.check(
     "queue: a request waiting for the one socket is cancelled typed",
     isCancelled(queuedAnswer, "pane closed"),
     JSON.stringify(queuedAnswer),
@@ -224,7 +218,7 @@ async function checkQueue(held: string): Promise<void> {
   const firstAnswer = await first;
   await sleep(50);
   const after = narrow.agentState();
-  check(
+  checks.check(
     "queue: nothing stays queued or open after the three end",
     isCancelled(firstAnswer, "pane closed") &&
       queuedWhile === 1 &&
@@ -249,7 +243,7 @@ async function checkDeadlines(dir: string): Promise<void> {
         handlers: { onOpen: () => undefined, onEnvelope: () => undefined, onEnd: resolve },
       });
     });
-    check(
+    checks.check(
       "stream: no response head within the open deadline ends as a typed timeout",
       isTimeout(open, 100),
       open.kind,
@@ -287,12 +281,12 @@ async function checkRefusals(dir: string): Promise<void> {
     const t0 = performance.now();
     const refused = await requests.request({ path: "/api/bundles", deadlineMs: 300 });
     const took = performance.now() - t0;
-    check(
+    checks.check(
       "refused: a connect refused all through its deadline answers a typed timeout, retries counted",
       isTimeout(refused, 300) && refused.retries >= 1 && refused.retries === seen.length,
       `${refused.kind} after ${ms(took)}, ${refused.retries} retries, delays ${seen.join(", ")} ms`,
     );
-    check(
+    checks.check(
       "refused: the first retry waits 10 ms and each further one doubles",
       seen[0] === 10 &&
         seen.slice(1).every((delay, index) => delay === Math.min(seen[index] * 2, 250)),
@@ -301,7 +295,7 @@ async function checkRefusals(dir: string): Promise<void> {
     await checkRetryUntilUp(requests, dir, stale);
     const missing = new DaemonRequests({ socketPath: join(dir, "missing.sock") });
     const gone = await missing.request({ path: "/api/bundles", deadlineMs: 2_000 });
-    check(
+    checks.check(
       "refused: a socket file that does not exist fails at once, unretried",
       gone.kind === "failed" && gone.code === "ENOENT" && gone.retries === 0,
       JSON.stringify(gone),
@@ -332,7 +326,7 @@ async function checkRetryUntilUp(
   const arrived = performance.now();
   clearTimeout(swap);
   const retries = answered.retries;
-  check(
+  checks.check(
     "refused: a request retrying reaches the daemon once it is up",
     answered.kind === "response" &&
       answered.status === 200 &&
@@ -366,7 +360,7 @@ async function checkDaemon(
   manifests: Record<string, SessionManifest>,
 ): Promise<void> {
   const probe = await requests.request({ path: "/api/bundles", deadlineMs: 10_000 });
-  check(
+  checks.check(
     "daemon: GET /api/bundles over the socket answers 200 JSON",
     probe.kind === "response" && probe.status === 200 && probe.body.length > 2,
     probe.kind === "response" ? `${probe.body.length} bytes` : probe.kind,
@@ -376,7 +370,7 @@ async function checkDaemon(
     const t0 = performance.now();
     const results = await burst(requests);
     const s = summarize(results);
-    check(
+    checks.check(
       `burst ${round}: 100 requests at once all answer 200, no refusal surfaces`,
       s.answered === 100 && s.refusals === 0,
       `${s.answered} answered, ${s.others} not, ${s.refusals} refusals surfaced, ${s.retries} connect retries, longest queue wait ${ms(s.maxQueuedMs)}, ${s.reused} on a reused connection, ${ms(performance.now() - t0)} for the burst, agent ${JSON.stringify(requests.agentState())}`,
@@ -399,7 +393,7 @@ async function checkDaemon(
       },
     });
   });
-  check(
+  checks.check(
     "stream: a pane's cancel of an open stream ends it cancelled",
     outcome.kind === "cancelled" && outcome.why === "pane closed",
     JSON.stringify(outcome),

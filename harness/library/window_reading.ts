@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import type { EmittedRecord } from "../flows/flow";
+import type { RecordEnvelope } from "./record_reading";
 
 export async function waitForExpression(
   win: Page,
@@ -162,3 +163,72 @@ export function vmTapeStartingWith(win: Page, prefix: string): Promise<{ tag: st
 export function windowLinkObserverOf(target: object): unknown {
   return (target as { __windowLinkObserver?: unknown }).__windowLinkObserver;
 }
+
+export const firstVisible = (win: Page, selector: string): Locator =>
+  win.locator(selector).filter({ visible: true }).first();
+
+export const isSettingsOpen = (win: Page): Promise<boolean> =>
+  win.getByText("SETTINGS · ⌘,", { exact: true }).isVisible();
+
+export const isAnyDrawn = (win: Page, selector: string): Promise<boolean> =>
+  win.evaluate(
+    (query) =>
+      Array.from(document.querySelectorAll(query)).some(
+        (element) => (element as HTMLElement).offsetParent !== null,
+      ),
+    selector,
+  );
+
+export const numberInPage = (win: Page, expression: string): Promise<number> =>
+  win.evaluate<number>(expression);
+
+export interface WindowSignal {
+  name: string;
+  payload?: Record<string, unknown>;
+}
+
+export const windowSignals = (win: Page): Promise<WindowSignal[]> =>
+  win.evaluate(() => (window as unknown as { __vmSignals?: WindowSignal[] }).__vmSignals ?? []);
+
+export interface TranscriptRow {
+  seq: number;
+  role: string;
+  text: string;
+}
+
+interface FirstPane<Snapshot> {
+  __vm: { get(pane: number): { snapshot(): Snapshot } };
+}
+
+export const transcriptRows = (win: Page): Promise<TranscriptRow[]> =>
+  win.evaluate(() =>
+    (window as unknown as FirstPane<{ transcript: TranscriptRow[] }>).__vm
+      .get(1)
+      .snapshot()
+      .transcript.map((row) => ({ seq: row.seq, role: row.role, text: row.text })),
+  );
+
+export const countModelRows = (win: Page): Promise<number> =>
+  win.evaluate(
+    () =>
+      (window as unknown as FirstPane<{ transcript: TranscriptRow[] }>).__vm
+        .get(1)
+        .snapshot()
+        .transcript.filter((row) => row.role === "model").length,
+  );
+
+export const paneEnvelopes = (win: Page): Promise<RecordEnvelope[]> =>
+  win.evaluate(
+    () =>
+      (window as unknown as FirstPane<{ rawEnvelopes?: RecordEnvelope[] }>).__vm.get(1).snapshot()
+        .rawEnvelopes ?? [],
+  );
+
+export const countReturned = (win: Page): Promise<number> =>
+  win.evaluate(
+    () =>
+      (
+        (window as unknown as FirstPane<{ rawEnvelopes?: RecordEnvelope[] }>).__vm.get(1).snapshot()
+          .rawEnvelopes ?? []
+      ).filter((envelope) => envelope.kind === "Returned").length,
+  );

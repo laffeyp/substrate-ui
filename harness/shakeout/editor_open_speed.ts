@@ -25,8 +25,8 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { untilSettled, waitForApp, countReturned } from "../library/window_reading";
+import { bootedPayload, buildKind, latestBoot, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
@@ -42,19 +42,7 @@ const hunkCards = (win: Page) =>
   win.evaluate(
     `Array.from(document.querySelectorAll("[data-hunk-card]")).length`,
   ) as Promise<number>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 async function main(): Promise<void> {
   const shots = runFolder("sprint-473", buildKind());
   const repo = scratchRepository("editor-open-speed", {
@@ -98,7 +86,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -161,10 +149,10 @@ async function main(): Promise<void> {
       .map((r) => Number(r.payload.ms));
     if (shown.length < 4 || !(shown[0] < 100 && shown[1] < 100 && shown[2] < 5 && shown[3] < 5))
       throw new Error(`EDITOR_FILE_SHOWN ms ${JSON.stringify(shown)}`);
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const server = ["server.jsonl", "main.jsonl"]
       .flatMap((file) =>
-        readFileSync(join(traces, boot, file), "utf8")
+        readFileSync(join(boot, file), "utf8")
           .split("\n")
           .filter(Boolean)
           .map(

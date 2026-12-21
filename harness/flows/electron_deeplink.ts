@@ -7,12 +7,13 @@
 //   once the renderer loads.
 // No controller tags are declared: a deep link drives the shell, not a session.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "playwright";
 import type { Flow, EmittedRecord, Defect, FlowContext } from "./flow";
 import { launchArgs } from "../library/launch";
 import { untilSettled, waitForApp } from "../library/window_reading";
+import { latestBoot } from "../library/trace_reading";
 
 const TEST_URL = "substrate://record/shakeout-deadbeef";
 
@@ -89,9 +90,8 @@ export const flow: Flow = {
           10_000,
         );
         await app.close();
-        const traces = join(launch.state, "electron", "logs", "traces");
-        const boot = readdirSync(traces).sort().pop()!;
-        const names = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+        const boot = latestBoot(launch.state);
+        const names = readFileSync(join(boot, "main.jsonl"), "utf8")
           .split("\n")
           .filter(Boolean)
           .map((l) => (JSON.parse(l) as { name: string }).name);

@@ -26,19 +26,20 @@
 // The inspector's column is written beside frame 24a for reading. SHAKEOUT_APP=<Substrate.app> runs
 // the bundle.
 
-import { copyFileSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { bootedPayload, buildKind, windowRecords, latestBoot } from "../library/trace_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { git, scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes, relativeToWorkspace, resultOf } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-import { FILE, call, checkCaretAfterSaves } from "./editor_inspector_caret_scene";
+import { FILE, checkCaretAfterSaves } from "./editor_inspector_caret_scene";
+import { callDaemon } from "../library/daemon_client";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
@@ -151,7 +152,7 @@ async function main(): Promise<void> {
           .snapshot().workspacePath,
     );
     const api = `/api/session/${encodeURIComponent(sid)}`;
-    const model = String((await call(win, "GET", api)).data.driver ?? MODEL);
+    const model = String((await callDaemon(win, "GET", api)).data.driver ?? MODEL);
     if (!readFileSync(join(ws, FILE), "utf8").includes(REPLACE))
       throw new Error(`${model} did not make the edit; ${FILE} is unchanged by the session`);
     await checkCaretAfterSaves(win, ws, api);
@@ -181,7 +182,7 @@ async function main(): Promise<void> {
     const text = readFileSync(join(ws, FILE), "utf8");
     const size = statSync(join(ws, FILE)).size;
 
-    const record = (await call(win, "GET", api)).data.record as string;
+    const record = (await callDaemon(win, "GET", api)).data.record as string;
     const envs: Env[] = readEnvelopes<Env>(record);
     const rel = (path: unknown) => relativeToWorkspace(path, ws);
     const result = (id: unknown) => resultOf(envs, id);
@@ -371,10 +372,9 @@ async function main(): Promise<void> {
       throw new Error(
         `EDITOR_HUNK_DRAWN ${JSON.stringify(drawnHunks)}; want ${JSON.stringify(wantDrawn)}`,
       );
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
+    const boot = latestBoot(launch.state);
     const read2 = (f: string) =>
-      readFileSync(join(traces, boot, f), "utf8")
+      readFileSync(join(boot, f), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });

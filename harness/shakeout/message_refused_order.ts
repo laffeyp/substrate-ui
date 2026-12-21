@@ -10,37 +10,16 @@
 //   server.jsonl TURN_ACCEPTED for turns 0 and 1 only.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { untilSettled, waitForApp } from "../library/window_reading";
-import { windowRecords } from "../library/trace_reading";
+import { untilSettled, waitForApp, countReturned, transcriptRows } from "../library/window_reading";
+import { windowRecords, latestBoot } from "../library/trace_reading";
 
 const ASK = "what is this";
 const OUTSIDE = "../outside.txt";
-type Row = { seq: number; role: string; text: string };
-const transcript = (win: Page) =>
-  win.evaluate(() =>
-    (window as unknown as { __vm: { get(n: number): { snapshot(): { transcript: Row[] } } } }).__vm
-      .get(1)
-      .snapshot()
-      .transcript.map((r) => ({ seq: r.seq, role: r.role, text: r.text })),
-  ) as Promise<Row[]>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
 
 async function main(): Promise<void> {
   const packaged = !!process.env.SHAKEOUT_APP;
@@ -57,7 +36,7 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "hello's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 1,
       30_000,
     );
@@ -110,14 +89,14 @@ async function main(): Promise<void> {
     await untilSettled(
       win,
       "the second message's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n >= 2,
       30_000,
     );
     const rows = await untilSettled(
       win,
       "the record's message drawn",
-      () => transcript(win),
+      () => transcriptRows(win),
       (r) => r.some((x) => x.role === "user" && x.text === ASK && x.seq >= 0),
     );
     const at = rows.findIndex((r) => r.role === "user" && r.text === ASK);
@@ -147,9 +126,8 @@ async function main(): Promise<void> {
       );
     const refusedN = recs.filter((r) => r.name === "TURN_REFUSED").length;
     if (refusedN !== 1) throw new Error(`TURN_REFUSED ×${refusedN}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
@@ -158,9 +136,9 @@ async function main(): Promise<void> {
       .map((r) => r.payload.turn_index);
     if (JSON.stringify(accepted) !== "[0,1]")
       throw new Error(`TURN_ACCEPTED turns ${JSON.stringify(accepted)}`);
-    if (readFileSync(join(traces, boot, "window-1.jsonl"), "utf8").includes(ASK))
+    if (readFileSync(join(boot, "window-1.jsonl"), "utf8").includes(ASK))
       throw new Error("the message's text reached the window's trace (E1)");
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const booted = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> })

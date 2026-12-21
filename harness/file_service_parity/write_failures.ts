@@ -15,7 +15,7 @@ import {
 } from "../../src/service_host/write";
 import { FileWrittenWritten, Signal } from "../../src/shared/signals.gen";
 import { scratchDir } from "../library/scratch_folders";
-import { check } from "./report";
+import { checks } from "./report";
 import { rawLink } from "./service_links";
 
 interface Scratch {
@@ -57,7 +57,7 @@ async function caseWriteBusy(): Promise<void> {
     () => Promise.resolve(refusal),
     noSignal(),
   );
-  check(
+  checks.check(
     "write failure, the record is busy: the daemon's 503 and its text are the answer as given, no tag, the file untouched and no temporary file left",
     busy?.status === 503 &&
       busy.statusText === "Service Unavailable" &&
@@ -86,7 +86,7 @@ async function caseWriteSilent(): Promise<void> {
     () => Promise.reject(new Error("the socket broke")),
     noSignal(),
   );
-  check(
+  checks.check(
     "write failure, the record does not answer (or the ask throws): the host answers nothing, the daemon is to be asked, the file is untouched and no temporary file is left",
     silent === null &&
       thrown === null &&
@@ -111,7 +111,7 @@ async function caseWriteCancelBefore(): Promise<void> {
     },
     stopped.signal,
   );
-  check(
+  checks.check(
     "write failure, a cancel before the record is asked: nothing is answered, the record is not asked, the file is untouched and the temporary file is removed",
     answer === null &&
       asks.length === 0 &&
@@ -140,7 +140,7 @@ async function caseWriteRenameFails(): Promise<void> {
   };
   const failed = await writeInWorkspace(d.ws, "a.txt", saveOf("new\n"), "s_x", gone, noSignal());
   const body = JSON.parse(failed?.body ?? "{}") as { error?: string };
-  check(
+  checks.check(
     "write failure, the rename fails after the edit is on the record: a 500 naming the code, no tag, the file as it was, no temporary file left",
     failed?.status === 500 &&
       failed.report === null &&
@@ -178,7 +178,7 @@ async function caseWriteCancelAfter(): Promise<void> {
   link.port.postMessage({ op: "cancel", id });
   await sleep(700);
   const tags = reports.filter((r) => r.name === Signal.FILE_WRITTEN);
-  check(
+  checks.check(
     "write failure, a cancel after the record is asked: the file is written whole, the tag is reported once, nothing is answered, no temporary file is left",
     fs.readFileSync(e.file, "utf8") === "written\n" &&
       tags.length === 1 &&

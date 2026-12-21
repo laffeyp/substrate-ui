@@ -12,15 +12,11 @@ import { settled, waitForApp } from "../library/window_reading";
 import { buildKind, windowRecords } from "../library/trace_reading";
 import { bigWorkspace } from "../library/code_fixture_workspace";
 import { firstTurn, focusPane, leaveEditor, openEditor, openFile } from "../library/pane_driving";
-import { read as readStep, report, type Step } from "./multiple_pane_steps";
+import { report, type Step, StepReader } from "./multiple_pane_steps";
 import { runFolder } from "../library/run_folder";
 import { clickMenuItem, setContentSize } from "../library/main_process_driving";
 
-let at = "start";
-const read = (win: Page, label: string, pane: number, shots: string) => {
-  at = label;
-  return readStep(win, label, pane, shots);
-};
+const reader = new StepReader();
 
 const queries = (win: Page) =>
   win.evaluate(`(function () {
@@ -78,7 +74,7 @@ async function main(): Promise<void> {
     await find(win, "self");
     await search(win, "import");
     const q1 = await queries(win);
-    steps.push(await read(win, "S6 pane 1 find and search", 1, shots));
+    steps.push(await reader.read(win, "S6 pane 1 find and search", 1, shots));
     await leaveEditor(win);
 
     await win.keyboard.press("Meta+d");
@@ -99,7 +95,7 @@ async function main(): Promise<void> {
     await find(win, "const");
     await search(win, "function");
     const q2 = await queries(win);
-    steps.push(await read(win, "S6 pane 2 find and search", 2, shots));
+    steps.push(await reader.read(win, "S6 pane 2 find and search", 2, shots));
     await win.locator("[data-editor-code] .cm-line").first().click();
     await win.keyboard.press("Meta+ArrowUp");
     await win.keyboard.type("// unsaved in pane 2, sprint 500");
@@ -117,7 +113,7 @@ async function main(): Promise<void> {
       )
       .catch(() => undefined);
     const q1b = await queries(win);
-    steps.push(await read(win, "S6 pane 1 again", 1, shots));
+    steps.push(await reader.read(win, "S6 pane 1 again", 1, shots));
     if (q1b.find !== q1.find || q1b.search !== q1.search || q1b.searchFiles !== q1.searchFiles)
       errs.push(`S6 pane 1 again: ${JSON.stringify(q1b)}; it left ${JSON.stringify(q1)}`);
     seen.push(`find/search: pane 1 ${JSON.stringify(q1)}, pane 2 ${JSON.stringify(q2)}`);
@@ -132,7 +128,7 @@ async function main(): Promise<void> {
     );
     await focusPane(win, 1);
     await openEditor(win);
-    const after = await read(win, "S7 pane 1 after pane 2 closed", 1, shots);
+    const after = await reader.read(win, "S7 pane 1 after pane 2 closed", 1, shots);
     steps.push(after);
     if (JSON.stringify(after.tabs) !== JSON.stringify([fileA]))
       errs.push(`S7 pane 1 after the close: tabs ${JSON.stringify(after.tabs)}`);
@@ -159,7 +155,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: B.root });
     await firstTurn(win, newId);
     await openEditor(win);
-    const fresh = await read(win, `S7 new pane ${newId}, first open`, newId, shots);
+    const fresh = await reader.read(win, `S7 new pane ${newId}, first open`, newId, shots);
     steps.push(fresh);
     const qf = await queries(win);
     if (fresh.tabs.length || qf.find || qf.search)
@@ -180,7 +176,7 @@ async function main(): Promise<void> {
     code = 0;
   } catch (e) {
     console.error(
-      `editor_find_and_close: FAIL at "${at}" — ${(e as Error).message.split("\n")[0]}`,
+      `editor_find_and_close: FAIL at "${reader.at}" — ${(e as Error).message.split("\n")[0]}`,
     );
   } finally {
     await app.close().catch(() => undefined);

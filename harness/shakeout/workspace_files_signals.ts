@@ -11,23 +11,14 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { waitForApp } from "../library/window_reading";
-import { daemonOf } from "../library/daemon_client";
+import { daemonOf, callDaemon } from "../library/daemon_client";
+import { latestBoot } from "../library/trace_reading";
 
 type Rec = { name: string; payload: Record<string, unknown> };
-
-async function call(
-  win: Page,
-  method: string,
-  url: string,
-  body?: unknown,
-): Promise<{ status: number; data: any }> {
-  const got = await daemonOf(win).call(method, url, body);
-  return { status: got.status, data: got.data };
-}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -49,35 +40,34 @@ async function main(): Promise<void> {
     );
     const s = `/api/session/${encodeURIComponent(sid)}`;
 
-    const listed = await call(win, "GET", `${s}/files?dir=`);
+    const listed = await callDaemon(win, "GET", `${s}/files?dir=`);
     const name =
       (listed.data?.entries ?? [])
         .map((e: { name: string; kind: string }) => e)
         .find((e: { kind: string }) => e.kind === "file")?.name ?? "notes.txt";
     if (!listed.data?.entries?.some((e: { name: string }) => e.name === name)) {
-      const made = await call(win, "PUT", `${s}/file?path=${name}`, { text: "first\n" });
+      const made = await callDaemon(win, "PUT", `${s}/file?path=${name}`, { text: "first\n" });
       if (made.status !== 200)
         throw new Error(`creating ${name}: ${made.status} ${JSON.stringify(made.data)}`);
     }
-    const read = await call(win, "GET", `${s}/file?path=${encodeURIComponent(name)}`);
+    const read = await callDaemon(win, "GET", `${s}/file?path=${encodeURIComponent(name)}`);
     if (read.status !== 200) throw new Error(`read ${name}: ${read.status}`);
-    const wrote = await call(win, "PUT", `${s}/file?path=${encodeURIComponent(name)}`, {
+    const wrote = await callDaemon(win, "PUT", `${s}/file?path=${encodeURIComponent(name)}`, {
       text: "edited by the gate\n",
       base_sha256: read.data.sha256,
     });
     if (wrote.status !== 200)
       throw new Error(`write: ${wrote.status} ${JSON.stringify(wrote.data)}`);
-    const stale = await call(win, "PUT", `${s}/file?path=${encodeURIComponent(name)}`, {
+    const stale = await callDaemon(win, "PUT", `${s}/file?path=${encodeURIComponent(name)}`, {
       text: "lost",
       base_sha256: read.data.sha256,
     });
     if (stale.status !== 409)
       throw new Error(`a stale write answered ${stale.status}, expected 409`);
     await daemonOf(win).waitForEvent(`${s}/files/watch`, "ready");
-    const record = await call(win, "GET", s);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const serverFile = join(traces, boot, "server.jsonl");
+    const record = await callDaemon(win, "GET", s);
+    const boot = latestBoot(launch.state);
+    const serverFile = join(boot, "server.jsonl");
     const end = Date.now() + 10_000;
     while (
       Date.now() < end &&

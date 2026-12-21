@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, countReturned } from "../library/window_reading";
 import { scratchRepository } from "../library/scratch_repository";
 import { runFolder } from "../library/run_folder";
 import { buildKind } from "../library/trace_reading";
@@ -29,19 +29,6 @@ const state = (win: Page) =>
     scrollLeft: sc ? sc.scrollLeft : null, scrollTop: sc ? sc.scrollTop : null, contentX: box ? Math.round(box.x) : null,
     status: status ? status.textContent : null };
 })()`) as Promise<Record<string, unknown>>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
 
 async function main(): Promise<void> {
   const shots = runFolder("open-frames", buildKind());
@@ -63,7 +50,7 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill("hello");
     await win.keyboard.press("Enter");
-    for (let k = 0; k < 300 && (await returned(win)) < 1; k++) await settled(win);
+    for (let k = 0; k < 300 && (await countReturned(win)) < 1; k++) await settled(win);
     await win.keyboard.press("Meta+Shift+E");
     let n = 0;
     const watch = async (label: string, click: () => Promise<void>) => {

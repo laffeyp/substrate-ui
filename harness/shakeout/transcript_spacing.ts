@@ -9,34 +9,22 @@
 // original); and in the pane the message's text is at least 8 L* brighter than the reply's in both
 // looks. Prints each place's pitch and lightness. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { commitAll, initRepository } from "../library/scratch_repository";
 import { revealByWheel } from "../library/transcript_reveal";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, countReturned } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
 import { linePitch, textLightness } from "../pixel/screenshot_colours";
+import { latestBoot } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 const MESSAGE =
   "a message long enough to wrap onto several lines in every place the transcript is drawn, so that the space between its lines can be measured from the pixels on the screen rather than read from a stylesheet, which is what a person sees when they read the pane, meta, and the terminal under the editor";
 const WANT = 20;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
 
 const messageBox = async (win: Page, scope: string, mark = "›") => {
   const marked = await win.evaluate(
@@ -139,8 +127,8 @@ async function main(): Promise<void> {
     await bindPaneAsUser(win, "deterministic", { folder: repo });
     await win.locator("textarea[data-input-bar]").filter({ visible: true }).first().fill(MESSAGE);
     await win.keyboard.press("Enter");
-    for (let k = 0; k < 300 && (await returned(win)) < 1; k++) await settled(win);
-    if ((await returned(win)) < 1) throw new Error("the message's turn did not return");
+    for (let k = 0; k < 300 && (await countReturned(win)) < 1; k++) await settled(win);
+    if ((await countReturned(win)) < 1) throw new Error("the message's turn did not return");
     const report: string[] = [];
     const WANTS: Record<string, Record<string, number>> = {
       new: { pane: WANT, meta: WANT, "editor terminal": WANT, code: 20 },
@@ -242,9 +230,8 @@ async function main(): Promise<void> {
     await pick("new");
     await measureAll("new");
     await app.close();
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const booted = readFileSync(join(traces, boot, "main.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const booted = readFileSync(join(boot, "main.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> })

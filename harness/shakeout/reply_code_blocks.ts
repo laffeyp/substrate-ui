@@ -39,13 +39,12 @@ import { launchArgs } from "../library/launch";
 import { settled, waitForApp, waitForExpression } from "../library/window_reading";
 import { leaveEditor, openEditor } from "../library/pane_driving";
 import { revealByWheel } from "../library/transcript_reveal";
+import { hexColour } from "../pixel/screenshot_colours";
 
 const REPO = join(__dirname, "..", "..");
 const FIX = join(REPO, "harness", "fixtures", "code");
 const KEYWORD = "#7da3ca",
   STRING = "#c7ade6";
-const rgb = (hex: string): [number, number, number] =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 
 const lines = (file: string, n: number) =>
   readFileSync(join(FIX, file), "utf8").split("\n").slice(0, n).join("\n");
@@ -63,7 +62,7 @@ const CLOSED = `${PROSE}\`\`\`rust\n${RUST}\n\`\`\`\n\nAnd the models:\n\n\`\`\`
 async function ink(win: Page, el: Locator): Promise<{ rgb: [number, number, number]; n: number }> {
   await revealByWheel(win, el);
   const img = decodePng(await el.screenshot());
-  const ground = rgb("#1a1c20");
+  const ground = hexColour("#1a1c20");
   const px: [number, number, number][] = [];
   for (let i = 0; i < img.data.length; i += 4) {
     const c: [number, number, number] = [img.data[i], img.data[i + 1], img.data[i + 2]];
@@ -261,7 +260,7 @@ async function main(): Promise<void> {
         continue;
       }
       const got = await ink(win, el);
-      const d = ciede2000(got.rgb, rgb(hex));
+      const d = ciede2000(got.rgb, hexColour(hex));
       seen.push(`${what} ΔE ${d.toFixed(1)}`);
       if (got.n < 6 || d > 12)
         errs.push(`${what}: ink ${JSON.stringify(got.rgb)}, ΔE ${d.toFixed(1)} to ${hex}`);

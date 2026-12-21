@@ -6,6 +6,7 @@
 // and a number or a type the service host does not read are the daemon's.
 
 import { CASE_SESSION, type ReadCase } from "./read_cases";
+import { bodyText } from "../library/json_text";
 
 const searchPath = `/api/session/${CASE_SESSION}/search`;
 const sget = (query: string, name = query, kind: ReadCase["kind"] = "serves"): ReadCase => ({
@@ -13,8 +14,7 @@ const sget = (query: string, name = query, kind: ReadCase["kind"] = "serves"): R
   target: `${searchPath}${query}`,
   kind,
 });
-const bodyText = (body: unknown): string =>
-  typeof body === "string" ? body : JSON.stringify(body);
+
 export const spost = (
   body: unknown,
   name?: string,

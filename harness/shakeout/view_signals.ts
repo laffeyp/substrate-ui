@@ -13,14 +13,14 @@
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp, waitForExpression } from "../library/window_reading";
+import { settled, waitForApp, waitForExpression, firstVisible } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
+import { clickMenuItemIfThere } from "../library/main_process_driving";
 
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const viewCount = (win: Page) =>
   win.evaluate(
     () =>
@@ -51,12 +51,6 @@ async function step(
   await settled(win);
 }
 
-async function menu(app: ElectronApplication, id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click();
-  }, id);
-}
-
 async function main(): Promise<void> {
   const folder = join(__dirname, ".scratch", "view-signals-" + process.pid);
   mkdirSync(folder, { recursive: true });
@@ -68,7 +62,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
@@ -83,9 +77,9 @@ async function main(): Promise<void> {
     await win.evaluate(`window.__vm.loadRecentWorkspaces()`);
 
     await step(win, "⌘M", 1, () => win.keyboard.press("Meta+m"));
-    await step(win, "View ▸ Meta", 2, () => menu(app, "menu-toggle-meta"));
+    await step(win, "View ▸ Meta", 2, () => clickMenuItemIfThere(app, "menu-toggle-meta"));
     await step(win, "/language", 3, async () => {
-      await visible(win, "textarea[data-input-bar]").fill("/language");
+      await firstVisible(win, "textarea[data-input-bar]").fill("/language");
       await win.keyboard.press("Enter");
     });
     await step(win, "the view button", 4, () =>

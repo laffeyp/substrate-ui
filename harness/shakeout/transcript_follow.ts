@@ -20,28 +20,26 @@
 //
 //   npx tsx harness/shakeout/transcript_follow.ts
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { latestBoot } from "../library/trace_reading";
 import { waitForExpression } from "../library/window_reading";
 import { EnvelopeKind } from "../../src/renderer/vocabulary/envelope_kinds.gen";
 import { Signal, TranscriptScrolledCause } from "../../src/renderer/vocabulary/signals.gen";
+import { CheckList } from "../library/step_verdicts";
 
 const SCROLLER = '[data-vm-transcript-scroller="1"]';
-const fails: string[] = [];
-const check = (ok: boolean, what: string) => {
-  process.stdout.write(`${ok ? "ok  " : "FAIL"} ${what}\n`);
-  if (!ok) fails.push(what);
-};
+const checks = new CheckList();
 
-let traces = "";
+let state = "";
 function launch(): Promise<ElectronApplication> {
   if (process.env.SCROLL_APP && !process.env.SHAKEOUT_APP)
     process.env.SHAKEOUT_APP = process.env.SCROLL_APP;
   const args = launchArgs();
-  traces = join(args.state, "electron", "logs", "traces");
+  state = args.state;
   process.on("exit", args.cleanup);
   return electron.launch(args.options);
 }
@@ -58,8 +56,7 @@ interface Scrolled {
   };
 }
 function scrolledRecords(): Scrolled[] {
-  const boot = readdirSync(traces).sort().pop()!;
-  return readFileSync(join(traces, boot, "window-1.jsonl"), "utf8")
+  return readFileSync(join(latestBoot(state), "window-1.jsonl"), "utf8")
     .split("\n")
     .filter(Boolean)
     .map((l) => JSON.parse(l) as Scrolled & { name: Signal })
@@ -204,23 +201,23 @@ async function toggleView(win: Page): Promise<void> {
       if (g.height > g.client * 3) break;
     }
     const g1 = await geo(win);
-    check(
+    checks.check(
       g1.height > g1.client * 2,
       `transcript overflows (${g1.height}px content in a ${g1.client}px view, ${turns} turns)`,
     );
-    check(
+    checks.check(
       worstDist <= 2,
       `following: the view stayed at the bottom after every turn (worst gap ${worstDist}px)`,
     );
     const painted = await win.evaluate<{ worst: number; frames: number }>(`window.__painted`);
-    check(
+    checks.check(
       painted.frames > 0 && painted.worst <= 2,
       `painted: no frame drew the view short of the bottom while following (${painted.frames} frames the content grew in, worst gap ${painted.worst}px)`,
     );
 
     await layoutMoves(win, Math.floor(g1.height / 3));
     const g1b = await geo(win);
-    check(
+    checks.check(
       g1b.dist <= 2,
       `layout move: with no input the view went back to the bottom (gap ${g1b.dist}px)`,
     );
@@ -231,11 +228,11 @@ async function toggleView(win: Page): Promise<void> {
     await turn(win);
     const after = await geo(win);
     const rowAfter = await probeTop(win);
-    check(
+    checks.check(
       after.height > before.height,
       `reading: the new turn added content (${before.height} → ${after.height}px)`,
     );
-    check(
+    checks.check(
       Math.abs(rowAfter - rowBefore) <= 1,
       `reading: the row being read stayed put (${rowBefore} → ${rowAfter})`,
     );
@@ -243,14 +240,14 @@ async function toggleView(win: Page): Promise<void> {
     await scrollTo(win, "bottom");
     await turn(win);
     const g3 = await geo(win);
-    check(g3.dist <= 2, `resume: following resumed at the bottom (gap ${g3.dist}px)`);
+    checks.check(g3.dist <= 2, `resume: following resumed at the bottom (gap ${g3.dist}px)`);
 
     await scrollTo(win, Math.floor(g3.height / 3));
     const up = await geo(win);
     await toggleView(win);
     await toggleView(win);
     const back = await geo(win);
-    check(
+    checks.check(
       Math.abs(back.top - up.top) <= 2,
       `switch: scrolled-up position survived terminal → reveal → terminal (${up.top} → ${back.top})`,
     );
@@ -260,12 +257,12 @@ async function toggleView(win: Page): Promise<void> {
     await toggleView(win);
     await turn(win);
     const g4 = await geo(win);
-    check(
+    checks.check(
       g4.dist <= 2,
       `switch: at the bottom before the switch, following after it (gap ${g4.dist}px; ${JSON.stringify(g4)})`,
     );
   } catch (e) {
-    check(false, `flow error: ${e instanceof Error ? e.message : String(e)}`);
+    checks.check(false, `flow error: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     await app?.close().catch(() => undefined);
   }
@@ -281,11 +278,11 @@ async function toggleView(win: Page): Promise<void> {
     const broken = recs.filter(
       (r) => r.payload.following && !r.payload.pinned && !r.payload.at_bottom,
     );
-    check(
+    checks.check(
       broken.length === 0,
       `E8: following and not pinned implies at_bottom, in all ${recs.length} records${broken.length ? ` (broken at proc_seq ${broken.map((r) => r.proc_seq).join(", ")})` : ""}`,
     );
-    check(
+    checks.check(
       recs.every((r) => r.pane_id === 1),
       "every record carries pane 1 in its context",
     );
@@ -306,19 +303,19 @@ async function toggleView(win: Page): Promise<void> {
         r.payload.at_bottom === want[i][2]
       )
         i += 1;
-    check(
+    checks.check(
       i === want.length,
       i === want.length
         ? `trace: TRANSCRIPT_SCROLLED for each step in order (${want.length} of ${recs.length} records)`
         : `trace: no TRANSCRIPT_SCROLLED ${want[i][1]} following=${want[i][2]} for step "${want[i][0]}" (step ${i + 1} of ${want.length}); records:\n${show}`,
     );
   } catch (e) {
-    check(false, `trace read: ${e instanceof Error ? e.message : String(e)}`);
+    checks.check(false, `trace read: ${e instanceof Error ? e.message : String(e)}`);
   }
   process.stdout.write(
-    fails.length
-      ? `transcript_follow: ${fails.length} FAILED\n`
+    checks.failures.length
+      ? `transcript_follow: ${checks.failures.length} FAILED\n`
       : "transcript_follow: all passed\n",
   );
-  process.exit(fails.length ? 1 : 0);
+  process.exit(checks.failures.length ? 1 : 0);
 })();

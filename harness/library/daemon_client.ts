@@ -190,3 +190,14 @@ export async function readSse(
   }
   return frames;
 }
+
+export async function callDaemon(
+  win: Page,
+  method: string,
+  url: string,
+  body?: unknown,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each endpoint's body has its own fields; callers coerce the one they read
+): Promise<{ status: number; data: any }> {
+  const got = await daemonOf(win).call(method, url, body);
+  return { status: got.status, data: got.data };
+}

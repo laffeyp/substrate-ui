@@ -12,9 +12,9 @@
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, firstVisible, isSettingsOpen } from "../library/window_reading";
+import { pressSettled } from "../library/pane_driving";
 
-const visible = (win: Page, sel: string) => win.locator(sel).filter({ visible: true }).first();
 const findOpen = (win: Page) =>
   win
     .locator("span")
@@ -22,13 +22,8 @@ const findOpen = (win: Page) =>
     .filter({ visible: true })
     .count()
     .then((n) => n > 0);
-const settingsOpen = (win: Page) => win.getByText("SETTINGS · ⌘,", { exact: true }).isVisible();
-const crumb = async (win: Page) => (await visible(win, "[data-crumb]").innerText()).trim();
 
-async function press(win: Page, key: string): Promise<void> {
-  await win.keyboard.press(key);
-  await settled(win);
-}
+const crumb = async (win: Page) => (await firstVisible(win, "[data-crumb]").innerText()).trim();
 
 async function expect(what: string, got: boolean): Promise<void> {
   if (!got) throw new Error(what);
@@ -43,7 +38,7 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     await bindPaneAsUser(win, "deterministic");
-    await visible(win, "textarea[data-input-bar]").fill("hello");
+    await firstVisible(win, "textarea[data-input-bar]").fill("hello");
     await win.keyboard.press("Enter");
     await win.waitForFunction(
       () => !!(window as any).__vm?.get?.(1)?.snapshot().parkReason,
@@ -52,19 +47,22 @@ async function main(): Promise<void> {
     );
     await win.locator("body").click({ position: { x: 5, y: 300 } });
 
-    await press(win, "Meta+,");
-    await press(win, "Meta+f");
+    await pressSettled(win, "Meta+,");
+    await pressSettled(win, "Meta+f");
     await expect(
       "⌘F with settings open did not open find",
-      (await findOpen(win)) && (await settingsOpen(win)),
+      (await findOpen(win)) && (await isSettingsOpen(win)),
     );
-    await press(win, "Escape");
+    await pressSettled(win, "Escape");
     await expect(
       "the first Escape should close find and leave the settings dialog",
-      !(await findOpen(win)) && (await settingsOpen(win)),
+      !(await findOpen(win)) && (await isSettingsOpen(win)),
     );
-    await press(win, "Escape");
-    await expect("the second Escape should close the settings dialog", !(await settingsOpen(win)));
+    await pressSettled(win, "Escape");
+    await expect(
+      "the second Escape should close the settings dialog",
+      !(await isSettingsOpen(win)),
+    );
     seen.push("find, then the dialog");
 
     await win
@@ -77,14 +75,14 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 5_000 },
     );
-    await press(win, "Meta+,");
-    await expect("⌘, did not open the settings dialog over records", await settingsOpen(win));
-    await press(win, "Escape");
+    await pressSettled(win, "Meta+,");
+    await expect("⌘, did not open the settings dialog over records", await isSettingsOpen(win));
+    await pressSettled(win, "Escape");
     await expect(
       "Escape should close the dialog and keep the records page",
-      !(await settingsOpen(win)) && (await crumb(win)).endsWith("› records"),
+      !(await isSettingsOpen(win)) && (await crumb(win)).endsWith("› records"),
     );
-    await press(win, "Escape");
+    await pressSettled(win, "Escape");
     await expect(
       `Escape should close the records page; the crumb reads ${await crumb(win)}`,
       !(await crumb(win)).endsWith("› records"),
@@ -104,10 +102,10 @@ async function main(): Promise<void> {
       timeout: 5_000,
     });
     await settled(win);
-    await press(win, "Escape");
-    await press(win, "Shift+Escape");
-    await press(win, "Meta+f");
-    await press(win, "Escape");
+    await pressSettled(win, "Escape");
+    await pressSettled(win, "Shift+Escape");
+    await pressSettled(win, "Meta+f");
+    await pressSettled(win, "Escape");
     const calls: string[] = await win.evaluate(() => (window as any).__interruptCalls);
     await expect(
       `interrupt calls ${JSON.stringify(calls)}; expected ["hard","soft"] (none for the Escape that closed find)`,

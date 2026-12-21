@@ -15,8 +15,8 @@ import { DaemonRequests } from "../../src/window_host/requests";
 import { ServiceLink } from "../../src/window_host/service_link";
 import { SseParser } from "../../src/window_host/sse_parser";
 import { scratchDir } from "../library/scratch_folders";
-import { check, hash, row } from "./report";
-import { hostEnd, newService, rawLink } from "./service_links";
+import { hash, row, checks } from "./report";
+import { newService, rawLink } from "./service_links";
 import { session } from "./test_daemon";
 import {
   EXPECTED_CHANGES,
@@ -36,6 +36,7 @@ import {
   type Answer,
 } from "./watch_streams";
 import { put, repoWorkspace } from "./workspaces";
+import { hostEnd } from "../library/host_ports";
 
 export async function caseChanges(daemonSocket: string): Promise<void> {
   const base = scratchDir("fsp-changes-");
@@ -56,17 +57,17 @@ export async function caseChanges(daemonSocket: string): Promise<void> {
   checkAnswer("watch, the daemon", daemonAnswer, READY_12);
   checkAnswer("watch, the service host", serviceAnswer, READY_12);
   const union = (a: Answer): string => JSON.stringify(sorted(flat(a.raw)));
-  check(
+  checks.check(
     "watch: the daemon's changes are 652's five, the walk's leavings out",
     union(daemonAnswer) === JSON.stringify(sorted(EXPECTED_CHANGES)),
     union(daemonAnswer),
   );
-  check(
+  checks.check(
     "watch: the service host's changes equal the daemon's, byte for byte",
     union(serviceAnswer) === union(daemonAnswer),
     union(serviceAnswer),
   );
-  check(
+  checks.check(
     "watch: the ready frame and the head equal the daemon's",
     readyOf(serviceAnswer.raw) === readyOf(daemonAnswer.raw) &&
       JSON.stringify(serviceAnswer.headers) === JSON.stringify(daemonAnswer.headers),
@@ -92,26 +93,26 @@ export async function caseChanges(daemonSocket: string): Promise<void> {
     (events) => eventChanges(events).some((c) => c.path === "zz_last.txt"),
   );
   const readyEvent = routed.events[0];
-  check(
+  checks.check(
     "watch, routed by the window host: the page's EventSource opens, then reads `ready` first with the daemon's data",
     routed.opened &&
       readyEvent?.type === "ready" &&
       readyEvent.data === JSON.stringify({ files: 12, truncated: false }),
     JSON.stringify(readyEvent),
   );
-  check(
+  checks.check(
     "watch, routed: the changes it reads are the daemon's, sorted",
     JSON.stringify(sorted(eventChanges(routed.events))) === union(daemonAnswer),
     JSON.stringify(eventChanges(routed.events)),
   );
-  check(
+  checks.check(
     "watch, routed: no event carries an id or a type other than ready and message",
     routed.events.every(
       (e) => (e.type === "ready" || e.type === "message") && e.lastEventId === "",
     ),
   );
   const daemonEvents = new SseParser().push(Buffer.from(daemonAnswer.raw));
-  check(
+  checks.check(
     "watch, routed: the events equal what the daemon's own bytes parse to, by type and data",
     JSON.stringify(sorted(eventChanges(routed.events))) ===
       JSON.stringify(sorted(eventChanges(daemonEvents))) &&
@@ -126,7 +127,7 @@ export async function caseChanges(daemonSocket: string): Promise<void> {
 
   await sleep(100);
   const opened = svc.reports.filter((x) => x.name === Signal.FILES_WATCH_OPENED);
-  check(
+  checks.check(
     "watch: FILES_WATCH_OPENED is reported with the session, 12 files and not truncated (652's pin)",
     opened.some(
       (x) =>
@@ -141,7 +142,7 @@ export async function caseChanges(daemonSocket: string): Promise<void> {
   const closedTag = svc.reports.filter(
     (x) => x.name === Signal.FILES_WATCH_CLOSED && x.window === 1,
   );
-  check(
+  checks.check(
     "watch: FILES_WATCH_CLOSED is reported when the stream is cancelled, counting the change events it sent",
     closedTag.length === 1 &&
       closedTag[0].name === Signal.FILES_WATCH_CLOSED &&
@@ -166,17 +167,17 @@ export async function casePing(): Promise<void> {
     serviceWatch(link, ss, s.ws, () => undefined, quiet, 30_000),
   ]);
   const took = Date.now() - t0;
-  check(
+  checks.check(
     "watch, quiet: after 15 s the daemon writes `: ping` and nothing before it but the ready frame",
     daemonAnswer.raw === READY_12 + PING_FRAME,
     JSON.stringify(daemonAnswer.raw),
   );
-  check(
+  checks.check(
     "watch, quiet: the service host writes the same bytes",
     serviceAnswer.raw === daemonAnswer.raw,
     JSON.stringify(serviceAnswer.raw),
   );
-  check(
+  checks.check(
     "watch, quiet: both pinged at 15 s or after (the daemon within its next 0.5 s poll)",
     took >= 14_900 && took < 20_000,
     `${took} ms`,
@@ -211,18 +212,18 @@ export async function caseCap(): Promise<void> {
   };
   const daemonAnswer = await daemonWatch(sd, touch(d.ws), seen("f19999"), 60_000);
   const serviceAnswer = await serviceWatch(link, ss, s.ws, touch(s.ws), seen("f19999"), 60_000);
-  check(
+  checks.check(
     "watch, 20,001 files: the daemon says 20,000 and truncated",
     readyOf(daemonAnswer.raw) === READY_CUT,
     readyOf(daemonAnswer.raw),
   );
-  check(
+  checks.check(
     "watch, 20,001 files: the service host says the same, byte for byte",
     readyOf(serviceAnswer.raw) === READY_CUT,
     readyOf(serviceAnswer.raw),
   );
   const only = (a: Answer): string => JSON.stringify(sorted(flat(a.raw)));
-  check(
+  checks.check(
     "watch, 20,001 files: a change to the dropped file reports nothing and to the kept one reports it, on both sides",
     only(daemonAnswer) === only(serviceAnswer) &&
       only(serviceAnswer) === JSON.stringify([{ path: "f19999", change: "modified" }]),
@@ -274,7 +275,7 @@ export async function caseOddTree(): Promise<void> {
   const any = (raw: string): boolean => raw.includes("\n\n");
   const daemonAnswer = await daemonWatch(sd, () => undefined, any);
   const serviceAnswer = await serviceWatch(link, ss, s, () => undefined, any);
-  check(
+  checks.check(
     "watch, an odd tree: the same ready frame (links listed and not followed, `.git` folders out, a `.git` file in)",
     readyOf(serviceAnswer.raw) === readyOf(daemonAnswer.raw),
     `daemon ${JSON.stringify(readyOf(daemonAnswer.raw))}, service ${JSON.stringify(readyOf(serviceAnswer.raw))}`,

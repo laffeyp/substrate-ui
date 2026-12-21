@@ -12,37 +12,25 @@
 //   message.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { activeTab, untilSettled, waitForApp } from "../library/window_reading";
-import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
+import { activeTab, untilSettled, waitForApp, countReturned } from "../library/window_reading";
+import { bootedPayload, buildKind, windowRecords, latestBoot } from "../library/trace_reading";
 import { daemonOf } from "../library/daemon_client";
 import { scratchRepository } from "../library/scratch_repository";
 import { readEnvelopes } from "../library/record_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
+import { isSameJson } from "../library/json_text";
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const chips = (win: Page) =>
   win.evaluate(
     `Array.from(document.querySelectorAll('[data-editor-area="bottom"] [data-chip]')).map(function (e) { return { ref: e.getAttribute("data-chip"), title: e.getAttribute("title"), label: e.firstChild && e.firstChild.textContent }; })`,
   ) as Promise<{ ref: string; title: string; label: string }[]>;
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
+
 const CART = "export const total = 1;\n";
 
 async function main(): Promise<void> {
@@ -105,7 +93,7 @@ async function main(): Promise<void> {
       "two chips",
       () => chips(win),
       (c) =>
-        same(c, [
+        isSameJson(c, [
           { ref: "src/lib/cart.ts", title: "src/lib/cart.ts", label: "cart.ts" },
           { ref: "tests", title: "tests", label: "tests/" },
         ]),
@@ -123,7 +111,7 @@ async function main(): Promise<void> {
       "⌫ removed tests/",
       () => chips(win),
       (c) =>
-        same(
+        isSameJson(
           c.map((x) => x.ref),
           ["src/lib/cart.ts"],
         ),
@@ -152,14 +140,14 @@ async function main(): Promise<void> {
       (c) => c.length === 1,
       10_000,
     );
-    const before = await returned(win);
+    const before = await countReturned(win);
     await box.click();
     await box.fill("what is the total?");
     await win.keyboard.press("Enter");
     await untilSettled(
       win,
       "the turn's Returned",
-      () => returned(win),
+      () => countReturned(win),
       (n) => n > before,
       30_000,
     );
@@ -192,21 +180,20 @@ async function main(): Promise<void> {
     const added = recs
       .filter((r) => r.name === "EDITOR_CHIP_ADDED")
       .map((r) => String(r.payload.kind));
-    if (!same(added, ["file", "folder", "file"]))
+    if (!isSameJson(added, ["file", "folder", "file"]))
       throw new Error(`EDITOR_CHIP_ADDED ${JSON.stringify(added)}`);
     const removed = recs
       .filter((r) => r.name === "INPUT_CHIP_REMOVED")
       .map((r) => `${String(r.payload.kind)}:${String(r.payload.how)}`);
-    if (!same(removed, ["folder:backspace", "file:x"]))
+    if (!isSameJson(removed, ["folder:backspace", "file:x"]))
       throw new Error(`INPUT_CHIP_REMOVED ${JSON.stringify(removed)}`);
     const submitted = recs
       .filter((r) => r.name === "TURN_SUBMITTED")
       .map((r) => Number(r.payload.attachments));
-    if (!same(submitted, [0, 1]))
+    if (!isSameJson(submitted, [0, 1]))
       throw new Error(`TURN_SUBMITTED.attachments ${JSON.stringify(submitted)}`);
-    const traces = join(launch.state, "electron", "logs", "traces");
-    const boot = readdirSync(traces).sort().pop()!;
-    const server = readFileSync(join(traces, boot, "server.jsonl"), "utf8")
+    const boot = latestBoot(launch.state);
+    const server = readFileSync(join(boot, "server.jsonl"), "utf8")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { name: string; payload: Record<string, unknown> });
@@ -214,7 +201,7 @@ async function main(): Promise<void> {
       .filter((r) => r.name === "TURN_ACCEPTED")
       .map((r) => [Number(r.payload.attachments), Number(r.payload.by_reference)]);
     if (
-      !same(accepted, [
+      !isSameJson(accepted, [
         [0, 0],
         [1, 0],
       ])

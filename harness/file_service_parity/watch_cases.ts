@@ -17,12 +17,13 @@ import { routedDaemon } from "../../src/window_host/routed_daemon";
 import { ServiceLink } from "../../src/window_host/service_link";
 import { daemonAt } from "../library/daemon_client";
 import { scratchDir } from "../library/scratch_folders";
-import { check, hash, row, timed } from "./report";
-import { hostEnd, newService, rawLink, until } from "./service_links";
+import { hash, row, timed, checks } from "./report";
+import { newService, rawLink, until } from "./service_links";
 import { local, session } from "./test_daemon";
 import { caseCap, caseChanges, caseOddTree, casePing } from "./watch_changes";
 import { flat, seen, serviceWatch, sorted, type Observed } from "./watch_streams";
 import { repoWorkspace } from "./workspaces";
+import { hostEnd } from "../library/host_ports";
 
 async function caseRefusals(daemonSocket: string): Promise<void> {
   const base = scratchDir("fsp-refuse-");
@@ -59,7 +60,7 @@ async function caseRefusals(daemonSocket: string): Promise<void> {
         handlers: { onOpen: () => undefined, onEnvelope: () => undefined, onEnd: resolve },
       });
     });
-    check(
+    checks.check(
       `watch, ${what}: the daemon refuses it with 404 and its text; the window host asks the daemon for the watch and the stream fails with that status`,
       direct.status === 404 &&
         end.kind === "failed" &&
@@ -75,7 +76,7 @@ async function caseRefusals(daemonSocket: string): Promise<void> {
       hash(`${end.kind === "failed" ? end.status : end.kind} ${direct.text}`),
     );
   }
-  check(
+  checks.check(
     "watch, refused: the service host held no watch for either",
     svc.service.stats().watchers === 0 && svc.counter.opened() === 0,
   );
@@ -95,20 +96,20 @@ async function caseSharing(): Promise<void> {
   const two = serviceWatch(second, sid, f.ws, () => undefined, seen("shared.txt"));
   await until(() => svc.service.stats().subscribers === 2, "both windows subscribed");
   const stats = svc.service.stats();
-  check(
+  checks.check(
     "sharing: two windows watching one workspace hold one watch (fs.watch counted)",
     stats.watchers === 1 && svc.counter.opened() === 1,
     `watchers ${stats.watchers}, fs.watch opened ${svc.counter.opened()}, subscribers ${stats.subscribers}`,
   );
   writeFileSync(target, "shared\n");
   const [a, b] = await Promise.all([one, two]);
-  check(
+  checks.check(
     "sharing: each window's stream reports the change, equal to the other's",
     JSON.stringify(sorted(flat(a.raw))) === JSON.stringify(sorted(flat(b.raw))) &&
       flat(a.raw).some((c) => c.path === "shared.txt"),
   );
   await until(() => svc.service.stats().subscribers === 0, "both streams cancelled");
-  check(
+  checks.check(
     "sharing: the last window to leave closes the fs.watch",
     svc.service.stats().watchers === 0 && svc.counter.closed() === 1,
     `fs.watch closed ${svc.counter.closed()}`,
@@ -132,7 +133,7 @@ async function caseSharing(): Promise<void> {
   ).length;
   first.close();
   await until(() => svc.service.stats().subscribers === 1, "the closed link's watch ended");
-  check(
+  checks.check(
     "sharing: a link that closes ends its watch and reports FILES_WATCH_CLOSED for its window; the other window's watch stays open",
     svc.reports.filter((x) => x.name === Signal.FILES_WATCH_CLOSED && x.window === 1).length ===
       before + 1 &&
@@ -141,13 +142,13 @@ async function caseSharing(): Promise<void> {
   );
   writeFileSync(join(f.ws, "after.txt"), "after\n");
   const survivor = await kept;
-  check(
+  checks.check(
     "sharing: the window that stayed still sees changes after the other left",
     flat(survivor.raw).some((c) => c.path === "after.txt"),
   );
   second.close();
   await until(() => svc.service.stats().watchers === 0, "every link closed");
-  check(
+  checks.check(
     "sharing: with every link closed no fs.watch is left",
     svc.counter.opened() === svc.counter.closed(),
     `opened ${svc.counter.opened()}, closed ${svc.counter.closed()}`,
@@ -178,7 +179,7 @@ async function caseLinks(daemonSocket: string): Promise<void> {
     },
   });
   await sleep(300);
-  check(
+  checks.check(
     "links: with no link to the service host the request waits for one and asks the daemon for no watch",
     !ended.opened && ended.end === null && !hostLink.linked,
   );
@@ -189,13 +190,13 @@ async function caseLinks(daemonSocket: string): Promise<void> {
     () => ended.opened && ended.events.length > 0,
     "the watch opened once a link arrived",
   );
-  check(
+  checks.check(
     "links: once a link arrives the waiting request opens its watch and reads `ready`",
     ended.events[0]?.type === "ready",
   );
   channel.port2.close();
   await until(() => ended.end !== null, "the stream ended when its link closed");
-  check(
+  checks.check(
     "links: a link that closes ends the stream as a cut socket ends it (an error, not a cancel), which the page answers by reconnecting",
     ended.end?.kind === "error" && !hostLink.linked,
     JSON.stringify(ended.end),
@@ -207,7 +208,7 @@ async function caseLinks(daemonSocket: string): Promise<void> {
 export function checkIgnored(): void {
   const ignored = (name: string | null): boolean =>
     name !== null && name !== "" && name.split("/").slice(0, -1).includes(".git");
-  check(
+  checks.check(
     "ignoredEvent's rule names `.git` parents, not a last component",
     ignored(".git/x") && !ignored(".git") && !ignored("a/.git"),
   );
@@ -231,7 +232,7 @@ async function caseFloor(): Promise<void> {
     seen("unannounced.txt"),
     3_000,
   );
-  check(
+  checks.check(
     "watch floor: with no fs.watch event, the change is reported within 3 s by the periodic walk",
     flat(answer.raw).some((c) => c.path === "unannounced.txt"),
     `${Date.now() - began} ms`,

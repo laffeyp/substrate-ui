@@ -4,7 +4,7 @@
 // (Meszaros, xUnit Test Patterns: Fresh Fixture), and the folders are removed when the process
 // exits (Fixture Teardown). SHAKEOUT_KEEP_SCRATCH=1 keeps them for a post-mortem.
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -40,4 +40,8 @@ export function repositoryScratchDir(prefix: string): string {
   const folder = mkdtempSync(join(repositoryScratchRoot, prefix));
   made.push(folder);
   return folder;
+}
+
+export function unlockFolder(fixture: { ws: string }): void {
+  chmodSync(join(fixture.ws, "locked"), 0o700);
 }

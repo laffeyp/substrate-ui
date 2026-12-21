@@ -3,7 +3,7 @@
 
 import { daemonSocketPath } from "../src/window_host/requests";
 import { SseParser } from "../src/window_host/sse_parser";
-import { check, runTest } from "./daemon_requests_rig";
+import { runTest, checks } from "./daemon_requests_rig";
 
 function checkParser(): void {
   const feed = (chunks: Array<string | number[]>): string[] => {
@@ -14,24 +14,24 @@ function checkParser(): void {
         .map((event) => `${event.type}:${event.data}`),
     );
   };
-  check(
+  checks.check(
     "parser: a frame split in three chunks",
     feed(["id: 4\nda", 'ta: {"a":1}', "\n\n"]).join("|") === 'message:{"a":1}',
   );
-  check(
+  checks.check(
     "parser: CRLF split between chunks is one terminator",
     feed(["data: x\r", "\n\r", "\n"]).join("|") === "message:x",
   );
-  check("parser: a comment dispatches nothing", feed([": ping\n\n"]).length === 0);
-  check(
+  checks.check("parser: a comment dispatches nothing", feed([": ping\n\n"]).length === 0);
+  checks.check(
     "parser: `event: end` names its type",
     feed(["event: end\ndata: end\n\n"]).join("|") === "end:end",
   );
-  check(
+  checks.check(
     "parser: data lines join with LF",
     feed(["data: a\ndata: b\n\n"]).join("|") === "message:a\nb",
   );
-  check(
+  checks.check(
     "parser: a multibyte character split between chunks",
     feed([
       [0x64, 0x61, 0x74, 0x61, 0x3a, 0x20, 0xc3],
@@ -41,15 +41,15 @@ function checkParser(): void {
 }
 
 function checkPaths(): void {
-  check(
+  checks.check(
     "socket path: SUBSTRATE_DAEMON_SOCK wins",
     daemonSocketPath({ SUBSTRATE_DAEMON_SOCK: "/a/b.sock", SUBSTRATE_HOME: "/h" }) === "/a/b.sock",
   );
-  check(
+  checks.check(
     "socket path: <SUBSTRATE_HOME>/daemon.sock",
     daemonSocketPath({ SUBSTRATE_HOME: "/h" }) === "/h/daemon.sock",
   );
-  check(
+  checks.check(
     "socket path: ~/.substrate/daemon.sock by default",
     daemonSocketPath({}).endsWith("/.substrate/daemon.sock"),
   );

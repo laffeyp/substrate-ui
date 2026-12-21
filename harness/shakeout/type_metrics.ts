@@ -11,21 +11,8 @@ import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
 import { commitAll, initRepository } from "../library/scratch_repository";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, countReturned } from "../library/window_reading";
 
-const returned = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        (
-          window as unknown as {
-            __vm: { get(n: number): { snapshot(): { rawEnvelopes: { kind: string }[] } } };
-          }
-        ).__vm
-          .get(1)
-          .snapshot().rawEnvelopes ?? []
-      ).filter((e) => e.kind === "Returned").length,
-  );
 const metrics = (win: Page, scope: string) =>
   win.evaluate(`(function (scope) {
   var out = {}; var roots = [document];
@@ -65,7 +52,7 @@ async function main(): Promise<void> {
       .first()
       .fill("hello there, a message of a few words to measure");
     await win.keyboard.press("Enter");
-    for (let k = 0; k < 300 && (await returned(win)) < 1; k++) await settled(win);
+    for (let k = 0; k < 300 && (await countReturned(win)) < 1; k++) await settled(win);
     await settled(win);
     console.log("PANE");
     for (const [k, v] of Object.entries(await metrics(win, "*")))

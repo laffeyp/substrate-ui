@@ -9,24 +9,15 @@
 //   window-1.jsonl: KEY_ROUTED Escape → interrupt, then TURN_INTERRUPTED tier hard.
 // SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, untilSettled, waitForApp } from "../library/window_reading";
+import { settled, untilSettled, waitForApp, paneEnvelopes } from "../library/window_reading";
 import { bootedPayload, windowRecords } from "../library/trace_reading";
 import { scratchRepository } from "../library/scratch_repository";
 
 const MODEL = process.env.EDITOR_LIVE_MODEL || undefined;
-type Env = { seq: number; kind: string; payload: Record<string, unknown> };
-const envs = (win: Page) =>
-  win.evaluate(
-    () =>
-      (
-        window as unknown as { __vm: { get(n: number): { snapshot(): { rawEnvelopes: Env[] } } } }
-      ).__vm
-        .get(1)
-        .snapshot().rawEnvelopes ?? [],
-  ) as Promise<Env[]>;
+
 async function main(): Promise<void> {
   const repo = scratchRepository("editor-escape-interrupt", {
     files: {
@@ -69,7 +60,7 @@ async function main(): Promise<void> {
     const running = await untilSettled(
       win,
       "the bash call on the record",
-      () => envs(win),
+      () => paneEnvelopes(win),
       (es) => {
         const at = es.find((e) => e.kind === "UserMessage" && e.payload.text === ask);
         return (
@@ -89,7 +80,7 @@ async function main(): Promise<void> {
     const ended = await untilSettled(
       win,
       "the turn's Returned",
-      () => envs(win),
+      () => paneEnvelopes(win),
       (es) => es.some((e) => e.seq > asked.seq && e.kind === "Returned"),
       10_000,
     );

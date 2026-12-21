@@ -19,23 +19,14 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { _electron as electron, type Page } from "playwright";
+import { _electron as electron } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
-import { settled, waitForApp } from "../library/window_reading";
+import { settled, waitForApp, isAnyDrawn } from "../library/window_reading";
 import { readPixels } from "../pixel/editor_anchor_reading";
 import { bootedPayload, buildKind, windowRecords } from "../library/trace_reading";
 import { runFolder } from "../library/run_folder";
 import { setContentSize } from "../library/main_process_driving";
-
-const shown = (win: Page, sel: string) =>
-  win.evaluate(
-    (q) =>
-      Array.from(document.querySelectorAll(q)).some(
-        (e) => (e as HTMLElement).offsetParent !== null,
-      ),
-    sel,
-  );
 
 async function main(): Promise<void> {
   const shots = runFolder("sprint-417", buildKind());
@@ -71,7 +62,7 @@ async function main(): Promise<void> {
     for (const k of ["Meta+d", "Meta+Shift+D"]) {
       await win.keyboard.press(k);
       await settled(win);
-      if (!(await shown(win, "[data-editor-view]"))) throw new Error(`${k} left the editor`);
+      if (!(await isAnyDrawn(win, "[data-editor-view]"))) throw new Error(`${k} left the editor`);
     }
     const cells = await win.evaluate(
       "document.querySelectorAll('[data-editor-group-cell]').length",
@@ -101,7 +92,7 @@ async function main(): Promise<void> {
       { timeout: 10_000 },
     );
     await settled(win);
-    if (!(await shown(win, "[data-editor-view]")))
+    if (!(await isAnyDrawn(win, "[data-editor-view]")))
       throw new Error("Escape on the settings dialog left the editor");
 
     await win.keyboard.press("Meta+3");
@@ -116,7 +107,7 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 10_000 },
     );
-    if (!(await shown(win, "[data-editor-view]"))) throw new Error("⌘M left the editor");
+    if (!(await isAnyDrawn(win, "[data-editor-view]"))) throw new Error("⌘M left the editor");
     await win.keyboard.press("Meta+m");
     await win.waitForFunction(
       () =>

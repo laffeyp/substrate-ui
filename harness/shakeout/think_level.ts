@@ -22,23 +22,17 @@ import { waitForApp, waitForExpression } from "../library/window_reading";
 import { daemonOf } from "../library/daemon_client";
 import { pollUntil } from "../library/step_verdicts";
 import { watchDaemon } from "../library/daemon_relay";
+import { sendMessage } from "../library/pane_driving";
 
 const SID = `window.__vm.get(1).snapshot().sessionId`;
 const KNOB = `(() => { const s = window.__vm.get(1).snapshot(); return { think: s.think, reasoningEffort: s.reasoningEffort }; })()`;
 type Knob = { think: boolean | null; reasoningEffort: string | null };
 
-async function type(win: Page, text: string): Promise<void> {
-  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
-  await bar.click();
-  await bar.fill(text);
-  await win.keyboard.press("Enter");
-}
-
 async function turn(win: Page, text: string): Promise<void> {
   const before = await win.evaluate<number>(
     `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length`,
   );
-  await type(win, text);
+  await sendMessage(win, text);
   await waitForExpression(
     win,
     `window.__vm.get(1).snapshot().transcript.filter((r) => r.role === "model").length > ${before}`,
@@ -47,7 +41,7 @@ async function turn(win: Page, text: string): Promise<void> {
 }
 
 async function think(win: Page, arg: string, want: string): Promise<void> {
-  await type(win, `/think ${arg}`);
+  await sendMessage(win, `/think ${arg}`);
   await waitForExpression(
     win,
     `(() => { const s = window.__vm.get(1).snapshot(); return ${want}; })()`,
@@ -110,7 +104,7 @@ async function main(): Promise<void> {
     seen.push("/think auto cleared both");
 
     const before = await win.evaluate<Knob>(KNOB);
-    await type(win, "/think turbo");
+    await sendMessage(win, "/think turbo");
     await waitForExpression(
       win,
       `window.__vm.get(1).snapshot().transcript.some((r) => /turbo/.test(r.text || "") && r.role !== "user")`,
