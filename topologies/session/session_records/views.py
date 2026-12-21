@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import msgspec
@@ -13,9 +14,25 @@ from substrate import (
     TRIGGER_FIRED,
     narrate,
     narration_summary,
+    read_record,
+    resolve_blob_payload,
     run_graph,
     topology_graph,
 )
+from topologies.session.events import SessionStarted
+
+
+def _first_payload(events: list[dict[str, Any]], kind: str) -> dict[str, Any]:
+    first = next((event for event in events if event.get("kind") == kind), None)
+    return (first or {}).get("payload") or {}
+
+
+def _baseline(events: list[dict[str, Any]]) -> dict[str, Any]:
+    recorded = (
+        _first_payload(events, kind).get("baseline")
+        for kind in (SessionStarted.__name__, RUN_STARTED)
+    )
+    return next((baseline for baseline in recorded if baseline), {})
 
 
 def _io(events: list[dict[str, Any]]) -> dict[str, object]:
@@ -29,19 +46,16 @@ def _io(events: list[dict[str, Any]]) -> dict[str, object]:
         None,
     )
     seed = (init.get("payload") or {}).get("resolved_input") if init else None
-    started = next((e for e in events if e.get("kind") == RUN_STARTED), None)
-    baseline = (started.get("payload") or {}).get("baseline") if started else None
     outputs = [
         {"seq": e["seq"], "kind": e["kind"], "payload": e.get("payload")}
         for e in events
         if not str(e.get("kind", "")).startswith("substrate.")
     ]
-    fin = next((e for e in events if e.get("kind") == RUN_FINALISED), None)
     return {
         "input": seed,
-        "baseline": baseline or None,
+        "baseline": _baseline(events) or None,
         "outputs": outputs,
-        "finalisation": (fin.get("payload") or None) if fin else None,
+        "finalisation": _first_payload(events, RUN_FINALISED) or None,
     }
 
 
@@ -58,12 +72,10 @@ def _topology_graph(events: list[dict[str, Any]]) -> dict[str, Any]:
     }
     outside = {k for k in subscribed if k not in emitted} | unproduced
     graph["outside"] = sorted(k for k in outside if not k.startswith("substrate."))
-    started = next((e for e in events if e.get("kind") == RUN_STARTED), None)
-    payload = (started.get("payload") or {}) if started else {}
-    topology = payload.get("topology") or {}
-    graph["exports"] = topology.get("exports") or []
-    graph["baseline"] = payload.get("baseline") or {}
-    graph["config"] = payload.get("config") or {}
+    started = _first_payload(events, RUN_STARTED)
+    graph["exports"] = (started.get("topology") or {}).get("exports") or []
+    graph["baseline"] = _baseline(events)
+    graph["config"] = started.get("config") or {}
     return graph
 
 
@@ -78,3 +90,16 @@ PROJECTIONS = {
     "narrate_full": lambda ev: [msgspec.to_builtins(line) for line in narrate(ev, lifecycle=True)],
     "io": _io,
 }
+
+
+def _with_its_payload(event: dict[str, Any], record_root: Path) -> dict[str, Any]:
+    return {**event, "payload": resolve_blob_payload(event["payload"], record_root)}
+
+
+def read_events_for(projection: str, record_root: Path) -> list[dict[str, Any]]:
+    if projection not in RAW_PROJECTIONS:
+        return list(read_record(record_root, resolve_blobs=True))
+    return [
+        _with_its_payload(event, record_root) if event["kind"] == SessionStarted.__name__ else event
+        for event in read_record(record_root)
+    ]

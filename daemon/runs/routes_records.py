@@ -18,7 +18,6 @@ from substrate import (
     describe_error,
     explain_producer,
     first_divergence,
-    read_record,
     run_graph,
     trace_ancestry,
 )
@@ -32,7 +31,7 @@ from topologies.session.session_records.catalog import SESSION_PREFIXES
 from topologies.session.session_records.damage import PLAIN_RECORD
 from topologies.session.session_records.damage import damage_words
 from topologies.session.session_records.views import PROJECTIONS
-from topologies.session.session_records.views import RAW_PROJECTIONS
+from topologies.session.session_records.views import read_events_for
 
 if TYPE_CHECKING:
     from daemon.app_state import App
@@ -113,7 +112,7 @@ def record_get(h: Exchange, rest: str) -> None:
         return
     route = parts[1] if len(parts) > 1 else ""
     try:
-        events = list(read_record(record, resolve_blobs=route not in RAW_PROJECTIONS))
+        events = read_events_for(route, record)
     except (RecordGapError, CRCMismatchError) as exc:
         h.record_torn(damage_words(exc, PLAIN_RECORD))
         return
