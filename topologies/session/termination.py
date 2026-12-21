@@ -13,9 +13,9 @@ from substrate import (
 )
 from topologies.session.topology_configuration import SessionConfig
 from topologies.session.events import ReportWritten
-from topologies.session.events import Returned
 from topologies.session.events import SessionEnded
 from topologies.session.events import UserMessage
+from topologies.session.predicates import turn_has_returned
 
 
 def refuse_all_completed(policy: TerminationPolicy) -> None:
@@ -35,9 +35,6 @@ def session_termination(config: SessionConfig) -> TerminationPolicy:
     if config.run is not None:
         return any_of(finalise_on(ReportWritten.__name__), finalise_on(SessionEnded.__name__))
     return any_of(
-        pause_await_input(
-            when=lambda tctx: tctx.event is not None and tctx.event.kind == Returned.__name__,
-            resume_condition=UserMessage.__name__,
-        ),
+        pause_await_input(when=turn_has_returned, resume_condition=UserMessage.__name__),
         finalise_on(SessionEnded.__name__),
     )
