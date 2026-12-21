@@ -47,7 +47,7 @@ def runs_of(
     return CallerRuns(
         runs,
         ParentLink(manifest.session_id),
-        worktrees=base / "wt",
+        worktrees=base / state_folders.WORKTREES_FOLDER,
         records=base / "runs",
         tool_context=tool_context,
     )

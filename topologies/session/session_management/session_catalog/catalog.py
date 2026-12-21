@@ -24,10 +24,9 @@ from topologies.session.session_management.session_catalog.manifest_file import 
 from topologies.session.session_management.session_catalog.manifest_file import atomic_write_json
 from topologies.session.session_management.session_catalog.name_index import NameIndex
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
+from topologies.session.session_management.state_folders import WORKTREES_FOLDER
 from topologies.session.workspace_access.git_rules import ensure_repository
 from topologies.session.workspace_access.git_rules import make_worktree
-
-WORKTREES_FOLDER = "wt"
 
 
 class SessionCatalog:
