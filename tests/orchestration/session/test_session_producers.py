@@ -60,6 +60,7 @@ def test_the_session_registers_nine_producer_kinds(tmp_path: Path) -> None:
         SessionProducerKind.SESSION_PROMPT,
         SessionProducerKind.FIRST_MESSAGE,
         "skill_fragment",
+        "session_input",
     }
     on_lifecycle = [
         trigger.id for trigger in session.triggers if PRODUCER_COMPLETED in trigger.kinds

@@ -30,6 +30,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "session_prompt",
             "interrupt_fragment",
             "skill_fragment",
+            "session_input",
         ],
         "triggers": [
             ("session_started", "session_started", ["substrate.RunStarted"]),
@@ -99,6 +100,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "interrupt_fragment",
             "skill_fragment",
             "language",
+            "session_input",
         ],
         "triggers": [
             ("session_started", "session_started", ["substrate.RunStarted"]),
@@ -178,6 +180,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "first_message",
             "interrupt_fragment",
             "skill_fragment",
+            "session_input",
             "report",
         ],
         "triggers": [
@@ -252,6 +255,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
             "session_prompt",
             "interrupt_fragment",
             "skill_fragment",
+            "session_input",
             "driver_stepper",
         ],
         "triggers": [

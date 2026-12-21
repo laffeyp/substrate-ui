@@ -93,6 +93,7 @@ _EXPECTED = {
         "topologies.session.session_inputs.append",
         "topologies.session.session_inputs.attachments",
         "topologies.session.session_inputs.cancel_wait",
+        "topologies.session.session_inputs.input_producer",
         "topologies.session.session_inputs.interrupt",
         "topologies.session.session_management",
         "topologies.session.session_management.background_work",

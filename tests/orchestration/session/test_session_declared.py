@@ -42,6 +42,7 @@ _PRODUCER_KINDS = [
     "session_prompt",
     "interrupt_fragment",
     "skill_fragment",
+    "session_input",
 ]
 _TRIGGER_IDS = [
     "session_started",

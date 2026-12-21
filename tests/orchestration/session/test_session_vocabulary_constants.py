@@ -87,6 +87,7 @@ def test_session_producer_kinds_frozenset_covers_all() -> None:
         SessionProducerKind.DRIVER_STEPPER,
         SessionProducerKind.SKILL_FRAGMENT,
         SessionProducerKind.LANGUAGE,
+        "session_input",
         "report",
     }
     assert SESSION_PRODUCER_KINDS == expected

@@ -9,7 +9,7 @@ representation. The authority is the session's own `Topology`, read through its 
 
   - every event type a Producer declares (what Producers can emit),
   - every kind a Trigger or View listens to (what can be injected: UserMessage, ...),
-  - the same for a run session, and the run start written into a caller's record,
+  - the same for a run session,
   - every `substrate.*` lifecycle kind in `substrate.LIFECYCLE_KINDS`,
   - the turn-end kinds and the kinds older session records carry (vocabulary § K.3).
 
@@ -39,12 +39,7 @@ def session_kinds() -> set[str]:
     from substrate import LIFECYCLE_KINDS
     from substrate_language_models.deterministic_responder import DeterministicResponder
     from topologies.session.build_and_review_runs.run_specification import RunSpec
-    from topologies.session.events import (
-        LEGACY_SESSION_KINDS,
-        TURN_END_KINDS,
-        FileWritten,
-        TopologyRunStarted,
-    )
+    from topologies.session.events import LEGACY_SESSION_KINDS, TURN_END_KINDS
     from topologies.session.topology_configuration import SessionConfig
     from topologies.session.topology_definition import session_topology
 
@@ -71,8 +66,6 @@ def session_kinds() -> set[str]:
             kinds.update(event_type.__name__ for event_type in producer.emits)
         for listener in (*topo.triggers, *topo.views):
             kinds.update(listener.kinds)
-    kinds.add(TopologyRunStarted.__name__)
-    kinds.add(FileWritten.__name__)
     kinds.update(LIFECYCLE_KINDS)
     kinds.update(TURN_END_KINDS | LEGACY_SESSION_KINDS)
     return kinds

@@ -47,6 +47,7 @@ from topologies.session.prompt_assembly.session_prompt_producer import (
 )
 from topologies.session.prompt_assembly.session_prompt_producer import session_prompt_sources
 from topologies.session.prompt_assembly.model_skills.skills import skill_fragment_producer_factory
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.triggers.inputs import SessionFacts
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from topologies.session.session_vocabulary.kinds import SessionWarningKind
@@ -71,6 +72,7 @@ class SessionProducers(NamedTuple):
             self.interrupt_fragment,
             self.skill_fragment,
             *([self.language] if self.language is not None else []),
+            SESSION_INPUT,
         ]
 
 

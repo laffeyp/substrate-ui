@@ -105,6 +105,7 @@ class SessionProducerKind(StrEnum):
     SKILL_FRAGMENT = "skill_fragment"
     DRIVER_STEPPER = "driver_stepper"
     LANGUAGE = "language"
+    SESSION_INPUT = "session_input"
     REPORT = "report"
 
 
