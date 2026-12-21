@@ -53,6 +53,26 @@ _TEST_TRACE = tempfile.mkdtemp(prefix="substrate-test-trace-")
 os.environ["SUBSTRATE_TRACE_DIR"] = _TEST_TRACE
 os.environ["SUBSTRATE_BOOT_ID"] = "pytest"
 
+LIMIT_SECONDS = 30
+LIMITED_FOLDERS = tuple(
+    Path(__file__).parent / folder
+    for folder in (
+        "backend/applications",
+        "command_line",
+        "fixtures",
+        "orchestration",
+        "support",
+        "topologies",
+    )
+)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        is_limited = any(item.path.is_relative_to(folder) for folder in LIMITED_FOLDERS)
+        if is_limited and item.get_closest_marker("timeout") is None:
+            item.add_marker(pytest.mark.timeout(LIMIT_SECONDS))
+
 
 @pytest.fixture(autouse=True, scope="session")
 def _remove_test_substrate_home() -> object:
