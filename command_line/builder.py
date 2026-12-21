@@ -4,10 +4,14 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import click
 
 from command_line import daemon_client
 from command_line.console import console
+from substrate import substrate_home
 
 
 @click.command(
@@ -17,23 +21,18 @@ from command_line.console import console
     "the running daemon serves at `/studio.html` (piece G ships the file).",
 )
 def builder() -> None:
-    import subprocess
-    import sys as _sys
-
-    from substrate import substrate_home
-
     studio = substrate_home() / "studio.html"
     if studio.exists():
-        opener = "open" if _sys.platform == "darwin" else "xdg-open"
+        opener = "open" if sys.platform == "darwin" else "xdg-open"
         subprocess.run([opener, str(studio)], check=False)
         console.print(f"[builder] opened {studio}")
         return
-
     try:
-        _host, _port = daemon_client.tcp_host_port()
-        console.print(
-            f"[builder] no {studio} on disk; if the daemon is running, "
-            f"open http://{_host}:{_port}/studio.html in your browser"
-        )
-    except Exception:  # noqa: BLE001 — env-var read for daemon TCP tuple; any failure means no daemon config.
+        host, port = daemon_client.tcp_host_port()
+    except ValueError:
         console.print(f"[builder] no {studio} on disk; start the daemon and open /studio.html")
+        return
+    console.print(
+        f"[builder] no {studio} on disk; if the daemon is running, "
+        f"open http://{host}:{port}/studio.html in your browser"
+    )
