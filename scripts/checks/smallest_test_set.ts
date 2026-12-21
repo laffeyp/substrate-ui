@@ -28,7 +28,7 @@ const PY_SEARCH_ROOTS = [
 ];
 const PY_TREE_SCANS = [
   "tests/topologies/session/session_vocabulary/test_trigger_names.py",
-  "tests/orchestration/test_modules_import_alone.py",
+  "tests/topologies/session/test_modules_import_alone.py",
   "tests/harness/test_harness_embedded_python.py",
   "tests/harness/test_harness_session_shapes_fixture.py",
   "tests/harness/test_observation_tool.py",
@@ -190,23 +190,18 @@ function isTest(path: string): boolean {
 }
 
 function testsOfChangedData(changed: string[]): string[] {
-  const folders = new Set(
-    changed
-      .filter(
-        (path) =>
-          (path.startsWith("topologies/session/") || path.startsWith("backend/applications/")) &&
-          !path.endsWith(".py"),
-      )
-      .map((path) =>
-        path.startsWith("backend/applications/")
-          ? "applications"
-          : path.split("/")[2].replace(/^shipped_/, ""),
-      ),
+  const data = changed.filter(
+    (path) =>
+      !path.endsWith(".py") &&
+      (path.startsWith("topologies/session/") || path.startsWith("backend/applications/")),
   );
-  return [...folders].flatMap((folder) => [
-    ...walk(`tests/orchestration/${folder}`, isTest),
-    ...(folder === "language" ? walk("tests/language", isTest) : []),
-  ]);
+  const folders = new Set(
+    data.map((path) => {
+      const depth = path.startsWith("backend/applications/") ? 2 : 3;
+      return posix.join("tests", ...path.split("/").slice(0, depth));
+    }),
+  );
+  return [...folders].flatMap((folder) => walk(folder, isTest));
 }
 
 function testsOfChangedFixtures(changed: string[]): string[] {
