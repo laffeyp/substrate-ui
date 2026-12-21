@@ -19,6 +19,8 @@ from topologies.session.turn_execution.exceptions import SessionBusyError
 from topologies.session.exceptions import StoppingError
 from support.registry_build import make_registry
 
+pytestmark = pytest.mark.timeout(30)
+
 
 class Language:
     def __init__(self) -> None:

@@ -18,6 +18,8 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
 from topologies.session.exceptions import StoppingError
 
+pytestmark = pytest.mark.timeout(30)
+
 SESSION_ID = "s_00000000000000c1"
 APPLICATION_INPUTS = {
     "task": "late",

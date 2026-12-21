@@ -28,7 +28,7 @@ from topologies.session.configuration import SessionConfig
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
-MAIN_TS = Path(__file__).resolve().parent.parent / "src" / "main" / "backend_process.ts"
+MAIN_TS = Path(__file__).resolve().parents[3] / "src" / "main" / "backend_process.ts"
 
 
 def test_the_server_ends_itself_before_electron_kills_it() -> None:

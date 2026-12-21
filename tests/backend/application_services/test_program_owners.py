@@ -8,12 +8,15 @@ import functools
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from backend import trace
 from backend.app_state import App
 from topologies.session.session_management.session_creation import from_manifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.events import UserMessage
+
+pytestmark = pytest.mark.timeout(30)
 
 
 def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: Path) -> None:

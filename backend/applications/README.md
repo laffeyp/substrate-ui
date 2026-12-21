@@ -52,4 +52,4 @@ Four of the applications have a bundle of guidance, `manifests/<name>.bundle/`, 
 
 ## Tests
 
-`tests/orchestration/applications/` builds each of the three topologies from the inputs of a run and runs it to its end, checks that every input a manifest names is one the topology takes, and reads how a run reports its end. The three scripts run the topologies with a real model.
+`tests/backend/applications/` builds each of the three topologies from the inputs of a run and runs it to its end, checks that every input a manifest names is one the topology takes, and reads how a run reports its end. The three scripts run the topologies with a real model.

@@ -12,7 +12,7 @@
 //     has several in flight), GETs status again when the stream's `exit` event arrives (D21), and
 //     POSTs .../pty/close/<sid> on cancel and on unmount (D24, D22).
 // harness/shakeout/cli_login_signals.ts answers every one of these calls in the page, so the daemon
-// is not in it, and tests/test_pty_routes_characterization.py pins the routes on an idle daemon.
+// is not in it, and tests/backend/drivers/test_pty_routes.py pins the routes on an idle daemon.
 // Neither loads the window's requests under the pool.
 //
 // What it drives, in one Electron window from source, against the real daemon: pane 1 (the boot
