@@ -15,7 +15,9 @@ from typing import Any, Protocol
 import msgspec
 from substrate import Topology
 from substrate_tools.background_tasks import TaskTable
+from substrate_tools.tool import Tool
 
+from topologies.session.events import UserMessage
 from topologies.session.model_drivers.cli_versions import cache_layout_refusal
 from topologies.session.model_drivers.context_window import resolve_driver_context
 from topologies.session.model_drivers.model_class import class_variant
@@ -80,26 +82,25 @@ def scripted_turns(manifest: SessionManifest) -> list[tuple[str, list[Any]]] | N
 def continued_session_of(manifest: SessionManifest) -> dict[str, Any] | None:
     if not manifest.continued_session:
         return None
-    return json.loads(Path(manifest.continued_session).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
-
-
-def topology_from_manifest(
-    opening: SessionOpening, manifest: SessionManifest, first_turn_user_message: Any = None
-) -> Topology:
-    manifest = expanded_workspace(manifest)
-    responders = opening.responders
-    responder = responders.responder(
-        manifest.driver,
-        manifest.driver_params,
-        workspace=manifest.workspace,
-        session_id=manifest.session_id,
+    continued: dict[str, Any] = json.loads(
+        Path(manifest.continued_session).read_text(encoding="utf-8")
     )
-    mcp_on = bool(responders.mcp_flags(manifest.driver, manifest.session_id, manifest.workspace))
-    if mcp_on:
-        responders.write_mcp_config(manifest.driver, manifest.session_id, manifest.workspace)
-    sessions = opening.sessions
-    model_class = opening.ollama_probe.model_class(manifest.driver)
-    session_tools = session_tool_set(
+    return continued
+
+
+def _offers_tools_over_mcp(responders: Responders, manifest: SessionManifest) -> bool:
+    session = (manifest.driver, manifest.session_id, manifest.workspace)
+    if not responders.mcp_flags(*session):
+        return False
+    responders.write_mcp_config(*session)
+    return True
+
+
+def _tools_of(
+    opening: SessionOpening, manifest: SessionManifest, model_class: str
+) -> dict[str, Tool]:
+    sessions, responders = opening.sessions, opening.responders
+    return session_tool_set(
         manifest,
         model_class=model_class,
         tasks=opening.tasks,
@@ -127,6 +128,24 @@ def topology_from_manifest(
             context_cache=responders.context_cache,
         ),
     )
+
+
+def topology_from_manifest(
+    opening: SessionOpening,
+    manifest: SessionManifest,
+    first_turn_user_message: UserMessage | None = None,
+) -> Topology:
+    manifest = expanded_workspace(manifest)
+    responders = opening.responders
+    responder = responders.responder(
+        manifest.driver,
+        manifest.driver_params,
+        workspace=manifest.workspace,
+        session_id=manifest.session_id,
+    )
+    mcp_on = _offers_tools_over_mcp(responders, manifest)
+    model_class = opening.ollama_probe.model_class(manifest.driver)
+    session_tools = _tools_of(opening, manifest, model_class)
     context_tokens, context_source = resolve_driver_context(
         manifest.driver, responder, cache=responders.context_cache
     )
@@ -153,7 +172,7 @@ def topology_from_manifest(
         first_turn_user_message=first_turn_user_message,
         continued_session=continued_session_of(manifest),
         mcp=mcp_on,
-        channels=sessions.channels,
+        channels=opening.sessions.channels,
         tasks=opening.tasks,
         runs=opening.runs,
         language=manifest.language,
