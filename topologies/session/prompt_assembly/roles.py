@@ -1,20 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Role-prompt resolver — the four-layer fallback.
+"""Finds the prompt of a role, in the repository, in the user's folder, then among the shipped ones.
 
-Resolution order for `<role>`:
-
-  1. `<repo>/.substrate/prompts/<role>.md` (or `<role>/*.md` folder shape)
-  2. `~/.substrate/prompts/<role>.md` (or folder shape)
-  3. `orchestration/prompts/role_prompts/<role>.md`
-  4. Not found → `RegistrationError`.
-
-Folder shape (the topology-layer contract): if `<role>/` is a directory at a layer, concatenate its
-`*.md` files in lexical order with one blank line between. Both a bare
-`.md` file AND a `<role>/` directory at the SAME layer is an ambiguous
-config and raises `RegistrationError` — the resolver must not pick one
-silently. A `<role>.md` at layer 1 and a `<role>/` at layer 2 is fine
-(layer 1 wins).
+A layer holds a role as `<role>.md`, or as a folder `<role>/` whose `*.md` files are joined in the
+order of their names. A layer that holds both is refused, because neither is the one that is meant.
 """
 
 from __future__ import annotations
@@ -22,7 +11,7 @@ from __future__ import annotations
 from importlib.resources import files
 from pathlib import Path
 
-from substrate import RegistrationError
+from substrate import RegistrationError, substrate_home
 from topologies.session.prompt_assembly.resource_names import check_path_component
 
 
@@ -30,17 +19,17 @@ def shipped_prompts_dir() -> Path:
     return Path(str(files("topologies.session.prompt_assembly").joinpath("role_prompts")))
 
 
-def _user_prompts_dir() -> Path:
-    from substrate import substrate_home
+def _layers(repo_root: Path | None) -> list[Path]:
+    layers = [substrate_home() / "prompts", shipped_prompts_dir()]
+    if repo_root is not None:
+        layers.insert(0, repo_root / ".substrate" / "prompts")
+    return layers
 
-    return substrate_home() / "prompts"
 
-
-def _read_folder(folder: Path) -> str:
-    parts: list[str] = []
-    for md in sorted(folder.glob("*.md")):
-        parts.append(md.read_text(encoding="utf-8").rstrip("\n"))
-    return "\n\n".join(parts)
+def _joined_files(folder: Path) -> str:
+    return "\n\n".join(
+        path.read_text(encoding="utf-8").rstrip("\n") for path in sorted(folder.glob("*.md"))
+    )
 
 
 def _resolve_at_layer(base: Path, role: str) -> tuple[str, Path] | None:
@@ -54,9 +43,9 @@ def _resolve_at_layer(base: Path, role: str) -> tuple[str, Path] | None:
             f"layer; pick one (rename or remove) — the resolver refuses to guess."
         )
     if has_file:
-        return (file_path.read_text(encoding="utf-8"), file_path)
+        return file_path.read_text(encoding="utf-8"), file_path
     if has_folder:
-        return (_read_folder(folder_path), folder_path)
+        return _joined_files(folder_path), folder_path
     return None
 
 
@@ -64,16 +53,10 @@ def resolve_role_prompt_with_source(
     role: str, *, repo_root: Path | None = None
 ) -> tuple[str, Path]:
     check_path_component("role", role)
-    if repo_root is not None:
-        layer1 = _resolve_at_layer(repo_root / ".substrate" / "prompts", role)
-        if layer1 is not None:
-            return layer1
-    layer2 = _resolve_at_layer(_user_prompts_dir(), role)
-    if layer2 is not None:
-        return layer2
-    layer3 = _resolve_at_layer(shipped_prompts_dir(), role)
-    if layer3 is not None:
-        return layer3
+    for layer in _layers(repo_root):
+        found = _resolve_at_layer(layer, role)
+        if found is not None:
+            return found
     raise RegistrationError(
         f"no role prompt found for --role {role!r}. Looked in: "
         f"<repo>/.substrate/prompts/, ~/.substrate/prompts/, "
@@ -82,7 +65,7 @@ def resolve_role_prompt_with_source(
 
 
 def resolve_role_prompt(role: str, *, repo_root: Path | None = None) -> str:
-    text, _ = resolve_role_prompt_with_source(role, repo_root=repo_root)
+    text, _source = resolve_role_prompt_with_source(role, repo_root=repo_root)
     return text
 
 

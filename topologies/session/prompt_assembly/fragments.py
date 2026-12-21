@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session-open prompt sources (K263): each source's fragments and its precedence.
+"""What each source of a session's opening prompt writes: its fragments, with their precedence.
 
-`role` (precedence 0), `bundle_style` (3) and `bundle_methodology` (5), each one fragment per
-non-empty link of the bundle's `extends` chain, ancestor first (session vocabulary § P.2), the
-Length, Tone and Handoff controls (3), `baseline` (4), `memory` (8), `per_turn` (10), `tools_suite`
-(20, the tool list) and `parent_context` (30, a slice of the parent's record).
+The sources are the role, the style and the methodology of the guidance bundle, one fragment for
+each link of its `extends` chain, the Length, Tone and Handoff controls, the environment baseline,
+the memory, the line beside each message, the tool list, and a slice of the parent's record.
 """
 
 from __future__ import annotations
@@ -13,6 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from substrate import substrate_home
 from topologies.session.prompt_assembly.guidance_bundles.bundles import Bundle
 from topologies.session.prompt_assembly.guidance_bundles.bundles import resolve_extends
 from substrate_tools.tool import Tool
@@ -140,43 +140,39 @@ def per_turn_fragments(per_turn: str, bundle: str | None) -> list[PromptFragment
 
 
 def memory_dirs(repo_root: Path | None) -> list[tuple[str, Path]]:
-    from substrate import substrate_home
-
     dirs = [("operator", substrate_home() / "memory")]
     if repo_root is not None:
         dirs.append(("repo", repo_root / ".substrate" / "memory"))
     return dirs
 
 
+def _within_limits(lines: list[str]) -> list[str]:
+    kept: list[str] = []
+    size = 0
+    for line in lines[:MEMORY_INDEX_MAX_LINES]:
+        size += len(line.encode("utf-8")) + 1
+        if size > MEMORY_INDEX_MAX_BYTES:
+            break
+        kept.append(line)
+    return kept
+
+
+def _memory_fragment(scope: str, index: Path) -> PromptFragment:
+    lines = index.read_text(encoding="utf-8", errors="replace").splitlines()
+    kept = _within_limits(lines)
+    label = "the user's memory" if scope == "operator" else "the project's memory"
+    return PromptFragment(
+        source=PromptSource.MEMORY,
+        text=f"Contents of {index} (the index of {label}; its notes sit beside it):\n\n"
+        + "\n".join(kept),
+        precedence=MEMORY_PRECEDENCE,
+        provenance={"path": str(index), "lines": len(kept), "truncated": len(kept) < len(lines)},
+    )
+
+
 def memory_fragments(repo_root: Path | None) -> list[PromptFragment]:
-    out: list[PromptFragment] = []
-    for scope, directory in memory_dirs(repo_root):
-        index = directory / "MEMORY.md"
-        if not index.is_file():
-            continue
-        lines = index.read_text(encoding="utf-8", errors="replace").splitlines()
-        kept: list[str] = []
-        size = 0
-        for line in lines[:MEMORY_INDEX_MAX_LINES]:
-            size += len(line.encode("utf-8")) + 1
-            if size > MEMORY_INDEX_MAX_BYTES:
-                break
-            kept.append(line)
-        truncated = len(kept) < len(lines)
-        label = "the user's memory" if scope == "operator" else "the project's memory"
-        text = (
-            f"Contents of {index} (the index of {label}; its notes sit beside it):\n\n"
-            + "\n".join(kept)
-        )
-        out.append(
-            PromptFragment(
-                source=PromptSource.MEMORY,
-                text=text,
-                precedence=MEMORY_PRECEDENCE,
-                provenance={"path": str(index), "lines": len(kept), "truncated": truncated},
-            )
-        )
-    return out
+    indexes = [(scope, folder / "MEMORY.md") for scope, folder in memory_dirs(repo_root)]
+    return [_memory_fragment(scope, index) for scope, index in indexes if index.is_file()]
 
 
 def baseline_fragments(baseline: dict[str, Any]) -> list[PromptFragment]:
