@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-from daemon.workspace import git as workspace_git
-from daemon.workspace.git import workspace_diff, workspace_hunks
+from backend.workspace import git as workspace_git
+from backend.workspace.git import workspace_diff, workspace_hunks
 
 
 def git(root: Path, *args: str) -> str:

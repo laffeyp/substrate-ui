@@ -4,7 +4,7 @@
     "electron",
     "harness",
     "server.py",
-    "daemon",
+    "backend",
     "topologies",
     "launch",
     "command_line",

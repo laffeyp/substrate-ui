@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 _PROGRAM = [
     "topologies",
     "launch",
-    "daemon",
+    "backend",
     "command_line",
     "signals_gen",
 ]
@@ -186,7 +186,7 @@ print(json.dumps(failures))
 
 
 @pytest.mark.parametrize(
-    ("package", "floor"), [("topologies", 60), ("launch", 1), ("daemon", 25), ("command_line", 8)]
+    ("package", "floor"), [("topologies", 60), ("launch", 1), ("backend", 25), ("command_line", 8)]
 )
 def test_every_module_imports_alone(package: str, floor: int) -> None:
     paths = sorted((ROOT / package).rglob("*.py"))

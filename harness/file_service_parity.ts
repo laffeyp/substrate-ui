@@ -2925,7 +2925,7 @@ async function diffWorld(
 const PYTHON_DIFF = [
   "import json, subprocess, sys",
   "from pathlib import Path",
-  "from daemon.workspace import git",
+  "from backend.workspace import git",
   "real = subprocess.run",
   "timeout = float(sys.argv[3])",
   "if timeout > 0: git.subprocess.run = lambda *a, **k: real(*a, **{**k, 'timeout': timeout})",
@@ -3851,7 +3851,7 @@ function daemonRefusesSize(
 const PYTHON_SEARCH = [
   "import json, sys",
   "from pathlib import Path",
-  "from daemon.workspace import search",
+  "from backend.workspace import search",
   "args = json.load(open(sys.argv[2]))",
   "root = Path(sys.argv[1])",
   "kind = args.pop('kind')",
@@ -4049,7 +4049,7 @@ async function caseSearchCancel(): Promise<void> {
 
 const PYTHON_PATTERNS = [
   "import json, random, signal, sys",
-  "from daemon.workspace import exceptions, search",
+  "from backend.workspace import exceptions, search",
   "seed, count = int(sys.argv[1]), int(sys.argv[2])",
   "rng = random.Random(seed)",
   "LETTERS = ['a','b','c','A','B','i','I','k','K','s','S','é','É','ß','ſ','\\u212a','İ','ı','Σ','σ','ς','ǅ','ǆ','😀','1','2','_','-',' ','.','\\t','x','y']",

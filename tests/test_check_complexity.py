@@ -194,8 +194,8 @@ def test_run_ruff_passes_the_limit_and_the_modules_and_parses_the_json(
 def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (repo / "daemon" / "sessions").mkdir(parents=True)
-    (repo / "daemon" / "sessions" / "turn.py").write_text("", encoding="utf-8")
+    (repo / "backend" / "sessions").mkdir(parents=True)
+    (repo / "backend" / "sessions" / "turn.py").write_text("", encoding="utf-8")
     (repo / "topologies" / "session" / "turn_execution").mkdir(parents=True)
     (repo / "topologies" / "session" / "turn_execution" / "queue.py").write_text(
         "", encoding="utf-8"
@@ -211,7 +211,7 @@ def test_run_ruff_passes_the_files_under_daemon_orchestration_and_command_line(
     files = fake.command[fake.command.index("--force-exclude") + 2 :]  # type: ignore[attr-defined]
     assert files == [
         *cc.MODULES,
-        "daemon/sessions/turn.py",
+        "backend/sessions/turn.py",
         "topologies/session/__init__.py",
         "topologies/session/turn_execution/queue.py",
         "launch/catalog.py",

@@ -8,7 +8,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from daemon.workspace.git import workspace_diff, workspace_hunks
+from backend.workspace.git import workspace_diff, workspace_hunks
 
 
 def _repo(at: Path, files: dict[str, str]) -> None:

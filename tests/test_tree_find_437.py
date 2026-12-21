@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace import listing
-from daemon.workspace.listing import workspace_find_names
+from backend.workspace import listing
+from backend.workspace.listing import workspace_find_names
 
 
 @pytest.fixture

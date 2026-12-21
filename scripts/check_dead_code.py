@@ -60,7 +60,7 @@ VULTURE = [
     "--min-confidence",
     "60",
     "server.py",
-    "daemon",
+    "backend",
     "topologies",
     "launch",
     "command_line",

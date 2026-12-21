@@ -8,8 +8,8 @@ import functools
 from pathlib import Path
 from unittest.mock import patch
 
-from daemon import trace
-from daemon.app_state import App
+from backend import trace
+from backend.app_state import App
 from topologies.session.session_management.session_creation import from_manifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_records.run_lineage.run_record import ParentLink

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.listing import workspace_files
-from daemon.trace import api_area
+from backend.workspace.listing import workspace_files
+from backend.trace import api_area
 from signals_gen import ApiRefusedArea
 
 

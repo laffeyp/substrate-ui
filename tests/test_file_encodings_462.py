@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon.workspace.read import workspace_read
+from backend.workspace.read import workspace_read
 from _serving import call, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"

@@ -17,7 +17,7 @@ from typing import Any
 REPOSITORY = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPOSITORY))
 
-import daemon.app_state as app_state  # noqa: E402
+import backend.app_state as app_state  # noqa: E402
 
 captured: dict[str, Any] = {}
 installed = app_state.App.install_registry

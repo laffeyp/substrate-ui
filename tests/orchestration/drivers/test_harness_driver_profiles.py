@@ -38,7 +38,7 @@ _SCANNED = {
     KERNEL: 60,
     ROOT / "topologies": 100,
     ROOT / "launch": 1,
-    ROOT / "daemon": 25,
+    ROOT / "backend": 25,
     ROOT / "command_line": 8,
     ROOT / "electron": 20,
     ROOT / "web": 150,

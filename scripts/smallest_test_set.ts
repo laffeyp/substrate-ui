@@ -11,7 +11,7 @@ import { gateIndex } from "../harness/gate_index";
 const PRODUCT_ROOTS = [
   "web/",
   "electron/",
-  "daemon/",
+  "backend/",
   "topologies/",
   "launch/",
   "command_line/",

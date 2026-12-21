@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 SOURCE = (
-    Path(__file__).resolve().parents[1] / "daemon" / "sessions" / "routes_edit.py"
+    Path(__file__).resolve().parents[1] / "backend" / "sessions" / "routes_edit.py"
 ).read_text()
 
 

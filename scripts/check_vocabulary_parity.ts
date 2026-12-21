@@ -62,7 +62,7 @@ const SCAN_PATHS = [
   join(REPO_ROOT, "web", "views"),
   join(REPO_ROOT, "electron"),
   join(REPO_ROOT, "server.py"),
-  join(REPO_ROOT, "daemon"),
+  join(REPO_ROOT, "backend"),
   join(REPO_ROOT, "topologies"),
   join(REPO_ROOT, "launch"),
   join(REPO_ROOT, "command_line"),

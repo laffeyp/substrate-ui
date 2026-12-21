@@ -4,7 +4,7 @@
 // whose path does. It also runs a job of either kind, a search or a replace, on the thread that
 // calls it.
 //
-// The answer is the daemon's (`daemon/workspace/search.py` `workspace_search`), with ranges in
+// The answer is the daemon's (`backend/workspace/search.py` `workspace_search`), with ranges in
 // UTF-16 units. The walk is `listing.ts`'s with the search's include and exclude globs, and an
 // unsaved text the request carries is searched in place of the file on disk. A null answer is the
 // daemon's to give: a query that does not compile, or a form the host cannot show it reads as

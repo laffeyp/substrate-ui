@@ -1,6 +1,6 @@
 [importlinter]
 root_packages =
-	daemon
+	backend
 	scripts
 	tests
 	harness
@@ -13,10 +13,10 @@ exclude_type_checking_imports = True
 include_external_packages = True
 
 [importlinter:contract:daemon-layers]
-name = daemon: each layer imports only the layers below it
+name = backend: each layer imports only the layers below it
 type = layers
 containers =
-	daemon
+	backend
 layers =
 	(listeners) | (process)
 	(handler)
@@ -33,7 +33,7 @@ name = nothing imports server at run time
 type = forbidden
 source_modules =
 	command_line
-	daemon
+	backend
 	launch
 	topologies
 forbidden_modules =
@@ -44,7 +44,7 @@ name = substrate-ui imports substrate through public names only
 type = forbidden
 source_modules =
 	command_line
-	daemon
+	backend
 	harness
 	launch
 	scripts
@@ -70,7 +70,7 @@ source_modules =
 	launch
 	topologies
 forbidden_modules =
-	daemon
+	backend
 	server
 	substrate_command_line
 	substrate.encoding
@@ -135,8 +135,8 @@ source_modules =
 	topologies.session.turn_execution.runtime_setup
 	topologies.session.views.projections
 forbidden_modules =
-	daemon
-	daemon.application_services.owners
+	backend
+	backend.application_services.owners
 	launch
 	server
 	topologies.session.build_and_review_runs.start
@@ -151,7 +151,7 @@ allow_indirect_imports = True
 source_modules =
 	launch
 forbidden_modules =
-	daemon.application_services.owners
+	backend.application_services.owners
 	topologies.session.build_and_review_runs.start
 	topologies.session.session_management.session_creation
 	topologies.session.session_management.sessions
@@ -162,7 +162,7 @@ name = nothing but tests imports command_line
 type = forbidden
 allow_indirect_imports = true
 source_modules =
-	daemon
+	backend
 	harness
 	launch
 	scripts
@@ -185,7 +185,7 @@ type = forbidden
 allow_indirect_imports = True
 source_modules =
 	command_line
-	daemon
+	backend
 	harness
 	launch
 	scripts
@@ -194,7 +194,7 @@ forbidden_modules =
 	substrate_command_line
 	substrate_testing
 ignore_imports =
-	daemon.app_state -> substrate_command_line.interpreter
+	backend.app_state -> substrate_command_line.interpreter
 
 [importlinter:contract:analysis-independent-of-session-runtime]
 name = language algorithms import no session graph, launch or host modules
@@ -203,7 +203,7 @@ allow_indirect_imports = True
 source_modules =
 	topologies.session.language_analysis.text_measurement
 forbidden_modules =
-	daemon
+	backend
 	launch
 	topologies.session.producers.registrations
 	topologies.session.session_vocabulary

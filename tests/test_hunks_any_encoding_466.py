@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.git import workspace_hunks, _decoded_hunks
+from backend.workspace.git import workspace_hunks, _decoded_hunks
 
 BLOB = bytes(range(256))
 

@@ -75,7 +75,7 @@ def qualified_names(path: Path) -> dict[int, str]:
 def run_ruff() -> list[dict]:
     files = [
         *MODULES,
-        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "daemon").rglob("*.py")),
+        *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "backend").rglob("*.py")),
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "topologies").rglob("*.py")),
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "launch").rglob("*.py")),
         *sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "command_line").rglob("*.py")),

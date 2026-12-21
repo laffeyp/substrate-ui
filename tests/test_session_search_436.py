@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from daemon.workspace.search import body_buffers, workspace_replace, workspace_search
+from backend.workspace.search import body_buffers, workspace_replace, workspace_search
 
 
 def rows(out: dict[str, object]) -> list[str]:

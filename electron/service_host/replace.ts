@@ -3,7 +3,7 @@
 // The file service's replace: the new text of each file a replace would change, and the hash of the
 // bytes it was read at. Nothing is written.
 //
-// The answer is the daemon's (`daemon/workspace/search.py` `workspace_replace`). An unsaved text
+// The answer is the daemon's (`backend/workspace/search.py` `workspace_replace`). An unsaved text
 // the request carries is changed in place of the file on disk. `$1`, `$&` and `$$` in the
 // replacement are read as the daemon reads them, and a form the two engines hold differently is the
 // daemon's.

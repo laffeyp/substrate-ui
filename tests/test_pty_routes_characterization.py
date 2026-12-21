@@ -40,7 +40,7 @@ import pytest
 import server
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
-from daemon.drivers import login
+from backend.drivers import login
 from _serving import serving
 from signals_gen import ApiRefusedArea
 

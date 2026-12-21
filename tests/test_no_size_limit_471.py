@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon import exchange
-from daemon.workspace.search import workspace_search
+from backend import exchange
+from backend.workspace.search import workspace_search
 from _serving import call, call_raw, serving
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"

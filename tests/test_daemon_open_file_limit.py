@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon import process as daemon_process
+from backend import process as daemon_process
 
 REPO = Path(__file__).resolve().parent.parent
 LAUNCHD_SOFT_LIMIT = 256

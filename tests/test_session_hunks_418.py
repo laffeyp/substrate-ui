@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.git import workspace_diff, workspace_hunks
+from backend.workspace.git import workspace_diff, workspace_hunks
 from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 
 

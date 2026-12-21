@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace import search
-from daemon.workspace.search import workspace_search
-from daemon.workspace.exceptions import SearchQueryError
+from backend.workspace import search
+from backend.workspace.search import workspace_search
+from backend.workspace.exceptions import SearchQueryError
 
 
 def git(root: Path, *args: str) -> str:

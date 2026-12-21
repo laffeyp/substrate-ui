@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from daemon.runs.routes_records import assay_get
+from backend.runs.routes_records import assay_get
 from substrate_assays.assay_format import ReportFile, report_path, write_report
 
 

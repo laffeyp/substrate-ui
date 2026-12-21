@@ -13,11 +13,11 @@ SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_server_refs
 
 
 def build_tree(root: Path, comment: str) -> None:
-    (root / "daemon").mkdir()
+    (root / "backend").mkdir()
     (root / "server.py").write_text(
         "class Handler:\n    def do_GET(self): ...\n\n\ndef main(): ...\n"
     )
-    (root / "daemon" / "exchange.py").write_text("class Exchange:\n    def _send(self): ...\n")
+    (root / "backend" / "exchange.py").write_text("class Exchange:\n    def _send(self): ...\n")
     (root / "notes.md").write_text(comment + "\n")
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
@@ -30,7 +30,7 @@ def run(root: Path) -> subprocess.CompletedProcess[str]:
 
 
 def test_a_name_server_py_defines_passes(tmp_path: Path) -> None:
-    build_tree(tmp_path, f"see {SERVER} `main` and daemon/exchange.py `_send`")
+    build_tree(tmp_path, f"see {SERVER} `main` and backend/exchange.py `_send`")
     result = run(tmp_path)
     assert result.returncode == 0
     assert result.stdout == ""
@@ -45,7 +45,7 @@ def test_a_moved_name_beside_server_py_fails(tmp_path: Path) -> None:
 
 def test_a_class_field_named_in_prose_beside_server_py_passes(tmp_path: Path) -> None:
     build_tree(tmp_path, f"A daemon, {SERVER}, runs sessions")
-    (tmp_path / "daemon" / "state.py").write_text("class State:\n    runs: int = 0\n")
+    (tmp_path / "backend" / "state.py").write_text("class State:\n    runs: int = 0\n")
     subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
     result = run(tmp_path)
     assert result.returncode == 0

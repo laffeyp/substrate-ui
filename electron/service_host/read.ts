@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The file service's read group: a workspace's file whole, as text, and a range of its bytes.
 //
-// Each answers with the daemon's exact JSON (`daemon/workspace/read.py` `workspace_read` and
+// Each answers with the daemon's exact JSON (`backend/workspace/read.py` `workspace_read` and
 // `workspace_bytes`) and the tag the daemon writes. A null answer is the daemon's to give: a path
 // outside the workspace or not a file, a number below zero, a file the host cannot read.
 

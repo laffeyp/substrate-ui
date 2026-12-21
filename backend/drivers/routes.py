@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The driver routes: CLI sign-in in a pty, sign-out, a CLI's sign-in status, and the model
+roster."""
+
+from __future__ import annotations
+
+import subprocess
+import time
+
+import msgspec
+
+from backend.drivers.login import cli_pty_close, cli_pty_start, cli_pty_write, cli_status
+from backend.exchange import Exchange
+from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
+from topologies.session.model_drivers.roster import agent_models
+
+
+def cli_pty_start_endpoint(h: Exchange, cli_name: str) -> None:
+    try:
+        sid = cli_pty_start(h.app, cli_name)
+    except ValueError as exc:
+        h.error(400, str(exc))
+        return
+    except FileNotFoundError:
+        h.error(404, f"cli {cli_name!r} binary not found")
+        return
+    h.json({"sid": sid, "cli": cli_name})
+
+
+def cli_pty_stream_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+    import base64 as _b64
+
+    with h.app.cli_pty_lock:
+        session = h.app.cli_pty_sessions.get(sid)
+    if session is None or session["cli"] != cli_name:
+        h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+        return
+    h.begin_stream()
+    emitted = 0
+    try:
+        while True:
+            with session["lock"]:
+                total = len(session["output_bytes"])
+                closed = session["closed"]
+                exit_code = session["exit_code"]
+                chunk = bytes(session["output_bytes"][emitted:total]) if total > emitted else b""
+            if chunk:
+                frame = b"data: " + _b64.b64encode(chunk) + b"\n\n"
+                h.wfile.write(frame)
+                h.wfile.flush()
+                emitted = total
+            if closed:
+                exit_frame = (
+                    b"event: exit\ndata: " + msgspec.json.encode({"exit_code": exit_code}) + b"\n\n"
+                )
+                h.wfile.write(exit_frame)
+                h.wfile.flush()
+                return
+            time.sleep(0.15)
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        return
+
+
+def cli_pty_stdin_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+    with h.app.cli_pty_lock:
+        session = h.app.cli_pty_sessions.get(sid)
+    if session is None or session["cli"] != cli_name:
+        h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+        return
+    length = h.declared_length()
+    data = h.rfile.read(length) if length > 0 else b""
+    h.body_read = True
+    ok = cli_pty_write(h.app, sid, data)
+    h.json({"ok": ok, "wrote": len(data) if ok else 0})
+
+
+def cli_pty_close_endpoint(h: Exchange, cli_name: str, sid: str) -> None:
+    with h.app.cli_pty_lock:
+        session = h.app.cli_pty_sessions.get(sid)
+    if session is None or session["cli"] != cli_name:
+        h.error(404, f"unknown pty session {sid!r} for cli {cli_name!r}")
+        return
+    cli_pty_close(h.app, sid)
+    h.json({"ok": True})
+
+
+def cli_logout_endpoint(h: Exchange, cli_name: str) -> None:
+    driver = KNOWN_CLI_ADAPTERS.get(cli_name)
+    if driver is None:
+        h.error(404, f"unknown cli {cli_name!r}")
+        return
+    if not driver.logout_command:
+        h.error(400, f"cli {cli_name!r} has no logout_command")
+        return
+    if not isinstance(driver.logout_command, tuple):
+        h.error(500, f"cli {cli_name!r}: logout_command must be an argv list")
+        return
+    try:
+        proc = subprocess.run(driver.logout_command, capture_output=True, text=True, timeout=15)
+    except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
+        h.error(500, f"logout failed: {exc}")
+        return
+    h.json(
+        {
+            "ok": proc.returncode == 0,
+            "exit_code": proc.returncode,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
+    )
+
+
+def models_endpoint(h: Exchange) -> None:
+    h.json(agent_models(h.app.cli_versions, h.app.ollama_probe))
+
+
+def cli_status_endpoint(h: Exchange, cli_name: str) -> None:
+    h.json(cli_status(cli_name))

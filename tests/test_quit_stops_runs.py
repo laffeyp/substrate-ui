@@ -23,7 +23,7 @@ from _quit_daemon import (
     post_without_waiting,
     wait_for,
 )
-from daemon import process
+from backend import process
 from substrate import RUN_FINALISED, has_torn_tail, read_record
 
 APPLICATION_RUN = "/api/topology/best_of_n_verified/run"

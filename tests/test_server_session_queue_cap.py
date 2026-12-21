@@ -24,7 +24,7 @@ import pytest
 from _serving import call, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions import lifecycle  # noqa: E402
+from backend.sessions import lifecycle  # noqa: E402
 
 
 @pytest.fixture

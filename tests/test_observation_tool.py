@@ -21,7 +21,7 @@ from scene_list import SCENES  # noqa: E402
 from scene_report import differences, first_difference  # noqa: E402
 from stable_names import StableNames  # noqa: E402
 
-COPIED = ("daemon", "topologies", "launch", "command_line")
+COPIED = ("backend", "topologies", "launch", "command_line")
 COPIED_FILES = ("server.py", "signals_gen.py")
 SCENE = "session_life"
 
@@ -143,13 +143,13 @@ def test_a_checkout_against_itself_prints_no_difference(own_recording: dict[str,
 
 PLANTED = {
     "an answer": (
-        "daemon/sessions/routes_edit.py",
+        "backend/sessions/routes_edit.py",
         "unknown PATCH fields",
         "no such PATCH fields",
         f"{SCENE} | setting refused",
     ),
     "a trace payload": (
-        "daemon/sessions/routes_turn.py",
+        "backend/sessions/routes_turn.py",
         '"by_reference": by_reference',
         '"by_reference": by_reference + 1',
         f"{SCENE} | trace",

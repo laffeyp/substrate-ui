@@ -13,7 +13,7 @@ need the UI repository to run a topology, inspect a record, or use its preserved
 | Product Python topology | Cohesive graph declaration and mechanisms in `topologies/session/`; public library objects compose the graph |
 | Product Python services | Session opening, runs, registry, workspace, prompts, delegation and language features beside that graph in `topologies/session/` |
 | Launch adapters | `launch/` loads manifests/catalog entries and bridges launching to concrete factories; it is not the definition of a topology |
-| HTTP transport | `server.py` composes the server; `daemon/` owns listeners, routes and request/response handling |
+| HTTP transport | `server.py` composes the server; `backend/` owns listeners, routes and request/response handling |
 | Command interface | `command_line/` owns CLI parsing and daemon interaction |
 | Electron TypeScript | `electron/main.ts` enters the main-process composition; `electron/main/` owns application lifecycle and host services; preload code defines the renderer bridge |
 | Renderer TypeScript/React | `web/window/` bootstraps windows; `web/app/` composes the application; `web/controller/` coordinates panes; `web/views/` and `web/editor/` render and edit |

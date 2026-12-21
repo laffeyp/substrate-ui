@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.search import workspace_search
+from backend.workspace.search import workspace_search
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from daemon.trace import api_area
+from backend.trace import api_area
 from signals_gen import (
     ApiRefusedArea,
 )

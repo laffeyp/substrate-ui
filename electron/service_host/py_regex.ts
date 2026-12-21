@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // electron/service_host/py_regex.ts
 // Sprint 716 (connection refactor, stage 5): the daemon's search pattern,
-// `daemon/workspace/search.py` `search_regex`, as JavaScript reads it.
+// `backend/workspace/search.py` `search_regex`, as JavaScript reads it.
 //
 // The daemon compiles a search query with Python's `re` (3.14.4, Unicode 16.0): the query itself
 // when the search is a regular expression, its `re.escape` when it is not, `\b` at an end that is a

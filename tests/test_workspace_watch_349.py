@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 import server
 from _serving import call, serving
-from daemon.workspace import routes_read
+from backend.workspace import routes_read
 
 
 def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:

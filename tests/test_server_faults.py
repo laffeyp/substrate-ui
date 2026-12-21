@@ -22,9 +22,9 @@ from _serving import call, serving
 from launch import one_shot_runs
 
 import server
-from daemon import trace
+from backend import trace
 from topologies.session.session_management import state_folders
-from daemon.trace import fault_where, install_fault_hooks
+from backend.trace import fault_where, install_fault_hooks
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 

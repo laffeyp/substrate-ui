@@ -44,7 +44,7 @@ Open a file in a folder the index marks closed only when a current document poin
 ### 1.4 The code
 
 - `electron/main.ts`, `electron/main/` (among them `daemon_process.ts`, which spawns the backend), `electron/menu_commands.ts`, `electron/preload.ts`
-- `server.py`, `daemon/`
+- `server.py`, `backend/`
 - `topologies/session/`, `launch/`, `command_line/`
 - `web/reveal.html`, `web/window/`, `web/app/`, `web/editor/`, `web/controller/`, `web/views/transcript/`
 - `harness/shakeout/`, `harness/run_gates.ts`, `harness/gate_index.ts`
@@ -69,7 +69,7 @@ Open a file in a folder the index marks closed only when a current document poin
 | Surface | Path |
 | --- | --- |
 | Electron main | `electron/main.ts` (compiled into `dist-main/`) |
-| Backend | `server.py`, `daemon/` |
+| Backend | `server.py`, `backend/` |
 | Window source | `web/` |
 | Window built | `web/dist/` |
 | Backend tests | `tests/` |
@@ -253,7 +253,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 - `npm run electron` compiles `electron/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`electron/main/daemon_process.ts`, the unpackaged branch).
 - Window source: edit under `web/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
-- Backend source: edit `server.py`, `daemon/`, `topologies/`, `launch/`, `command_line/`. Restart `npm run electron`.
+- Backend source: edit `server.py`, `backend/`, `topologies/`, `launch/`, `command_line/`. Restart `npm run electron`.
 - Library source: edit `../substrate/src/substrate/`, then `bash scripts/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.
 - After a pull that changes `package.json` or `package-lock.json`, run `npm ci` before the next commit. The hook's `eslint` and `dead-code` checks load dev packages that only `npm ci` installs.
 
@@ -299,7 +299,7 @@ The list is `.pre-commit-config.yaml`: 21 hooks, 19 of them `repo: local`. CI jo
 | `ruff-check` | `ruff check` on staged Python | none | `uv run --project . ruff check --force-exclude` |
 | `ruff-format` | `ruff format --check` on staged Python | none | `uv run --project . ruff format --check --force-exclude` |
 | `import-layers` | the 44 import-linter contracts in `.importlinter`: daemon layers, public Substrate names only, session layer preservation, language-analysis isolation | none | `uv run --project . lint-imports` |
-| `server-refs` | no comment places a `daemon/` name in `server.py` | none | `uv run --project . python scripts/check_server_refs.py` |
+| `server-refs` | no comment places a `backend/` name in `server.py` | none | `uv run --project . python scripts/check_server_refs.py` |
 | `gen-kinds` | the generated `*.gen.ts` kernel-name files are current | none | `uv run --project . python scripts/gen_kinds.py --check` |
 | `complexity-python` | McCabe complexity at most 10 (ruff `C901`) | `scripts/complexity_baseline.json` | `uv run --project . python scripts/check_complexity.py` |
 | `file-size` | no source file over 500 lines at 100 columns outside the baseline | `scripts/baselines/file_size.json` | `uv run --project . python scripts/check_file_size.py` |
@@ -453,7 +453,7 @@ Read the entire sdd-kit-3 first (section 1.1). Then read, each in full unless a 
 7.  process/planning/OPEN-ITEMS-2026-10-10.md
 8.  process/BACKLOG.md
 9.  process/methodology/2026-09-24-autonomous-build-topology.md
-10. electron/main.ts, electron/main/, electron/menu_commands.ts, electron/preload.ts, server.py, daemon/
+10. electron/main.ts, electron/main/, electron/menu_commands.ts, electron/preload.ts, server.py, backend/
 11. topologies/session/, launch/, command_line/
 12. web/reveal.html, web/window/, web/app/, web/editor/, web/controller/, web/views/transcript/
 13. harness/shakeout/, harness/gate_index.ts, tests/

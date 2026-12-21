@@ -4,7 +4,7 @@
 // Sprint 714 (connection refactor, stage 5): the file service's listing group, the three routes
 // that read a workspace's names.
 //
-//   GET /api/session/<id>/files?dir=<rel>        `daemon/workspace/listing.py` `workspace_list`:
+//   GET /api/session/<id>/files?dir=<rel>        `backend/workspace/listing.py` `workspace_list`:
 //                                                one folder's entries (kind, size, modified time),
 //                                                folders first, each group by name without case; a
 //                                                link is listed as a link and not followed; a

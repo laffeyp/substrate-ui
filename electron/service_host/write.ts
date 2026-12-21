@@ -4,7 +4,7 @@
 // Sprint 717 (connection refactor, stage 5): the file service's write group, the one route that
 // changes a file.
 //
-//   PUT /api/session/<id>/file?path=<rel>   `daemon/workspace/routes_write.py`
+//   PUT /api/session/<id>/file?path=<rel>   `backend/workspace/routes_write.py`
 //                                           `session_file_write`: body `{ text, encoding?,
 //                                           base_sha256?, view? }`. The text is written
 //        to the workspace file in the file's own encoding, whole or not at all; the edit goes on
@@ -26,9 +26,9 @@
 //   6. answers 200, and traces FILE_WRITTEN.
 //
 // The record is the daemon's. A save's FileWritten reaches it through `POST
-// /api/session/<id>/file/written` (`daemon/workspace/routes_write.py` `session_file_written`, which
-// calls the function the daemon's own write calls), asked from here with the file's old and new
-// text, and the daemon answers `{ written, seq }`. The order of 5 is kept: the daemon is asked
+// /api/session/<id>/file/written` (`backend/workspace/routes_write.py` `session_file_written`,
+// which calls the function the daemon's own write calls), asked from here with the file's old and
+// new text, and the daemon answers `{ written, seq }`. The order of 5 is kept: the daemon is asked
 // after the temporary file is whole and before the target changes.
 //
 // The host answers only what it can answer as the daemon does, and a write is answered only when

@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-import daemon.handler as handler_module
-from daemon.handler import Handler
+import backend.handler as handler_module
+from backend.handler import Handler
 
 ROUTE_NAMES = (
     "agent_turn",

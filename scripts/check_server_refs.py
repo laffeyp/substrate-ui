@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Fail when a comment or string puts `server.py` beside a name that now lives under `daemon/`.
+"""Fail when a comment or string puts `server.py` beside a name that now lives under `backend/`.
 
 Prints `path:line: name` for each such line in a tracked `.py`, `.ts`, `.tsx` or `.md` file and
 exits 1.
@@ -67,7 +67,7 @@ def findings(root: Path) -> list[str]:
     server = defined_names(read(root, "server.py")) if (root / "server.py").exists() else set()
     daemon: set[str] = set()
     for path in paths:
-        if path.startswith("daemon/") and path.endswith(".py"):
+        if path.startswith("backend/") and path.endswith(".py"):
             daemon |= defined_names(read(root, path))
     moved = daemon - server
     found = []

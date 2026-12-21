@@ -4,7 +4,7 @@
 // Sprint 715 (connection refactor, stage 5): the file service's diff group, the one route that runs
 // git.
 //
-//   GET /api/session/<id>/diff              `daemon/workspace/git.py` `workspace_diff`: what
+//   GET /api/session/<id>/diff              `backend/workspace/git.py` `workspace_diff`: what
 //                                           changed in the workspace since its branch's last
 //                                           commit, `{base, files, repos}`; each file `{path,
 //                                           status}`, status `A`, `M` or `D`; the tree's dots,
@@ -12,7 +12,7 @@
 //   GET /api/session/<id>/diff?path=<rel>   `workspace_hunks`: one file's hunks against the same
 //                                           base, `{base, path, hunks}`.
 //
-// How the daemon runs git, and what this file does the same (`daemon/workspace/git.py` `_git_out`,
+// How the daemon runs git, and what this file does the same (`backend/workspace/git.py` `_git_out`,
 // `_git_bytes`, `_diff_base`, `_scratch_index`):
 //   - arguments: `git -C <workspace> <args>`, git from PATH, the arguments of the functions below,
 //     in the same order;

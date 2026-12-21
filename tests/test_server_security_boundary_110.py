@@ -18,9 +18,9 @@ import pytest
 from _serving import call, call_raw, serving  # noqa: E402
 
 import server  # noqa: E402
-from daemon import exchange  # noqa: E402
+from backend import exchange  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
-from daemon.drivers import login  # noqa: E402
+from backend.drivers import login  # noqa: E402
 
 
 @pytest.fixture

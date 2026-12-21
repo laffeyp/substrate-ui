@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from daemon.workspace import routes_read, routes_write
-from daemon.workspace.listing import workspace_files, workspace_list
-from daemon.workspace.listing import WRITE_TEMP_PREFIX
+from backend.workspace import routes_read, routes_write
+from backend.workspace.listing import workspace_files, workspace_list
+from backend.workspace.listing import WRITE_TEMP_PREFIX
 
 TEMP = WRITE_TEMP_PREFIX + "x1"
 

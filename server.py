@@ -37,10 +37,10 @@ from substrate import substrate_home
 
 from substrate_command_line.interpreter import release_python_home
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from daemon.app_state import App
-from daemon.listeners import AppHTTPServer, UnixHTTPServer
-from daemon.paths import WEB
-from daemon.process import (
+from backend.app_state import App
+from backend.listeners import AppHTTPServer, UnixHTTPServer
+from backend.paths import WEB
+from backend.process import (
     SHUTDOWN_HARD_DEADLINE_S,
     app_alive,
     app_process_id,
@@ -48,10 +48,10 @@ from daemon.process import (
     raise_open_file_limit,
     start_parent_watchdog,
 )
-from daemon.sessions.lifecycle import (
+from backend.sessions.lifecycle import (
     load_daemon_config,
 )
-from daemon.trace import TRACE, install_fault_hooks
+from backend.trace import TRACE, install_fault_hooks
 from command_line import daemon_client as _substrate_daemon_client
 
 

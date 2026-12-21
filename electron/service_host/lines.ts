@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // A range of a file's lines, read by an index of where they begin.
 //
-// The answer is the daemon's exact JSON (`daemon/workspace/read.py` `workspace_lines`). A file is
+// The answer is the daemon's exact JSON (`backend/workspace/read.py` `workspace_lines`). A file is
 // scanned once for each version of it: the scan counts its lines, marks every `LINES_STEP`th and
 // finds its encoding, and the last few indexes are kept. A line longer than `LINE_PIECE` is cut at
 // a whole character, and the answer says how many bytes are left and where they begin.

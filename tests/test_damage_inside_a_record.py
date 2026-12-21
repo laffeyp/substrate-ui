@@ -25,7 +25,7 @@ from topologies.session.session_management.session_creation.from_manifest import
     topology_from_manifest,
 )
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from daemon.exchange import RECORD_TORN
+from backend.exchange import RECORD_TORN
 from support.registry_build import make_registry
 
 

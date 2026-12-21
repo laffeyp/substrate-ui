@@ -20,7 +20,7 @@ import pytest
 from _serving import call, call_raw, serving, wait_model_started  # noqa: E402
 
 import server  # noqa: E402
-from daemon.sessions.lifecycle import SESSION_DELETED  # noqa: E402
+from backend.sessions.lifecycle import SESSION_DELETED  # noqa: E402
 
 
 @pytest.fixture

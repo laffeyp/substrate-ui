@@ -43,7 +43,7 @@ repos:
         entry: >-
           bash -c 'gate=../substrate/scripts/check_status_literals.sh;
           [ -f "$gate" ] || { echo "status-literals: missing $gate (the kernel checkout beside this repository)" >&2; exit 1; };
-          bash "$gate" *.py daemon topologies launch command_line scripts web'
+          bash "$gate" *.py backend topologies launch command_line scripts web'
         language: unsupported
         pass_filenames: false
       - id: eslint
@@ -101,10 +101,10 @@ repos:
         entry: uv run --project . lint-imports
         language: unsupported
         pass_filenames: false
-        files: ^(server\.py|daemon/.*\.py|(?:topologies|launch)/.*\.py|command_line/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
+        files: ^(server\.py|backend/.*\.py|(?:topologies|launch)/.*\.py|command_line/.*\.py|scripts/.*\.py|tests/.*\.py|harness/.*\.py|\.importlinter)$
       - id: server-refs
         name: server-refs
-        description: no comment places a name that lives under daemon/ in server.py
+        description: no comment places a name that lives under backend/ in server.py
         entry: uv run --project . python scripts/check_server_refs.py
         language: unsupported
         pass_filenames: false

@@ -42,10 +42,10 @@ from typing import Any
 import pytest
 
 import server
-from daemon import waits
+from backend import waits
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers.driver import Driver
-from daemon.drivers import login
+from backend.drivers import login
 from _serving import call, serving
 
 REPO = Path(__file__).resolve().parent.parent

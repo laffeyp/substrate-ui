@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 
 import server
-from daemon.workspace.read import workspace_read
-from daemon.workspace.listing import workspace_list
+from backend.workspace.read import workspace_read
+from backend.workspace.listing import workspace_list
 from topologies.session.workspace_access.exceptions import WorkspaceEscapeError
 from _serving import call, serving
 

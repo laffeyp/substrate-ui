@@ -18,7 +18,7 @@ import pytest
 from _serving import call, serving
 
 import server
-from daemon.trace import api_area
+from backend.trace import api_area
 
 TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 

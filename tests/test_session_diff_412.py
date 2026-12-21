@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from daemon.workspace.git import workspace_diff, workspace_hunks
+from backend.workspace.git import workspace_diff, workspace_hunks
 
 
 def git(root: Path, *args: str) -> str:

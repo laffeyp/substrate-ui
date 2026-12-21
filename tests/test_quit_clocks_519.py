@@ -18,8 +18,8 @@ from typing import Any
 
 import pytest
 import server
-from daemon import process
-from daemon.application_services import shutdown as stopping
+from backend import process
+from backend.application_services import shutdown as stopping
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.events import UserMessage
