@@ -477,7 +477,7 @@
   "substrate-ui/src/renderer/window/Footer.tsx": 2,
   "substrate-ui/src/renderer/window/RunInitialsForm.tsx": 2,
   "substrate-ui/src/renderer/window/__tests__/window_keys.spec.ts": 1,
-  "substrate-ui/src/renderer/window/boot.ts": 1,
+  "substrate-ui/src/renderer/main.tsx": 1,
   "substrate-ui/src/renderer/window/pages/RecordsPage.tsx": 1,
   "substrate-ui/src/renderer/window/pages/StudioPage.tsx": 4,
   "substrate-ui/src/renderer/window/pages/records_page.ts": 6,

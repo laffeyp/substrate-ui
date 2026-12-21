@@ -100,7 +100,7 @@ module.exports = {
         "A module under src/renderer/window/, src/renderer/editor/, src/renderer/views/ or src/renderer/surface/ reads the controller " +
         "through src/renderer/controller/index.ts and no other module of it.",
       severity: "error",
-      from: { path: "^src/renderer/(window|editor|views|surface)/" },
+      from: { path: "^src/renderer/((window|editor|views|surface)/|main\\.tsx$)" },
       to: { path: "^src/renderer/controller/", pathNot: "^src/renderer/controller/index\\.ts$" },
     },
     {
@@ -174,11 +174,14 @@ module.exports = {
     {
       name: "window-only-from-entry",
       comment:
-        "Only src/renderer/index.html and modules under src/renderer/window/ import src/renderer/window/; no other module " +
-        "under src/renderer/ does.",
+        "Only src/renderer/main.tsx and modules under src/renderer/window/ import " +
+        "src/renderer/window/, and only src/renderer/index.html loads src/renderer/main.tsx.",
       severity: "error",
-      from: { path: "^src/renderer/(?!window/)", pathNot: "^src/renderer/index\\.html$" },
-      to: { path: "^src/renderer/window/" },
+      from: {
+        path: "^src/renderer/(?!window/|main\\.tsx$)",
+        pathNot: "^src/renderer/index\\.html$",
+      },
+      to: { path: "^src/renderer/(window/|main\\.tsx$)" },
     },
   ],
   options: {

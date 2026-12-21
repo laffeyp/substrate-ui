@@ -4,7 +4,7 @@
 // dot and name (double-click renames), its driver chip and model card, its workspace chip and card,
 // and the page and view buttons. Styles are the top bar's in
 // the dc-runtime template (`web/reveal.html` at `d4322e1`). The data-*
-// attributes are the ones the gates and the Electron rules (boot.ts) find the bar by.
+// attributes are the ones the gates and the Electron rules (window.css) find the bar by.
 
 import * as React from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";

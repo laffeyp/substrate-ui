@@ -12,7 +12,7 @@
 // turns). The windows open one at a time, File > New Window (menu-new-window) per window, each
 // after the earlier ones hold their streams. Each window is timed from main's WINDOW_OPENED to its
 // own WINDOW_BOOTED and to its four boot loaders settled (/api/models, /api/session,
-// /api/workspaces, /api/bundles: src/renderer/window/boot.ts), both within 5 s: the page, its
+// /api/workspaces, /api/bundles: src/renderer/main.tsx), both within 5 s: the page, its
 // module script and its stylesheet come from the daemon's origin and queue in the pool the earlier
 // windows' streams fill (inventory rows M02, P01), which no gate that watches /api/ alone can see.
 // In each window the streams of library/streaming_sessions.ts (a bash that prints a line every 0.2

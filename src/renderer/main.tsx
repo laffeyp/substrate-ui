@@ -1,32 +1,27 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// src/renderer/window/boot.ts — the window's one module (sprint 329; plan
-// PLAN-2026-11-04-shell-to-react-r5.md, E4).
-//
-// Builds the pane registry, exposes it as `window.__vm`, hands each pane controller's snapshot to
-// the window through src/renderer/app/state/shell.ts and the menu's commands through
-// src/renderer/surface/menu_commands.ts, and renders the window (src/renderer/app/App.tsx) into
-// #root. Before sprint 329 dc-runtime (support.js) drew the page from a template, evaluated the
-// shell's class from a string, and this script attached React roots to the template's divs.
+// The window's entry. It makes the pane registry and exposes it as `window.__vm`, with pane 1 and a
+// tape of the registry's last 500 events; hands each pane controller's snapshot to the window's
+// store, the menu's commands to their channel and a deep link to the records; and mounts App into
+// the page's #root.
 
-import * as React from "react";
 import * as ReactDOMClient from "react-dom/client";
-import { PaneRegistry } from "../controller";
-import { ElectronSubstrateClient, releasePaneClient } from "../transport/pane_port_client";
-import { mirrorSnapshot } from "../app/state/shell";
-import { isMenuCommand } from "../../shared/menu_commands";
-import { sendCommand } from "../surface/menu_commands";
-import { openSession } from "./pages/records_page";
-import { App } from "../app/App";
-import { installSaveBeforeSend } from "../app/editor/save_for_send";
-import { emit as emitSignal, VOCAB_VERSION } from "../instrumentation/signal_emitter";
+import { PaneRegistry } from "./controller";
+import { ElectronSubstrateClient, releasePaneClient } from "./transport/pane_port_client";
+import { mirrorSnapshot } from "./app/state/shell";
+import { isMenuCommand } from "../shared/menu_commands";
+import { sendCommand } from "./surface/menu_commands";
+import { openSession } from "./window/pages/records_page";
+import { App } from "./app/App";
+import { installSaveBeforeSend } from "./app/editor/save_for_send";
+import { emit as emitSignal, VOCAB_VERSION } from "./instrumentation/signal_emitter";
 import {
   PaneOpenedCause,
   RecordOpenedHow,
   Signal,
   WindowFaultedSource,
-} from "../vocabulary/signals.gen";
-import { daemonFetch } from "../transport/daemon_requests";
+} from "./vocabulary/signals.gen";
+import { daemonFetch } from "./transport/daemon_requests";
 
 function errorClass(err: unknown): string {
   return err instanceof Error ? err.name || "Error" : "non-error";
@@ -88,7 +83,7 @@ function boot(): void {
   const host = document.getElementById("root");
   if (!host) throw new Error("index.html has no #root");
   installSaveBeforeSend();
-  ReactDOMClient.createRoot(host).render(React.createElement(App));
+  ReactDOMClient.createRoot(host).render(<App />);
 
   interface NativeBridge {
     isElectron?: boolean;

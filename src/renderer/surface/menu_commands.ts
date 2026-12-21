@@ -3,7 +3,7 @@
 // What the boot script hands the window (sprint 211; plan PLAN-2026-11-04-shell-to-react-r5.md,
 // A7).
 //
-// src/renderer/window/boot.ts writes the menu's commands into the channel here. App subscribes to
+// src/renderer/main.tsx writes the menu's commands into the channel here. App subscribes to
 // it. (boot.ts used to reach the dc-runtime component through React's private fiber fields instead,
 // until sprint 211.)
 //

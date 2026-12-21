@@ -11,7 +11,7 @@
   // "Remove redundant pattern ... entry" hints, one for each, so they are not repeated here. A harness script
   // dropped from package.json becomes an unused file, as the 29 below are.
   "entry": [
-    "src/renderer/window/boot.ts",
+    "src/renderer/main.tsx",
     "src/main/index.ts",
     "src/preload/index.ts",
     // Sprint 677: utility-process entries main forks by path (utilityProcess.fork), not by import.

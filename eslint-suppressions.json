@@ -4326,7 +4326,7 @@
       "count": 2
     }
   },
-  "src/renderer/window/boot.ts": {
+  "src/renderer/main.tsx": {
     "id-length": {
       "count": 2
     }

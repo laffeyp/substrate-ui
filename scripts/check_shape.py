@@ -13,6 +13,7 @@ from check_names import findings
 LIBRARY = "harness/library/"
 HARNESS = ("harness",)
 WINDOW_EDITOR = (
+    "src/renderer/main.tsx",
     "src/renderer/window",
     "src/renderer/editor",
     "src/renderer/views",
@@ -207,9 +208,9 @@ WINDOW_EDITOR_CHECKS = [
         re.compile(r"\.get\(1\)|spawn\(1\)"),
         None,
         (),
-        ("src/renderer/window/", "src/renderer/editor/"),
+        ("src/renderer/main.tsx", "src/renderer/window/", "src/renderer/editor/"),
         WINDOW_EDITOR,
-        allowed_lines=(("src/renderer/window/boot.ts", re.compile(r"spawn\(1\)")),),
+        allowed_lines=(("src/renderer/main.tsx", re.compile(r"spawn\(1\)")),),
     ),
     Check(
         "old_folder_files",

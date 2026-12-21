@@ -58,6 +58,7 @@ const LOCK_PATH = join(
   "current.json",
 );
 const SCAN_PATHS = [
+  join(REPO_ROOT, "src", "renderer", "main.tsx"),
   join(REPO_ROOT, "src", "renderer", "controller"),
   join(REPO_ROOT, "src", "renderer", "transport"),
   join(REPO_ROOT, "src", "renderer", "instrumentation"),
