@@ -4,101 +4,63 @@
 
 from __future__ import annotations
 
-import http.client
-import json
 import shutil
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
-from urllib.parse import urlparse
-
 
 import server
-from signals_gen import (
-    Signal,
-)
-from support.serving import call, serving
 from fixtures.workspace_builder import (
     CHANGED_FILE,
     build_plain_workspace,
 )
-
-from support.file_routes import FILES, Daemon, traced_events, open_session, wait_for
+from signals_gen import (
+    Signal,
+)
+from support.file_routes import FILES, Daemon, open_session, traced_events, wait_for
 from support.server_trace import trace_mark, traced_refusals
+from support.serving import call, serving
+from support.watch_stream import open_watch, read_changes, read_ready
 
 
-def _open_watch(
-    base: str, sid: str, timeout: float = 15.0
-) -> tuple[http.client.HTTPConnection, Any]:
-    url = urlparse(base)
-    conn = http.client.HTTPConnection(url.hostname, url.port, timeout=timeout)
-    conn.request("GET", f"/api/session/{sid}/files/watch")
-    return conn, conn.getresponse()
+def _change_files(workspace: Path, outside: Path) -> None:
+    (workspace / ".git" / "note").write_text("git's own\n")
+    (workspace / ".substrate-write-x").write_text("the server's own temporary file\n")
+    for name, text, target in (
+        ("log", "an ignored file is watched\n", "debug.log"),
+        ("new", "new\n", "new.md"),
+        ("app", "def main():\n    return 22222\n", CHANGED_FILE),
+    ):
+        (outside / name).write_text(text)
+        (outside / name).rename(workspace / target)
+    (workspace / "README.md").unlink()
+    (outside / "last").write_text("last\n")
+    (outside / "last").rename(workspace / "zz_last.txt")
 
 
-def _close_watch(conn: http.client.HTTPConnection, resp: Any) -> None:
-    resp.close()
-    conn.close()
-
-
-def _read_ready(resp: Any) -> dict[str, Any]:
-    assert resp.readline() == b"event: ready\n"
-    line = resp.readline()
-    assert line.startswith(b"data: ")
-    assert resp.readline() == b"\n"
-    return json.loads(line[len(b"data: ") :])  # type: ignore[no-any-return]
-
-
-def _read_changes(
-    resp: Any, until: Callable[[list[dict[str, str]]], bool]
-) -> list[list[dict[str, str]]]:
-    events: list[list[dict[str, str]]] = []
-    while not until([c for ev in events for c in ev]):
-        line = resp.readline()
-        assert line != b"", "the stream ended"
-        if line.startswith(b"data: "):
-            events.append(json.loads(line[len(b"data: ") :])["changes"])
-            assert resp.readline() == b"\n"
-    return events
+def _place(change: dict[str, str]) -> tuple[str, str]:
+    return change["path"], change["change"]
 
 
 def test_the_watch_streams_ready_then_the_changes_found_every_half_second(daemon: Daemon) -> None:
     mark = trace_mark()
-    conn, resp = _open_watch(daemon.base, daemon.sid)
-    try:
-        assert resp.status == 200
-        assert resp.getheader("Content-Type") == "text/event-stream"
-        assert resp.getheader("Cache-Control") == "no-cache"
-        assert resp.getheader("X-Accel-Buffering") == "no"
-        assert _read_ready(resp) == {"files": 12, "truncated": False}
-        ws, outside = daemon.ws, daemon.ws.parent / "outside"
-        (ws / ".git" / "note").write_text("git's own\n")
-        (ws / ".substrate-write-x").write_text("the server's own temporary file\n")
-        for name, text, target in (
-            ("log", "an ignored file is watched\n", "debug.log"),
-            ("new", "new\n", "new.md"),
-            ("app", "def main():\n    return 22222\n", CHANGED_FILE),
-        ):
-            (outside / name).write_text(text)
-            (outside / name).rename(ws / target)
-        (ws / "README.md").unlink()
-        (outside / "last").write_text("last\n")
-        (outside / "last").rename(ws / "zz_last.txt")
-        events = _read_changes(resp, lambda seen: any(c["path"] == "zz_last.txt" for c in seen))
-    finally:
-        _close_watch(conn, resp)
-    flat = [c for ev in events for c in ev]
-    assert sorted((c["path"], c["change"]) for c in flat) == [
+    with open_watch(daemon.base, daemon.sid) as answer:
+        assert answer.status == 200
+        assert answer.getheader("Content-Type") == "text/event-stream"
+        assert answer.getheader("Cache-Control") == "no-cache"
+        assert answer.getheader("X-Accel-Buffering") == "no"
+        assert read_ready(answer) == {"files": 12, "truncated": False}
+        _change_files(daemon.ws, daemon.ws.parent / "outside")
+        events = read_changes(
+            answer, lambda seen: any(change["path"] == "zz_last.txt" for change in seen)
+        )
+    assert sorted(_place(change) for event in events for change in event) == [
         ("README.md", "deleted"),
         ("debug.log", "modified"),
         ("new.md", "created"),
         (CHANGED_FILE, "modified"),
         ("zz_last.txt", "created"),
     ]
-    for ev in events:
-        assert ev == sorted(ev, key=lambda c: (c["path"], c["change"])), (
-            "each event is sorted by path"
-        )
+    for event in events:
+        assert event == sorted(event, key=_place), "each event is sorted by path"
     opened = traced_events(mark, daemon.sid, Signal.FILES_WATCH_OPENED)
     assert opened == [(Signal.FILES_WATCH_OPENED, {"files": 12, "truncated": False})]
     wait_for(
@@ -118,12 +80,9 @@ def test_the_watch_walk_stops_at_20000_files_and_says_so(app: server.App, tmp_pa
     with serving(app) as base:
         sid = open_session(base, many, make_repository=False)
         mark = trace_mark()
-        conn, resp = _open_watch(base, sid, timeout=30.0)
-        try:
-            assert resp.status == 200
-            assert _read_ready(resp) == {"files": 20_000, "truncated": True}
-        finally:
-            _close_watch(conn, resp)
+        with open_watch(base, sid, timeout=30.0) as answer:
+            assert answer.status == 200
+            assert read_ready(answer) == {"files": 20_000, "truncated": True}
         wait_for(lambda: bool(traced_events(mark, sid, Signal.FILES_WATCH_CLOSED)), "closed")
     assert traced_events(mark, sid, Signal.FILES_WATCH_OPENED) == [
         (Signal.FILES_WATCH_OPENED, {"files": 20_000, "truncated": True})

@@ -5,11 +5,13 @@ gives."""
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from backend.workspace.git import workspace_hunks, _decoded_hunks
+from backend.workspace.git import workspace_hunks
 from support.git_commands import git
 
 BLOB = bytes(range(256))
@@ -67,10 +69,22 @@ def test_new_and_ignored_files(ws: Path) -> None:
     assert _hunks(ws, "skip.txt") == []
 
 
-def test_a_plain_utf8_file_is_diffed_as_before(ws: Path) -> None:
+def test_a_plain_utf8_file_is_diffed_as_before(ws: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (ws / "plain.txt").write_text("a\nb\n")
     git(ws, "add", "plain.txt")
     git(ws, "commit", "-q", "-m", "plain")
     (ws / "plain.txt").write_text("a\nB\n")
-    assert _decoded_hunks(ws, "main", "plain.txt", ws / "plain.txt") is None
+    (ws / "latin.txt").write_bytes("cañe\r\ncrème\r\n".encode("latin-1"))
+    run = subprocess.run
+    commands: list[list[str]] = []
+
+    def run_and_note(command: list[str], **settings: object) -> subprocess.CompletedProcess[Any]:
+        commands.append(command)
+        return run(command, **settings)
+
+    monkeypatch.setattr(subprocess, "run", run_and_note)
+
     assert _hunks(ws, "plain.txt") == [(2, 1, 2, 1, ["-b", "+B"])]
+    assert not any("--no-index" in command for command in commands), "git reads the file itself"
+    assert _hunks(ws, "latin.txt") == [(1, 1, 1, 1, ["-café", "+cañe"])]
+    assert any("--no-index" in command for command in commands), "git reads two decoded copies"

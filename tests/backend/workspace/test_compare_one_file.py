@@ -5,12 +5,13 @@ one among them, and that a change made in the second of the commit is seen."""
 
 from __future__ import annotations
 
+import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from backend.workspace import git as workspace_git
 from backend.workspace.git import workspace_diff, workspace_hunks
 from support.git_commands import git
 
@@ -41,16 +42,23 @@ def test_a_same_second_same_size_edit_is_always_seen(tmp_path: Path) -> None:
         assert {"path": "a.ts", "status": "M"} in files, k  # type: ignore[operator]
 
 
-def test_one_file_uses_no_scratch_index(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_one_file_runs_git_on_the_real_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = repo(tmp_path / "ws")
     (root / "a.ts").write_text("export const a = 22;\n")
     (root / "new.ts").write_text("x\ny\n")
     (root / "skip.txt").write_text("ignored\n")
 
-    def no_scratch(*a: object, **k: object) -> None:
-        raise AssertionError("a scratch index was built for one file")
+    run = subprocess.run
 
-    monkeypatch.setattr(workspace_git, "_scratch_index", no_scratch)
+    def run_on_the_real_index(
+        command: list[str], **settings: object
+    ) -> subprocess.CompletedProcess[Any]:
+        assert "GIT_INDEX_FILE" not in str(settings.get("env")), "a scratch index was built"
+        return run(command, **settings)
+
+    monkeypatch.setattr(subprocess, "run", run_on_the_real_index)
     index = (root / ".git" / "index").read_bytes()
     got = {
         name: [

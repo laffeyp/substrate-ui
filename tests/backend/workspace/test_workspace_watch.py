@@ -5,69 +5,59 @@ it finds created, changed and deleted."""
 
 from __future__ import annotations
 
-import http.client
-import json
 import os
 from pathlib import Path
-from urllib.parse import urlparse
 
 import server
+from support.file_routes import open_session
 from support.serving import call, serving
-from backend.workspace import routes_read
+from support.watch_stream import open_watch, read_changes, read_ready
 
 
-def test_snapshots_give_created_modified_and_deleted(tmp_path: Path) -> None:
-    root = tmp_path / "ws"
+def _workspace(root: Path) -> Path:
     (root / "src").mkdir(parents=True)
     (root / "src" / "a.py").write_text("x")
     (root / "b.txt").write_text("b")
-    os.symlink(tmp_path, root / "loop")
+    os.symlink(root.parent, root / "loop")
     (root / ".git" / "objects").mkdir(parents=True)
     (root / ".git" / "objects" / "ab").write_text("git's own")
-    before, cut = routes_read._workspace_snapshot(root)
-    assert (sorted(before), cut) == (["b.txt", "loop", "src/a.py"], False)
-    (root / "src" / "a.py").write_text("x = 2")
-    (root / "b.txt").unlink()
-    (root / "src" / "c.py").write_text("c")
-    after, _ = routes_read._workspace_snapshot(root)
-    assert routes_read._workspace_changes(before, after) == [
+    return root
+
+
+def test_a_watch_gives_what_was_created_modified_and_deleted(
+    app: server.App, tmp_path: Path
+) -> None:
+    root = _workspace(tmp_path / "ws")
+    edited = tmp_path / "edited.py"
+    edited.write_text("x = 2")
+    with serving(app) as base:
+        session_id = open_session(base, root, make_repository=False)
+        with open_watch(base, session_id) as answer:
+            assert read_ready(answer) == {"files": 3, "truncated": False}
+            (root / ".git" / "objects" / "cd").write_text("git's own")
+            edited.rename(root / "src" / "a.py")
+            (root / "b.txt").unlink()
+            (root / "src" / "c.py").touch()
+            events = read_changes(answer, lambda seen: len(seen) == 3)
+    changes = [change for event in events for change in event]
+    assert sorted(changes, key=lambda change: change["path"]) == [
         {"path": "b.txt", "change": "deleted"},
         {"path": "src/a.py", "change": "modified"},
         {"path": "src/c.py", "change": "created"},
     ]
-    assert routes_read._workspace_changes(after, after) == []
-    cut_files, cut = routes_read._workspace_snapshot(root, max_files=1)
-    assert (len(cut_files), cut) == (1, True)
 
 
 def test_the_watch_route_streams_ready_then_changes(app: server.App, tmp_path: Path) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    (ws / "a.txt").write_text("a")
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "a.txt").write_text("a")
     with serving(app) as base:
-        status, body = call(
-            "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
-        )
-        assert status == 200, body
-        sid = body["session_id"]
-        url = urlparse(base)
-        conn = http.client.HTTPConnection(url.hostname, url.port, timeout=10)
-        try:
-            conn.request("GET", f"/api/session/{sid}/files/watch")
-            resp = conn.getresponse()
-            assert resp.status == 200
-            assert resp.readline() == b"event: ready\n"
-            ready = json.loads(resp.readline()[len(b"data: ") :])
-            assert ready == {"files": 1, "truncated": False}
-            assert resp.readline() == b"\n"
-            (ws / "new.md").write_text("n")
-            line = resp.readline()
-            while line.startswith(b":") or line == b"\n":
-                line = resp.readline()
-            assert json.loads(line[len(b"data: ") :]) == {
-                "changes": [{"path": "new.md", "change": "created"}]
-            }
-        finally:
-            conn.close()
+        session_id = open_session(base, workspace)
+        with open_watch(base, session_id) as answer:
+            assert answer.status == 200
+            assert read_ready(answer) == {"files": 1, "truncated": False}
+            (workspace / "new.md").touch()
+            events = read_changes(answer, lambda seen: bool(seen))
+        assert events == [[{"path": "new.md", "change": "created"}]]
         status, missing = call("GET", base + "/api/session/s_nope/files/watch")
         assert status == 404, missing

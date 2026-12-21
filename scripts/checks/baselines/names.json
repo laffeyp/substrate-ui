@@ -362,7 +362,6 @@
   "substrate-ui/tests/backend/workspace/test_workspace_diff.py": 2,
   "substrate-ui/tests/backend/workspace/test_workspace_files.py": 8,
   "substrate-ui/tests/backend/workspace/test_workspace_search.py": 10,
-  "substrate-ui/tests/backend/workspace/test_workspace_watch.py": 2,
   "substrate-ui/tests/backend/workspace/test_workspace_write.py": 12,
   "substrate-ui/tests/command_line/test_chat.py": 1,
   "substrate-ui/tests/command_line/test_chat_signals.py": 5,

@@ -12,7 +12,7 @@ import pytest
 
 import server
 from backend.workspace import read
-from backend.workspace.read import LINES_MAX, LINE_PIECE, _whole_characters, workspace_lines
+from backend.workspace.read import LINES_MAX, LINE_PIECE, workspace_lines
 from topologies.session.session_inputs.attachments import decode_any
 from support.serving import call, serving
 from support.server_trace import TRACE
@@ -104,9 +104,19 @@ def test_a_line_sent_in_part_is_cut_on_a_whole_character(ws: Path) -> None:
     assert (first["rest"], first["more"]) == (65_535, 80_001 - 65_535)
     assert data[first["rest"] : first["rest"] + first["more"]].decode() == "é" * (40_000 - 32_767)
     assert second == {"text": "next", "more": 0}
-    assert _whole_characters("aé".encode()[:2], "utf-8") == 1
-    assert _whole_characters("😀".encode("utf-16-le")[:2], "utf-16-le") == 0
-    assert _whole_characters(b"ab\xe9", "latin-1") == 3
+
+
+def test_a_line_in_utf16_is_not_cut_between_the_halves_of_a_character(tmp_path: Path) -> None:
+    text = "x" * 32_767 + "😀😀\n"
+    (tmp_path / "wide.txt").write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
+    line = workspace_lines(tmp_path, "wide.txt", 0, 1)["lines"][0]
+    assert line == {"text": "x" * 32_767, "rest": 65_536, "more": 8}
+
+
+def test_a_line_in_latin1_is_cut_at_the_piece(tmp_path: Path) -> None:
+    (tmp_path / "latin.txt").write_bytes(b"\xe9" * (LINE_PIECE + 5) + b"\n")
+    line = workspace_lines(tmp_path, "latin.txt", 0, 1)["lines"][0]
+    assert line == {"text": "é" * LINE_PIECE, "rest": LINE_PIECE, "more": 5}
 
 
 def test_the_route_reads_lines_names_each_read_and_holds_paths_to_the_workspace(
