@@ -2686,14 +2686,6 @@
       "count": 7
     }
   },
-  "scripts/checks/check_vocabulary_parity.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 24
-    }
-  },
   "src/main/__tests__/build_commits.spec.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 3
@@ -2769,82 +2761,6 @@
     }
   },
   "src/preload/index.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/service_host/daemon_forms.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
-  "src/service_host/files.ts": {
-    "id-length": {
-      "count": 8
-    }
-  },
-  "src/service_host/git.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/service_host/main.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
-  "src/service_host/replace.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/service_host/search.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/service_host/snapshot.ts": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "src/window_host/lane.ts": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "src/window_host/main.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/window_host/page_link.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
-  "src/window_host/page_messages.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 2
-    }
-  },
-  "src/window_host/requests.ts": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/window_host/routed_daemon.ts": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "src/window_host/service_link.ts": {
     "id-length": {
       "count": 1
     }
@@ -3595,6 +3511,11 @@
       "count": 1
     }
   },
+  "src/renderer/main.tsx": {
+    "id-length": {
+      "count": 2
+    }
+  },
   "src/renderer/surface/FindBar.tsx": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
@@ -4326,11 +4247,6 @@
       "count": 2
     }
   },
-  "src/renderer/main.tsx": {
-    "id-length": {
-      "count": 2
-    }
-  },
   "src/renderer/window/first_run.ts": {
     "id-length": {
       "count": 6
@@ -4435,6 +4351,82 @@
     },
     "id-length": {
       "count": 3
+    }
+  },
+  "src/service_host/daemon_forms.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/service_host/files.ts": {
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/service_host/git.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/service_host/main.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/service_host/replace.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/service_host/search.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/service_host/snapshot.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/window_host/lane.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/window_host/main.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/window_host/page_link.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/window_host/page_messages.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/window_host/requests.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/window_host/routed_daemon.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/window_host/service_link.ts": {
+    "id-length": {
+      "count": 1
     }
   }
 }

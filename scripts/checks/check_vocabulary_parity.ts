@@ -2,26 +2,21 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 /**
- * scripts/checks/check_vocabulary_parity.ts
+ * Checks that the app's code and its locked signal vocabulary name the same tags.
  *
- * The vocabulary linter for the whole app. The code names tags through the generated `Signal`
- * (src/renderer/vocabulary/signals.gen.ts, src/shared/signals.gen.ts, signals_gen.py; sprint 363).
- * Walks the window's
- * code, Electron main (src/) and the server (server.py). Checks:
- *   - no emit call passes a tag as a raw string;
- *   - every declared live tag is the first argument of an emit call as Signal.<TAG>, or is listed
- *     in src/renderer/vocabulary/signals/unemitted.json (the tags whose emit sites a later plan
- *     item writes); a listed tag that is emitted fails too, so the list only shrinks;
- *   - every declared field has a field_types entry the generator reads, and no field carries a name
- *     evidence rule E1 bans.
- * Fails with a typed report.
+ * It reads the window, Electron's processes and the server, and fails when:
+ *   - an emit call passes a tag as a string and not as Signal.<TAG>;
+ *   - a live tag is emitted nowhere and is not listed in
+ *     src/renderer/vocabulary/signals/unemitted.json, or is listed there and emitted;
+ *   - a field has no type the generator reads, or bears a name that evidence rule E1 bans;
+ *   - an emitted tag is not declared, or is retired.
  *
  * Usage:  npx tsx scripts/checks/check_vocabulary_parity.ts
- * Exit:   0 on parity, 1 on drift, 2 on lock-file structural error.
+ * Exit:   0 on parity, 1 on drift, 2 when the vocabulary cannot be read.
  */
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, dirname } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 type Tag = {
@@ -30,7 +25,7 @@ type Tag = {
   stratum: string;
   payload: string[];
   optional_payload: string[];
-  note: string;
+  field_types?: Record<string, string>;
   retired?: boolean;
   replaced_by?: string | null;
 };
@@ -38,12 +33,13 @@ type Tag = {
 type Lock = {
   vocabulary_version: string;
   locked: boolean;
-  locked_at: string | null;
   tag_count: number;
   categories: string[];
   strata: string[];
   tags: Tag[];
 };
+
+type Emits = { sites: Map<string, string[]>; rawCalls: string[] };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -99,7 +95,6 @@ const BANNED_FIELDS = new Set([
   "password",
   "key_value",
 ]);
-const SELF = "scripts/checks/check_vocabulary_parity.ts";
 const SKIP_DIRS = new Set(["node_modules", "dist", "_deprecated", "signals", "__tests__"]);
 
 const EMIT_FUNCTIONS = ["emit", "emitSignal", "sddEmit", "traceEmit", "mainRecord"];
@@ -111,209 +106,215 @@ const GENERATED = new Set([
   "src/shared/signals.gen.ts",
   "signals_gen.py",
 ]);
-const raw: string[] = [];
 
-function fail(code: number, msg: string): never {
-  console.error(`[vm-vocab-parity] ${msg}`);
-  process.exit(code);
+function say(message: string): void {
+  console.error(`[vm-vocab-parity] ${message}`);
+}
+
+function refuse(message: string): never {
+  say(message);
+  process.exit(2);
+}
+
+function readText(path: string, failure: string): string {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    refuse(`${failure}: ${(error as Error).message}`);
+  }
 }
 
 function loadLock(): Lock {
-  let raw: string;
+  const text = readText(LOCK_PATH, `cannot read lock file at ${LOCK_PATH}`);
   try {
-    raw = readFileSync(LOCK_PATH, "utf8");
-  } catch (e) {
-    fail(2, `cannot read lock file at ${LOCK_PATH}: ${(e as Error).message}`);
-  }
-  try {
-    return JSON.parse(raw) as Lock;
-  } catch (e) {
-    fail(2, `lock file is not valid JSON: ${(e as Error).message}`);
+    return JSON.parse(text) as Lock;
+  } catch (error) {
+    refuse(`lock file is not valid JSON: ${(error as Error).message}`);
   }
 }
 
-function validateLockStructure(lock: Lock): void {
-  if (!Array.isArray(lock.categories) || lock.categories.length === 0)
-    fail(2, "lock.categories must be a non-empty array");
-  if (!Array.isArray(lock.strata) || lock.strata.length === 0)
-    fail(2, "lock.strata must be a non-empty array");
-  if (!Array.isArray(lock.tags)) fail(2, "lock.tags must be an array");
+function loadUnemitted(): Set<string> {
+  const failure = `cannot read ${UNEMITTED_PATH}`;
+  const text = readText(UNEMITTED_PATH, failure);
+  try {
+    return new Set((JSON.parse(text) as { tags: string[] }).tags);
+  } catch (error) {
+    refuse(`${failure}: ${(error as Error).message}`);
+  }
+}
 
-  const cats = new Set(lock.categories);
-  const strata = new Set(lock.strata);
+function tagFaults(tag: Tag, lock: Lock): string[] {
+  const faults: [boolean, string][] = [
+    [!lock.categories.includes(tag.category), `unknown category ${tag.category}`],
+    [!lock.strata.includes(tag.stratum), `unknown stratum ${tag.stratum}`],
+    [!Array.isArray(tag.payload), "payload must be an array"],
+    [!Array.isArray(tag.optional_payload), "optional_payload must be an array"],
+  ];
+  return faults.filter(([found]) => found).map(([, fault]) => `${tag.name}: ${fault}`);
+}
+
+function lockFaults(lock: Lock): string[] {
   const seen = new Set<string>();
-  const errs: string[] = [];
-
+  const faults: string[] = [];
   for (const tag of lock.tags) {
     if (!tag.name || !/^[A-Z][A-Z0-9_]*$/.test(tag.name)) {
-      errs.push(`bad tag name: ${JSON.stringify(tag.name)}`);
+      faults.push(`bad tag name: ${JSON.stringify(tag.name)}`);
       continue;
     }
-    if (seen.has(tag.name)) errs.push(`duplicate tag: ${tag.name}`);
+    if (seen.has(tag.name)) faults.push(`duplicate tag: ${tag.name}`);
     seen.add(tag.name);
-    if (!cats.has(tag.category)) errs.push(`${tag.name}: unknown category ${tag.category}`);
-    if (!strata.has(tag.stratum)) errs.push(`${tag.name}: unknown stratum ${tag.stratum}`);
-    if (!Array.isArray(tag.payload)) errs.push(`${tag.name}: payload must be an array`);
-    if (!Array.isArray(tag.optional_payload))
-      errs.push(`${tag.name}: optional_payload must be an array`);
+    faults.push(...tagFaults(tag, lock));
   }
-
   if (typeof lock.tag_count === "number" && lock.tag_count !== lock.tags.length) {
-    errs.push(`tag_count ${lock.tag_count} does not match tags.length ${lock.tags.length}`);
+    faults.push(`tag_count ${lock.tag_count} does not match tags.length ${lock.tags.length}`);
   }
-
-  if (errs.length) {
-    for (const e of errs) console.error(`[vm-vocab-parity]   ${e}`);
-    fail(2, `lock file failed structural validation (${errs.length} error(s))`);
-  }
+  return faults;
 }
 
-function walk(dir: string, out: string[] = []): string[] {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return out;
-  }
-  for (const entry of entries) {
-    if (SKIP_DIRS.has(entry) || entry.startsWith(".")) continue;
-    const p = join(dir, entry);
-    let s;
-    try {
-      s = statSync(p);
-    } catch {
-      continue;
-    }
-    if (s.isDirectory()) walk(p, out);
-    else if (SCAN_EXTS.has(p.slice(p.lastIndexOf(".")))) out.push(p);
-  }
-  return out;
+function refuseBrokenLock(lock: Lock): void {
+  if (!Array.isArray(lock.categories) || lock.categories.length === 0)
+    refuse("lock.categories must be a non-empty array");
+  if (!Array.isArray(lock.strata) || lock.strata.length === 0)
+    refuse("lock.strata must be a non-empty array");
+  if (!Array.isArray(lock.tags)) refuse("lock.tags must be an array");
+  const faults = lockFaults(lock);
+  if (faults.length === 0) return;
+  for (const fault of faults) say(`  ${fault}`);
+  refuse(`lock file failed structural validation (${faults.length} error(s))`);
 }
 
-function findEmittedTags(): Map<string, string[]> {
-  const found = new Map<string, string[]>();
-  const files: string[] = [];
-  for (const p of SCAN_PATHS) {
-    let s;
-    try {
-      s = statSync(p);
-    } catch {
-      continue;
-    }
-    if (s.isDirectory()) walk(p, files);
-    else if (SCAN_EXTS.has(p.slice(p.lastIndexOf(".")))) files.push(p);
-  }
-  for (const file of files) {
-    const rel = relative(REPO_ROOT, file);
-    if (rel === SELF) continue;
-    let body: string;
-    try {
-      body = readFileSync(file, "utf8");
-    } catch {
-      continue;
-    }
-    if (GENERATED.has(rel)) continue;
-    let m;
-    NAMED_RE.lastIndex = 0;
-    while ((m = NAMED_RE.exec(body)) !== null) {
-      const tag = m[1];
-      if (!found.has(tag)) found.set(tag, []);
-      if (!found.get(tag)!.includes(rel)) found.get(tag)!.push(rel);
-    }
-    RAW_RE.lastIndex = 0;
-    while ((m = RAW_RE.exec(body)) !== null)
-      raw.push(`${rel}:${body.slice(0, m.index).split("\n").length}: ${m[0]}`);
-  }
-  return found;
+function sourcesUnder(path: string): string[] {
+  const found = statSync(path, { throwIfNoEntry: false });
+  if (found === undefined) return [];
+  if (!found.isDirectory()) return SCAN_EXTS.has(extname(path)) ? [path] : [];
+  return readdirSync(path)
+    .filter((entry) => !SKIP_DIRS.has(entry) && !entry.startsWith("."))
+    .flatMap((entry) => sourcesUnder(join(path, entry)));
 }
 
-function main(): void {
-  const lock = loadLock();
-  validateLockStructure(lock);
-
-  const declared = new Set(lock.tags.map((t) => t.name));
-  const retired = new Set(lock.tags.filter((t) => t.retired === true).map((t) => t.name));
-  const emitted = findEmittedTags();
-
-  const errs: string[] = [];
-  for (const r of raw) errs.push(`raw tag string at an emit call (name it Signal.<TAG>): ${r}`);
-  for (const t of lock.tags as (Tag & { field_types?: Record<string, string> })[]) {
-    const types = t.field_types ?? {};
-    for (const f of [...t.payload, ...t.optional_payload]) {
-      if (BANNED_FIELDS.has(f)) errs.push(`${t.name}.${f}: a field name E1 bans`);
-      if (!(f in types)) errs.push(`${t.name}.${f}: no field_types entry`);
-      else if (!TYPE_RE.test(types[f].replace(/\s*\([^)]*\)/g, "").trim()))
-        errs.push(`${t.name}.${f}: type "${types[f]}" is not one the generator reads`);
-    }
+function findEmits(): Emits {
+  const sites = new Map<string, string[]>();
+  const rawCalls: string[] = [];
+  for (const file of SCAN_PATHS.flatMap(sourcesUnder)) {
+    const path = relative(REPO_ROOT, file);
+    if (GENERATED.has(path)) continue;
+    const text = readFileSync(file, "utf8");
+    for (const tag of new Set([...text.matchAll(NAMED_RE)].map((call) => call[1])))
+      sites.set(tag, [...(sites.get(tag) ?? []), path]);
+    for (const call of text.matchAll(RAW_RE))
+      rawCalls.push(`${path}:${text.slice(0, call.index).split("\n").length}: ${call[0]}`);
   }
-  let unemittedList: string[] = [];
-  try {
-    unemittedList = (JSON.parse(readFileSync(UNEMITTED_PATH, "utf8")) as { tags: string[] }).tags;
-  } catch (e) {
-    fail(2, `cannot read ${UNEMITTED_PATH}: ${(e as Error).message}`);
-  }
-  const listed = new Set(unemittedList);
-  for (const t of listed) {
-    if (!declared.has(t)) errs.push(`${t}: in unemitted.json but not declared`);
-    if (emitted.has(t))
-      errs.push(
-        `${t}: emitted at ${emitted.get(t)!.join(", ")} but still in unemitted.json; take it off the list`,
+  return { sites, rawCalls };
+}
+
+function fieldFaults(tag: Tag): string[] {
+  const types = tag.field_types ?? {};
+  return [...tag.payload, ...tag.optional_payload].flatMap((field) => {
+    const faults = BANNED_FIELDS.has(field) ? ["a field name E1 bans"] : [];
+    if (!(field in types)) faults.push("no field_types entry");
+    else if (!TYPE_RE.test(types[field].replace(/\s*\([^)]*\)/g, "").trim()))
+      faults.push(`type "${types[field]}" is not one the generator reads`);
+    return faults.map((fault) => `${tag.name}.${field}: ${fault}`);
+  });
+}
+
+function listFaults(lock: Lock, sites: Map<string, string[]>, listed: Set<string>): string[] {
+  const declared = new Set(lock.tags.map((tag) => tag.name));
+  return [...listed].flatMap((tag) => {
+    const faults = declared.has(tag) ? [] : [`${tag}: in unemitted.json but not declared`];
+    const emittedAt = sites.get(tag);
+    if (emittedAt !== undefined)
+      faults.push(
+        `${tag}: emitted at ${emittedAt.join(", ")} but still in unemitted.json; take it off the list`,
       );
-  }
-  for (const t of declared) {
-    if (!retired.has(t) && !emitted.has(t) && !listed.has(t))
-      errs.push(`${t}: declared, never emitted, and not in unemitted.json`);
-  }
-  if (errs.length) {
-    console.error(
-      `[vm-vocab-parity] DRIFT against vocabulary ${lock.vocabulary_version}: ${errs.length} problem(s):`,
-    );
-    for (const e of errs) console.error(`  ${e}`);
-    process.exit(1);
-  }
+    return faults;
+  });
+}
 
-  const drift: { tag: string; sites: string[] }[] = [];
-  const retiredEmits: { tag: string; sites: string[]; replaced_by: string | null | undefined }[] =
-    [];
-  for (const [tag, sites] of emitted) {
-    if (!declared.has(tag)) drift.push({ tag, sites });
-    else if (retired.has(tag)) {
-      const t = lock.tags.find((x) => x.name === tag);
-      retiredEmits.push({ tag, sites, replaced_by: t?.replaced_by ?? null });
-    }
-  }
+function neverEmitted(lock: Lock, sites: Map<string, string[]>, listed: Set<string>): string[] {
+  const live = lock.tags.filter((tag) => tag.retired !== true).map((tag) => tag.name);
+  return live
+    .filter((tag) => !sites.has(tag) && !listed.has(tag))
+    .map((tag) => `${tag}: declared, never emitted, and not in unemitted.json`);
+}
 
-  if (drift.length) {
-    console.error(
-      `[vm-vocab-parity] DRIFT: ${drift.length} tag(s) emitted in code but not in lock ${lock.vocabulary_version}:`,
-    );
-    for (const d of drift) {
-      console.error(`  ${d.tag}`);
-      for (const s of d.sites) console.error(`    at ${s}`);
-    }
-    console.error(
-      `[vm-vocab-parity] Add to src/renderer/vocabulary/signals/versions/current.json (via proposal + version bump) or remove the emit.`,
-    );
-    process.exit(1);
-  }
+function problemsOf(lock: Lock, emits: Emits, listed: Set<string>): string[] {
+  return [
+    ...emits.rawCalls.map(
+      (call) => `raw tag string at an emit call (name it Signal.<TAG>): ${call}`,
+    ),
+    ...lock.tags.flatMap(fieldFaults),
+    ...listFaults(lock, emits.sites, listed),
+    ...neverEmitted(lock, emits.sites, listed),
+  ];
+}
 
-  if (retiredEmits.length) {
-    console.error(
-      `[vm-vocab-parity] DRIFT: ${retiredEmits.length} tag(s) emitted but marked retired in lock ${lock.vocabulary_version}:`,
-    );
-    for (const r of retiredEmits) {
-      const replacement = r.replaced_by ? `; replaced_by: ${r.replaced_by}` : "";
-      console.error(`  ${r.tag} (retired${replacement})`);
-      for (const s of r.sites) console.error(`    at ${s}`);
-    }
-    process.exit(1);
-  }
+function reportProblems(lock: Lock, problems: string[]): void {
+  say(`DRIFT against vocabulary ${lock.vocabulary_version}: ${problems.length} problem(s):`);
+  for (const problem of problems) console.error(`  ${problem}`);
+}
 
-  const liveCount = lock.tags.length - retired.size;
-  console.log(
-    `[vm-vocab-parity] OK — vocabulary ${lock.vocabulary_version} (${lock.tags.length} tags: ${liveCount} live + ${retired.size} retired, locked=${lock.locked}); ` +
-      `code emits ${emitted.size} distinct live tag(s) across window, main and server, all locked; ${listed.size} declared tag(s) await emit sites (unemitted.json).`,
+function reportSites(heading: string, sites: string[]): void {
+  console.error(`  ${heading}`);
+  for (const site of sites) console.error(`    at ${site}`);
+}
+
+function reportUndeclared(lock: Lock, undeclared: [string, string[]][]): void {
+  say(
+    `DRIFT: ${undeclared.length} tag(s) emitted in code but not in lock ${lock.vocabulary_version}:`,
+  );
+  for (const [tag, sites] of undeclared) reportSites(tag, sites);
+  say(
+    "Add to src/renderer/vocabulary/signals/versions/current.json (via proposal + version bump) or remove the emit.",
   );
 }
 
-main();
+function reportRetired(lock: Lock, retired: [Tag, string[]][]): void {
+  say(
+    `DRIFT: ${retired.length} tag(s) emitted but marked retired in lock ${lock.vocabulary_version}:`,
+  );
+  for (const [tag, sites] of retired) {
+    const replacement = tag.replaced_by ? `; replaced_by: ${tag.replaced_by}` : "";
+    reportSites(`${tag.name} (retired${replacement})`, sites);
+  }
+}
+
+function reportParity(lock: Lock, emitted: number, listed: number): void {
+  const retired = lock.tags.filter((tag) => tag.retired === true).length;
+  const live = lock.tags.length - retired;
+  console.log(
+    `[vm-vocab-parity] OK — vocabulary ${lock.vocabulary_version} (${lock.tags.length} tags: ${live} live + ${retired} retired, locked=${lock.locked}); ` +
+      `code emits ${emitted} distinct live tag(s) across window, main and server, all locked; ${listed} declared tag(s) await emit sites (unemitted.json).`,
+  );
+}
+
+function main(): number {
+  const lock = loadLock();
+  refuseBrokenLock(lock);
+  const emits = findEmits();
+  const listed = loadUnemitted();
+
+  const problems = problemsOf(lock, emits, listed);
+  if (problems.length > 0) {
+    reportProblems(lock, problems);
+    return 1;
+  }
+  const tags = new Map(lock.tags.map((tag) => [tag.name, tag]));
+  const undeclared = [...emits.sites].filter(([name]) => !tags.has(name));
+  if (undeclared.length > 0) {
+    reportUndeclared(lock, undeclared);
+    return 1;
+  }
+  const retired = lock.tags.filter((tag) => tag.retired === true && emits.sites.has(tag.name));
+  if (retired.length > 0) {
+    const inCode = [...emits.sites].flatMap(([name, sites]): [Tag, string[]][] =>
+      retired.filter((tag) => tag.name === name).map((tag) => [tag, sites]),
+    );
+    reportRetired(lock, inCode);
+    return 1;
+  }
+  reportParity(lock, emits.sites.size, listed.size);
+  return 0;
+}
+
+process.exit(main());
