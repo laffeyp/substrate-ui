@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import server
 from support.serving import serving
+from topologies.session.session_management import state_folders
 
 
 @pytest.fixture
@@ -21,3 +22,13 @@ def base(app: server.App) -> Iterator[str]:
 @pytest.fixture
 def base_and_store(app: server.App, base: str) -> tuple[str, Path]:
     return base, app.sessions.base
+
+
+@pytest.fixture
+def own_sessions_folder(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(state_folders, "sessions_base", lambda: app.sessions.base)
+
+
+@pytest.fixture
+def loaded_applications(app: server.App, own_sessions_folder: None) -> None:
+    app.applications.load()

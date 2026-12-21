@@ -369,7 +369,6 @@
   "substrate-ui/tests/backend/workspace/test_workspace_write.py": 12,
   "substrate-ui/tests/command_line/test_chat.py": 1,
   "substrate-ui/tests/command_line/test_chat_signals.py": 5,
-  "substrate-ui/tests/command_line/test_session_verbs.py": 4,
   "substrate-ui/tests/conftest.py": 3,
   "substrate-ui/tests/fixtures/session_ci_topology.py": 1,
   "substrate-ui/tests/fixtures/workspace_builder.py": 1,

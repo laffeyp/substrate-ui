@@ -13,8 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support.serving import call, serving
-from topologies.session.session_management import state_folders
+from support.serving import call
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 
@@ -40,13 +39,7 @@ def _since(mark: int) -> list[tuple[str, dict[str, Any]]]:
     return [(r["name"], r["payload"]) for r in records if r["name"] in TAGS]
 
 
-@pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
-    sessions = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: sessions)
-    app.applications.load()
-    with serving(app) as url:
-        yield url
+pytestmark = pytest.mark.usefixtures("loaded_applications")
 
 
 def _open(url: str) -> str:

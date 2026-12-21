@@ -14,12 +14,9 @@ from command_line.__main__ import main
 from command_line.console import EXIT_CONFIG
 
 
-@pytest.fixture
-def bundles_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
-    root = tmp_path / "bundles"
-    root.mkdir()
-    return root
+@pytest.fixture(autouse=True)
+def _made_bundles_root(bundles_root: Path) -> None:
+    bundles_root.mkdir()
 
 
 def test_bundle_create_scaffolds_directory(bundles_root: Path) -> None:

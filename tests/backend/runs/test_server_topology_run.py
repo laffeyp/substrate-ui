@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from support.held_topology import held_topology
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 from substrate import (
     RUN_FINALISED,
     RUN_STARTED,
@@ -23,14 +23,7 @@ from backend.applications import one_shot_runs  # noqa: E402
 import server  # noqa: E402
 from topologies.session.session_management import state_folders  # noqa: E402
 
-
-@pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    _sb = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
-    app.applications.load()
-    with serving(app) as base:
-        yield base
+pytestmark = pytest.mark.usefixtures("loaded_applications")
 
 
 def _post(url: str, body: dict) -> tuple[int, dict]:

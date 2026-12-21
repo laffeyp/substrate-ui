@@ -7,22 +7,13 @@ alone."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import pytest
 import server
 
 from command_line import daemon_client
 from command_line.chat import ListTarget, SlashCommand, SlashRouter
 from command_line.console import console
-from served_daemon import served_daemon
 from topologies.session.session_vocabulary.kinds import END_ON_EXIT_SENTINEL
-
-
-@pytest.fixture(scope="module")
-def daemon(tmp_path_factory: pytest.TempPathFactory) -> Iterator[server.App]:
-    with served_daemon(tmp_path_factory.mktemp("daemon-base")) as (app, _base):
-        yield app
 
 
 @pytest.fixture

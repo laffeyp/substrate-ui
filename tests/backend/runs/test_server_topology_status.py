@@ -9,22 +9,14 @@ import time
 from pathlib import Path
 
 import pytest
-from support.serving import call, serving  # noqa: E402
+from support.serving import call  # noqa: E402
 from backend.applications.one_shot_runs import ApplicationRun  # noqa: E402
 from substrate import RunStatus  # noqa: E402
 
 import server  # noqa: E402
-from topologies.session.session_management import state_folders  # noqa: E402
 from support.serving import post_accepted
 
-
-@pytest.fixture
-def base(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    _sb = tmp_path / "sessions"
-    monkeypatch.setattr(state_folders, "sessions_base", lambda: _sb)
-    app.applications.load()
-    with serving(app) as base:
-        yield base
+pytestmark = pytest.mark.usefixtures("loaded_applications")
 
 
 def _get(url: str) -> tuple[int, dict]:
