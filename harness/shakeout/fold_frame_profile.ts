@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// One frame of a long session's fold, profiled (sprint 723). The controller folds a live stream a
-// frame at a time (`RunController.drainBatch`, src/renderer/controller/run_controller.ts); this
-// tool opens the long session's record in pane 1 (the record
-// harness/shakeout/drawing_thread_free.ts builds and keeps, DRAWFREE_RECORD=<folder>), waits for
-// the whole record to be folded, then feeds PROFILE_FRAMES frames of FRAME_CHUNKS live envelopes (a
-// tool call, its streaming chunks, its result and a reply) one frame at a time under Chromium's CPU
-// profiler (the Profiler domain over Playwright's CDP session). The pane is the focused, drawn one,
-// so a frame includes the listeners and the transcript's React render and commit, which the tool
-// waits for (an animation frame, then a macrotask). It prints each frame's time from the first
-// envelope's arrival to that draw, and the profile's functions by self time and by time on the
-// stack.
+// One frame of a long session's fold, profiled. The controller folds a live stream a frame at a
+// time (`RunController.drainBatch`, src/renderer/controller/run_controller.ts); this tool opens the
+// long session's record in pane 1 (the record harness/shakeout/drawing_thread_free.ts builds and
+// keeps, DRAWFREE_RECORD=<folder>), waits for the whole record to be folded, then feeds
+// PROFILE_FRAMES frames of FRAME_CHUNKS live envelopes (a tool call, its streaming chunks, its
+// result and a reply) one frame at a time under Chromium's CPU profiler (the Profiler domain over
+// Playwright's CDP session). The pane is the focused, drawn one, so a frame includes the listeners
+// and the transcript's React render and commit, which the tool waits for (an animation frame, then
+// a macrotask). It prints each frame's time from the first envelope's arrival to that draw, and the
+// profile's functions by self time and by time on the stack.
 //
-// Sprint 724: PROFILE_VIEW=<view> opens one of the views that read the focused pane's whole record
-// before the frames run, so a frame includes that view's listeners and render (the views are named
-// in library/long_pane_views.ts). No PROFILE_VIEW is card 723's profile, the transcript alone.
+// PROFILE_VIEW=<view> opens one of the views that read the focused pane's whole record before the
+// frames run, so a frame includes that view's listeners and render (the views are named in
+// library/long_pane_views.ts). Without PROFILE_VIEW the profile is of the transcript alone.
 //
 // PROFILE_COLLECT=1 collects garbage before the frames and prints the heap before and after. After
 // the frames the tool prints the browser's own account of them (layouts, style recalculations,
@@ -25,14 +24,16 @@
 // app runs from source. It reads no setting from the user's folders: the launch's state is a
 // scratch folder holding a copy of the record's `sessions/`.
 
-import { cpSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { forEachJsonlLine } from "../library/trace_reading";
 import { launchArgs } from "../library/launch";
 import { runFolder } from "../library/run_folder";
 import { waitForApp, waitForExpression } from "../library/window_reading";
 import { openView, VIEWS, type View } from "../library/long_pane_views";
+import { describeRecord } from "../library/long_record_build";
+import { nearestRank } from "../library/statistics";
+import { sleep } from "../library/step_verdicts";
 
 const FRAMES = Number(process.env.PROFILE_FRAMES ?? 40);
 const CHUNKS = Number(process.env.FRAME_CHUNKS ?? 50);
@@ -51,21 +52,6 @@ interface CpuProfile {
   endTime: number;
   samples: number[];
   timeDeltas: number[];
-}
-
-function describeRecord(dir: string): { sessionId: string; envelopes: number } {
-  const sessions = join(dir, "sessions");
-  const id = readdirSync(sessions).find((d) => d.startsWith("s_")) as string;
-  const record = join(sessions, id, "record");
-  const manifest = JSON.parse(readFileSync(join(record, "manifest.json"), "utf8")) as {
-    hot_segment: string;
-  };
-  let lastSeq = -1;
-  forEachJsonlLine(join(record, manifest.hot_segment), (line) => {
-    const env = JSON.parse(line) as { seq?: number };
-    if (typeof env.seq === "number" && env.seq > lastSeq) lastSeq = env.seq;
-  });
-  return { sessionId: id, envelopes: lastSeq + 1 };
 }
 
 const FRAME_DRIVER = `(function () {
@@ -91,10 +77,7 @@ const FRAME_DRIVER = `(function () {
   return raw.length;
 })()`;
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const fmt = (value: number): string => String(Math.round(value * 100) / 100);
-const nearest = (sorted: number[], q: number): number =>
-  sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
 
 const nameOf = (node: Node): string => {
   const f = node.callFrame;
@@ -231,7 +214,7 @@ async function main(): Promise<void> {
     const ms = await win.evaluate<number[]>("window.__prof.ms");
     const sorted = [...ms].sort((a, b) => a - b);
     console.log(
-      `fold_frame_profile: frame at ${size} envelopes folded: n=${ms.length} p50 ${fmt(nearest(sorted, 0.5))} p90 ${fmt(nearest(sorted, 0.9))} max ${fmt(sorted[sorted.length - 1])} ms (first envelope queued to the draw after the animation frame)`,
+      `fold_frame_profile: frame at ${size} envelopes folded: n=${ms.length} p50 ${fmt(nearestRank(sorted, 0.5))} p90 ${fmt(nearestRank(sorted, 0.9))} max ${fmt(sorted[sorted.length - 1])} ms (first envelope queued to the draw after the animation frame)`,
     );
     const { self, stack, total } = summarize(profile);
     console.log(

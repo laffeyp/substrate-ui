@@ -1475,7 +1475,7 @@
   },
   "harness/shakeout/fold_frame_profile.ts": {
     "id-length": {
-      "count": 12
+      "count": 10
     }
   },
   "harness/shakeout/four_windows_report.ts": {
