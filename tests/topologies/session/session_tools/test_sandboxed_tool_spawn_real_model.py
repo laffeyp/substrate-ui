@@ -152,6 +152,7 @@ class _StubRuns:
         self,
         name: str,
         inputs: dict[str, Any],
+        *,
         await_completion: bool,
         timeout_seconds: float | None = None,
     ) -> Any:

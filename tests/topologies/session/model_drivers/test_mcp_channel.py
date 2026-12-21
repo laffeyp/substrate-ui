@@ -56,7 +56,11 @@ class FakeHarness:
     command: tuple[str, ...] = ()
 
     def __init__(
-        self, calls: list[dict[str, Any]], echo: bool = False, channels: McpChannels | None = None
+        self,
+        calls: list[dict[str, Any]],
+        *,
+        echo: bool = False,
+        channels: McpChannels | None = None,
     ) -> None:
         self.channels = channels or McpChannels()
         self._calls = calls

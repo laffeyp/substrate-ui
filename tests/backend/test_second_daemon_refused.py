@@ -145,7 +145,7 @@ def test_second_daemon_preserves_the_owners_running_session(root: Path) -> None:
 
 
 @pytest.mark.parametrize("tcp_only", [False, True])
-def test_store_is_held_even_with_a_different_socket(root: Path, tcp_only: bool) -> None:
+def test_store_is_held_even_with_a_different_socket(root: Path, *, tcp_only: bool) -> None:
     folder = root / ("x" * 120 if tcp_only else "owner")
     with QuitDaemon(folder) as owner:
         wait_for_store_scan(owner)

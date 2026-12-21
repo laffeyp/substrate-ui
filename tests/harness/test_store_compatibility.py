@@ -81,7 +81,7 @@ def test_missing_session_is_named() -> None:
 @pytest.mark.parametrize("failure", ["", "main_read: main read 3 of 6 events"])
 @pytest.mark.parametrize("explicit_python", [False, True])
 def test_command_hands_off_in_order_and_preserves_failure(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str, explicit_python: bool
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str, *, explicit_python: bool
 ) -> None:
     main, branch = tmp_path.resolve() / "main", tmp_path.resolve() / "branch"
     override = ["--python", sys.executable] if explicit_python else []

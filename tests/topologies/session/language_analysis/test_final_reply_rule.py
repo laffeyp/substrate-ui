@@ -52,7 +52,7 @@ EVENTS = [
 
 @pytest.fixture
 def served_events(monkeypatch: pytest.MonkeyPatch) -> None:
-    def read_events(_root: Path, resolve_blobs: bool = False) -> Iterator[dict[str, Any]]:
+    def read_events(_root: Path, *, resolve_blobs: bool = False) -> Iterator[dict[str, Any]]:
         return iter(EVENTS)
 
     monkeypatch.setattr(view, "read_record", read_events)

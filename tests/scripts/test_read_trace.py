@@ -219,7 +219,7 @@ def test_each_join_failure_says_which(
     out = capsys.readouterr().out
     assert "↳ kernel seq=1 no manifest for session s1 at " in out
 
-    def unreadable(root: str, resolve_blobs: bool = False) -> None:
+    def unreadable(root: str, *, resolve_blobs: bool = False) -> None:
         raise PermissionError(root)
 
     (home / "sessions" / "s1" / "manifest.json").write_text(

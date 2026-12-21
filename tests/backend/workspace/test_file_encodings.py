@@ -41,7 +41,7 @@ def ws(tmp_path: Path) -> Path:
     ],
 )
 def test_each_encoding_reads_as_its_text_and_is_named(
-    ws: Path, name: str, encoding: str, read_only: bool, text: str | None, ends: str | None
+    ws: Path, name: str, encoding: str, *, read_only: bool, text: str | None, ends: str | None
 ) -> None:
     got = workspace_read(ws, name)
     assert (got["encoding"], got["read_only"], got["text"]) == (encoding, read_only, text)

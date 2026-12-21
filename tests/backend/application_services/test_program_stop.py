@@ -32,7 +32,7 @@ class Language:
 
 
 class NoRuns:
-    def __init__(self, flying: bool = False, ending: Any = None) -> None:
+    def __init__(self, *, flying: bool = False, ending: Any = None) -> None:
         self.flying = flying
         self.ending = ending
         self.limits: list[float] = []
@@ -69,6 +69,7 @@ def _stop(
     tmp_path: Path,
     outcomes: dict[str, BaseException | None],
     statuses: dict[str, SessionStatus],
+    *,
     flying: bool = False,
 ) -> tuple[ProgramStop, Ending, Language, Any]:
     catalog = make_registry(base=tmp_path / "sessions").catalog
@@ -88,7 +89,7 @@ def _stop(
     stop = ProgramStop(
         language,
         BackgroundWork(),
-        NoRuns(flying, ending),
+        NoRuns(flying=flying, ending=ending),
         catalog,
         ending,  # type: ignore[arg-type]
     )

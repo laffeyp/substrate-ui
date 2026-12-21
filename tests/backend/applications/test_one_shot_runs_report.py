@@ -89,7 +89,7 @@ def test_a_failure_as_the_limit_passes_reaches_the_caller_or_the_callback_once(
     release = threading.Event()
     real_rmtree = one_shot_runs.shutil.rmtree
 
-    def held_cleanup(path: Any, ignore_errors: bool = False) -> None:
+    def held_cleanup(path: Any, *, ignore_errors: bool = False) -> None:
         failed.set()
         release.wait(10)
         real_rmtree(path, ignore_errors=ignore_errors)
@@ -175,7 +175,7 @@ def finishing(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.parametrize("awaited", [True, False])
 def test_a_run_reports_its_start_and_its_finish_once_each(
-    tmp_path: Path, finishing: None, awaited: bool
+    tmp_path: Path, finishing: None, *, awaited: bool
 ) -> None:
     started: list[tuple[str, str, bool]] = []
     finished: list[tuple[str, str, str, int]] = []
@@ -325,7 +325,7 @@ class _CancelledRuntime:
 
 @pytest.mark.parametrize("awaited", [True, False])
 def test_a_run_whose_task_is_cancelled_closes_as_incomplete_and_not_as_a_fault(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, finishing: None, awaited: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, finishing: None, *, awaited: bool
 ) -> None:
     monkeypatch.setattr(one_shot_runs, "Runtime", _CancelledRuntime)
     runs, started, finished, faulted = _closings(tmp_path)

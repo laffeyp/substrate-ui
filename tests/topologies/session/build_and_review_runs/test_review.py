@@ -156,7 +156,7 @@ def test_the_review_tool_reads_the_form() -> None:
 
 @pytest.mark.parametrize("ended_before_the_turn_returns", [False, True])
 def test_a_caller_starts_two_reviews_and_reads_both(
-    tmp_path: Path, ended_before_the_turn_returns: bool
+    tmp_path: Path, *, ended_before_the_turn_returns: bool
 ) -> None:
     repo = _repo_with_branch(tmp_path)
     table = RunTable()

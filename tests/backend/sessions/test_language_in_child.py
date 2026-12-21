@@ -271,7 +271,7 @@ def _hold_open(base: str, path: str) -> socket.socket:
     return sock
 
 
-def _hang_up(sock: socket.socket, reset: bool) -> None:
+def _hang_up(sock: socket.socket, *, reset: bool) -> None:
     if reset:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
     sock.close()
@@ -279,7 +279,7 @@ def _hang_up(sock: socket.socket, reset: bool) -> None:
 
 @pytest.mark.parametrize("reset", [False, True], ids=["closed", "reset"])
 def test_a_request_that_hangs_up_with_no_other_waiting_ends_the_child(
-    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reset: bool
+    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, reset: bool
 ) -> None:
     sid = _session(base)
     slow = stand_in(tmp_path, delay=60)
@@ -287,7 +287,7 @@ def test_a_request_that_hangs_up_with_no_other_waiting_ends_the_child(
     sock = _hold_open(base, f"/api/session/{sid}/language")
     assert wait_until(lambda: bool(slow.pids()), 10)
     (pid,) = slow.pids()
-    _hang_up(sock, reset)
+    _hang_up(sock, reset=reset)
     assert wait_until(lambda: not alive(pid), 5)
     fast = stand_in(tmp_path)
     monkeypatch.setattr(child_process, "child_command", fast.command)
@@ -297,7 +297,7 @@ def test_a_request_that_hangs_up_with_no_other_waiting_ends_the_child(
 
 @pytest.mark.parametrize("reset", [False, True], ids=["closed", "reset"])
 def test_the_child_goes_on_while_another_request_waits_on_it(
-    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reset: bool
+    app: server.App, base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, reset: bool
 ) -> None:
     sid = _session(base)
     launches = stand_in(tmp_path, delay=3)
@@ -307,7 +307,7 @@ def test_the_child_goes_on_while_another_request_waits_on_it(
     (pid,) = launches.pids()
     joiner, answer = _get_in_thread(base + f"/api/session/{sid}/language")
     time.sleep(0.5)
-    _hang_up(owner, reset)
+    _hang_up(owner, reset=reset)
     time.sleep(1.0)
     assert alive(pid)
     joiner.join(30)

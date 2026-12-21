@@ -142,7 +142,7 @@ def test_build_handoff_rejects_uncommitted_work(tmp_path: Path, state: str) -> N
 
 
 @pytest.mark.parametrize("detached", [False, True])
-def test_build_handoff_requires_its_named_branch(tmp_path: Path, detached: bool) -> None:
+def test_build_handoff_requires_its_named_branch(tmp_path: Path, *, detached: bool) -> None:
     repository, base = _repository(tmp_path)
     _in(repository, "checkout", "-qb", "other")
     if detached:
@@ -169,7 +169,7 @@ def test_clean_noop_build_and_detached_review_remain_done(tmp_path: Path) -> Non
 @pytest.mark.parametrize("reason,outcome", [("interrupted", "stopped"), ("model_error", "failed")])
 @pytest.mark.parametrize("missing", [False, True])
 def test_handoff_checks_preserve_stop_and_error(
-    tmp_path: Path, reason: str, outcome: str, missing: bool
+    tmp_path: Path, reason: str, outcome: str, *, missing: bool
 ) -> None:
     repository, base = _repository(tmp_path)
     (repository / "a.txt").write_text("pending\n")

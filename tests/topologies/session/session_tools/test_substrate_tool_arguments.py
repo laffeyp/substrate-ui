@@ -62,7 +62,12 @@ class _Client:
         return False
 
     def start(
-        self, name: str, inputs: Any, await_completion: bool, timeout_seconds: float | None = None
+        self,
+        name: str,
+        inputs: Any,
+        *,
+        await_completion: bool,
+        timeout_seconds: float | None = None,
     ) -> Any:
         keywords: dict[str, Any] = {"await_completion": await_completion}
         if timeout_seconds is not None:

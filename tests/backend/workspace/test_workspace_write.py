@@ -34,7 +34,7 @@ def ws(tmp_path: Path) -> Path:
     return root
 
 
-def _session(base: str, ws: Path, turn: bool = True) -> str:
+def _session(base: str, ws: Path, *, turn: bool = True) -> str:
     status, body = call(
         "POST", base + "/api/session", {"driver": "deterministic", "workspace": str(ws)}
     )

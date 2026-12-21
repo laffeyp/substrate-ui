@@ -74,7 +74,7 @@ def test_process_limit() -> Iterator[None]:
 
 
 class _Daemon:
-    def __init__(self, tmp_path: Path, plant: bool) -> None:
+    def __init__(self, tmp_path: Path, *, plant: bool) -> None:
         home = tmp_path / "home"
         home.mkdir()
         launcher = tmp_path / "launch.py"

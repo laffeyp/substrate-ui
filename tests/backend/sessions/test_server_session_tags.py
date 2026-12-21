@@ -172,7 +172,7 @@ def test_an_interrupt_with_nothing_running_says_so(base: str, tier: str) -> None
 
 
 @pytest.mark.parametrize("awaited", [True, False])
-def test_a_one_shot_run_is_traced_from_its_start_to_its_finish(base: str, awaited: bool) -> None:
+def test_a_one_shot_run_is_traced_from_its_start_to_its_finish(base: str, *, awaited: bool) -> None:
     mark = trace_mark()
     status, body = call(
         "POST",

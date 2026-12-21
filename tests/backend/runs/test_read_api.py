@@ -182,7 +182,7 @@ def _finished(base: str, name: str) -> dict:
         time.sleep(0.05)
 
 
-def _topology_run(app: server.App, base: str, await_completion: bool = True) -> dict:
+def _topology_run(app: server.App, base: str, *, await_completion: bool = True) -> dict:
 
     app.applications.load()
     return post_json(
