@@ -29,7 +29,7 @@ def test_each_position_writes_its_text_and_the_default_writes_none() -> None:
     assert rare.text == RARE and rare.provenance == {"control": "handoff", "position": "rare"}
     (eager,) = control_fragments("normal", "neutral", "eager")
     assert eager.text == EAGER
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="'sometimes' is not a valid HandoffPosition"):
         control_fragments("normal", "neutral", "sometimes")
 
 

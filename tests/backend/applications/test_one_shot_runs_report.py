@@ -245,7 +245,7 @@ def test_an_awaited_run_that_raises_to_its_waiting_caller_closes_as_failed(
     tmp_path: Path, raising: None
 ) -> None:
     runs, started, finished, faulted = _closings(tmp_path)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="the run raised"):
         runs.start("best_of_n_verified", _INPUTS, await_completion=True)
     assert [(s[2]) for s in started] == [True]
     assert [(f[0], f[2]) for f in finished] == [(started[0][0], "failed")]

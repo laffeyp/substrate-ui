@@ -209,7 +209,7 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
         with monkeypatch.context() as patch:
             patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.EMFILE))
             for _ in range(500):
-                with pytest.raises(OSError):
+                with pytest.raises(OSError, match=os.strerror(errno.EMFILE)):
                     srv.get_request()
         first = capsys.readouterr().out
         assert _line_count(first) == 1, first
@@ -222,13 +222,13 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
         with monkeypatch.context() as patch:
             patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ENFILE))
             for _ in range(3):
-                with pytest.raises(OSError):
+                with pytest.raises(OSError, match=os.strerror(errno.ENFILE)):
                     srv.get_request()
         second = capsys.readouterr().out
         assert _line_count(second) == 1 and "ENFILE" in second, second
         with monkeypatch.context() as patch:
             patch.setattr(socketserver.TCPServer, "get_request", refuse(errno.ECONNABORTED))
-            with pytest.raises(OSError):
+            with pytest.raises(OSError, match=os.strerror(errno.ECONNABORTED)):
                 srv.get_request()
         assert capsys.readouterr().out == ""
     finally:

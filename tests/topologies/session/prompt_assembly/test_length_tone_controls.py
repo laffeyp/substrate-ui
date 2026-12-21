@@ -80,7 +80,7 @@ def test_each_position_writes_its_text_and_the_defaults_write_nothing() -> None:
     assert [f.text for f in control_fragments("full", "neutral")] == [
         LENGTH_TEXTS[LengthPosition.FULL]
     ]
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="'warm' is not a valid LengthPosition"):
         control_fragments("warm", "neutral")
     assert PromptSource.CONTROL in SESSION_OPEN_SOURCES and PromptSource.CONTROL in SYSTEM_SOURCES
 
@@ -156,9 +156,9 @@ def test_the_registry_holds_the_positions_and_refuses_unknown_ones(tmp_path: Pat
     )
     assert (m.length, m.tone) == ("full", "dry")
     assert (reg.manifest_edits.set_controls("s_a", length="terse", tone=None).length) == "terse"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="length must be one of .*; got 'enormous'"):
         reg.manifest_edits.set_controls("s_a", length="enormous", tone=None)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="tone must be one of"):
         reg.catalog.create(
             session_id="s_b",
             name=None,
