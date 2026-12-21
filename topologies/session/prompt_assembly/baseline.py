@@ -1,22 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The session's environment baseline (session vocabulary § P.2).
+"""The environment a session starts in, and the text that tells a model of it.
 
-`session_baseline` reads the facts a model needs about where it runs: the workspace, the git
-repository it sits in, the platform, the driver, the date, and the project's own context file.
-It reads git, the clock and the file system, so the daemon calls it, not the topology; the
-topology records the dict it is given (`RunStarted.baseline`, `SessionStarted.baseline`) and
-writes `render_baseline`'s text as the `baseline` fragment on the system channel.
-
-Product spec §7 and tech spec §1.6.5 designed this baseline; it was not built until K273.
+`session_baseline` reads the facts: the workspace, its git repository, the platform, the driver, the
+date, and the project's own context file. It reads git, the clock and the file system, so it is
+called where a session is opened and not by the topology, which is given the facts: it records them
+on `SessionStarted` and writes `render_baseline`'s text as the `baseline` fragment.
 """
 
 from __future__ import annotations
 
-import datetime as _dt
-import platform as _platform
+import platform
 import socket
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -58,43 +55,42 @@ def _read_capped(path: Path, limit: int) -> str | None:
         return None
 
 
+def _repository_facts(workspace: Path, root: str) -> dict[str, str]:
+    diff = _git(workspace, "diff", "HEAD")
+    facts = {
+        "repo_root": root,
+        "branch": _git(workspace, "rev-parse", "--abbrev-ref", "HEAD"),
+        "commit": _git(workspace, "rev-parse", "HEAD"),
+        "readme_head": _read_capped(Path(root) / "README.md", README_HEAD_BYTES),
+        "git_diff": _capped(diff, GIT_DIFF_BYTES) if diff else None,
+    }
+    return {key: fact for key, fact in facts.items() if fact}
+
+
 def session_baseline(
     workspace: Path | str,
     driver_name: str,
     driver_command: tuple[str, ...] = (),
     *,
-    today: _dt.date | None = None,
+    today: date | None = None,
 ) -> dict[str, Any]:
-    ws = Path(workspace)
-    out: dict[str, Any] = {"workspace": str(ws)}
-    root = _git(ws, "rev-parse", "--show-toplevel")
-    if root:
-        out["repo_root"] = root
-        for key, args in (
-            ("branch", ("rev-parse", "--abbrev-ref", "HEAD")),
-            ("commit", ("rev-parse", "HEAD")),
-        ):
-            value = _git(ws, *args)
-            if value:
-                out[key] = value
-        readme = _read_capped(Path(root) / "README.md", README_HEAD_BYTES)
-        if readme:
-            out["readme_head"] = readme
-        diff = _git(ws, "diff", "HEAD")
-        if diff:
-            out["git_diff"] = _capped(diff, GIT_DIFF_BYTES)
-    else:
-        out["cwd"] = str(ws)
-        out["hostname"] = socket.gethostname()
-    out["platform"] = f"{_platform.system()} {_platform.release()} ({_platform.machine()})"
-    out["driver"] = driver_name
-    out["model_id"] = model_from_command(driver_command) or driver_name
-    out["date"] = (today or _dt.date.today()).isoformat()
-    context_root = Path(root) if root else ws
-    context = _read_capped(context_root / ".substrate" / "context.md", CONTEXT_FILE_BYTES)
-    if context:
-        out["project_context"] = context
-    return out
+    folder = Path(workspace)
+    root = _git(folder, "rev-parse", "--show-toplevel")
+    around = (
+        _repository_facts(folder, root)
+        if root
+        else {"cwd": str(folder), "hostname": socket.gethostname()}
+    )
+    context = _read_capped(Path(root or folder) / ".substrate" / "context.md", CONTEXT_FILE_BYTES)
+    return {
+        "workspace": str(folder),
+        **around,
+        "platform": f"{platform.system()} {platform.release()} ({platform.machine()})",
+        "driver": driver_name,
+        "model_id": model_from_command(driver_command) or driver_name,
+        "date": (today or date.today()).isoformat(),
+        **({"project_context": context} if context else {}),
+    }
 
 
 _LABELS = (

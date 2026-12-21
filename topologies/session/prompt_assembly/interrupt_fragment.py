@@ -1,26 +1,15 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""interrupt fragment source — Phase 8 item 7.
+"""The `interrupt_fragment` Producer, which tells the model that the user asked it to stop.
 
-Fires on an `InterruptRequested` envelope the daemon injects onto the
-session's live record via `Runtime.inject_event` when the user presses
-Shift+ESC (soft interrupt) during a tool. Yields one
-`PromptFragment(source="interrupt", text=<directive>, precedence=95,
-provenance={tier, source_of_interrupt})`.
-
-Precedence 95 lets the interrupt directive land late in the composed
-prompt, close to the model's action. Turn-scoped: the FragmentCohort
-clears the entry on the next `PromptComposed`, so the interrupt fires
-exactly once and does not bleed across subsequent turns.
-
-The model producer builds each step's prompt from the cohort (K261), so the next step after
-the interrupt carries the directive beside the tool result.
+An `InterruptRequested` from the session's input starts it, and it writes the directive as one
+prompt fragment. The fragment's precedence puts it late in the prompt, close to what the model does
+next, and it stands in the next prompt alone.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
-from typing import Any
+from collections.abc import AsyncIterator, Callable, Mapping
 
 from topologies.session.events import PromptFragment
 from topologies.session.session_vocabulary.prompt_sources import PromptSource
@@ -34,16 +23,16 @@ _DIRECTIVE = (
 )
 
 
-def interrupt_fragment_producer_factory() -> Callable[[], Any]:
+type InterruptBody = Callable[[Mapping[str, str]], AsyncIterator[PromptFragment]]
 
-    async def _interrupt(inp: Any) -> AsyncIterator[PromptFragment]:
-        tier = str(inp.get("tier", "")) if hasattr(inp, "get") else ""
-        source = str(inp.get("source", "")) if hasattr(inp, "get") else ""
+
+def interrupt_fragment_producer_factory() -> Callable[[], InterruptBody]:
+    async def _interrupt(asked: Mapping[str, str]) -> AsyncIterator[PromptFragment]:
         yield PromptFragment(
             source=PromptSource.INTERRUPT,
             text=_DIRECTIVE,
             precedence=_PRECEDENCE,
-            provenance={"tier": tier, "source": source},
+            provenance={"tier": str(asked["tier"]), "source": str(asked["source"])},
         )
 
     return lambda: _interrupt
