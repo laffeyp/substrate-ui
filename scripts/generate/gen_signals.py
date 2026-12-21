@@ -1,19 +1,17 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Generate the vocabulary's names and payload types from
-src/renderer/vocabulary/signals/versions/current.json.
+"""Generate the names and payload types of the signal vocabulary for TypeScript and Python.
 
-The tag names and enum values are written in current.json and nowhere else; the code names them
-through these files (sprint 363):
+The tag names and enum values are written in src/renderer/vocabulary/signals/versions/current.json
+and nowhere else; the code names them through these files:
 
-  src/renderer/vocabulary/signals.gen.ts, src/shared/signals.gen.ts  `Signal` and one string enum
-  per enum
-                                                          field,
-                                                   `SignalPayloads` (each tag's payload type),
-                                                   `TEMPORAL_WITHIN_MS` (each timing rule's window)
-  signals_gen.py                                   `Signal` and one StrEnum per enum field
+  src/renderer/vocabulary/signals.gen.ts and src/shared/signals.gen.ts
+      `Signal`, one string enum for each enum field, `SignalPayloads` (each tag's payload type) and
+      `TEMPORAL_WITHIN_MS` (each timing rule's window)
+  signals_gen.py
+      `Signal` and one StrEnum for each enum field
 
-Usage, from substrate-ui/:
+Usage, from the root of the repository:
   python3 scripts/generate/gen_signals.py          # write the files
   python3 scripts/generate/gen_signals.py --check  # exit 1 if any is stale
 """
@@ -24,6 +22,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
 VOCAB = ROOT / "src" / "renderer" / "vocabulary" / "signals" / "versions" / "current.json"
@@ -41,42 +40,7 @@ NOTE = (
     "tests/test_signals_generated.py fails when stale."
 )
 
-
-def pascal(s: str) -> str:
-    return "".join(p[:1].upper() + p[1:] for p in s.lower().split("_"))
-
-
-def parse_type(spec: str) -> tuple[str, list[str], bool]:
-    t = re.sub(r"\s*\([^)]*\)", "", spec).strip()
-    nullable = t.endswith(" or null")
-    if nullable:
-        t = t[: -len(" or null")].strip()
-    if t.startswith("enum "):
-        return "enum", [x.strip() for x in t[5:].split("|")], nullable
-    if t.startswith("list"):
-        return "list", [], nullable
-    return t, [], nullable
-
-
-def load() -> dict:
-    return json.loads(VOCAB.read_text())
-
-
-def live_tags(vocab: dict) -> list[dict]:
-    return [t for t in vocab["tags"] if not t.get("retired")]
-
-
-def enum_fields(vocab: dict) -> list[tuple[dict, str, list[str]]]:
-    out = []
-    for t in vocab["tags"]:
-        for f, spec in t.get("field_types", {}).items():
-            base, values, _ = parse_type(spec)
-            if base == "enum":
-                out.append((t, f, values))
-    return out
-
-
-TS_BASE = {
+TYPESCRIPT_TYPES = {
     "int": "number",
     "float": "number",
     "string": "string",
@@ -86,84 +50,161 @@ TS_BASE = {
 }
 
 
-def render_ts(vocab: dict) -> str:
-    q = json.dumps
-    lines = [*("// " + h for h in HEADER.splitlines()), *("// " + n for n in NOTE.splitlines()), ""]
-    lines.append(f"export const VOCAB_VERSION = {q(vocab['vocabulary_version'])};")
-    windows = ", ".join(
-        f"{i['id']}: {i['within_ms']}" for i in vocab["temporal_invariants"]["invariants"]
+class FieldType(NamedTuple):
+    base: str
+    values: list[str]
+    is_nullable: bool
+
+
+class Field(NamedTuple):
+    name: str
+    type: FieldType
+    is_optional: bool
+
+
+class Tag(NamedTuple):
+    name: str
+    is_retired: bool
+    types: dict[str, FieldType]
+    fields: list[Field]
+
+
+class Vocabulary(NamedTuple):
+    version: str
+    tags: list[Tag]
+    windows: dict[str, int]
+
+    @property
+    def live_tags(self) -> list[Tag]:
+        return [tag for tag in self.tags if not tag.is_retired]
+
+
+def parse_type(written: str) -> FieldType:
+    text = re.sub(r"\s*\([^)]*\)", "", written).strip()
+    is_nullable = text.endswith(" or null")
+    text = text.removesuffix(" or null").strip()
+    if text.startswith("enum "):
+        values = [value.strip() for value in text.removeprefix("enum ").split("|")]
+        return FieldType("enum", values, is_nullable)
+    return FieldType("list" if text.startswith("list") else text, [], is_nullable)
+
+
+def parse_tag(raw: dict) -> Tag:
+    types = {name: parse_type(written) for name, written in raw.get("field_types", {}).items()}
+    optional = raw.get("optional_payload", [])
+    fields = [
+        Field(name, types.get(name, parse_type("object")), is_optional=name in optional)
+        for name in (*raw["payload"], *optional)
+    ]
+    return Tag(raw["name"], bool(raw.get("retired")), types, fields)
+
+
+def load_vocabulary() -> Vocabulary:
+    raw = json.loads(VOCAB.read_text())
+    rules = raw["temporal_invariants"]["invariants"]
+    return Vocabulary(
+        version=raw["vocabulary_version"],
+        tags=[parse_tag(tag) for tag in raw["tags"]],
+        windows={rule["id"]: rule["within_ms"] for rule in rules},
     )
-    lines += [
+
+
+def pascal(name: str) -> str:
+    return "".join(word.capitalize() for word in name.split("_"))
+
+
+def enums(vocabulary: Vocabulary) -> dict[str, list[str]]:
+    return {
+        pascal(tag.name) + pascal(name): field_type.values
+        for tag in vocabulary.tags
+        for name, field_type in tag.types.items()
+        if field_type.base == "enum"
+    }
+
+
+def typescript_enum(name: str, members: dict[str, str]) -> list[str]:
+    lines = [f"  {member} = {json.dumps(value)}," for member, value in members.items()]
+    return [f"export enum {name} {{", *lines, "}", ""]
+
+
+def typescript_field(tag: Tag, field: Field) -> str:
+    is_enum = field.type.base == "enum"
+    base = pascal(tag.name) + pascal(field.name) if is_enum else TYPESCRIPT_TYPES[field.type.base]
+    optional = "?" if field.is_optional else ""
+    nullable = " | null" if field.type.is_nullable else ""
+    return f"{field.name}{optional}: {base}{nullable}"
+
+
+def typescript_payload(tag: Tag) -> str:
+    if not tag.fields:
+        return f"  [Signal.{tag.name}]: Record<string, never>;"
+    fields = "; ".join(typescript_field(tag, field) for field in tag.fields)
+    return f"  [Signal.{tag.name}]: {{ {fields} }};"
+
+
+def render_typescript(vocabulary: Vocabulary) -> str:
+    windows = ", ".join(f"{rule}: {window}" for rule, window in vocabulary.windows.items())
+    lines = [
+        *(f"// {line}" for line in (*HEADER.splitlines(), *NOTE.splitlines())),
+        "",
+        f"export const VOCAB_VERSION = {json.dumps(vocabulary.version)};",
         "",
         "/** Each temporal rule's window in ms, by its id in temporal_invariants. */",
         f"export const TEMPORAL_WITHIN_MS = {{ {windows} }} as const;",
+        "",
+        *typescript_enum("Signal", {tag.name: tag.name for tag in vocabulary.live_tags}),
     ]
-    lines += ["", "export enum Signal {"]
-    lines += [f"  {t['name']} = {q(t['name'])}," for t in live_tags(vocab)]
-    lines += ["}", ""]
-    for t, f, values in enum_fields(vocab):
-        lines.append(f"export enum {pascal(t['name']) + pascal(f)} {{")
-        lines += [f"  {v.upper()} = {q(v)}," for v in values]
-        lines += ["}", ""]
-    lines.append("export interface SignalPayloads {")
-    for t in live_tags(vocab):
-        types = t.get("field_types", {})
-        fields = []
-        for f in [*t["payload"], *t.get("optional_payload", [])]:
-            base, _, nullable = parse_type(types.get(f, "object"))
-            ts = pascal(t["name"]) + pascal(f) if base == "enum" else TS_BASE[base]
-            opt = "?" if f in t.get("optional_payload", []) else ""
-            fields.append(f"{f}{opt}: {ts}{' | null' if nullable else ''}")
-        lines.append(
-            f"  [Signal.{t['name']}]: {{ {'; '.join(fields)} }};"
-            if fields
-            else f"  [Signal.{t['name']}]: Record<string, never>;"
-        )
-    lines += ["}", ""]
+    for name, values in enums(vocabulary).items():
+        lines += typescript_enum(name, {value.upper(): value for value in values})
+    payloads = [typescript_payload(tag) for tag in vocabulary.live_tags]
+    lines += ["export interface SignalPayloads {", *payloads, "}", ""]
     return "\n".join(lines)
 
 
-def render_py(vocab: dict) -> str:
-    q = json.dumps
+def python_enum(name: str, members: dict[str, str]) -> list[str]:
+    lines = [f"    {member} = {json.dumps(value)}" for member, value in members.items()]
+    return ["", "", f"class {name}(StrEnum):", *lines]
+
+
+def render_python(vocabulary: Vocabulary) -> str:
     lines = [
-        *("# " + h for h in HEADER.splitlines()),
-        '"""' + NOTE + '"""',
+        *(f"# {line}" for line in HEADER.splitlines()),
+        f'"""{NOTE}"""',
         "",
         "from enum import StrEnum",
         "",
-        f"VOCAB_VERSION = {q(vocab['vocabulary_version'])}",
-        "",
-        "",
-        "class Signal(StrEnum):",
+        f"VOCAB_VERSION = {json.dumps(vocabulary.version)}",
+        *python_enum("Signal", {tag.name: tag.name for tag in vocabulary.live_tags}),
     ]
-    lines += [f"    {t['name']} = {q(t['name'])}" for t in live_tags(vocab)]
-    for t, f, values in enum_fields(vocab):
-        lines += ["", "", f"class {pascal(t['name']) + pascal(f)}(StrEnum):"]
-        lines += [f"    {v.upper()} = {q(v)}" for v in values]
-    lines.append("")
-    return "\n".join(lines)
+    for name, values in enums(vocabulary).items():
+        lines += python_enum(name, {value.upper(): value for value in values})
+    return "\n".join([*lines, ""])
 
 
 def outputs() -> dict[Path, str]:
-    vocab = load()
-    ts = render_ts(vocab)
-    return {**{p: ts for p in TS_OUTS}, PY_OUT: render_py(vocab)}
+    vocabulary = load_vocabulary()
+    typescript = render_typescript(vocabulary)
+    return {**dict.fromkeys(TS_OUTS, typescript), PY_OUT: render_python(vocabulary)}
 
 
-def main() -> int:
-    outs = outputs()
-    if "--check" in sys.argv:
-        stale = [p for p, text in outs.items() if not p.exists() or p.read_text() != text]
-        for p in stale:
-            sys.stderr.write(
-                f"gen_signals: {p} is stale; run python3 scripts/generate/gen_signals.py\n"
-            )
-        return 1 if stale else 0
-    for p, text in outs.items():
-        p.write_text(text)
-        print(f"gen_signals: wrote {p}")
+def report_stale(texts: dict[Path, str]) -> int:
+    stale = [path for path, text in texts.items() if not path.exists() or path.read_text() != text]
+    for path in stale:
+        sys.stderr.write(
+            f"gen_signals: {path} is stale; run python3 scripts/generate/gen_signals.py\n"
+        )
+    return 1 if stale else 0
+
+
+def main(arguments: list[str]) -> int:
+    texts = outputs()
+    if "--check" in arguments:
+        return report_stale(texts)
+    for path, text in texts.items():
+        path.write_text(text)
+        print(f"gen_signals: wrote {path}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
