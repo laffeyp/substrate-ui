@@ -387,7 +387,7 @@
   "substrate-ui/topologies/session/model_drivers/context_window.py": 1,
   "substrate-ui/topologies/session/model_drivers/driver.py": 1,
   "substrate-ui/topologies/session/model_drivers/mcp_channel.py": 6,
-  "substrate-ui/topologies/session/model_drivers/responders.py": 6,
+  "substrate-ui/topologies/session/model_drivers/responders.py": 1,
   "substrate-ui/topologies/session/model_drivers/roster.py": 2,
   "substrate-ui/topologies/session/prompt_assembly/baseline.py": 2,
   "substrate-ui/topologies/session/prompt_assembly/history_window.py": 3,
