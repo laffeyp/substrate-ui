@@ -126,15 +126,15 @@ def test_fault_where_names_a_function_in_a_file_under_daemon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     daemon_dir = str(tmp_path / "daemon") + os.sep
-    monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
+    monkeypatch.setattr(trace, "_BACKEND_DIR", daemon_dir)
     exc = _raise_from(daemon_dir + "probe.py")
     assert fault_where(exc) == "probe_function"
 
 
 def test_the_folders_whose_frames_count_are_the_daemon_and_orchestration_packages() -> None:
-    assert trace._DAEMON_DIR == str(Path(trace.__file__).resolve().parent) + os.sep
+    assert trace._BACKEND_DIR == str(Path(trace.__file__).resolve().parent) + os.sep
     assert trace._TOPOLOGIES_DIR == str(Path(topologies.__file__).resolve().parent) + os.sep
-    assert one_shot_runs.__file__.startswith(trace._DAEMON_DIR)
+    assert one_shot_runs.__file__.startswith(trace._BACKEND_DIR)
 
 
 def test_fault_where_names_a_function_in_a_file_under_orchestration(
@@ -151,7 +151,7 @@ def test_fault_where_names_the_deepest_function_between_the_route_and_the_fault(
 ) -> None:
     daemon_dir = str(tmp_path / "daemon") + os.sep
     orchestration_dir = str(tmp_path / "topologies") + os.sep
-    monkeypatch.setattr(trace, "_DAEMON_DIR", daemon_dir)
+    monkeypatch.setattr(trace, "_BACKEND_DIR", daemon_dir)
     monkeypatch.setattr(trace, "_TOPOLOGIES_DIR", orchestration_dir)
     inner: dict[str, Any] = {}
     exec(  # noqa: S102 - a fixed probe

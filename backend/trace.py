@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The server's trace: the launch-trace writer and the function name a fault reports."""
+"""The server's trace: its writer, the area of a route, and the function a fault came from."""
 
 from __future__ import annotations
 
@@ -11,10 +11,11 @@ import sys
 import threading
 import time
 import traceback
+from types import TracebackType
 from typing import Any
 
-from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from signals_gen import ApiRefusedArea, SessionCreatedContinuedFrom, Signal
+from topologies.session.session_management.session_catalog.manifest import SessionManifest
 
 _AREA_RULES: tuple[tuple[str, ApiRefusedArea], ...] = (
     (r"/api/session/[^/]+/(turn|interrupt)", ApiRefusedArea.TURN),
@@ -132,8 +133,8 @@ class _Trace:
 TRACE = _Trace()
 
 
-_DAEMON_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
-_PROGRAM_ROOT = os.path.dirname(os.path.dirname(_DAEMON_DIR))
+_BACKEND_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
+_PROGRAM_ROOT = os.path.dirname(os.path.dirname(_BACKEND_DIR))
 _SERVER_FILE = os.path.join(_PROGRAM_ROOT, "server.py")
 _TOPOLOGIES_DIR = os.path.join(_PROGRAM_ROOT, "topologies") + os.sep
 
@@ -143,7 +144,7 @@ def fault_where(exc: BaseException) -> str:
     tb = exc.__traceback__
     while tb is not None:
         filename = tb.tb_frame.f_code.co_filename
-        if filename == _SERVER_FILE or filename.startswith((_DAEMON_DIR, _TOPOLOGIES_DIR)):
+        if filename == _SERVER_FILE or filename.startswith((_BACKEND_DIR, _TOPOLOGIES_DIR)):
             where = tb.tb_frame.f_code.co_name
         tb = tb.tb_next
     return where
@@ -209,13 +210,15 @@ def install_fault_hooks() -> None:
             )
         before_thread(args)
 
-    def on_main(kind: type[BaseException], value: BaseException, tb: Any) -> None:
+    def on_main(
+        kind: type[BaseException], value: BaseException, trace: TracebackType | None
+    ) -> None:
         if not isinstance(value, (SystemExit, KeyboardInterrupt)):
             TRACE.emit(
                 Signal.SERVER_UNCAUGHT,
                 {"thread": "MainThread", "error_type": kind.__name__, "where": fault_where(value)},
             )
-        before_sys(kind, value, tb)
+        before_sys(kind, value, trace)
 
     threading.excepthook = on_thread
     sys.excepthook = on_main
