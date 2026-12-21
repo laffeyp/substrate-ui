@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Each pane's editor keeps its own tabs (sprint 499). Before, one editor store per window held
-// every pane's tabs, so pane 2's editor drew pane 1's tab names, files of another session's
-// workspace that do not open there. The gate binds two panes to two real fixture folders
-// (harness/fixtures/code, copied), opens files in each pane's editor, and reads after each switch:
+// Each pane's editor keeps its own tabs: pane 2's editor never draws pane 1's tab names, files of
+// another session's workspace that do not open there. The gate binds two panes to two real fixture
+// folders (harness/fixtures/code, copied), opens files in each pane's editor, and reads after each
+// switch:
 //   tabs  — the DOM's tab row names only that pane's files, in the order opened;
 //   text  — the shown file's code holds a line of that file on disk;
 //   trace — after quit, each EDITOR_DRAWN record names its pane and that pane's tab count.
@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { firstTurn, leaveEditor, openEditor } from "../library/pane_driving";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 import { scratchDir } from "../library/scratch_folders";
@@ -35,33 +36,6 @@ const tabs = (win: Page) =>
       .filter((e) => (e as HTMLElement).offsetParent !== null)
       .map((e) => e.getAttribute("data-editor-tab")),
   );
-
-async function firstTurn(win: Page, pane: number): Promise<void> {
-  await win.locator("textarea[data-input-bar]").filter({ visible: true }).last().fill("hello");
-  await win.keyboard.press("Enter");
-  await win.waitForFunction(
-    (n) =>
-      !!(
-        window as unknown as { __vm?: { get(n: number): { snapshot(): { parkReason: unknown } } } }
-      ).__vm
-        ?.get(n)
-        ?.snapshot().parkReason,
-    pane,
-    { timeout: 30_000 },
-  );
-}
-
-async function openEditor(win: Page): Promise<void> {
-  await win.keyboard.press("Meta+Shift+E");
-  await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
-  await settled(win);
-}
-
-async function leaveEditor(win: Page): Promise<void> {
-  await win.keyboard.press("Meta+Shift+E");
-  await win.locator("[data-editor-view]").first().waitFor({ state: "hidden", timeout: 10_000 });
-  await settled(win);
-}
 
 async function open(win: Page, rel: string, root: string): Promise<void> {
   await win.locator(`[data-tree-row="${rel}"]`).first().click();
