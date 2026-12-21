@@ -26,3 +26,8 @@ def read_frames(record_root: Path) -> list[dict[str, Any]]:
 
 def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
     return [recorded for recorded in frames if recorded["kind"] == kind]
+
+
+def streamed_pieces(frames: list[dict[str, Any]]) -> list[tuple[str, int, bool]]:
+    payloads = [recorded["payload"] for recorded in frames]
+    return [(payload["chunk"], payload["offset"], payload["eof"]) for payload in payloads]

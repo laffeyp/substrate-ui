@@ -5,7 +5,6 @@ and one never registered are refused, and without a topology no turn runs."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -18,12 +17,8 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
-from support.registry_build import delegate_owners, make_registry
+from support.registry_build import delegate_owners, make_registry, scratch_ws
 from topologies.session.events import UserMessage as SessionUserMessage
-
-
-def scratch_ws(name: str) -> str:
-    return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
 def _factory(manifest: SessionManifest, first_turn_user_message: object = None) -> Topology:

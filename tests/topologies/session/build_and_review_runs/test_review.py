@@ -5,7 +5,6 @@ read-only tools, for one turn; its reply is the review."""
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import pytest
@@ -16,6 +15,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_specification import RunDriver
 from topologies.session.build_and_review_runs.run_table import CallerRuns
+from run_waits import wait_until_ended
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.build_and_review_runs.review import REVIEW_STYLES
 from topologies.session.build_and_review_runs.review import REVIEW_TOOLS
@@ -49,13 +49,6 @@ def _repo_with_branch(tmp_path: Path) -> Path:
     git_value(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "feature")
     git_value(repo, "checkout", "-q", "-")
     return repo
-
-
-def _wait(table: RunTable, parent: ParentLink, run_id: str, timeout: float = 60) -> None:
-    deadline = time.monotonic() + timeout
-    while table.running(parent, run_id):
-        assert time.monotonic() < deadline, "the run did not end"
-        time.sleep(0.05)
 
 
 def _start(
@@ -97,7 +90,7 @@ def test_one_reviewer_per_style_each_ends_done_with_its_review(tmp_path: Path) -
     run_ids = _start(table, tmp_path, repo, "feature", ["defects", "security"])
     assert run_ids == ["r_rev-defects", "r_rev-security"]
     for rid in run_ids:
-        _wait(table, CALLER, rid)
+        wait_until_ended(table, CALLER, rid)
     ended = {e.run_id: e for e in table.drain_ended(CALLER)}
     assert set(ended) == set(run_ids)
     for rid, style in zip(run_ids, ["defects", "security"]):
@@ -177,7 +170,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
         )
         if ended_before_the_turn_returns:
             for rid in started:
-                _wait(table, ParentLink("s_caller"), rid)
+                wait_until_ended(table, ParentLink("s_caller"), rid)
         return started
 
     tool = make_review_tool(start)
@@ -208,7 +201,7 @@ def test_a_caller_starts_two_reviews_and_reads_both(
         )
     )
     for rid in ("r_c-defects", "r_c-design"):
-        _wait(table, ParentLink("s_caller"), rid)
+        wait_until_ended(table, ParentLink("s_caller"), rid)
     asyncio.run(
         Runtime(root, persistent=True).resume_with(
             caller([]),

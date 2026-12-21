@@ -14,39 +14,19 @@ import pytest
 from topologies.session.language_analysis import view
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.session_records.session_record import turn_pairings
-
-
-def _envelope(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-    return {"seq": seq, "t": float(seq), "kind": kind, "payload": payload}
-
-
-def _message(seq: int, index: int, text: str) -> dict[str, Any]:
-    return _envelope(
-        seq, "UserMessage", {"text": text, "turn_index": index, "slash_source": "user"}
-    )
-
-
-def _reply(seq: int, index: int, text: str, stop_reason: str, step: int) -> dict[str, Any]:
-    payload = {
-        "text": text,
-        "stop_reason": stop_reason,
-        "usage": {},
-        "turn_index": index,
-        "step": step,
-    }
-    return _envelope(seq, "ModelReply", payload)
+from written_turns import model_reply, user_message
 
 
 WRAP_UP_TEXT = "I will stop here and give the answer now: five."
 END_TURN_TEXT = "Six is the product of two and three."
 
 EVENTS = [
-    _message(0, 0, "Please add two and three."),
-    _reply(1, 0, WRAP_UP_TEXT, "wrap_up", 0),
-    _reply(2, 0, "One more step.", "tool_use", 1),
-    _message(3, 1, "Thanks, and now multiply them."),
-    _reply(4, 1, END_TURN_TEXT, "end_turn", 0),
-    _reply(5, 1, "Another step.", "tool_use", 1),
+    user_message(0, 0, "Please add two and three."),
+    model_reply(1, 0, WRAP_UP_TEXT, "wrap_up", 0),
+    model_reply(2, 0, "One more step.", "tool_use", 1),
+    user_message(3, 1, "Thanks, and now multiply them."),
+    model_reply(4, 1, END_TURN_TEXT, "end_turn", 0),
+    model_reply(5, 1, "Another step.", "tool_use", 1),
 ]
 
 

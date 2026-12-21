@@ -5,10 +5,10 @@ task the session starts stops when the session ends."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import pytest
 
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.events import SessionEndRequested
@@ -18,23 +18,15 @@ from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate_tools import background_tasks
 from substrate_tools.background_tasks import TaskTable
-from substrate import substrate_home
 from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_testing.background_task_start import start_background_task
 from support.session_build import session_config
-from support.registry_build import make_registry
-from collections.abc import Iterator
+from support.registry_build import make_registry, open_with_one_turn
 from substrate import Topology
 
-_TABLES: list[TaskTable] = []
 
-
-def _registry(
-    tmp_path: Path, name: str, suites: dict[str, dict[str, Any]]
-) -> tuple[Sessions, TaskTable]:
-    tasks = TaskTable(substrate_home() / "bash")
-
+def _registry(base: Path, tasks: TaskTable, suites: dict[str, dict[str, Any]]) -> Sessions:
     def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         suite = file_and_shell_suite(
             Path(m.workspace),
@@ -55,32 +47,9 @@ def _registry(
             )
         )
 
-    reg = make_registry(base=tmp_path / name, session_topology_factory=factory)
+    reg = make_registry(base=base, session_topology_factory=factory)
     reg.end_callbacks.register(lambda sid, because: tasks.stop_owner(sid, because))
-    _TABLES.append(tasks)
-    return reg, tasks
-
-
-@pytest.fixture(autouse=True)
-def _cleanup() -> Iterator[None]:
-    yield
-    while _TABLES:
-        _TABLES.pop().stop_all("test teardown")
-
-
-def _open(reg: Sessions, tmp_path: Path, sid: str) -> None:
-    reg.catalog.create(
-        session_id=sid,
-        name=None,
-        driver="deterministic",
-        workspace=str(tmp_path),
-        workspace_shape="flat",
-        bundle=None,
-        seed="",
-    )
-    reg.dispatcher.turn_sync(
-        sid, UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
-    )
+    return reg
 
 
 def test_the_module_global_is_gone(tmp_path: Path) -> None:
@@ -88,11 +57,14 @@ def test_the_module_global_is_gone(tmp_path: Path) -> None:
     assert not hasattr(make_registry(base=tmp_path / "sessions"), "tasks")
 
 
-def test_a_task_a_session_starts_is_stopped_when_the_session_ends(tmp_path: Path) -> None:
+def test_a_task_a_session_starts_is_stopped_when_the_session_ends(
+    tmp_path: Path, new_task_table: Callable[[], TaskTable]
+) -> None:
     suites: dict[str, dict[str, Any]] = {}
-    reg, tasks = _registry(tmp_path, "sessions", suites)
+    tasks = new_task_table()
+    reg = _registry(tmp_path / "sessions", tasks, suites)
     sid = "s_00000000000446e1"
-    _open(reg, tmp_path, sid)
+    open_with_one_turn(reg, tmp_path, sid)
     task_id = start_background_task(suites[sid])
     task = tasks.get(sid, task_id)
     assert task.poll() == "running"
@@ -100,21 +72,27 @@ def test_a_task_a_session_starts_is_stopped_when_the_session_ends(tmp_path: Path
     assert task.poll() == "stopped" and task.stopped_because == "its session ended"
 
 
-def test_a_task_a_session_starts_is_stopped_when_the_session_is_deleted(tmp_path: Path) -> None:
+def test_a_task_a_session_starts_is_stopped_when_the_session_is_deleted(
+    tmp_path: Path, new_task_table: Callable[[], TaskTable]
+) -> None:
     suites: dict[str, dict[str, Any]] = {}
-    reg, tasks = _registry(tmp_path, "sessions", suites)
+    tasks = new_task_table()
+    reg = _registry(tmp_path / "sessions", tasks, suites)
     sid = "s_00000000000446d1"
-    _open(reg, tmp_path, sid)
+    open_with_one_turn(reg, tmp_path, sid)
     task = tasks.get(sid, start_background_task(suites[sid]))
     reg.removal.delete(sid)
     assert task.poll() == "stopped" and task.stopped_because == "its session was deleted"
 
 
-def test_bash_output_stop_and_tasks_reach_the_task_bash_started(tmp_path: Path) -> None:
+def test_bash_output_stop_and_tasks_reach_the_task_bash_started(
+    tmp_path: Path, new_task_table: Callable[[], TaskTable]
+) -> None:
     suites: dict[str, dict[str, Any]] = {}
-    reg, tasks = _registry(tmp_path, "sessions", suites)
+    tasks = new_task_table()
+    reg = _registry(tmp_path / "sessions", tasks, suites)
     sid = "s_00000000000446f1"
-    _open(reg, tmp_path, sid)
+    open_with_one_turn(reg, tmp_path, sid)
     suite = suites[sid]
     task_id = start_background_task(suite, "echo seen-446; sleep 30")
     listed = suite["bash_tasks"].run(suite["bash_tasks"].args_type())
@@ -126,15 +104,18 @@ def test_bash_output_stop_and_tasks_reach_the_task_bash_started(tmp_path: Path) 
     assert tasks.get(sid, task_id).describe()["status"] == "stopped"
 
 
-def test_two_registries_hold_independent_tables(tmp_path: Path) -> None:
+def test_two_registries_hold_independent_tables(
+    tmp_path: Path, new_task_table: Callable[[], TaskTable]
+) -> None:
     suites_a: dict[str, dict[str, Any]] = {}
     suites_b: dict[str, dict[str, Any]] = {}
-    reg_a, tasks_a = _registry(tmp_path, "a", suites_a)
-    reg_b, tasks_b = _registry(tmp_path, "b", suites_b)
+    tasks_a, tasks_b = new_task_table(), new_task_table()
+    reg_a = _registry(tmp_path / "a", tasks_a, suites_a)
+    reg_b = _registry(tmp_path / "b", tasks_b, suites_b)
     assert tasks_a is not tasks_b
     sid = "s_00000000000446a1"
-    _open(reg_a, tmp_path, sid)
-    _open(reg_b, tmp_path, sid)
+    open_with_one_turn(reg_a, tmp_path, sid)
+    open_with_one_turn(reg_b, tmp_path, sid)
     task_a = tasks_a.get(sid, start_background_task(suites_a[sid]))
     assert tasks_b.tasks_of(sid) == []
     reg_b.dispatcher.turn_sync(sid, SessionEndRequested(session_id=sid, source="user"))

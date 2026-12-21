@@ -13,19 +13,12 @@ from topologies.session.session_vocabulary.controls import TONE_TEXTS
 from topologies.session.session_vocabulary.controls import LengthPosition
 from topologies.session.session_vocabulary.controls import TonePosition
 from support.session_turns import Capture, record_events, run_turn, whole_prompt
+from user_bundles import write_bundle
 
 TERSE = LENGTH_TEXTS[LengthPosition.TERSE]
 FULL = LENGTH_TEXTS[LengthPosition.FULL]
 FORMAL = TONE_TEXTS[TonePosition.FORMAL]
 BLUNT = TONE_TEXTS[TonePosition.BLUNT]
-
-
-def _bundle(home: Path, name: str, per_turn: str, methodology: str) -> None:
-    b = home / "bundles" / name
-    b.mkdir(parents=True)
-    (b / "bundle.toml").write_text(f'[bundle]\nname = "{name}"\n', encoding="utf-8")
-    (b / "per-turn.md").write_text(per_turn, encoding="utf-8")
-    (b / "methodology.md").write_text(methodology, encoding="utf-8")
 
 
 def test_a_length_change_reaches_the_next_message(tmp_path: Path) -> None:
@@ -58,8 +51,8 @@ def test_a_bundle_change_reaches_the_next_message(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path / "home"))
-    _bundle(tmp_path / "home", "b1", "B1-REMINDER", "B1-METHOD")
-    _bundle(tmp_path / "home", "b2", "B2-REMINDER", "B2-METHOD")
+    write_bundle(tmp_path / "home", "b1", "B1-REMINDER", "B1-METHOD")
+    write_bundle(tmp_path / "home", "b2", "B2-REMINDER", "B2-METHOD")
     root, driver = tmp_path / "record", Capture()
     run_turn(root, driver, "FIRST", 0, bundle="b1")
     run_turn(root, driver, "SECOND", 1, bundle="b2")

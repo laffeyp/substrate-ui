@@ -6,10 +6,10 @@ outcome."""
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import pytest
 
 from substrate import read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -21,12 +21,10 @@ from substrate_tools.suite import file_and_shell_suite
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 from substrate_tools.shell_tool import Bash, BashStop, bash, bash_stop
 from substrate_tools.background_tasks import TaskTable
-from substrate import substrate_home
 from substrate_testing.responders import arespond_respond_to
 from support.session_build import session_config
 from substrate_testing.tool_arguments import positional
 from support.registry_build import make_registry
-from collections.abc import Iterator
 from substrate import Topology
 
 
@@ -42,9 +40,7 @@ class _Recording(DeterministicResponder):
         return self._canned(prompt)
 
 
-def _registry(tmp_path: Path, responder: Any, script: Any = None) -> tuple[Sessions, TaskTable]:
-    tasks = TaskTable(substrate_home() / "bash")
-
+def _registry(tmp_path: Path, tasks: TaskTable, responder: Any, script: Any = None) -> Sessions:
     def factory(m: SessionManifest, first: UserMessage | None = None) -> Topology:
         suite = file_and_shell_suite(
             Path(m.workspace),
@@ -69,8 +65,7 @@ def _registry(tmp_path: Path, responder: Any, script: Any = None) -> tuple[Sessi
 
     reg = make_registry(base=tmp_path / "sessions", session_topology_factory=factory)
     reg.end_callbacks.register(lambda sid, because: tasks.stop_owner(sid, because))
-    _TABLES.append(tasks)
-    return reg, tasks
+    return reg
 
 
 def _session(reg: Sessions, tmp_path: Path, sid: str) -> str:
@@ -104,19 +99,11 @@ def _ended_events(root: Path) -> list[dict[str, Any]]:
     return [e for e in read_record(root) if e["kind"] == "BackgroundTaskEnded"]
 
 
-_TABLES: list[TaskTable] = []
-
-
-@pytest.fixture(autouse=True)
-def _cleanup() -> Iterator[None]:
-    yield
-    while _TABLES:
-        _TABLES.pop().stop_all("test teardown")
-
-
-def test_1_a_task_that_ends_mid_turn_is_recorded_before_the_next_step(tmp_path: Path) -> None:
+def test_1_a_task_that_ends_mid_turn_is_recorded_before_the_next_step(
+    tmp_path: Path, new_task_table: Callable[[], TaskTable]
+) -> None:
     script = [("bash", ["sleep 0.3; echo hi", None, True]), ("bash", ["sleep 1.5"])]
-    reg, tasks = _registry(tmp_path, DeterministicResponder(seed=0), script=script)
+    reg = _registry(tmp_path, new_task_table(), DeterministicResponder(seed=0), script=script)
     sid = _session(reg, tmp_path, "s_0000000000000104")
     root = _turn(reg, sid, "go")
     envs = list(read_record(root))
@@ -134,9 +121,11 @@ def test_1_a_task_that_ends_mid_turn_is_recorded_before_the_next_step(tmp_path: 
 
 def test_2_and_4_a_task_that_ends_while_parked_is_told_once_at_the_next_turn(
     tmp_path: Path,
+    new_task_table: Callable[[], TaskTable],
 ) -> None:
     responder = _Recording()
-    reg, tasks = _registry(tmp_path, responder)
+    tasks = new_task_table()
+    reg = _registry(tmp_path, tasks, responder)
     sid = _session(reg, tmp_path, "s_00000000000001a4")
     _turn(reg, sid, "first")
     r = bash(tmp_path, sid, tasks, positional(Bash, ["sleep 0.2; echo BUILT-104", None, True]))
@@ -153,9 +142,10 @@ def test_2_and_4_a_task_that_ends_while_parked_is_told_once_at_the_next_turn(
 
 
 def test_3_a_stop_the_model_asked_for_is_not_reported_but_an_owner_rule_stop_is(
-    tmp_path: Path,
+    tmp_path: Path, new_task_table: Callable[[], TaskTable]
 ) -> None:
-    reg, tasks = _registry(tmp_path, DeterministicResponder(seed=0))
+    tasks = new_task_table()
+    reg = _registry(tmp_path, tasks, DeterministicResponder(seed=0))
     sid = _session(reg, tmp_path, "s_00000000000001b4")
     root = _turn(reg, sid, "first")
     asked = bash(tmp_path, sid, tasks, positional(Bash, ["sleep 30", None, True]))

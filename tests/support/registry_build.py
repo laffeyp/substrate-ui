@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -84,3 +85,21 @@ def run_turn(
     return registry.dispatcher.turn_sync(
         session_id, resume_event_builder=build, timeout_seconds=timeout, **turn_kwargs
     )
+
+
+def scratch_ws(name: str) -> str:
+    return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
+
+
+def open_with_one_turn(registry: Sessions, workspace: Path, session_id: str) -> None:
+    registry.catalog.create(
+        session_id=session_id,
+        name=None,
+        driver="deterministic",
+        workspace=str(workspace),
+        workspace_shape="flat",
+        bundle=None,
+        seed="",
+    )
+    message = UserMessage(text="hi", turn_index=0, assembled_prompt="hi", slash_source="user")
+    registry.dispatcher.turn_sync(session_id, message)

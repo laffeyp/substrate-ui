@@ -7,23 +7,9 @@ one ahead of its replies; pairing by turn_index measured each reply against the 
 
 from __future__ import annotations
 
-from typing import Any
-
 from topologies.session.language_analysis.lines import language_lines
 from topologies.session.language_analysis.lines import relation_values
-
-
-def _env(seq: int, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-    return {"seq": seq, "t": float(seq), "kind": kind, "payload": payload}
-
-
-def _message(seq: int, index: int, text: str) -> dict[str, Any]:
-    return _env(seq, "UserMessage", {"text": text, "turn_index": index, "slash_source": "user"})
-
-
-def _reply(seq: int, index: int, text: str) -> dict[str, Any]:
-    payload = {"text": text, "stop_reason": "end_turn", "usage": {}, "turn_index": index, "step": 0}
-    return _env(seq, "ModelReply", payload)
+from written_turns import model_reply, user_message
 
 
 def test_a_reply_is_measured_against_the_message_that_started_its_turn() -> None:
@@ -32,10 +18,10 @@ def test_a_reply_is_measured_against_the_message_that_started_its_turn() -> None
     reply_one = "The parser module reads tokens and builds a tree of nodes from them in one pass."
     reply_two = "You are welcome."
     events = [
-        _message(0, 1, first),
-        _reply(1, 0, reply_one),
-        _message(2, 2, second),
-        _reply(3, 1, reply_two),
+        user_message(0, 1, first),
+        model_reply(1, 0, reply_one),
+        user_message(2, 2, second),
+        model_reply(3, 1, reply_two),
     ]
     finals = [
         line

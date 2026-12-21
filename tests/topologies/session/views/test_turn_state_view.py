@@ -16,24 +16,17 @@ from topologies.session.views.projections import TURN_STATE
 from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
-
-
-def _event(kind: str, **payload: object) -> Event:
-    return Event(seq=0, kind=kind, schema="", producer=None, t=0.0, payload=payload)
-
-
-def _lifecycle(kind: str, producer_kind: str) -> Event:
-    return _event(kind, producer={"kind": producer_kind, "instance": "i", "parent": None})
+from turn_events import lifecycle_event, turn_event
 
 
 def _tool_turn(ending: str) -> list[Event]:
     return [
-        _event(RUN_STARTED),
-        _event(UserMessage.__name__, turn_index=0),
-        _lifecycle(PRODUCER_STARTED, SessionProducerKind.MODEL),
-        _lifecycle(PRODUCER_STARTED, SessionProducerKind.TOOL),
-        _event(ToolResult.__name__, step=0),
-        _lifecycle(ending, SessionProducerKind.TOOL),
+        turn_event(RUN_STARTED),
+        turn_event(UserMessage.__name__, turn_index=0),
+        lifecycle_event(PRODUCER_STARTED, SessionProducerKind.MODEL),
+        lifecycle_event(PRODUCER_STARTED, SessionProducerKind.TOOL),
+        turn_event(ToolResult.__name__, step=0),
+        lifecycle_event(ending, SessionProducerKind.TOOL),
     ]
 
 

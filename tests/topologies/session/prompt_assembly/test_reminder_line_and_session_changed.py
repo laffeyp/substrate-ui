@@ -18,16 +18,9 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
 from support.session_turns import Capture, record_events
+from user_bundles import write_bundle
 
 REMINDER = "REMINDER-LINE"
-
-
-def _bundle(home: Path, name: str, per_turn: str, methodology: str) -> None:
-    b = home / "bundles" / name
-    b.mkdir(parents=True)
-    (b / "bundle.toml").write_text(f'[bundle]\nname = "{name}"\n', encoding="utf-8")
-    (b / "per-turn.md").write_text(per_turn, encoding="utf-8")
-    (b / "methodology.md").write_text(methodology, encoding="utf-8")
 
 
 def _turn(
@@ -81,7 +74,7 @@ def test_a_bundle_supplies_the_reminder_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path / "home"))
-    _bundle(tmp_path / "home", "b1", "B1-REMINDER", "B1-METHOD")
+    write_bundle(tmp_path / "home", "b1", "B1-REMINDER", "B1-METHOD")
     driver = Capture(["hi"])
     _turn(tmp_path / "record", driver, "HELLO", 0, bundle="b1")
     (prompt,) = driver.prompts
@@ -113,8 +106,8 @@ def test_a_bundle_change_writes_its_sources_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path / "home"))
-    _bundle(tmp_path / "home", "b1", "B1-REMINDER", "B1-METHOD")
-    _bundle(tmp_path / "home", "b2", "B2-REMINDER", "B2-METHOD")
+    write_bundle(tmp_path / "home", "b1", "B1-REMINDER", "B1-METHOD")
+    write_bundle(tmp_path / "home", "b2", "B2-REMINDER", "B2-METHOD")
     root = tmp_path / "record"
     driver = Capture(["one", "two", "three"])
     _turn(root, driver, "FIRST", 0, bundle="b1")

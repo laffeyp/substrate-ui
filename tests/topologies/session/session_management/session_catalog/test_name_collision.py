@@ -6,18 +6,13 @@ ids, their names and the index whole."""
 from __future__ import annotations
 
 import json
-import os
 import threading
 from pathlib import Path
 
 import pytest
 
 from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
-from support.registry_build import make_registry
-
-
-def scratch_ws(name: str) -> str:
-    return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
+from support.registry_build import make_registry, scratch_ws
 
 
 def test_second_create_with_same_name_raises_collision(tmp_path: Path) -> None:

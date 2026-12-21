@@ -367,6 +367,7 @@
   "substrate-ui/tests/fixtures/workspace_builder.py": 1,
   "substrate-ui/tests/support/file_routes.py": 5,
   "substrate-ui/tests/support/reread.py": 1,
+  "substrate-ui/tests/support/registry_build.py": 1,
   "substrate-ui/tests/support/sandbox.py": 9,
   "substrate-ui/tests/support/serving.py": 1,
   "substrate-ui/tests/topologies/session/build_and_review_runs/test_app_cli_folder.py": 1,

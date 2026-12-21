@@ -6,7 +6,6 @@ interrupted, ended or parked."""
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -17,11 +16,7 @@ from support.record_frames import build_frame
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import manifest_to_dict
-from support.registry_build import make_registry
-
-
-def scratch_ws(name: str) -> str:
-    return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
+from support.registry_build import make_registry, scratch_ws
 
 
 def _write_manifest(base: Path, m: SessionManifest) -> None:

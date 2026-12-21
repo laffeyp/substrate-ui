@@ -6,7 +6,6 @@ one session take turns without mixing their writes."""
 from __future__ import annotations
 
 import asyncio
-import os
 import threading
 from pathlib import Path
 
@@ -22,15 +21,11 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.child_session_delegation.delegate_tool import make_delegate
 from support.session_build import session_config
 from substrate_testing.tool_arguments import run_decoded
-from support.registry_build import delegate_owners, make_registry
+from support.registry_build import delegate_owners, make_registry, scratch_ws
 from collections.abc import AsyncIterator
 from msgspec import Struct
 from topologies.session.events import UserMessage as SessionUserMessage
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
-
-
-def scratch_ws(name: str) -> str:
-    return os.path.join(os.environ["SUBSTRATE_HOME"], "workspaces", name)
 
 
 def _reviewer_factory(

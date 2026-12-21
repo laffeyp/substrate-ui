@@ -23,7 +23,7 @@ from topologies.session.topology import SessionTopology
 from substrate_tools.tool import Tool
 from substrate_tools.calculator import CALCULATOR
 from support.session_build import session_config
-from support.record_frames import frames_of_kind
+from support.record_frames import frames_of_kind, streamed_pieces
 
 THINKING = ["Plain answer, ", "no tool needed."]
 REPLY = ["  Hello ", "there.  "]
@@ -109,10 +109,6 @@ def _run(tmp_path: Path, driver: Any, tools: dict[str, Any]) -> list[dict[str, A
     return list(read_record(root, resolve_blobs=True))
 
 
-def _shape(frames: list[dict[str, Any]]) -> list[tuple[str, int, bool]]:
-    return [(f["payload"]["chunk"], f["payload"]["offset"], f["payload"]["eof"]) for f in frames]
-
-
 def test_a_plain_respond_turn_streams_frames_before_its_terminal_reply(tmp_path: Path) -> None:
     driver = _CountsBlockingCalls("scripted-respond", [_chunks(REPLY)])
     envs = _run(tmp_path, driver, {})
@@ -121,13 +117,17 @@ def test_a_plain_respond_turn_streams_frames_before_its_terminal_reply(tmp_path:
     assert len(driver.calls) == 1
 
     thinking = frames_of_kind(envs, "ModelThinking")
-    assert _shape(thinking) == [
+    assert streamed_pieces(thinking) == [
         ("Plain answer, ", 0, False),
         ("no tool needed.", 14, False),
         ("", 29, True),
     ]
     fragments = frames_of_kind(envs, "ModelReplyFragment")
-    assert _shape(fragments) == [("  Hello ", 0, False), ("there.  ", 8, False), ("", 16, True)]
+    assert streamed_pieces(fragments) == [
+        ("  Hello ", 0, False),
+        ("there.  ", 8, False),
+        ("", 16, True),
+    ]
     assert len({f["t"] for f in thinking + fragments}) > 1
 
     (reply,) = frames_of_kind(envs, "ModelReply")
@@ -253,8 +253,16 @@ def test_a_vision_turn_streams_its_reply_and_the_driver_receives_the_image(
 
     thinking = _step(envs, "ModelThinking", 1)
     fragments = _step(envs, "ModelReplyFragment", 1)
-    assert _shape(thinking) == [("Reading ", 0, False), ("the pixels.", 8, False), ("", 19, True)]
-    assert _shape(fragments) == [("A grey ", 0, False), ("ramp.", 7, False), ("", 12, True)]
+    assert streamed_pieces(thinking) == [
+        ("Reading ", 0, False),
+        ("the pixels.", 8, False),
+        ("", 19, True),
+    ]
+    assert streamed_pieces(fragments) == [
+        ("A grey ", 0, False),
+        ("ramp.", 7, False),
+        ("", 12, True),
+    ]
     assert [f["payload"]["eof"] for f in thinking].count(True) == 1
     assert [f["payload"]["eof"] for f in fragments].count(True) == 1
     assert len({f["t"] for f in thinking + fragments}) > 1

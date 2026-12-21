@@ -28,6 +28,7 @@ from topologies.session.events import ModelReply
 from topologies.session.events import Returned
 from topologies.session.events import SessionEnded
 from topologies.session.events import ToolCall
+from turn_events import lifecycle_event, turn_event
 from topologies.session.events import ToolResult
 from topologies.session.events import UserMessage
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
@@ -199,58 +200,54 @@ def test_step_and_turn_index_track_the_record() -> None:
                 assert state.turn_index == int(pl["turn_index"]), name
 
 
-def _ev(kind: str, **payload: object) -> Event:
-    return Event(seq=0, kind=kind, schema="", producer=None, t=0.0, payload=payload)
-
-
-def _started(producer_kind: str) -> Event:
-    return _ev(PRODUCER_STARTED, producer={"kind": producer_kind, "instance": "i", "parent": None})
-
-
-def _lifecycle(kind: str, producer_kind: str) -> Event:
-    return _ev(kind, producer={"kind": producer_kind, "instance": "i", "parent": None})
-
-
 def test_advance_transition_table() -> None:
     ret = TurnState(Phase.RETURN, turn_index=3, step=5)
     model = TurnState(Phase.MODEL_STEP, turn_index=4, step=1)
     tool = TurnState(Phase.TOOL, turn_index=4, step=1)
 
     cases: list[tuple[TurnState, Event, Phase]] = [
-        (TurnState(Phase.END, 9, 9), _ev(RUN_STARTED), Phase.SESSION_PROMPT),
-        (ret, _ev(UserMessage.__name__, turn_index=4), Phase.TURN_OPEN),
+        (TurnState(Phase.END, 9, 9), turn_event(RUN_STARTED), Phase.SESSION_PROMPT),
+        (ret, turn_event(UserMessage.__name__, turn_index=4), Phase.TURN_OPEN),
         (
             TurnState(Phase.TURN_OPEN),
-            _started(SessionProducerKind.SESSION_PROMPT),
+            lifecycle_event(PRODUCER_STARTED, SessionProducerKind.SESSION_PROMPT),
             Phase.SESSION_PROMPT,
         ),
         (
             TurnState(Phase.TURN_OPEN),
-            _started(SessionProducerKind.SKILL_FRAGMENT),
+            lifecycle_event(PRODUCER_STARTED, SessionProducerKind.SKILL_FRAGMENT),
             Phase.SKILL_FRAGMENT,
         ),
-        (TurnState(Phase.TURN_OPEN), _started(SessionProducerKind.MODEL), Phase.MODEL_STEP),
-        (model, _started(SessionProducerKind.TOOL), Phase.TOOL),
-        (tool, _started(SessionProducerKind.MODEL), Phase.MODEL_STEP),
-        (model, _started(SessionProducerKind.LANGUAGE), Phase.LANGUAGE),
-        (model, _started(SessionProducerKind.RETURN), Phase.RETURN),
-        (model, _started(SessionProducerKind.SESSION_END), Phase.END),
-        (model, _started(SessionProducerKind.SESSION_STARTED), Phase.MODEL_STEP),
-        (model, _started("driver_stepper"), Phase.MODEL_STEP),
-        (model, _started("interrupt_fragment"), Phase.MODEL_STEP),
+        (
+            TurnState(Phase.TURN_OPEN),
+            lifecycle_event(PRODUCER_STARTED, SessionProducerKind.MODEL),
+            Phase.MODEL_STEP,
+        ),
+        (model, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.TOOL), Phase.TOOL),
+        (tool, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.MODEL), Phase.MODEL_STEP),
+        (model, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.LANGUAGE), Phase.LANGUAGE),
+        (model, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.RETURN), Phase.RETURN),
+        (model, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.SESSION_END), Phase.END),
+        (
+            model,
+            lifecycle_event(PRODUCER_STARTED, SessionProducerKind.SESSION_STARTED),
+            Phase.MODEL_STEP,
+        ),
+        (model, lifecycle_event(PRODUCER_STARTED, "driver_stepper"), Phase.MODEL_STEP),
+        (model, lifecycle_event(PRODUCER_STARTED, "interrupt_fragment"), Phase.MODEL_STEP),
         (
             TurnState(Phase.SESSION_PROMPT),
-            _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.SESSION_PROMPT),
+            lifecycle_event(PRODUCER_COMPLETED, SessionProducerKind.SESSION_PROMPT),
             Phase.SESSION_PROMPT,
         ),
-        (model, _lifecycle(PRODUCER_FAILED, SessionProducerKind.MODEL), Phase.MODEL_STEP),
-        (tool, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
-        (tool, _lifecycle(PRODUCER_FAILED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
-        (tool, _lifecycle(PRODUCER_CANCELLED, SessionProducerKind.TOOL), Phase.TOOL),
-        (model, _ev(Returned.__name__, turn_index=4, reason="replied"), Phase.RETURN),
-        (model, _ev(SessionEnded.__name__, reason="user_exit", total_turns=5), Phase.END),
-        (model, _ev(ToolCall.__name__, tool="read", step=1), Phase.MODEL_STEP),
-        (model, _ev("PromptComposed", text="x"), Phase.MODEL_STEP),
+        (model, lifecycle_event(PRODUCER_FAILED, SessionProducerKind.MODEL), Phase.MODEL_STEP),
+        (tool, lifecycle_event(PRODUCER_COMPLETED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
+        (tool, lifecycle_event(PRODUCER_FAILED, SessionProducerKind.TOOL), Phase.MODEL_STEP),
+        (tool, lifecycle_event(PRODUCER_CANCELLED, SessionProducerKind.TOOL), Phase.TOOL),
+        (model, turn_event(Returned.__name__, turn_index=4, reason="replied"), Phase.RETURN),
+        (model, turn_event(SessionEnded.__name__, reason="user_exit", total_turns=5), Phase.END),
+        (model, turn_event(ToolCall.__name__, tool="read", step=1), Phase.MODEL_STEP),
+        (model, turn_event("PromptComposed", text="x"), Phase.MODEL_STEP),
     ]
     for state, event, expected in cases:
         assert advance(state, event).phase is expected, (event.kind, expected.name)
@@ -259,44 +256,47 @@ def test_advance_transition_table() -> None:
 def test_advance_folds_the_harness_mcp_turn_to_model_step() -> None:
     state = TurnState(Phase.TURN_OPEN, turn_index=0, step=0)
 
-    state = advance(state, _started(SessionProducerKind.MODEL))
+    state = advance(state, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.MODEL))
     assert state.phase is Phase.MODEL_STEP
     state = advance(
-        state, _ev(ToolCall.__name__, tool="read_file", args=["a.txt"], step=0, origin="mcp")
+        state, turn_event(ToolCall.__name__, tool="read_file", args=["a.txt"], step=0, origin="mcp")
     )
     assert state.phase is Phase.MODEL_STEP
-    state = advance(state, _started(SessionProducerKind.TOOL))
+    state = advance(state, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.TOOL))
     assert state.phase is Phase.TOOL
     state = advance(
-        state, _ev(ToolResult.__name__, step=0, origin="mcp", ok=False, error="no such file")
+        state, turn_event(ToolResult.__name__, step=0, origin="mcp", ok=False, error="no such file")
     )
     assert state.phase is Phase.TOOL
-    state = advance(state, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.TOOL))
+    state = advance(state, lifecycle_event(PRODUCER_COMPLETED, SessionProducerKind.TOOL))
     assert state.phase is Phase.MODEL_STEP
     state = advance(
-        state, _ev(ModelReply.__name__, text="done", stop_reason="end_turn", turn_index=0, step=0)
+        state,
+        turn_event(ModelReply.__name__, text="done", stop_reason="end_turn", turn_index=0, step=0),
     )
     assert state.phase is Phase.MODEL_STEP
-    state = advance(state, _lifecycle(PRODUCER_COMPLETED, SessionProducerKind.MODEL))
+    state = advance(state, lifecycle_event(PRODUCER_COMPLETED, SessionProducerKind.MODEL))
     assert state.phase is Phase.MODEL_STEP
-    state = advance(state, _started(SessionProducerKind.RETURN))
+    state = advance(state, lifecycle_event(PRODUCER_STARTED, SessionProducerKind.RETURN))
     assert state.phase is Phase.RETURN
 
 
 def test_advance_tracks_step_and_turn_index_in_the_table() -> None:
     model = TurnState(Phase.MODEL_STEP, turn_index=2, step=0)
     assert (
-        advance(model, _ev(ModelReply.__name__, step=3, turn_index=2, stop_reason="tool_use")).step
+        advance(
+            model, turn_event(ModelReply.__name__, step=3, turn_index=2, stop_reason="tool_use")
+        ).step
         == 3
     )
-    assert advance(TurnState(Phase.TOOL, 2, 0), _ev(ToolResult.__name__, step=2)).step == 2
-    opened = advance(TurnState(Phase.RETURN, 2, 7), _ev(UserMessage.__name__, turn_index=3))
+    assert advance(TurnState(Phase.TOOL, 2, 0), turn_event(ToolResult.__name__, step=2)).step == 2
+    opened = advance(TurnState(Phase.RETURN, 2, 7), turn_event(UserMessage.__name__, turn_index=3))
     assert (opened.turn_index, opened.step) == (3, 0)
 
 
 def test_advance_is_pure_and_state_is_frozen() -> None:
     state = TurnState(Phase.MODEL_STEP, turn_index=1, step=1)
-    event = _started(SessionProducerKind.TOOL)
+    event = lifecycle_event(PRODUCER_STARTED, SessionProducerKind.TOOL)
     assert advance(state, event) == advance(state, event)
     assert state == TurnState(Phase.MODEL_STEP, turn_index=1, step=1)
     with pytest.raises(AttributeError):

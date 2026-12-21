@@ -20,7 +20,7 @@ from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
 from substrate_testing.claude_harness_lines import CLAUDE_LINES, FINAL, INTERIM, THINKING
 from support.session_build import session_config
-from support.record_frames import frames_of_kind
+from support.record_frames import frames_of_kind, streamed_pieces
 
 
 class _ScriptedHarness:
@@ -62,10 +62,6 @@ def _run(tmp_path: Path, driver: Any) -> list[dict[str, Any]]:
     return list(read_record(root, resolve_blobs=True))
 
 
-def _shape(frames: list[dict[str, Any]]) -> list[tuple[str, int, bool]]:
-    return [(f["payload"]["chunk"], f["payload"]["offset"], f["payload"]["eof"]) for f in frames]
-
-
 def test_a_claude_harness_turn_records_thinking_and_reply_frames_before_its_one_reply(
     tmp_path: Path,
 ) -> None:
@@ -73,8 +69,8 @@ def test_a_claude_harness_turn_records_thinking_and_reply_frames_before_its_one_
 
     thinking = frames_of_kind(envs, "ModelThinking")
     fragments = frames_of_kind(envs, "ModelReplyFragment")
-    assert _shape(thinking) == [(THINKING, 0, False), ("", len(THINKING), True)]
-    assert _shape(fragments) == [(INTERIM, 0, False), ("", len(INTERIM), True)]
+    assert streamed_pieces(thinking) == [(THINKING, 0, False), ("", len(THINKING), True)]
+    assert streamed_pieces(fragments) == [(INTERIM, 0, False), ("", len(INTERIM), True)]
     assert len({f["t"] for f in thinking + fragments}) > 1
     for f in thinking + fragments:
         assert set(f["payload"]) == {"chunk", "offset", "eof", "turn_index", "step"}
