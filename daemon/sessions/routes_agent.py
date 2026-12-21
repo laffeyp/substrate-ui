@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from signals_gen import Signal
 from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
-from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
+from topologies.session.turn_execution.exceptions import SessionEndedMidTurnError
 from daemon.exchange import Exchange
 from topologies.session.exceptions import StoppingError
 from daemon.sessions.routes_turn import answer_turn_refusal
@@ -106,7 +106,7 @@ def agent_turn(h: Exchange, q: dict[str, list[str]]) -> None:
         updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
             session_id, resume_event_builder=_build
         )
-    except (StoppingError, SessionEndedMidTurn) as refusal:
+    except (StoppingError, SessionEndedMidTurnError) as refusal:
         answer_turn_refusal(h, refusal)
         return
     except Exception as exc:  # noqa: BLE001 — bridge surfaces the class + text

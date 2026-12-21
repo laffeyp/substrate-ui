@@ -12,7 +12,7 @@ The dispatch shape sprint 217a introduced:
       first `UserMessage@seq=1` (or the next seq the kernel assigns for the
       first non-substrate envelope).
   - populated record → `Runtime.resume`.
-  - torn record (read raises) → `TornRecordOnResume`; the daemon refuses
+  - torn record (read raises) → `TornRecordOnResumeError`; the daemon refuses
     both primitives; manifest transitions to `"interrupted"`.
 
 Before 217a, `Runtime.resume` fired on both the empty and the populated
@@ -34,8 +34,8 @@ import pytest
 from substrate import RUN_STARTED, read_record  # noqa: E402
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_management.session_catalog.record_status import record_state  # noqa: E402
-from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage  # noqa: E402
-from topologies.session.turn_execution.dispatcher import TornRecordOnResume  # noqa: E402
+from topologies.session.turn_execution.exceptions import FreshSessionRequiresUserMessageError  # noqa: E402
+from topologies.session.turn_execution.exceptions import TornRecordOnResumeError  # noqa: E402
 from topologies.session.events import SessionEndRequested, UserMessage  # noqa: E402
 
 import server  # noqa: E402
@@ -97,7 +97,7 @@ def test_empty_record_first_turn_opens_with_runstarted_at_seq_0(
 
 def test_fresh_session_rejects_non_user_message(registry: Sessions, tmp_path: Path) -> None:
     sid = _create_deterministic(registry, tmp_path)
-    with pytest.raises(FreshSessionRequiresUserMessage):
+    with pytest.raises(FreshSessionRequiresUserMessageError):
         registry.dispatcher.turn_sync(
             sid,
             resume_event=SessionEndRequested(session_id=sid, source="daemon_shutdown"),
@@ -123,7 +123,7 @@ def test_torn_record_raises_typed_and_flips_status_to_interrupted(
     sealed.write_bytes(hot.read_bytes() + b'{"crc":"0000')
     hot.unlink()
 
-    with pytest.raises(TornRecordOnResume):
+    with pytest.raises(TornRecordOnResumeError):
         registry.dispatcher.turn_sync(
             sid,
             resume_event=UserMessage(

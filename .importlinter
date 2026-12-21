@@ -113,7 +113,7 @@ layers =
 	build_and_review_runs.build : build_and_review_runs.review : build_and_review_runs.run_table : build_and_review_runs.run_tool : child_session_delegation.child_session : child_session_delegation.delegate_tool : session_tools.listings : session_tools.run_topology
 	build_and_review_runs.report : build_and_review_runs.run_specification : build_and_review_runs.topology_fragment : model_drivers.response_execution : predicates : producers.lifecycle : producers.model_step : producers.registrations : session_records.current_record : termination : topology_configuration : topology_definition : triggers.ending_message : triggers.factories : triggers.inputs : views.projections : views.turn_state
 	session_inputs.append : session_inputs.attachments : session_inputs.cancel_wait : session_inputs.interrupt
-	turn_execution.dispatcher : turn_execution.handles : turn_execution.queue : turn_execution.threads
+	turn_execution.dispatcher : turn_execution.exceptions : turn_execution.handles : turn_execution.queue : turn_execution.threads
 	language_analysis.child_process : language_analysis.exceptions : language_analysis.lines : language_analysis.producer : language_analysis.settings : language_analysis.view : language_analysis.views_cache : model_drivers.mcp_channel : prompt_assembly.baseline : prompt_assembly.continued_session : prompt_assembly.fragments : prompt_assembly.history_window : prompt_assembly.interrupt_fragment : prompt_assembly.model_prompt : prompt_assembly.model_skills.skills : prompt_assembly.notices : prompt_assembly.roles : prompt_assembly.session_prompt_producer : session_management.session_catalog.catalog : session_management.session_catalog.end_callbacks : session_management.session_catalog.exceptions : session_management.session_catalog.manifest : session_management.session_catalog.manifest_edits : session_management.session_catalog.manifest_file : session_management.session_catalog.name_index : session_management.session_catalog.record_status : session_management.session_catalog.status_buckets
 	prompt_assembly.guidance_bundles.bundles : prompt_assembly.guidance_bundles.exceptions : prompt_assembly.guidance_bundles.guidance_level : prompt_assembly.guidance_bundles.template : session_records.catalog : session_records.context_slice : session_records.damage : session_records.handoff_measure : session_records.record_tail : session_records.session_record : session_records.views : workspace_access.folder : workspace_access.git_rules : workspace_access.recent_workspaces
 	model_drivers.cli_catalog : model_drivers.cli_versions : model_drivers.context_window : model_drivers.model_class : model_drivers.ollama_probe : model_drivers.responders : model_drivers.roster
@@ -629,7 +629,7 @@ containers =
 	topologies.session.turn_execution
 exhaustive = true
 layers =
-	dispatcher : handles : queue : runtime_setup : threads
+	dispatcher : exceptions : handles : queue : runtime_setup : threads
 
 [importlinter:contract:members-topologies-session-views]
 name = Explicit child membership: topologies.session.views

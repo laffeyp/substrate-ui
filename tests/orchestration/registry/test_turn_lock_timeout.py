@@ -4,7 +4,7 @@
 
 The quit's sweep ends every session through `turn_sync`, which waited for the session's lock with
 no limit: one turn that never returned held the sweep, and Electron killed the backend at 45 s
-(review 2026-11-18, § 3.2). With `lock_timeout_seconds` the wait ends with `SessionBusy`.
+(review 2026-11-18, § 3.2). With `lock_timeout_seconds` the wait ends with `SessionBusyError`.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import pytest
 
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_management.sessions import Sessions
-from topologies.session.turn_execution.dispatcher import SessionBusy
+from topologies.session.turn_execution.exceptions import SessionBusyError
 from support.registry_build import build_registry, run_turn
 
 SID = "s_00000000000000e3"
@@ -44,7 +44,7 @@ def test_a_held_lock_ends_the_wait_with_session_busy(tmp_path: Path) -> None:
     lock.acquire()
     try:
         t0 = time.monotonic()
-        with pytest.raises(SessionBusy):
+        with pytest.raises(SessionBusyError):
             run_turn(reg, SID, "hello", lock_timeout_seconds=0.5)
         assert 0.4 <= time.monotonic() - t0 < 3.0
     finally:

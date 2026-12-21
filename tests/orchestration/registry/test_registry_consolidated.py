@@ -6,7 +6,7 @@ substrate-ui carried its own copy of session_registry.py, and the two drifted:
 the UI copy let an ended session take another turn (Architect ruling 2026-09-25),
 accepted `driver_version`, and derived turn indexes lazily (Sprint 094); the
 kernel copy did none of these, and the kernel's delegate caught the kernel's
-`SessionEndedMidTurn` while the daemon handed it a registry raising the UI's.
+`SessionEndedMidTurnError` while the daemon handed it a registry raising the UI's.
 
 These tests pin the merged behaviour on the one module both sides now import,
 plus the seed contract: the kernel copy warned that `SessionManifest.seed` had

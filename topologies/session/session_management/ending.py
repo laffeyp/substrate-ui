@@ -18,9 +18,9 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_records.run_lineage import parent_links
 from topologies.session.session_management.removal import SessionRemoval
-from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
-from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
-from topologies.session.turn_execution.dispatcher import TornRecordOnResume
+from topologies.session.turn_execution.exceptions import FreshSessionRequiresUserMessageError
+from topologies.session.turn_execution.exceptions import SessionEndedMidTurnError
+from topologies.session.turn_execution.exceptions import TornRecordOnResumeError
 from topologies.session.turn_execution.dispatcher import TurnDispatcher
 from topologies.session.events import SessionEndRequested
 
@@ -88,7 +88,7 @@ class SessionEnding:
         seq_at_start = tail_seq(Path(manifest.record_root))
         try:
             updated, root_after = self.interrupt_then_end(session_id, source, SESSION_END_SECONDS)
-        except SessionEndedMidTurn:
+        except SessionEndedMidTurnError:
             return EndResult(
                 EndKind.ENDED_MID_TURN,
                 SessionStatus.ENDED,
@@ -96,7 +96,7 @@ class SessionEnding:
                 seq_at_start,
                 manifest.record_root,
             )
-        except FreshSessionRequiresUserMessage:
+        except FreshSessionRequiresUserMessageError:
             self._catalog.update(session_id, status=SessionStatus.ENDED)
             return EndResult(
                 EndKind.FRESH,
@@ -105,7 +105,7 @@ class SessionEnding:
                 seq_at_start,
                 manifest.record_root,
             )
-        except TornRecordOnResume as exc:
+        except TornRecordOnResumeError as exc:
             return EndResult(
                 EndKind.TORN,
                 SessionStatus.INTERRUPTED,
@@ -132,7 +132,7 @@ class SessionEnding:
     def _end_descendant(self, session_id: str) -> None:
         try:
             self.interrupt_then_end(session_id, DESCENDANT_END_SOURCE, DESCENDANT_END_SECONDS)
-        except FreshSessionRequiresUserMessage:
+        except FreshSessionRequiresUserMessageError:
             self._catalog.update(session_id, status=SessionStatus.ENDED)
         except Exception:  # noqa: BLE001
             traceback.print_exc()

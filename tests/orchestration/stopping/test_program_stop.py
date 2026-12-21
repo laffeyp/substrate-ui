@@ -14,8 +14,8 @@ from topologies.session.session_management.background_work import BackgroundWork
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from daemon.application_services.shutdown import RUNS_STOP_WAIT_S
 from daemon.application_services.shutdown import ProgramStop
-from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
-from topologies.session.turn_execution.dispatcher import SessionBusy
+from topologies.session.turn_execution.exceptions import FreshSessionRequiresUserMessageError
+from topologies.session.turn_execution.exceptions import SessionBusyError
 from topologies.session.exceptions import StoppingError
 from support.registry_build import make_registry
 
@@ -149,8 +149,8 @@ def test_the_sweep_sorts_each_session_into_one_count(
     stop, ending, language, catalog = _stop(
         tmp_path,
         {
-            fresh: FreshSessionRequiresUserMessage("no record"),
-            busy: SessionBusy("held"),
+            fresh: FreshSessionRequiresUserMessageError("no record"),
+            busy: SessionBusyError("held"),
             failing: RuntimeError("planted"),
         },
         {

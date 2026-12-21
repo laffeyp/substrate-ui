@@ -13,7 +13,7 @@ import pytest
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.end_callbacks import EndCallbacks
 from topologies.session.session_management.session_catalog.name_index import NameIndex
-from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
+from topologies.session.turn_execution.exceptions import SessionEndedMidTurnError
 from topologies.session.turn_execution.dispatcher import TurnDispatcher
 from topologies.session.turn_execution.handles import RunningTurns
 from topologies.session.turn_execution.queue import TurnQueue
@@ -98,7 +98,7 @@ def test_a_session_that_vanishes_while_its_turn_waits_for_the_lock_ends_the_turn
     lock.release()
     thread.join(30)
 
-    assert len(raised) == 1 and isinstance(raised[0], SessionEndedMidTurn)
+    assert len(raised) == 1 and isinstance(raised[0], SessionEndedMidTurnError)
     assert str(raised[0]) == f"session {SESSION_ID!r} vanished before the turn started"
     assert not lock.locked()
 

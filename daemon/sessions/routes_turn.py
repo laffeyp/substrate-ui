@@ -12,8 +12,8 @@ from signals_gen import Signal
 from daemon.sessions.lifecycle import SESSION_DELETED, SESSION_ENDED_MID_TURN
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
-from topologies.session.turn_execution.dispatcher import TornRecordOnResume
+from topologies.session.turn_execution.exceptions import SessionEndedMidTurnError
+from topologies.session.turn_execution.exceptions import TornRecordOnResumeError
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from topologies.session.session_inputs.attachments import resolve_attachments
 from topologies.session.session_management.sessions import Sessions
@@ -162,10 +162,10 @@ def session_turn(h: Exchange, session_id: str) -> None:
             updated_manifest, root_after = h.app.sessions.dispatcher.turn_sync(
                 session_id, resume_event_builder=_build
             )
-        except (StoppingError, SessionEndedMidTurn) as refusal:
+        except (StoppingError, SessionEndedMidTurnError) as refusal:
             answer_turn_refusal(h, refusal)
             return
-        except TornRecordOnResume as exc:
+        except TornRecordOnResumeError as exc:
             h.record_torn(str(exc))
             return
         except Exception as exc:  # noqa: BLE001 — anything else is a 500 naming its type

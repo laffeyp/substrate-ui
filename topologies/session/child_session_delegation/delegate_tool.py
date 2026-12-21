@@ -44,7 +44,7 @@ from topologies.session.session_records.run_lineage import parent_links
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.name_index import NameIndex
-from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
+from topologies.session.turn_execution.exceptions import SessionEndedMidTurnError
 from topologies.session.turn_execution.dispatcher import TurnDispatcher
 from topologies.session.session_vocabulary.kinds import DELEGATE_SLASH_SOURCE
 from topologies.session.session_records.session_record import turn_replies
@@ -209,7 +209,7 @@ def make_delegate(
             _final, root = dispatcher.turn_sync(
                 resolved, timeout_seconds=timeout, resume_event_builder=_build
             )
-        except SessionEndedMidTurn as exc:
+        except SessionEndedMidTurnError as exc:
             raise ValueError(f"delegate: {SESSION_ENDED_MID_DELEGATE} ({name!r}): {exc}") from exc
         finals = [
             (seq, text)

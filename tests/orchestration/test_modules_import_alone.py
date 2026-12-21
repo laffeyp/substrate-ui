@@ -145,6 +145,7 @@ _EXPECTED = {
         "topologies.session.triggers.inputs",
         "topologies.session.turn_execution",
         "topologies.session.turn_execution.dispatcher",
+        "topologies.session.turn_execution.exceptions",
         "topologies.session.turn_execution.handles",
         "topologies.session.turn_execution.queue",
         "topologies.session.turn_execution.runtime_setup",

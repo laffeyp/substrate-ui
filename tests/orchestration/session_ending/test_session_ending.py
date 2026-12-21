@@ -14,9 +14,9 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_management.ending import EndKind
 from topologies.session.session_management.ending import SessionEnding
-from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
-from topologies.session.turn_execution.dispatcher import SessionEndedMidTurn
-from topologies.session.turn_execution.dispatcher import TornRecordOnResume
+from topologies.session.turn_execution.exceptions import FreshSessionRequiresUserMessageError
+from topologies.session.turn_execution.exceptions import SessionEndedMidTurnError
+from topologies.session.turn_execution.exceptions import TornRecordOnResumeError
 from support.registry_build import make_registry
 
 ROOT, CHILD, GRAND = "s_000000000000e001", "s_000000000000e002", "s_000000000000e003"
@@ -116,7 +116,7 @@ def test_a_childs_failure_does_not_stop_its_parents_end(
 
 def test_a_fresh_session_is_marked_ended_and_its_record_is_not_opened(tmp_path: Path) -> None:
     catalog = _tree(tmp_path)
-    fresh = FreshSessionRequiresUserMessage("no record yet")
+    fresh = FreshSessionRequiresUserMessageError("no record yet")
     ending, _, _, _ = _ending(catalog, {GRAND: fresh, CHILD: fresh, ROOT: fresh})
     result = ending.end_with_descendants(ROOT, "user_end")
     assert result.kind == EndKind.FRESH and result.status == SessionStatus.ENDED
@@ -130,12 +130,12 @@ def test_a_session_that_ended_mid_turn_and_a_torn_record_are_results_not_errors(
     tmp_path: Path,
 ) -> None:
     catalog = _tree(tmp_path)
-    ending, _, _, _ = _ending(catalog, {ROOT: SessionEndedMidTurn("gone")})
+    ending, _, _, _ = _ending(catalog, {ROOT: SessionEndedMidTurnError("gone")})
     mid_turn = ending.end_with_descendants(ROOT, "user_end")
     assert mid_turn.kind == EndKind.ENDED_MID_TURN and mid_turn.status == SessionStatus.ENDED
     torn_cause = OSError("bad frame")
     root = Path(catalog.get(ROOT).record_root)
-    ending, _, _, _ = _ending(catalog, {ROOT: TornRecordOnResume(ROOT, root, torn_cause)})
+    ending, _, _, _ = _ending(catalog, {ROOT: TornRecordOnResumeError(ROOT, root, torn_cause)})
     torn = ending.end_with_descendants(ROOT, "user_end")
     assert torn.kind == EndKind.TORN and torn.status == SessionStatus.INTERRUPTED
     assert "bad frame" in torn.detail and "Nothing was written" in torn.detail

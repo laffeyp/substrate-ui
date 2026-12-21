@@ -22,7 +22,7 @@ from daemon.workspace.exceptions import WorkspaceConflictError
 from daemon.workspace.read import file_sha256
 from daemon.workspace.routes_read import session_workspace_root
 from daemon.workspace.listing import WRITE_TEMP_PREFIX
-from topologies.session.turn_execution.dispatcher import TornRecordOnResume
+from topologies.session.turn_execution.exceptions import TornRecordOnResumeError
 from topologies.session.workspace_access.folder import WorkspaceEscapeError
 from topologies.session.workspace_access.folder import workspace_target
 
@@ -86,7 +86,7 @@ def session_file_write(h: Exchange, session_id: str, q: dict[str, list[str]]) ->
     except BodyTooLargeError as exc:
         h.error(413, str(exc))
         return
-    except TornRecordOnResume as exc:
+    except TornRecordOnResumeError as exc:
         h.record_torn(str(exc))
         return
     except WorkspaceEscapeError as exc:
@@ -166,7 +166,7 @@ def session_file_written(h: Exchange, session_id: str) -> None:
     except TimeoutError as exc:
         h.error(503, f"the record was busy, so the file is unchanged: {exc}")
         return
-    except TornRecordOnResume as exc:
+    except TornRecordOnResumeError as exc:
         h.record_torn(str(exc))
         return
     h.json({"written": written["written"], "seq": written["seq"]})

@@ -4,7 +4,7 @@
 when a delegate reaches it after it ended or vanished.
 
   1. An ENDED session resumes: turn_sync flips it to parked and runs the turn (it raised
-     SessionEndedMidTurn before the ruling).
+     SessionEndedMidTurnError before the ruling).
   2. A VANISHED session (manifest deleted) raises KeyError from turn_sync.
   3. A delegate naming a session that was never registered raises ValueError.
   4. A registry built without a topology factory cannot run a turn (RuntimeError).

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """A turn on a session: first turn or later, the torn-record refusal, the status flips and the
-topology factory, with the four exceptions a turn raises."""
+topology factory."""
 
 from __future__ import annotations
 
@@ -15,10 +15,15 @@ from topologies.session.session_management.session_catalog.catalog import Sessio
 from topologies.session.session_management.session_catalog.end_callbacks import EndCallbacks
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from topologies.session.session_records.damage import damage_words
 from topologies.session.session_management.session_catalog.record_status import record_state
 from topologies.session.session_management.session_catalog.record_status import scan_record_status
 from topologies.session.turn_execution import threads
+from topologies.session.turn_execution.exceptions import (
+    FreshSessionRequiresUserMessageError,
+    SessionBusyError,
+    SessionEndedMidTurnError,
+    TornRecordOnResumeError,
+)
 from topologies.session.turn_execution.handles import RunningTurns
 from topologies.session.turn_execution.handles import TurnHandle
 from topologies.session.turn_execution.handles import record_root_key
@@ -31,34 +36,11 @@ if TYPE_CHECKING:
     from substrate import Topology
 
 
-class SessionEndedMidTurn(Exception):
-    pass
-
-
-class SessionBusy(TimeoutError):
-    pass
-
-
-class FreshSessionRequiresUserMessage(Exception):
-    pass
-
-
-class TornRecordOnResume(Exception):
-    def __init__(self, session_id: str, record_root: Path, cause: BaseException) -> None:
-        super().__init__(
-            f"{damage_words(cause)} Nothing was written to it. "
-            f"A new session can be opened; this one can be deleted."
-        )
-        self.session_id = session_id
-        self.record_root = record_root
-        self.cause = cause
-
-
 def refuse_torn_record(
     catalog: SessionCatalog, session_id: str, record_root: Path, cause: BaseException
-) -> TornRecordOnResume:
+) -> TornRecordOnResumeError:
     catalog.update(session_id, status=SessionStatus.INTERRUPTED)
-    return TornRecordOnResume(session_id, record_root, cause)
+    return TornRecordOnResumeError(session_id, record_root, cause)
 
 
 SessionTopologyFactory = Callable[
@@ -135,13 +117,13 @@ class TurnDispatcher:
         if not threading_lock.acquire(
             timeout=-1 if lock_timeout_seconds is None else lock_timeout_seconds
         ):
-            raise SessionBusy(
+            raise SessionBusyError(
                 f"session {session_id!r}: another turn held its lock past {lock_timeout_seconds}s"
             )
         try:
             live_manifest = self._catalog.get(session_id)
             if live_manifest is None:
-                raise SessionEndedMidTurn(
+                raise SessionEndedMidTurnError(
                     f"session {session_id!r} vanished before the turn started"
                 )
             self._refuse_unless_ending(resume_event)
@@ -158,7 +140,7 @@ class TurnDispatcher:
             is_fresh_record = status_of_record == "empty"
             if is_fresh_record:
                 if not isinstance(effective_resume_event, UserMessage):
-                    raise FreshSessionRequiresUserMessage(
+                    raise FreshSessionRequiresUserMessageError(
                         f"session {session_id!r} has no record yet; the first-turn "
                         f"resume event must be a UserMessage (got "
                         f"{type(effective_resume_event).__name__!r})"

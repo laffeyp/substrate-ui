@@ -15,8 +15,8 @@ from topologies.session.language_analysis.views_cache import LanguageViews
 from topologies.session.session_management.session_catalog.catalog import SessionCatalog
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_management.ending import SessionEnding
-from topologies.session.turn_execution.dispatcher import FreshSessionRequiresUserMessage
-from topologies.session.turn_execution.dispatcher import SessionBusy
+from topologies.session.turn_execution.exceptions import FreshSessionRequiresUserMessageError
+from topologies.session.turn_execution.exceptions import SessionBusyError
 from topologies.session.exceptions import StoppingError
 
 SHUTDOWN_SWEEP_DEADLINE_S = 30.0
@@ -125,13 +125,13 @@ class ProgramStop:
                     manifest.session_id, END_SOURCE, wait, lock_timeout_seconds=wait
                 )
                 result["ended"] += 1
-            except SessionBusy:
+            except SessionBusyError:
                 result["busy"] += 1
                 print(
                     f"[shutdown] busy {manifest.session_id}: a turn held its lock past {wait:.0f}s"
                 )
             except Exception as exc:  # noqa: BLE001
-                if isinstance(exc, FreshSessionRequiresUserMessage):
+                if isinstance(exc, FreshSessionRequiresUserMessageError):
                     try:
                         catalog.update(manifest.session_id, status=SessionStatus.ENDED)
                         result["skipped_fresh"] += 1

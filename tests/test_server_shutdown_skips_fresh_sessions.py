@@ -5,7 +5,7 @@ under `skipped_fresh` and transitions their manifest to `"ended"` without
 opening the record.
 
 A fresh session (a manifest with no record dir on disk) cannot receive a
-`SessionEndRequested` — `turn_sync` raises `FreshSessionRequiresUserMessage`
+`SessionEndRequested` — `turn_sync` raises `FreshSessionRequiresUserMessageError`
 because the `session_open` producer can only open a run from a `UserMessage`.
 The SIGTERM sweep catches that error, flips the manifest to `"ended"` at the
 daemon layer (rule 12: no record to preserve — nothing existed), and buckets
@@ -17,7 +17,7 @@ never covered:
   2. The manifest transitions to `"ended"` and survives a boot_scan.
 
 Regressions this catches:
-  - `FreshSessionRequiresUserMessage` renamed → bucket flips to `failed`
+  - `FreshSessionRequiresUserMessageError` renamed → bucket flips to `failed`
     (server.py's isinstance check in `end_all_runs` would still work, but the sweep test
     now names the outcome explicitly).
   - The catch branch drops the `update_status(..., "ended")` call →
