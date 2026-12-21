@@ -15,25 +15,26 @@ from backend.app_state import App
 from backend.handler import Handler
 
 
-class _NamesRefusedAccepts(socketserver.TCPServer):
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        self._refusing = False
-        super().__init__(*args, **kwargs)
+class _NamesRefusedAccepts(socketserver.BaseServer):
+    def __init__(self, address: str | tuple[str, int], app: App) -> None:
+        self.app = app
+        self._is_refusing = False
+        super().__init__(address, Handler)
 
     def get_request(self) -> tuple[Any, Any]:
         try:
             request = super().get_request()
-        except OSError as exc:
-            if exc.errno in (errno.EMFILE, errno.ENFILE) and not self._refusing:
-                self._refusing = True
+        except OSError as error:
+            if error.errno in (errno.EMFILE, errno.ENFILE) and not self._is_refusing:
+                self._is_refusing = True
                 soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
                 print(
-                    f"accept refused: {errno.errorcode[exc.errno]} ({exc.strerror}); "
+                    f"accept refused: {errno.errorcode[error.errno]} ({error.strerror}); "
                     f"open-file limit soft {'unlimited' if soft == resource.RLIM_INFINITY else soft}",
                     flush=True,
                 )
             raise
-        self._refusing = False
+        self._is_refusing = False
         return request
 
 
@@ -42,16 +43,14 @@ class UnixHTTPServer(_NamesRefusedAccepts, socketserver.ThreadingUnixStreamServe
     request_queue_size = socket.SOMAXCONN
 
     def __init__(self, socket_path: str, app: App) -> None:
-        super().__init__(socket_path, Handler)
+        super().__init__(socket_path, app)
         self.server_name = "localhost"
         self.server_port = 0
-        self.app = app
 
 
 class AppHTTPServer(_NamesRefusedAccepts, ThreadingHTTPServer):
     request_queue_size = socket.SOMAXCONN
 
     def __init__(self, address: tuple[str, int], app: App) -> None:
-        super().__init__(address, Handler)
-        self.app = app
+        super().__init__(address, app)
         app.responders.set_mcp_address(f"http://127.0.0.1:{self.server_address[1]}")
