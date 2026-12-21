@@ -126,7 +126,7 @@ def test_two_stops_do_not_share_a_claim() -> None:
 def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing() -> None:
     language = Language()
     stop = ProgramStop(language, BackgroundWork(), NoRuns())  # type: ignore[arg-type]
-    assert stop.end_all_runs() == dict.fromkeys(
+    assert vars(stop.end_all_runs()) == dict.fromkeys(
         [
             "ended",
             "skipped_fresh",
@@ -164,7 +164,7 @@ def test_the_sweep_sorts_each_session_into_one_count(
         },
     )
     result = stop.end_all_runs(per_session_timeout=2.0, deadline_s=100.0)
-    assert result == {
+    assert vars(result) == {
         "ended": 2,
         "skipped_fresh": 1,
         "skipped_ended": 2,
@@ -191,7 +191,7 @@ def test_a_session_past_the_deadline_is_deferred_and_never_ended(tmp_path: Path)
         {"s_00000000000fa01": SessionStatus.PARKED, "s_00000000000fa02": SessionStatus.PARKED},
     )
     result = stop.end_all_runs(per_session_timeout=1.0, deadline_s=0.0)
-    assert result["deferred"] == 2 and result["ended"] == 0
+    assert result.deferred == 2 and result.ended == 0
     assert ending.calls == []
 
 
@@ -202,14 +202,14 @@ def test_the_runs_share_comes_off_the_sessions_deadline_when_a_run_is_in_flight(
         tmp_path, {}, {"s_00000000000fb01": SessionStatus.PARKED}, flying=True
     )
     result = stop.end_all_runs(per_session_timeout=1.0, deadline_s=2 * RUNS_STOP_WAIT_S)
-    assert result["deferred"] == 1 and result["ended"] == 0
+    assert result.deferred == 1 and result.ended == 0
     assert ending.calls == []
 
 
 def test_the_sessions_keep_the_whole_deadline_when_no_run_is_in_flight(tmp_path: Path) -> None:
     stop, ending, _, _ = _stop(tmp_path, {}, {"s_00000000000fb02": SessionStatus.PARKED})
     result = stop.end_all_runs(per_session_timeout=1.0, deadline_s=2 * RUNS_STOP_WAIT_S)
-    assert result["deferred"] == 0 and result["ended"] == 1
+    assert result.deferred == 0 and result.ended == 1
     assert len(ending.calls) == 1
 
 

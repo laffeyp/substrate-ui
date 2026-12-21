@@ -95,7 +95,7 @@ def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
     ):
         assert app.program_stop.begin_stopping()
         result = app.program_stop.end_all_runs()
-        assert result["ended"] == 1 and result["failed"] == 0
+        assert result.ended == 1 and result.failed == 0
         stop_tasks.assert_called_once_with(session_id, "its session ended")
         stop_runs.assert_called_once_with(ParentLink(session_id))
     assert sessions.catalog.get(session_id).status == SessionStatus.ENDED

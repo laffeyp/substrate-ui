@@ -169,4 +169,4 @@ def test_esc_while_a_long_session_loads(app: server.App, tmp_path: Path) -> None
         assert replies[-1]["payload"]["turn_index"] == 2
 
     outcome = app.program_stop.end_all_runs()
-    assert outcome["ended"] == 1 and outcome["busy"] == 0 and outcome["deferred"] == 0
+    assert outcome.ended == 1 and outcome.busy == 0 and outcome.deferred == 0

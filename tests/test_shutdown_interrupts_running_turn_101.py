@@ -92,7 +92,7 @@ def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     elapsed = time.monotonic() - t1
 
     assert elapsed < 10, f"shutdown waited {elapsed:.1f} s behind a running turn"
-    assert outcome["ended"] == 1, outcome
+    assert outcome.ended == 1, outcome
     worker.join(5)
     kinds = [e["kind"] for e in read_record(Path(reg.catalog.get(sid).record_root))]
     assert PRODUCER_CANCELLED in kinds, "the running turn was interrupted, on the record"

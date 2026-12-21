@@ -30,6 +30,8 @@ _.server_port
 
 _.line_index_scans
 
+_.background_stopped
+
 _.deterministic
 
 _.request_queue_size

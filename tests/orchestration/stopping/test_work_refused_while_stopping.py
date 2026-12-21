@@ -78,7 +78,7 @@ def test_the_sweeps_own_end_turn_is_not_refused(app: server.App, tmp_path: Path)
     app.program_stop.begin_stopping()
     outcome = app.program_stop.end_all_runs(per_session_timeout=5.0, deadline_s=20.0)
     manifest = sessions.catalog.get(SESSION_ID)
-    assert outcome["ended"] == 1 and outcome["failed"] == 0
+    assert outcome.ended == 1 and outcome.failed == 0
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 
 

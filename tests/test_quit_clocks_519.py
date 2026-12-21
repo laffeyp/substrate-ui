@@ -90,7 +90,7 @@ def test_a_session_whose_lock_is_held_does_not_hold_the_sweep(
         elapsed = time.monotonic() - t0
     finally:
         lock.release()
-    assert outcome["busy"] == 1 and outcome["ended"] == 1
+    assert outcome.busy == 1 and outcome.ended == 1
     assert elapsed < 8.0
     manifest = reg.catalog.get(free)
     assert manifest is not None and manifest.status == SessionStatus.ENDED
@@ -113,4 +113,4 @@ def test_the_sweep_defers_what_it_cannot_reach_by_its_deadline(
             make_repository=False,
         )
     outcome = app.program_stop.end_all_runs(per_session_timeout=1.0, deadline_s=0.0)
-    assert outcome["deferred"] == 2 and outcome["ended"] == 0
+    assert outcome.deferred == 2 and outcome.ended == 0

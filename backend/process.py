@@ -74,19 +74,19 @@ def _say(msg: str) -> None:
 
 def _shutdown_sequence(app: App, srv: BaseServer, uds_srv: BaseServer | None) -> None:
     _say("SIGTERM received; ending sessions cleanly...")
-    outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
+    counts = app.program_stop.end_all_runs(per_session_timeout=10.0)
     _say(
-        f"shutdown: ended={outcome['ended']} "
-        f"skipped_fresh={outcome['skipped_fresh']} "
-        f"skipped_ended={outcome['skipped_ended']} "
-        f"failed={outcome['failed']} busy={outcome['busy']} deferred={outcome['deferred']}"
+        f"shutdown: ended={counts.ended} "
+        f"skipped_fresh={counts.skipped_fresh} "
+        f"skipped_ended={counts.skipped_ended} "
+        f"failed={counts.failed} busy={counts.busy} deferred={counts.deferred}"
     )
     TRACE.emit(
         Signal.SERVER_STOPPED,
         {
-            "ended": outcome["ended"],
-            "skipped": outcome["skipped_fresh"] + outcome["skipped_ended"],
-            "failed": outcome["failed"] + outcome["busy"] + outcome["deferred"],
+            "ended": counts.ended,
+            "skipped": counts.skipped_fresh + counts.skipped_ended,
+            "failed": counts.failed + counts.busy + counts.deferred,
         },
     )
     TRACE.flush_loss()

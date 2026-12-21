@@ -100,7 +100,7 @@ def test_a_queued_turn_taking_the_lock_after_the_shutdown_began_does_not_start(
     assert built == []
     assert len(raised) == 1 and isinstance(raised[0], StoppingError)
     outcome = app.program_stop.end_all_runs(per_session_timeout=2.0, deadline_s=10.0)
-    assert outcome["busy"] == 0 and outcome["ended"] == 1
+    assert outcome.busy == 0 and outcome.ended == 1
     manifest = reg.catalog.get(sid)
     assert manifest is not None and manifest.status == SessionStatus.ENDED
 

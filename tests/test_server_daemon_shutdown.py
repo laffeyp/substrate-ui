@@ -76,7 +76,7 @@ def test_shutdown_ends_every_parked_session_with_reason_daemon_shutdown(
     _park(url, sid_b)
 
     outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
-    assert outcome == {
+    assert vars(outcome) == {
         "ended": 2,
         "skipped_fresh": 0,
         "skipped_ended": 0,
@@ -126,7 +126,7 @@ def test_shutdown_skips_already_ended_sessions(app: server.App, base: tuple[str,
     assert app.sessions.catalog.get(sid_done).status == "ended"
 
     outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
-    assert outcome == {
+    assert vars(outcome) == {
         "ended": 1,
         "skipped_fresh": 0,
         "skipped_ended": 1,
@@ -160,7 +160,7 @@ def test_shutdown_continues_when_one_session_fails(
     monkeypatch.setattr(app.sessions.dispatcher, "turn_sync", _flaky_turn_sync)
 
     outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
-    assert outcome == {
+    assert vars(outcome) == {
         "ended": 1,
         "skipped_fresh": 0,
         "skipped_ended": 0,

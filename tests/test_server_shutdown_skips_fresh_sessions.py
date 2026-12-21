@@ -78,7 +78,7 @@ def test_shutdown_buckets_fresh_session_as_skipped_fresh(
     )
 
     outcome = app.program_stop.end_all_runs(per_session_timeout=10.0)
-    assert outcome == {
+    assert vars(outcome) == {
         "ended": 0,
         "skipped_fresh": 1,
         "skipped_ended": 0,
@@ -131,7 +131,7 @@ def test_shutdown_mixes_fresh_parked_and_ended_buckets(
         registry.catalog.update(ended, status="ended")
 
         outcome = app.program_stop.end_all_runs(per_session_timeout=15.0)
-    assert outcome == {
+    assert vars(outcome) == {
         "ended": 1,
         "skipped_fresh": 1,
         "skipped_ended": 1,
