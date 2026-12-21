@@ -1,31 +1,26 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The transcript's line spacing, measured on the screen (sprint 477, roadmap r15 E16; the
-// Architect, 2026-11-11: the pane "looks like it's like 1.5 spaced", measured at 2.0). The
-// deterministic driver; a message long enough to wrap is sent. In the pane, in meta (⌘M) and in the
-// editor's terminal (⌘⇧E), the message's row is cut from a screenshot, its pixel rows that hold ink
-// are grouped into text lines, and the pitch between the starts of consecutive lines is 20 px ± 1
-// at 13 px type (1.54). Sprint 478: the same under the look `original` from Settings, where each
-// place keeps its spacing before sprint 477 (26, 25.35 and 22.1 px), and under `new` again. Sprint
-// 479: the code's lines in the editor (20 px new, 23 px original), and in the pane the message's
-// text at least 8 L* brighter than the reply's in both looks (the reply made brighter in sprint 479
-// was reverted). Prints each place's pitch and lightness. SHAKEOUT_APP=<Substrate.app> runs the
-// bundle.
+// The transcript's line spacing, measured on the screen. The deterministic driver; a message long
+// enough to wrap is sent. In the pane, in meta (⌘M) and in the editor's terminal (⌘⇧E), the
+// message's row is cut from a screenshot, its pixel rows that hold ink are grouped into text lines,
+// and the pitch between the starts of consecutive lines is 20 px ± 1 at 13 px type (1.54). The same
+// is asked under the look `original` from Settings, where each place has a spacing of its own (26,
+// 25.35 and 22.1 px), and under `new` again; of the code's lines in the editor (20 px new, 23 px
+// original); and in the pane the message's text is at least 8 L* brighter than the reply's in both
+// looks. Prints each place's pitch and lightness. SHAKEOUT_APP=<Substrate.app> runs the bundle.
 
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { commitAll, initRepository } from "../library/scratch_repository";
 import { revealByWheel } from "../library/transcript_reveal";
 import { settled, waitForApp } from "../library/window_reading";
 import { decodePng, type Image } from "../pixel/png";
 import { linePitch, textLightness } from "../pixel/screenshot_colours";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const MESSAGE =
   "a message long enough to wrap onto several lines in every place the transcript is drawn, so that the space between its lines can be measured from the pixels on the screen rather than read from a stylesheet, which is what a person sees when they read the pane, meta, and the terminal under the editor";
 const WANT = 20;
@@ -123,18 +118,14 @@ async function main(): Promise<void> {
   );
   mkdirSync(shots, { recursive: true });
   const repo = join(__dirname, ".scratch", "transcript-spacing-" + process.pid);
-  mkdirSync(repo, { recursive: true });
-  git(repo, "init", "-q", "-b", "main");
-  git(repo, "config", "user.email", "gate@example.invalid");
-  git(repo, "config", "user.name", "gate");
+  initRepository(repo);
   writeFileSync(
     join(repo, "notes.md"),
     Array.from({ length: 12 }, (_, i) => `line ${i + 1} of the notes, long enough to see`).join(
       "\n",
     ) + "\n",
   );
-  git(repo, "add", "-A");
-  git(repo, "commit", "-q", "-m", "base");
+  commitAll(repo);
   const launch = launchArgs();
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;

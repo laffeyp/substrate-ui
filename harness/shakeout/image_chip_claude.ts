@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// An image sent as a file chip goes as an image, and Claude Code opens it (sprint 460; roadmap r13
-// E10.5; ADD-TO-MESSAGE-2026-11-10-r3 rule 7). The live roster's `claude` driver (Claude Code on
-// this machine). A repository written here holds src/red.png, a 64×64 PNG of one colour, built by
-// this gate. After a first turn, these agree:
+// An image sent as a file chip goes as an image, and Claude Code opens it. The live roster's
+// `claude` driver (Claude Code on this machine). A repository written here holds src/red.png, a
+// 64×64 PNG of one colour, built by this gate. After a first turn, these agree:
 //   ⌥-click src/red.png in the editor's tree: chip "red.png";
 //   the question sent with it: the record's UserMessage attachment reads "(not inlined: an image,
 //   PNG, …; src/red.png; read it with your file tools)"; a HarnessToolCall Read names src/red.png
@@ -14,19 +13,17 @@
 // runs/packaged/sprint-460-<stamp>-<source|packaged>/. SHAKEOUT_APP=<Substrate.app> runs the
 // bundle.
 
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { _electron as electron, type Page } from "playwright";
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
+import { commitAll, initRepository } from "../library/scratch_repository";
 import { settled, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 const ASK = "What single colour fills the attached image? Answer with the colour's name only.";
 type Env = { seq: number; kind: string; payload: Record<string, unknown> };
 type Row = { seq: number; role: string; text: string };
@@ -105,13 +102,10 @@ async function main(): Promise<void> {
   mkdirSync(shots, { recursive: true });
   const repo = join(__dirname, ".scratch", "image-chip-claude-" + process.pid);
   mkdirSync(join(repo, "src"), { recursive: true });
-  git(repo, "init", "-q", "-b", "main");
-  git(repo, "config", "user.email", "gate@example.invalid");
-  git(repo, "config", "user.name", "gate");
+  initRepository(repo);
   writeFileSync(join(repo, "src/red.png"), solidPng(64, 64, [220, 20, 20]));
   writeFileSync(join(repo, "README.md"), "a test repository\n");
-  git(repo, "add", "-A");
-  git(repo, "commit", "-q", "-m", "base");
+  commitAll(repo);
   const launch = launchArgs({ roster: "live" });
   const app = await electron.launch({ ...launch.options, timeout: 60_000 });
   let status = 1;
