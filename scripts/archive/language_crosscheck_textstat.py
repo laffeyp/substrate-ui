@@ -1,56 +1,71 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Compare Substrate's readability with textstat on the 600 length-experiment replies (sprint 304).
+"""Compare the app's readability measures with those of textstat on 600 recorded replies.
 
-Not a test: textstat downloads NLTK's CMUdict on first use. Prints the syllable agreement on words
-both dictionaries hold and the Flesch reading-ease difference per reply, for
-docs/language/measures.md. textstat is not a dev dependency (its wheel installs a top-level
-`tests` package that shadows the repo's), so run:
+It prints how far the two dictionaries agree on the syllables of the words both hold, and the
+difference in Flesch reading ease for each reply; docs/language/measures.md holds the result. It is
+no test: textstat downloads a dictionary at its first use. textstat is no dependency of the project
+either, because its wheel installs a package named `tests`, which hides this repository's. Run:
 
     uv run --with textstat==0.7.13 python scripts/archive/language_crosscheck_textstat.py
 """
 
 from __future__ import annotations
 
-import json
 import statistics
+import sys
 import warnings
 from pathlib import Path
 
 import textstat
 from textstat.backend.utils._get_cmudict import get_cmudict
 
-from topologies.session.language_analysis.text_measurement import measures as m
-from topologies.session.language_analysis.text_measurement import parse
-from topologies.session.language_analysis.text_measurement import words
+from utils import replies_by_model
 
-warnings.filterwarnings("ignore")
-ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "tests/fixtures/language/replies/length_drift_2026-10-12_k299"
-DATA_FILES = tuple(DATA / name for name in ("glm-5.2_cloud.jsonl", "kimi-k2.7-code_cloud.jsonl"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from topologies.session.language_analysis.text_measurement import parse, words
+from topologies.session.language_analysis.text_measurement.measures import (
+    known_syllables,
+    readability,
+)
+
+
+def vowel_count(pronunciation: list[str]) -> int:
+    return sum(sound[-1].isdigit() for sound in pronunciation)
+
+
+def dictionaries_line() -> str:
+    theirs, ours = get_cmudict("en_US") or {}, known_syllables()
+    shared = [word for word in theirs if word in ours]
+    same = sum(ours[word] == vowel_count(theirs[word][0]) for word in shared)
+    return (
+        f"dictionaries: ours {len(ours)}, NLTK {len(theirs)}, "
+        f"shared {len(shared)}, same count {same}"
+    )
+
+
+def flesch_difference(text: str) -> float:
+    parsed = parse(text)
+    ours = readability(words(parsed), len(parsed.sentences))["flesch_reading_ease"]
+    return ours - textstat.flesch_reading_ease(text)
+
+
+def flesch_line(replies: list[str]) -> str:
+    differences = [flesch_difference(text) for text in replies]
+    low, _, high = statistics.quantiles(differences, n=4)
+    return (
+        f"flesch, ours - textstat over {len(differences)} replies: "
+        f"median {statistics.median(differences):.2f}, quartiles {low:.2f} / {high:.2f}, "
+        f"range {min(differences):.2f} to {max(differences):.2f}"
+    )
 
 
 def main() -> None:
-    replies = [json.loads(line)["text"] for f in DATA_FILES for line in f.open(encoding="utf-8")]
-    if len(replies) != 600:
-        raise AssertionError(f"expected 600 replies, found {len(replies)}")
-    nltk_dict = get_cmudict("en_US") or {}
-    ours = m._cmu()
-    shared = [w for w in nltk_dict if w in ours]
-    same = sum(ours[w] == sum(1 for p in nltk_dict[w][0] if p[-1].isdigit()) for w in shared)
-    print(
-        f"dictionaries: ours {len(ours)}, NLTK {len(nltk_dict)}, shared {len(shared)}, same count {same}"
-    )
-    diffs = []
-    for text in replies:
-        p = parse(text)
-        value = m.readability(words(p), len(p.sentences))["flesch_reading_ease"]
-        diffs.append(value - textstat.flesch_reading_ease(text))
-    q = statistics.quantiles(diffs, n=4)
-    print(
-        f"flesch, ours - textstat over {len(diffs)} replies: median {statistics.median(diffs):.2f}, "
-        f"quartiles {q[0]:.2f} / {q[2]:.2f}, range {min(diffs):.2f} to {max(diffs):.2f}"
-    )
+    warnings.filterwarnings("ignore")
+    replies = [text for texts in replies_by_model() for text in texts]
+    print(dictionaries_line())
+    print(flesch_line(replies))
 
 
 if __name__ == "__main__":

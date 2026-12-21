@@ -252,7 +252,7 @@ def format_rates(counts: FormatCounts, word_count: int) -> dict[str, float | Non
 
 
 @cache
-def _cmu() -> dict[str, int]:
+def known_syllables() -> dict[str, int]:
     path = resources.files("topologies.session.language_analysis.text_measurement").joinpath(
         "lexicons", "syllables_cmudict.tsv.gz"
     )
@@ -265,7 +265,7 @@ def _cmu() -> dict[str, int]:
 
 
 def syllables(word: str) -> int:
-    known = _cmu().get(word)
+    known = known_syllables().get(word)
     if known is not None:
         return known
     letters = re.sub(r"[^a-z]", "", word)

@@ -214,7 +214,7 @@ def test_dfa_leaves_out_a_window_longer_than_the_series_and_one_with_no_spread()
 def test_syllable_table_equals_cmudict() -> None:
     import cmudict
 
-    table = m._cmu()
+    table = m.known_syllables()
     source = cmudict.dict()
     assert len(table) == sum(1 for prons in source.values() if prons)
     for word, prons in source.items():
