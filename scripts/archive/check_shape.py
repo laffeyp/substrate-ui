@@ -2,6 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Report the shape of each layer plan's target, one table of counts per layer."""
 
+from __future__ import annotations
+
 import re
 import subprocess
 import sys
@@ -27,13 +29,13 @@ COLUMNS = 100
 
 class Check(NamedTuple):
     name: str
-    pattern: re.Pattern
+    pattern: re.Pattern[str]
     suffix: str | None = None
-    excluded: tuple = ()
-    within: tuple = ()
-    roots: tuple = HARNESS
+    excluded: tuple[str, ...] = ()
+    within: tuple[str, ...] = ()
+    roots: tuple[str, ...] = HARNESS
     on_name: bool = False
-    allowed_lines: tuple = ()
+    allowed_lines: tuple[tuple[str, re.Pattern[str]], ...] = ()
 
 
 HARNESS_CHECKS = [
@@ -230,14 +232,14 @@ NAMES_WITHIN = (
 )
 
 
-def tracked_files(roots=HARNESS):
+def tracked_files(roots: tuple[str, ...] = HARNESS) -> list[str]:
     listing = subprocess.run(
         ["git", "ls-files", *roots], capture_output=True, text=True, check=True
     )
     return listing.stdout.split("\n")[:-1]
 
 
-def in_scope(path, check):
+def in_scope(path: str, check: Check) -> bool:
     if check.suffix and not path.endswith(check.suffix):
         return False
     if check.within and not any(path.startswith(w) for w in check.within):
@@ -245,7 +247,7 @@ def in_scope(path, check):
     return not any(path.startswith(e) for e in check.excluded)
 
 
-def text_without_allowed_lines(path, check):
+def text_without_allowed_lines(path: str, check: Check) -> str:
     lines = Path(path).read_text(errors="replace").split("\n")
     for allowed_path, allowed in check.allowed_lines:
         if path == allowed_path:
@@ -253,7 +255,7 @@ def text_without_allowed_lines(path, check):
     return "\n".join(lines)
 
 
-def count_of(check, part):
+def count_of(check: Check, part: set[str] | None) -> int:
     count = 0
     for path in tracked_files(check.roots):
         if part is not None and path not in part:
@@ -269,12 +271,12 @@ def count_of(check, part):
     return count
 
 
-def lines_at_columns(path):
+def lines_at_columns(path: str) -> int:
     text = Path(path).read_text(errors="replace")
     return sum(max(1, -(-len(line) // COLUMNS)) for line in text.splitlines())
 
 
-def files_at_the_size_limit(part):
+def files_at_the_size_limit(part: set[str] | None) -> int:
     count = 0
     for path in tracked_files():
         if part is not None and path not in part:
@@ -286,7 +288,7 @@ def files_at_the_size_limit(part):
     return count
 
 
-def files_with_abbreviated_names(part):
+def files_with_abbreviated_names(part: set[str] | None) -> int:
     count = 0
     for path in tracked_files():
         if part is not None and path not in part:
@@ -300,7 +302,7 @@ def files_with_abbreviated_names(part):
     return count
 
 
-def harness_extras(part):
+def harness_extras(part: set[str] | None) -> list[tuple[str, int]]:
     return [
         (f"harness_files_at_{LINES_AT_LIMIT}_lines", files_at_the_size_limit(part)),
         ("abbreviated_names_files", files_with_abbreviated_names(part)),
@@ -313,32 +315,39 @@ LAYERS = {
 }
 
 
-def main(argv):
-    layer = None
-    part = None
-    arguments = argv[1:]
+class Options(NamedTuple):
+    layers: list[str]
+    part: set[str] | None
+
+
+def options_of(arguments: list[str]) -> Options | None:
+    layers, part = list(LAYERS), None
     while arguments:
-        if len(arguments) >= 2 and arguments[0] == "--layer":
-            layer = arguments[1]
-        elif len(arguments) >= 2 and arguments[0] == "--part":
-            part = {
-                line.removeprefix("substrate-ui/")
-                for line in Path(arguments[1]).read_text().split()
-            }
+        option, values = arguments[0], arguments[1:2]
+        if option == "--layer" and values and values[0] in LAYERS:
+            layers = values
+        elif option == "--part" and values:
+            listed = Path(values[0]).read_text().split()
+            part = {line.removeprefix("substrate-ui/") for line in listed}
         else:
-            break
+            return None
         arguments = arguments[2:]
-    if arguments or (layer is not None and layer not in LAYERS):
+    return Options(layers, part)
+
+
+def main(arguments: list[str]) -> int:
+    options = options_of(arguments)
+    if options is None:
         print(f"usage: check_shape.py [--layer {'|'.join(LAYERS)}] [--part <reading list>]")
         return 2
-    for name in [layer] if layer else LAYERS:
+    for name in options.layers:
         checks, extras = LAYERS[name]
         for check in checks:
-            print(f"{check.name} {count_of(check, part)}")
-        for label, count in extras(part):
+            print(f"{check.name} {count_of(check, options.part)}")
+        for label, count in extras(options.part):
             print(f"{label} {count}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(main(sys.argv[1:]))
