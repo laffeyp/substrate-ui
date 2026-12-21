@@ -19,14 +19,22 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import msgspec
 
-from substrate import Initial, Runtime, Topology, describe_error, read_record, replay
+from substrate import (
+    Initial,
+    RunResult,
+    Runtime,
+    Topology,
+    describe_error,
+    read_record,
+    replay,
+)
 from substrate_tools.tool import ToolContext
 from topologies.session.turn_execution.runtime_setup import SESSION_PREDICATE_BUDGET_US
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
@@ -46,37 +54,85 @@ from topologies.session.events import RunSession
 from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.session_vocabulary.kinds import SessionEndReason
 
+type RunBody = Callable[[Runtime], Coroutine[Any, Any, RunResult]]
+
 
 @dataclass
 class HeldRun:
     parent: ParentLink
     run_id: str
-    topology: str
+    name: str
     sessions: list[RunSession]
     record_root: Path
-    factory: Topology
     loop: asyncio.AbstractEventLoop | None = None
-    runtime: Any = None
-    task: asyncio.Task[Any] | None = None
+    runtime: Runtime | None = None
+    task: asyncio.Task[RunResult] | None = None
     done: threading.Event = field(default_factory=threading.Event)
     error: str = ""
     reported: bool = False
 
 
-def _caller_call_seq(ctx: ToolContext | None) -> tuple[Any, int] | None:
-    if ctx is None or ctx.runtime is None or ctx.record_root is None:
-        return None
-    call_id = ctx.call_id
-    root = Path(ctx.record_root)
-    runtime = ctx.runtime
-    seq = -1
-    for env in read_record(root):
-        if (
-            env.get("kind") == ToolCall.__name__
-            and (env.get("payload") or {}).get("call_id") == call_id
-        ):
-            seq = int(env["seq"])
-    return runtime, seq
+def _seq_of_the_call(record_root: Path, call_id: str) -> int:
+    seqs = [
+        int(event["seq"])
+        for event in read_record(record_root)
+        if event.get("kind") == ToolCall.__name__
+        and (event.get("payload") or {}).get("call_id") == call_id
+    ]
+    return seqs[-1] if seqs else -1
+
+
+def _tell_the_caller(held: HeldRun, ctx: ToolContext | None) -> None:
+    if ctx is None or ctx.runtime is None or ctx.record_root is None or ctx.runtime.loop is None:
+        return
+    started = TopologyRunStarted(
+        run_id=held.run_id,
+        topology=held.name,
+        call_seq=_seq_of_the_call(Path(ctx.record_root), ctx.call_id),
+        sessions=held.sessions,
+    )
+    ctx.runtime.loop.call_soon_threadsafe(
+        ctx.runtime.start_producer, Initial(SESSION_INPUT, started)
+    )
+
+
+def _ask_to_end(held: HeldRun) -> None:
+    if held.done.is_set() or held.loop is None or held.runtime is None or held.loop.is_closed():
+        return
+    request = SessionEndRequested(
+        session_id=held.sessions[0].session_id, source=SessionEndReason.CALLER_STOP
+    )
+    try:
+        held.loop.call_soon_threadsafe(held.runtime.start_producer, Initial(SESSION_INPUT, request))
+    except RuntimeError:
+        pass
+
+
+def _events_if_readable(record_root: Path) -> list[dict[str, Any]]:
+    try:
+        return list(read_record(record_root, resolve_blobs=True))
+    except Exception:  # noqa: BLE001 — an unreadable record is a failed run
+        return []
+
+
+def _was_stopped(events: list[dict[str, Any]]) -> bool:
+    return any(
+        event.get("kind") == SessionEnded.__name__
+        and (event.get("payload") or {}).get("reason") == SessionEndReason.CALLER_STOP
+        for event in events
+    )
+
+
+def _end_of(held: HeldRun) -> TopologyRunEnded:
+    events = _events_if_readable(held.record_root)
+    written = [event for event in events if event.get("kind") == ReportWritten.__name__]
+    if not written:
+        outcome = RunOutcome.STOPPED if _was_stopped(events) else RunOutcome.FAILED
+        return TopologyRunEnded(held.run_id, held.name, outcome, report_seq=None, report=None)
+    report = msgspec.convert(written[-1]["payload"], ReportWritten)
+    return TopologyRunEnded(
+        held.run_id, held.name, report.outcome, report_seq=int(written[-1]["seq"]), report=report
+    )
 
 
 class RunTable:
@@ -89,37 +145,27 @@ class RunTable:
         self,
         parent: ParentLink,
         run_id: str,
-        topology: str,
+        name: str,
         sessions: list[RunSession],
-        factory: Topology,
+        topology: Topology,
         record_root: Path,
         ctx: ToolContext | None = None,
     ) -> HeldRun:
-        held = HeldRun(
-            parent=parent,
-            run_id=run_id,
-            topology=topology,
-            sessions=sessions,
-            record_root=Path(record_root),
-            factory=factory,
-        )
-        with self._lock:
-            runs = self._runs.setdefault(parent, {})
-            if run_id in runs:
-                raise ValueError(f"session {parent.session_id!r} already holds a run {run_id!r}")
-            runs[run_id] = held
+        held = HeldRun(parent, run_id, name, sessions, Path(record_root))
+        self._hold(held)
         self._refuse_or_leave(held)
-        self._run_on_thread(held, lambda runtime: runtime.run(factory, name=topology))
-        caller = _caller_call_seq(ctx)
-        if caller is not None:
-            runtime, call_seq = caller
-            started = TopologyRunStarted(
-                run_id=run_id, topology=topology, call_seq=call_seq, sessions=sessions
-            )
-            runtime.loop.call_soon_threadsafe(
-                runtime.start_producer, Initial(SESSION_INPUT, started)
-            )
+        self._run_on_thread(held, lambda runtime: runtime.run(topology, name=name))
+        _tell_the_caller(held, ctx)
         return held
+
+    def _hold(self, held: HeldRun) -> None:
+        with self._lock:
+            runs = self._runs.setdefault(held.parent, {})
+            if held.run_id in runs:
+                raise ValueError(
+                    f"session {held.parent.session_id!r} already holds a run {held.run_id!r}"
+                )
+            runs[held.run_id] = held
 
     def _refuse_or_leave(self, held: HeldRun) -> None:
         if self._refuse_while_stopping is None:
@@ -133,7 +179,7 @@ class RunTable:
             raise
 
     @staticmethod
-    def _run_on_thread(held: HeldRun, body: Callable[[Any], Any]) -> None:
+    def _run_on_thread(held: HeldRun, body: RunBody) -> None:
         ready = threading.Event()
         held.done.clear()
 
@@ -162,25 +208,15 @@ class RunTable:
             raise KeyError(f"session {parent.session_id!r} holds no run {run_id!r}")
         return held
 
+    def _held_by(self, parent: ParentLink) -> list[HeldRun]:
+        with self._lock:
+            return list(self._runs.get(parent, {}).values())
+
     def running(self, parent: ParentLink, run_id: str) -> bool:
         return not self._get(parent, run_id).done.is_set()
 
     def stop(self, parent: ParentLink, run_id: str) -> None:
-        self._ask_to_end(self._get(parent, run_id))
-
-    @staticmethod
-    def _ask_to_end(held: HeldRun) -> None:
-        if held.done.is_set() or held.loop is None or held.loop.is_closed():
-            return
-        request = SessionEndRequested(
-            session_id=held.sessions[0].session_id, source=SessionEndReason.CALLER_STOP
-        )
-        try:
-            held.loop.call_soon_threadsafe(
-                held.runtime.start_producer, Initial(SESSION_INPUT, request)
-            )
-        except RuntimeError:
-            pass
+        _ask_to_end(self._get(parent, run_id))
 
     def events(
         self, parent: ParentLink, run_id: str, from_seq: int = 0, limit: int = 50
@@ -206,14 +242,10 @@ class RunTable:
         }
 
     def stop_runs_of(self, parent: ParentLink) -> int:
-        with self._lock:
-            runs = list(self._runs.get(parent, {}).values())
-        stopped = 0
-        for held in runs:
-            if not held.done.is_set():
-                self._ask_to_end(held)
-                stopped += 1
-        return stopped
+        going_on = [held for held in self._held_by(parent) if not held.done.is_set()]
+        for held in going_on:
+            _ask_to_end(held)
+        return len(going_on)
 
     def in_flight(self) -> bool:
         return bool(self._unfinished())
@@ -221,7 +253,7 @@ class RunTable:
     def stop_every_run(self, limit_seconds: float) -> None:
         flying = self._unfinished()
         for held in flying:
-            self._ask_to_end(held)
+            _ask_to_end(held)
         if wait_all_set([held.done for held in flying], limit_seconds / 2):
             return
         stop_in_flight(
@@ -244,63 +276,24 @@ class RunTable:
             ]
 
     def listing(self, parent: ParentLink) -> list[dict[str, Any]]:
-        with self._lock:
-            runs = list(self._runs.get(parent, {}).values())
-        out: list[dict[str, Any]] = []
-        for held in runs:
-            ended = held.done.is_set()
-            out.append(
-                {
-                    "run_id": held.run_id,
-                    "topology": held.topology,
-                    "sessions": [msgspec.to_builtins(s) for s in held.sessions],
-                    "running": not held.done.is_set(),
-                    "outcome": self._ended(held).outcome.value if ended else None,
-                }
-            )
-        return out
+        return [self._row(held) for held in self._held_by(parent)]
+
+    @staticmethod
+    def _row(held: HeldRun) -> dict[str, Any]:
+        has_ended = held.done.is_set()
+        return {
+            "run_id": held.run_id,
+            "topology": held.name,
+            "sessions": [msgspec.to_builtins(session) for session in held.sessions],
+            "running": not has_ended,
+            "outcome": _end_of(held).outcome.value if has_ended else None,
+        }
 
     def drain_ended(self, parent: ParentLink) -> list[TopologyRunEnded]:
-        with self._lock:
-            runs = list(self._runs.get(parent, {}).values())
-        out: list[TopologyRunEnded] = []
-        for held in runs:
-            if held.reported or not held.done.is_set():
-                continue
+        ended = [held for held in self._held_by(parent) if held.done.is_set() and not held.reported]
+        for held in ended:
             held.reported = True
-            out.append(self._ended(held))
-        return out
-
-    def _ended(self, held: HeldRun) -> TopologyRunEnded:
-        report: ReportWritten | None = None
-        report_seq: int | None = None
-        stopped = False
-        try:
-            events = list(read_record(held.record_root, resolve_blobs=True))
-        except Exception:  # noqa: BLE001 — an unreadable record is a failed run, said so below
-            events = []
-        for env in events:
-            if env.get("kind") == ReportWritten.__name__:
-                report = msgspec.convert(env["payload"], ReportWritten)
-                report_seq = int(env["seq"])
-            elif (
-                env.get("kind") == SessionEnded.__name__
-                and (env.get("payload") or {}).get("reason") == SessionEndReason.CALLER_STOP
-            ):
-                stopped = True
-        if report is not None:
-            outcome = report.outcome
-        elif stopped:
-            outcome = RunOutcome.STOPPED
-        else:
-            outcome = RunOutcome.FAILED
-        return TopologyRunEnded(
-            run_id=held.run_id,
-            topology=held.topology,
-            outcome=outcome,
-            report_seq=report_seq,
-            report=report,
-        )
+        return [_end_of(held) for held in ended]
 
 
 __all__ = [
