@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui (all history, for diff-cover)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           path: substrate-ui
           fetch-depth: 0
@@ -53,7 +53,7 @@ jobs:
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "substrate ref: ${ref:-default branch}"
       - name: Check out substrate (the library the console consumes)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: laffeyp/substrate
           path: substrate
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui (all history, for diff-cover)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           path: substrate-ui
           fetch-depth: 0
@@ -106,7 +106,7 @@ jobs:
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "substrate ref: ${ref:-default branch}"
       - name: Check out substrate
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: laffeyp/substrate
           path: substrate
@@ -148,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out substrate-ui (all history)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install gitleaks 8.30.1
