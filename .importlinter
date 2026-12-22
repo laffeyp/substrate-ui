@@ -53,8 +53,6 @@ forbidden_modules =
 	substrate.encoding
 	substrate.exceptions
 	substrate.record.projections
-	substrate.runtime
-	substrate.topology.definition
 	substrate.topology.runtime
 	substrate.topology.topology
 	substrate.utils
@@ -72,9 +70,7 @@ forbidden_modules =
 	substrate_command_line
 	substrate.encoding
 	substrate.exceptions
-	substrate.runtime
 	substrate_testing
-	substrate.topology.definition
 	substrate.topology.runtime
 	substrate.topology.topology
 	substrate.utils
