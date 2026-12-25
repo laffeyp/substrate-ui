@@ -63,10 +63,10 @@ export async function pickCli(win: Page, pane: number, cli: string): Promise<num
   await act("the model half arming", () =>
     inPane('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible" }),
   );
-  const row = inPane(`[data-model-row="${cli}"] > span`).first();
+  const row = inPane(`[data-model-row="${cli}"] > span:last-child`).first();
   if (!(await row.isVisible()))
     await act("the cli agents header click", () =>
-      clickInPage(inPane('[data-model-row="cli agents"] > span').first()),
+      clickInPage(inPane('[data-model-row="cli agents"] > span:last-child').first()),
     );
   await act(`the ${cli} row showing`, () => row.waitFor({ state: "visible" }));
   const pickAt = Date.now();

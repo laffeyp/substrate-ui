@@ -74,10 +74,11 @@ async function pickCli(win: Page, pane: number): Promise<void> {
     .locator(inPane('[data-model-half][data-armed="1"]'))
     .first()
     .waitFor({ state: "visible" });
-  const row = win.locator(inPane(`[data-model-row="${CLI}"] > span`)).first();
-  if (!(await row.isVisible())) await domClick(win, inPane('[data-model-row="cli agents"] > span'));
+  const row = win.locator(inPane(`[data-model-row="${CLI}"] > span:last-child`)).first();
+  if (!(await row.isVisible()))
+    await domClick(win, inPane('[data-model-row="cli agents"] > span:last-child'));
   await row.waitFor({ state: "visible" });
-  await domClick(win, inPane(`[data-model-row="${CLI}"] > span`));
+  await domClick(win, inPane(`[data-model-row="${CLI}"] > span:last-child`));
   await domClick(win, inPane('[data-guidance-row="auto"]'));
   await domClick(win, inPane('[data-length-row="normal"]'));
   await domClick(win, inPane('[data-tone-row="neutral"]'));

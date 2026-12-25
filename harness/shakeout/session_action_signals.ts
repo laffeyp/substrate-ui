@@ -37,7 +37,7 @@ async function pickPane(win: Page, folder: string): Promise<void> {
   await input.fill(folder);
   await win.keyboard.press("Enter");
   await firstVisible(win, '[data-model-half][data-armed="1"]').waitFor({ timeout: 15_000 });
-  await firstVisible(win, '[data-model-row="deterministic"] > span').click();
+  await firstVisible(win, '[data-model-row="deterministic"] > span:last-child').click();
   await firstVisible(win, '[data-guidance-row="auto"][data-lit="1"]').waitFor({ timeout: 15_000 });
   await firstVisible(win, '[data-guidance-row="auto"]').click();
   await firstVisible(win, '[data-length-row="normal"][data-lit="1"]').waitFor({ timeout: 15_000 });

@@ -34,10 +34,10 @@ export async function bindPaneAsUser(
     )
     .then((h) => h.jsonValue() as Promise<string>);
   const target = model ?? fallback;
-  const row = win.locator(`[data-model-row="${target}"] > span`).first();
+  const row = win.locator(`[data-model-row="${target}"] > span:last-child`).first();
   for (const group of ["cli agents", "ollama · cloud", "ollama · local"]) {
     if (await row.isVisible()) break;
-    const header = win.locator(`[data-model-row="${group}"] > span`).first();
+    const header = win.locator(`[data-model-row="${group}"] > span:last-child`).first();
     if (await header.isVisible()) await header.click();
   }
   await win.evaluate(`(() => {

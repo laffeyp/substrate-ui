@@ -91,9 +91,9 @@ async function main(): Promise<void> {
     await input.click();
     await win.keyboard.press("Enter");
     await firstVisible(win, '[data-model-half][data-armed="1"]').waitFor({ timeout: 15_000 });
-    const row = win.locator(`[data-model-row="${CLI}"] > span`).first();
+    const row = win.locator(`[data-model-row="${CLI}"] > span:last-child`).first();
     if (!(await row.isVisible()))
-      await firstVisible(win, '[data-model-row="cli agents"] > span').click();
+      await firstVisible(win, '[data-model-row="cli agents"] > span:last-child').click();
     await row.click();
     await firstVisible(win, '[data-guidance-row="auto"]').click();
     await firstVisible(win, '[data-length-row="normal"]').click();

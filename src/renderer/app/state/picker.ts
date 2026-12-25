@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What each unbound pane's picker shows. App holds the picker's state (the armed folder, the lit
-// rows, the open groups); src/renderer/window/run_initials/pane_picker.ts works out each unbound
-// pane's view from it, rows and handlers included, and App writes the views here after each commit.
+// What each unbound pane's picker shows: one of its three screens, the workspace, the model or the
+// guidance, and their rows. App holds the picker's state (the armed folder, the lit rows, the open
+// groups); src/renderer/window/run_initials/pane_picker.ts works out each unbound pane's view from
+// it, rows and handlers included, and App writes the views here after each commit.
 // src/renderer/window/RunInitialsForm.tsx draws them.
 
 import { createStore } from "../../surface/store";
@@ -57,24 +58,18 @@ export interface ModelRowView {
   toggleExpand: Handler;
 }
 
+export type PickerScreen = "ws" | "model" | "guidance";
+
 export interface PickerView {
-  pickerDir: string;
+  screen: PickerScreen;
   wsListH: string;
-  onWsListClick: Handler;
   wsRows: WsRowView[];
   modelArmed: string;
-  modelBorderL: string;
-  modelBorderT: string;
-  modelInnerPos: string;
-  modelScrollBottom: string;
-  modelMaxH: string;
   modelHeadColor: string;
   modelRows: ModelRowView[];
-  guidancePos: string;
   lines: {
     key: "guidance" | "length" | "tone";
     head: string;
-    bottom: string;
     headColor: string;
     rows: ChoiceRowView[];
     noteClass: string;

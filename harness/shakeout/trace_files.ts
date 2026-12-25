@@ -61,7 +61,7 @@ async function main(): Promise<void> {
       .first()
       .waitFor({ state: "visible", timeout: 5_000 });
     if (plant === "cap" || plant === "") {
-      await win.locator('[data-model-row="deterministic"] > span').first().click();
+      await win.locator('[data-model-row="deterministic"] > span:last-child').first().click();
       for (const [line, pos] of [
         ["guidance", "auto"],
         ["length", "normal"],

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // ← inside an open group folds it and lights the group; ← on a folded top-level row goes back to
-// the workspace column (UI sprint 151).
+// the workspace screen (UI sprint 151).
 //
 // Steps, live roster: ↵ arms the first workspace; → opens cli agents; ↓ lights its first agent;
 // ← lights cli agents, folded, with the workspace still armed; ← again goes back.
@@ -14,11 +14,11 @@ import { stateAfterKey } from "../library/pane_driving";
 
 const STATE = `(() => {
   const half = Array.from(document.querySelectorAll("[data-model-half]")).find((e) => e.offsetParent !== null);
-  const row = half.querySelector('[data-lit="1"]');
+  const row = half ? half.querySelector('[data-lit="1"]') : null;
   return {
-    armed: half.getAttribute("data-armed"),
+    armed: half ? half.getAttribute("data-armed") : "0",
     lit: row ? row.getAttribute("data-model-row") : "",
-    open: !!row && (row.lastElementChild.textContent || "").trim() === "▾",
+    open: !!row && (row.firstElementChild.textContent || "").trim() === "▾",
   };
 })()`;
 type S = { armed: string; lit: string; open: boolean };
@@ -32,12 +32,13 @@ async function main(): Promise<void> {
     await waitForApp(win);
     const input = win.locator("input[data-ws-input]").first();
     await input.waitFor({ state: "visible", timeout: 15_000 });
+    await input.click();
+    await win.keyboard.press("Enter");
     await win
       .locator('[data-model-row="cli agents"]')
       .first()
       .waitFor({ state: "attached", timeout: 20_000 });
-    await input.click();
-    let s = await stateAfterKey<S>(win, "Enter", STATE);
+    let s: S = await win.evaluate(STATE);
     if (s.armed !== "1" || s.lit !== "cli agents") throw new Error(`↵ gave ${JSON.stringify(s)}`);
     s = await stateAfterKey<S>(win, "ArrowRight", STATE);
     if (!s.open) throw new Error(`→ did not open cli agents: ${JSON.stringify(s)}`);
@@ -53,10 +54,10 @@ async function main(): Promise<void> {
     s = await stateAfterKey<S>(win, "ArrowLeft", STATE);
     if (s.armed !== "0")
       throw new Error(
-        `← on a folded cli agents gave ${JSON.stringify(s)}; want the workspace column`,
+        `← on a folded cli agents gave ${JSON.stringify(s)}; want the workspace screen`,
       );
     console.log(
-      `left_folds_parent: ok — ← on ${agent} folded cli agents and lit it; ← again went back to the workspace column`,
+      `left_folds_parent: ok — ← on ${agent} folded cli agents and lit it; ← again went back to the workspace screen`,
     );
     code = 0;
   } catch (e) {

@@ -55,7 +55,7 @@ export async function armFolder(rig: Rig): Promise<void> {
       await path.fill(workspace);
       await win.keyboard.press("Enter");
       await inPane('[data-model-half][data-armed="1"]').first().waitFor({ state: "visible" });
-      await clickInPage(inPane('[data-model-row="deterministic"] > span').first());
+      await clickInPage(inPane('[data-model-row="deterministic"] > span:last-child').first());
       await inPane('[data-guidance-half] [data-guidance-row="auto"][data-lit="1"]')
         .first()
         .waitFor({ state: "visible" });

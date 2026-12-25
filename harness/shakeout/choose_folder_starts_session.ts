@@ -4,8 +4,8 @@
 // model pick then goes on to GUIDANCE, LENGTH and TONE and starts the session there.
 //
 // The dialog is replaced in the main process by one that returns a repo-local folder (the picker
-// leaves out $TMPDIR). Steps: click "choose folder…" → the model half is armed; click
-// "deterministic" → the GUIDANCE line opens and the half stays armed; auto, normal, neutral → the
+// leaves out $TMPDIR). Steps: click "choose folder…" → the model screen shows, armed; click
+// "deterministic" → the guidance screen shows, still armed; auto, normal, neutral → the
 // chat prompt shows; the first message opens a session in that folder on deterministic.
 // F361: the folder reaches the recent workspaces (the server's list holds it). F362: in a second
 // pane's fresh picker (⌘D), ⌘O (the menu's "open" command) opens the same folder chooser and arms
@@ -23,7 +23,7 @@ import { stubOpenDialog } from "../library/main_process_driving";
 type Snap = { sessionId: string | null; driver: string | null; workspace?: string | null };
 
 async function armed(win: Page): Promise<string | null> {
-  return win.locator("[data-model-half]").first().getAttribute("data-armed");
+  return win.locator("[data-guidance-half]").first().getAttribute("data-armed");
 }
 
 async function main(): Promise<void> {
@@ -53,13 +53,13 @@ async function main(): Promise<void> {
         `the chosen folder is not in the recent workspaces: ${JSON.stringify(recents.map((r) => r.path))}`,
       );
 
-    const model = win.locator('[data-model-row="deterministic"] > span').first();
+    const model = win.locator('[data-model-row="deterministic"] > span:last-child').first();
     await model.click();
     await settled(win);
     const after = await armed(win);
     if (after !== "1")
       throw new Error(
-        `the model pick sent the bar back to the workspace column (data-armed=${after})`,
+        `the model pick did not go on to the guidance screen, armed (data-armed=${after})`,
       );
     for (const [line, pos] of [
       ["guidance", "auto"],

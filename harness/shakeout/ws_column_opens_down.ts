@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The workspace list fills its column and opens downward (UI sprints 148, 150); ← and a click on
-// the list's empty space go back to it from the model column (UI sprint 150).
+// The workspace list fills its column and opens downward (UI sprints 148, 150); ← goes back to it
+// from the model screen (UI sprint 150).
 //
 // Steps: open five sessions in a repo-local folder over the API (the picker leaves out $TMPDIR
 // paths, where a gate's SUBSTRATE_HOME lives); refresh the workspace list. Folded: the list
 // reaches the column's bottom and does not scroll. Open the folder's row: the box's top holds, the
 // first session sits in the room under the rows, and the list scrolls. ↵ arms a workspace; ←
-// on the folded "cli agents" goes back; ↵ again; fold the row; a click on the list's empty space
-// goes back.
+// on the folded "cli agents" goes back to the workspace screen.
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -46,7 +45,7 @@ type M = {
 const measure = (win: Page) => win.evaluate(MEASURE) as Promise<M>;
 const keysIn = (win: Page) =>
   win.evaluate(`(() => ({
-  armed: document.querySelector("[data-model-half]").getAttribute("data-armed"),
+  armed: document.querySelector("[data-model-half]")?.getAttribute("data-armed") ?? "0",
   wsLit: !!Array.from(document.querySelectorAll("[data-ws-lit='1']")).find((e) => e.offsetParent !== null),
 }))()`) as Promise<{ armed: string; wsLit: boolean }>;
 
@@ -118,29 +117,8 @@ async function main(): Promise<void> {
     if (afterLeft.armed !== "0" || !afterLeft.wsLit)
       throw new Error(`← on a folded cli agents left ${JSON.stringify(afterLeft)}`);
 
-    await input.click();
-    await win.keyboard.press("Enter");
-    await win
-      .locator('[data-model-half][data-armed="1"]')
-      .first()
-      .waitFor({ state: "visible", timeout: 10_000 });
-    await win.evaluate(`${findRow}.firstElementChild.click()`);
-    await waitForExpression(
-      win,
-      `!Array.from(document.querySelectorAll("[data-ws-scroll] [data-ws-lit]")).some((e) => e.style.padding.endsWith("40px"))`,
-      { timeout: 5_000 },
-    );
-    const at = (await win.evaluate(
-      `(() => { const r = document.querySelector("[data-ws-scroll]").getBoundingClientRect(); return { x: r.left + r.width - 30, y: r.bottom - 4 }; })()`,
-    )) as { x: number; y: number };
-    await win.mouse.click(at.x, at.y);
-    await settled(win);
-    const afterClick = await keysIn(win);
-    if (afterClick.armed !== "0" || !afterClick.wsLit)
-      throw new Error(`a click on the list's empty space left ${JSON.stringify(afterClick)}`);
-
     console.log(
-      `ws_column_opens_down: ok — folded, the list reaches the column's bottom (${folded.listBottom.toFixed(1)} / ${folded.colBottom.toFixed(1)}); opened, the top held at ${opened.top}, the first session sat under the rows, and five scrolled; ← and a click on empty space went back to the workspace column`,
+      `ws_column_opens_down: ok — folded, the list reaches the column's bottom (${folded.listBottom.toFixed(1)} / ${folded.colBottom.toFixed(1)}); opened, the top held at ${opened.top}, the first session sat under the rows, and five scrolled; ← went back to the workspace screen`,
     );
     code = 0;
   } catch (e) {

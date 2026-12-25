@@ -69,7 +69,9 @@ async function main(): Promise<void> {
         )
         .catch(() => undefined);
       const m = win
-        .locator('[data-model-row="deterministic"] > span, [data-model-row="cli agents"] > span')
+        .locator(
+          '[data-model-row="deterministic"] > span:last-child, [data-model-row="cli agents"] > span:last-child',
+        )
         .first();
       if (await m.isVisible().catch(() => false)) await m.click();
       await win.waitForTimeout(500);
@@ -182,10 +184,10 @@ async function main(): Promise<void> {
         { timeout: 15_000 },
       )
       .catch(() => undefined);
-    const row = win.locator(`[data-model-row="${target}"] > span`).first();
+    const row = win.locator(`[data-model-row="${target}"] > span:last-child`).first();
     for (const group of ["cli agents", "ollama · cloud", "ollama · local"]) {
       if (await row.isVisible()) break;
-      const header = win.locator(`[data-model-row="${group}"] > span`).first();
+      const header = win.locator(`[data-model-row="${group}"] > span:last-child`).first();
       if (await header.isVisible()) await header.click();
     }
     console.log(

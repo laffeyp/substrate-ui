@@ -25,7 +25,7 @@ async function lit(win: Page): Promise<{ label: string; open: boolean; scrolls: 
     const scroll = half.querySelector("[data-model-scroll]") as HTMLElement;
     return {
       label: row?.getAttribute("data-model-row") ?? "",
-      open: (row?.lastElementChild?.textContent || "").trim() === "▾",
+      open: (row?.firstElementChild?.textContent || "").trim() === "▾",
       scrolls: scroll.scrollHeight > scroll.clientHeight + 0.5,
     };
   });
@@ -46,6 +46,8 @@ async function main(): Promise<void> {
     await waitForApp(win);
     const input = win.locator("input[data-ws-input]").first();
     await input.waitFor({ state: "visible", timeout: 15_000 });
+    await input.click();
+    await win.keyboard.press("Enter");
     await win
       .locator(`[data-model-row="${LOCAL}"]`)
       .first()
@@ -53,8 +55,6 @@ async function main(): Promise<void> {
       .catch(() => {
         throw new Error(`the live roster has no "${LOCAL}" group`);
       });
-    await input.click();
-    await win.keyboard.press("Enter");
     await win
       .locator('[data-model-half][data-armed="1"]')
       .first()
