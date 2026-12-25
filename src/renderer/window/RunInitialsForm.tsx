@@ -151,8 +151,8 @@ function WorkspaceScreen({ view }: { view: PickerView }): React.ReactElement {
 
 function ModelScreen({ view }: { view: PickerView }): React.ReactElement {
   return (
-    <div data-model-half="1" data-armed={view.modelArmed}>
-      <div data-model-scroll="1" style={{ ...list, maxHeight: view.wsListH, overflowY: "auto" }}>
+    <div data-model-half="1" data-armed={view.modelArmed} style={list}>
+      <div data-model-scroll="1" style={{ height: view.wsListH, overflowY: "auto" }}>
         <div style={{ ...head, color: view.modelHeadColor }}>MODEL</div>
         {view.modelRows.map((mr, i) =>
           mr.liveRow || mr.greyRow ? (
@@ -263,7 +263,7 @@ function ChoiceLine({
 
 function GuidanceScreen({ view }: { view: PickerView }): React.ReactElement {
   return (
-    <div style={{ paddingTop: 6 }}>
+    <div style={{ padding: "6px 0", height: view.wsListH }}>
       {view.lines.map((line) => (
         <ChoiceLine key={line.key} line={line} modelArmed={view.modelArmed} />
       ))}

@@ -67,7 +67,7 @@ export class ModelColumn {
       current: row.current,
       expanded: row.expanded,
       expandable: row.expandable,
-      chevron: row.expandable ? (row.expanded ? "▾" : "◂") : " ",
+      chevron: row.expandable ? (row.expanded ? "▾" : "▸") : " ",
       toggleExpand: toggle ? this.toggling(toggle) : () => undefined,
       pick: "driver" in pick ? () => this.pick(pane, pick) : this.toggling(pick),
     };
