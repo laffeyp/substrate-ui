@@ -23,7 +23,7 @@ Every fact below was measured on this machine on 2026-12-25, or is quoted from a
 
 ## 3. The Architect's ruling, and what a pass-through needs under it
 
-**Ruling, 2026-12-25.** A provider does not run as a process that lives for the session. Substrate keeps one provider process per call (section 1), as it does today. Round 1's proposal of a long-lived process, and the question of who keeps the conversation that followed from it, are withdrawn.
+**Ruling, 2026-12-25.** A provider does not run as a process that lives for the session. Substrate keeps one provider process per call (section 1), as it does today. The reason: Substrate's record is the conversation. Every call is built from the record, so every turn can be read and replayed and the model changed mid-session; a provider process that held its own copy of the conversation across turns would put the conversation outside the record. Round 1's proposal of a long-lived process, and the question of who keeps the conversation that followed from it, are withdrawn.
 
 Under the ruling, a pass-through is a call:
 
