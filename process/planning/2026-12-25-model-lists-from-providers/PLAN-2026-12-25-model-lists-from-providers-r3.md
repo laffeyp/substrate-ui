@@ -175,11 +175,13 @@ Removed with their tests: `parse_cursor_agent_list_models`, `_cursor_agent_effor
 3. No test names a requirement that section 2 does not hold.
 4. No test for a requirement not in section 2 has a changed assertion.
 
-## 8. Open questions, each settled by a recorded run before its card
+## 8. The questions, settled 2026-12-25 before any card
 
-1. Whether `grok -p` with no prompt argument reads the prompt from standard input, as `CommandLineResponder` writes it; and whether its `stream-json` frames are those the Cursor parser reads.
-2. Where Grok Build reads a workspace's MCP servers; today `responders.write_mcp_config` writes `.cursor/mcp.json`.
-3. `grok whoami`'s exit code and output when signed out.
-4. Whether `grok agent stdio`'s `session/new`, the call that yields the command list, writes a Grok session to disk.
-5. Where a new Claude model's context window comes from: the list carries none, and `DOCUMENTED_CONTEXT_WINDOWS` lacks the models offered today.
-6. Which of Claude's and Grok Build's commands do their work in a one-call run.
+Every question is answered before any card begins; one answer waits on the Grok account (item 1).
+
+1. **Grok Build's prompt and stream.** `printf '...' | grok -p --output-format stream-json` reads the prompt from standard input: its second frame is the `user` message holding that text. Its first two frames carry the same keys as the Cursor stream substrate parses today (`src/substrate_testing/harness_streams/cursor.jsonl`): `system`/`init` with `apiKeySource`, `cwd`, `session_id`, `model`, `permissionMode`; then `user` with `message` and `session_id`. The run then stopped: "Error: Weekly usage limit reached. It resets in 3 days." The reply frames (`assistant`, `thinking`, `tool_call`, `result` in the Cursor fixture) are recorded from the first run the account allows, and become the Grok fixture; no Grok card begins before that recording.
+2. **Grok Build's MCP servers.** Grok reads a workspace's `.cursor/mcp.json`: with that file in a folder, `grok mcp list` printed `substrate-probe: http://127.0.0.1:9/mcp (project, .cursor/mcp.json)`. `responders.write_mcp_config` and `McpStyle.CURSOR_WORKSPACE_FILE` stay as they are.
+3. **`grok whoami` signed out.** With an empty home folder it prints "Not logged in" on both standard output and standard error and exits 0. `login.py`'s `_is_not_signed_out`, which looks for "Not logged in", reads it correctly; the `grok` key takes the same check.
+4. **Whether reading Grok's commands writes a session.** It does: `session/new` wrote `~/.grok/agent-host/sessions/<id>/` (`meta.json`, `session.sqlite`). Grok's headless page says "Headless runs are saved as sessions", so every Grok call already leaves one; Substrate's record stays the conversation. The command list is read once when a Substrate session opens.
+5. **A Claude model's context window.** Claude's `result` frame reports it: a one-message run on `claude-haiku-5-5` gave `modelUsage["claude-haiku-5-5"].contextWindow = 1000000`. `stream_parsers._claude_context_window` already reads that field and `context_window.py` believes it from then on. Only a session's first call budgets from `DOCUMENTED_CONTEXT_WINDOWS` or the 100,000 default; this plan leaves that as it is.
+6. **Which commands work in a one-call run.** Claude: the `initialize` reply of a `-p` session lists only commands that run there; it leaves out the terminal-only built-ins (`/login`, `/help`, `/theme`, `/resume`), which Claude's commands reference says "can't run in those sessions" (code.claude.com/docs/en/slash-commands.md). PC1 offers that list. Grok Build: its "Modes and commands" page separates the terminal screen's own commands from those of the agent beneath it (`xai-grok-shell`); the 48 in `available_commands_update` come from the agent, and PC1 offers those. Codex: research section 2.1.
