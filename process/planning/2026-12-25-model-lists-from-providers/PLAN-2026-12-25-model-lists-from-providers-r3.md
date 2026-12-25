@@ -1,0 +1,185 @@
+# PLAN: each provider's models and commands, read from the provider
+
+*2026-12-25. Round 3. Round 2 (in `superseded/`) planned the model lists only. A review on 2026-12-25 checked it against the code, the installed programs and Codex's reference, and found 22 faults; each was checked again before this round, and each is applied here. This round adds the commands (`RESEARCH-2026-12-25-provider-commands-r2.md`), drops the on-disk list store no one asked for, and follows every step of `PAPER-2026-12-18-adding-a-feature-to-existing-software.md` (workspace `docs/writing-and-refactoring-code-with-language-models-2026-12-18/`).*
+
+**Input.** The Architect, 2026-12-25: a session on `claude-3-opus` failed ("There's an issue with the selected model (claude-3-opus). It may not exist or you may not have access to it"); the picker lacks Opus 5.6; one provider is now Grok Build; the picker must pull each provider's models automatically; Claude offers a choice of models and that list "must be programatically exposed somewhre"; every command each program supports is to pass through, per provider, Ollama included.
+
+**Rulings that bound the plan.** Substrate's record is the conversation: one provider process per model call, never a process that lives for the session. No list of models is typed by hand. No `@dataclass`.
+
+**Goal.** For each installed provider, the picker shows the models the provider offers on the day, and the slash menu shows the provider's commands beside Substrate's own; a provider command typed in a session reaches the provider in a call of its own and its output is recorded.
+
+## 1. What exists today
+
+Measured in `worktrees/pass6/substrate-ui` at `5259fab4` (code unchanged since `2a221a9b`).
+
+- **Typed models.** `topologies/session/model_drivers/cli_catalog.py` types 20 models for `claude` (8 Opus, `claude-3-opus` among them; 7 Sonnet; 3 Haiku; 2 Fable), 8 for `codex`, 5 for `cursor-agent`, and each driver's reasoning levels (Codex: `minimal`, `low`, `medium`, `high`, `xhigh`).
+- **One live list.** `cli_versions.py` runs a driver's `list_command` and keeps the answer 300 seconds (`_VERSION_CACHE_TTL_S`); on failure it falls back to the typed catalog (`_curated_tree`). Only `cursor-agent` has a list command and a parser.
+- **Ollama is live.** `roster.py` reads `GET /api/tags` on each `agent_models` call.
+- **Typed context windows.** `context_window.py` types 23 Claude and 10 OpenAI ids (`DOCUMENTED_CONTEXT_WINDOWS`). It lacks `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-fable-5-2` and `claude-haiku-4-5-20251001`, which fall to `DEFAULT_CLI_CONTEXT_TOKENS = 100_000`.
+- **Reasoning levels per driver.** `OllamaProbe.reasoning` (`ollama_probe.py:96-98`) returns the driver's typed tuple for a driver; `roster.agent_models` sends it as `reasoning_levels[driver]`; `/think` (`slash_commands.ts:113-116`) offers it.
+- **An empty list vanishes.** `roster.py:75` keeps a driver's tree only `if tree.families`.
+- **Commands.** `slash_commands.ts` holds Substrate's 17 commands. A `//name` line is sent as `/name` with `driver_command: true` (`slash_commands.ts:70-71`); `routes_turn.py:_check_driver_command` accepts it only for a driver with `slash_commands=True`, which only `CLAUDE` has. The menu lists none of a provider's commands.
+- **One process per call.** `substrate/src/substrate_language_models/command_line/responder.py`, `CommandLineResponder.astream`, starts the program per call and writes the prompt to its standard input (`_call`, lines 101-105).
+- **No requirement markers.** No test in the repository carries a requirement marker.
+
+What each program reports, run 2026-12-25:
+
+| Provider | Models | Commands |
+| --- | --- | --- |
+| Claude Code 2.1.358 | The reply to `initialize`: `claude -p --input-format stream-json --output-format stream-json --verbose`, given `{"type":"control_request","request_id":"r1","request":{"subtype":"initialize"}}` and a newline on its input, writes one `control_response` line whose `response.response.models` holds 15 entries and exits. First `default` ("Default (recommended)", `claude-opus-5-6`), then `opus` (Opus 5.6), `fable` (Fable 5.2), `sonnet` (Sonnet 5.6), `haiku` (Haiku 5.5); then 10 marked `overflow`: Opus 5.5, Sonnet 5.5, Fable 5.1, Haiku 4.5 (`claude-haiku-4-5-20251001`), Sonnet 5, Opus 5, Fable 5, Opus 4.8, Opus 4.7, Opus 4.6. Haiku 4.5 carries no effort levels; Opus 4.6 carries `low`, `medium`, `high`, `max`. No entry carries a context window. | The same reply's `commands`: 55 with the app's flags (`--setting-sources ""`, `--strict-mcp-config`), each with `name`, `description`, `argumentHint`, `source` |
+| Codex 0.177.4 | `codex debug models`: 13, 9 with `visibility: list`; `priority` 1 is `gpt-6.3-astra`; no default flag; each with `context_window` (272,000 for the GPT-6 models), `max_context_window` (872,000), `default_reasoning_level`, `supported_reasoning_levels` (`low` to `xhigh`, `max`, `ultra`; `persistent` on `gpt-6.3-astra`) | No program lists them; the reference lists 61 (research section 2.1) |
+| Grok Build 2.0.25 | `grok models`: "Default model: grok-4.7", a `- default` line, `* grok-4.7 (default)`, `grok-4.6`, `composer-2.5`, `claude-opus-5-6`, … | 48 in the Agent Client Protocol's `available_commands_update` (research section 2) |
+| Ollama 0.40.19 | `GET /api/tags`, as today | None on the server; `ollama run`'s own |
+
+Grok Build signs in through cursor.com (`grok models`: "You are logged in with cursor.com"); `cursor-agent` stays installed (`~/.local/share/cursor-agent/versions/`) but signed out ("Authentication required"). Grok Build's one-call mode is `grok -p` (`--single`), with `-m`, `--reasoning-effort` and `--output-format stream-json`; its sign-in commands are `login`, `logout` and `whoami`.
+
+## 2. Step 1: the requirements
+
+substrate-ui has no product or technical specification beyond the design spec; the requirements are numbered here and this table is the change list every later check reads.
+
+| Id | Change | Text |
+| --- | --- | --- |
+| ML1 | Added | For each provider, the picker shows the models the program reports (section 1's table), in the program's order. Claude's and Grok Build's default is the one the program names; Codex's is the listed model with the lowest `priority`. |
+| ML2 | Added | A model Codex marks `visibility: hide` is not shown. |
+| ML3 | Added | A session runs a Claude model with `--model <value>`, the entry's `value` from the `initialize` reply. |
+| ML4 | Changed | Was: the third driver is `cursor-agent`. Now: it is Grok Build (`grok`), run as `grok -p`, models from `grok models`, signed-in check `grok whoami`. |
+| ML5 | Added | A model's reasoning levels and context window come from the program's list where the list carries them (Codex: `supported_reasoning_levels`, `context_window`; Claude: `supportedEffortLevels`), and `/think` offers the picked model's levels. |
+| ML6 | Changed | Was: a failed list shows the typed catalog. Now: the picker shows the provider with no models and the reason the list could not be read. |
+| ML7 | Removed | The typed model lists and typed reasoning levels of `claude`, `codex` and `cursor-agent`. |
+| PC1 | Added | The slash menu lists the provider's commands beside Substrate's own, each named as the provider's: Claude's from the `initialize` reply, Grok Build's from `available_commands_update`, Codex's from its reference, Ollama's from `ollama run`'s source. |
+| PC2 | Changed | Was: only Claude takes a `//` command. Now: every provider does. Claude's and Grok Build's go to the program in a call of their own; Codex's go to the non-interactive `codex` command the reference names (research 2.1); Ollama's are carried out by Substrate, setting the API field `ollama run` would set. The call's output is recorded. |
+| PC3 | Added | A provider command that acts on the provider's own copy of the conversation, or only on its terminal screen (research 2.1), is not offered; the menu names Substrate's own command for the same job where there is one. |
+| PC4 | Added | A name both Substrate and the provider use (`/model`, `/clear`, `/exit`, `/think` and effort) reaches Substrate's command when typed with `/`, and the provider's when typed with `//`. |
+
+## 3. Step 2: the skeleton and its table
+
+```python
+# topologies/session/model_drivers/cli_versions.py
+class VersionTree(Struct, frozen=True):
+    families: tuple[ModelFamily, ...]
+    default_family: str | None
+    source: str
+    default_pin_id: str | None | UnsetType = UNSET
+    reasoning: dict[str, tuple[str, ...]] = {}
+    context_windows: dict[str, int] = {}
+    unread: str | None = None
+
+def parse_claude_models(text: str) -> VersionTree | None: raise NotImplementedError
+def parse_codex_models(text: str) -> VersionTree | None: raise NotImplementedError
+def parse_grok_models(text: str) -> VersionTree | None: raise NotImplementedError
+def _listed_tree(driver: Driver) -> VersionTree: raise NotImplementedError
+def _grok_effort(command: list[str], level: str) -> list[str]: raise NotImplementedError
+
+# topologies/session/model_drivers/driver.py
+class Driver(Struct, frozen=True, kw_only=True):
+    list_input: bytes = b""
+    command_source: CommandSource | None = None
+
+# topologies/session/model_drivers/provider_commands.py
+class ProviderCommand(Struct, frozen=True):
+    name: str
+    description: str
+    argument_hint: str
+    offered: bool
+    runs_as: tuple[str, ...]
+
+def claude_commands(text: str) -> tuple[ProviderCommand, ...]: raise NotImplementedError
+def grok_commands(text: str) -> tuple[ProviderCommand, ...]: raise NotImplementedError
+CODEX_COMMANDS: tuple[ProviderCommand, ...]
+OLLAMA_COMMANDS: tuple[ProviderCommand, ...]
+```
+
+| Class or function | Difference | Requirements |
+| --- | --- | --- |
+| `parse_claude_models`, `parse_codex_models`, `parse_grok_models` | New; entries in `_LIST_PARSERS` under `claude`, `codex`, `grok` | ML1, ML2, ML3, ML5 |
+| `parse_cursor_agent_list_models`, its `_LIST_PARSERS` entry | Removed | ML4 |
+| `_listed_tree` | Behavior: writes `driver.list_input` and closes the input; on failure returns an empty tree with `unread` set, never the catalog | ML1, ML6 |
+| `_curated_tree` | Removed | ML6, ML7 |
+| `VersionTree` | Gains `reasoning`, `context_windows`, `unread` | ML5, ML6 |
+| `Driver` | Gains `list_input`, `command_source`; `versions`, `default_family`, `reasoning_levels` removed | ML3, PC1, ML7 |
+| `CLAUDE` | `list_command` and `list_input` set (section 1); `versions` gone | ML1, ML3, ML7 |
+| `CODEX` | `list_command=("codex", "debug", "models")`; `versions` gone | ML1, ML7 |
+| `GROK` | New, for `CURSOR_AGENT`: `command=("grok", "-p", "--always-approve")`, `stream_flags=("--output-format", "stream-json")`, `list_command=("grok", "models")`, `login_command=("grok", "login")`, `logout_command=("grok", "logout")`, `status_command=("grok", "whoami")` | ML4 |
+| `_grok_effort` | New, for `_cursor_agent_effort`: adds `--reasoning-effort <level>` | ML4 |
+| `backend/drivers/login.py` `_IS_SIGNED_IN`, `_LOGIN_ENVIRONMENT` | Key `cursor-agent` becomes `grok` | ML4 |
+| `OllamaProbe.reasoning` | Behavior: for a driver, the picked model's levels from its tree | ML5 |
+| `roster.agent_models` | Behavior: keeps a tree with `unread` set | ML6 |
+| `context_window.resolve_cli_context` | Behavior: a window from the driver's tree comes before `DOCUMENTED_CONTEXT_WINDOWS`; Codex's field is `context_window` | ML5 |
+| `provider_commands.py` | New: `ProviderCommand`, the two readers, the two tables | PC1, PC2, PC3 |
+| `routes_turn._check_driver_command` | Behavior: accepts every driver and Ollama; routes by `runs_as` | PC2, PC4 |
+| `slash_commands.ts`, `slash_menu.ts` | Behavior: the menu lists the provider's offered commands; `//` reaches them | PC1, PC4 |
+
+**Changed values.** Codex's GPT-6 models move from 922,000 typed tokens to the list's `context_window`, 272,000. Codex's `/think` offers `low` to `ultra` in place of `minimal` to `xhigh`.
+
+**`CODEX_COMMANDS` and `OLLAMA_COMMANDS` are typed.** No program lists them; each is typed from its source (Codex's reference, read 2026-12-25; Ollama's `cmd/interactive.go` at `v0.40.19`), names that source and its date, and its test fails when the installed program's version differs from the one it was typed from.
+
+## 4. Step 3: the refactor
+
+The intermediate skeleton drops the new classes and functions and keeps the old signatures; it equals today's code, so this step moves nothing. Before any line changes, a coverage run over the 20 test files below shows which changed lines no test runs; for each, a test is written that records what the code does now, marked with the requirement it falls under.
+
+The 20 test files (`git grep -l -e cursor-agent -e cli_catalog -e DOCUMENTED_CONTEXT_WINDOWS -e KNOWN_CLI_ADAPTERS -- tests 'src/**/__tests__/**'`): `src/renderer/controller/__tests__/harness_tool_rows.spec.ts`, `src/renderer/views/__tests__/session_bar_line.spec.ts`, and under `tests/`: `backend/drivers/test_daemon_descriptor_bound.py`, `test_models_route.py`, `test_pty_routes.py`, `test_sign_in_table.py`; `backend/sessions/test_driver_slash_pass_through.py`, `test_server_agent_compat.py`; `backend/test_stream_frames.py`; `topologies/session/model_drivers/test_cli_reasoning_argv.py`, `test_context_window.py`, `test_driver_catalog.py`, `test_driver_effort_and_cache.py`, `test_harness_driver_profiles.py`, `test_harness_driver_streams.py`, `test_roster_discovery.py`, `test_roster_reasoning_levels.py`; `topologies/session/prompt_assembly/test_compaction_real_drivers.py`; `topologies/session/test_harness_calls_recorded.py`, `test_modules_import_alone.py`.
+
+Each of these is marked with the requirements it tests (`@pytest.mark.requirement`, registered in `pyproject.toml`; a comment line `// requirement:` in a spec), so a program can derive each card's `tests_to_rewrite`.
+
+## 5. Step 4: the cards
+
+Each card writes its tests first and shows one failing for each requirement it serves, then writes the code, runs every test, and commits tests and code together; every commit leaves every test passing.
+
+```yaml
+- piece: cli_versions.py::parse_codex_models
+  change: new
+  serves: [ML1, ML2, ML5]
+  behavior: [9 listed models from the 13 in a recorded fixture, priority order, gpt-6.3-astra the default, reasoning and context_window per model]
+  tests: tests/topologies/session/model_drivers/test_list_parsers.py
+- piece: cli_versions.py::parse_grok_models
+  change: new
+  serves: [ML1, ML4]
+  behavior: [the "- default" line skipped, grok-4.7 the default, claude-opus-5-6 present]
+- piece: cli_versions.py::parse_claude_models, driver.py::Driver.list_input, cli_versions.py::_listed_tree
+  change: new, behavior
+  serves: [ML1, ML3, ML5, ML6]
+  behavior: [15 entries from the recorded initialize reply in its order, default first, value as the pin flag, Haiku 4.5 with no levels; a failed list gives an empty tree with unread set]
+- piece: cli_catalog.py (CLAUDE, CODEX, GROK), login.py, cli_versions.py::_grok_effort, driver.py
+  change: behavior, removed
+  serves: [ML4, ML7]
+  behavior: [KNOWN_CLI_ADAPTERS is claude, codex, grok; no driver types a model or a level; grok's sign-in check is whoami; effort adds --reasoning-effort]
+  tests_to_rewrite: [the files above that name cursor-agent or the typed catalog]
+  callers: [routes_turn.py, roster.py, ollama_probe.py, responders.py, login.py]
+- piece: ollama_probe.py::OllamaProbe.reasoning, roster.py::agent_models, slash_commands.ts (think)
+  change: behavior
+  serves: [ML5, ML6]
+- piece: context_window.py::resolve_cli_context
+  change: behavior
+  serves: [ML5]
+  behavior: [gpt-6-astra gets 272000 from the list]
+- piece: provider_commands.py
+  change: new
+  serves: [PC1, PC2, PC3]
+- piece: routes_turn.py::_check_driver_command, slash_commands.ts, slash_menu.ts
+  change: behavior
+  serves: [PC1, PC2, PC4]
+```
+
+M4's rename list, every file naming `cursor-agent` that is not history: `README.md`, `WORKING_AGREEMENT.md`, `backend/drivers/login.py`, `harness/fixtures/code/README-substrate-ui.md`, `harness/shakeout/packaged_app_smoke.ts`, `src/renderer/views/ansi_terminal.ts`, `src/renderer/views/transcript/SignInTerminal.tsx`, `cli_catalog.py`, `cli_versions.py`, and the tests above. `BLACKBOARD.md`, `KIT_DIARY.md` (append-only), the design sheets v12 and v13, `docs/design/docs/PLANNING-THROUGH-JIRA -2026-11-05-.md` and `gitleaks-baseline.json` keep the name as history.
+
+**The observation check.** The app open from the branch shows Claude's 15 entries in the program's order, Codex's 9 with `gpt-6.3-astra` first, Grok Build with `grok-4.7` lit; a session on each answers one message; `//` with one offered command of each provider records the provider's output; `/think` on a Codex model offers `ultra`.
+
+## 6. Step 5: the removal
+
+Removed with their tests: `parse_cursor_agent_list_models`, `_cursor_agent_effort`, `_curated_tree`, `CURSOR_AGENT`, the `versions`, `default_family` and `reasoning_levels` fields of `Driver`, and the OpenAI rows of `DOCUMENTED_CONTEXT_WINDOWS`, which every listed Codex model now replaces.
+
+## 7. When it is finished
+
+1. The code matches the skeleton in section 3.
+2. Every requirement in section 2 has a test, and every test passes.
+3. No test names a requirement that section 2 does not hold.
+4. No test for a requirement not in section 2 has a changed assertion.
+
+## 8. Open questions, each settled by a recorded run before its card
+
+1. Whether `grok -p` with no prompt argument reads the prompt from standard input, as `CommandLineResponder` writes it; and whether its `stream-json` frames are those the Cursor parser reads.
+2. Where Grok Build reads a workspace's MCP servers; today `responders.write_mcp_config` writes `.cursor/mcp.json`.
+3. `grok whoami`'s exit code and output when signed out.
+4. Whether `grok agent stdio`'s `session/new`, the call that yields the command list, writes a Grok session to disk.
+5. Where a new Claude model's context window comes from: the list carries none, and `DOCUMENTED_CONTEXT_WINDOWS` lacks the models offered today.
+6. Which of Claude's and Grok Build's commands do their work in a one-call run.

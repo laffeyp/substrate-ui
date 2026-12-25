@@ -23,13 +23,13 @@ Every fact below was measured on this machine on 2026-12-25, or is quoted from a
 
 ### 2.1 Codex's commands, from its reference
 
-All 61 are typed into the menu of Codex's interactive terminal screen. The reference does not say that `codex exec` reads a slash command as its prompt.
+All 61 are typed into the menu of Codex's interactive terminal screen. Four have aliases: `/side` and `/btw`, `/pets` and `/pet`, `/pwd` and `/cwd`, `/stop` and `/clean`. The reference does not say that `codex exec` reads a slash command as its prompt.
 
 | Group | Slash commands | Outside the terminal screen |
 | --- | --- | --- |
-| Have a non-interactive form in the reference | `/review`; `/model [model] --reasoning=`; `/mcp`, `/mcp login`; `/plugins`; `/experimental`; `/logout`; `/archive`, `/delete`; `/resume`, `/fork` | `codex review` (`--uncommitted`, `--base`, `--commit` or a prompt); `codex exec -m` and the effort setting; `codex mcp`; `codex plugin list --json`, `add`, `remove`; `codex features enable`, `disable`; `codex logout`, `codex login status`; `codex archive`, `unarchive`, `codex delete`; `codex exec resume`, `codex exec fork` |
+| Have a non-interactive form | `/review`; `/model [model] --reasoning=`; `/mcp`, `/mcp login`; `/plugins`; `/experimental`; `/logout`; `/archive`, `/delete`; `/resume`, `/fork` | From the reference: `codex review` (`--uncommitted`, `--base`, `--commit` or a prompt); `codex mcp`; `codex plugin list --json`, `add`, `remove`; `codex logout`, `codex login status`; `codex archive`, `unarchive`, `codex delete`; `codex exec resume`, `codex exec fork`. From `codex exec --help`, not the reference: `-m`, and the effort setting `-c model_reasoning_effort`. This research's own pairing, which the reference does not make: `/experimental` with `codex features enable`, `disable` |
 | Act on Codex's own copy of the conversation | `/compact`, `/clear`, `/new`, `/recap`, `/export`, `/side`, `/rename`, and the resume, fork, archive and delete group | Substrate's record is the conversation (section 3), so these are Substrate's: its `/clear`, `/name` and compaction |
-| Change only Codex's terminal screen | `/vim`, `/keymap`, `/theme`, `/pets`, `/tui`, `/raw`, `/copy`, `/title`, `/statusline`, `/config`, `/voice`, `/app`, `/daemon`, `/agents`, `/subagents`, `/warnings`, `/ide`, `/setup-default-sandbox` | Nothing to pass |
+| Change only Codex's terminal screen, or end it | `/exit`, `/quit` (Substrate's own `/exit` ends a Substrate session); `/vim`, `/keymap`, `/theme`, `/pets`, `/tui`, `/raw`, `/copy`, `/title`, `/statusline`, `/config`, `/voice`, `/app`, `/daemon`, `/agents`, `/subagents`, `/warnings`, `/ide`, `/setup-default-sandbox` | Nothing to pass |
 | No non-interactive form named | `/init`, `/plan`, `/goal`, `/diff`, `/status`, `/usage`, `/skills`, `/apps`, `/hooks`, `/permissions`, `/approve`, `/memories`, `/mention`, `/presets`, `/fast`, `/daybreak`, `/ps`, `/stop`, `/cd`, `/pwd`, `/worktree`, `/debug-config`, `/import`, `/feedback` | Each is run once through `codex exec` and its result recorded before it is offered |
 
 ## 3. The Architect's ruling, and what a pass-through needs under it
@@ -48,4 +48,4 @@ Under the ruling, a pass-through is a call:
 - Which of each provider's commands work in a one-call run: Claude's `-p`, Codex's `exec`, Grok Build's `-p`. A command that acts on the provider's own session has, in a one-call run, only that call's session to act on. Each command's result in a one-call run is recorded before it is offered.
 - Whether Codex's app server accepts a ChatGPT-plan login as `codex exec` does.
 - Ollama's full command list, from its source at `v0.40.19`.
-- The commands Claude lists when run with the app's own flags (`--setting-sources ""`, `--strict-mcp-config`).
+- Settled 2026-12-25: with the app's own flags (`--setting-sources ""`, `--strict-mcp-config`) Claude lists 55 commands and the same 15 models.
