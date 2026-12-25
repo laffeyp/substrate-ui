@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#e9e6df;font-family:"IBM Plex Sans",system-ui,sans-serif}a{color:#3d6ea8}a:hover{color:#2f5d8f}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}.dv-tid{font:600 10px "IBM Plex Mono",monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 "IBM Plex Sans",sans-serif;color:#1a1a1a}.dv-opts{display:flex;flex-wrap:wrap;gap:34px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px "IBM Plex Mono",monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11.5px/1.3 "IBM Plex Sans",sans-serif;color:rgba(0,0,0,.6)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.09);overflow:hidden}.dv-opt:target .dv-oid{background:#2a78d6;color:#fff}.dv-next{margin:24px 0 0;font:12px/1.5 "IBM Plex Sans",sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
+
+<section class="dv-turn" id="t5" data-screen-label="Turn 5 — workspaces, tiling, delegation">
+<div class="dv-thd"><a class="dv-tid" href="#t5">5</a><span class="dv-tname">v2 — honest workspaces · tiled sessions · delegation you can see</span></div>
+<p style="margin:0 0 22px;max-width:940px;font:12.5px/1.6 'IBM Plex Sans',sans-serif;color:rgba(0,0,0,.62)">First principles from the code: every session records <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace">workspace_path</span> and <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace">workspace_shape</span> at start — bare sessions land in <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace">~/.substrate/sessions/&lt;id&gt;/workspace/</span>, a git repo auto-becomes a worktree on <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace">substrate/&lt;session&gt;</span>, a plain dir is flat. So unlike Claude Desktop, the UI never hides where files land (<a href="DESIGN-DECISIONS.md">DESIGN-DECISIONS.md</a> D14). Delegate children run on their own records, linked by the parent's ToolResult — so they render as attached insets under their turn, never loose files. Decisions now logged in DESIGN-DECISIONS.md.</p>
+<div class="dv-opts">
+
+<!-- 5a — tiled sessions -->
+<div class="dv-opt" id="5a"><div class="dv-olabel"><a class="dv-oid" href="#5a">5a</a>Tiled terminal view — one session per pane (⌘D), each honest about its directory; ⌃` expands the focused one over the whole window</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#1a1c20;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:11.5px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#2a2d33">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-size:10.5px;color:#9aa0a8">substrate — 3 sessions</span>
+  <span style="margin-left:auto;font-size:10.5px;color:#62676f">⌘D split · ⌘⇧D split down · ⌃` reveal focused</span>
+ </div>
+ <div style="height:620px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;background:rgba(255,255,255,.055)">
+  <!-- focused pane -->
+  <div style="grid-row:1/3;background:#212327;display:flex;flex-direction:column;outline:1px solid rgba(130,165,200,.4);outline-offset:-1px">
+   <div style="display:flex;gap:10px;padding:7px 14px;background:#26292e;font-size:10px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;flex:none"></span><span style="color:#d7dade">fix-race-in-metering</span><span style="color:#62676f">kimi-k2</span><span style="margin-left:auto;color:#62676f">~/code/substrate · <span style="color:#9aa0a8">worktree substrate/fix-race</span></span></div>
+   <div style="flex:1;padding:14px 18px;line-height:1.85;font-size:11px;overflow:hidden">
+    <div><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+    <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ··············· 14 matches</div>
+    <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ·········· <span style="color:#9aa0a8">24 passed ✓</span></div>
+    <div style="margin-top:5px;max-width:420px">The race was in _emit_log — unlocked deque shared by two producers. Kernel lock added.</div>
+    <div style="margin-top:7px;color:#82a5c8">◐ parked</div>
+   </div>
+   <div style="padding:8px 14px 12px"><div style="display:flex;gap:9px;border-radius:5px;padding:8px 12px;background:#1a1c20"><span style="color:#82a5c8">›</span><span style="width:7px;height:14px;background:#82a5c8;display:inline-block"></span></div></div>
+  </div>
+  <!-- pane 2 -->
+  <div style="background:#212327;display:flex;flex-direction:column">
+   <div style="display:flex;gap:10px;padding:7px 14px;background:#26292e;font-size:10px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;flex:none;opacity:.55"></span><span style="color:#9aa0a8">docs-pass</span><span style="color:#62676f">claude-cli</span><span style="margin-left:auto;color:#62676f">~/notes/substrate-docs · <span style="color:#9aa0a8">flat</span></span></div>
+   <div style="flex:1;padding:12px 16px;line-height:1.8;font-size:10.5px;overflow:hidden;color:#62676f">
+    <div><span style="color:#82a5c8">›</span> <span style="color:#b9bec5">tighten the replay doc — tier 3a is misread constantly</span></div>
+    <div>  ⚙ read_file docs/replay.md ·· 181 lines</div>
+    <div>  ⚙ edit_file docs/replay.md ·· ok</div>
+    <div style="margin-top:5px;color:#82a5c8">◐ parked</div>
+   </div>
+  </div>
+  <!-- pane 3 -->
+  <div style="background:#212327;display:flex;flex-direction:column">
+   <div style="display:flex;gap:10px;padding:7px 14px;background:#26292e;font-size:10px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;flex:none"></span><span style="color:#9aa0a8">scratch</span><span style="color:#62676f">deepseek-r1:8b</span><span style="margin-left:auto;color:#62676f">sandbox · <span style="color:#9aa0a8">~/.substrate/sessions/s_9b2…/workspace</span></span></div>
+   <div style="flex:1;padding:12px 16px;line-height:1.8;font-size:10.5px;overflow:hidden;color:#62676f">
+    <div><span style="color:#82a5c8">›</span> <span style="color:#b9bec5">sketch a topology for adversarial pair review</span></div>
+    <div>  ⚙ write_file sketch.md ·· ok</div>
+    <div style="color:#9aa0a8">  ● turn running · 12s</div>
+   </div>
+  </div>
+ </div>
+ <div style="display:flex;gap:16px;padding:6px 14px;background:#2a2d33;font-size:10px;color:#62676f"><span>every pane names its directory and shape — nothing lands anywhere silently</span><span style="margin-left:auto">new session prompts for a workspace · default: where you opened substrate</span></div>
+</div>
+</div></div>
+
+<!-- 5b — delegation visible -->
+<div class="dv-opt" id="5b"><div class="dv-olabel"><a class="dv-oid" href="#5b">5b</a>Delegation you can see — the child is an attached inset under its turn (own record, depth-capped), folding to one line when done</div>
+<div class="dv-card" style="width:640px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:11.5px">
+ <div style="display:flex;gap:10px;padding:7px 14px;background:#26292e;font-size:10px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8"></span><span style="color:#d7dade">fix-race-in-metering</span><span style="margin-left:auto;color:#62676f">~/code/substrate · worktree</span></div>
+ <div style="padding:14px 18px 16px;line-height:1.85;font-size:11px">
+  <div><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">have someone review the locking change before we land it</span></div>
+  <div style="color:#a08fc9;margin-top:2px">  ⑂ delegate → reviewer-a "review the locking change in metering.py"</div>
+  <!-- attached child inset -->
+  <div style="margin:6px 0 6px 16px;border-left:2px solid #665f7d;background:#1a1c20;border-radius:0 6px 6px 0;overflow:hidden">
+   <div style="display:flex;gap:10px;padding:6px 12px;font-size:9.5px;background:#26292e;align-items:center"><span style="color:#a08fc9">⑂ child</span><span style="color:#9aa0a8">reviewer-a · standing session</span><span style="color:#62676f">record delegate_child_3e366fe6_c0</span><span style="margin-left:auto;color:#62676f">depth 1/2 · <span style="color:#82a5c8">● running</span></span></div>
+   <div style="padding:8px 12px;font-size:10.5px;line-height:1.8;color:#62676f">
+    <div>⚙ read_file src/substrate/metering.py ·· 312 lines</div>
+    <div>⚙ grep "acquire" src/substrate/kernel/ ·· 6 matches</div>
+    <div style="color:#9aa0a8">✎ writing review…</div>
+   </div>
+   <div style="padding:5px 12px 8px;font-size:9.5px;color:#62676f">its own record · its own topology run · linked here by the ToolCall that spawned it</div>
+  </div>
+  <div style="color:#62676f;font-size:10.5px;margin-left:16px">when the answer folds back, this inset collapses to one line — click it any time to reopen or pop it to a pane</div>
+  <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,.055);padding-top:10px;font-size:10.5px;color:#62676f">
+   <div style="margin-bottom:4px;color:#4a4e55;font-size:9.5px;letter-spacing:.12em">EARLIER · FOLDED</div>
+   <div style="color:#9aa0a8">⑂ delegate → code_review (topology) <span style="color:#62676f">· delegate_child_9f21a2b4_c0 · folded: "two nits, no blockers" · 47 ev ▸</span></div>
+  </div>
+ </div>
+ <div style="display:flex;gap:16px;padding:6px 14px;background:#2a2d33;font-size:10px;color:#62676f"><span>children never appear as loose records in the rail — they live under their turn</span><span style="margin-left:auto">recursive by nature · depth cap 2</span></div>
+</div>
+</div></div>
+
+<!-- 5c — rail from first principles -->
+<div class="dv-opt" id="5c"><div class="dv-olabel"><a class="dv-oid" href="#5c">5c</a>The rail from first principles — grouped by workspace, children nested under parents; not a pile of run files</div>
+<div class="dv-card" style="width:340px">
+<div style="background:#1a1c20;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:11px">
+ <div style="padding:10px 14px 4px;font-size:9.5px;letter-spacing:.14em;color:#62676f">WORKSPACES</div>
+ <div style="padding:6px 14px 2px"><div style="color:#d7dade">~/code/substrate <span style="color:#62676f;font-size:9.5px">git · worktrees</span></div></div>
+ <div style="padding:6px 14px;background:#2e3138;margin-left:12px;border-radius:5px 0 0 5px">
+  <div style="display:flex;gap:7px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8"></span><span style="color:#e2e5e9">fix-race-in-metering</span><span style="margin-left:auto;color:#62676f;font-size:9.5px">turn 9</span></div>
+  <div style="font-size:9.5px;color:#62676f;margin:2px 0 0 13px">substrate/fix-race · kimi-k2</div>
+  <div style="font-size:9.5px;color:#9aa0a8;margin:2px 0 0 13px">⑂ reviewer-a <span style="color:#62676f">standing · 3 calls</span></div>
+  <div style="font-size:9.5px;color:#62676f;margin:2px 0 0 13px">⑂ 2 one-shot children · folded</div>
+ </div>
+ <div style="padding:6px 14px;margin-left:12px"><div style="display:flex;gap:7px;align-items:center;color:#62676f"><span style="width:6px;height:6px;border-radius:50%;background:#4a4e55"></span><span>swebench-repro</span><span style="margin-left:auto;font-size:9.5px">finalised · tue ✓</span></div></div>
+ <div style="padding:8px 14px 2px"><div style="color:#d7dade">~/notes/substrate-docs <span style="color:#62676f;font-size:9.5px">flat</span></div></div>
+ <div style="padding:6px 14px;margin-left:12px"><div style="display:flex;gap:7px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;opacity:.55"></span><span style="color:#9aa0a8">docs-pass</span><span style="margin-left:auto;color:#62676f;font-size:9.5px">◐ parked 41m</span></div></div>
+ <div style="padding:8px 14px 2px"><div style="color:#d7dade">~/.substrate <span style="color:#62676f;font-size:9.5px">sandbox</span></div></div>
+ <div style="padding:6px 14px 10px;margin-left:12px"><div style="display:flex;gap:7px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8"></span><span style="color:#9aa0a8">scratch</span><span style="margin-left:auto;color:#62676f;font-size:9.5px">● running</span></div></div>
+ <div style="padding:8px 14px 4px;border-top:1px solid rgba(255,255,255,.055);font-size:9.5px;letter-spacing:.14em;color:#62676f">ASSAYS</div>
+ <div style="padding:4px 14px;color:#9aa0a8">rev_kimi_vs_glm <span style="color:#62676f;font-size:9.5px">4 arms · 384 cells</span></div>
+ <div style="padding:4px 14px 10px;color:#9aa0a8">coding_cells <span style="color:#62676f;font-size:9.5px">4 arms · 2840 cells</span></div>
+ <div style="padding:8px 14px 4px;border-top:1px solid rgba(255,255,255,.055);font-size:9.5px;letter-spacing:.14em;color:#62676f">RAW RECORDS <span style="letter-spacing:0">· collapsed — the debug pile lives here ▸</span></div>
+ <div style="padding:6px 14px 12px;color:#62676f;font-size:10px">+ session <span style="color:#4a4e55">— prompts for workspace; defaults to where you opened substrate</span></div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "prototype <a class="dv-oid" href="#5a">5a</a> with a live reveal" · "the <a class="dv-oid" href="#5b">5b</a> inset at depth 2" · "merge <a class="dv-oid" href="#5c">5c</a> into the full frame"</p>
+</section>
+
+<section class="dv-turn" id="t4" data-screen-label="Turn 4 — inspector anchoring, graph direction, assay data">
+<div class="dv-thd"><a class="dv-tid" href="#t4">4</a><span class="dv-tname">Details pass — where inspect lives, which way the graph reads, how assay data shows</span></div>
+<p style="margin:0 0 22px;max-width:940px;font:12.5px/1.6 'IBM Plex Sans',sans-serif;color:rgba(0,0,0,.62)">Three corrections from your notes. (1) The inspector now <em>attaches to the element you clicked</em> — it expands directly under the selected row, never stranded below the graph; clicking a graph bar selects the same element, because every bar IS a stream row. (2) Two reading directions compared: <a class="dv-oid" href="#4a">4a</a> keeps the sideways graph (time →), <a class="dv-oid" href="#4b">4b</a> turns it top-down so graph and text share one axis (time ↓). (3) "Provenance" is now labeled what it means: <span style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">caused by → leads to</span> — the chain of events that produced this one and the ones it produced (that chain is on every record; it's how a delegate's ToolResult links to its child run). Type moved to the system's own mono — SF Mono / Menlo / Consolas — what your actual terminal already shows. Parked copy trimmed. Assay board rebuilt around bars, not colored numbers.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="4a"><div class="dv-olabel"><a class="dv-oid" href="#4a">4a</a>Sideways graph (time →) — inspect expands under the selected row</div>
+<div class="dv-card" style="width:440px">
+<div style="background:#1a1c20;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:11px">
+ <div style="padding:8px 14px;font-size:9.5px;letter-spacing:.14em;color:#62676f;display:flex;gap:12px"><span style="color:#d7dade">STREAM + GRAPH</span><span style="margin-left:auto">seq 241 selected</span></div>
+ <div style="padding:2px 0;font-size:10.5px;line-height:2">
+  <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">236</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#62676f">delegate ok · answer folded</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">238</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">model · bash</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;background:#2e3138;border-left:2px solid #7fb3b8"><span style="color:#9aa0a8">241</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#e2e5e9">ok · 24 passed</span></div>
+  <div style="margin:0 14px 6px 26px;padding:9px 11px;background:#212327;border-left:2px solid #7fb3b8;border-radius:0 5px 5px 0;line-height:1.75;font-size:10.5px">
+   <div style="color:#9aa0a8">producer <span style="color:#e2e5e9">bash</span> · ok <span style="color:#e2e5e9">true</span> · 4.12s</div>
+   <div style="margin:6px 0;padding:6px 8px;background:#1a1c20;border-radius:4px;color:#b9bec5">exit 0 · 24 passed · pytest -k metering -n 8</div>
+   <div style="font-size:9px;letter-spacing:.12em;color:#62676f;margin:6px 0 2px">CAUSED BY → LEADS TO</div>
+   <div style="color:#9aa0a8">ToolCall 238 → <span style="color:#e2e5e9">this</span> → FinalAnswer 242</div>
+   <div style="margin-top:6px;color:#62676f">/cat 241 ▸ &nbsp;/context 238-241 ▸</div>
+  </div>
+  <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">242</span><span style="color:#88b0d0">FinalAnswer</span><span style="color:#62676f">model</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">244</span><span style="color:#82a5c8">Park</span><span style="color:#62676f">await UserMessage</span></div>
+ </div>
+ <div style="padding:10px 14px 12px;border-top:1px solid rgba(255,255,255,.055)">
+  <div style="display:flex;font-size:9.5px;color:#62676f;margin-bottom:8px"><span>seq 214</span><span style="flex:1;border-bottom:1px dashed rgba(255,255,255,.12);margin:0 8px 4px"></span><span>244</span></div>
+  <div style="display:flex;flex-direction:column;gap:8px;font-size:10px">
+   <div style="display:flex;align-items:center;gap:8px"><span style="width:74px;color:#82a5c8">model</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,#3d5166 0 34%,transparent 34% 38%,#3d5166 38% 84%,transparent 84% 88%,#82a5c8 88% 96%,transparent 96%)"></div></div>
+   <div style="display:flex;align-items:center;gap:8px"><span style="width:74px;color:#a08fc9">⑂ reviewer-a</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 40%,#665f7d 40% 68%,transparent 68%)"></div></div>
+   <div style="display:flex;align-items:center;gap:8px"><span style="width:74px;color:#7fb3b8">bash</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 72%,#7fb3b8 72% 86%,transparent 86%)"></div><span style="color:#7fb3b8">▴</span></div>
+  </div>
+  <div style="margin-top:7px;font-size:10px;color:#62676f">▴ the selected bar and row 241 are the same element — click either</div>
+ </div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="4b"><div class="dv-olabel"><a class="dv-oid" href="#4b">4b</a>Top-down graph (time ↓) — lanes share the stream's axis; one element list</div>
+<div class="dv-card" style="width:470px">
+<div style="background:#1a1c20;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:10.5px">
+ <div style="padding:8px 14px;font-size:9.5px;letter-spacing:.14em;color:#62676f;display:flex;gap:12px"><span style="color:#d7dade">STREAM = GRAPH</span><span>time reads ↓ with the text</span><span style="margin-left:auto">seq 241 selected</span></div>
+ <div style="display:flex;gap:8px;padding:2px 14px 0;font-size:9px;color:#62676f"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;color:#82a5c8">m</span><span style="width:7px;color:#7fb3b8">t</span><span style="width:7px;color:#a08fc9">⑂</span></span><span>model · tools · child</span></div>
+ <div style="padding:4px 0 8px;line-height:1.95">
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px"></span><span style="width:7px"></span></span><span style="color:#4a4e55">214</span><span style="color:#88b0d0">UserMessage</span><span style="color:#62676f">the metering test flakes…</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px;border-radius:2px;background:#4d6b6e"></span><span style="width:7px"></span></span><span style="color:#4a4e55">216</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">grep "meter_lock"</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px;border-radius:2px;background:#4d6b6e"></span><span style="width:7px"></span></span><span style="color:#4a4e55">217</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#62676f">14 matches</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px"></span><span style="width:7px;border-radius:2px;background:#665f7d"></span></span><span style="color:#4a4e55">224</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">delegate → reviewer-a</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px"></span><span style="width:7px;border-radius:2px;background:#665f7d"></span></span><span style="color:#4a4e55">236</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#62676f">delegate ok · answer folded</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px;border-radius:2px;background:#7fb3b8"></span><span style="width:7px"></span></span><span style="color:#4a4e55">238</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">model · bash</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch;background:#2e3138"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#3d5166"></span><span style="width:7px;border-radius:2px;background:#7fb3b8"></span><span style="width:7px"></span></span><span style="color:#9aa0a8">241</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#e2e5e9">ok · 24 passed</span></div>
+  <div style="margin:0 14px 6px 62px;padding:9px 11px;background:#212327;border-left:2px solid #7fb3b8;border-radius:0 5px 5px 0;line-height:1.75;font-size:10.5px">
+   <div style="color:#9aa0a8">producer <span style="color:#e2e5e9">bash</span> · ok <span style="color:#e2e5e9">true</span> · 4.12s</div>
+   <div style="margin:6px 0;padding:6px 8px;background:#1a1c20;border-radius:4px;color:#b9bec5">exit 0 · 24 passed · pytest -k metering -n 8</div>
+   <div style="font-size:9px;letter-spacing:.12em;color:#62676f;margin:6px 0 2px">CAUSED BY → LEADS TO</div>
+   <div style="color:#9aa0a8">ToolCall 238 → <span style="color:#e2e5e9">this</span> → FinalAnswer 242</div>
+  </div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px;border-radius:2px;background:#82a5c8"></span><span style="width:7px"></span><span style="width:7px"></span></span><span style="color:#4a4e55">242</span><span style="color:#88b0d0">FinalAnswer</span><span style="color:#62676f">model</span></div>
+  <div style="padding:0 14px;display:flex;gap:8px;align-items:stretch"><span style="width:40px;display:flex;gap:7px;flex:none"><span style="width:7px"></span><span style="width:7px"></span><span style="width:7px"></span></span><span style="color:#4a4e55">244</span><span style="color:#82a5c8">Park</span><span style="color:#62676f">await UserMessage</span></div>
+ </div>
+ <div style="padding:8px 14px;border-top:1px solid rgba(255,255,255,.055);font-size:10px;color:#62676f">the graph is the stream — a lane segment and its row are one element, one click, one inspector</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="4c"><div class="dv-olabel"><a class="dv-oid" href="#4c">4c</a>Assay board, data-forward — bars carry the rates; color only marks the finding</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px;padding:20px 26px 18px">
+ <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:4px"><span style="color:#e2e5e9;font-weight:600;font-size:14px">rev_kimi_vs_glm</span><span style="color:#62676f;font-size:11px">4 arms × 32 cases × 3 trials · 384 cells · preregistered · arms_hash ✓</span></div>
+ <div style="color:#9aa0a8;font-size:11.5px;margin-bottom:16px">finding: <span style="color:#e2e5e9">kimi + reviewer-glm beats control</span> · Δ-pass¹ +.17 · paired bootstrap p=.008 · BH-FDR significant</div>
+ <div style="display:grid;grid-template-columns:190px 1.5fr 1fr 1fr 1fr 1fr 150px;gap:0 18px;font-size:11px;align-items:center">
+  <div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">ARM</div><div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">OVERALL PASS¹</div><div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">EASY · 8</div><div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">MEDIUM · 12</div><div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">HARD · 8</div><div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">ADVERSARIAL · 4</div><div style="color:#62676f;font-size:9.5px;letter-spacing:.1em;padding-bottom:8px">Δ VS CONTROL</div>
+  <div style="padding:9px 0;color:#9aa0a8">kimi_solo <span style="color:#62676f">⌂ control</span></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:64%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.64</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:96%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.96</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:81%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.81</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:54%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.54</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:25%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.25</span></div></div>
+  <div style="color:#62676f">—</div>
+  <div style="padding:9px 0;color:#e2e5e9;background:linear-gradient(90deg,rgba(130,165,200,.07),transparent);margin:0 -9px;padding-left:9px">kimi + reviewer-glm</div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:81%;height:8px;border-radius:2px;background:#82a5c8"></div></div><span style="color:#e2e5e9;width:28px;text-align:right">.81</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:98%;height:8px;border-radius:2px;background:#82a5c8"></div></div><span style="color:#e2e5e9;width:28px;text-align:right">.98</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:90%;height:8px;border-radius:2px;background:#82a5c8"></div></div><span style="color:#e2e5e9;width:28px;text-align:right">.90</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:71%;height:8px;border-radius:2px;background:#82a5c8"></div></div><span style="color:#e2e5e9;width:28px;text-align:right">.71</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:42%;height:8px;border-radius:2px;background:#82a5c8"></div></div><span style="color:#e2e5e9;width:28px;text-align:right">.42</span></div></div>
+  <div style="color:#e2e5e9">+.17 <span style="color:#9aa0a8">p=.008 ✓</span></div>
+  <div style="padding:9px 0;color:#9aa0a8">glm_solo</div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:59%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.59</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:94%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.94</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:73%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.73</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:50%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.50</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:17%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.17</span></div></div>
+  <div style="color:#9aa0a8">−.05 <span style="color:#62676f">p=.41</span></div>
+  <div style="padding:9px 0;color:#9aa0a8">glm + reviewer-kimi</div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:76%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.76</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:95%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.95</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:85%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.85</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;background:#2e3138"><div style="width:58%;height:8px;border-radius:2px;background:#62676f"></div></div><span style="color:#d7dade;width:28px;text-align:right">.58</span></div></div>
+  <div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:2px;border:1px dashed rgba(255,255,255,.15)"></div><span style="color:#62676f;font-size:10px">n/a</span></div></div>
+  <div style="color:#9aa0a8">+.12 <span style="color:#62676f">underpowered — can't tell yet</span></div>
+ </div>
+ <div style="display:flex;gap:20px;margin-top:16px;font-size:10.5px;color:#62676f"><span>bars = pass¹ rate · one row per arm · blue only on the significant finding</span><span>click a cell → its 3 trial records</span><span style="margin-left:auto">CLI: substrate assay run rev_kimi_vs_glm</span></div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "go with <a class="dv-oid" href="#4a">4a</a> or <a class="dv-oid" href="#4b">4b</a>" · "roll the winner + font into full frames" · "prototype the reveal"</p>
+</section>
+
+<section class="dv-turn" id="t3" data-screen-label="Turn 3 — locked palette">
+<div class="dv-thd"><a class="dv-tid" href="#t3">3</a><span class="dv-tname">Locked color scheme — quiet graphite, one steel-blue accent, dividers by surface value</span></div>
+<p style="margin:0 0 22px;max-width:920px;font:12.5px/1.6 'IBM Plex Sans',sans-serif;color:rgba(0,0,0,.62)">Out: the terminal green, the amber, the near-black. In: a lifted graphite ground, panes separated by <em>surface value shifts</em> first and low-alpha hairlines second (the VS Code technique — a dark screen reads "divided" without visible lines). One accent only — a muted steel blue for caret, selection, and status glyphs; success is silence (dim text, no green). No yellow, no gold, anywhere. Same frames as <a class="dv-oid" href="#2a">2a</a>/<a class="dv-oid" href="#2b">2b</a>, recolored.</p>
+<div class="dv-opts">
+
+<!-- 3a — palette spec -->
+<div class="dv-opt" id="3a"><div class="dv-olabel"><a class="dv-oid" href="#3a">3a</a>The scheme — tokens + rules</div>
+<div class="dv-card" style="width:420px">
+<div style="background:#212327;color:#d7dade;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:11px;padding:20px 22px">
+ <div style="font-size:10px;letter-spacing:.14em;color:#62676f;margin-bottom:12px">SURFACES — dividers by value, not lines</div>
+ <div style="display:flex;flex-direction:column;gap:6px">
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:60px;height:26px;border-radius:4px;background:#2a2d33;flex:none"></span><span>raised &nbsp;<span style="color:#62676f">#2a2d33 · bars, headers</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:60px;height:26px;border-radius:4px;background:#212327;flex:none;border:1px solid rgba(255,255,255,.055)"></span><span>ground &nbsp;<span style="color:#62676f">#212327 · transcript</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:60px;height:26px;border-radius:4px;background:#1a1c20;flex:none"></span><span>sunk &nbsp;&nbsp;&nbsp;<span style="color:#62676f">#1a1c20 · input, stream, wells</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:60px;height:26px;border-radius:4px;background:#2e3138;flex:none"></span><span>select &nbsp;<span style="color:#62676f">#2e3138 · selected row</span></span></div>
+ </div>
+ <div style="font-size:10px;letter-spacing:.14em;color:#62676f;margin:16px 0 10px">TEXT — three steps only</div>
+ <div style="line-height:1.9"><span style="color:#d7dade">text #d7dade</span> · <span style="color:#9aa0a8">muted #9aa0a8</span> · <span style="color:#62676f">faint #62676f</span></div>
+ <div style="font-size:10px;letter-spacing:.14em;color:#62676f;margin:16px 0 10px">ACCENT + STATUS — one blue, one red</div>
+ <div style="display:flex;flex-direction:column;gap:7px;line-height:1.5">
+  <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#82a5c8;margin-right:8px"></span><span style="color:#82a5c8">blue #82a5c8</span> <span style="color:#62676f">— the only accent: caret, selection, running, parked</span></div>
+  <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#c26058;margin-right:8px"></span><span style="color:#c26058">red #c26058</span> <span style="color:#62676f">— failed only</span></div>
+  <div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#62676f;margin-right:8px"></span><span style="color:#9aa0a8">success is silence</span> <span style="color:#62676f">— ✓ renders dim, never green</span></div>
+ </div>
+ <div style="font-size:10px;letter-spacing:.14em;color:#62676f;margin:16px 0 10px">EVENT KINDS — muted syntax hues, data only</div>
+ <div style="line-height:1.9"><span style="color:#a08fc9">ToolCall</span> · <span style="color:#7fb3b8">ToolResult</span> · <span style="color:#88b0d0">FinalAnswer</span> · <span style="color:#c9a0b8">TriggerFired</span> · <span style="color:#82a5c8">Park</span> · <span style="color:#9aa0a8">Producer*</span> · <span style="color:#c26058">failed</span></div>
+ <div style="font-size:10px;letter-spacing:.14em;color:#62676f;margin:16px 0 10px">HAIRLINES</div>
+ <div style="color:#9aa0a8;line-height:1.7">rgba(255,255,255,.055) — only where equal surfaces meet.<br>Different surfaces need no line at all.</div>
+ <div style="font-size:10px;letter-spacing:.14em;color:#62676f;margin:16px 0 10px">TYPE</div>
+ <div style="color:#9aa0a8;line-height:1.7">IBM Plex Mono — transcript, data, commands.<br>IBM Plex Sans — nothing inside the app (mono-only shell).</div>
+</div>
+</div></div>
+
+<!-- 3b — rest state, recolored -->
+<div class="dv-opt" id="3b"><div class="dv-olabel"><a class="dv-oid" href="#3b">3b</a><a class="dv-oid" href="#2a">2a</a> in the locked scheme — at rest, router open</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#2a2d33">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-size:10.5px;color:#9aa0a8">substrate — fix-race-in-metering · kimi-k2 · substrate/fix-race</span>
+  <span style="margin-left:auto;font-size:10.5px;color:#62676f">⌃` reveal · ⌃r replay</span>
+ </div>
+ <div style="height:740px;display:flex;flex-direction:column">
+  <div style="flex:1;padding:18px 26px;line-height:1.9;overflow:hidden">
+   <div style="color:#62676f">session fix-race-in-metering resumed · turn 9 · record 01M1684 · 244 events</div>
+   <div style="margin-top:10px"><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+   <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ······································ 14 matches</div>
+   <div style="color:#62676f">  ⚙ read_file src/substrate/metering.py ························ 312 lines</div>
+   <div style="color:#a08fc9">  ⑂ delegate → reviewer-a "review locking change" ·············· answered · 47 ev ▸</div>
+   <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ································ <span style="color:#9aa0a8">24 passed ✓</span></div>
+   <div style="margin-top:6px;color:#b9bec5;max-width:620px">The race was in _emit_log — an unlocked deque shared by two producers.<br>Wrapped it in the kernel lock; reviewer-a signed off. 24/24 green under -n 8.</div>
+   <div style="margin-top:10px;color:#82a5c8">◐ parked</div>
+  </div>
+  <div style="padding:0 26px 16px">
+   <div style="border-radius:6px;background:#1a1c20;overflow:hidden">
+    <div style="padding:8px 0;font-size:11.5px;line-height:2.1">
+     <div style="padding:0 14px;display:flex;gap:14px;background:#2e3138"><span style="color:#82a5c8;width:110px">/list</span><span style="color:#b9bec5">records · topologies · sessions · applications · bundles</span><span style="margin-left:auto;color:#62676f">↵</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#9aa0a8;width:110px">/run</span><span style="color:#62676f">launch an application as a delegate child</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#9aa0a8;width:110px">/studio</span><span style="color:#62676f">open the topology-authoring studio</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#9aa0a8;width:110px">/inspect</span><span style="color:#62676f">narrate a record's causal beats</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#9aa0a8;width:110px">/diff</span><span style="color:#62676f">worktree diff for this session's workspace</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#9aa0a8;width:110px">/context</span><span style="color:#62676f">inject a record slice into the next turn</span></div>
+    </div>
+    <div style="display:flex;gap:10px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.055)"><span style="color:#82a5c8">›</span><span style="color:#e2e5e9">/</span><span style="width:8px;height:16px;background:#82a5c8;display:inline-block"></span></div>
+   </div>
+   <div style="display:flex;gap:16px;margin-top:8px;font-size:10px;color:#62676f"><span><span style="color:#82a5c8">●</span> live · clean</span><span>9 turns · 3 children · 0 failed</span><span style="margin-left:auto">everything else is a keystroke away</span></div>
+  </div>
+ </div>
+</div>
+</div></div>
+
+<!-- 3c — revealed, recolored -->
+<div class="dv-opt" id="3c"><div class="dv-olabel"><a class="dv-oid" href="#3c">3c</a><a class="dv-oid" href="#2b">2b</a> in the locked scheme — revealed; panes split by value, not lines</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#2a2d33">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-size:10.5px;color:#9aa0a8">substrate — fix-race-in-metering</span>
+  <span style="margin-left:auto;font-size:10px;color:#e2e5e9;background:#3d434c;border-radius:4px;padding:1px 7px;font-weight:600">revealed ⌃`</span>
+ </div>
+ <div style="height:700px;display:flex">
+  <div style="flex:1.35;display:flex;flex-direction:column;min-width:0">
+   <div style="flex:1;padding:16px 22px;line-height:1.85;font-size:12px;overflow:hidden">
+    <div><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+    <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ····················· 14 matches</div>
+    <div style="color:#62676f">  ⚙ read_file metering.py ······················ 312 lines</div>
+    <div style="color:#a08fc9">  ⑂ delegate → reviewer-a ······················ answered ▸</div>
+    <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ················ <span style="color:#9aa0a8">24 passed ✓</span></div>
+    <div style="margin-top:6px;max-width:480px">The race was in _emit_log — unlocked deque shared by two producers. Kernel lock added; reviewer-a approved.</div>
+    <div style="margin-top:8px;color:#82a5c8">◐ parked</div>
+   </div>
+   <div style="padding:10px 22px 14px"><div style="display:flex;gap:10px;border-radius:6px;padding:9px 13px;background:#1a1c20"><span style="color:#82a5c8">›</span><span style="color:#62676f">type to talk · / commands</span></div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;background:#1a1c20">
+   <div style="padding:8px 14px;font-size:9.5px;letter-spacing:.14em;color:#62676f;display:flex;gap:12px"><span style="color:#d7dade">STREAM + GRAPH</span><span>one record · two lenses · ⇅</span><span style="margin-left:auto">seq 241 selected</span></div>
+   <div style="padding:2px 0;font-size:10.5px;line-height:2">
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">232</span><span style="color:#9aa0a8">ProducerStarted</span><span style="color:#62676f">reviewer-a</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">236</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#62676f">delegate ok · answer folded</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">238</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">model · bash</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px;background:#2e3138"><span style="color:#9aa0a8">241</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#e2e5e9">ok · 24 passed</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">242</span><span style="color:#88b0d0">FinalAnswer</span><span style="color:#62676f">model</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">243</span><span style="color:#c9a0b8">TriggerFired</span><span style="color:#62676f">finalanswer → park</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">244</span><span style="color:#82a5c8">Park</span><span style="color:#62676f">await UserMessage</span></div>
+   </div>
+   <div style="padding:10px 14px 12px;border-top:1px solid rgba(255,255,255,.055)">
+    <div style="display:flex;font-size:9.5px;color:#62676f;margin-bottom:8px"><span>seq 214</span><span style="flex:1;border-bottom:1px dashed rgba(255,255,255,.12);margin:0 8px 4px"></span><span>244</span></div>
+    <div style="display:flex;flex-direction:column;gap:9px;font-size:10px">
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#82a5c8">model</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,#82a5c8 0 10%,transparent 10% 14%,#3d5166 14% 34%,transparent 34% 38%,#3d5166 38% 56%,transparent 56% 60%,#3d5166 60% 84%,transparent 84% 88%,#82a5c8 88% 96%,transparent 96%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#7fb3b8">grep</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 12%,#4d6b6e 12% 18%,transparent 18%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#7fb3b8">read_file</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 22%,#4d6b6e 22% 30%,transparent 30%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#a08fc9">⑂ reviewer-a</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 40%,#665f7d 40% 68%,transparent 68%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#7fb3b8">bash</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 72%,#4d6b6e 72% 86%,transparent 86%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#82a5c8">park</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 96%,#82a5c8 96%)"></div></div>
+    </div>
+    <div style="margin-top:9px;font-size:10px;color:#62676f">every lane · full seq range of the stream above · ▉▉▉▉▉▉▉▉▉▉▉▉▉▉<span style="color:#82a5c8">▉▉</span>░░ scrub · replay · diff</div>
+   </div>
+   <div style="flex:1;padding:12px 14px;border-top:1px solid rgba(255,255,255,.055)">
+    <div style="font-size:9.5px;letter-spacing:.14em;color:#62676f;margin-bottom:8px">INSPECT · SEQ 241 · <span style="color:#7fb3b8">TOOLRESULT</span></div>
+    <div style="font-size:11px;line-height:1.8;color:#9aa0a8">
+     <div>producer <span style="color:#e2e5e9">bash</span> · call_id <span style="color:#e2e5e9">tc_0038</span> · ok <span style="color:#e2e5e9">true</span></div>
+     <div style="margin:8px 0;padding:8px 10px;background:#212327;border-radius:5px;color:#b9bec5;font-size:10.5px;line-height:1.7">exit 0<br>24 passed in 4.12s<br>pytest -k metering -n 8</div>
+     <div style="font-size:9.5px;letter-spacing:.14em;color:#62676f;margin:10px 0 4px">CAUSED BY → LEADS TO</div>
+     <div>UserMessage 214 → ToolCall 238 → ProducerStarted 239 → <span style="color:#e2e5e9">ToolResult 241</span> → FinalAnswer 242</div>
+     <div style="margin-top:10px;color:#62676f">/cat 241 full payload ▸ &nbsp; /context 238-241 slice ▸ &nbsp; /diff ▸</div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div style="display:flex;gap:16px;padding:6px 14px;background:#2a2d33;font-size:10px;color:#62676f"><span><span style="color:#82a5c8">●</span> live · clean</span><span>record 01M1684 · 244 ev · 0 failed</span><span style="margin-left:auto">⌃` back to terminal</span></div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "apply the scheme to the light version" · "prototype <a class="dv-oid" href="#3b">3b</a>→<a class="dv-oid" href="#3c">3c</a> with the reveal animating"</p>
+</section>
+
+<section class="dv-turn" id="t2" data-screen-label="Turn 2 — command-first, very terminal">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Command-first · very terminal at rest · machinery on demand (the Ableton reveal)</span></div>
+<p style="margin:0 0 22px;max-width:920px;font:12.5px/1.6 'IBM Plex Sans',sans-serif;color:rgba(0,0,0,.62)">Synthesis of your notes: at rest it's just a terminal — no rail, no panes, no boxes. Command-first means the <em>prompt line is the router</em>: type <span style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">/</span> and completions grow upward out of the prompt (no floating palette window). Surfaces (records, assays, studio) are summoned, take the screen, and you back out to the session. <span style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">⌃`</span> is the power-user reveal that turns it into the Ableton thing. Vocabulary is audited against the codebase: the router lists the real slash inventory, events are the ratified session Structs, assays speak arms × cases × trials behind the preregistration gate.</p>
+<div class="dv-opts">
+
+<!-- 2a — at rest -->
+<div class="dv-opt" id="2a"><div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>At rest — the whole app is the session; prompt-line router open (typed "/")</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#212327">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-size:10.5px;color:#62676f">substrate — fix-race-in-metering · kimi-k2 · substrate/fix-race</span>
+  <span style="margin-left:auto;font-size:10.5px;color:#4a4e55">⌃` reveal · ⌃r replay</span>
+ </div>
+ <div style="height:740px;display:flex;flex-direction:column">
+  <div style="flex:1;padding:18px 26px;line-height:1.9;overflow:hidden">
+   <div style="color:#62676f">session fix-race-in-metering resumed · turn 9 · record 01M1684 · 244 events</div>
+   <div style="margin-top:10px"><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+   <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ······································ 14 matches</div>
+   <div style="color:#62676f">  ⚙ read_file src/substrate/metering.py ························ 312 lines</div>
+   <div style="color:#a08fc9">  ⑂ delegate → reviewer-a "review locking change" ·············· answered · 47 ev ▸</div>
+   <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ································ <span style="color:#82a5c8">24 passed</span></div>
+   <div style="margin-top:6px;color:#b9bec5;max-width:620px">The race was in _emit_log — an unlocked deque shared by two producers.<br>Wrapped it in the kernel lock; reviewer-a signed off. 24/24 green under -n 8.</div>
+   <div style="margin-top:10px;color:#82a5c8">◐ parked</div>
+  </div>
+  <!-- router growing out of the prompt -->
+  <div style="padding:0 26px 16px">
+   <div style="border:1px solid rgba(255,255,255,.13);border-radius:6px;background:#101418;overflow:hidden">
+    <div style="padding:8px 0;font-size:11.5px;line-height:2.1">
+     <div style="padding:0 14px;display:flex;gap:14px;background:#2e3138"><span style="color:#82a5c8;width:110px">/list</span><span style="color:#9aa0a8">records · topologies · sessions · applications · bundles</span><span style="margin-left:auto;color:#62676f">↵</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#b9bec5;width:110px">/run</span><span style="color:#62676f">launch an application as a delegate child</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#b9bec5;width:110px">/studio</span><span style="color:#62676f">open the topology-authoring studio</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#b9bec5;width:110px">/inspect</span><span style="color:#62676f">narrate a record's causal beats</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#b9bec5;width:110px">/diff</span><span style="color:#62676f">worktree diff for this session's workspace</span></div>
+     <div style="padding:0 14px;display:flex;gap:14px"><span style="color:#b9bec5;width:110px">/context</span><span style="color:#62676f">inject a record slice into the next turn</span></div>
+    </div>
+    <div style="display:flex;gap:10px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.1)"><span style="color:#82a5c8">›</span><span style="color:#e2e5e9">/</span><span style="width:8px;height:16px;background:#82a5c8;display:inline-block"></span></div>
+   </div>
+   <div style="display:flex;gap:16px;margin-top:8px;font-size:10px;color:#4a4e55"><span style="color:#82a5c8">● live · clean</span><span>9 turns · 3 children · 0 failed</span><span style="margin-left:auto">everything else is a keystroke away</span></div>
+  </div>
+ </div>
+</div>
+</div></div>
+
+<!-- 2b — revealed -->
+<div class="dv-opt" id="2b"><div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>⌃` pressed — same session, the record machinery unfolds around it (Ableton reveal)</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.08)">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-size:10.5px;color:#62676f">substrate — fix-race-in-metering</span>
+  <span style="margin-left:auto;font-size:10px;color:#212327;background:#82a5c8;border-radius:4px;padding:1px 7px;font-weight:600">revealed ⌃`</span>
+ </div>
+ <div style="height:700px;display:flex">
+  <div style="flex:1.35;display:flex;flex-direction:column;min-width:0;border-right:1px solid rgba(255,255,255,.08)">
+   <div style="flex:1;padding:16px 22px;line-height:1.85;font-size:12px;overflow:hidden">
+    <div><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+    <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ····················· 14 matches</div>
+    <div style="color:#62676f">  ⚙ read_file metering.py ······················ 312 lines</div>
+    <div style="color:#a08fc9">  ⑂ delegate → reviewer-a ······················ answered ▸</div>
+    <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ················ <span style="color:#82a5c8">24 passed</span></div>
+    <div style="margin-top:6px;max-width:480px">The race was in _emit_log — unlocked deque shared by two producers. Kernel lock added; reviewer-a approved.</div>
+    <div style="margin-top:8px;color:#82a5c8">◐ parked</div>
+   </div>
+   <div style="padding:10px 22px 14px"><div style="display:flex;gap:10px;border:1px solid rgba(255,255,255,.13);border-radius:6px;padding:9px 13px;background:#101418"><span style="color:#82a5c8">›</span><span style="color:#4a4e55">type to talk · / commands</span></div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;background:#1a1c20">
+   <div style="padding:8px 14px;font-size:9.5px;letter-spacing:.14em;color:#62676f;display:flex;gap:12px"><span style="color:#d7dade">STREAM + GRAPH</span><span>one record · two lenses · ⇅</span><span style="margin-left:auto">seq 241 selected</span></div>
+   <div style="padding:2px 0;font-size:10.5px;line-height:2">
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">232</span><span style="color:#9aa0a8">ProducerStarted</span><span style="color:#62676f">reviewer-a</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">236</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#62676f">delegate ok · answer folded</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">238</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">model · bash</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px;background:#2e3138"><span style="color:#9aa0a8">241</span><span style="color:#7fb3b8">ToolResult</span><span style="color:#e2e5e9">ok · 24 passed</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">242</span><span style="color:#88b0d0">FinalAnswer</span><span style="color:#62676f">model</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">243</span><span style="color:#c9a0b8">TriggerFired</span><span style="color:#62676f">finalanswer → park</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#4a4e55">244</span><span style="color:#82a5c8">Park</span><span style="color:#62676f">await UserMessage</span></div>
+   </div>
+   <div style="padding:10px 14px 12px;border-top:1px solid rgba(255,255,255,.055)">
+    <div style="display:flex;font-size:9.5px;color:#62676f;margin-bottom:8px"><span>seq 214</span><span style="flex:1;border-bottom:1px dashed rgba(255,255,255,.12);margin:0 8px 4px"></span><span>244</span></div>
+    <div style="display:flex;flex-direction:column;gap:9px;font-size:10px">
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#82a5c8">model</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,#82a5c8 0 10%,transparent 10% 14%,#3d5166 14% 34%,transparent 34% 38%,#3d5166 38% 56%,transparent 56% 60%,#3d5166 60% 84%,transparent 84% 88%,#82a5c8 88% 96%,transparent 96%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#7fb3b8">grep</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 12%,#4d6b6e 12% 18%,transparent 18%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#7fb3b8">read_file</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 22%,#4d6b6e 22% 30%,transparent 30%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#a08fc9">⑂ reviewer-a</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 40%,#665f7d 40% 68%,transparent 68%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#7fb3b8">bash</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 72%,#4d6b6e 72% 86%,transparent 86%)"></div></div>
+     <div style="display:flex;align-items:center;gap:8px"><span style="width:78px;color:#82a5c8">park</span><div style="flex:1;height:9px;border-radius:2px;background:linear-gradient(90deg,transparent 0 96%,#82a5c8 96%)"></div></div>
+    </div>
+    <div style="margin-top:9px;font-size:10px;color:#62676f">every lane · full seq range of the stream above · ▉▉▉▉▉▉▉▉▉▉▉▉▉▉<span style="color:#82a5c8">▉▉</span>░░ scrub · replay · diff</div>
+   </div>
+   <div style="flex:1;padding:12px 14px;border-top:1px solid rgba(255,255,255,.055)">
+    <div style="font-size:9.5px;letter-spacing:.14em;color:#62676f;margin-bottom:8px">INSPECT · SEQ 241 · <span style="color:#7fb3b8">TOOLRESULT</span></div>
+    <div style="font-size:11px;line-height:1.8;color:#9aa0a8">
+     <div>producer <span style="color:#e2e5e9">bash</span> · call_id <span style="color:#e2e5e9">tc_0038</span> · ok <span style="color:#e2e5e9">true</span></div>
+     <div style="margin:8px 0;padding:8px 10px;background:#212327;border-radius:5px;color:#b9bec5;font-size:10.5px;line-height:1.7">exit 0<br>24 passed in 4.12s<br>pytest -k metering -n 8</div>
+     <div style="font-size:9.5px;letter-spacing:.14em;color:#62676f;margin:10px 0 4px">CAUSED BY → LEADS TO</div>
+     <div>UserMessage 214 → ToolCall 238 → ProducerStarted 239 → <span style="color:#e2e5e9">ToolResult 241</span> → FinalAnswer 242</div>
+     <div style="margin-top:10px;color:#62676f">/cat 241 full payload ▸ &nbsp; /context 238-241 slice ▸ &nbsp; /diff ▸</div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div style="display:flex;gap:16px;padding:6px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;color:#62676f"><span style="color:#82a5c8">● live · clean</span><span>record 01M1684 · 244 ev · 0 failed</span><span style="margin-left:auto">⌃` back to terminal</span></div>
+</div>
+</div></div>
+
+<!-- 2c — summoned surface -->
+<div class="dv-opt" id="2c"><div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Summoned surface — "/assay rev_kimi_vs_glm" takes the screen; esc returns to the session</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.08)">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-size:10.5px;color:#62676f"><span style="color:#9aa0a8">fix-race-in-metering</span> › <span style="color:#e2e5e9">assay rev_kimi_vs_glm</span></span>
+  <span style="margin-left:auto;font-size:10.5px;color:#4a4e55">esc back to session</span>
+ </div>
+ <div style="height:700px;padding:20px 26px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:baseline;gap:14px"><span style="color:#e2e5e9;font-weight:600;font-size:14px">rev_kimi_vs_glm</span><span style="color:#62676f;font-size:11px">4 arms × 32 cases × 3 trials · 384 cells · preregistered · arms_hash ✓</span><span style="margin-left:auto;color:#82a5c8;font-size:11px">Δ-pass¹ +.17 vs control · paired bootstrap p=.008 · BH-FDR ✓</span></div>
+  <div style="border:1px solid rgba(255,255,255,.1);border-radius:6px;overflow:hidden;font-size:11px">
+   <div style="display:grid;grid-template-columns:200px repeat(4,1fr);background:#101418;border-bottom:1px solid rgba(255,255,255,.08)">
+    <div style="padding:8px 12px;color:#62676f">arm ↓ · cohort →</div><div style="padding:8px 12px;color:#9aa0a8">easy · 8</div><div style="padding:8px 12px;color:#9aa0a8">medium · 12</div><div style="padding:8px 12px;color:#9aa0a8">hard · 8</div><div style="padding:8px 12px;color:#9aa0a8">adversarial · 4</div>
+   </div>
+   <div style="display:grid;grid-template-columns:200px repeat(4,1fr);border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="padding:9px 12px;color:#e2e5e9">kimi_solo · control</div><div style="padding:9px 12px;color:#82a5c8">.96</div><div style="padding:9px 12px;color:#82a5c8">.81</div><div style="padding:9px 12px;color:#9aa0a8">.54</div><div style="padding:9px 12px;color:#c26058">.25</div>
+   </div>
+   <div style="display:grid;grid-template-columns:200px repeat(4,1fr);border-bottom:1px solid rgba(255,255,255,.06);background:#2e3138">
+    <div style="padding:9px 12px;color:#e2e5e9">kimi + reviewer-glm</div><div style="padding:9px 12px;color:#82a5c8">.98</div><div style="padding:9px 12px;color:#82a5c8">.90</div><div style="padding:9px 12px;color:#82a5c8">.71</div><div style="padding:9px 12px;color:#9aa0a8">.42</div>
+   </div>
+   <div style="display:grid;grid-template-columns:200px repeat(4,1fr);border-bottom:1px solid rgba(255,255,255,.06)">
+    <div style="padding:9px 12px;color:#e2e5e9">glm_solo</div><div style="padding:9px 12px;color:#82a5c8">.94</div><div style="padding:9px 12px;color:#9aa0a8">.73</div><div style="padding:9px 12px;color:#9aa0a8">.50</div><div style="padding:9px 12px;color:#c26058">.17</div>
+   </div>
+   <div style="display:grid;grid-template-columns:200px repeat(4,1fr)">
+    <div style="padding:9px 12px;color:#e2e5e9">glm + reviewer-kimi</div><div style="padding:9px 12px;color:#82a5c8">.95</div><div style="padding:9px 12px;color:#82a5c8">.85</div><div style="padding:9px 12px;color:#9aa0a8">.58</div><div style="padding:9px 12px;color:#62676f">can't tell yet</div>
+   </div>
+  </div>
+  <div style="display:flex;gap:20px;font-size:10.5px;color:#62676f"><span>click a cell → its 3 trial records</span><span>control arm: kimi_solo</span><span style="margin-left:auto">CLI: substrate assay run rev_kimi_vs_glm</span></div>
+  <div style="margin-top:auto"><div style="display:flex;gap:10px;border:1px solid rgba(255,255,255,.13);border-radius:6px;padding:9px 13px;background:#101418"><span style="color:#82a5c8">›</span><span style="color:#4a4e55">esc back to your session · cells are write-gated by preregistration</span></div></div>
+ </div>
+</div>
+</div></div>
+
+<!-- 2d — paper terminal (light) -->
+<div class="dv-opt" id="2d"><div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Paper terminal — the same rest state in light; warm paper, ink text</div>
+<div class="dv-card" style="width:1100px">
+<div style="background:#f2efe8;color:#3a3f44;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#d3cfc6;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#d3cfc6;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#d3cfc6;display:block"></span></div>
+  <span style="font-size:10.5px;color:#8f8a81">substrate — fix-race-in-metering · kimi-k2 · substrate/fix-race</span>
+  <span style="margin-left:auto;font-size:10.5px;color:#b5b0a6">⌃` reveal</span>
+ </div>
+ <div style="height:600px;display:flex;flex-direction:column">
+  <div style="flex:1;padding:18px 26px;line-height:1.9;overflow:hidden">
+   <div style="color:#8f8a81">session fix-race-in-metering resumed · turn 9 · record 01M1684 · 244 events</div>
+   <div style="margin-top:10px"><span style="color:#3d6ea8">›</span> <span style="color:#1d2226">the metering test flakes under load — find and fix the race</span></div>
+   <div style="color:#8f8a81">  ⚙ grep "meter_lock" src/ ······································ 14 matches</div>
+   <div style="color:#8f8a81">  ⚙ read_file src/substrate/metering.py ························ 312 lines</div>
+   <div style="color:#7d6aa8">  ⑂ delegate → reviewer-a "review locking change" ·············· answered · 47 ev ▸</div>
+   <div style="color:#8f8a81">  ⚙ bash pytest -k metering -n 8 ································ <span style="color:#3d6ea8">24 passed</span></div>
+   <div style="margin-top:6px;color:#3a3f44;max-width:620px">The race was in _emit_log — an unlocked deque shared by two producers.<br>Wrapped it in the kernel lock; reviewer-a signed off. 24/24 green under -n 8.</div>
+   <div style="margin-top:10px;color:#3d6ea8">◐ parked</div>
+  </div>
+  <div style="padding:0 26px 16px">
+   <div style="display:flex;gap:10px;border:1px solid rgba(0,0,0,.18);border-radius:6px;padding:10px 14px;background:#faf8f3;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)"><span style="color:#3d6ea8">›</span><span style="color:#b5b0a6">type to talk · / commands · /help</span><span style="width:8px;height:16px;background:#3d6ea8;display:inline-block"></span></div>
+   <div style="display:flex;gap:16px;margin-top:8px;font-size:10px;color:#b5b0a6"><span style="color:#3d6ea8">● live · clean</span><span>9 turns · 3 children · 0 failed</span></div>
+  </div>
+ </div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "prototype <a class="dv-oid" href="#2a">2a</a>→<a class="dv-oid" href="#2b">2b</a> with the reveal animating" · "show /records and /studio summoned like <a class="dv-oid" href="#2c">2c</a>" · "more raw, less chrome" · "new directions"</p>
+</section>
+
+<section class="dv-turn" id="t1" data-screen-label="Turn 1 — shell directions">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Substrate shell — three directions</span></div>
+<p style="margin:0 0 22px;max-width:920px;font:12.5px/1.6 'IBM Plex Sans',sans-serif;color:rgba(0,0,0,.62)">Assumptions from the docs: the session (one long-lived record) is the anchor; records / assays / studio are lenses over the same substrate. Everything below is <em>terminal-flavored, not a terminal</em> — mono transcript with real layout, structured rows for tool calls and delegate branches, a verdict strip. All three share one identity: IBM Plex Mono + Plex Sans, graphite surfaces, one steel-blue accent, muted syntax hues for event kinds. No hacker-green-on-black, no gold.</p>
+<div class="dv-opts">
+
+<!-- ══════════ 1a — DECK ══════════ -->
+<div class="dv-opt" id="1a"><div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Deck — session is home; record machinery slides in on the right (Ableton toggle)</div>
+<div class="dv-card" style="width:1280px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px">
+ <!-- titlebar -->
+ <div style="display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.07);background:#2a2d33">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-weight:600;color:#e2e5e9;letter-spacing:.04em">substrate</span>
+  <span style="color:#62676f">·</span>
+  <span style="color:#9aa0a8">fix-race-in-metering</span>
+  <span style="font-size:10px;color:#62676f;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:1px 6px">kimi-k2</span>
+  <span style="font-size:10px;color:#62676f;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:1px 6px">~/code/substrate · worktree substrate/fix-race</span>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+   <span style="font-size:10px;color:#9aa0a8">assays</span><span style="font-size:10px;color:#9aa0a8">studio</span>
+   <span style="display:flex;align-items:center;gap:6px;font-size:10px;color:#212327;background:#82a5c8;border-radius:4px;padding:2px 8px;font-weight:600">◫ record ⌃`</span>
+  </div>
+ </div>
+ <div style="display:flex;height:790px">
+  <!-- left rail -->
+  <div style="width:216px;flex:none;border-right:1px solid rgba(255,255,255,.07);background:#1a1c20;display:flex;flex-direction:column">
+   <div style="padding:12px 14px 6px;font-size:9.5px;letter-spacing:.14em;color:#62676f">LIVE</div>
+   <div style="padding:8px 14px;background:#2e3138;border-left:2px solid #82a5c8">
+    <div style="display:flex;align-items:center;gap:7px"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;display:block"></span><span style="color:#e2e5e9">fix-race-in-metering</span></div>
+    <div style="font-size:10px;color:#62676f;margin-top:3px">kimi-k2 · 2h14m · turn 9</div>
+   </div>
+   <div style="padding:8px 14px;border-left:2px solid transparent">
+    <div style="display:flex;align-items:center;gap:7px"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;display:block"></span><span>docs-pass</span></div>
+    <div style="font-size:10px;color:#62676f;margin-top:3px">claude-cli · parked 41m</div>
+   </div>
+   <div style="padding:8px 14px;border-left:2px solid transparent">
+    <div style="display:flex;align-items:center;gap:7px"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8;display:block"></span><span>reviewer-a</span></div>
+    <div style="font-size:10px;color:#62676f;margin-top:3px">standing · glm-4.6 · 3 calls</div>
+   </div>
+   <div style="padding:14px 14px 6px;font-size:9.5px;letter-spacing:.14em;color:#62676f">RECENT</div>
+   <div style="padding:6px 14px;color:#9aa0a8">swebench_arm_e2e <span style="color:#82a5c8">✓</span></div>
+   <div style="padding:6px 14px;color:#9aa0a8">demo_delegate <span style="color:#82a5c8">✓</span></div>
+   <div style="padding:6px 14px;color:#9aa0a8">demo_failed <span style="color:#c26058">✗</span></div>
+   <div style="padding:14px 14px 6px;font-size:9.5px;letter-spacing:.14em;color:#62676f">ASSAYS</div>
+   <div style="padding:6px 14px;color:#9aa0a8">rev_kimi_vs_glm <span style="color:#62676f">4 arms · 384 cells</span></div>
+   <div style="padding:6px 14px;color:#9aa0a8">coding_cells <span style="color:#62676f">4 arms · 2840 cells</span></div>
+   <div style="margin-top:auto;padding:12px 14px;border-top:1px solid rgba(255,255,255,.07);color:#62676f;font-size:10.5px">+ new session &nbsp;·&nbsp; + project</div>
+  </div>
+  <!-- transcript -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+   <div style="flex:1;padding:22px 30px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+    <div style="font-size:10px;color:#62676f">— turn 9 · seq 214 —</div>
+    <div><span style="color:#82a5c8;font-weight:600">you</span><div style="margin-top:4px;color:#e2e5e9">the metering test flakes under load — find and fix the race</div></div>
+    <div><span style="color:#82a5c8;font-weight:600">kimi-k2</span>
+     <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px">
+      <div style="display:flex;gap:8px;align-items:baseline;color:#9aa0a8;background:#1a1c20;border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:5px 10px"><span style="color:#62676f">⚙</span><span>grep "meter_lock" src/</span><span style="margin-left:auto;color:#62676f">14 matches · seq 216</span></div>
+      <div style="display:flex;gap:8px;align-items:baseline;color:#9aa0a8;background:#1a1c20;border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:5px 10px"><span style="color:#62676f">⚙</span><span>read_file src/substrate/metering.py</span><span style="margin-left:auto;color:#62676f">312 lines · seq 218</span></div>
+      <div style="border:1px solid rgba(160,143,201,.35);border-radius:5px;padding:5px 10px;background:rgba(160,143,201,.07)">
+       <div style="display:flex;gap:8px;align-items:baseline;color:#82a5c8"><span>⑂ delegate → reviewer-a</span><span style="color:#9aa0a8">"review this locking change"</span><span style="margin-left:auto;color:#62676f">child record · 47 events ▸</span></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:baseline;color:#9aa0a8;background:#1a1c20;border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:5px 10px"><span style="color:#62676f">⚙</span><span>bash pytest -k metering -n 8</span><span style="margin-left:auto;color:#82a5c8">24 passed · seq 241</span></div>
+     </div>
+     <div style="margin-top:8px;color:#b9bec5;line-height:1.55;max-width:560px">The race was in <span style="color:#e2e5e9;background:#2e3138;padding:0 4px;border-radius:3px">_emit_log</span> — two producers sharing one unlocked deque. Wrapped it in the kernel lock; reviewer-a signed off on the change. 24/24 green under -n 8.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;color:#82a5c8;font-size:11px"><span style="width:7px;height:7px;border-radius:50%;background:#82a5c8;display:block"></span>parked</div>
+   </div>
+   <div style="padding:14px 30px 18px;border-top:1px solid rgba(255,255,255,.07)">
+    <div style="display:flex;align-items:center;gap:10px;background:#1a1c20;border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:10px 14px"><span style="color:#82a5c8">›</span><span style="color:#62676f">type to talk · /model · /diff · /inspect · /exit</span></div>
+   </div>
+  </div>
+  <!-- record drawer (slid in) -->
+  <div style="width:330px;flex:none;border-left:1px solid rgba(255,255,255,.07);background:#1a1c20;display:flex;flex-direction:column">
+   <div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;gap:12px;font-size:10px;letter-spacing:.1em"><span style="color:#e2e5e9">STREAM</span><span style="color:#62676f">⇅ scroll</span><span style="margin-left:auto;color:#62676f">seq 241 selected</span></div>
+   <div style="flex:1;padding:10px 0;font-size:10.5px;line-height:2">
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">238</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">model · bash</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">239</span><span style="color:#9aa0a8">ProducerStarted</span><span style="color:#62676f">bash</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">240</span><span style="color:#9aa0a8">ProducerCompleted</span><span style="color:#62676f">bash</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px;background:#2e3138"><span style="color:#62676f">241</span><span style="color:#82a5c8">ToolResult</span><span style="color:#62676f">ok · 24 passed</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">242</span><span style="color:#88b0d0">FinalAnswer</span><span style="color:#62676f">model</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">243</span><span style="color:#c9a0b8">TriggerFired</span><span style="color:#62676f">park-on-answer</span></div>
+    <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">244</span><span style="color:#82a5c8">Park</span><span style="color:#62676f">await UserMessage</span></div>
+   </div>
+   <div style="padding:10px 14px;border-top:1px solid rgba(255,255,255,.07)"><div style="font-size:9.5px;letter-spacing:.14em;color:#62676f;margin-bottom:6px">INSPECT · SEQ 241 · TOOLRESULT</div><div style="font-size:10.5px;line-height:1.8;color:#9aa0a8">producer <span style="color:#e2e5e9">bash</span> · ok <span style="color:#82a5c8">true</span> · "24 passed in 4.1s"<br>provenance ToolCall 238 → ToolResult 241 · turn 9</div></div><div style="padding:10px 14px;border-top:1px solid rgba(255,255,255,.07);font-size:10px;color:#62676f">▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉<span style="color:#82a5c8">▉▉</span>░░ &nbsp;scrub · replay · diff</div>
+  </div>
+ </div>
+ <!-- verdict strip -->
+ <div style="display:flex;align-items:center;gap:16px;padding:7px 14px;border-top:1px solid rgba(255,255,255,.07);background:#2a2d33;font-size:10px">
+  <span style="color:#82a5c8;font-weight:600">● LIVE · CLEAN</span><span style="color:#62676f">9 turns</span><span style="color:#62676f">3 children</span><span style="color:#62676f">0 failed</span><span style="margin-left:auto;color:#62676f">record 01M1684BZQNY · 244 events · 0 failed · 0 cancelled</span>
+ </div>
+</div>
+</div></div>
+
+<!-- ══════════ 1b — WORKBENCH ══════════ -->
+<div class="dv-opt" id="1b"><div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Workbench — VS Code model; activity rail switches surface, records open as tabs</div>
+<div class="dv-card" style="width:1280px">
+<div style="background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px">
+ <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.07);background:#2a2d33">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#4a4e55;display:block"></span></div>
+  <span style="font-weight:600;color:#e2e5e9;letter-spacing:.04em">substrate</span>
+  <div style="margin-left:14px;display:flex;align-items:center;gap:8px;background:#1a1c20;border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:3px 12px;color:#62676f;font-size:10.5px;width:420px">⌘K &nbsp;sessions, records, assays, topologies…</div>
+  <span style="margin-left:auto;font-size:10px;color:#62676f">daemon ● · v1.0.0</span>
+ </div>
+ <div style="display:flex;height:800px">
+  <!-- activity rail -->
+  <div style="width:52px;flex:none;background:#1a1c20;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px">
+   <div style="width:36px;height:36px;border-radius:6px;background:#2e3138;color:#82a5c8;display:flex;align-items:center;justify-content:center;font-size:15px;border-left:2px solid #82a5c8">❯_</div>
+   <div style="width:36px;height:36px;border-radius:6px;color:#62676f;display:flex;align-items:center;justify-content:center;font-size:15px">▤</div>
+   <div style="width:36px;height:36px;border-radius:6px;color:#62676f;display:flex;align-items:center;justify-content:center;font-size:15px">⊞</div>
+   <div style="width:36px;height:36px;border-radius:6px;color:#62676f;display:flex;align-items:center;justify-content:center;font-size:15px">⑆</div>
+   <div style="margin-top:auto;width:36px;height:36px;border-radius:6px;color:#62676f;display:flex;align-items:center;justify-content:center;font-size:14px">⚙</div>
+  </div>
+  <!-- sidebar -->
+  <div style="width:240px;flex:none;background:#212327;border-right:1px solid rgba(255,255,255,.07)">
+   <div style="padding:12px 14px 8px;font-size:9.5px;letter-spacing:.14em;color:#62676f;display:flex">SESSIONS<span style="margin-left:auto;color:#82a5c8">+ new</span></div>
+   <div style="padding:8px 14px;background:#2e3138">
+    <div style="display:flex;gap:7px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8"></span><span style="color:#e2e5e9">fix-race-in-metering</span></div>
+    <div style="font-size:10px;color:#62676f;margin-top:2px">kimi-k2 · worktree · turn 9</div>
+   </div>
+   <div style="padding:8px 14px"><div style="display:flex;gap:7px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8"></span><span>docs-pass</span></div><div style="font-size:10px;color:#62676f;margin-top:2px">claude-cli · parked</div></div>
+   <div style="padding:8px 14px"><div style="display:flex;gap:7px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:#82a5c8"></span><span>reviewer-a</span><span style="font-size:9px;color:#62676f;border:1px solid rgba(255,255,255,.12);border-radius:3px;padding:0 4px">standing</span></div></div>
+   <div style="padding:14px 14px 8px;font-size:9.5px;letter-spacing:.14em;color:#62676f">WORKSPACE</div>
+   <div style="padding:4px 14px;color:#9aa0a8;font-size:11px">~/code/substrate</div>
+   <div style="padding:4px 14px;color:#62676f;font-size:10.5px">⌥ branch substrate/fix-race · 2 files changed</div>
+   <div style="padding:4px 14px;color:#62676f;font-size:10.5px">tools: FULL_SUITE · no isolate</div>
+  </div>
+  <!-- main: tabs + split -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+   <div style="display:flex;border-bottom:1px solid rgba(255,255,255,.07);background:#212327;font-size:10.5px">
+    <div style="padding:8px 16px;background:#212327;border-right:1px solid rgba(255,255,255,.07);color:#e2e5e9;border-top:2px solid #82a5c8">● fix-race-in-metering</div>
+    <div style="padding:8px 16px;border-right:1px solid rgba(255,255,255,.07);color:#62676f">demo_delegate.record</div>
+    <div style="padding:8px 16px;border-right:1px solid rgba(255,255,255,.07);color:#62676f">rev_kimi_vs_glm · assay</div>
+   </div>
+   <div style="flex:1;display:flex;min-height:0">
+    <div style="flex:1.4;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.07);min-width:0">
+     <div style="flex:1;padding:18px 24px;display:flex;flex-direction:column;gap:13px">
+      <div><span style="color:#82a5c8;font-weight:600">you</span><span style="color:#62676f;font-size:10px"> · seq 214</span><div style="margin-top:3px;color:#e2e5e9">the metering test flakes under load — find and fix the race</div></div>
+      <div><span style="color:#82a5c8;font-weight:600">kimi-k2</span>
+       <div style="margin-top:5px;display:flex;flex-direction:column;gap:4px;font-size:11px">
+        <div style="color:#9aa0a8">▸ ⚙ grep "meter_lock" src/ <span style="color:#62676f">— 14 matches</span></div>
+        <div style="color:#9aa0a8">▸ ⚙ read_file metering.py <span style="color:#62676f">— 312 lines</span></div>
+        <div style="color:#82a5c8">▾ ⑂ delegate → reviewer-a <span style="color:#9aa0a8">"review locking change"</span></div>
+        <div style="margin-left:16px;border-left:1px solid rgba(160,143,201,.4);padding:4px 0 4px 12px;color:#9aa0a8;font-size:10.5px">child record delegate_child_3e366fe6_c0 · 47 events · folded back: "lock scope is right — add a comment" <span style="color:#62676f">open ▸</span></div>
+        <div style="color:#9aa0a8">▸ ⚙ bash pytest -k metering -n 8 <span style="color:#82a5c8">— 24 passed</span></div>
+       </div>
+       <div style="margin-top:7px;line-height:1.55;max-width:520px">The race was in <span style="background:#2e3138;padding:0 4px;border-radius:3px;color:#e2e5e9">_emit_log</span> — unlocked deque shared by two producers. Kernel lock added; reviewer-a approved; 24/24 under -n 8.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;color:#82a5c8;font-size:11px"><span style="width:7px;height:7px;border-radius:50%;background:#82a5c8"></span>parked</div>
+     </div>
+     <div style="padding:12px 24px 16px;border-top:1px solid rgba(255,255,255,.07)"><div style="display:flex;gap:10px;background:#1a1c20;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:9px 13px"><span style="color:#82a5c8">›</span><span style="color:#62676f">message kimi-k2 — / for commands</span></div></div>
+    </div>
+    <!-- right: graph over stream -->
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0;background:#212327">
+     <div style="padding:9px 14px;font-size:9.5px;letter-spacing:.14em;color:#62676f;border-bottom:1px solid rgba(255,255,255,.07)">RUN-AS-GRAPH · lanes 3 of 7 · ⇅</div>
+     <div style="padding:14px;display:flex;flex-direction:column;gap:8px;font-size:10px">
+      <div style="display:flex;align-items:center;gap:8px"><span style="width:64px;color:#9aa0a8">model</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,#3d5166 0 62%,#82a5c8 62% 78%,transparent 78%)"></div></div>
+      <div style="display:flex;align-items:center;gap:8px"><span style="width:64px;color:#9aa0a8">tools</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,transparent 0 12%,#4d6b6e 12% 30%,transparent 30% 44%,#4d6b6e 44% 58%,transparent 58% 84%,#4d6b6e 84% 92%,transparent 92%)"></div></div>
+      <div style="display:flex;align-items:center;gap:8px"><span style="width:64px;color:#82a5c8">⑂ child</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,transparent 0 46%,#665f7d 46% 74%,transparent 74%)"></div></div>
+      <div style="margin-top:2px;height:4px;border-radius:2px;background:#1a1c20"><div style="width:34%;margin-left:12%;height:4px;border-radius:2px;background:#4a4e55"></div></div>
+     </div>
+     <div style="padding:9px 14px;font-size:9.5px;letter-spacing:.14em;color:#62676f;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)">EVENT STREAM ⇅ · seq 241 selected</div>
+     <div style="flex:1;padding:8px 0;font-size:10.5px;line-height:2">
+      <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">238</span><span style="color:#a08fc9">ToolCall</span><span style="color:#62676f">bash</span></div>
+      <div style="padding:0 14px;display:flex;gap:8px;background:#2e3138"><span style="color:#62676f">241</span><span style="color:#82a5c8">ToolResult</span><span style="color:#62676f">ok · 24 passed</span></div>
+      <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">242</span><span style="color:#88b0d0">FinalAnswer</span><span style="color:#62676f">model</span></div>
+      <div style="padding:0 14px;display:flex;gap:8px"><span style="color:#62676f">244</span><span style="color:#82a5c8">Park</span><span style="color:#62676f">await UserMessage</span></div>
+      <div style="margin:8px 14px 0;padding:8px 10px;border:1px solid rgba(255,255,255,.08);border-radius:5px;background:#212327;line-height:1.7"><div style="font-size:9px;letter-spacing:.14em;color:#62676f">INSPECT · SEQ 241 · TOOLRESULT</div><div style="color:#9aa0a8;font-size:10px;margin-top:3px">producer <span style="color:#e2e5e9">bash</span> · ok <span style="color:#82a5c8">true</span> · "24 passed in 4.1s"<br>provenance ToolCall 238 → ToolResult 241</div></div>
+     </div>
+    </div>
+   </div>
+   <div style="display:flex;gap:16px;padding:6px 14px;border-top:1px solid rgba(255,255,255,.07);background:#1a1c20;font-size:10px;color:#62676f"><span style="color:#82a5c8">● live · clean</span><span>record 01M1684 · 244 ev</span><span>⑂ depth 1/2</span><span style="margin-left:auto">⌃` terminal-only view · ⌘K palette</span></div>
+  </div>
+ </div>
+</div>
+</div></div>
+
+<!-- ══════════ 1c — LEDGER (light) ══════════ -->
+<div class="dv-opt" id="1c"><div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Ledger — everything is a record lens; a live session is a document you type into (light)</div>
+<div class="dv-card" style="width:1280px">
+<div style="background:#f4f2ed;color:#33383d;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12px">
+ <div style="display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid rgba(0,0,0,.1);background:#eceae4">
+  <div style="display:flex;gap:6px"><span style="width:11px;height:11px;border-radius:50%;background:#cfccc4;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#cfccc4;display:block"></span><span style="width:11px;height:11px;border-radius:50%;background:#cfccc4;display:block"></span></div>
+  <span style="font-weight:600;color:#1f2428;letter-spacing:.04em">substrate</span>
+  <div style="display:flex;margin-left:16px;font-size:10.5px">
+   <div style="padding:5px 14px;background:#f4f2ed;border:1px solid rgba(0,0,0,.12);border-bottom:none;border-radius:6px 6px 0 0;color:#1f2428;margin-bottom:-10px">● fix-race-in-metering</div>
+   <div style="padding:5px 14px;color:#85817a">demo_diff_a ⇄ demo_diff_b</div>
+   <div style="padding:5px 14px;color:#85817a">rev_kimi_vs_glm</div>
+   <div style="padding:5px 14px;color:#85817a">+ </div>
+  </div>
+  <span style="margin-left:auto;font-size:10px;color:#85817a">⌘K · daemon ●</span>
+ </div>
+ <div style="display:flex;height:800px">
+  <!-- ledger body -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;background:#fbfaf7">
+   <div style="display:flex;align-items:center;gap:14px;padding:9px 22px;border-bottom:1px solid rgba(0,0,0,.08);font-size:10.5px;color:#85817a">
+    <span style="color:#1f2428;font-weight:600">fix-race-in-metering</span><span>kimi-k2</span><span>worktree substrate/fix-race</span><span>244 events</span>
+    <span style="margin-left:auto;display:flex;gap:12px"><span style="color:#3d6ea8;font-weight:600">live</span><span>replay</span><span>diff</span><span>export</span></span>
+   </div>
+   <div style="flex:1;overflow:hidden;padding:16px 0">
+    <!-- ledger rows with seq gutter -->
+    <div style="display:flex;gap:14px;padding:5px 22px"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">214</span><div><span style="color:#3d6ea8;font-weight:600">you</span><div style="color:#1f2428;margin-top:2px">the metering test flakes under load — find and fix the race</div></div></div>
+    <div style="display:flex;gap:14px;padding:5px 22px"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">216</span><div style="color:#6d6963;font-size:11px">⚙ grep "meter_lock" src/ → 14 matches</div></div>
+    <div style="display:flex;gap:14px;padding:5px 22px"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">218</span><div style="color:#6d6963;font-size:11px">⚙ read_file src/substrate/metering.py → 312 lines</div></div>
+    <div style="display:flex;gap:14px;padding:5px 22px;background:#e9edf2"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">224</span><div style="font-size:11px"><span style="color:#7d6aa8;font-weight:600">⑂ delegate → reviewer-a</span> <span style="color:#6d6963">"review locking change" · child delegate_child_3e366fe6_c0 · answer folded back · open ▸</span></div></div>
+    <div style="display:flex;gap:14px;padding:5px 22px"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">238</span><div style="color:#6d6963;font-size:11px">⚙ bash pytest -k metering -n 8 → <span style="color:#3d6ea8">24 passed</span></div></div>
+    <div style="display:flex;gap:14px;padding:8px 22px"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">242</span><div><span style="color:#3d6ea8;font-weight:600">kimi-k2</span><div style="color:#33383d;margin-top:2px;line-height:1.55;max-width:600px">The race was in <span style="background:#eee9db;padding:0 4px;border-radius:3px">_emit_log</span> — unlocked deque shared by two producers. Kernel lock added; reviewer-a approved; 24/24 green under -n 8.</div></div></div>
+    <div style="display:flex;gap:14px;padding:5px 22px"><span style="width:34px;text-align:right;color:#b5b1a8;font-size:10px;flex:none">244</span><div style="color:#3d6ea8;font-size:11px">◐ parked</div></div>
+   </div>
+   <div style="padding:12px 22px 16px;border-top:1px solid rgba(0,0,0,.08)"><div style="display:flex;gap:10px;background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:6px;padding:9px 13px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)"><span style="color:#3d6ea8">›</span><span style="color:#a09c93">append to the record — / for commands</span></div></div>
+  </div>
+  <!-- inspector margin -->
+  <div style="width:300px;flex:none;border-left:1px solid rgba(0,0,0,.09);background:#f4f2ed;display:flex;flex-direction:column">
+   <div style="padding:10px 16px;font-size:9.5px;letter-spacing:.14em;color:#a09c93;border-bottom:1px solid rgba(0,0,0,.08)">MARGIN · seq 224 selected</div>
+   <div style="padding:14px 16px;font-size:11px;line-height:1.7;color:#54595f">
+    <div style="color:#1f2428;font-weight:600">⑂ ToolCall · delegate</div>
+    <div style="margin-top:6px">producer <span style="color:#1f2428">model</span></div>
+    <div>child root <span style="color:#1f2428">delegate_child_3e366fe6_c0</span></div>
+    <div>baseline <span style="color:#1f2428">inherited + task</span></div>
+    <div>depth <span style="color:#1f2428">1 / 2</span></div>
+    <div style="margin-top:10px;color:#a09c93;font-size:10px;letter-spacing:.1em">CAUSED BY → LEADS TO</div>
+    <div style="margin-top:4px">UserMessage 214 → ToolCall 224 → child RunStarted → … → ToolResult 236</div>
+    <div style="margin-top:14px;padding:10px 12px;background:#fbfaf7;border:1px solid rgba(0,0,0,.08);border-radius:6px;font-size:10.5px">/cat 224 — full event payload ▸<br>/diff — worktree diff ▸<br>/context 224-236 — slice into next turn ▸</div>
+   </div>
+   <div style="margin-top:auto;padding:10px 16px;border-top:1px solid rgba(0,0,0,.08);font-size:10px;color:#85817a"><span style="color:#3d6ea8;font-weight:600">● clean</span> · 0 failed · signal vocab v0.5</div>
+  </div>
+ </div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "build out <a class="dv-oid" href="#1a">1a</a> as an interactive prototype" · "show <a class="dv-oid" href="#1b">1b</a> with the assay board open" · "the <a class="dv-oid" href="#1c">1c</a> ledger idea but dark" · "new directions"</p>
+</section>
+</x-dc>
+</body>
+</html>

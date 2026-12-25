@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><style>body{margin:0;background:#212327}a{color:#82a5c8}a:hover{color:#9db8d6}::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#2e3138;border-radius:6px;border:2px solid #212327}</style></helmet>
+<div style="height:100vh;display:flex;flex-direction:column;background:#212327;color:#b9bec5;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:13px;overflow:hidden">
+ <div style="display:flex;align-items:center;gap:12px;padding:9px 16px;background:#2a2d33;flex:none">
+  <div style="display:flex;gap:6px"><span style="width:12px;height:12px;border-radius:50%;background:#4a4e55"></span><span style="width:12px;height:12px;border-radius:50%;background:#4a4e55"></span><span style="width:12px;height:12px;border-radius:50%;background:#4a4e55"></span></div>
+  <span style="color:#e2e5e9;font-weight:600">substrate</span><span style="color:#62676f">·</span>
+  <span style="color:#9aa0a8">fix-race-in-metering</span>
+  <span style="font-size:11px;color:#62676f">kimi-k2 · ~/code/substrate · worktree substrate/fix-race</span>
+  <span style="margin-left:auto;font-size:11.5px;color:#62676f">studio ↗</span>
+  <button onClick="{{ toggleReveal }}" style="font-family:inherit;cursor:pointer;font-size:11.5px;color:{{ revealBtnColor }};background:{{ revealBtnBg }};border:none;border-radius:5px;padding:3px 10px;font-weight:600">{{ revealLabel }}</button>
+ </div>
+ <sc-if value="{{ notRevealed }}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;display:flex;flex-direction:column;min-height:0;background:#212327">
+   <div style="flex:1;overflow:auto;padding:26px 40px;line-height:2;font-size:{{ fontSize }}px">
+    <div style="color:#62676f">session fix-race-in-metering resumed · turn 9 · record 01M1684 · 244 events</div>
+    <div style="margin-top:12px"><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+    <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ······································ 14 matches</div>
+    <div style="color:#62676f">  ⚙ read_file src/substrate/metering.py ························ 312 lines</div>
+    <div style="color:#62676f">  ⚙ edit_file src/substrate/metering.py ························ ok</div>
+    <div style="margin-top:10px"><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">have someone review the locking change before we land it</span></div>
+    <div style="color:#a08fc9;cursor:pointer" onClick="{{ toggleChild }}">  ⑂ delegate → reviewer-a "review the locking change" {{ childHint }}</div>
+    <sc-if value="{{ childOpen }}" hint-placeholder-val="{{ false }}">
+     <div style="margin:6px 0 6px 34px;border-left:2px solid #665f7d;background:#1a1c20;border-radius:0 6px 6px 0;max-width:720px">
+      <div style="display:flex;gap:12px;padding:7px 14px;font-size:11px;background:#26292e"><span style="color:#a08fc9">⑂ child</span><span style="color:#9aa0a8">reviewer-a · standing session</span><span style="color:#62676f">record delegate_child_3e366fe6_c0</span><span style="margin-left:auto;color:#62676f">depth 1/2 · done</span></div>
+      <div style="padding:10px 14px;font-size:12px;line-height:1.9;color:#62676f"><div>⚙ read_file src/substrate/metering.py ·· 312 lines</div><div>⚙ grep "acquire" src/substrate/kernel/ ·· 6 matches</div><div style="color:#9aa0a8">folded back: "lock scope is right — add a comment on why the deque needs the kernel lock"</div></div>
+     </div>
+    </sc-if>
+    <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ································ <span style="color:#9aa0a8">24 passed ✓</span></div>
+    <div style="margin-top:10px;color:#b9bec5;max-width:700px">The race was in _emit_log — an unlocked deque shared by two producers. Wrapped it in the kernel lock; reviewer-a signed off. 24/24 green under -n 8.</div>
+    <div style="margin-top:12px;color:#82a5c8">◐ parked</div>
+   </div>
+   <div style="flex:none;padding:0 40px 22px">
+    <sc-if value="{{ routerOpen }}" hint-placeholder-val="{{ false }}">
+     <div style="border-radius:6px 6px 0 0;background:#1a1c20;padding:6px 0;font-size:12.5px;line-height:2.2;border-bottom:1px solid rgba(255,255,255,.055)">
+      <sc-for list="{{ routerRows }}" as="r" hint-placeholder-count="4">
+       <div style="padding:0 16px;display:flex;gap:16px;cursor:pointer" style-hover="background:#2e3138" onClick="{{ r.pick }}"><span style="color:#9aa0a8;width:130px;flex:none">{{ r.cmd }}</span><span style="color:#62676f">{{ r.desc }}</span></div>
+      </sc-for>
+     </div>
+    </sc-if>
+    <div style="display:flex;gap:12px;align-items:center;border-radius:{{ promptRadius }};padding:11px 16px;background:#1a1c20"><span style="color:#82a5c8">›</span><input value="{{ promptVal }}" onChange="{{ onPrompt }}" placeholder="type to talk · / for commands" style="flex:1;background:none;border:none;outline:none;color:#e2e5e9;font-family:inherit;font-size:13px"></input></div>
+   </div>
+  </div>
+ </sc-if>
+ <sc-if value="{{ revealed }}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;display:flex;min-height:0">
+   <div style="flex:1.15;display:flex;flex-direction:column;min-width:0;background:#212327">
+    <div style="flex:1;overflow:auto;padding:20px 26px;line-height:1.95;font-size:{{ fontSize }}px">
+     <div><span style="color:#82a5c8">›</span> <span style="color:#e2e5e9">the metering test flakes under load — find and fix the race</span></div>
+     <div style="color:#62676f">  ⚙ grep "meter_lock" src/ ····················· 14 matches</div>
+     <div style="color:#62676f">  ⚙ read_file metering.py ······················ 312 lines</div>
+     <div style="color:#a08fc9">  ⑂ delegate → reviewer-a ······················ answered ▸</div>
+     <div style="color:#62676f">  ⚙ bash pytest -k metering -n 8 ················ <span style="color:#9aa0a8">24 passed ✓</span></div>
+     <div style="margin-top:8px;max-width:560px">The race was in _emit_log — unlocked deque shared by two producers. Kernel lock added; reviewer-a signed off.</div>
+     <div style="margin-top:10px;color:#82a5c8">◐ parked</div>
+    </div>
+    <div style="flex:none;padding:12px 26px 18px"><div style="display:flex;gap:12px;border-radius:6px;padding:10px 15px;background:#1a1c20"><span style="color:#82a5c8">›</span><span style="color:#62676f">type to talk · / commands</span></div></div>
+   </div>
+   <div style="flex:1;display:flex;flex-direction:column;min-width:0;background:#1a1c20">
+    <div style="display:flex;flex-wrap:wrap;gap:6px 8px;padding:10px 16px 8px;font-size:11.5px;flex:none;align-items:center">
+     <sc-for list="{{ modeChips }}" as="m" hint-placeholder-count="4">
+      <span onClick="{{ m.pick }}" style="cursor:pointer;padding:2px 10px;border-radius:4px;color:{{ m.color }};background:{{ m.bg }}">{{ m.label }}</span>
+     </sc-for>
+     <sc-if value="{{ isStream }}" hint-placeholder-val="{{ true }}">
+      <span style="margin-left:auto;flex:none;display:flex;border:1px solid rgba(255,255,255,.09);border-radius:4px;overflow:hidden;font-size:11px"><span onClick="{{ setDown }}" style="cursor:pointer;padding:2px 9px;white-space:nowrap;color:{{ downColor }};background:{{ downBg }}">⇅ down</span><span onClick="{{ setSide }}" style="cursor:pointer;padding:2px 9px;white-space:nowrap;color:{{ sideColor }};background:{{ sideBg }}">→ side</span></span>
+     </sc-if>
+    </div>
+    <div style="flex:1;overflow:auto;min-height:0">
+     <sc-if value="{{ isStream }}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{ isDown }}" hint-placeholder-val="{{ true }}">
+       <div style="display:flex;gap:10px;padding:2px 16px 4px;font-size:10px;color:#62676f"><span style="width:46px;display:flex;gap:8px;flex:none"><span style="width:8px;color:#82a5c8">m</span><span style="width:8px;color:#7fb3b8">t</span><span style="width:8px;color:#a08fc9">⑂</span></span><span>model · tools · child — lanes share the stream's axis</span></div>
+      </sc-if>
+      <div style="font-size:12px;line-height:2.1;padding-bottom:8px">
+       <sc-for list="{{ events }}" as="e" hint-placeholder-count="8">
+        <div onClick="{{ e.pick }}" style="padding:1px 16px;display:flex;gap:10px;align-items:stretch;cursor:pointer;background:{{ e.rowBg }}" style-hover="background:#26292e">
+         <sc-if value="{{ isDown }}" hint-placeholder-val="{{ true }}"><span style="width:46px;display:flex;gap:8px;flex:none"><span style="width:8px;border-radius:2px;background:{{ e.laneM }}"></span><span style="width:8px;border-radius:2px;background:{{ e.laneT }}"></span><span style="width:8px;border-radius:2px;background:{{ e.laneC }}"></span></span></sc-if>
+         <span style="color:#4a4e55;width:34px;flex:none;text-align:right">{{ e.seq }}</span>
+         <span style="color:#4a4e55;width:52px;flex:none;font-size:11px">{{ e.t }}</span>
+         <span style="color:{{ e.kindColor }};width:118px;flex:none">{{ e.kind }}</span>
+         <span style="color:#62676f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.gist }}</span>
+        </div>
+        <sc-if value="{{ e.sel }}" hint-placeholder-val="{{ false }}">
+         <div style="margin:4px 16px 8px 60px;padding:11px 14px;background:#212327;border-left:2px solid {{ selColor }};border-radius:0 6px 6px 0;line-height:1.8;font-size:12px">
+          <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:10px;letter-spacing:.14em;color:#62676f">INSPECT</span><span style="color:{{ selColor }};border:1px solid rgba(255,255,255,.12);border-radius:5px;padding:0 8px;font-size:11px">{{ selKind }}</span><span style="color:#62676f;font-size:11px">seq {{ selSeq }}</span></div>
+          <div style="display:grid;grid-template-columns:78px 1fr;gap:2px 12px;margin-top:8px;font-size:12px">
+           <span style="color:#62676f;font-size:10px;letter-spacing:.1em;padding-top:2px">SCHEMA</span><span style="color:#9aa0a8">{{ selSchema }}</span>
+           <span style="color:#62676f;font-size:10px;letter-spacing:.1em;padding-top:2px">TIME</span><span style="color:#9aa0a8">{{ selTime }}</span>
+           <span style="color:#62676f;font-size:10px;letter-spacing:.1em;padding-top:2px">PRODUCER</span><span style="color:#9aa0a8">{{ selProducer }}</span>
+          </div>
+          <sc-for list="{{ selContent }}" as="cb" hint-placeholder-count="0">
+           <div style="margin-top:8px"><div style="color:#62676f;font-size:10px;letter-spacing:.1em">{{ cb.k }}</div><pre style="margin:4px 0 0;padding:9px 12px;background:#1a1c20;border-left:2px solid #82a5c8;border-radius:6px;font-family:inherit;font-size:11.5px;color:#d7dade;white-space:pre-wrap;word-break:break-word">{{ cb.v }}</pre></div>
+          </sc-for>
+          <div style="margin-top:8px"><div style="color:#62676f;font-size:10px;letter-spacing:.1em">PAYLOAD</div><pre style="margin:4px 0 0;padding:9px 12px;background:#1a1c20;border-radius:6px;font-family:inherit;font-size:11px;color:#9aa0a8;white-space:pre-wrap;word-break:break-word">{{ selPayload }}</pre></div>
+         </div>
+        </sc-if>
+       </sc-for>
+      </div>
+      <sc-if value="{{ isSide }}" hint-placeholder-val="{{ false }}">
+       <div style="padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.055)">
+        <div style="display:flex;font-size:11px;color:#62676f;margin-bottom:10px"><span>seq 214</span><span style="flex:1;border-bottom:1px dashed rgba(255,255,255,.12);margin:0 8px 5px"></span><span>244</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:11px">
+         <div style="display:flex;align-items:center;gap:10px"><span style="width:88px;color:#82a5c8">model</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,#3d5166 0 34%,transparent 34% 38%,#3d5166 38% 84%,transparent 84% 88%,#82a5c8 88% 96%,transparent 96%)"></div></div>
+         <div style="display:flex;align-items:center;gap:10px"><span style="width:88px;color:#7fb3b8">grep</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,transparent 0 8%,#4d6b6e 8% 14%,transparent 14%)"></div></div>
+         <div style="display:flex;align-items:center;gap:10px"><span style="width:88px;color:#a08fc9">⑂ reviewer-a</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,transparent 0 33%,#665f7d 33% 73%,transparent 73%)"></div></div>
+         <div style="display:flex;align-items:center;gap:10px"><span style="width:88px;color:#7fb3b8">bash</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,transparent 0 80%,#7fb3b8 80% 90%,transparent 90%)"></div></div>
+         <div style="display:flex;align-items:center;gap:10px"><span style="width:88px;color:#82a5c8">park</span><div style="flex:1;height:10px;border-radius:2px;background:linear-gradient(90deg,transparent 0 97%,#82a5c8 97%)"></div></div>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:#62676f">a bar and its stream row are the same element — click either</div>
+       </div>
+      </sc-if>
+     </sc-if>
+     <sc-if value="{{ isIo }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:6px 16px 16px">
+       <sc-for list="{{ ioDocs }}" as="d" hint-placeholder-count="2">
+        <div style="margin-top:12px;border:1px solid rgba(255,255,255,.07);border-radius:7px;overflow:hidden"><div style="padding:8px 13px;background:#26292e;font-size:11.5px;color:#9aa0a8">{{ d.title }}<span style="float:right;color:#62676f;font-size:11px">seq {{ d.seq }}</span></div><pre style="margin:0;padding:11px 13px;font-family:inherit;font-size:12px;color:#b9bec5;white-space:pre-wrap;word-break:break-word">{{ d.text }}</pre></div>
+       </sc-for>
+       <div style="margin-top:12px;font-size:11px;color:#62676f">inputs &amp; outputs — the application documents on this record, in seq order</div>
+      </div>
+     </sc-if>
+     <sc-if value="{{ isStructure }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:10px 16px 16px;font-size:12.5px;line-height:1.9">
+       <div style="color:#62676f;font-size:10px;letter-spacing:.12em;margin:6px 0 4px">PRODUCERS (4) · ▸ INITIAL = ON THE RUN'S OPENING COHORT</div>
+       <div style="display:flex;gap:10px"><span style="color:#e2e5e9;width:120px;flex:none">model <span style="color:#82a5c8;font-size:10px">▸ initial</span></span><span style="color:#9aa0a8">emits ToolCall, ModelReply, FinalAnswer</span></div>
+       <div style="display:flex;gap:10px"><span style="color:#e2e5e9;width:120px;flex:none">tool</span><span style="color:#9aa0a8">emits ToolResult</span></div>
+       <div style="display:flex;gap:10px"><span style="color:#e2e5e9;width:120px;flex:none">park</span><span style="color:#9aa0a8">emits Park</span></div>
+       <div style="display:flex;gap:10px"><span style="color:#e2e5e9;width:120px;flex:none">session_end</span><span style="color:#9aa0a8">emits SessionEnded</span></div>
+       <div style="color:#62676f;font-size:10px;letter-spacing:.12em;margin:14px 0 4px">TRIGGERS (10 · 4 SHOWN)</div>
+       <div><span style="color:#c9a0b8">fire-tool</span> <span style="color:#62676f">on</span> <span style="color:#9aa0a8">ToolCall</span> <span style="color:#62676f">→ starts</span> <span style="color:#e2e5e9">tool</span></div>
+       <div><span style="color:#c9a0b8">refire-model</span> <span style="color:#62676f">on</span> <span style="color:#9aa0a8">ToolResult</span> <span style="color:#62676f">→ starts</span> <span style="color:#e2e5e9">model</span></div>
+       <div><span style="color:#c9a0b8">park-on-final-answer</span> <span style="color:#62676f">on</span> <span style="color:#9aa0a8">FinalAnswer</span> <span style="color:#62676f">→ starts</span> <span style="color:#e2e5e9">park</span></div>
+       <div><span style="color:#c9a0b8">end-on-request</span> <span style="color:#62676f">on</span> <span style="color:#9aa0a8">SessionEndRequested</span> <span style="color:#62676f">→ starts</span> <span style="color:#e2e5e9">session_end</span></div>
+       <div style="color:#62676f;font-size:10px;letter-spacing:.12em;margin:14px 0 4px">VIEWS (3)</div>
+       <div style="color:#9aa0a8">transcript rolling-window renderer · driver context lookup</div>
+       <div style="color:#62676f;font-size:10px;letter-spacing:.12em;margin:14px 0 4px">TERMINATION POLICY</div>
+       <div style="color:#a08fc9">any_of( pause_await_input(on Park, resume="UserMessage"), threshold_count(SessionEnded, 1) )</div>
+       <div style="margin-top:6px;color:#62676f;font-size:11px">all_completed is refused at build — a pausable topology on it hangs on resume</div>
+      </div>
+     </sc-if>
+     <sc-if value="{{ isScene }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:10px 16px 16px">
+       <div style="font-size:12px;color:#9aa0a8">scene · <span style="color:#e2e5e9">Generation.grid</span> <span style="color:#62676f">seq 38 · 12×12 · frame 3/9 · generation=3</span></div>
+       <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:420px;margin-top:12px">
+        <sc-for list="{{ sceneCells }}" as="c" hint-placeholder-count="24"><div style="aspect-ratio:1;border-radius:3px;background:{{ c.bg }};border:1px solid rgba(255,255,255,.06)"></div></sc-for>
+       </div>
+       <div style="margin-top:12px;font-size:11px;color:#62676f">the shared world-state at this seq — appears only when the record carries a renderable 2-D shape (this frame: the game_of_life demo record; a session record has none, so the tab hides itself)</div>
+      </div>
+     </sc-if>
+    </div>
+   </div>
+  </div>
+ </sc-if>
+ <div style="display:flex;gap:16px;padding:7px 16px;background:#2a2d33;font-size:11px;color:#62676f;flex:none"><span><span style="color:#82a5c8">●</span> live · clean</span><span>record 01M1684 · 244 events</span><span style="margin-left:auto">⌃` toggles the reveal</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;transcriptFontSize&quot;: {&quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 13, &quot;min&quot;: 12, &quot;max&quot;: 16, &quot;step&quot;: 0.5, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Type&quot;}}">
+class Component extends DCLogic {
+  state = { revealed: true, mode: 'stream', dir: 'down', sel: 241, childOpen: false, promptVal: '' };
+  componentDidMount() {
+    this._kd = (e) => { if (e.ctrlKey && e.key === '`') { e.preventDefault(); this.setState(s => ({ revealed: !s.revealed })); } };
+    window.addEventListener('keydown', this._kd);
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this._kd); }
+  renderVals() {
+    const S = this.state;
+    const KC = { ToolCall: '#a08fc9', ToolResult: '#7fb3b8', FinalAnswer: '#88b0d0', UserMessage: '#88b0d0', TriggerFired: '#c9a0b8', Park: '#82a5c8', ModelReply: '#88b0d0' };
+    const EV = [
+      { seq: 214, kind: 'UserMessage', t: 't+0.0s', schema: 'session.UserMessage', producer: '— runtime (injected turn)', gist: 'the metering test flakes…', lanes: 'm',
+        payload: { text: 'the metering test flakes under load — find and fix the race', turn_index: 9, slash_source: null },
+        content: [{ k: 'ASSEMBLED_PROMPT', v: '[system] You are the session driver…\n[turn 8] …compacted…\n[user] the metering test flakes under load — find and fix the race' }] },
+      { seq: 216, kind: 'ToolCall', t: 't+2.1s', schema: 'tool_loop.ToolCall', producer: 'model · model_a1b2c3', gist: 'grep "meter_lock" src/', lanes: 'mt',
+        payload: { call_id: 'tc_0036', tool: 'grep', args: ['meter_lock', 'src/'], step: 36 }, content: [] },
+      { seq: 217, kind: 'ToolResult', t: 't+2.4s', schema: 'tool_loop.ToolResult', producer: 'tool · grep', gist: 'ok · 14 matches', lanes: 'mt',
+        payload: { call_id: 'tc_0036', tool: 'grep', step: 36, ok: true, error: '' },
+        content: [{ k: 'OUTPUT', v: 'src/substrate/metering.py:41: with meter_lock:\nsrc/substrate/metering.py:88: meter_lock = Lock()\n… 14 matches' }] },
+      { seq: 224, kind: 'ToolCall', t: 't+9.8s', schema: 'tool_loop.ToolCall', producer: 'model · model_a1b2c3', gist: 'delegate → reviewer-a', lanes: 'mc',
+        payload: { call_id: 'tc_0037', tool: 'delegate', args: ['review the locking change in metering.py'], step: 37 }, content: [] },
+      { seq: 236, kind: 'ToolResult', t: 't+41s', schema: 'tool_loop.ToolResult', producer: 'tool · delegate', gist: 'ok · answer folded', lanes: 'mc',
+        payload: { call_id: 'tc_0037', tool: 'delegate', step: 37, ok: true, error: '' },
+        content: [{ k: 'OUTPUT', v: 'lock scope is right — add a comment on why the deque needs the kernel lock\n\n(child record: delegate_child_3e366fe6_c0 · 47 events)' }] },
+      { seq: 238, kind: 'ToolCall', t: 't+43s', schema: 'tool_loop.ToolCall', producer: 'model · model_a1b2c3', gist: 'bash pytest -k metering -n 8', lanes: 'mt',
+        payload: { call_id: 'tc_0038', tool: 'bash', args: ['pytest -k metering -n 8'], step: 38 }, content: [] },
+      { seq: 241, kind: 'ToolResult', t: 't+47s', schema: 'tool_loop.ToolResult', producer: 'tool · bash', gist: 'ok · 24 passed', lanes: 'mt',
+        payload: { call_id: 'tc_0038', tool: 'bash', output: { exit: 0, stdout: '24 passed in 4.12s', stderr: '' }, step: 38, ok: true, error: '' },
+        content: [{ k: 'OUTPUT.STDOUT', v: '24 passed in 4.12s' }] },
+      { seq: 242, kind: 'FinalAnswer', t: 't+49s', schema: 'tool_loop.FinalAnswer', producer: 'model · model_a1b2c3', gist: 'model', lanes: 'm',
+        payload: { steps: 38 },
+        content: [{ k: 'TEXT', v: 'The race was in _emit_log — an unlocked deque shared by two producers. Wrapped it in the kernel lock; reviewer-a signed off. 24/24 green under -n 8.' }] },
+      { seq: 243, kind: 'TriggerFired', t: 't+49s', schema: 'substrate.TriggerFired', producer: '— runtime', gist: 'park-on-final-answer → park', lanes: '',
+        payload: { trigger_id: 'park-on-final-answer', starts: 'park' }, content: [] },
+      { seq: 244, kind: 'Park', t: 't+49s', schema: 'session.Park', producer: 'park', gist: 'await UserMessage', lanes: '',
+        payload: { awaiting: 'UserMessage', turn_index: 9, reason: 'final_answer' }, content: [] },
+    ];
+    const selE = EV.find(e => e.seq === S.sel) || EV[0];
+    const events = EV.map(e => ({
+      seq: e.seq, t: e.t, kind: e.kind, gist: e.gist, kindColor: KC[e.kind] || '#9aa0a8',
+      sel: e.seq === S.sel, rowBg: e.seq === S.sel ? '#2e3138' : 'transparent',
+      laneM: e.lanes.includes('m') ? '#3d5166' : 'transparent',
+      laneT: e.lanes.includes('t') ? '#4d6b6e' : 'transparent',
+      laneC: e.lanes.includes('c') ? '#665f7d' : 'transparent',
+      pick: () => this.setState({ sel: e.seq }),
+    }));
+    const modes = [['stream', 'stream+graph'], ['io', 'i/o'], ['structure', 'structure'], ['scene', 'scene']];
+    const modeChips = modes.map(([id, label]) => ({
+      label, pick: () => this.setState({ mode: id }),
+      color: S.mode === id ? '#d7dade' : '#62676f', bg: S.mode === id ? '#2e3138' : 'transparent',
+    }));
+    const CMDS = [['/list', 'records · topologies · sessions · applications · bundles'], ['/run', 'launch an application as a delegate child'], ['/inspect', "narrate a record's causal beats"], ['/diff', "worktree diff for this session's workspace"], ['/context', 'inject a record slice into the next turn'], ['/model', 'swap driver mid-session'], ['/studio', 'open the topology-authoring studio'], ['/exit', 'end this session cleanly']];
+    const q = S.promptVal.trim();
+    const routerRows = q.startsWith('/') ? CMDS.filter(c => c[0].startsWith(q) || q === '/').map(c => ({ cmd: c[0], desc: c[1], pick: () => this.setState({ promptVal: c[0] + ' ' }) })) : [];
+    const G = [[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,1,0,0,0,0,0,0,0,0],[0,0,0,0,1,0,0,0,0,0,0,0],[0,0,1,1,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0]];
+    return {
+      revealed: S.revealed, notRevealed: !S.revealed,
+      toggleReveal: () => this.setState(s => ({ revealed: !s.revealed })),
+      revealLabel: S.revealed ? '⌃` terminal' : '⌃` reveal',
+      revealBtnColor: S.revealed ? '#212327' : '#9aa0a8', revealBtnBg: S.revealed ? '#82a5c8' : '#3d434c',
+      fontSize: this.props.transcriptFontSize ?? 13,
+      childOpen: S.childOpen, toggleChild: () => this.setState(s => ({ childOpen: !s.childOpen })),
+      childHint: S.childOpen ? '▾' : '· answered ▸',
+      promptVal: S.promptVal, onPrompt: (ev) => this.setState({ promptVal: ev.target.value }),
+      routerOpen: routerRows.length > 0, routerRows,
+      promptRadius: routerRows.length > 0 ? '0 0 6px 6px' : '6px',
+      events, modeChips,
+      isStream: S.mode === 'stream', isIo: S.mode === 'io', isStructure: S.mode === 'structure', isScene: S.mode === 'scene',
+      isDown: S.dir === 'down', isSide: S.dir === 'side',
+      setDown: () => this.setState({ dir: 'down' }), setSide: () => this.setState({ dir: 'side' }),
+      downColor: S.dir === 'down' ? '#d7dade' : '#62676f', downBg: S.dir === 'down' ? '#2e3138' : 'transparent',
+      sideColor: S.dir === 'side' ? '#d7dade' : '#62676f', sideBg: S.dir === 'side' ? '#2e3138' : 'transparent',
+      selSeq: selE.seq, selKind: selE.kind, selSchema: selE.schema, selTime: selE.t + ' into turn 9',
+      selProducer: selE.producer, selColor: KC[selE.kind] || '#9aa0a8',
+      selContent: selE.content, selPayload: JSON.stringify(selE.payload, null, 1),
+      ioDocs: [
+        { seq: 214, title: 'UserMessage · input', text: 'the metering test flakes under load — find and fix the race' },
+        { seq: 236, title: 'ToolResult · delegate output', text: 'lock scope is right — add a comment on why the deque needs the kernel lock' },
+        { seq: 242, title: 'FinalAnswer · output', text: 'The race was in _emit_log — an unlocked deque shared by two producers. Wrapped it in the kernel lock; reviewer-a signed off. 24/24 green under -n 8.' },
+      ],
+      sceneCells: G.flat().map(v => ({ bg: v ? '#82a5c8' : '#1a1c20' })),
+    };
+  }
+}
+</script>
+</body>
+</html>
