@@ -251,7 +251,7 @@ Ship a new build with a higher `CFBundleVersion`. A notary ticket cannot be with
 
 ## 7. Day-to-day development
 
-- `npm run electron` compiles `src/` into `dist-main/` and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/backend_process.ts`, the unpackaged branch).
+- `npm run electron` compiles `src/` into `dist-main/`, builds the window into `web/dist/`, and runs `SUBSTRATE_HOME=$HOME/.substrate-dev electron .`. The app names itself "Substrate Dev". The backend is `uv run python server.py --port 0`, started in this repository's root (`src/main/backend_process.ts`, the unpackaged branch). The health check is `GET /` of `web/dist/index.html`; this command builds that file.
 - Window source: edit under `src/renderer/` (chapter 1.4). The gates run the built window in `web/dist/`, so `npm run build` comes before a gate.
 - Backend source: edit `server.py`, `backend/`, `topologies/`, `command_line/`. Restart `npm run electron`.
 - Library source: edit `../substrate/src/` or `../substrate/example_topologies/`, then `bash scripts/release/install-local-substrate.sh` here. The install is non-editable; without the rerun this repository keeps the old library.

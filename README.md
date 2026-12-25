@@ -49,7 +49,6 @@ The signed, notarized path is `scripts/release/release.sh --notarize --install`.
 
 ```
 bash scripts/release/install-local-substrate.sh
-npm run build
 npm run electron
 ```
 
