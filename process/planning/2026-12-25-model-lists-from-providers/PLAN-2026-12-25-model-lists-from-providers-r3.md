@@ -33,6 +33,15 @@ What each program reports, run 2026-12-25:
 
 Grok Build signs in through cursor.com (`grok models`: "You are logged in with cursor.com"); `cursor-agent` stays installed (`~/.local/share/cursor-agent/versions/`) but signed out ("Authentication required"). Grok Build's one-call mode is `grok -p` (`--single`), with `-m`, `--reasoning-effort` and `--output-format stream-json`; its sign-in commands are `login`, `logout` and `whoami`.
 
+**Context windows and auto-compaction.** Providers now start a session below the model's largest window and leave the user to raise it (the Architect, 2026-12-25: Claude's auto-compact window had fallen to about 400k on Opus 5.5 and was reset to 1m with `/autocompact`). What each provider lets a caller set, from its own docs, read 2026-12-25:
+
+| Provider | Largest window | What a call can set | Source |
+| --- | --- | --- | --- |
+| Claude | 1M on Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later; Opus 4.6 and Sonnet 4.6 only through the `[1m]` suffix, by plan; reported per call in `modelUsage.contextWindow` | `--autocompact <tokens>`, which "overrides a window set in any settings scope"; Claude "caps it at the model's context window". Without it, `auto` picks "a window tuned for your model", below the largest | code.claude.com/docs/en/model-config.md, "Set the auto-compact window"; `claude --help` |
+| Codex | `max_context_window` in `codex debug models` (872,000 for GPT-6); default `context_window` 272,000 | `-c model_context_window=<n>` and `-c model_auto_compact_token_limit=<n>` | learn.chatgpt.com/docs/config-file/config-reference.md |
+| Ollama | the model's reported length | `num_ctx`, which Substrate sets on every call (`responders._context_tokens_to_ask_for`, capped by Substrate at 262,144) | `responders.py:26-27, 65-70` |
+| Grok Build | not stated for Grok's own models | nothing per call; `auto_compact_threshold_percent` (default 85) only in the user's `~/.grok/config.toml`; a workspace's `.grok/config.toml` "only contributes `[mcp_servers]`, `[plugins]`, and `[permission]`"; `context_window` only for a custom `[model.<id>]` | docs.grok.com/build/settings/reference.md |
+
 ## 2. Step 1: the requirements
 
 substrate-ui has no product or technical specification beyond the design spec; the requirements are numbered here and this table is the change list every later check reads.
@@ -46,6 +55,10 @@ substrate-ui has no product or technical specification beyond the design spec; t
 | ML5 | Added | A model's reasoning levels and context window come from the program's list where the list carries them (Codex: `supported_reasoning_levels`, `context_window`; Claude: `supportedEffortLevels`), and `/think` offers the picked model's levels. |
 | ML6 | Changed | Was: a failed list shows the typed catalog. Now: the picker shows the provider with no models and the reason the list could not be read. |
 | ML7 | Removed | The typed model lists and typed reasoning levels of `claude`, `codex` and `cursor-agent`. |
+| CW1 | Added | A session's context window is the model's largest unless the user's `[driver.<name>].context_tokens` (`~/.substrate/config.toml`) sets a smaller one. Substrate budgets each prompt against it. |
+| CW2 | Added | Each call passes that window to the provider where the provider takes it: Claude `--autocompact <n>`; Codex `-c model_context_window=<n>` and `-c model_auto_compact_token_limit=<n>`; Ollama `num_ctx`. |
+| CW3 | Changed | Was: Substrate caps Ollama's `num_ctx` at 262,144. Now: at the model's reported length, or the user's setting. |
+| CW4 | Added | Grok Build takes no window per call. Substrate budgets against the window Grok reports and leaves `~/.grok/config.toml`, the user's own file, untouched. |
 | PC1 | Added | The slash menu lists the provider's commands beside Substrate's own, each named as the provider's: Claude's from the `initialize` reply, Grok Build's from `available_commands_update`, Codex's from its reference, Ollama's from `ollama run`'s source. |
 | PC2 | Changed | Was: only Claude takes a `//` command. Now: every provider does. Claude's and Grok Build's go to the program in a call of their own; Codex's go to the non-interactive `codex` command the reference names (research 2.1); Ollama's are carried out by Substrate, setting the API field `ollama run` would set. The call's output is recorded. |
 | PC3 | Added | A provider command that acts on the provider's own copy of the conversation, or only on its terminal screen (research 2.1), is not offered; the menu names Substrate's own command for the same job where there is one. |
@@ -105,6 +118,9 @@ OLLAMA_COMMANDS: tuple[ProviderCommand, ...]
 | `OllamaProbe.reasoning` | Behavior: for a driver, the picked model's levels from its tree | ML5 |
 | `roster.agent_models` | Behavior: keeps a tree with `unread` set | ML6 |
 | `context_window.resolve_cli_context` | Behavior: a window from the driver's tree comes before `DOCUMENTED_CONTEXT_WINDOWS`; Codex's field is `context_window` | ML5 |
+| `cli_versions._window_argv(name, tokens, command)` | New: adds CW2's flags for `claude` and `codex` | CW2 |
+| `context_window.resolve_cli_context` | Behavior: the model's largest window (Claude's reported `contextWindow`, Codex's `max_context_window`) before the user's smaller setting | CW1 |
+| `responders._context_tokens_to_ask_for` | Behavior: no 262,144 cap; the user's setting where smaller | CW3 |
 | `provider_commands.py` | New: `ProviderCommand`, the two readers, the two tables | PC1, PC2, PC3 |
 | `routes_turn._check_driver_command` | Behavior: accepts every driver and Ollama; routes by `runs_as` | PC2, PC4 |
 | `slash_commands.ts`, `slash_menu.ts` | Behavior: the menu lists the provider's offered commands; `//` reaches them | PC1, PC4 |
@@ -152,6 +168,10 @@ Each card writes its tests first and shows one failing for each requirement it s
   change: behavior
   serves: [ML5]
   behavior: [gpt-6-astra gets 272000 from the list]
+- piece: cli_versions.py::_window_argv, context_window.py::resolve_cli_context, responders.py::_context_tokens_to_ask_for
+  change: new, behavior
+  serves: [CW1, CW2, CW3, CW4]
+  behavior: [a claude call carries --autocompact with the session's window; a codex call carries model_context_window and model_auto_compact_token_limit; an Ollama model reporting 1,000,000 is asked for 1,000,000; a user setting of 200000 wins where smaller; a grok call carries no window and ~/.grok/config.toml is not written]
 - piece: provider_commands.py
   change: new
   serves: [PC1, PC2, PC3]
@@ -162,7 +182,7 @@ Each card writes its tests first and shows one failing for each requirement it s
 
 M4's rename list, every file naming `cursor-agent` that is not history: `README.md`, `WORKING_AGREEMENT.md`, `backend/drivers/login.py`, `harness/fixtures/code/README-substrate-ui.md`, `harness/shakeout/packaged_app_smoke.ts`, `src/renderer/views/ansi_terminal.ts`, `src/renderer/views/transcript/SignInTerminal.tsx`, `cli_catalog.py`, `cli_versions.py`, and the tests above. `BLACKBOARD.md`, `KIT_DIARY.md` (append-only), the design sheets v12 and v13, `docs/design/docs/PLANNING-THROUGH-JIRA -2026-11-05-.md` and `gitleaks-baseline.json` keep the name as history.
 
-**The observation check.** The app open from the branch shows Claude's 15 entries in the program's order, Codex's 9 with `gpt-6.3-astra` first, Grok Build with `grok-4.7` lit; a session on each answers one message; `//` with one offered command of each provider records the provider's output; `/think` on a Codex model offers `ultra`.
+**The observation check.** The app open from the branch shows Claude's 15 entries in the program's order, Codex's 9 with `gpt-6.3-astra` first, Grok Build with `grok-4.7` lit; a session on each answers one message; `//` with one offered command of each provider records the provider's output; `/think` on a Codex model offers `ultra`; a Claude call's argv carries `--autocompact 1000000` on Opus 5.6, and a Codex call's carries `model_context_window=872000`.
 
 ## 6. Step 5: the removal
 
