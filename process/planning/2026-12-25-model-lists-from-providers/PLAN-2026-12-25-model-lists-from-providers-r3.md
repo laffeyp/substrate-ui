@@ -51,13 +51,13 @@ substrate-ui has no product or technical specification beyond the design spec; t
 | ML1 | Added | For each provider, the picker shows the models the program reports (section 1's table), in the program's order. Claude's and Grok Build's default is the one the program names; Codex's is the listed model with the lowest `priority`. |
 | ML2 | Added | A model Codex marks `visibility: hide` is not shown. |
 | ML3 | Added | A session runs a Claude model with `--model <value>`, the entry's `value` from the `initialize` reply. |
-| ML4 | Changed | Was: the third driver is `cursor-agent`. Now: it is Grok Build (`grok`), run as `grok -p`, models from `grok models`, signed-in check `grok whoami`. |
+| ML4 | Changed | Was: the third driver is `cursor-agent`. Now: it is Grok Build (`grok`), run as `grok -p`, models from the `session/new` reply of `grok agent stdio` (section 9), signed-in check `grok whoami`. |
 | ML5 | Added | A model's reasoning levels and context window come from the program's list where the list carries them (Codex: `supported_reasoning_levels`, `context_window`; Claude: `supportedEffortLevels`), and `/think` offers the picked model's levels. |
 | ML6 | Changed | Was: a failed list shows the typed catalog. Now: the picker shows the provider with no models and the reason the list could not be read. |
 | ML7 | Removed | The typed model lists and typed reasoning levels of `claude`, `codex` and `cursor-agent`. |
 | CW1 | Added | A session's context window is the model's largest unless the user's `[driver.<name>].context_tokens` (`~/.substrate/config.toml`) sets a smaller one. Substrate budgets each prompt against it. |
 | CW2 | Added | Each call passes that window to the provider where the provider takes it: Claude `--autocompact <n>`; Codex `-c model_context_window=<n>` and `-c model_auto_compact_token_limit=<n>`; Ollama `num_ctx`. |
-| CW3 | Changed | Was: Substrate caps Ollama's `num_ctx` at 262,144. Now: at the model's reported length, or the user's setting. |
+| CW3 | Changed | Was: Substrate caps Ollama's `num_ctx` at 262,144 and assumes 32,768 when a model reports nothing. Now: `num_ctx` is the `context_length` the model's `/api/show` reports, or the user's smaller setting; the cap and the assumed value go. |
 | CW4 | Added | Grok Build takes no window per call. Substrate budgets against the window `/session-info` reports and leaves `~/.grok/config.toml`, the user's own file, untouched. |
 | PC1 | Added | The slash menu lists the provider's commands beside Substrate's own, each named as the provider's: Claude's from the `initialize` reply, Grok Build's from `available_commands_update`, Codex's from its reference, Ollama's from `ollama run`'s source. |
 | PC2 | Changed | Was: only Claude takes a `//` command. Now: every provider does. Claude's and Grok Build's go to the program in a call of their own; Codex's go to the non-interactive `codex` command the reference names (research 2.1); Ollama's are carried out by Substrate, setting the API field `ollama run` would set. The call's output is recorded. |
@@ -120,7 +120,7 @@ OLLAMA_COMMANDS: tuple[ProviderCommand, ...]
 | `cli_versions._window_argv(name, tokens, command)` | New: adds CW2's flags for `claude` and `codex` | CW2 |
 | `context_window.program_window(name, model) -> int \| None` | New: the window the program reports with no model call: Claude's `/context` ("Tokens: … / <window>"), Grok Build's `/session-info` ("Context: … / <window> tokens"), Codex's `max_context_window` from its list; read once when a session opens | CW1, CW4, ML5 |
 | `context_window.resolve_cli_context` | Behavior: the program's window, or the user's smaller setting; `DOCUMENTED_CONTEXT_WINDOWS` and its lookup removed | CW1, ML5 |
-| `responders._context_tokens_to_ask_for` | Behavior: no 262,144 cap; the user's setting where smaller | CW3 |
+| `responders._context_tokens_to_ask_for` | Behavior: the model's reported `context_length`, or the user's smaller setting; `_MOST_CONTEXT_TOKENS` and `_CONTEXT_TOKENS_NOT_REPORTED` removed | CW3 |
 | `provider_commands.py` | New: `ProviderCommand`, the two readers, the two tables | PC1, PC2, PC3 |
 | `routes_turn._check_driver_command` | Behavior: accepts every driver and Ollama; routes by `runs_as` | PC2, PC4 |
 | `slash_commands.ts`, `slash_menu.ts` | Behavior: the menu lists the provider's offered commands; `//` reaches them | PC1, PC4 |
@@ -204,4 +204,21 @@ Every question is answered before any card begins; one answer waits on the Grok 
 3. **`grok whoami` signed out.** With an empty home folder it prints "Not logged in" on both standard output and standard error and exits 0. `login.py`'s `_is_not_signed_out`, which looks for "Not logged in", reads it correctly; the `grok` key takes the same check.
 4. **Whether reading Grok's commands writes a session.** It does: `session/new` wrote `~/.grok/agent-host/sessions/<id>/` (`meta.json`, `session.sqlite`). Grok's headless page says "Headless runs are saved as sessions", so every Grok call already leaves one; Substrate's record stays the conversation. The command list is read once when a Substrate session opens.
 5. **Each provider's context window, before the first call.** Each program reports it with no model call: Claude's `/context` ("Tokens: 18.2k / 1m" on Opus 5.6) and `/autocompact` ("auto (400k tokens)"); Grok Build's `/session-info` ("Context: 0 / 500000 tokens" on grok-4.7); Codex's `max_context_window` in `codex debug models`. Claude's replies report it again in `modelUsage.contextWindow`, which `stream_parsers._claude_context_window` already reads. No typed table is needed.
-6. **Which commands work in a one-call run.** Claude: the `initialize` reply of a `-p` session lists only commands that run there; it leaves out the terminal-only built-ins (`/login`, `/help`, `/theme`, `/resume`), which Claude's commands reference says "can't run in those sessions" (code.claude.com/docs/en/slash-commands.md). PC1 offers that list. Grok Build: its "Modes and commands" page separates the terminal screen's own commands from those of the agent beneath it (`xai-grok-shell`); the 48 in `available_commands_update` come from the agent, and PC1 offers those. Codex: research section 2.1.
+6. **Which commands work in a one-call run.** Claude: the `initialize` reply of a `-p` session lists only commands that run there; it leaves out the terminal-only built-ins (`/login`, `/help`, `/theme`, `/resume`), which Claude's commands reference says "can't run in those sessions" (code.claude.com/docs/en/slash-commands.md). PC1 offers that list. Grok Build: not settled by its docs. `/context`, one of the 48 in `available_commands_update`, returned an empty `result` in a one-call run, while `/session-info` returned its text; each of the 48 is run once in a one-call run, and only those that return their output are offered. Codex: research section 2.1.
+
+## 9. Asked of the programs, 2026-12-25
+
+Each value the plan needs, asked of the installed program; none is typed.
+
+| What | Asked how | What it returned | What the plan does with it |
+| --- | --- | --- | --- |
+| Grok Build's models, windows, efforts | `grok agent stdio`, `initialize` then `session/new` | `models.availableModels`: 60 entries, each with `modelId`, `name`, and in `_meta` `contextWindows` (grok-4.7: `[256000, 500000]`), `contextWindow` (500000), `reasoningEfforts` with the default marked (grok-4.7: `high`), `modelOptions` (Fast) | `parse_grok_models` reads this JSON, not the text of `grok models`; `list_command` is `("grok", "agent", "stdio")` with `list_input` the two requests |
+| Grok Build's window in use | `/session-info` in a one-call run | "Context: 0 / 500000 tokens" | CW4 |
+| Codex's window and auto-compact limit in use | `codex app-server`, `config/read` | `model_context_window` 1000000, `model_auto_compact_token_limit` 1000000 (the user's own `~/.codex/config.toml`), `model_reasoning_effort` medium | CW1: Codex's window is the value `config/read` returns where the user set one, else the list's `max_context_window` |
+| Codex's models | `codex app-server`, `model/list` | the models with `supportedReasoningEfforts`, `hidden` | the same list as `codex debug models`; ML1 reads either |
+| Codex's slash commands in a one-call run | `codex exec --json "/status"` | the model answered the text "/status" (14,068 input tokens, 57 output); Codex ran no command | confirms research 2.1: a Codex command goes through its own `codex` command or an app-server method; its table comes from Codex's reference, since Codex lists none |
+| Ollama's windows | `POST /api/show` per model | `context_length` for every installed model, from 8,192 (llama3) to 2,097,152 (ripple-preview) | CW3 |
+| Claude's window | `/context`, `/autocompact` in a one-call run | "Tokens: 18.2k / 1m"; "auto (400k tokens)" | CW1 |
+
+Not yet asked: each of Claude's 55 and Grok Build's 48 commands, one at a time, in a one-call run. Some change the user's own accounts or settings (`/logout`, `/always-approve`, `/hooks-add`); those are run only in a home folder made for the test, and the rest in a scratch workspace. No card begins before every command has been run.
+
