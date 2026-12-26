@@ -117,7 +117,7 @@ OLLAMA_COMMANDS: tuple[ProviderCommand, ...]
 | `backend/drivers/login.py` `_IS_SIGNED_IN`, `_LOGIN_ENVIRONMENT` | Key `cursor-agent` becomes `grok` | ML4 |
 | `OllamaProbe.reasoning` | Behavior: for a driver, the picked model's levels from its tree | ML5 |
 | `roster.agent_models` | Behavior: keeps a tree with `unread` set | ML6 |
-| `context_window.resolve_cli_context` | Behavior: a window from the driver's tree comes before `DOCUMENTED_CONTEXT_WINDOWS`; Codex's field is `context_window` | ML5 |
+| `context_window.resolve_cli_context` | Behavior: a window from the driver's tree comes before `DOCUMENTED_CONTEXT_WINDOWS`; Codex's field is `max_context_window` | ML5 |
 | `cli_versions._window_argv(name, tokens, command)` | New: adds CW2's flags for `claude` and `codex` | CW2 |
 | `context_window.resolve_cli_context` | Behavior: the model's largest window (Claude's reported `contextWindow`, Codex's `max_context_window`) before the user's smaller setting | CW1 |
 | `responders._context_tokens_to_ask_for` | Behavior: no 262,144 cap; the user's setting where smaller | CW3 |
@@ -125,7 +125,7 @@ OLLAMA_COMMANDS: tuple[ProviderCommand, ...]
 | `routes_turn._check_driver_command` | Behavior: accepts every driver and Ollama; routes by `runs_as` | PC2, PC4 |
 | `slash_commands.ts`, `slash_menu.ts` | Behavior: the menu lists the provider's offered commands; `//` reaches them | PC1, PC4 |
 
-**Changed values.** Codex's GPT-6 models move from 922,000 typed tokens to the list's `context_window`, 272,000. Codex's `/think` offers `low` to `ultra` in place of `minimal` to `xhigh`.
+**Changed values.** A Codex model's window moves from the typed 922,000 to the `max_context_window` its list reports (CW1). Codex's `/think` offers the `supported_reasoning_levels` its list reports, in place of the typed `minimal` to `xhigh`.
 
 **`CODEX_COMMANDS` and `OLLAMA_COMMANDS` are typed.** No program lists them; each is typed from its source (Codex's reference, read 2026-12-25; Ollama's `cmd/interactive.go` at `v0.40.19`), names that source and its date, and its test fails when the installed program's version differs from the one it was typed from.
 
@@ -145,7 +145,7 @@ Each card writes its tests first and shows one failing for each requirement it s
 - piece: cli_versions.py::parse_codex_models
   change: new
   serves: [ML1, ML2, ML5]
-  behavior: [9 listed models from the 13 in a recorded fixture, priority order, gpt-6.3-astra the default, reasoning and context_window per model]
+  behavior: [9 listed models from the 13 in a recorded fixture, priority order, gpt-6.3-astra the default, reasoning levels and max_context_window per model]
   tests: tests/topologies/session/model_drivers/test_list_parsers.py
 - piece: cli_versions.py::parse_grok_models
   change: new
@@ -167,7 +167,7 @@ Each card writes its tests first and shows one failing for each requirement it s
 - piece: context_window.py::resolve_cli_context
   change: behavior
   serves: [ML5]
-  behavior: [gpt-6-astra gets 272000 from the list]
+  behavior: [a Codex model gets the max_context_window its recorded list fixture gives]
 - piece: cli_versions.py::_window_argv, context_window.py::resolve_cli_context, responders.py::_context_tokens_to_ask_for
   change: new, behavior
   serves: [CW1, CW2, CW3, CW4]
@@ -182,7 +182,7 @@ Each card writes its tests first and shows one failing for each requirement it s
 
 M4's rename list, every file naming `cursor-agent` that is not history: `README.md`, `WORKING_AGREEMENT.md`, `backend/drivers/login.py`, `harness/fixtures/code/README-substrate-ui.md`, `harness/shakeout/packaged_app_smoke.ts`, `src/renderer/views/ansi_terminal.ts`, `src/renderer/views/transcript/SignInTerminal.tsx`, `cli_catalog.py`, `cli_versions.py`, and the tests above. `BLACKBOARD.md`, `KIT_DIARY.md` (append-only), the design sheets v12 and v13, `docs/design/docs/PLANNING-THROUGH-JIRA -2026-11-05-.md` and `gitleaks-baseline.json` keep the name as history.
 
-**The observation check.** The app open from the branch shows Claude's 15 entries in the program's order, Codex's 9 with `gpt-6.3-astra` first, Grok Build with `grok-4.7` lit; a session on each answers one message; `//` with one offered command of each provider records the provider's output; `/think` on a Codex model offers `ultra`; a Claude call's argv carries `--autocompact 1000000` on Opus 5.6, and a Codex call's carries `model_context_window=872000`.
+**The observation check.** Each expected value is read from the provider at the time of the check, never written here. The app open from the branch shows, for each provider, the models its program lists at that moment, in that order, with the program's default lit; a session on each answers one message; `//` with one offered command of each provider records the provider's output; `/think` on a model offers the levels its provider reports for it; each call's argv carries, as its window, the largest window its provider reports for that model (Claude's `modelUsage.contextWindow`, Codex's `max_context_window`).
 
 ## 6. Step 5: the removal
 
