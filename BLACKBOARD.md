@@ -2789,3 +2789,11 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-22 built** — Pass 6 of the refactor, as it touched this repository: `.importlinter` no longer names the removed `substrate.runtime` or `substrate.topology.definition`, and session records no longer write `RunStarted.baseline`. Branch `pass6`, pushed as `refactor/pass-6`; not merged to `main`. Record: `../substrate/process/planning/2026-12-16-refactor-direction/pass-6/CLOSE.md`.
 
 - **2026-12-24 built** — Pass 6 checked and mended, and the current documents made true to the code. `scripts/checks/baselines/names.json` follows substrate's tests to their new folders (`6a70a728`). `RUNBOOK-2026-12-24-project-r14.md` names the backend and substrate's runbook round 9; round 13 is in `process/archive/`, and the README and `WORKING_AGREEMENT.md` name round 14, their prior texts beside it (`0da260fe`, `ecbf38a3`). The app's suite passed on pass 6's final substrate, 3,509 and 11 skipped; its names and file-size checks, which failed since pass 5 on two files of substrate, pass.
+
+- **2026-12-25 built** — The opening picker is three screens: workspace, then model, then guidance; each as tall as the first, model groups ▸ folded and ▾ open. Design sheet v13 turn 28. Commits `aca7ff50`, `2a221a9b`; 15 picker gates pass.
+
+- **2026-12-25 user** — Substrate's record is the conversation; no provider process lives for a session. Nothing about a provider is typed by hand where the provider reports it; a table from the provider's docs is used only where it reports nothing.
+
+- **2026-12-25 surfaced** — Plan `2026-12-25-model-lists-from-providers/PLAN-…-r3.md`: models, efforts and context windows read from each provider; supported provider commands in its section 10. Not built.
+
+- **2026-12-25 surfaced** — Research `2026-12-25-provider-session-modes/RESEARCH-…-r1.md`: Claude (`--resume` of a written transcript) and Codex (`thread/inject_items`) take Substrate's record as their session, one process per call. Grok's route, `/resume-claude`, waits on its weekly usage limit.
