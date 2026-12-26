@@ -63,9 +63,13 @@ A session opens in one of two modes, picked once in the picker:
 
 Both are the same kernel; the mode selects the Producer factory in the session topology.
 
-## 6. Not yet known
+## 6. Settled, 2026-12-25
 
-1. Whether a resumed Claude session takes the system prompt and fragments Substrate builds, or only the new turn: `--system-prompt` is a per-call flag (`claude --help`); how it combines with `--resume` is not stated on the headless page.
-2. Whether Codex's app server and Grok Build's `session/load` keep their sessions across a restart of Substrate, as the resumed-per-call form does by its session files.
-3. How Claude's stream-json mode reports its own compaction: the headless page names the event fields `session_id` and `parent_tool_use_id`; a compaction event is not named on it.
-4. Whether `claude --resume <path>` takes a transcript Substrate writes from its record. If it does, the record could stay the conversation while Claude holds a session; the headless page says only that it continues "the conversation stored in that file".
+1. **A resumed Claude session keeps the system prompt it started with.** A session begun with "Answer every message in French only" was resumed with `--system-prompt "The project codename is ZEBRA-41…"` and asked for the codename; it answered in French that it found no codename. Substrate's seed and fragments go in a resumed Claude session's first call only, or as turn text after.
+2. **Codex threads and Grok Build sessions survive a restart of Substrate.** Codex's app-server page: "`thread/resume` - reopen an existing thread by id so later `turn/start` calls append to it"; `thread/read` and `thread/items/list` read "stored" and "persisted" threads (learn.chatgpt.com/docs/app-server.md). Grok Build: a fresh `grok agent stdio` answered `session/load` for a session made by an earlier process (`b11fbb8b-…`) with its modes and models.
+3. **Claude reports its own compaction.** The Agent SDK reference defines `SDKCompactBoundaryMessage`: `type: "system"`, `subtype: "compact_boundary"`, `compact_metadata: { trigger: "manual" | "auto", pre_tokens }` (code.claude.com/docs/en/agent-sdk/typescript.md). The Producer emits it as an Event, so the record says when Claude compacted and from how many tokens.
+4. **Claude resumes from a transcript Substrate writes.** A file of two lines, a `user` entry ("My secret word is pelican. Remember it.") and an `assistant` entry ("Noted."), each with `type`, `uuid`, `parentUuid`, `sessionId`, `cwd`, `timestamp`, `isSidechain`, `userType`, `version` and `message`, written outside Claude, was passed as `claude -p --resume <absolute path> --system-prompt "The project codename is ZEBRA-41."` with "Give my secret word, then the project codename". Claude answered "pelican" and "ZEBRA-41": it took the written history and, since the file holds no system prompt, the new one.
+
+## 7. A third shape, from 6.4
+
+**The record stays the conversation, and Claude holds a session.** Each call, the Producer writes the turns the record keeps (what `history_window.py` keeps today) as a Claude transcript and runs `claude -p --resume <that file> --system-prompt <the seed and fragments>`. Claude then has a session for its commands (`/compact`, `/context`, `/goal`, `/rename` act on it), while every call is still built from the record, so the model can change mid-session and `PromptComposed` still holds what Claude was given. What Claude does to its session during the call (a `compact_boundary`, a rename) is emitted as Events. This holds for Claude only: Codex and Grok Build resume their sessions by id from their own stores (2.1, 6.2), and no file of theirs written by Substrate has been shown to load.
