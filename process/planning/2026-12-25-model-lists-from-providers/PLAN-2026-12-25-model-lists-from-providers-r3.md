@@ -59,10 +59,10 @@ substrate-ui has no product or technical specification beyond the design spec; t
 | CW2 | Added | Each call passes that window to the provider where the provider takes it: Claude `--autocompact <n>`; Codex `-c model_context_window=<n>` and `-c model_auto_compact_token_limit=<n>`; Ollama `num_ctx`. |
 | CW3 | Changed | Was: Substrate caps Ollama's `num_ctx` at 262,144 and assumes 32,768 when a model reports nothing. Now: `num_ctx` is the `context_length` the model's `/api/show` reports, or the user's smaller setting; the cap and the assumed value go. |
 | CW4 | Added | Grok Build takes no window per call. Substrate budgets against the window `/session-info` reports and leaves `~/.grok/config.toml`, the user's own file, untouched. |
-| PC1 | Added | The slash menu lists the provider's commands beside Substrate's own, each named as the provider's: Claude's from the `initialize` reply, Grok Build's from `available_commands_update`, Codex's from its reference, Ollama's from `ollama run`'s source. |
-| PC2 | Changed | Was: only Claude takes a `//` command. Now: every provider does. Claude's and Grok Build's go to the program in a call of their own; Codex's go to the non-interactive `codex` command the reference names (research 2.1); Ollama's are carried out by Substrate, setting the API field `ollama run` would set. The call's output is recorded. |
-| PC3 | Added | A provider command that acts on the provider's own copy of the conversation, or only on its terminal screen (research 2.1), is not offered; the menu names Substrate's own command for the same job where there is one. |
-| PC4 | Added | A name both Substrate and the provider use (`/model`, `/clear`, `/exit`, `/think` and effort) reaches Substrate's command when typed with `/`, and the provider's when typed with `//`. |
+| PC1 | Added | The slash menu lists, for the session's provider, the commands of section 10 marked supported, beside Substrate's own, each named as the provider's. |
+| PC2 | Changed | Was: only Claude takes a `//` command. Now: Claude and Grok Build do. A `//` line goes to the provider as the prompt of a call of its own (`claude -p`, `grok -p`), and the call's `result` is recorded. Codex and Ollama take none (section 10). |
+| PC3 | Added | A provider skill (`/<skill-name>`) is supported: Claude's skill names are the `initialize` reply's commands that are not built-ins in Claude's commands reference; Grok Build's are its `available_commands_update` entries that its "Modes and commands" page does not list. |
+| PC4 | Added | A name both Substrate and the provider use (`/model`, `/think` and effort, `/clear`, `/exit`) reaches Substrate's own command. |
 
 ## 3. Step 2: the skeleton and its table
 
@@ -221,4 +221,25 @@ Each value the plan needs, asked of the installed program; none is typed.
 | Claude's window | `/context`, `/autocompact` in a one-call run | "Tokens: 18.2k / 1m"; "auto (400k tokens)" | CW1 |
 
 Not yet asked: each of Claude's 55 and Grok Build's 48 commands, one at a time, in a one-call run. Some change the user's own accounts or settings (`/logout`, `/always-approve`, `/hooks-add`); those are run only in a home folder made for the test, and the rest in a scratch workspace. No card begins before every command has been run.
+
+## 10. The supported commands
+
+Substrate runs each provider one call at a time and keeps its own record as the conversation. A provider command is supported when the provider documents or shows it working in a one-call run, and it does its work within that call without changing the provider's own session or the user's own settings.
+
+| Provider | Command | Supported | Evidence |
+| --- | --- | --- | --- |
+| Claude | `/context` | Yes: prints the model's window and token use | Run 2026-12-25, cost 0: "Model: claude-opus-5-6, Tokens: 18.2k / 1m" |
+| Claude | `/mcp` (no argument) | Yes: prints server status | Reference: "In non-interactive mode (`-p`), `/mcp` with no argument prints a text summary of server status" |
+| Claude | skills, `/<skill-name>` | Yes (PC3) | slash-commands reference: through `claude -p`, "Claude Code loads only the first skill, with the rest of the line as its arguments" |
+| Claude | `/model`, `/effort` | No: Substrate's `/model` and `/think` set these per call | Reference marks both for `-p`; PC4 |
+| Claude | `/autocompact` | No: Substrate sets the window per call with `--autocompact` (CW2); the command "saves the value to user settings" | Reference; run 2026-12-25 |
+| Claude | `/config key=value` | No: sets the user's own Claude settings | Reference marks it for `-p` |
+| Claude | `/rename` | No: names Claude's own session, which a one-call run discards | Reference marks it for `-p` |
+| Claude | `/color`, `/fast`, `/reload-plugins`, `/import` | No: the prompt bar's color, a mode that lasts the one call, plugin reload, importing another tool's setup into the user's Claude | Reference marks each for `-p` |
+| Grok Build | `/session-info` | Yes: prints the model and window | Run 2026-12-25, no model call: "Model: grok-4.7 … Context: 0 / 500000 tokens" |
+| Grok Build | skills, `/<skill-name>` | Yes (PC3) | Modes and commands: "Any user-invocable skill can also appear as a slash command" |
+| Grok Build | `/context` | No | Run 2026-12-25: empty `result` |
+| Grok Build | `/goal`, `/flush`, `/memory`, `/dream` | Not yet decided: the page names them as the agent's own; `/flush`, `/memory` and `/dream` act on Grok's cross-session memory, and `/goal` works "across many rounds". Each is run once in a one-call run, under a home folder made for the run, before the Grok card | docs.grok.com/build/modes-and-commands.md |
+| Codex | any slash command | No: `codex exec` passes it to the model as text | Run 2026-12-25: `/status` answered by the model, 14,068 input tokens |
+| Ollama | any slash command | No: Ollama's server has none; `ollama run`'s commands set what Substrate already sets per call | Ollama's API |
 
