@@ -6,9 +6,9 @@
 
 The Architect, 2026-12-25: "what does substrate look like if we run it not one call at a time? or we offer an option to use it as it is currently, and then as not one call."
 
-It arose because, run as today, a provider keeps few of its own slash commands. Of Claude's 55 and Grok Build's 48, only `/context`, `/mcp`, `/session-info` and the skills work (`2026-12-25-model-lists-from-providers/PLAN-…-r3.md`, section 10). Commands such as `/compact`, `/goal` and `/rename` act on a session the provider holds, and today the provider holds none.
+Run as today, a provider keeps few of its own slash commands. Of Claude's 55 and Grok Build's 48, only `/context`, `/mcp`, `/session-info` and the skills work (`2026-12-25-model-lists-from-providers/PLAN-…-r3.md`, section 10). Commands such as `/compact`, `/goal` and `/rename` act on a session the provider holds, and today the provider holds none.
 
-## 2. Two words used below
+## 2. Two terms
 
 - **Substrate's record** is the session's log on disk. Every message, every reply and every prompt Substrate sent to a model is an Event in it.
 - **A provider's session** is the conversation the provider itself keeps, on its own disk, when it is allowed to: Claude's transcript file, Codex's thread, Grok Build's session. A provider's own commands act on this.
@@ -17,10 +17,10 @@ It arose because, run as today, a provider keeps few of its own slash commands. 
 
 A session in a workspace, on Claude. Two turns have happened:
 
-> 1. You: "Read `server.py` and list its routes." Claude: lists eleven routes.
-> 2. You: "Which of them write to disk?" Claude: names three.
+> 1. The user: "Read `server.py` and list its routes." Claude lists eleven routes.
+> 2. The user: "Which of them write to disk?" Claude names three.
 
-Now you type turn 3: **"/compact, then summarise what we found."** Each way below handles this turn differently.
+Turn 3 reads: **"/compact, then summarise what we found."**
 
 ## 4. The three ways
 
@@ -34,9 +34,7 @@ Now you type turn 3: **"/compact, then summarise what we found."** Each way belo
 3. Claude has no session of its own, so it reads "/compact" as words in a message. Nothing is compacted.
 4. Claude answers, the process ends, and Substrate records the answer.
 
-**What you get.** Any model can take any turn: turn 4 could go to Codex, built from the same record. The record holds exactly what the model saw.
-
-**What it costs.** The provider's session commands do nothing.
+Any model can take any turn: turn 4 could go to Codex, built from the same record, and the record holds exactly what the model saw. The price is that the provider's session commands do nothing.
 
 ### Way 2: The provider remembers the conversation
 
@@ -47,11 +45,9 @@ Now you type turn 3: **"/compact, then summarise what we found."** Each way belo
 2. Claude opens its own saved session, which holds turns 1 and 2, runs `/compact` on it (folding turns 1 and 2 into a summary), then answers.
 3. Claude reports the compaction (a `compact_boundary` message) and its answer. Substrate records both, and the process ends.
 
-The same works with one provider process kept open for the whole session, sending each turn to it, in place of a new process per turn.
+One provider process can also stay open for the whole session and take each turn in place of a new process per turn.
 
-**What you get.** Every provider command works as in the provider's own terminal.
-
-**What it costs.**
+Every provider command now works as in the provider's own terminal. Three things are lost:
 - Turn 4 cannot go to Codex: Codex never saw turns 1 to 3.
 - Substrate's record no longer holds what the model saw. After `/compact`, Claude works from its own summary, which Substrate never sees.
 - Substrate's standing instructions reach Claude on turn 1 only: a resumed Claude session keeps the system prompt it started with.
@@ -66,9 +62,9 @@ The same works with one provider process kept open for the whole session, sendin
 3. Claude opens the file as its session, runs `/compact` on it, then answers.
 4. Claude reports the compaction and the answer. Substrate records both, and the process ends. The file was made for this call; turn 4 gets a new one, written again from the record.
 
-**What you get.** Every provider command works, as in way 2. Any model can take any turn, as in way 1: turn 4 could go to Codex, which gets the same record written into a Codex thread. The record holds what the model was given.
+Every provider command works, as in way 2. Any model can take any turn, as in way 1: turn 4 could go to Codex, which gets the same record written into a Codex thread. The record holds what the model was given.
 
-**What it costs.** Substrate writes each provider's session format. Claude's is a transcript file; Codex's is a thread filled through `thread/inject_items`. For Grok Build it is not yet shown (section 6).
+The work falls on Substrate, which must write each provider's session format. Claude's is a transcript file; Codex's is a thread filled through `thread/inject_items`. For Grok Build it is not yet shown (section 6).
 
 ## 5. The three ways side by side
 
@@ -85,7 +81,7 @@ The same works with one provider process kept open for the whole session, sendin
 | Grok Build | Yes | Yes | Not yet shown |
 | Ollama | Yes | No: its server keeps no session | No |
 
-**Offered as an option.** The picker asks once, when a session opens, which way to run it. Way 3 keeps everything way 1 promises and adds the provider's commands. Way 2 gives the same commands but gives up two of Substrate's promises. Ollama always runs way 1.
+**Offered as an option.** The picker asks once, as a session opens, which way to run it. Way 3 keeps everything way 1 promises and adds the provider's commands. Way 2 gives the same commands but gives up two of Substrate's promises. Ollama always runs way 1.
 
 **What does not change.** Substrate's kernel. Each turn is still a Producer started by a Trigger. The provider process or file is a resource of substrate-ui's session topology, where the technical spec puts such things (draft 7, §8.3: "Execution resources (connections, handles) belong in topology configuration, closed over by Producer factories"). Replay levels 1, 2 and 3(b) read recorded Events and hold in all three ways (§12).
 
