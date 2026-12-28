@@ -19,9 +19,19 @@ Aider's site was the exception: no metaphor, a feature list, an install command.
 
 ## The position
 
-> substrate-ui is a desktop cockpit for driving LLMs through structured runs. The model is a stateless statistical function from prompt to text; it holds nothing between calls. substrate-ui is built for what that means: every event in a session — tool calls, replies, prompts, setting changes — lands on an append-only record that replays, diffs and reads at any point. The record is the conversation. The window is a lens on it.
+The Architect's direction, 2026-12-28: the copy is plain and direct, not formal. "substrate-ui is the anti-hype llm development tool"; mix and match models from different providers; no anthropomorphism; worktrees are not a feature; "LLM's aren't 'agents', they are stochastic autoregressive text generators"; use it to "compile from natural language to code while controlling the error"; use something else for "agentic swarms" or "hype over substance". The draft below follows that.
 
-"The record is the conversation" is the Architect's ruling of 2026-12-25 (`BLACKBOARD.md`).
+> **substrate-ui is the anti-hype LLM development tool.**
+>
+> An LLM is not an agent. It is a stochastic, autoregressive text generator: it predicts the next token, then the next, and remembers nothing between calls. substrate-ui treats it as exactly that.
+>
+> Mix and match models from different providers — Claude, Codex, any Ollama model, local or cloud — in one session. Switch mid-conversation; the next model picks up from the same record.
+>
+> Every prompt, reply, tool call and setting change lands on a record you can replay, diff and measure. That is how you compile from natural language to code while controlling the error.
+>
+> Want "agentic swarms" that fail every statistical test of correctness? Prefer hype to substance? Plenty of other tools will sell you that.
+
+"The record is the conversation" is the Architect's ruling of 2026-12-25 (`BLACKBOARD.md`); "switch mid-conversation" holds because each call is built from the record.
 
 ## The product, as of 2026-12-28
 
@@ -56,6 +66,9 @@ Not gaps but scope: no cloud, no accounts, no team features. Single operator, on
 
 From the repository, binding:
 
+- Plain and direct, with an edge; never formal. Short sentences. The website may speak to the reader ("you").
+- An LLM is a stochastic, autoregressive text generator. Never an agent, a teammate, an engineer, or anything that "thinks", "wants" or "decides".
+- Nothing ordinary is sold as a feature: a worktree is `git worktree add`, and the site says so if it mentions one.
 - The eight words name the primitives and nothing else does: Producer, Bus, View, Predicate, Trigger, Route, TerminationPolicy, Topology. A glossary strip teaches them once.
 - "Agent" only where the repository uses it: product names and "the command-line agents". A Producer is never an agent, worker or assistant.
 - No "workflow", "step", "task" or "pipeline" for Substrate's own concepts.
@@ -67,7 +80,7 @@ From the repository, binding:
 The field's page has a nav, a hero, a logo band, three pillars, product tabs, use-case cards, a demo, testimonials, pricing, an enterprise band, an FAQ and a footer. Each element below keeps the shape and changes the content.
 
 1. **Nav.** The record · The window · The runtime · Install · Docs. No "Get a demo": Install is the way in.
-2. **Hero.** "A cockpit for driving LLMs through structured runs." Under it, the position in two sentences. Install · Docs · GitHub.
+2. **Hero.** "The anti-hype LLM development tool." Under it: "An LLM is a stochastic text generator, not an agent. substrate-ui records every token it's given and every token it gives back, so you can measure the error and drive it down." Install · Docs · GitHub.
 3. **The record.** A screenshot of the stream + graph tab beside the record lines of the same turn. Caption: "The same turn, as drawn and as recorded." The copy names the path, `~/.substrate/sessions/<id>/record/`, and the three things a reader can do with it: replay, diff, inspect.
 4. **In place of a proof band.** No logos and no counts. The proof is the record itself, and the gates that launch the packaged app and drive its real window.
 5. **Three pillars: Measure, Tune, Verify.** Measure: the language lanes, turn by turn. Tune: guidance, length and tone, each change recorded. Verify: replay, diff, inspect; and the app's own window, main process and server emit a locked vocabulary that a checker reads on every launch.
@@ -77,7 +90,13 @@ The field's page has a nav, a hero, a logo band, three pillars, product tabs, us
 9. **In place of testimonials.** None. An excerpt of a gate's output, or of a sprint's close, in their place.
 10. **In place of pricing.** The license, PolyForm Noncommercial 1.0.0, and the stance on training data. "No tiers. No seats. No telemetry."
 11. **In place of an enterprise band.** The boundary: loopback only, the record on the machine's disk, one operator.
-12. **FAQ.** Is the model an agent? (No: a stateless function; the record holds the conversation.) Where does the data go? (`~/.substrate/sessions/<id>/record/`, nowhere else.) Can it run unattended? (Not yet; designed, not built.) What will it not do? (The gaps table, in plain words.)
+12. **FAQ.**
+    - *Is the model an agent?* No. It's a stochastic text generator. It holds nothing between calls; the record holds the conversation.
+    - *Can I use models from different providers?* Yes. Claude, Codex and any Ollama model, in the same session, switched whenever you like.
+    - *Do I get worktrees?* Git gives you worktrees. substrate-ui will put a session in one if you ask.
+    - *Where does my data go?* `~/.substrate/sessions/<id>/record/` on your machine. Nowhere else.
+    - *Can it run unattended overnight?* No. That's designed, not built, and we won't pretend otherwise.
+    - *What won't it do?* The gaps table, in plain words.
 13. **Footer.** The app's repository, the kernel's repository, the runbook, the license. No newsletter.
 
 ## Design and build
