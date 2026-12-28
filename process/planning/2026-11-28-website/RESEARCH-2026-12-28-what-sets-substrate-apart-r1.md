@@ -22,15 +22,15 @@ In a runner, the tool loop is a function. In substrate-ui, the conversation is a
 
 ### 2. The program is on the record, not only its output
 
-Frame 0 of every record is `RunStarted`, which carries the topology itself — every Producer kind with its schemas and a fingerprint of its source, every Trigger with its subscription and firing policy — so that "the record plus the topology code suffices to interpret every subsequent frame" (spec §7). A runner's log records what its program did; a Substrate record also records what the program was.
+Frame 0 of every record is `RunStarted`, which carries the topology itself — every Producer kind with its schemas and a fingerprint of its source, every Trigger with its subscription and firing policy — so that "the record plus the topology code suffices to interpret every subsequent frame" (spec §7). A runner's log records what its program did; a Substrate record also records what the program was. Checked 2026-12-28 on a session record of the installed app (`~/.substrate/sessions/s_5fdc2f65…/record`): `RunStarted` holds 11 Producer kinds and 20 Triggers; each Producer's fingerprint holds `qualname` and `author_version` only, with no `source_sha256`.
 
 ### 3. Every decision is an Event, with its cause
 
-"Triggers are the only mechanism that creates Producers: predicate fires → input is built and sealed → Producer starts, and the decision, including the exact resolved input, is recorded on the bus as an event" (spec §1.1). And "nothing consequential may be silent: validation failures, budget violations, quarantines, terminations, and input-builder failures are events on the log" (§1.1). So for any step, the record answers why it happened: `record.explain(id)` gives "typed cause with resolved-input hash"; `record.trace_ancestry(id)` follows what started what (§14). A transcript says what was said; this says why each thing ran.
+"Triggers are the only mechanism that creates Producers: predicate fires → input is built and sealed → Producer starts, and the decision, including the exact resolved input, is recorded on the bus as an event" (spec §1.1). And "nothing consequential may be silent: validation failures, budget violations, quarantines, terminations, and input-builder failures are events on the log" (§1.1). So for any step, the record answers why it happened: `record.explain(id)` gives "typed cause with resolved-input hash"; `record.trace_ancestry(id)` follows what started what (§14). A transcript says what was said; this says why each thing ran. Checked on the same record: its second frame is a `substrate.TriggerFired` carrying `trigger_id`, `resolved_input` and `input_sha256`.
 
 ### 4. One model at every scale
 
-The same eight parts describe a single tool call, a session, a delegation tree, a best-of-N with a judge, and a review fan-out. The v0.7 note shows the same pattern for a fish finding a worm, five musicians keeping time and a river cutting its channel, and states: "A topology can be a Producer. A Producer can contain a topology." In a runner, a subagent, a workflow and the main loop are three different mechanisms with three different views. In Substrate they are one: a delegation is a Producer whose inside is a topology, read the same way.
+The same eight parts describe a single tool call, a session, a delegation tree, a best-of-N with a judge, and a review fan-out. The v0.7 note shows the same pattern for a fish finding a worm, five musicians keeping time and a river cutting its channel, and states: "A topology can be a Producer. A Producer can contain a topology." In a runner, a subagent, a workflow and the main loop are three different mechanisms with three different views. In Substrate they are one: a delegation is a Producer whose inside is a topology, read the same way. `topology_producer`, a public name of `substrate`, is "a Producer that runs a Topology and yields the events it exports".
 
 ### 5. A model is one kind of Producer among others
 
@@ -38,7 +38,7 @@ The same eight parts describe a single tool call, a session, a delegation tree, 
 
 ### 6. The record can be replayed, compared and read by anyone
 
-Replay has levels: rebuild every View at any seq; rebuild every decision "with no re-execution"; re-run with recorded emissions "byte-identical to the input" (§12). `record.first_divergence(other)` names the first point two runs differ, by kind, decision and payload hash (§14). "Readers are strangers: every read path — live tail, replay, inspection, a UI — works on files alone" (§2). The window is one reader of the record, not the owner of the run.
+Replay has levels: rebuild every View at any seq; rebuild every decision "with no re-execution"; re-run with recorded emissions "byte-identical to the input" (§12). `record.first_divergence(other)` names the first point two runs differ, by kind, decision and payload hash (§14). "Readers are strangers: every read path — live tail, replay, inspection, a UI — works on files alone" (§2). The window is one reader of the record, not the owner of the run. Checked on the same record with `substrate replay` and `substrate inspect`: Level 1 replayed 462 frames; Level 2 verified 25 decisions, "all inputs verified by hash"; Level 3(b) answered "deferred", so byte-identical replay is not offered; `inspect --diff` against another session printed "first divergence at index 4 (seq=4)".
 
 ## What follows: the model can change its own program
 
