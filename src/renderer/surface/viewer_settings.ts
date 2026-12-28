@@ -67,7 +67,7 @@ export const settings =
     look: "new",
     selectionMatches: true,
     scheme: "colour",
-    toolView: "raw",
+    toolView: "compact",
     terminalType: { ...DEFAULT_TERMINAL_TYPE },
     revealRate: 40,
     revealUnit: "word",

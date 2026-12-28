@@ -12,7 +12,8 @@
 // deterministic turn makes four real tool calls through the kernel's tools: read_file of the real
 // models.py, write_file of a TypeScript body, a bash printf with ANSI red/bold and a carriage
 // return, and a bash loop printing three lines. These agree:
-//   default — Settings opens with the `raw` chip lit, with no pick made;
+//   default — Settings opens with the `compact` chip lit, with no pick made;
+//             the gate then picks `raw`;
 //   raw     — with the `raw` chip picked: no [data-tool-card-body] and no [data-tool-plain]
 //           element; one
 //             [data-tool-raw] block per call; each block is boxless (computed background
@@ -77,9 +78,13 @@ async function main(): Promise<void> {
 
     await win.keyboard.press("Meta+,");
     await win
+      .locator('[data-setting-tool-view="compact"][data-lit="1"]')
+      .waitFor({ state: "visible", timeout: 5_000 });
+    seen.push("default: compact lit");
+    await win.locator('[data-setting-tool-view="raw"]').first().click();
+    await win
       .locator('[data-setting-tool-view="raw"][data-lit="1"]')
       .waitFor({ state: "visible", timeout: 5_000 });
-    seen.push("default: raw lit");
     await win.keyboard.press("Escape");
     await settled(win);
 

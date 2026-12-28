@@ -27,7 +27,7 @@ function store(): Store {
   const shared = globalThis as unknown as Record<string, Store | undefined>;
   let found = shared[KEY];
   if (!found) {
-    found = { state: { toolView: "raw" }, listeners: new Set() };
+    found = { state: { toolView: "compact" }, listeners: new Set() };
     shared[KEY] = found;
   }
   return found;
