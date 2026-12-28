@@ -49,6 +49,28 @@ Each line is checked against `README.md` and the code on `main`.
 - **The boundary.** The backend binds `127.0.0.1`. Sessions run on the machine; the record stays on its disk.
 - **The license.** PolyForm Noncommercial 1.0.0: source-available, noncommercial use. The licensor refuses use as training data; `robots.txt` and `ai.txt` say so.
 
+## Features, from the code, 2026-12-28
+
+Each feature names the code that does it. Nothing here is taken from a description of the product.
+
+| Feature | What the code does | Where |
+| --- | --- | --- |
+| Models from several providers, switched mid-session | The driver list holds `claude`, `codex`, `cursor-agent`, every Ollama cloud and local model, and a deterministic stand-in; `/model <name>` in a running session changes its driver, and the next call is built from the same record | `topologies/session/model_drivers/roster.py`; `src/renderer/controller/input/slash_commands.ts` (`/model`) |
+| Tools for the model | Read, list, search, edit and write files; a shell, with background commands; fetch a web page; store an image or a page's screenshot in the record; read a run record; run a topology. The command-line agents call the same tools over MCP | `substrate/src/substrate_tools/`; `topologies/session/session_tools/`; `topologies/session/model_drivers/mcp_channel.py` |
+| Delegation to other sessions, on any model | The `delegate` tool hands a task to a child session, which opens as its own pane with its own controls; its `model` argument is "optional model for the child; default: yours". `build` and `review` start sessions of their own | `topologies/session/child_session_delegation/delegate_tool.py`; `topologies/session/build_and_review_runs/` |
+| A look at the program behind the conversation | A session is a Substrate Topology. The stream + graph tab shows every event and each Producer firing; the i/o tab shows the exact prompt sent and the reply; the structure tab shows the Topology's shape | `topologies/session/`; the window's meta tabs |
+| The record | Every event is kept at `~/.substrate/sessions/<id>/record/`; a session replays from it, two records diff, and the records page lists every workspace and session on record, each reopening in a pane | `topologies/session/session_records/`; `src/renderer/window/pages/RecordsPage.tsx` |
+| An editor in the same window | `⌘⇧E` opens an editor over the session's own workspace: a files tree, tabs, quick open (`⌘P`), workspace search and replace, rendered Markdown, files shown as bytes when they are not text, and the session's transcript and input bar docked under it | `src/renderer/editor/EditorArea.tsx`, `EditorTerminal.tsx`, `QuickOpen.tsx`, `WorkspaceSearch.tsx`, `MarkdownView.tsx`, `BytesView.tsx` |
+| The model's edits, shown as they happen | Each file-editing call is "marked at its call and confirmed or withdrawn at its result"; the files tree puts "a dot on each change and a mark on each file an edit is on its way to"; the open file shows its lines changed against `main` | `src/renderer/editor/EditFollow.tsx`, `FileTree.tsx`, `EditorCentre.tsx` |
+| Measures of the model's language | One lane per measure (hedges, boosters, LLM-words, em-dashes, sentence length and the rest), turn by turn, with drift marks | `topologies/session/language_analysis/` |
+| Guidance, length and tone | Set at the picker or by `/guidance`, `/length`, `/tone`; each change rewrites the next prompt and is recorded | `src/renderer/controller/input/slash_commands.ts` |
+| Panes | Many sessions side by side; `⌘D` splits a pane | `src/renderer/window/pane_grid.ts` |
+| On the machine only | The backend binds `127.0.0.1`; sessions and records stay on the machine's disk | `README.md`, "Boundary" |
+
+**Not features yet.** Studio, the page for writing a Topology in the app, is inert: "everything under the header is dimmed and takes no pointer" (`src/renderer/window/pages/StudioPage.tsx`). The assay page draws arm rows from a list left empty (`AssayPage.tsx`). Grok Build is planned, not built.
+
+**Beta.** The site says substrate-ui is in beta: the gaps below are real, and Studio and the assay page are unfinished.
+
 ## What it does not do, checked 2026-12-28
 
 | Gap | Checked how | Still a gap |
