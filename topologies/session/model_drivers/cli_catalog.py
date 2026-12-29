@@ -92,6 +92,7 @@ CODEX = Driver(
     login_command=("codex", "login", "--device-auth"),
     logout_command=("codex", "logout"),
     status_command=("codex", "login", "status"),
+    list_command=("codex", "debug", "models"),
     versions=(
         ModelFamily(
             id="gpt-6",

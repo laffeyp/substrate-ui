@@ -11,6 +11,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
 
+import msgspec
 from msgspec import UNSET, Struct, UnsetType
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
@@ -26,6 +27,8 @@ class VersionTree(Struct, frozen=True):
     default_family: str | None
     source: str
     default_pin_id: str | None | UnsetType = UNSET
+    reasoning: dict[str, tuple[str, ...]] = {}
+    context_windows: dict[str, int] = {}
 
     def pin(self, version: str | None) -> ModelPin | None:
         wanted = self.default_family if version is None else version
@@ -66,8 +69,57 @@ def parse_cursor_agent_list_models(text: str) -> VersionTree | None:
     )
 
 
+class _CodexLevel(Struct):
+    effort: str
+
+
+class _CodexModel(Struct):
+    slug: str
+    display_name: str
+    visibility: str
+    priority: int
+    max_context_window: int
+    supported_reasoning_levels: list[_CodexLevel]
+
+
+class _CodexModels(Struct):
+    models: list[_CodexModel]
+
+
+def parse_codex_models(text: str) -> VersionTree | None:
+    try:
+        answer = msgspec.json.decode(text, type=_CodexModels)
+    except (msgspec.ValidationError, msgspec.DecodeError):
+        return None
+    listed = sorted(
+        (model for model in answer.models if model.visibility == "list"),
+        key=lambda model: model.priority,
+    )
+    if not listed:
+        return None
+    return VersionTree(
+        families=tuple(
+            ModelFamily(
+                model.slug,
+                model.display_name,
+                model.slug,
+                (ModelPin(model.slug, model.display_name, ("-m", model.slug)),),
+            )
+            for model in listed
+        ),
+        default_family=listed[0].slug,
+        source="live",
+        reasoning={
+            model.slug: tuple(level.effort for level in model.supported_reasoning_levels)
+            for model in listed
+        },
+        context_windows={model.slug: model.max_context_window for model in listed},
+    )
+
+
 _LIST_PARSERS: dict[str, Callable[[str], VersionTree | None]] = {
-    "cursor-agent": parse_cursor_agent_list_models
+    "cursor-agent": parse_cursor_agent_list_models,
+    "codex": parse_codex_models,
 }
 
 
