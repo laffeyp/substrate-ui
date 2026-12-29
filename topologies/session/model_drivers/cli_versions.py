@@ -117,9 +117,76 @@ def parse_codex_models(text: str) -> VersionTree | None:
     )
 
 
+class _GrokEffort(Struct):
+    id: str
+
+
+class _GrokModelMeta(Struct, rename="camel"):
+    context_window: int | None = None
+    reasoning_efforts: list[_GrokEffort] = []
+
+
+class _GrokModel(Struct):
+    model_id: str = msgspec.field(name="modelId")
+    name: str
+    meta: _GrokModelMeta = msgspec.field(default_factory=_GrokModelMeta, name="_meta")
+
+
+class _GrokModels(Struct, rename="camel"):
+    current_model_id: str
+    available_models: list[_GrokModel]
+
+
+class _GrokSessionNew(Struct):
+    models: _GrokModels
+
+
+class _GrokReply(Struct):
+    result: _GrokSessionNew
+
+
+def _grok_session_new(text: str) -> _GrokModels | None:
+    for line in text.splitlines():
+        try:
+            return msgspec.json.decode(line, type=_GrokReply).result.models
+        except (msgspec.ValidationError, msgspec.DecodeError):
+            continue
+    return None
+
+
+def parse_grok_models(text: str) -> VersionTree | None:
+    models = _grok_session_new(text)
+    if models is None or not models.available_models:
+        return None
+    listed = models.available_models
+    return VersionTree(
+        families=tuple(
+            ModelFamily(
+                model.model_id,
+                model.name,
+                model.model_id,
+                (ModelPin(model.model_id, model.name, ("-m", model.model_id)),),
+            )
+            for model in listed
+        ),
+        default_family=models.current_model_id,
+        source="live",
+        reasoning={
+            model.model_id: tuple(effort.id for effort in model.meta.reasoning_efforts)
+            for model in listed
+        },
+        context_windows={
+            model.model_id: model.meta.context_window
+            for model in listed
+            if model.meta.context_window is not None
+        },
+    )
+
+
 _LIST_PARSERS: dict[str, Callable[[str], VersionTree | None]] = {
     "cursor-agent": parse_cursor_agent_list_models,
     "codex": parse_codex_models,
+    "grok": parse_grok_models,
 }
 
 
@@ -129,7 +196,11 @@ def _listed_tree(driver: Driver) -> VersionTree | None:
         return None
     try:
         listing = subprocess.run(
-            driver.list_command, capture_output=True, text=True, timeout=_LIST_TIMEOUT_S
+            driver.list_command,
+            input=driver.list_input.decode(),
+            capture_output=True,
+            text=True,
+            timeout=_LIST_TIMEOUT_S,
         )
     except (OSError, subprocess.SubprocessError):
         return None

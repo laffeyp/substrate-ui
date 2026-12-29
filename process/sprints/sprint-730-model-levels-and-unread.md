@@ -12,7 +12,7 @@ plan: process/planning/2026-12-25-model-lists-from-providers/PLAN-2026-12-29-mod
 
 ## scope
 
-`OllamaProbe.reasoning` (`ollama_probe.py`) returns, for a CLI driver, the levels of the picked model from the driver's `VersionTree.reasoning` (card 726's field), not a typed tuple. `roster.agent_models` keeps a driver whose tree has `unread` set, so the picker shows the provider with no models and the reason (ML6): `cli_versions` in the answer carries the tree with its `unread`. In the window, `/think` (`src/renderer/controller/input/slash_commands.ts`) offers the picked model's levels, and the model picker shows a provider with no models and its `unread` text.
+`OllamaProbe.reasoning` (`ollama_probe.py`) returns, for a CLI driver, the levels of the picked model from the driver's `VersionTree.reasoning` (card 726's field), not a typed tuple. Grok Build marks each model's default effort (`reasoningEfforts`, card 727's fixture `tests/fixtures/model_lists/grok-session-new-2026-12-29.json`) and Codex gives `default_reasoning_level`; `VersionTree` gains the default effort per model and `/think` shows it lit (found in card 727: the tree had no field for it). `roster.agent_models` keeps a driver whose tree has `unread` set, so the picker shows the provider with no models and the reason (ML6): `cli_versions` in the answer carries the tree with its `unread`. In the window, `/think` (`src/renderer/controller/input/slash_commands.ts`) offers the picked model's levels, and the model picker shows a provider with no models and its `unread` text.
 
 Verifiable property: the tests below, red before and green after.
 

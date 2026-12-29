@@ -45,6 +45,7 @@ class Driver(Struct, frozen=True, kw_only=True):
     logout_command: tuple[str, ...] = ()
     status_command: tuple[str, ...] = ()
     list_command: tuple[str, ...] = ()
+    list_input: bytes = b""
     versions: tuple[ModelFamily, ...] = ()
     default_family: str | None = None
     reasoning_levels: tuple[str, ...] = ()

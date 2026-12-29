@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that Codex's models are read from the answer of `codex debug models`."""
+"""Checks that Codex's models are read from the answer of `codex debug models`, Grok Build's from
+its `session/new` reply, and that a listing writes the driver's input to the program."""
 
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
+import msgspec
 import pytest
 
 from topologies.session.model_drivers import cli_catalog, cli_versions
+from topologies.session.model_drivers.driver import Driver
 
 _FIXTURE = (
     Path(__file__).resolve().parents[3]
@@ -17,6 +21,7 @@ _FIXTURE = (
     / "model_lists"
     / "codex-debug-models-2026-12-29.json"
 )
+_GROK_FIXTURE = _FIXTURE.with_name("grok-session-new-2026-12-29.json")
 
 
 def _codex_tree() -> cli_versions.VersionTree:
@@ -66,3 +71,54 @@ def test_codex_is_listed_by_its_own_command(monkeypatch: pytest.MonkeyPatch) -> 
     tree = cli_versions.CliVersions().probe("codex")
     assert tree.source == "live"
     assert tree.default_family == "gpt-6.3-astra"
+
+
+def _grok_tree() -> cli_versions.VersionTree:
+    tree = cli_versions.parse_grok_models(_GROK_FIXTURE.read_text(encoding="utf-8"))
+    assert tree is not None
+    return tree
+
+
+def test_grok_lists_the_reply_models_in_its_order() -> None:
+    reply = msgspec.json.decode(_GROK_FIXTURE.read_bytes())["result"]["models"]
+    tree = _grok_tree()
+    assert [family.id for family in tree.families] == [
+        model["modelId"] for model in reply["availableModels"]
+    ]
+    assert len(tree.families) == 60
+    grok = next(family for family in tree.families if family.id == "grok-4.7")
+    assert grok.label == "Grok 4.7"
+    assert grok.default_pin == "grok-4.7"
+    assert grok.pins[0].flag == ("-m", "grok-4.7")
+
+
+def test_grok_default_is_the_reply_current_model() -> None:
+    assert _grok_tree().default_family == "grok-4.7"
+
+
+def test_grok_window_and_efforts_come_from_the_reply() -> None:
+    tree = _grok_tree()
+    assert tree.context_windows["grok-4.7"] == 500000
+    assert tree.reasoning["grok-4.7"] == ("low", "medium", "high", "xhigh")
+
+
+def test_grok_output_without_a_session_new_result_gives_none() -> None:
+    initialize = '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}\nnot json\n'
+    assert cli_versions.parse_grok_models(initialize) is None
+    assert cli_versions.parse_grok_models("") is None
+
+
+def test_listed_tree_writes_the_list_input_and_reads_the_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    echo = "import sys; sys.stdout.write(sys.stdin.read())"
+    driver = Driver(
+        name="grok",
+        list_command=(sys.executable, "-c", echo),
+        list_input=_GROK_FIXTURE.read_bytes(),
+    )
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "grok", driver)
+    tree = cli_versions.CliVersions().probe("grok")
+    assert tree.source == "live"
+    assert tree.default_family == "grok-4.7"
+    assert len(tree.families) == 60
