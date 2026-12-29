@@ -184,3 +184,40 @@ void test("a cell is found by a binary search over a long run of nested spans", 
     same(index.cellsFor(row), laneCells(row, spans), `cells at seq ${row.seq}`);
   same(index.sideLanes(), sideLanes(rows, spans), "side lanes");
 });
+
+void test("consecutive deltas of one kind are one entry until opened, at both levels", () => {
+  const kinds = [
+    EnvelopeKind.UserMessage,
+    EnvelopeKind.ModelThinking,
+    EnvelopeKind.ModelThinking,
+    EnvelopeKind.TriggerFired,
+    EnvelopeKind.ModelThinking,
+    EnvelopeKind.ModelReplyFragment,
+    EnvelopeKind.ModelReplyFragment,
+    EnvelopeKind.ModelReplyFragment,
+    EnvelopeKind.ModelReply,
+    EnvelopeKind.ToolProgress,
+  ];
+  const envs: RawEnvelope[] = kinds.map((kind, seq) => ({ seq, kind, payload: {} }));
+  const index = new StreamIndex();
+  index.sync(envs);
+  const shown = (app: boolean, open: ReadonlySet<number>) =>
+    Array.from({ length: index.shownCountIn(app, open) }, (_, at) => {
+      const entry = index.shownEntry(app, at, open);
+      return entry.group ? `${entry.row.seq}x${entry.group.size}` : String(entry.row.seq);
+    });
+  const none = new Set<number>();
+  same(shown(false, none), ["0", "1x2", "3", "4", "5x3", "8", "9"], "all, folded");
+  same(shown(true, none), ["0", "1x3", "5x3", "8", "9"], "app, folded");
+  const five = new Set([5]);
+  same(shown(true, five), ["0", "1x3", "5x3", "5", "6", "7", "8", "9"], "app, one group open");
+  assert.strictEqual(index.positionIn(true, 8, none), 3);
+  assert.strictEqual(index.positionIn(true, 6, none), -1, "a folded delta has no position");
+  assert.strictEqual(index.positionIn(true, 6, five), 4);
+  assert.strictEqual(index.foldedHead(true, 4, none)?.seq, 1, "seq 4 folds under seq 1 at app");
+  assert.strictEqual(index.foldedHead(false, 4, none), null, "seq 4 stands alone at all");
+  assert.strictEqual(index.foldedHead(true, 6, five), null, "an open group folds nothing");
+  envs.push({ seq: 10, kind: EnvelopeKind.ToolProgress, payload: {} });
+  index.sync(envs);
+  same(shown(true, none), ["0", "1x3", "5x3", "8", "9x2"], "a growing group stays one entry");
+});

@@ -5,7 +5,8 @@
 // and the machinery. Moved from DCLogic's state (`mode`, `dir`, `level`, `sel`, `revealL`). The
 // meta view (src/renderer/views/MetaView.tsx) and its lenses read and write it; App reads it for
 // the language keys and the transcript column's width, and writes it when `/language` opens the
-// lens.
+// lens. `open` holds the stream's delta groups opened, by pane and the group's first seq
+// (P-0.88-STREAM-DELTAS-GROUPED).
 
 import { createStore } from "../surface/store";
 import { emit } from "../instrumentation/signal_emitter";
@@ -15,7 +16,9 @@ import {
   Signal,
   StreamDirectionSetDirection,
   StreamLevelSetLevel,
+  StreamGroupToggledKind,
 } from "../vocabulary/signals.gen";
+import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 
 export const GraphMode = {
   Stream: "stream",
@@ -45,6 +48,7 @@ export interface MetaState {
   level: MetaLevel;
   sel: number | null;
   split: number;
+  open: ReadonlySet<string>;
 }
 
 export const SPLIT_MIN = 0.5;
@@ -63,6 +67,7 @@ export const meta =
     level: RevealLevel.All,
     sel: null,
     split: 1.15,
+    open: new Set<string>(),
   }));
 
 const LENS_OF: Record<MetaMode, LensChangedLens> = {
@@ -104,6 +109,37 @@ export function setLevel(level: MetaLevel, paneId: number): void {
   const was = meta.getSnapshot().level;
   meta.set({ level });
   if (level !== was) emit(Signal.STREAM_LEVEL_SET, { level: LEVEL_OF[level] }, { pane_id: paneId });
+}
+
+const DELTA_KIND_OF: Readonly<Record<string, StreamGroupToggledKind>> = {
+  [EnvelopeKind.ModelThinking]: StreamGroupToggledKind.MODEL_THINKING,
+  [EnvelopeKind.ModelReplyFragment]: StreamGroupToggledKind.MODEL_REPLY_FRAGMENT,
+  [EnvelopeKind.ToolProgress]: StreamGroupToggledKind.TOOL_PROGRESS,
+  [EnvelopeKind.PromptFragment]: StreamGroupToggledKind.PROMPT_FRAGMENT,
+};
+
+export function groupKey(paneId: number, head: number): string {
+  return `${paneId}:${head}`;
+}
+
+function setGroup(head: number, kind: string, paneId: number, open: boolean): void {
+  const key = groupKey(paneId, head);
+  const was = meta.getSnapshot().open;
+  if (was.has(key) === open) return;
+  const next = new Set(was);
+  if (open) next.add(key);
+  else next.delete(key);
+  meta.set({ open: next });
+  const deltaKind = DELTA_KIND_OF[kind];
+  if (deltaKind) emit(Signal.STREAM_GROUP_TOGGLED, { kind: deltaKind, open }, { pane_id: paneId });
+}
+
+export function toggleGroup(head: number, kind: string, paneId: number): void {
+  setGroup(head, kind, paneId, !meta.getSnapshot().open.has(groupKey(paneId, head)));
+}
+
+export function openGroup(head: number, kind: string, paneId: number): void {
+  setGroup(head, kind, paneId, true);
 }
 
 function setSel(sel: number | null, paneId: number, how: SeqSelectedHow): void {

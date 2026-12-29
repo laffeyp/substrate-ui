@@ -5,7 +5,7 @@
 // Regenerate: python3 scripts/generate/gen_signals.py.
 // tests/scripts/test_signals_generated.py fails when stale.
 
-export const VOCAB_VERSION = "0.87";
+export const VOCAB_VERSION = "0.88";
 
 /** Each temporal rule's window in ms, by its id in temporal_invariants. */
 export const TEMPORAL_WITHIN_MS = { T1: 5000, T2: 15000, T3: 45000, T4: 1000, T5: 10000, T6: 10000 } as const;
@@ -115,6 +115,7 @@ export enum Signal {
   SERVER_UNCAUGHT = "SERVER_UNCAUGHT",
   STREAM_DIRECTION_SET = "STREAM_DIRECTION_SET",
   STREAM_LEVEL_SET = "STREAM_LEVEL_SET",
+  STREAM_GROUP_TOGGLED = "STREAM_GROUP_TOGGLED",
   SEQ_SELECTED = "SEQ_SELECTED",
   LANGUAGE_STREAM_SET = "LANGUAGE_STREAM_SET",
   LANGUAGE_VIEW_SET = "LANGUAGE_VIEW_SET",
@@ -576,6 +577,13 @@ export enum StreamDirectionSetDirection {
 export enum StreamLevelSetLevel {
   ALL = "all",
   APP = "app",
+}
+
+export enum StreamGroupToggledKind {
+  MODEL_THINKING = "model_thinking",
+  MODEL_REPLY_FRAGMENT = "model_reply_fragment",
+  TOOL_PROGRESS = "tool_progress",
+  PROMPT_FRAGMENT = "prompt_fragment",
 }
 
 export enum SeqSelectedHow {
@@ -1103,6 +1111,7 @@ export interface SignalPayloads {
   [Signal.SERVER_UNCAUGHT]: { thread: string; error_type: string; where: string };
   [Signal.STREAM_DIRECTION_SET]: { direction: StreamDirectionSetDirection };
   [Signal.STREAM_LEVEL_SET]: { level: StreamLevelSetLevel };
+  [Signal.STREAM_GROUP_TOGGLED]: { kind: StreamGroupToggledKind; open: boolean };
   [Signal.SEQ_SELECTED]: { seq: number | null; how: SeqSelectedHow };
   [Signal.LANGUAGE_STREAM_SET]: { stream: LanguageStreamSetStream };
   [Signal.LANGUAGE_VIEW_SET]: { view: LanguageViewSetView };

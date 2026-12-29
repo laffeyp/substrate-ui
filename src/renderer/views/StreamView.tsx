@@ -14,18 +14,22 @@
 // The selected row and its inspector are always drawn, wherever the view is scrolled (the editor's
 // ACTIVITY jumps to them).
 //
+// P-0.88-STREAM-DELTAS-GROUPED: consecutive deltas of one kind (thinking, reply fragments, tool
+// progress, prompt fragments) are one row, `kind ▸ ×n`, until a click opens the group; a seq
+// selected elsewhere inside a folded group opens it.
+//
 // F328: the inspector showed the payload with the producer's kind and instance merged in, which the
 // lanes read; it now shows the record's payload as it arrived, and the producer on its own line.
 
 import * as React from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { inspectorView, LANES, type LensRow } from "./stream_lanes";
 import { type StreamRow } from "./stream_rows";
 import { streamIndexFor, type StreamIndex } from "./stream_index_view";
 import { type EventTime } from "./event_time";
 import { find } from "../surface/find";
 import { stream } from "../app/state/stream";
-import { meta, pickSeq } from "./meta_state";
+import { groupKey, meta, openGroup, pickSeq, toggleGroup } from "./meta_state";
 import { stopFollowingStream } from "./scroll_follow";
 import { STICK_PX } from "./scroll_follow";
 import { SeqSelectedHow } from "../vocabulary/signals.gen";
@@ -246,17 +250,21 @@ function Row({
   r,
   down,
   onPick,
+  group,
 }: {
   r: LensRow;
   down: boolean;
   onPick: (ev: React.MouseEvent<HTMLDivElement>) => void;
+  group?: { size: number; open: boolean };
 }): React.ReactElement {
   return (
     <div
-      data-stream-row={String(r.seq)}
+      data-stream-row={group ? undefined : String(r.seq)}
+      data-stream-group={group ? String(r.seq) : undefined}
+      data-open={group ? (group.open ? "1" : "0") : undefined}
       className="hover-stream-row"
       onClick={onPick}
-      title="click to inspect · click again to close"
+      title={group ? "click to open or fold the group" : "click to inspect · click again to close"}
       style={{
         padding: "1px 16px",
         display: "flex",
@@ -279,7 +287,7 @@ function Row({
           whiteSpace: "nowrap",
         }}
       >
-        {r.line}
+        {group ? `${group.open ? "▾" : "▸"} ×${group.size}` : r.line}
       </span>
     </div>
   );
@@ -287,6 +295,7 @@ function Row({
 
 interface Parts {
   index: StreamIndex;
+  open: ReadonlySet<number>;
   app: boolean;
   down: boolean;
   sel: number | null;
@@ -297,9 +306,9 @@ interface Parts {
 }
 
 function drawnRows(parts: Parts, win: RowWindow): React.ReactNode[] {
-  const { index, app, down, sel, query, paneId, rowHeight, measure } = parts;
+  const { index, open, app, down, sel, query, paneId, rowHeight, measure } = parts;
   const out: React.ReactNode[] = [];
-  const count = index.shownCount(app);
+  const count = index.shownCountIn(app, open);
   let at = 0;
   for (const [from, to] of win.ranges) {
     if (from > at)
@@ -307,8 +316,20 @@ function drawnRows(parts: Parts, win: RowWindow): React.ReactNode[] {
         <div key={"gap" + at} data-stream-spacer="1" style={{ height: (from - at) * rowHeight }} />,
       );
     for (let i = from; i <= to; i++) {
-      const row = index.shownRow(app, i);
+      const { row, group } = index.shownEntry(app, i, open);
       const r = index.lensRow(row, { sel, app, query });
+      if (group) {
+        out.push(
+          <Row
+            key={"group" + r.seq}
+            r={{ ...r, bg: "transparent", opacity: 1 }}
+            down={down}
+            group={group}
+            onPick={() => toggleGroup(r.seq, row.rawKind, paneId)}
+          />,
+        );
+        continue;
+      }
       out.push(
         <React.Fragment key={r.seq}>
           <Row
@@ -341,6 +362,13 @@ export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
   const down = mt.dir === GraphDirection.Down;
   const app = mt.level === RevealLevel.App;
   const index = streamIndexFor(st.envelopes);
+  const open = useMemo(() => {
+    const heads = new Set<number>();
+    const prefix = groupKey(paneId, 0).slice(0, -1);
+    for (const key of mt.open)
+      if (key.startsWith(prefix)) heads.add(Number(key.slice(prefix.length)));
+    return heads;
+  }, [mt.open, paneId]);
   const query = fd.open && fd.scope === "stream" ? fd.q.trim().toLowerCase() : "";
   const listRef = useRef<HTMLDivElement | null>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
@@ -373,8 +401,13 @@ export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
     };
   }, []);
 
-  const count = index.shownCount(app);
-  const selected = mt.sel === null ? -1 : index.shownPosition(app, mt.sel);
+  const count = index.shownCountIn(app, open);
+  const selected = mt.sel === null ? -1 : index.positionIn(app, mt.sel, open);
+  const folded = mt.sel === null ? null : index.foldedHead(app, mt.sel, open);
+
+  useLayoutEffect(() => {
+    if (folded) openGroup(folded.seq, folded.rawKind, paneId);
+  }, [folded, paneId]);
   const layout = layoutOf(listRef.current, scrollerRef.current);
   const win = windowOf(
     count,
@@ -386,7 +419,7 @@ export function StreamView({ paneId }: { paneId: number }): React.ReactElement {
     layout.atBottom,
   );
   const children = drawnRows(
-    { index, app, down, sel: mt.sel, query, paneId, rowHeight, measure: insRef },
+    { index, open, app, down, sel: mt.sel, query, paneId, rowHeight, measure: insRef },
     win,
   );
 

@@ -16,11 +16,16 @@
 //     open, read at the record's last seq as `streamSpans` reads them;
 //   - the side graph's lanes, rebuilt only when a call, a result or a turn end arrived;
 //   - the seq to row map, the rows the `app` level shows, and find's match count for one query.
+// P-0.88-STREAM-DELTAS-GROUPED: each level also keeps its rows with every group of consecutive
+// deltas of one kind (`DELTA_KINDS`) folded into one entry, so the lens draws a group as one row
+// until the user opens it; the meta state holds which groups are open, passed in as their first
+// seqs.
 // No DOM, no state beyond the record. src/renderer/views/__tests__/stream_index_view.spec.ts checks
 // every answer against the whole-record functions.
 
 import { EnvelopeKind } from "../vocabulary/envelope_kinds.gen";
 import { TimeFold, type EventTime } from "./event_time";
+import { DeltaGroups, type ShownEntry } from "./stream_delta_groups";
 import {
   connector,
   lensRow,
@@ -95,6 +100,11 @@ export class StreamIndex {
   private readonly timeFold = new TimeFold();
   private readonly rowOf = new Map<number, number>();
   private readonly appRows: number[] = [];
+  private readonly groups = { all: new DeltaGroups(), app: new DeltaGroups() };
+  private readonly views = {
+    all: { read: -1, open: null as ReadonlySet<number> | null, list: [] as number[] },
+    app: { read: -1, open: null as ReadonlySet<number> | null, list: [] as number[] },
+  };
   private source: readonly RawEnvelope[] | null = null;
   private read = 0;
 
@@ -136,6 +146,10 @@ export class StreamIndex {
     this.closesPark.clear();
     this.rowOf.clear();
     this.appRows.length = 0;
+    this.groups.all.clear();
+    this.groups.app.clear();
+    this.views.all.read = -1;
+    this.views.app.read = -1;
     for (const lane of Object.values(this.lanes)) lane.clear();
     this.modelOpen = null;
     this.starts.clear();
@@ -160,7 +174,11 @@ export class StreamIndex {
     this.rows.push(row);
     this.rowOf.set(row.seq, at);
     this.timeFold.add(env);
-    if (!PLUMBING.has(row.rawKind)) this.appRows.push(at);
+    this.groups.all.add(at, row.rawKind);
+    if (!PLUMBING.has(row.rawKind)) {
+      this.appRows.push(at);
+      this.groups.app.add(at, row.rawKind);
+    }
     this.addSpans(row);
     if (row.rawKind === EnvelopeKind.ToolCall || row.rawKind === EnvelopeKind.ToolResult) {
       this.toolLanes = null;
@@ -311,6 +329,60 @@ export class StreamIndex {
       else hi = mid;
     }
     return lo < this.appRows.length && this.appRows[lo] === at ? lo : -1;
+  }
+
+  private folded(app: boolean, open: ReadonlySet<number>): number[] {
+    const groups = app ? this.groups.app : this.groups.all;
+    if (open.size === 0) return groups.entries;
+    const view = app ? this.views.app : this.views.all;
+    if (view.read === this.rows.length && view.open === open) return view.list;
+    const list: number[] = [];
+    for (const entry of groups.entries) {
+      list.push(entry);
+      if (entry < 0 && open.has(this.rows[-entry - 1].seq))
+        list.push(...(groups.members.get(-entry - 1) as number[]));
+    }
+    view.read = this.rows.length;
+    view.open = open;
+    view.list = list;
+    return list;
+  }
+
+  shownCountIn(app: boolean, open: ReadonlySet<number>): number {
+    return this.folded(app, open).length;
+  }
+
+  shownEntry(app: boolean, position: number, open: ReadonlySet<number>): ShownEntry {
+    const groups = app ? this.groups.app : this.groups.all;
+    const entry = this.folded(app, open)[position];
+    if (entry >= 0) return { row: this.rows[entry], group: null };
+    const row = this.rows[-entry - 1];
+    const size = (groups.members.get(-entry - 1) as number[]).length;
+    return { row, group: { size, open: open.has(row.seq) } };
+  }
+
+  positionIn(app: boolean, seq: number, open: ReadonlySet<number>): number {
+    const at = this.rowOf.get(seq);
+    if (at === undefined) return -1;
+    const list = this.folded(app, open);
+    if (open.size) return list.indexOf(at);
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const entry = list[mid];
+      if ((entry >= 0 ? entry : -entry - 1) < at) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < list.length && list[lo] === at ? lo : -1;
+  }
+
+  foldedHead(app: boolean, seq: number, open: ReadonlySet<number>): StreamRow | null {
+    const at = this.rowOf.get(seq);
+    if (at === undefined) return null;
+    const head = (app ? this.groups.app : this.groups.all).headOf.get(at);
+    if (head === undefined || open.has(this.rows[head].seq)) return null;
+    return this.rows[head];
   }
 
   rowBySeq(seq: number): StreamRow | undefined {

@@ -8,7 +8,9 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { GraphDirection, GraphMode, RevealLevel } from "../meta_state";
 import {
+  groupKey,
   meta,
+  openGroup,
   pickSeq,
   selectSeq,
   setDir,
@@ -17,9 +19,11 @@ import {
   splitAfterDrag,
   SPLIT_MAX,
   SPLIT_MIN,
+  toggleGroup,
 } from "../meta_state";
 import { clearBuffer, bufferedSignals } from "../../instrumentation/signal_emitter";
 import { SeqSelectedHow, Signal } from "../../vocabulary/signals.gen";
+import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 
 test("leaving the stream resets the direction to down; the stream keeps it", () => {
   setMode(GraphMode.Stream, 1, null);
@@ -63,6 +67,23 @@ test("each change of direction, level or lit seq is written once, in its pane; a
     [Signal.STREAM_LEVEL_SET, 2, { level: "app" }],
     [Signal.SEQ_SELECTED, 2, { seq: 9, how: "side_graph" }],
     [Signal.SEQ_SELECTED, 2, { seq: null, how: "side_graph" }],
+  ]);
+});
+
+void test("a delta group opens and folds per pane; opening an open group writes nothing", () => {
+  clearBuffer();
+  toggleGroup(12, EnvelopeKind.ModelThinking, 3);
+  assert.ok(meta.getSnapshot().open.has(groupKey(3, 12)));
+  assert.ok(!meta.getSnapshot().open.has(groupKey(4, 12)));
+  openGroup(12, EnvelopeKind.ModelThinking, 3);
+  toggleGroup(12, EnvelopeKind.ModelThinking, 3);
+  openGroup(40, EnvelopeKind.ModelReplyFragment, 3);
+  assert.ok(!meta.getSnapshot().open.has(groupKey(3, 12)));
+  const got = bufferedSignals().map((record) => [record.name, record.pane_id, record.payload]);
+  assert.deepStrictEqual(got, [
+    [Signal.STREAM_GROUP_TOGGLED, 3, { kind: "model_thinking", open: true }],
+    [Signal.STREAM_GROUP_TOGGLED, 3, { kind: "model_thinking", open: false }],
+    [Signal.STREAM_GROUP_TOGGLED, 3, { kind: "model_reply_fragment", open: true }],
   ]);
 });
 

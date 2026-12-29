@@ -1898,6 +1898,16 @@
       "rationale": "On the record, not the trace: no tag changes. ModelReplyFragment is declared by the model Producer; ToolProgress is injected through Runtime.inject_event, which refuses only reserved names and non-canonical payloads and so admits any kind by design, the topology's external= being where such a kind is declared. The fault is the declaration: SESSION_KINDS was a hand-written set that nothing derived from the registration, and test_kind_names compared it with a hand-written copy of itself, so it could not fail. SESSION_KINDS gains ModelReplyFragment, SESSION_EXTERNAL gains ToolProgress, and a test now compares SESSION_KINDS with what session_topology registers; the test that compared it with a copy of itself is gone. The kernel's inject_event is not changed here (substrate).",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-13, sprint 227; grounds: project \u2014 the closes of sprints 197, 198, 201, 203, 205, 206, 209, 217, 218, 219 and 225, card 227; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.88-STREAM-DELTAS-GROUPED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "STREAM_GROUP_TOGGLED {kind, open}: a group of consecutive deltas of one kind is one row in meta's stream lens until opened",
+      "source": "2026-12-28: one session's stream held 345 events, most of them ModelReplyFragment and ModelThinking rows, burying the tool calls and replies; the Architect asked that such deltas be collapsed unless opened",
+      "rationale": "Opening and folding a group is a user action, and every user action has a tag (P-0.24-ACTIONS). The record is unchanged; only the lens folds rows.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-28; grounds: project \u2014 the Architect's request of 2026-12-28; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

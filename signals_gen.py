@@ -7,7 +7,7 @@ tests/scripts/test_signals_generated.py fails when stale."""
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.87"
+VOCAB_VERSION = "0.88"
 
 
 class Signal(StrEnum):
@@ -115,6 +115,7 @@ class Signal(StrEnum):
     SERVER_UNCAUGHT = "SERVER_UNCAUGHT"
     STREAM_DIRECTION_SET = "STREAM_DIRECTION_SET"
     STREAM_LEVEL_SET = "STREAM_LEVEL_SET"
+    STREAM_GROUP_TOGGLED = "STREAM_GROUP_TOGGLED"
     SEQ_SELECTED = "SEQ_SELECTED"
     LANGUAGE_STREAM_SET = "LANGUAGE_STREAM_SET"
     LANGUAGE_VIEW_SET = "LANGUAGE_VIEW_SET"
@@ -576,6 +577,13 @@ class StreamDirectionSetDirection(StrEnum):
 class StreamLevelSetLevel(StrEnum):
     ALL = "all"
     APP = "app"
+
+
+class StreamGroupToggledKind(StrEnum):
+    MODEL_THINKING = "model_thinking"
+    MODEL_REPLY_FRAGMENT = "model_reply_fragment"
+    TOOL_PROGRESS = "tool_progress"
+    PROMPT_FRAGMENT = "prompt_fragment"
 
 
 class SeqSelectedHow(StrEnum):
