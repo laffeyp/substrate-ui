@@ -12,7 +12,7 @@ Pick the model. The driver list carries every Ollama cloud and local model on th
 
 Pick the workspace. Each pane runs in a workspace: a repo the model will work on, or a per-session sandbox. Resuming an existing session reattaches it to the workspace it opened in.
 
-Set the guidance. The four levels — harness, low, medium, high — are four bundles of system-prompt text the model reads at session open. `harness` is Substrate's loop rules alone, for a CLI agent that carries its own instructions; the three `standard` levels add more writing guidance in each step up. Length (terse, normal, full) and tone (blunt, neutral, formal, dry) sit beside the level: each writes one or two sentences, the same on every model. A change mid-session rewrites the next prompt.
+Set the guidance: the system context the model reads at session open, and the length and tone hooks on each prompt.
 
 The window has five meta tabs:
 
