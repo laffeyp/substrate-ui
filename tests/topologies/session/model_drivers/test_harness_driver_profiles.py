@@ -20,6 +20,7 @@ from substrate_language_models.model_call import ModelRequest
 import server
 from topologies.session.model_drivers import cli_catalog
 from topologies.session.model_drivers import cli_versions
+from topologies.session.model_drivers.cli_versions import CliVersions
 from topologies.session.model_drivers.responders import Responders
 import pwd
 from support.serving import call
@@ -71,32 +72,15 @@ def test_the_daemon_builds_codex_to_run_outside_a_git_repo(responders: Responder
     )
 
 
-def test_the_cursor_model_list_heading_is_not_a_model() -> None:
-    text = (
-        "Available models\n\n"
-        "auto - Auto (default)\n"
-        "gpt-5.3-codex-low - Codex 5.3 Low\n"
-        "composer-2.5 - Composer 2.5\n"
+def test_the_daemon_builds_grok_in_one_call_mode_approving_its_tools(
+    responders: Responders, versions: CliVersions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        versions, "probe", lambda _name: cli_versions.VersionTree((), None, "unread", unread="-")
     )
-    parsed = cli_versions.parse_cursor_agent_list_models(text)
-    assert parsed is not None
-    pins = [pin.id for family in parsed.families for pin in family.pins]
-    assert pins == ["auto", "gpt-5.3-codex-low", "composer-2.5"]
-    assert parsed.default_pin_id == "auto"
-    assert parsed.default_family == "auto"
-
-
-def test_the_daemon_builds_cursor_agent_trusted_and_forced(responders: Responders) -> None:
-    responder = responders.responder("cursor-agent", workspace="/tmp")
+    responder = responders.responder("grok", workspace="/tmp")
     assert isinstance(responder, CommandLineResponder)
-    assert responder.command[:6] == (
-        "cursor-agent",
-        "-p",
-        "--trust",
-        "--force",
-        "--sandbox",
-        "disabled",
-    )
+    assert responder.command[:3] == ("grok", "-p", "--always-approve")
 
 
 @pytest.mark.skipif(
@@ -116,7 +100,7 @@ def test_codex_answers_in_a_plain_directory(
     os.environ.get("SUBSTRATE_LIVE_DRIVER_TESTS") != "1",
     reason="real driver turns; run on demand with SUBSTRATE_LIVE_DRIVER_TESTS=1",
 )
-@pytest.mark.parametrize("driver", ["claude", "codex", "cursor-agent"])
+@pytest.mark.parametrize("driver", ["claude", "codex", "grok"])
 def test_each_harness_driver_writes_a_file_in_a_plain_directory(
     responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, driver: str
 ) -> None:

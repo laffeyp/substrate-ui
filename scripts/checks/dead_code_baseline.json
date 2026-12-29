@@ -511,6 +511,12 @@
       "note": "a field of the JSON answer of /api/models"
     },
     {
+      "file": "topologies/session/model_drivers/cli_versions.py",
+      "kind": "unused variable",
+      "symbol": "unread",
+      "note": "a field of the JSON answer of /api/models"
+    },
+    {
       "file": "topologies/session/model_drivers/context_window.py",
       "kind": "unused variable",
       "symbol": "LIVE",

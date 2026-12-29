@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 729
-status: pending
+status: closed
 phase: model lists from providers
 pass_kind: functional
 plan: process/planning/2026-12-25-model-lists-from-providers/PLAN-2026-12-29-model-lists-from-providers-r4.md (serves ML4, ML6, ML7)

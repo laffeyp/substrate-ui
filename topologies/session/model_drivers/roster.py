@@ -12,8 +12,8 @@ import msgspec
 from substrate_language_models.ollama.connection import ollama_base_url
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from topologies.session.model_drivers.cli_versions import CliVersions
-from topologies.session.model_drivers.ollama_probe import OllamaProbe
+from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree
+from topologies.session.model_drivers.ollama_probe import OllamaProbe, ReasoningLevels
 
 _DETERMINISTIC = "deterministic"
 _TAGS_TIMEOUT_S = 2
@@ -62,6 +62,10 @@ def _default_model(ollama: list[str], drivers: list[str]) -> str:
     return next(iter([*preferred, *drivers, *ollama]), _DETERMINISTIC)
 
 
+def _listed_levels(tree: VersionTree) -> ReasoningLevels:
+    return ReasoningLevels(tree.reasoning.get(tree.default_family or "", ()))
+
+
 def agent_models(versions: CliVersions, probe: OllamaProbe) -> dict[str, object]:
     ollama = _ollama_models()
     drivers = _installed_drivers()
@@ -70,7 +74,10 @@ def agent_models(versions: CliVersions, probe: OllamaProbe) -> dict[str, object]
     return {
         "models": models,
         "cli": drivers,
-        "reasoning_levels": {name: probe.reasoning(name) for name in models},
+        "reasoning_levels": {
+            name: _listed_levels(trees[name]) if name in trees else probe.reasoning(name)
+            for name in models
+        },
         "cli_login_supported": [name for name in drivers if KNOWN_CLI_ADAPTERS[name].login_command],
         "cli_versions": {name: tree for name, tree in trees.items() if tree.families},
         "ollama_cloud": [model for model in ollama if _is_cloud(model)],

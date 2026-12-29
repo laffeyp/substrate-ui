@@ -8,7 +8,7 @@
 // keydown events, translates them to escape sequences (arrows, Enter,
 // Ctrl-C, Backspace, printable chars), and POSTs to the pty's stdin
 // endpoint. The card handles the login shapes Substrate ships:
-// URL-based device flows (codex, cursor-agent, claude) show the URL as
+// URL-based device flows (codex, grok, claude) show the URL as
 // a click; interactive TUI walks (opencode's provider picker) navigate
 // via arrow keys the same way iTerm handles them.
 //

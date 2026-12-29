@@ -12,7 +12,7 @@ You open a pane, pick a model and a workspace, and talk to the model while the w
 
 ## What you can do with it
 
-Pick the model. The driver list carries the three CLI agents (`claude`, `codex`, `cursor-agent`), every Ollama Cloud and local model on the box, and a deterministic stand-in for scripted runs. The CLI agents sign in from inside the app's input bar.
+Pick the model. The driver list carries the three CLI agents (`claude`, `codex`, `grok`), every Ollama Cloud and local model on the box, and a deterministic stand-in for scripted runs. The CLI agents sign in from inside the app's input bar.
 
 Pick the workspace. Each pane runs in a workspace — a repo the model will work on, a per-session sandbox, or an isolated git worktree. Resuming an existing session reattaches it to the workspace it opened in.
 

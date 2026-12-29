@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // UI sprint 135: a harness driver's own tool calls count in the session bar's turn line. Before,
-// only Substrate's ToolCall counted, so a claude, codex or cursor-agent turn read "no tools".
+// only Substrate's ToolCall counted, so a claude, codex or grok turn read "no tools".
 // Sprint 530: the activity strip reads from indexed snapshot fields, not rawEnvelopes.
 //
 // The bar line's settings tail (src/renderer/views/session_bar_line.ts, UI sprint 172).

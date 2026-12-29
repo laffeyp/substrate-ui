@@ -94,7 +94,7 @@ class OllamaProbe:
         return True if answer is None else answer.thinks
 
     def reasoning(self, name: str) -> ReasoningLevels:
-        if name in KNOWN_CLI_ADAPTERS:
-            return ReasoningLevels(KNOWN_CLI_ADAPTERS[name].reasoning_levels)
-        answer = None if name == "deterministic" else self.answer(name)
+        if name in KNOWN_CLI_ADAPTERS or name == "deterministic":
+            return ReasoningLevels()
+        answer = self.answer(name)
         return ReasoningLevels() if answer is None else answer.reasoning

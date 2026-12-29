@@ -2,16 +2,17 @@
 // Copyright (C) 2026 Peter Laffey
 // A CLI agent that refuses a turn for want of a sign-in opens the sign-in card (sprint 725).
 //
-// The CLI: a script named `cursor-agent` in a directory of the gate's own, first on the daemon's
-// PATH. `status` prints "Logged in" and exits 0, as cursor-agent did on 2026-12-29 with a stale
-// login; `--list-models` prints nothing; `login` runs tests/fixtures/fake_cli.py (mode echo); any
-// other call, a turn, prints cursor-agent's refusal and exits 1. SUBSTRATE_CLI_ADAPTERS names
-// cursor-agent alone and SHELL is /usr/bin/true, as in signin_load.ts, so no real CLI runs.
+// The CLI: a script named `grok` in a directory of the gate's own, first on the daemon's PATH.
+// `whoami` prints "Logged in" and exits 0, as cursor-agent's status did on 2026-12-29 with a stale
+// login; `agent` (the model list) prints nothing; `login` runs tests/fixtures/fake_cli.py (mode
+// echo); any other call, a turn, prints cursor-agent's refusal and exits 1, since no grok refusal
+// is recorded. SUBSTRATE_CLI_ADAPTERS names grok alone and SHELL is /usr/bin/true, as in
+// signin_load.ts, so no real CLI runs.
 //
-// Steps: pane 1's picker, the sandbox row, the cursor-agent row (the status check answers signed
+// Steps: pane 1's picker, the sandbox row, the grok row (the status check answers signed
 // in: no card), guidance, length, tone; send "hello". The turn returns with a model error; the
 // pane then draws the sign-in card.
-// window-1.jsonl then holds, for cursor-agent in pane 1: CLI_STATUS_CHECKED authed=true, then
+// window-1.jsonl then holds, for grok in pane 1: CLI_STATUS_CHECKED authed=true, then
 // CLI_LOGIN_PROMPTED because=refused, once.
 
 import { spawnSync } from "node:child_process";
@@ -24,7 +25,7 @@ import { scratchDir } from "../library/scratch_folders";
 import { firstVisible, waitForApp } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
 
-const CLI = "cursor-agent";
+const CLI = "grok";
 const REFUSAL =
   "Error: Authentication required. Please run 'agent login' first, or set CURSOR_API_KEY environment variable.";
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -41,8 +42,8 @@ function standIn(): string {
     join(bin, CLI),
     [
       "#!/bin/sh",
-      `if [ "$1" = status ]; then echo "Logged in"; exit 0; fi`,
-      `if [ "$1" = --list-models ]; then exit 0; fi`,
+      `if [ "$1" = whoami ]; then echo "Logged in"; exit 0; fi`,
+      `if [ "$1" = agent ]; then exit 0; fi`,
       `if [ "$1" = login ]; then exec '${python}' '${script}' echo; fi`,
       `echo "${REFUSAL}" >&2`,
       "exit 1",

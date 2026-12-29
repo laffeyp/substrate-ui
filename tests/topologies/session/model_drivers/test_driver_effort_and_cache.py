@@ -39,23 +39,23 @@ def test_effort_argv_codex_appends_config_override() -> None:
     assert out[out.index("-c") + 1] == "model_reasoning_effort=medium"
 
 
-def test_effort_argv_cursor_rewrites_the_model_value() -> None:
-    cmd = ["cursor-agent", "-p", "--model", "claude-opus-4-8", "--force"]
-    out = cli_versions.effort_argv("cursor-agent", "high", cmd)
-    assert out[out.index("--model") + 1] == "claude-opus-4-8[effort=high]"
-    assert cmd[cmd.index("--model") + 1] == "claude-opus-4-8"
+def test_effort_argv_grok_appends_reasoning_effort() -> None:
+    cmd = ["grok", "-p", "-m", "grok-4.7", "--always-approve"]
+    out = cli_versions.effort_argv("grok", "high", cmd)
+    assert out[-2:] == ["--reasoning-effort", "high"]
+    assert cmd == ["grok", "-p", "-m", "grok-4.7", "--always-approve"]
 
 
-def test_effort_argv_cursor_without_model_is_unchanged() -> None:
-    cmd = ["cursor-agent", "-p", "--trust"]
-    assert cli_versions.effort_argv("cursor-agent", "high", cmd) == cmd
+def test_effort_argv_grok_without_model_appends_reasoning_effort() -> None:
+    cmd = ["grok", "-p", "--always-approve"]
+    assert cli_versions.effort_argv("grok", "high", cmd) == [*cmd, "--reasoning-effort", "high"]
 
 
 def test_effort_argv_off_is_unchanged_for_every_cli() -> None:
     for name, cmd in (
         ("claude", ["claude", "-p"]),
         ("codex", ["codex", "exec"]),
-        ("cursor-agent", ["cursor-agent", "-p", "--model", "sonnet-4"]),
+        ("grok", ["grok", "-p", "-m", "grok-4.7"]),
     ):
         assert cli_versions.effort_argv(name, "off", cmd) == cmd
 

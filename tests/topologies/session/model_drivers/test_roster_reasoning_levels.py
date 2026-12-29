@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The reasoning levels of each model: read from what Ollama reports, or from a driver's entry."""
+"""The reasoning levels of each model: read from what Ollama reports, or from the levels a driver's
+program lists for its default model."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ import pytest
 
 from topologies.session.model_drivers import roster
 from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree
+from topologies.session.model_drivers.driver import ModelFamily, ModelPin
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.ollama_probe import ReasoningLevels
 from topologies.session.model_drivers.ollama_probe import thinking_to_levels
@@ -34,17 +36,22 @@ def test_what_ollama_reports_becomes_levels(thinking: object, levels: ReasoningL
     assert thinking_to_levels(thinking) == levels
 
 
-@pytest.mark.parametrize(
-    ("name", "levels"),
-    [
-        ("claude", ("low", "medium", "high", "xhigh", "max")),
-        ("codex", ("minimal", "low", "medium", "high", "xhigh")),
-        ("cursor-agent", ("low", "medium", "high")),
-        ("deterministic", ()),
-    ],
-)
-def test_a_driver_has_the_levels_of_its_entry(name: str, levels: tuple[str, ...]) -> None:
-    assert OllamaProbe().reasoning(name) == ReasoningLevels(levels)
+_LISTED = {
+    "claude": ("low", "medium", "high", "xhigh", "max"),
+    "codex": ("low", "medium", "high", "xhigh", "max", "ultra", "persistent"),
+    "grok": ("low", "medium", "high", "xhigh"),
+}
+
+
+def _listed(name: str) -> VersionTree:
+    pin = ModelPin(f"{name}-model", f"{name}-model", ())
+    family = ModelFamily(pin.id, pin.label, pin.id, (pin,))
+    return VersionTree((family,), pin.id, "live", reasoning={pin.id: _LISTED[name]})
+
+
+@pytest.mark.parametrize("name", ["claude", "codex", "grok", "deterministic"])
+def test_a_driver_types_no_levels_of_its_own(name: str) -> None:
+    assert OllamaProbe().reasoning(name) == NONE
 
 
 def test_a_model_is_asked_for_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -90,16 +97,16 @@ def test_a_probe_that_failed_is_asked_again(monkeypatch: pytest.MonkeyPatch) -> 
 def test_the_roster_has_the_levels_of_every_model(monkeypatch: pytest.MonkeyPatch) -> None:
     versions = CliVersions()
     monkeypatch.setattr("shutil.which", lambda command: f"/bin/{command}")
-    monkeypatch.setattr(versions, "probe", lambda name: VersionTree((), None, "curated"))
+    monkeypatch.setattr(versions, "probe", _listed)
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
     monkeypatch.delenv("SUBSTRATE_CLI_ADAPTERS", raising=False)
 
     answer = roster.agent_models(versions, OllamaProbe())
 
     assert answer["reasoning_levels"] == {
-        "claude": ReasoningLevels(("low", "medium", "high", "xhigh", "max")),
-        "codex": ReasoningLevels(("minimal", "low", "medium", "high", "xhigh")),
-        "cursor-agent": ReasoningLevels(("low", "medium", "high")),
+        "claude": ReasoningLevels(_LISTED["claude"]),
+        "codex": ReasoningLevels(_LISTED["codex"]),
+        "grok": ReasoningLevels(_LISTED["grok"]),
         "deterministic": NONE,
     }
-    assert answer["models"] == ["claude", "codex", "cursor-agent", "deterministic"]
+    assert answer["models"] == ["claude", "codex", "grok", "deterministic"]

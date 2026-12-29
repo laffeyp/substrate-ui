@@ -197,11 +197,11 @@ def test_start_refuses_a_cli_it_cannot_spawn(
     assert _refusals(mark) == [(CLI, code) for _, code, _ in cases]
 
 
-def test_start_gives_cursor_agent_a_flag_that_keeps_its_login_url_in_the_terminal(
+def test_start_gives_grok_a_flag_that_keeps_its_login_url_in_the_terminal(
     base: str, cli: Callable[..., str]
 ) -> None:
     for name, shown in (
-        ("cursor-agent", b"NO_OPEN_BROWSER=1\r\n"),
+        ("grok", b"NO_OPEN_BROWSER=1\r\n"),
         ("fake-login", b"NO_OPEN_BROWSER=unset\r\n"),
     ):
         cli(name, "env")

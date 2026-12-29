@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // Minimal ANSI/CSI parser for the SignInTerminal terminal view.
 //
-// Handles the subset that opencode's TUI picker + codex/cursor-agent/
+// Handles the subset that opencode's TUI picker + codex/grok/
 // claude login flows actually emit:
 //   - SGR (\x1b[<n>[;<n>...]m) — color + bold + reset
 //   - Cursor up/down/left/right (\x1b[<n>A/B/C/D), defaults to 1

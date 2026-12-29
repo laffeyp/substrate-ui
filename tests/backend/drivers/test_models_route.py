@@ -33,29 +33,29 @@ def two_ollama_models(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def only_cursor_installed(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
+def only_grok_installed(app: server.App, monkeypatch: pytest.MonkeyPatch) -> None:
     def which(command: str, *_given: object, **_settings: object) -> str | None:
-        return "/bin/x" if command == "cursor-agent" else None
+        return "/bin/x" if command == "grok" else None
 
     auto = ModelFamily("auto", "Auto", "auto", (ModelPin("auto", "auto", ("--model", "auto")),))
     monkeypatch.setattr(shutil, "which", which)
     monkeypatch.setattr(
-        app.cli_versions, "probe", lambda _name: VersionTree((auto,), "auto", "curated")
+        app.cli_versions, "probe", lambda _name: VersionTree((auto,), "auto", "live")
     )
 
 
-@pytest.mark.usefixtures("two_ollama_models", "only_cursor_installed")
+@pytest.mark.usefixtures("two_ollama_models", "only_grok_installed")
 def test_models_endpoint_lists_drivers_with_a_default(base: str) -> None:
     status, roster = call("GET", base + "/api/models")
     assert status == 200, roster
-    assert roster["cli"] == ["cursor-agent"]
+    assert roster["cli"] == ["grok"]
     assert roster["models"] == [
         "kimi-k2.7-code:cloud",
         "llama3:8b",
-        "cursor-agent",
+        "grok",
         "deterministic",
     ]
     assert roster["ollama_cloud"] == ["kimi-k2.7-code:cloud"]
     assert roster["ollama_local"] == ["llama3:8b"]
     assert roster["default"] == "kimi-k2.7-code:cloud", "a verified-agentic cloud tag wins"
-    assert set(roster["cli_versions"]) == {"cursor-agent"}
+    assert set(roster["cli_versions"]) == {"grok"}

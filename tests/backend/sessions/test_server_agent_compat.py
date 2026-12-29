@@ -127,7 +127,7 @@ def test_refused_workspace_gets_the_create_routes_answer(base_and_store: tuple[s
         ("model=ollama", "model=ollama needs name=<ollama tag>"),
         (
             "model=nobody",
-            "unknown model 'nobody'; one of: deterministic, ollama, claude, codex, cursor-agent",
+            "unknown model 'nobody'; one of: deterministic, ollama, claude, codex, grok",
         ),
         ("session=a%2Fb&model=nobody", "session must be one path component, got 'a/b'"),
         (

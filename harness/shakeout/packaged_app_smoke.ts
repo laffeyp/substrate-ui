@@ -99,7 +99,7 @@ const DRIVER_OVERRIDE = process.env.SMOKE_DRIVER || "";
 let DRIVER = "";
 const LAUNCHD_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const BUNDLED_PY = join(APP_RESOURCES, "python", "bin", "python3");
-const CLI_NAMES = ["claude", "codex", "cursor-agent"];
+const CLI_NAMES = ["claude", "codex", "grok"];
 
 type Fail = (msg: string) => never;
 const die: Fail = (msg) => {

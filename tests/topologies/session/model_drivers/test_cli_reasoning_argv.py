@@ -31,7 +31,7 @@ _FAKE_SOURCE = (
     "print(json.dumps(events[os.environ['FAKE_FMT']]))\n"
 )
 
-_BASE_ARGS = {"claude": [], "codex": [], "cursor-agent": ["--model", "sonnet-4"]}
+_BASE_ARGS = {"claude": [], "codex": [], "grok": ["-m", "grok-4.7"]}
 
 
 def _install_fake(versions: CliVersions, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -69,7 +69,7 @@ def _has_pair(argv: list[str], flag: str, value: str) -> bool:
 def _no_effort(argv: list[str]) -> None:
     assert "--effort" not in argv
     assert not any(a.startswith("model_reasoning_effort=") for a in argv)
-    assert not any("[effort=" in a for a in argv)
+    assert "--reasoning-effort" not in argv
 
 
 def test_claude_effort_in_argv(
@@ -90,11 +90,10 @@ def test_codex_effort_in_argv(
     _no_effort(_spawned_argv(responders, tmp_path, monkeypatch, "codex", "off"))
 
 
-def test_cursor_effort_in_argv(
+def test_grok_effort_in_argv(
     versions: CliVersions, responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _install_fake(versions, tmp_path, monkeypatch)
-    argv = _spawned_argv(responders, tmp_path, monkeypatch, "cursor-agent", "high")
-    at = argv.index("--model")
-    assert argv[at + 1].endswith("[effort=high]")
-    _no_effort(_spawned_argv(responders, tmp_path, monkeypatch, "cursor-agent", "off"))
+    argv = _spawned_argv(responders, tmp_path, monkeypatch, "grok", "high")
+    assert _has_pair(argv, "--reasoning-effort", "high")
+    _no_effort(_spawned_argv(responders, tmp_path, monkeypatch, "grok", "off"))

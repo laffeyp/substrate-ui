@@ -27,10 +27,10 @@ function pane(viewOnly = false): RunController {
   } as unknown as SubstrateClient;
   const controller = new RunController(client);
   controller.paneId = 1;
-  controller.catalog.cliLoginSupported = ["cursor-agent"];
+  controller.catalog.cliLoginSupported = ["grok"];
   (controller as unknown as { patch(d: object): void }).patch({
     sessionId: "s_test",
-    driver: "cursor-agent",
+    driver: "grok",
     viewOnly,
   });
   return controller;
@@ -74,7 +74,7 @@ void test("a refused turn opens the sign-in card once, with because=refused", ()
   const controller = pane();
   fold(controller).handleEnvelope("s_test", park(5, CURSOR_REFUSAL));
   assert.strictEqual(prompts(controller), 1);
-  assert.deepStrictEqual(prompted(), [{ pane_id: 1, driver: "cursor-agent", because: "refused" }]);
+  assert.deepStrictEqual(prompted(), [{ pane_id: 1, driver: "grok", because: "refused" }]);
 });
 
 void test("a refusal a later turn end supersedes in the same drain opens nothing", () => {

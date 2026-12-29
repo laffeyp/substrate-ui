@@ -41,10 +41,10 @@ def _is_not_signed_out(_printed: str, said: str) -> bool:
 _IS_SIGNED_IN: dict[str, Callable[[str, str], bool]] = {
     "claude": _claude_is_signed_in,
     "codex": _is_not_signed_out,
-    "cursor-agent": _is_not_signed_out,
+    "grok": _is_not_signed_out,
 }
 
-_LOGIN_ENVIRONMENT: dict[str, dict[str, str]] = {"cursor-agent": {"NO_OPEN_BROWSER": "1"}}
+_LOGIN_ENVIRONMENT: dict[str, dict[str, str]] = {"grok": {"NO_OPEN_BROWSER": "1"}}
 
 
 def cli_status(cli_name: str, timeout: float = 5.0) -> dict[str, Any]:

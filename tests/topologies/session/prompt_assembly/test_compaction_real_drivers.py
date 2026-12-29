@@ -54,8 +54,8 @@ _CLI = {
         CODEX_JSON,
         ["--json"],
     ),
-    "cursor-agent": (
-        ["cursor-agent", "-p", "--trust", "--force", "--sandbox", "disabled"],
+    "grok": (
+        ["grok", "-p", "--always-approve"],
         CURSOR_STREAM_JSON,
         ["--output-format", "stream-json"],
     ),
@@ -98,7 +98,7 @@ def _driver(name: str, work: Path) -> tuple[Any, dict[str, Any], int, str]:
 
 
 @pytest.mark.timeout(900)
-@pytest.mark.parametrize("name", ["claude", "codex", "cursor-agent", _OLLAMA])
+@pytest.mark.parametrize("name", ["claude", "codex", "grok", _OLLAMA])
 def test_a_heavy_turn_does_not_erase_earlier_requests(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:

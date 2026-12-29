@@ -20,7 +20,7 @@ def test_each_harness_profile_streams() -> None:
     expected = {
         "claude": ("claude-stream-json", ("--output-format", "stream-json", "--verbose")),
         "codex": ("codex-json", ("--json",)),
-        "cursor-agent": ("cursor-stream-json", ("--output-format", "stream-json")),
+        "grok": ("cursor-stream-json", ("--output-format", "stream-json")),
     }
     for name, (stream_format, flags) in expected.items():
         driver = cli_catalog.KNOWN_CLI_ADAPTERS[name]
@@ -49,7 +49,7 @@ def test_mcp_flags_per_driver(responders: Responders) -> None:
     assert responders.mcp_flags("claude", "s_1") == []
 
 
-def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
+def test_grok_gets_mcp_only_in_a_per_session_sandbox(
     responders: Responders, tmp_path: Path
 ) -> None:
     responders.set_mcp_address("http://127.0.0.1:9999")
@@ -58,10 +58,10 @@ def test_cursor_gets_mcp_only_in_a_per_session_sandbox(
     sandbox.mkdir(parents=True)
     picked = tmp_path / "my-repo"
     picked.mkdir()
-    assert responders.mcp_flags("cursor-agent", "s_1", str(sandbox)) == ["--approve-mcps"]
-    assert responders.mcp_flags("cursor-agent", "s_1", str(picked)) == []
-    responders.write_mcp_config("cursor-agent", "s_1", str(sandbox))
-    responders.write_mcp_config("cursor-agent", "s_1", str(picked))
+    assert responders.mcp_flags("grok", "s_1", str(sandbox)) == ["--approve-mcps"]
+    assert responders.mcp_flags("grok", "s_1", str(picked)) == []
+    responders.write_mcp_config("grok", "s_1", str(sandbox))
+    responders.write_mcp_config("grok", "s_1", str(picked))
     config = json.loads((sandbox / ".cursor" / "mcp.json").read_text())
     assert config == {
         "mcpServers": {"substrate": {"url": "http://127.0.0.1:9999/api/session/s_1/mcp"}}

@@ -1,0 +1,15 @@
+{"type":"system","subtype":"init","apiKeySource":"login","cwd":"<scratch>","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","model":"grok-4.7","permissionMode":"default"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Read the file note.txt with your file tool and reply with its contents."}]},"session_id":"04847f03-c628-44f8-bb74-d3f00c437b66"}
+{"type":"thinking","subtype":"delta","text":"The","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585708727}
+{"type":"thinking","subtype":"delta","text":" user","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585708733}
+{"type":"thinking","subtype":"delta","text":" wants","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585708821}
+{"type":"thinking","subtype":"delta","text":" me to read note.txt and reply with its contents.","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585709159}
+{"type":"thinking","subtype":"completed","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585709177}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Reading `note.txt` in full and returning its contents."}]},"session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585709193}
+{"type":"tool_call","subtype":"started","call_id":"call-55e7e140-0460-4ee2-82e2-1005a8cf4520-0\nfc_9f1a632f-7980-9e37-9c77-db8dafea9f82_0","tool_call":{"readToolCall":{"args":{"path":"<scratch>"}},"startedAtMs":"1798585709193"},"session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585709193}
+{"type":"tool_call","subtype":"completed","call_id":"call-55e7e140-0460-4ee2-82e2-1005a8cf4520-0\nfc_9f1a632f-7980-9e37-9c77-db8dafea9f82_0","tool_call":{"readToolCall":{"args":{"path":"<scratch>"},"result":{"success":{"content":"hello\n","totalLines":1,"path":"<scratch>"}}},"startedAtMs":"1798585709193","completedAtMs":"1798585709251"},"session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585709251}
+{"type":"thinking","subtype":"delta","text":"Simple.","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585710054}
+{"type":"thinking","subtype":"delta","text":" Reply with contents.","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585710055}
+{"type":"thinking","subtype":"completed","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","timestamp_ms":1798585710064}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"hello"}]},"session_id":"04847f03-c628-44f8-bb74-d3f00c437b66"}
+{"type":"result","subtype":"success","duration_ms":5015,"duration_api_ms":5015,"is_error":false,"result":"Reading `note.txt` in full and returning its contents.hello","session_id":"04847f03-c628-44f8-bb74-d3f00c437b66","request_id":"75b1e517-f020-4ed5-ae0d-a9546dd79597","usage":{"inputTokens":19909,"outputTokens":83,"cacheReadTokens":22144,"cacheWriteTokens":0,"reasoningTokens":36}}

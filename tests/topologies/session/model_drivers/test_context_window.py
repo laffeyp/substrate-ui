@@ -22,7 +22,7 @@ from substrate import Event
 def test_the_model_comes_from_the_command() -> None:
     assert model_from_command(["claude", "-p", "--model", "claude-opus-4-5"]) == "claude-opus-4-5"
     assert model_from_command(["codex", "exec", "-m", "gpt-5"]) == "gpt-5"
-    assert model_from_command(["cursor-agent", "--model=sonnet-4"]) == "sonnet-4"
+    assert model_from_command(["grok", "--model=grok-4.7"]) == "grok-4.7"
     assert model_from_command(["claude", "-p"]) is None
 
 
@@ -65,13 +65,13 @@ def test_codexs_configured_model_is_looked_up(tmp_path: Path) -> None:
 
 def test_an_undocumented_model_falls_to_the_config_then_the_default(tmp_path: Path) -> None:
     config = tmp_path / "config.toml"
-    config.write_text("[driver.cursor-agent]\ncontext_tokens = 150000\n")
-    command = ["cursor-agent", "-p", "--model", "sonnet-4"]
-    assert resolve_cli_context("cursor-agent", command, config_path=config) == (
+    config.write_text("[driver.grok]\ncontext_tokens = 150000\n")
+    command = ["grok", "-p", "-m", "grok-4.7"]
+    assert resolve_cli_context("grok", command, config_path=config) == (
         150_000,
         ContextSource.CONFIG,
     )
-    assert resolve_cli_context("cursor-agent", command, config_path=tmp_path / "x.toml") == (
+    assert resolve_cli_context("grok", command, config_path=tmp_path / "x.toml") == (
         100_000,
         ContextSource.DEFAULT,
     )

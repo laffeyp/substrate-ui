@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // UI sprint 129 — a harness driver's tool calls (kernel K282) are tool cards in the transcript.
 //
-// A claude, codex or cursor-agent session records each call to its own tools as a HarnessToolCall /
+// A claude, codex or grok session records each call to its own tools as a HarnessToolCall /
 // HarnessToolResult pair, and each call it makes to Substrate's tools over MCP as Substrate's own
 // ToolCall / ToolResult with origin `mcp` (kernel K286).
 //

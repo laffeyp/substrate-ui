@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The models of each driver, as its program lists them or as the catalog does, and the argv that
-runs one."""
+"""The models of each driver, as its program lists them, and the argv that runs one."""
 
 from __future__ import annotations
 
 import subprocess
 import time
-from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
 
@@ -19,7 +17,6 @@ from topologies.session.model_drivers.driver import Driver, ModelFamily, ModelPi
 
 _VERSION_CACHE_TTL_S = 300.0
 _LIST_TIMEOUT_S = 6.0
-_DEFAULT_MARK = "(default)"
 
 
 class VersionTree(Struct, frozen=True):
@@ -29,6 +26,7 @@ class VersionTree(Struct, frozen=True):
     default_pin_id: str | None | UnsetType = UNSET
     reasoning: dict[str, tuple[str, ...]] = {}
     context_windows: dict[str, int] = {}
+    unread: str | None = None
 
     def pin(self, version: str | None) -> ModelPin | None:
         wanted = self.default_family if version is None else version
@@ -38,35 +36,6 @@ class VersionTree(Struct, frozen=True):
             if version is not None and (pin := family.pin(version)) is not None:
                 return pin
         return None
-
-
-def _listed_model(line: str) -> str | None:
-    words = line.split()
-    if not words or not words[0][0].isalpha() or words[0].endswith(":"):
-        return None
-    if len(words) > 1 and words[1] not in ("-", _DEFAULT_MARK):
-        return None
-    return words[0]
-
-
-def parse_cursor_agent_list_models(text: str) -> VersionTree | None:
-    listed = [
-        (model, line) for line in text.splitlines() if (model := _listed_model(line)) is not None
-    ]
-    if not listed:
-        return None
-    families: defaultdict[str, list[ModelPin]] = defaultdict(list)
-    for model, _line in listed:
-        families[model.split("-")[0]].append(ModelPin(model, model, ("--model", model)))
-    return VersionTree(
-        families=tuple(
-            ModelFamily(family, family.capitalize(), pins[0].id, tuple(pins))
-            for family, pins in families.items()
-        ),
-        default_family=next(iter(families)),
-        source="live",
-        default_pin_id=next((model for model, line in listed if _DEFAULT_MARK in line), None),
-    )
 
 
 class _CodexLevel(Struct):
@@ -232,16 +201,19 @@ def parse_claude_models(text: str) -> VersionTree | None:
 
 _LIST_PARSERS: dict[str, Callable[[str], VersionTree | None]] = {
     "claude": parse_claude_models,
-    "cursor-agent": parse_cursor_agent_list_models,
     "codex": parse_codex_models,
     "grok": parse_grok_models,
 }
 
 
-def _listed_tree(driver: Driver) -> VersionTree | None:
+def _unread(reason: str) -> VersionTree:
+    return VersionTree(families=(), default_family=None, source="unread", unread=reason)
+
+
+def _listed_tree(driver: Driver) -> VersionTree:
     parse = _LIST_PARSERS.get(driver.name)
     if parse is None or not driver.list_command:
-        return None
+        return _unread(f"{driver.name} has no command that lists its models")
     try:
         listing = subprocess.run(
             driver.list_command,
@@ -250,13 +222,18 @@ def _listed_tree(driver: Driver) -> VersionTree | None:
             text=True,
             timeout=_LIST_TIMEOUT_S,
         )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return parse(listing.stdout) if listing.returncode == 0 else None
-
-
-def _curated_tree(driver: Driver) -> VersionTree:
-    return VersionTree(driver.versions, driver.default_family, "curated")
+    except (OSError, subprocess.SubprocessError) as error:
+        return _unread(f"{' '.join(driver.list_command)}: {error}")
+    if listing.returncode != 0:
+        said = (listing.stderr or listing.stdout).strip().splitlines()
+        return _unread(
+            f"{' '.join(driver.list_command)} exited {listing.returncode}"
+            + (f": {said[-1]}" if said else "")
+        )
+    tree = parse(listing.stdout)
+    if tree is None:
+        return _unread(f"{' '.join(driver.list_command)} gave no list of models")
+    return tree
 
 
 class CliVersions:
@@ -270,7 +247,7 @@ class CliVersions:
             if now - probed_at < _VERSION_CACHE_TTL_S:
                 return known
         driver = KNOWN_CLI_ADAPTERS.get(name, Driver(name=name))
-        tree = _listed_tree(driver) or _curated_tree(driver)
+        tree = _listed_tree(driver)
         self._probed[name] = (now, tree)
         return tree
 
@@ -302,17 +279,14 @@ def _codex_effort(command: list[str], level: str) -> list[str]:
     return [*command, "-c", f"model_reasoning_effort={level}"]
 
 
-def _cursor_agent_effort(command: list[str], level: str) -> list[str]:
-    if "--model" not in command[:-1]:
-        return command
-    place = command.index("--model") + 1
-    return [*command[:place], f"{command[place]}[effort={level}]", *command[place + 1 :]]
+def _grok_effort(command: list[str], level: str) -> list[str]:
+    return [*command, "--reasoning-effort", level]
 
 
 _EFFORT_ARGV: dict[str, Callable[[list[str], str], list[str]]] = {
     "claude": _claude_effort,
     "codex": _codex_effort,
-    "cursor-agent": _cursor_agent_effort,
+    "grok": _grok_effort,
 }
 
 
