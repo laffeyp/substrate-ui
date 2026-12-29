@@ -1,0 +1,11 @@
+{"type":"system","subtype":"init","apiKeySource":"login","cwd":"<scratch>","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","model":"grok-4.7","permissionMode":"default"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Reply with the single word ok."}]},"session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a"}
+{"type":"thinking","subtype":"delta","text":"The","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693244}
+{"type":"thinking","subtype":"delta","text":" user","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693268}
+{"type":"thinking","subtype":"delta","text":" wants","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693355}
+{"type":"thinking","subtype":"delta","text":" a","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693466}
+{"type":"thinking","subtype":"delta","text":" single","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693548}
+{"type":"thinking","subtype":"delta","text":" word reply: ok.\n\nAn acknowledgement rule conflicts with this explicit instruction.\n\nThe explicit single-word request takes precedence.","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693909}
+{"type":"thinking","subtype":"completed","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","timestamp_ms":1798585693913}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"ok"}]},"session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a"}
+{"type":"result","subtype":"success","duration_ms":6539,"duration_api_ms":6539,"is_error":false,"result":"ok","session_id":"a6bb8070-66eb-41e9-a465-f3a8c6b1aa1a","request_id":"9dc693f8-e7e1-4332-b88b-8caf287011e1","usage":{"inputTokens":19693,"outputTokens":30,"cacheReadTokens":1280,"cacheWriteTokens":0,"reasoningTokens":29}}
