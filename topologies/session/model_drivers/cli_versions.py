@@ -183,7 +183,55 @@ def parse_grok_models(text: str) -> VersionTree | None:
     )
 
 
+class _ClaudeModel(Struct, rename="camel"):
+    value: str
+    display_name: str
+    supported_effort_levels: list[str] = []
+
+
+class _ClaudeInitialize(Struct):
+    models: list[_ClaudeModel]
+
+
+class _ClaudeControl(Struct):
+    response: _ClaudeInitialize
+
+
+class _ClaudeControlResponse(Struct, tag="control_response", tag_field="type"):
+    response: _ClaudeControl
+
+
+def _claude_initialize(text: str) -> list[_ClaudeModel] | None:
+    for line in text.splitlines():
+        try:
+            return msgspec.json.decode(line, type=_ClaudeControlResponse).response.response.models
+        except (msgspec.ValidationError, msgspec.DecodeError):
+            continue
+    return None
+
+
+def parse_claude_models(text: str) -> VersionTree | None:
+    listed = _claude_initialize(text)
+    if not listed:
+        return None
+    return VersionTree(
+        families=tuple(
+            ModelFamily(
+                model.value,
+                model.display_name,
+                model.value,
+                (ModelPin(model.value, model.display_name, ("--model", model.value)),),
+            )
+            for model in listed
+        ),
+        default_family=listed[0].value,
+        source="live",
+        reasoning={model.value: tuple(model.supported_effort_levels) for model in listed},
+    )
+
+
 _LIST_PARSERS: dict[str, Callable[[str], VersionTree | None]] = {
+    "claude": parse_claude_models,
     "cursor-agent": parse_cursor_agent_list_models,
     "codex": parse_codex_models,
     "grok": parse_grok_models,

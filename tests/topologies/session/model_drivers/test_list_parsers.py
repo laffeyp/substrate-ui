@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """Checks that Codex's models are read from the answer of `codex debug models`, Grok Build's from
-its `session/new` reply, and that a listing writes the driver's input to the program."""
+its `session/new` reply, Claude's from its `initialize` reply, and that a listing writes the
+driver's input to the program."""
 
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ _FIXTURE = (
     / "codex-debug-models-2026-12-29.json"
 )
 _GROK_FIXTURE = _FIXTURE.with_name("grok-session-new-2026-12-29.json")
+_CLAUDE_FIXTURE = _FIXTURE.with_name("claude-initialize-2026-12-29.jsonl")
 
 
 def _codex_tree() -> cli_versions.VersionTree:
@@ -122,3 +124,39 @@ def test_listed_tree_writes_the_list_input_and_reads_the_answer(
     assert tree.source == "live"
     assert tree.default_family == "grok-4.7"
     assert len(tree.families) == 60
+
+
+def _claude_tree() -> cli_versions.VersionTree:
+    tree = cli_versions.parse_claude_models(_CLAUDE_FIXTURE.read_text(encoding="utf-8"))
+    assert tree is not None
+    return tree
+
+
+def test_claude_lists_the_reply_models_in_its_order_default_first() -> None:
+    reply = msgspec.json.decode(_CLAUDE_FIXTURE.read_bytes())["response"]["response"]["models"]
+    tree = _claude_tree()
+    assert [family.id for family in tree.families] == [model["value"] for model in reply]
+    assert len(tree.families) == 15
+    assert tree.families[0].id == "default"
+    assert tree.default_family == "default"
+
+
+def test_claude_model_without_levels_has_none() -> None:
+    assert _claude_tree().reasoning["claude-haiku-4-5-20251001"] == ()
+
+
+def test_claude_pin_runs_the_model_by_its_value() -> None:
+    opus = next(family for family in _claude_tree().families if family.id == "claude-opus-4-8")
+    assert opus.label == "Opus 4.8"
+    assert opus.default_pin == "claude-opus-4-8"
+    assert opus.pins[0].flag == ("--model", "claude-opus-4-8")
+
+
+def test_claude_text_without_a_control_response_gives_none() -> None:
+    assert cli_versions.parse_claude_models('{"type":"system"}\nnot json\n') is None
+    assert cli_versions.parse_claude_models("") is None
+
+
+def test_claude_is_listed_by_its_initialize_request() -> None:
+    assert cli_catalog.CLAUDE.list_command[:2] == ("claude", "-p")
+    assert b'"subtype":"initialize"' in cli_catalog.CLAUDE.list_input

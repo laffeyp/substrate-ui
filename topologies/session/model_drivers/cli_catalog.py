@@ -24,6 +24,19 @@ CLAUDE = Driver(
     login_command=("claude", "auth", "login"),
     logout_command=("claude", "auth", "logout"),
     status_command=("claude", "auth", "status"),
+    list_command=(
+        "claude",
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--setting-sources",
+        "",
+        "--strict-mcp-config",
+    ),
+    list_input=b'{"type":"control_request","request_id":"r1","request":{"subtype":"initialize"}}\n',
     versions=(
         ModelFamily(
             id="opus",
