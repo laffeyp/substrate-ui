@@ -2797,3 +2797,8 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
 - **2026-12-25 surfaced** — Plan `2026-12-25-model-lists-from-providers/PLAN-…-r3.md`: models, efforts and context windows read from each provider; supported provider commands in its section 10. Not built.
 
 - **2026-12-25 surfaced** — Research `2026-12-25-provider-session-modes/RESEARCH-…-r1.md`: Claude (`--resume` of a written transcript) and Codex (`thread/inject_items`) take Substrate's record as their session, one process per call. Grok's route, `/resume-claude`, waits on its weekly usage limit.
+- **2026-12-28 user** — The site's copy: open models on Ollama, local and cloud, are named first; the program running a session is "legible, not hidden"; the closing names the model reading and changing its own topology. No unchecked claims about other tools.
+- **2026-12-28 built** — Meta stream: consecutive deltas of one kind (ModelThinking, ModelReplyFragment, ToolProgress, PromptFragment) are one row, `kind ▸ ×n`, until opened; vocabulary 0.88 adds STREAM_GROUP_TOGGLED (P-0.88-STREAM-DELTAS-GROUPED). Commit efd2e8b3.
+- **2026-12-29 built** — substrate-ui.org live on the shared server (`/srv/substrate-ui`, site repository `websites/substrate_ui_site`); 21 of 21 hosting checks.
+- **2026-12-29 built** — Substrate 1.1.0 signed with the Developer ID, notarized (app and DMG accepted), stapled; Gatekeeper accepts the downloaded DMG. Served at substrate-ui.org/download/Substrate.dmg. `release.sh --notarize` now notarizes the DMG too (ce4ddfaa); credentials only in the shell's environment.
+- **2026-12-29 noted** — The release stopped at its gates on one defect: cursor-agent is signed out on this machine (`cli_discovery`). 144 other checks passed.
