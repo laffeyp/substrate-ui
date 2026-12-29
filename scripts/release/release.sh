@@ -4,7 +4,8 @@
 # Build the app once, test that build, and install that same build.
 #
 #   scripts/release/release.sh                 build, sign and test; no notarization, no install
-#   scripts/release/release.sh --notarize      ... and submit it to Apple's notary
+#   scripts/release/release.sh --notarize      ... and submit the app and its disk image to Apple's notary;
+#                                              needs APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER
 #   scripts/release/release.sh --install       ... and put it in place of /Applications/Substrate.app
 #
 # Each stage stops the release when it fails:
@@ -16,6 +17,8 @@
 #   3. The bundled runtime, from fetch-python-runtime.sh. One built from uncommitted work is refused.
 #   4. electron-builder builds and signs, and records both commits in Info.plist.
 #   5. The signature and the two commits are read back from the bundle.
+#      With --notarize the disk image is signed, notarized and stapled, and Gatekeeper must accept
+#      it: the disk image is what is downloaded, so it is the outermost container Apple checks.
 #   6. The gates run against that bundle, each with a SUBSTRATE_HOME of its own. A file they write in
 #      the user's real folders stops the release, and so does a change inside the signed bundle.
 #   7. With --install: the running app is asked to quit, the old bundle goes to the Trash, the new
@@ -94,6 +97,18 @@ codesign --verify --deep --strict "$APP"
   || { echo "[release] Info.plist does not record commit $SUBSTRATE_UI_COMMIT" >&2; exit 1; }
 /usr/libexec/PlistBuddy -c "Print SubstrateKernelCommit" "$APP/Contents/Info.plist" | grep -qx "$KERNEL_COMMIT" \
   || { echo "[release] Info.plist does not record kernel commit $KERNEL_COMMIT" >&2; exit 1; }
+
+if [ "$NOTARIZE" = true ]; then
+  say "    disk image: sign, notarize, staple"
+  DMG="$REPO/dist-electron/Substrate-$(node -p "require('$REPO/package.json').version")-arm64.dmg"
+  codesign --sign "Developer ID Application: Green Rose Systems, LLC (ZVL8XB9XGU)" --timestamp "$DMG"
+  xcrun notarytool submit "$DMG" --key "$APPLE_API_KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait \
+    | tee "$LOG_DIR/release-$STAMP-dmg-notary.log" | grep -q "status: Accepted" \
+    || { echo "[release] the notary did not accept $DMG" >&2; tail -20 "$LOG_DIR/release-$STAMP-dmg-notary.log" >&2; exit 1; }
+  xcrun stapler staple "$DMG"
+  spctl --assess --type install -vv "$DMG" 2>&1 | grep -q "source=Notarized Developer ID" \
+    || { echo "[release] Gatekeeper does not accept $DMG" >&2; exit 1; }
+fi
 
 say "6/7 gates against the built bundle"
 GATE_MARK="$(mktemp)"
