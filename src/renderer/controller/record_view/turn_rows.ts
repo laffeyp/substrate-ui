@@ -7,6 +7,7 @@ import type { RecordEnvelope, TranscriptRow } from "./record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { summariseModelError } from "./model_error_summary";
+import { isSignInRefusal } from "./sign_in_refusal";
 import type { RowParts } from "./record_view";
 
 const LEGACY_PARK_REASONS: Record<string, string> = {
@@ -166,6 +167,8 @@ export function projectPark(parts: RowParts, _sessionId: string, env: RecordEnve
   const reason = LEGACY_PARK_REASONS[raw] ?? raw;
   const detail = String(payload.detail ?? "");
   parts.view.notePark(reason);
+  const driver = parts.store.snapshot().driver;
+  parts.view.noteTurnEnd(detail && driver && isSignInRefusal(detail) ? driver : null);
   parts.projections.refreshLanguage();
   if (detail) {
     const shaped = summariseModelError(detail);

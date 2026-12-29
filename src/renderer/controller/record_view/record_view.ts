@@ -43,6 +43,7 @@ export class RecordView {
   readonly delegateCalls = new Map<string, number>();
   lastCompactionCut: string | null = null;
   endedEmittedFor: string | null = null;
+  private signInRefusal: string | null = null;
 
   localSeq(): number {
     return this.nextLocalSeq--;
@@ -54,6 +55,16 @@ export class RecordView {
 
   notePark(reason: string): void {
     this.store.patch({ parkReason: reason });
+  }
+
+  noteTurnEnd(refusedBy: string | null): void {
+    this.signInRefusal = refusedBy;
+  }
+
+  takeSignInRefusal(): string | null {
+    const driver = this.signInRefusal;
+    this.signInRefusal = null;
+    return driver;
   }
 
   loadTurnIndex(nextTurnIndex: number): void {

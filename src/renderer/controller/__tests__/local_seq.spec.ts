@@ -7,6 +7,7 @@ import { RunController } from "../run_controller";
 import type { FetchResult, SubstrateClient } from "../../transport/substrate_client";
 import type { RecordEnvelope, TranscriptRow } from "../record_view/record_types";
 import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
+import { CliLoginPromptedBecause } from "../../vocabulary/signals.gen";
 
 const refusal = {
   ok: false,
@@ -49,7 +50,7 @@ void test("a rename failure and an auth card made in one millisecond have two se
   mock.method(Date, "now", () => 1_700_000_000_000);
   const pane = paneController();
   await pane.manifest.renameSession("new name");
-  pane.form.openAuthPrompt("claude");
+  pane.form.openAuthPrompt("claude", CliLoginPromptedBecause.STATUS_CHECK);
   const seqs = local(pane).map((row) => row.seq);
   assert.deepStrictEqual(
     local(pane).map((row) => row.kind),

@@ -5,7 +5,7 @@
 // Regenerate: python3 scripts/generate/gen_signals.py.
 // tests/scripts/test_signals_generated.py fails when stale.
 
-export const VOCAB_VERSION = "0.88";
+export const VOCAB_VERSION = "0.89";
 
 /** Each temporal rule's window in ms, by its id in temporal_invariants. */
 export const TEMPORAL_WITHIN_MS = { T1: 5000, T2: 15000, T3: 45000, T4: 1000, T5: 10000, T6: 10000 } as const;
@@ -367,6 +367,11 @@ export enum WorkspaceAddedOutcome {
 
 export enum SessionRenamedOutcome {
   RENAMED = "renamed",
+  REFUSED = "refused",
+}
+
+export enum CliLoginPromptedBecause {
+  STATUS_CHECK = "status_check",
   REFUSED = "refused",
 }
 
@@ -1082,7 +1087,7 @@ export interface SignalPayloads {
   [Signal.SESSION_RENAMED]: { pane_id: number; session_id: string; outcome: SessionRenamedOutcome };
   [Signal.TASK_STOP_REQUESTED]: { session_id: string; task_id: string };
   [Signal.CLI_STATUS_CHECKED]: { driver: string; authed: boolean | null };
-  [Signal.CLI_LOGIN_PROMPTED]: { pane_id: number; driver: string };
+  [Signal.CLI_LOGIN_PROMPTED]: { pane_id: number; driver: string; because: CliLoginPromptedBecause };
   [Signal.CLI_LOGIN_FINISHED]: { pane_id: number; driver: string; outcome: CliLoginFinishedOutcome };
   [Signal.SERVER_STARTED]: { port: number };
   [Signal.STORE_SCANNED]: { sessions_found: number; parked: number; interrupted: number; ended: number; skipped: number; duration_ms: number };

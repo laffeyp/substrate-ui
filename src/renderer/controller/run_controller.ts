@@ -89,6 +89,8 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
       refreshRuns: () => this.listing.refreshRuns(),
       stopRun: (runId) => this.listing.stopRun(runId),
     });
+    this.fold.onCaughtUp = () =>
+      this.form.offerSignInAfterRefusal(this.recordView.takeSignInRefusal());
     this.fold.bindRows({
       store: this,
       port: this.fold,

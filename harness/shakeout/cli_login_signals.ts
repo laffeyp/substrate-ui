@@ -12,11 +12,16 @@
 // Steps: pane 1's picker, the sandbox row, the codex row (the status check, not signed in: the
 // card), guidance, length, tone; the pane binds and draws the card, whose flow ends signed in;
 // retry, which ends failed; retry, then cancel while it waits (dismissed).
-// window-1.jsonl then holds, for codex: CLI_STATUS_CHECKED authed false, CLI_LOGIN_PROMPTED pane 1,
+// window-1.jsonl then holds, for codex: CLI_STATUS_CHECKED authed false, CLI_LOGIN_PROMPTED pane 1
+// because status_check (sprint 725),
 // then CLI_LOGIN_FINISHED signed_in, failed, dismissed, all in pane 1's context.
 
 import { _electron as electron } from "playwright";
-import { CliLoginFinishedOutcome, Signal } from "../../src/renderer/vocabulary/signals.gen";
+import {
+  CliLoginFinishedOutcome,
+  CliLoginPromptedBecause,
+  Signal,
+} from "../../src/renderer/vocabulary/signals.gen";
 import { launchArgs } from "../library/launch";
 import { settled, waitForApp, firstVisible } from "../library/window_reading";
 import { windowRecords } from "../library/trace_reading";
@@ -141,7 +146,7 @@ async function main(): Promise<void> {
     );
     const want = [
       `${Signal.CLI_STATUS_CHECKED} pane=1 driver=${CLI} authed=false`,
-      `${Signal.CLI_LOGIN_PROMPTED} pane=1 pane_id=1 driver=${CLI}`,
+      `${Signal.CLI_LOGIN_PROMPTED} pane=1 pane_id=1 driver=${CLI} because=${CliLoginPromptedBecause.STATUS_CHECK}`,
       `${Signal.CLI_LOGIN_FINISHED} pane=1 pane_id=1 driver=${CLI} outcome=${CliLoginFinishedOutcome.SIGNED_IN}`,
       `${Signal.CLI_LOGIN_FINISHED} pane=1 pane_id=1 driver=${CLI} outcome=${CliLoginFinishedOutcome.FAILED}`,
       `${Signal.CLI_LOGIN_FINISHED} pane=1 pane_id=1 driver=${CLI} outcome=${CliLoginFinishedOutcome.DISMISSED}`,

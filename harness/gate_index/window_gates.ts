@@ -69,6 +69,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "cli_login_on_refusal",
+    path: "harness/shakeout/cli_login_on_refusal.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "record_open_signals",
     path: "harness/shakeout/record_open_signals.ts",
     kind: "gate",

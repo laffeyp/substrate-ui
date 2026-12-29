@@ -7,7 +7,7 @@ tests/scripts/test_signals_generated.py fails when stale."""
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.88"
+VOCAB_VERSION = "0.89"
 
 
 class Signal(StrEnum):
@@ -367,6 +367,11 @@ class WorkspaceAddedOutcome(StrEnum):
 
 class SessionRenamedOutcome(StrEnum):
     RENAMED = "renamed"
+    REFUSED = "refused"
+
+
+class CliLoginPromptedBecause(StrEnum):
+    STATUS_CHECK = "status_check"
     REFUSED = "refused"
 
 

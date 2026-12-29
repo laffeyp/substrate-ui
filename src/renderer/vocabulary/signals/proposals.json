@@ -1908,6 +1908,16 @@
       "rationale": "Opening and folding a group is a user action, and every user action has a tag (P-0.24-ACTIONS). The record is unchanged; only the lens folds rows.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-28; grounds: project \u2014 the Architect's request of 2026-12-28; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.89-LOGIN-PROMPTED-BECAUSE",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "CLI_LOGIN_PROMPTED gains `because`: status_check when the picker's status check answered not signed in, refused when the driver refused a turn for want of a sign-in",
+      "source": "sprint 725: cursor-agent's status said logged in while every turn was refused with 'Authentication required'; the pane showed a model error and no sign-in card",
+      "rationale": "The card now opens on two causes; the record names which, so a trace shows whether a status check or a refused turn prompted the sign-in.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-29, sprint 725; grounds: project \u2014 card 725; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

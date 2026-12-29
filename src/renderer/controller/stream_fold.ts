@@ -33,6 +33,7 @@ export class StreamFold implements TranscriptPort {
   draining = false;
 
   private rows!: RowParts;
+  onCaughtUp: () => void = () => undefined;
 
   constructor(
     private readonly store: ViewStore,
@@ -85,6 +86,7 @@ export class StreamFold implements TranscriptPort {
       this.processEnvelope(sessionId, env);
       this.frames.clearQueue();
       this.emitBatchSummaries();
+      this.onCaughtUp();
       this.store.patch({});
     }
   }
@@ -151,6 +153,7 @@ export class StreamFold implements TranscriptPort {
     }
     this.flushBatch();
     this.draining = false;
+    this.onCaughtUp();
     this.store.patch({});
   }
 

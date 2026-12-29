@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // What the person picks before a session opens: the model and its version, the login card,
-// controls, bundle and folder.
+// controls, bundle and folder. The login card also opens when the driver refuses a turn for want of
+// a sign-in (sprint 725).
 
 import { TranscriptRole } from "../record_view/record_types";
-import { Signal } from "../../vocabulary/signals.gen";
+import { CliLoginPromptedBecause, Signal } from "../../vocabulary/signals.gen";
 import type { Catalog } from "../catalog/catalog";
 import type { TranscriptPort } from "../record_view/record_types";
 import type { PaneView, ViewStore } from "../pane_view";
@@ -50,13 +51,13 @@ export class SessionForm {
         authed: res.ok ? res.data.authed : null,
       });
       if (!res.ok) return;
-      if (res.data.authed === false) this.openAuthPrompt(cli);
+      if (res.data.authed === false) this.openAuthPrompt(cli, CliLoginPromptedBecause.STATUS_CHECK);
     } catch {
       this.store.emit(Signal.CLI_STATUS_CHECKED, { driver: cli, authed: null });
     }
   }
 
-  openAuthPrompt(cli: string): void {
+  openAuthPrompt(cli: string, because: CliLoginPromptedBecause): void {
     this.port.append({
       seq: this.port.localSeq(),
       kind: "AuthPrompt",
@@ -65,7 +66,13 @@ export class SessionForm {
     });
     const paneId = this.store.paneId;
     if (paneId !== null)
-      this.store.emit(Signal.CLI_LOGIN_PROMPTED, { pane_id: paneId, driver: cli });
+      this.store.emit(Signal.CLI_LOGIN_PROMPTED, { pane_id: paneId, driver: cli, because });
+  }
+
+  offerSignInAfterRefusal(driver: string | null): void {
+    if (!driver || this.store.snapshot().viewOnly) return;
+    if (!this.catalog.cliLoginSupported.includes(driver)) return;
+    this.openAuthPrompt(driver, CliLoginPromptedBecause.REFUSED);
   }
 
   pickControls(length: string | null, tone: string | null): void {
