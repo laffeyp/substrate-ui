@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 732
-status: pending
+status: withdrawn; superseded by process/planning/2026-12-30-context-and-history/PLAN-2026-12-30-context-window-r1.md, 2026-12-30; its stopped edits were discarded
 phase: model lists from providers
 pass_kind: functional
 plan: process/planning/2026-12-25-model-lists-from-providers/PLAN-2026-12-29-model-lists-from-providers-r4.md (serves CW1, CW2, CW3, CW4)

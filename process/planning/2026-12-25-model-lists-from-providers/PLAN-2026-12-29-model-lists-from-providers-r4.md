@@ -59,6 +59,8 @@ substrate-ui has no product or technical specification beyond the design spec; t
 | CW3 | Changed | Was: Substrate caps Ollama's `num_ctx` at 262,144 and assumes 32,768 when a model reports nothing. Now: `num_ctx` is the `context_length` the model's `/api/show` reports, or the user's smaller setting; the cap and the assumed value go. |
 | CW4 | Added | Grok Build offers each model a choice of windows (grok-4.7: `contextWindows` 256000 and 500000, `contextWindow` 500000 in use, `tests/fixtures/model_lists/grok-session-new-2026-12-29.json`), and the larger is in use by default, so CW1 holds with nothing set. `grok -p` has no flag that picks a window; how a call picks the other is not settled and is left for later, not guessed. Substrate budgets against the window in use and leaves `~/.grok/config.toml`, the user's own file, untouched. |
 
+*Requirements CW1 to CW4 are replaced by `../2026-12-30-context-and-history/PLAN-2026-12-30-context-window-r1.md` (2026-12-30): they used "a session's context window" for a number that is not always the model's, and CW2 passed a provider's own compaction setting to one-call runs.*
+
 ## 3. Step 2: the skeleton and its table
 
 ```python
