@@ -4,7 +4,7 @@
 
 **Input.** The Architect, 2026-12-25: a session on `claude-3-opus` failed ("There's an issue with the selected model (claude-3-opus). It may not exist or you may not have access to it"); the picker lacks Opus 5.6; one provider is now Grok Build; the picker must pull each provider's models automatically; Claude offers a choice of models and that list "must be programatically exposed somewhre". 2026-12-29: "it really looks like we are dropping the ball on the available models we are showing".
 
-**Rulings that bound the plan.** Substrate's record is the conversation: one provider process per model call, never a process that lives for the session. No list of models is typed by hand. No `@dataclass`.
+**Rulings that bound the plan.** Substrate's record is the conversation: one provider process per model call, never a process that lives for the session. This plan covers that one-call use only, the way Substrate runs every model today, Ollama included. The two other ways (a session rebuilt and passed in on each call; a session the provider holds) are planned in `../2026-12-25-provider-session-modes/RESEARCH-2026-12-25-provider-session-modes-r4.md` and executed later; nothing here stores session state or writes a provider's own config, so that work is not stepped on (the Architect, 2026-12-29). No list of models is typed by hand. No `@dataclass`.
 
 **Goal.** For each installed provider, the picker shows the models the provider offers on the day, with each model's reasoning levels and context window as the provider reports them.
 
@@ -57,7 +57,7 @@ substrate-ui has no product or technical specification beyond the design spec; t
 | CW1 | Added | A session's context window is the model's largest unless the user's `[driver.<name>].context_tokens` (`~/.substrate/config.toml`) sets a smaller one. Substrate budgets each prompt against it. |
 | CW2 | Added | Each call passes that window to the provider where the provider takes it: Claude `--autocompact <n>`; Codex `-c model_context_window=<n>` and `-c model_auto_compact_token_limit=<n>`; Ollama `num_ctx`. |
 | CW3 | Changed | Was: Substrate caps Ollama's `num_ctx` at 262,144 and assumes 32,768 when a model reports nothing. Now: `num_ctx` is the `context_length` the model's `/api/show` reports, or the user's smaller setting; the cap and the assumed value go. |
-| CW4 | Added | Grok Build takes no window per call. Substrate budgets against the window `/session-info` reports and leaves `~/.grok/config.toml`, the user's own file, untouched. |
+| CW4 | Added | Grok Build offers each model a choice of windows (grok-4.7: `contextWindows` 256000 and 500000, `contextWindow` 500000 in use, `tests/fixtures/model_lists/grok-session-new-2026-12-29.json`), and the larger is in use by default, so CW1 holds with nothing set. `grok -p` has no flag that picks a window; how a call picks the other is not settled and is left for later, not guessed. Substrate budgets against the window in use and leaves `~/.grok/config.toml`, the user's own file, untouched. |
 
 ## 3. Step 2: the skeleton and its table
 
