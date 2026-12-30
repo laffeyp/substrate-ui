@@ -53,6 +53,7 @@ export interface ModelRow {
   indent: number;
   current: boolean;
   isGroup: boolean;
+  note: boolean;
   expandable: boolean;
   expanded: boolean;
   pick: ModelPick | ModelToggle;
@@ -84,6 +85,7 @@ export function modelRows(input: ModelInput): ModelRow[] {
         indent: 12,
         current: false,
         isGroup: true,
+        note: false,
         expandable: true,
         expanded: open,
         pick: { group: grp.label },
@@ -98,11 +100,25 @@ export function modelRows(input: ModelInput): ModelRow[] {
         indent: 12 + step,
         current: cli === input.currentDriver,
         isGroup: false,
+        note: false,
         expandable: families.length > 0,
         expanded: cliOpen,
         pick: { driver: cli, version: null },
         toggle: families.length ? { cli } : null,
       });
+      const unread = input.cliVersions?.[cli]?.unread;
+      if (unread)
+        rows.push({
+          label: unread,
+          indent: 28 + step,
+          current: false,
+          isGroup: false,
+          note: true,
+          expandable: false,
+          expanded: false,
+          pick: { cli },
+          toggle: null,
+        });
       if (!cliOpen) continue;
       for (const fam of families) {
         const key = cli + ":" + fam.id;
@@ -113,6 +129,7 @@ export function modelRows(input: ModelInput): ModelRow[] {
           indent: 28 + step,
           current: false,
           isGroup: false,
+          note: false,
           expandable: pins.length > 0,
           expanded: famOpen,
           pick: { driver: cli, version: fam.id },
@@ -125,6 +142,7 @@ export function modelRows(input: ModelInput): ModelRow[] {
             indent: 44 + step,
             current: false,
             isGroup: false,
+            note: false,
             expandable: false,
             expanded: false,
             pick: { driver: cli, version: pin.id },

@@ -56,6 +56,12 @@ def test_codex_reasoning_levels_and_window_come_from_the_list() -> None:
     assert tree.context_windows["gpt-6.3-astra"] == 872000
 
 
+def test_codex_default_effort_is_the_list_default_reasoning_level() -> None:
+    tree = _codex_tree()
+    assert tree.default_reasoning["gpt-6.3-astra"] == "low"
+    assert tree.default_reasoning["gpt-6.2-sol"] == "medium"
+
+
 def test_codex_text_that_is_not_its_json_gives_none() -> None:
     assert cli_versions.parse_codex_models("not json") is None
     assert cli_versions.parse_codex_models('{"other": 1}') is None
@@ -102,6 +108,12 @@ def test_grok_window_and_efforts_come_from_the_reply() -> None:
     tree = _grok_tree()
     assert tree.context_windows["grok-4.7"] == 500000
     assert tree.reasoning["grok-4.7"] == ("low", "medium", "high", "xhigh")
+
+
+def test_grok_default_effort_is_the_one_the_reply_marks() -> None:
+    tree = _grok_tree()
+    assert tree.default_reasoning["grok-4.7"] == "high"
+    assert "default" not in tree.default_reasoning
 
 
 def test_grok_output_without_a_session_new_result_gives_none() -> None:

@@ -26,6 +26,7 @@ class VersionTree(Struct, frozen=True):
     default_pin_id: str | None | UnsetType = UNSET
     reasoning: dict[str, tuple[str, ...]] = {}
     context_windows: dict[str, int] = {}
+    default_reasoning: dict[str, str] = {}
     unread: str | None = None
 
     def pin(self, version: str | None) -> ModelPin | None:
@@ -49,6 +50,7 @@ class _CodexModel(Struct):
     priority: int
     max_context_window: int
     supported_reasoning_levels: list[_CodexLevel]
+    default_reasoning_level: str | None = None
 
 
 class _CodexModels(Struct):
@@ -83,11 +85,17 @@ def parse_codex_models(text: str) -> VersionTree | None:
             for model in listed
         },
         context_windows={model.slug: model.max_context_window for model in listed},
+        default_reasoning={
+            model.slug: model.default_reasoning_level
+            for model in listed
+            if model.default_reasoning_level is not None
+        },
     )
 
 
 class _GrokEffort(Struct):
     id: str
+    default: bool = False
 
 
 class _GrokModelMeta(Struct, rename="camel"):
@@ -148,6 +156,12 @@ def parse_grok_models(text: str) -> VersionTree | None:
             model.model_id: model.meta.context_window
             for model in listed
             if model.meta.context_window is not None
+        },
+        default_reasoning={
+            model.model_id: effort.id
+            for model in listed
+            for effort in model.meta.reasoning_efforts
+            if effort.default
         },
     )
 

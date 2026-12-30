@@ -75,6 +75,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "model_lists_in_picker",
+    path: "harness/shakeout/model_lists_in_picker.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "record_open_signals",
     path: "harness/shakeout/record_open_signals.ts",
     kind: "gate",

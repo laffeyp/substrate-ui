@@ -1,14 +1,21 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """The reasoning levels of each model: read from what Ollama reports, or from the levels a driver's
-program lists for its default model."""
+program lists for the picked model."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import msgspec
 import pytest
 
 from topologies.session.model_drivers import roster
-from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree
+from topologies.session.model_drivers.cli_versions import (
+    CliVersions,
+    VersionTree,
+    parse_codex_models,
+)
 from topologies.session.model_drivers.driver import ModelFamily, ModelPin
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.ollama_probe import ReasoningLevels
@@ -110,3 +117,55 @@ def test_the_roster_has_the_levels_of_every_model(monkeypatch: pytest.MonkeyPatc
         "deterministic": NONE,
     }
     assert answer["models"] == ["claude", "codex", "grok", "deterministic"]
+
+
+_CODEX_FIXTURE = (
+    Path(__file__).resolve().parents[3]
+    / "fixtures"
+    / "model_lists"
+    / "codex-debug-models-2026-12-29.json"
+)
+
+
+def _codex_tree() -> VersionTree:
+    tree = parse_codex_models(_CODEX_FIXTURE.read_text(encoding="utf-8"))
+    assert tree is not None
+    return tree
+
+
+def test_a_codex_model_has_the_levels_of_its_list_entry() -> None:
+    listed = msgspec.json.decode(_CODEX_FIXTURE.read_bytes())["models"]
+    entry = next(model for model in listed if model["slug"] == "gpt-6.2-sol")
+
+    levels = OllamaProbe().reasoning("codex", _codex_tree(), "gpt-6.2-sol")
+
+    assert levels == ReasoningLevels(
+        tuple(level["effort"] for level in entry["supported_reasoning_levels"]),
+        entry["default_reasoning_level"],
+    )
+
+
+def test_with_no_pick_a_driver_has_the_levels_of_its_default_model() -> None:
+    tree = _codex_tree()
+
+    levels = OllamaProbe().reasoning("codex", tree)
+
+    assert levels.levels == tree.reasoning["gpt-6.3-astra"]
+    assert levels.default == "low"
+
+
+def test_a_tree_that_could_not_be_read_is_kept_with_its_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    versions = CliVersions()
+    unread = VersionTree((), None, "unread", unread="grok agent stdio exited 1: not signed in")
+    monkeypatch.setattr("shutil.which", lambda command: f"/bin/{command}")
+    monkeypatch.setattr(versions, "probe", lambda name: unread if name == "grok" else _listed(name))
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.delenv("SUBSTRATE_CLI_ADAPTERS", raising=False)
+
+    answer = roster.agent_models(versions, OllamaProbe())
+
+    assert answer["cli_versions"]["grok"] == unread  # type: ignore[index]
+    assert answer["cli"] == ["claude", "codex", "grok"]
+    assert answer["reasoning_levels"]["grok"] == NONE  # type: ignore[index]

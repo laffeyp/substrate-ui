@@ -31,7 +31,7 @@ const VERSIONS = {
   },
 };
 
-test("a CLI reads its family and pin; an Ollama tag reads as itself", () => {
+void test("a CLI reads its family and pin; an Ollama tag reads as itself", () => {
   assert.strictEqual(driverLabel("claude", VERSIONS, {}), "claude sonnet 5.5");
   assert.strictEqual(driverLabel("claude", VERSIONS, { claude: "s-4" }), "claude sonnet 4.6");
   assert.strictEqual(driverLabel("claude", VERSIONS, { claude: "opus" }), "claude opus");
@@ -39,7 +39,7 @@ test("a CLI reads its family and pin; an Ollama tag reads as itself", () => {
   assert.strictEqual(driverLabel(null, VERSIONS, {}), "");
 });
 
-test("on Auto the chip names the CLI only", () => {
+void test("on Auto the chip names the CLI only", () => {
   assert.strictEqual(chipLabel("cursor", driverLabel("cursor", VERSIONS, {})), "cursor");
   assert.strictEqual(chipLabel("claude", "claude sonnet 5.5"), "claude sonnet 5.5");
 });
@@ -57,7 +57,7 @@ const base: ModelInput = {
   expandedFamily: null,
 };
 
-test("groups start folded; an open group lists its drivers one level in", () => {
+void test("groups start folded; an open group lists its drivers one level in", () => {
   assert.deepStrictEqual(
     modelRows(base).map((r) => [r.label, r.indent, r.expanded]),
     [
@@ -77,7 +77,7 @@ test("groups start folded; an open group lists its drivers one level in", () => 
   assert.deepStrictEqual(open[1].pick, { driver: "claude", version: null });
 });
 
-test("a CLI opens to its families and a family to its pins", () => {
+void test("a CLI opens to its families and a family to its pins", () => {
   const rows = modelRows({
     ...base,
     expandedGroups: { "cli agents": true },
@@ -96,9 +96,28 @@ test("a CLI opens to its families and a family to its pins", () => {
   );
 });
 
-test("no groups: the roster, or deterministic alone, ungrouped", () => {
+void test("no groups: the roster, or deterministic alone, ungrouped", () => {
   assert.deepStrictEqual(
     modelRows({ ...base, groups: [], roster: [] }).map((r) => [r.label, r.indent]),
     [["deterministic", 12]],
+  );
+});
+
+void test("a provider whose list could not be read shows with no models and its reason", () => {
+  const rows = modelRows({
+    ...base,
+    groups: [{ label: "cli agents", entries: ["grok"] }],
+    cliVersions: {
+      grok: { families: [], default_family: null, unread: "grok agent stdio exited 1: no" },
+    },
+    expandedGroups: { "cli agents": true },
+  });
+  assert.deepStrictEqual(
+    rows.map((row) => [row.label, row.note, row.expandable]),
+    [
+      ["cli agents", false, true],
+      ["grok", false, false],
+      ["grok agent stdio exited 1: no", true, false],
+    ],
   );
 });

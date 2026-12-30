@@ -93,23 +93,49 @@ void test("/think auto with no other params clears the dict, which the server re
 void test("/think offers the model's advertised levels, auto current until a pick", () => {
   const { ctl } = controller([]);
   roster(ctl, "m", { levels: ["low", "high", "max"], default: "high", can_disable: true });
-  const entry = ctl.commands.slashCatalog().find((c) => c.name === "think");
+  const entry = ctl.commands.slashCatalog().find((command) => command.name === "think");
   assert.ok(entry, "/think is listed");
   assert.deepStrictEqual(entry.choices, ["off", "auto", "low", "high", "max"]);
   assert.strictEqual(entry.current, "auto");
   assert.strictEqual(entry.usage, "/think <off|auto|low|high|max>");
 });
 
+void test("/think offers the picked CLI model's levels, its provider's default lit", () => {
+  const { ctl } = controller([]);
+  roster(ctl, "codex", { levels: ["low", "high"], default: null, can_disable: false });
+  (
+    ctl as unknown as {
+      patch(d: { cliVersions: unknown; driverVersion: Record<string, string> }): void;
+    }
+  ).patch({
+    cliVersions: {
+      codex: {
+        families: [
+          { id: "a", label: "A", default_pin: "a", pins: [{ id: "a", label: "A" }] },
+          { id: "b", label: "B", default_pin: "b", pins: [{ id: "b", label: "B" }] },
+        ],
+        default_family: "a",
+        reasoning: { a: ["low", "high"], b: ["low", "medium", "xhigh"] },
+        default_reasoning: { a: "low", b: "medium" },
+        unread: null,
+      },
+    },
+    driverVersion: { codex: "b" },
+  });
+  const entry = ctl.commands.slashCatalog().find((command) => command.name === "think");
+  assert.deepStrictEqual(entry?.choices, ["auto", "low", "medium", "xhigh"]);
+  assert.strictEqual(entry?.current, "medium");
+});
+
 void test("a boolean-only model offers off/auto/on; a non-thinking model offers only auto", () => {
   const { ctl } = controller([]);
   roster(ctl, "b", { levels: ["on"], default: "on", can_disable: true });
-  assert.deepStrictEqual(ctl.commands.slashCatalog().find((c) => c.name === "think")?.choices, [
-    "off",
-    "auto",
-    "on",
-  ]);
+  assert.deepStrictEqual(
+    ctl.commands.slashCatalog().find((command) => command.name === "think")?.choices,
+    ["off", "auto", "on"],
+  );
   roster(ctl, "n", { levels: [], default: null, can_disable: false });
-  const nonThinking = ctl.commands.slashCatalog().find((c) => c.name === "think");
+  const nonThinking = ctl.commands.slashCatalog().find((command) => command.name === "think");
   assert.deepStrictEqual(nonThinking?.choices, ["auto"]);
   assert.strictEqual(nonThinking?.usage, "/think <auto>");
 });

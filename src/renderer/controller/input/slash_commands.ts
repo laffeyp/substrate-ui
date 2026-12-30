@@ -15,7 +15,7 @@ import {
 } from "../../vocabulary/controls.gen";
 import { Signal, ToolOutputModeSetCause } from "../../vocabulary/signals.gen";
 import { setToolOutputMode, toggleToolOutputMode } from "../../display_settings/tool_output_mode";
-import type { ViewStore } from "../pane_view";
+import type { PaneView, ViewStore } from "../pane_view";
 import type { TranscriptPort } from "../record_view/record_types";
 import type { Input, TurnAttachment } from "./input";
 import type { ManifestEdit } from "./manifest_edit";
@@ -45,6 +45,15 @@ export interface SessionCommands {
   refreshLanguage(): void;
   refreshRuns(): Promise<void>;
   stopRun(runId: string): Promise<void>;
+}
+
+function pickedModel(
+  tree: NonNullable<PaneView["cliVersions"]>[string] | undefined,
+  version: string | undefined,
+): { levels: readonly string[] | undefined; lit: string } {
+  const picked = version || tree?.default_family;
+  if (!tree || !picked) return { levels: undefined, lit: "auto" };
+  return { levels: tree.reasoning?.[picked], lit: tree.default_reasoning?.[picked] || "auto" };
 }
 
 export class SlashCommands {
@@ -90,6 +99,19 @@ export class SlashCommands {
     return true;
   }
 
+  private thinkChoices(): { thinkLit: string; thinkOffered: string[] } {
+    const snapshot = this.store.snapshot();
+    const driver = snapshot.driver;
+    if (!driver) return { thinkLit: "auto", thinkOffered: ["auto"] };
+    const entry = snapshot.reasoningLevels[driver];
+    const picked = pickedModel(snapshot.cliVersions?.[driver], snapshot.driverVersion[driver]);
+    const offOffered = entry?.can_disable ? ["off"] : [];
+    return {
+      thinkLit: picked.lit,
+      thinkOffered: [...offOffered, "auto", ...(picked.levels ?? entry?.levels ?? [])],
+    };
+  }
+
   private slashCommands(): SlashCommand[] {
     const control = (
       field: "guidance" | "length" | "tone" | "handoff",
@@ -110,10 +132,7 @@ export class SlashCommands {
               false,
             ),
     });
-    const driver = this.store.snapshot().driver;
-    const thinkEntry = driver ? this.store.snapshot().reasoningLevels[driver] : undefined;
-    const thinkLevels = thinkEntry?.levels ?? [];
-    const thinkOffered = [...(thinkEntry?.can_disable ? ["off"] : []), "auto", ...thinkLevels];
+    const { thinkLit, thinkOffered } = this.thinkChoices();
     const thinkUsage = `/think <${thinkOffered.join("|")}>`;
     return [
       {
@@ -192,7 +211,7 @@ export class SlashCommands {
           return effort !== null
             ? effort
             : this.store.snapshot().think === null
-              ? "auto"
+              ? thinkLit
               : this.store.snapshot().think
                 ? "on"
                 : "off";
@@ -208,7 +227,7 @@ export class SlashCommands {
               this.store.snapshot().reasoningEffort !== null
                 ? this.store.snapshot().reasoningEffort
                 : this.store.snapshot().think === null
-                  ? "auto"
+                  ? thinkLit
                   : this.store.snapshot().think
                     ? "on"
                     : "off";

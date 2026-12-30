@@ -3,23 +3,25 @@
 // What the controller reads from the daemon's answers: their shapes, and the parse of each into the
 // view model.
 
+export interface CliVersionTree {
+  families: {
+    id: string;
+    label: string;
+    default_pin: string | null;
+    pins: { id: string; label: string }[];
+  }[];
+  default_family: string | null;
+  reasoning?: Record<string, string[]>;
+  default_reasoning?: Record<string, string>;
+  unread?: string | null;
+}
+
 export interface ModelsRoster {
   models: string[];
   default: string;
   cli?: string[];
   cli_login_supported?: string[];
-  cli_versions?: Record<
-    string,
-    {
-      families: {
-        id: string;
-        label: string;
-        default_pin: string | null;
-        pins: { id: string; label: string }[];
-      }[];
-      default_family: string | null;
-    }
-  >;
+  cli_versions?: Record<string, CliVersionTree>;
   reasoning_levels?: Record<
     string,
     { levels: string[]; default: string | null; can_disable: boolean }

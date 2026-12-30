@@ -54,6 +54,24 @@ export class ModelColumn {
 
   private columnRow(pane: AppPane, row: ModelRow): ModelColumnRow {
     const { pick, toggle } = row;
+    if (row.note)
+      return {
+        label: row.label,
+        indent: row.indent,
+        lit: "0",
+        cursor: "default",
+        liveRow: false,
+        greyRow: true,
+        bg: "transparent",
+        color: "#8a9099",
+        isGroup: false,
+        current: false,
+        expanded: false,
+        expandable: false,
+        chevron: " ",
+        toggleExpand: () => undefined,
+        pick: (event) => stopClick(event),
+      };
     return {
       label: row.label,
       indent: row.indent,

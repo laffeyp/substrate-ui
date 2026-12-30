@@ -3032,9 +3032,6 @@
     },
     "@typescript-eslint/require-await": {
       "count": 1
-    },
-    "id-length": {
-      "count": 3
     }
   },
   "src/renderer/controller/__tests__/tool_output_mode.spec.ts": {
@@ -4404,9 +4401,6 @@
     }
   },
   "src/renderer/window/run_initials/__tests__/model_rows.spec.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
     "id-length": {
       "count": 4
     }
