@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 554
-status: active
+status: closed
 phase: thinking-output
 pass_kind: functional
 depends_on: [553, 554a]
