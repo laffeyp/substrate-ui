@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from topologies.session.events import ReportWritten
+from topologies.session.events import SessionStarted
 from topologies.session.session_records.session_record import turn_replies
 from topologies.session.session_vocabulary.kinds import ReturnReason
 from topologies.session.session_vocabulary.kinds import RunOutcome
@@ -72,6 +73,11 @@ def _handoff_note(worktree: _Worktree, expected_branch: str | None) -> str | Non
     return f"[build handoff failed: {'; '.join(problems)}]" if problems else None
 
 
+def _tools_note(events: list[dict[str, Any]]) -> str | None:
+    started = (event for event in events if event["kind"] == SessionStarted.__name__)
+    return next((str(e["payload"].get("tools_withheld") or "") or None for e in started), None)
+
+
 def write_report(
     reason: str,
     events: list[dict[str, Any]],
@@ -88,10 +94,11 @@ def write_report(
     outcome = _OUTCOMES.get(ReturnReason(reason), RunOutcome.FAILED)
     if notes and outcome is RunOutcome.DONE:
         outcome = RunOutcome.FAILED
-    reply = replies[-1][1] if replies else ""
+    reply = replies[-1][1] if replies else None
+    said = [part for part in (_tools_note(events), reply) if part]
     return ReportWritten(
         outcome=outcome,
-        reply="\n".join([*([reply] if reply else []), *notes]),
+        reply="\n".join([*said, *notes]),
         files=list(dict.fromkeys([*found.committed, *found.uncommitted])),
         branch=None if found.branch == "HEAD" else found.branch,
         commits=found.commits,

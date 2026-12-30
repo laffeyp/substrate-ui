@@ -90,7 +90,10 @@ export function projectSessionChanged(
   const payload = env.payload ?? {};
   const field = String(payload.field ?? "");
   if (field === "driver")
-    parts.manifest.load({ tools_withheld: textOrNull(payload.tools_withheld) });
+    parts.manifest.load({
+      driver: textOrNull(payload.new),
+      tools_withheld: textOrNull(payload.tools_withheld),
+    });
   const text =
     field === "per_turn"
       ? "environment update: the reminder line beside each message changed"

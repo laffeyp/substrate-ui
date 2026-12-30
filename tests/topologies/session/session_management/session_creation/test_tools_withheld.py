@@ -97,3 +97,34 @@ def test_a_change_of_model_records_whether_the_new_one_takes_tools(
         ("deterministic", ""),
     ]
     assert "tools" not in recorded[0]
+
+
+def test_the_prompt_after_a_change_of_model_describes_the_tools_that_call_is_sent(
+    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = app.sessions.catalog.create(
+        session_id="s_prompt",
+        name=None,
+        driver="deterministic",
+        workspace=str(tmp_path),
+        workspace_shape="flat",
+        bundle=None,
+        seed="",
+    )
+
+    def turn(index: int, driver: str) -> None:
+        app.sessions.catalog.update("s_prompt", driver=driver)
+        said = UserMessage(text="hi", turn_index=index, assembled_prompt="", slash_source=None)
+        app.sessions.dispatcher.turn_sync("s_prompt", said)
+
+    with served_ollama(monkeypatch, 131_072, ("completion",)):
+        turn(0, "deterministic")
+        turn(1, _MODEL)
+        turn(2, "deterministic")
+
+    frames = read_frames(Path(manifest.record_root))
+    fragments = [e["payload"] for e in frames_of_kind(frames, "PromptFragment")]
+    described = next(f["text"] for f in fragments if f["source"] == "tools_suite")
+    prompts = [e["payload"] for e in frames_of_kind(frames, "PromptComposed")]
+    held = [described in prompt["system"] + prompt["text"] for prompt in prompts]
+    assert held == [True, False, True]

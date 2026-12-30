@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that a build and a review on an Ollama model that declares no tools are sent none, and
-that each run's session records why."""
+"""Checks that a build and a review on an Ollama model that declares no tools are sent none, that
+each run's session records why, and that each run's report begins with why."""
 
 from __future__ import annotations
 
@@ -48,10 +48,12 @@ def caller(app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     )
 
 
-def _started(app: server.App, tmp_path: Path, run_id: str) -> dict[str, Any]:
+def _ended(app: server.App, tmp_path: Path, run_id: str) -> tuple[dict[str, Any], str]:
     wait_until_ended(app.background_work.runs, _CALLER, run_id)
     frames = read_frames(tmp_path / "sessions" / "runs" / run_id)
-    return frames_of_kind(frames, "SessionStarted")[0]["payload"]
+    (ended,) = app.background_work.runs.drain_ended(_CALLER)
+    assert ended.report is not None
+    return frames_of_kind(frames, "SessionStarted")[0]["payload"], ended.report.reply
 
 
 def test_a_build_on_a_model_that_declares_no_tools_is_sent_none(
@@ -66,11 +68,12 @@ def test_a_build_on_a_model_that_declares_no_tools_is_sent_none(
             responders=app.responders,
             ollama_probe=app.ollama_probe,
         )
-        started = _started(app, tmp_path, run_id)
+        started, reply = _ended(app, tmp_path, run_id)
 
     assert started["tool_suite"] == []
     assert started["tools_withheld"] == _WITHHELD
     assert "tools" not in recorded[0]
+    assert reply.startswith(_WITHHELD)
 
 
 def test_a_review_on_a_model_that_declares_no_tools_is_sent_none(
@@ -86,8 +89,9 @@ def test_a_review_on_a_model_that_declares_no_tools_is_sent_none(
             responders=app.responders,
             ollama_probe=app.ollama_probe,
         )
-        started = _started(app, tmp_path, run_id)
+        started, reply = _ended(app, tmp_path, run_id)
 
     assert started["tool_suite"] == []
     assert started["tools_withheld"] == _WITHHELD
     assert "tools" not in recorded[0]
+    assert reply.startswith(_WITHHELD)

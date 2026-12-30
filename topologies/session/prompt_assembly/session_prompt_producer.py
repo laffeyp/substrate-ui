@@ -55,6 +55,7 @@ def session_prompt_sources(
     length: str | None = None,
     tone: str | None = None,
     handoff: str | None = None,
+    tools_withheld: str = "",
 ) -> dict[PromptSource, Source]:
     sources: dict[PromptSource, Source] = {}
     if per_turn or bundle is not None:
@@ -74,7 +75,7 @@ def session_prompt_sources(
         sources[PromptSource.MEMORY] = lambda: memory_fragments(role_repo_root)
     if parent_context is not None:
         sources[PromptSource.PARENT_CONTEXT] = lambda: parent_context_fragments(parent_context)
-    if tools:
+    if tools or tools_withheld:
         sources[PromptSource.TOOLS_SUITE] = lambda: tools_suite_fragments(tools)
     return sources
 

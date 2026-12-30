@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The pane's note that a session has no tools follows the model: the record's latest word on it, at
-// the session's start or at a change of model, is the one held.
+// The pane's model and its note that a session has no tools follow the record: its latest word on
+// each, at the session's start or at a change of model, is the one held.
 //
 // Run: `npm run test:unit`
 
@@ -22,10 +22,10 @@ function pane() {
   ).fold;
   (controller as unknown as { patch(d: object): void }).patch({ sessionId: "s_test" });
   let seq = 0;
-  return (kind: string, payload: Record<string, unknown>): string | null => {
+  return (kind: string, payload: Record<string, unknown>) => {
     fold.handleEnvelope("s_test", { seq: ++seq, kind, payload });
     fold.drainBatch();
-    return controller.snapshot().toolsWithheld;
+    return controller.snapshot();
   };
 }
 
@@ -38,8 +38,18 @@ const changed = (field: string, tools_withheld: string) => ({
 
 void test("a change of model takes the new model's word on tools, and no other change does", () => {
   const record = pane();
-  assert.strictEqual(record(EnvelopeKind.SessionStarted, { tools_withheld: "one" }), "one");
-  assert.strictEqual(record(EnvelopeKind.SessionChanged, changed("length", "")), "one");
-  assert.strictEqual(record(EnvelopeKind.SessionChanged, changed("driver", "")), null);
-  assert.strictEqual(record(EnvelopeKind.SessionChanged, changed("driver", "two")), "two");
+  const held = (kind: string, payload: Record<string, unknown>) =>
+    record(kind, payload).toolsWithheld;
+  assert.strictEqual(held(EnvelopeKind.SessionStarted, { tools_withheld: "one" }), "one");
+  assert.strictEqual(held(EnvelopeKind.SessionChanged, changed("length", "")), "one");
+  assert.strictEqual(held(EnvelopeKind.SessionChanged, changed("driver", "")), null);
+  assert.strictEqual(held(EnvelopeKind.SessionChanged, changed("driver", "two")), "two");
+});
+
+void test("a record read again names the model of its last change, and no other change does", () => {
+  const record = pane();
+  const named = (kind: string, payload: Record<string, unknown>) => record(kind, payload).driver;
+  assert.strictEqual(named(EnvelopeKind.SessionStarted, { driver_model: "one" }), "one");
+  assert.strictEqual(named(EnvelopeKind.SessionChanged, changed("length", "")), "one");
+  assert.strictEqual(named(EnvelopeKind.SessionChanged, changed("driver", "")), "two");
 });

@@ -46,6 +46,7 @@ if TYPE_CHECKING:
 REWRITTEN_ON_CHANGE: dict[str, tuple[str, ...]] = {
     "bundle": ("bundle_style", "bundle_methodology", "per_turn"),
     "per_turn": ("per_turn",),
+    "driver": (PromptSource.TOOLS_SUITE,),
     **{control: (PromptSource.CONTROL,) for control in Control},
 }
 

@@ -148,6 +148,7 @@ def prompt_producer(config: SessionConfig, facts: SessionFacts) -> Producer[Any,
         length=config.length,
         tone=config.tone,
         handoff=config.handoff,
+        tools_withheld=config.tools_withheld,
     )
     return Producer(
         session_prompt_producer_factory(
