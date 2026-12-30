@@ -56,6 +56,16 @@ Each is a fact read from the provider; none is a decision.
 1. `max_output_tokens` for each provider: Claude reports `maxOutputTokens` in each reply and on the models page; Codex and Grok Build, from their documentation or list; Ollama, from `/api/show` or its documentation, and Ollama's own default for `num_predict`.
 2. Claude's `context_window` before the first call: the initialize reply carries none; plan r4 section 8 records `/context` in a one-call run ("Tokens: 18.2k / 1m") at no model cost. The lookup settles which documented source the code reads.
 
+
+**Looked up, 2026-12-30.** What each program reports, and what each provider's own model page says:
+
+| Provider | The program reports | The provider's page says |
+| --- | --- | --- |
+| Claude | `modelUsage.maxOutputTokens` in each reply (128,000 on Opus 5.6, `substrate/src/substrate_testing/harness_streams/claude.jsonl`); nothing before the first reply (the `initialize` reply and `/context` carry none) | the models overview lists each model's output limit |
+| Codex | nothing: `codex debug models` carries `context_window`, `max_context_window`, `effective_context_window_percent` (95) and `truncation_policy` (the cap on a tool's output, 10,000), no output limit | gpt-6.3-astra: "1,050,000 context window", "Maximum input tokens: 922,000", "128,000 max output tokens" (developers.openai.com/api/docs/models/gpt-6.3-astra.md) |
+| Grok Build | nothing: `session/new` `_meta` carries `contextWindows`, `contextWindow`, `totalContextTokens`, no output limit | grok-4.7: "Context window: 500,000 tokens"; no output limit stated (docs.x.ai/developers/models/grok-4.7.md) |
+| Ollama | nothing in `/api/show` | `num_predict`: "Maximum number of tokens to predict when generating text. (Default: -1, infinite generation)" (docs.ollama.com/modelfile); the caller sets it |
+
 ## Step 2: the cards
 
 Each card is one concept and at most two source files, writes its tests first, and follows `standards/python-form.md`.
