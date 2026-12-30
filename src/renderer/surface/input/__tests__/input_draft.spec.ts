@@ -59,9 +59,14 @@ void test("a menu with a current choice opens with it highlighted, and typing on
   assert.strictEqual(paneInput(5).text, "/length ");
   assert.strictEqual(litChoice(5), 1);
   barKey(5, key("ArrowDown"));
+  assert.strictEqual(litChoice(5), 2);
+  barKey(5, key("ArrowDown"));
   assert.strictEqual(litChoice(5), null);
   barKey(5, key("ArrowUp"));
   assert.strictEqual(litChoice(5), 2);
+  setText(5, "/length ");
+  barKey(5, key("ArrowUp"));
+  assert.strictEqual(litChoice(5), 0);
 });
 
 void test("Enter on a freshly opened menu runs the command bare", () => {

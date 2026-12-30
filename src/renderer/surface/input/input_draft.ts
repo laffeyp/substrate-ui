@@ -11,8 +11,9 @@
 // ↵ sends; ⇧↵ and ⌥↵ make a new line; ↵ while an input method composes finishes the composition;
 // ↑ on the first line and ↓ on the last walk the pane's sent lines, back to the draft; Tab
 // completes a command name; a command's choices open with the current one highlighted, which is no
-// pick: ↵ then sends the line as typed. With the choices open, ↑ enters the menu at the row nearest
-// the bar, ↑ ↓ move, ↓ off the bottom returns to the bar, ↵ picks, Escape returns.
+// pick: ↵ then sends the line as typed. With the choices open, ↑ ↓ move from the highlighted or
+// lit row, ↑ from the bar enters the menu at the row nearest the bar, ↓ off the bottom returns to
+// the bar, ↵ picks an arrowed row, Escape returns.
 
 import type { SlashCatalogEntry } from "../../controller";
 import { createStore } from "../store";
@@ -204,6 +205,12 @@ interface KeyEventLike {
   target: EventTarget | null;
 }
 
+function arrowedRow(key: string, from: number | null, rows: number): number | null {
+  const at = from !== null && from < rows ? from : null;
+  if (key === "ArrowUp") return at === null ? rows - 1 : Math.max(0, at - 1);
+  return at === null || at + 1 >= rows ? null : at + 1;
+}
+
 export function barKey(paneId: number, ev: KeyEventLike): void {
   if (ev.isComposing || ev.nativeEvent?.isComposing || ev.keyCode === 229) return;
   const pane = paneInput(paneId);
@@ -217,15 +224,9 @@ export function barKey(paneId: number, ev: KeyEventLike): void {
   const choices = rowsFor(paneId).filter((r) => r.choice);
   if (choices.length && plain && ["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(ev.key)) {
     const sel = pane.slashSel !== null && pane.slashSel < choices.length ? pane.slashSel : null;
-    if (ev.key === "ArrowUp") {
+    if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
       ev.preventDefault();
-      const slashSel = sel === null ? choices.length - 1 : Math.max(0, sel - 1);
-      patch(paneId, { slashSel, slashMoved: true });
-      return;
-    }
-    if (ev.key === "ArrowDown") {
-      ev.preventDefault();
-      const slashSel = sel === null || sel + 1 >= choices.length ? null : sel + 1;
+      const slashSel = arrowedRow(ev.key, litChoice(paneId), choices.length);
       patch(paneId, { slashSel, slashMoved: true });
       return;
     }

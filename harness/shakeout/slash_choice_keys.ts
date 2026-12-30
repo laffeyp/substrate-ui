@@ -2,11 +2,14 @@
 // Copyright (C) 2026 Peter Laffey
 // Arrow keys in the slash choice menu (UI sprint 164; roadmap ROADMAP-2026-10-12-slash-entry.md).
 //
-// Steps: bind pane 1 and send a message (history holds it); "/tone ": ↑ lights /tone dry (the row
-// nearest the bar) and the bar still reads "/tone "; ↑ lights formal; ↓ ↓ returns to the bar with
-// nothing lit; ↑ ↑ ↵ sets the tone to formal. With the bar empty, ↑ recalls the sent message.
+// Steps: bind pane 1 and send a message (history holds it); "/tone " highlights /tone neutral, the
+// current one: ↑ lights /tone blunt, the row above, and the bar still reads "/tone ". "/tone "
+// again: ↓ lights formal, the row below, then dry; ↓ returns to the bar with nothing lit; ↑ lights
+// dry, the row nearest the bar; ↑ ↵ sets the tone to formal. With the bar empty, ↑ recalls the sent
+// message.
 
 import { _electron as electron } from "playwright";
+import type { Page } from "playwright";
 
 import { bindPaneAsUser } from "../library/binding";
 import { launchArgs } from "../library/launch";
@@ -21,6 +24,30 @@ const STATE = `(() => {
   return { lit: lit.length ? lit[0].getAttribute("data-slash-row") : "", value: pane.querySelector("[data-input-bar]").value };
 })()`;
 type S = { lit: string; value: string };
+
+const walk: [string, string][] = [
+  ["ArrowDown", "/tone formal"],
+  ["ArrowDown", "/tone dry"],
+  ["ArrowDown", ""],
+  ["ArrowUp", "/tone dry"],
+  ["ArrowUp", "/tone formal"],
+];
+
+async function press(win: Page, key: string, lit: string): Promise<void> {
+  const state = await stateAfterKey<S>(win, key, STATE);
+  if (state.lit !== lit || state.value !== "/tone ")
+    throw new Error(`${key} gave ${JSON.stringify(state)}; want ${JSON.stringify(lit)} lit`);
+}
+
+async function walkTheMenu(win: Page): Promise<void> {
+  await press(win, "ArrowUp", "/tone blunt");
+  const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
+  await bar.fill("");
+  await bar.fill("/tone ");
+  await settled(win);
+  for (const [key, lit] of walk) await press(win, key, lit);
+  await stateAfterKey<S>(win, "Enter", STATE);
+}
 
 async function main(): Promise<void> {
   const launch = launchArgs();
@@ -43,20 +70,7 @@ async function main(): Promise<void> {
     await bar.click();
     await bar.fill("/tone ");
     await settled(win);
-    let s = await stateAfterKey<S>(win, "ArrowUp", STATE);
-    if (s.lit !== "/tone dry" || s.value !== "/tone ")
-      throw new Error(
-        `↑ from the bar gave ${JSON.stringify(s)}; want /tone dry lit, the bar unchanged`,
-      );
-    s = await stateAfterKey<S>(win, "ArrowUp", STATE);
-    if (s.lit !== "/tone formal") throw new Error(`a second ↑ gave ${JSON.stringify(s)}`);
-    await stateAfterKey<S>(win, "ArrowDown", STATE);
-    s = await stateAfterKey<S>(win, "ArrowDown", STATE);
-    if (s.lit !== "" || s.value !== "/tone ")
-      throw new Error(`↓ past the bottom row gave ${JSON.stringify(s)}; want the bar, nothing lit`);
-    await stateAfterKey<S>(win, "ArrowUp", STATE);
-    await stateAfterKey<S>(win, "ArrowUp", STATE);
-    await stateAfterKey<S>(win, "Enter", STATE);
+    await walkTheMenu(win);
     const sid = await win.evaluate<string>(`window.__vm.get(1).snapshot().sessionId`);
     await pollUntil(
       "the manifest's tone",
@@ -69,11 +83,11 @@ async function main(): Promise<void> {
 
     await bar.click();
     await bar.fill("");
-    s = await stateAfterKey<S>(win, "ArrowUp", STATE);
+    const s = await stateAfterKey<S>(win, "ArrowUp", STATE);
     if (!s.value.includes("hello") && !s.value.startsWith("/tone"))
       throw new Error(`↑ on an empty bar recalled ${JSON.stringify(s.value)}`);
     console.log(
-      `slash_choice_keys: ok — ↑ lit /tone dry then formal, ↓ ↓ returned to the bar, ↑ ↑ ↵ set formal; ↑ on an empty bar recalled ${JSON.stringify(s.value)}`,
+      `slash_choice_keys: ok — from the highlighted neutral ↑ lit blunt and ↓ lit formal; ↓ ↓ returned to the bar; ↑ ↑ ↵ set formal; ↑ on an empty bar recalled ${JSON.stringify(s.value)}`,
     );
     code = 0;
   } catch (e) {

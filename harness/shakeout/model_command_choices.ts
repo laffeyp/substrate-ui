@@ -7,11 +7,11 @@
 // Steps: bind pane 1; "/model " offers an entry for every provider the picker lists, named
 // "<provider> <model id>" or, for Ollama, "<model name>". The pane is put on the last entry, past
 // the menu's 12 rows: "/model " opens with it marked current, highlighted and on screen. The menu
-// shows at most 12 rows of one line each and the input bar stays in the window; arrow up starts at
-// the row nearest the bar and keeps the lit row in view. /model with the first claude entry, send
-// a message, which opens the session; "/model " opens on that entry; /model with the second claude
-// entry, send a message. The record's reply of each turn names the provider and the model that ran
-// it, and the manifest holds the second model.
+// shows at most 12 rows of one line each and the input bar stays in the window; arrow up and arrow
+// down start from the highlighted entry and keep the lit row in view. /model with the first claude
+// entry, send a message, which opens the session; "/model " opens on that entry; /model with the
+// second claude entry, send a message. The record's reply of each turn names the provider and the
+// model that ran it, and the manifest holds the second model.
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
@@ -83,19 +83,29 @@ async function checkMenu(win: Page, rows: string[], current: string): Promise<vo
     throw new Error(`"/model " draws ${JSON.stringify(menu)}`);
   if (menu.current.join() !== current || menu.lit !== current || !menu.litSeen)
     throw new Error(`"/model " opens as ${JSON.stringify(menu)}; want ${current} lit and in view`);
-  await arrowUp(win, rows);
-  await win.keyboard.press("Escape");
+  await arrowUp(win, rows, current);
+  await arrowDown(win, rows, current);
 }
 
-async function arrowUp(win: Page, rows: string[]): Promise<void> {
+async function arrowUp(win: Page, rows: string[], current: string): Promise<void> {
   for (let press = 1; press <= MENU_ROWS * 2; press++) {
     await win.keyboard.press("ArrowUp");
     await settled(win);
     const lit = await win.evaluate<Menu>(MENU);
-    const want = rows[rows.length - press];
+    const want = rows[Math.max(0, rows.indexOf(current) - press)];
     if (lit.lit !== want || !lit.litSeen || !lit.barInWindow)
       throw new Error(`after ${press} arrow ups the menu draws ${JSON.stringify(lit)}`);
   }
+}
+
+async function arrowDown(win: Page, rows: string[], current: string): Promise<void> {
+  await offered(win);
+  await win.keyboard.press("ArrowDown");
+  await settled(win);
+  const menu = await win.evaluate<Menu>(MENU);
+  const below = rows[rows.indexOf(current) + 1] ?? null;
+  if (menu.lit !== below || (below !== null && !menu.litSeen))
+    throw new Error(`the first arrow down draws ${JSON.stringify(menu)}; want ${below} lit`);
 }
 
 async function pickPastTheMenu(win: Page, rows: string[]): Promise<void> {
