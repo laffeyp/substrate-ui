@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from substrate_language_models.model_call import ModelRequest
-from topologies.session.model_drivers.cli_versions import CliVersions
+from topologies.session.model_drivers.cli_versions import CliVersions, ListSource, VersionTree
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
@@ -46,6 +46,14 @@ def responders(versions: CliVersions, probe: OllamaProbe, tmp_path: Path) -> Res
 @pytest.fixture
 def cache() -> DriverContextCache:
     return DriverContextCache()
+
+
+@pytest.fixture
+def no_model_list() -> Callable[[str], VersionTree]:
+    def list_models(name: str) -> VersionTree:
+        return VersionTree(families=(), default_family=None, source=ListSource.UNREAD)
+
+    return list_models
 
 
 @pytest.fixture

@@ -17,7 +17,7 @@ from substrate_language_models.model_call import Responder
 from substrate_language_models.ollama.responder import OllamaResponder
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from topologies.session.model_drivers.cli_versions import CliVersions, effort_argv
+from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree, effort_argv
 from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.driver import Driver, McpStyle
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
@@ -80,6 +80,9 @@ class Responders:
         self._built: dict[tuple[str, SettingsKey, str | None, str | None], Responder] = {}
         self.mcp_base: str | None = None
         self.context_cache = DriverContextCache()
+
+    def list_models(self, name: str) -> VersionTree:
+        return self._versions.probe(name)
 
     def set_mcp_address(self, base: str | None) -> None:
         self.mcp_base = base

@@ -49,6 +49,9 @@ class VersionTree(Struct, frozen=True):
         model = picked or self.default_family or ""
         return ReasoningLevels(self.reasoning.get(model, ()), self.default_reasoning.get(model))
 
+    def window_of(self, picked: str | None) -> int | None:
+        return self.context_windows.get(picked or self.default_family or "")
+
 
 def _one_pin_family(model_id: str, label: str, flag: str) -> ModelFamily:
     return ModelFamily(model_id, label, model_id, (ModelPin(model_id, label, (flag, model_id)),))

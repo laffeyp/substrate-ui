@@ -6,8 +6,8 @@ A deterministic Responder has a fixed window, and a Responder that can be asked 
 other, the first of these that knows answers, when the session opens:
 
 1. The program's own settings: Codex's `model_context_window` in `$CODEX_HOME/config.toml`.
-2. The maker's documentation: the table below, by the model's id. Where a page states a most input
-   below the window, the table holds the input, because the budget is for the prompt.
+2. The program's list of its models: the window it gives the model the command names, or its
+   default model.
 3. Substrate's settings: `[driver.<name>].context_tokens` in `~/.substrate/config.toml`.
 4. The default, 100,000.
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 import os
 import time
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Final
@@ -34,68 +34,18 @@ from substrate_language_models.exceptions import (
 from substrate_language_models.model_call import Responder
 from substrate_language_models.model_capabilities import CommandMetadata, ModelIntrospection
 
+from topologies.session.model_drivers.cli_versions import VersionTree
+
 
 class ContextSource(StrEnum):
     LIVE = "live"
     CLI_SETTINGS = "cli_settings"
-    DOCUMENTED = "documented"
+    LISTED = "listed"
     CONFIG = "config"
     DEFAULT = "default"
     PROBED = "probed"
     FIXED = "fixed"
 
-
-_ANTHROPIC = "https://platform.claude.com/docs/en/build-with-claude/context-windows (2026-10-11)"
-_OPENAI = "https://developers.openai.com/api/docs/models/{id} (2026-10-11)"
-
-_ONE_MILLION = 1_000_000
-_TWO_HUNDRED_K = 200_000
-
-_CLAUDE_1M = (
-    "claude-fable-5-1",
-    "claude-fable-5",
-    "claude-opus-5-5",
-    "claude-opus-5",
-    "claude-opus-4-8",
-    "claude-opus-4-7",
-    "claude-opus-4-6",
-    "claude-sonnet-5-5",
-    "claude-sonnet-5",
-    "claude-sonnet-4-6",
-    "claude-haiku-5-5",
-)
-_CLAUDE_200K = (
-    "claude-opus-4-5",
-    "claude-opus-4-1",
-    "claude-opus-4",
-    "claude-3-opus",
-    "claude-sonnet-4-5",
-    "claude-sonnet-4",
-    "claude-3-7-sonnet",
-    "claude-3-5-sonnet",
-    "claude-3-sonnet",
-    "claude-haiku-4-5",
-    "claude-3-5-haiku",
-    "claude-3-haiku",
-)
-_OPENAI_INPUT = {
-    "gpt-6-astra": 922_000,
-    "gpt-6-sol": 922_000,
-    "gpt-6.1-sol": 922_000,
-    "gpt-6-luna": 922_000,
-    "gpt-5.6-sol": 922_000,
-    "gpt-5.6-terra": 922_000,
-    "gpt-5.6-luna": 922_000,
-    "gpt-5.5": 1_050_000,
-    "gpt-5.4": 1_050_000,
-    "gpt-5": 272_000,
-}
-
-DOCUMENTED_CONTEXT_WINDOWS: Final[dict[str, tuple[int, str]]] = {
-    **{m: (_ONE_MILLION, _ANTHROPIC) for m in _CLAUDE_1M},
-    **{m: (_TWO_HUNDRED_K, _ANTHROPIC) for m in _CLAUDE_200K},
-    **{m: (n, _OPENAI.format(id=m)) for m, n in _OPENAI_INPUT.items()},
-}
 
 DEFAULT_CLI_CONTEXT_TOKENS: Final[int] = 100_000
 
@@ -139,6 +89,7 @@ def resolve_cli_context(
     driver_name: str,
     command: Sequence[str],
     *,
+    windows: VersionTree,
     config_path: Path,
     codex_home: Path | None = None,
 ) -> tuple[int, ContextSource]:
@@ -148,8 +99,9 @@ def resolve_cli_context(
         return own_tokens, ContextSource.CLI_SETTINGS
     named = model_from_command(command)
     model = named if named is not None else own_settings.get("model")
-    if isinstance(model, str) and model in DOCUMENTED_CONTEXT_WINDOWS:
-        return DOCUMENTED_CONTEXT_WINDOWS[model][0], ContextSource.DOCUMENTED
+    listed = windows.window_of(model if isinstance(model, str) else None)
+    if listed is not None:
+        return listed, ContextSource.LISTED
     configured = _configured_tokens(driver_name, config_path)
     if configured is not None:
         return configured, ContextSource.CONFIG
@@ -189,6 +141,7 @@ def resolve_driver_context(
     driver_name: str,
     responder: Responder,
     *,
+    list_models: Callable[[str], VersionTree],
     config_path: Path | None = None,
     now: float | None = None,
     cache: DriverContextCache,
@@ -203,4 +156,6 @@ def resolve_driver_context(
             return tokens, ContextSource.PROBED
     command = responder.command if isinstance(responder, CommandMetadata) else ()
     config = config_path or substrate_home() / "config.toml"
-    return resolve_cli_context(driver_name, command or (), config_path=config)
+    return resolve_cli_context(
+        driver_name, command or (), windows=list_models(driver_name), config_path=config
+    )

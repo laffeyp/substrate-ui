@@ -35,7 +35,10 @@ def run_driver(
         )
 
     tokens, _source = resolve_driver_context(
-        manifest.driver, for_worktree(Path(manifest.workspace)), cache=context_cache
+        manifest.driver,
+        for_worktree(Path(manifest.workspace)),
+        list_models=responders.list_models,
+        cache=context_cache,
     )
     return RunDriver(manifest.driver, tokens, for_worktree)
 

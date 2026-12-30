@@ -147,7 +147,10 @@ def topology_from_manifest(
     model_class = opening.ollama_probe.model_class(manifest.driver)
     session_tools = _tools_of(opening, manifest, model_class)
     context_tokens, context_source = resolve_driver_context(
-        manifest.driver, responder, cache=responders.context_cache
+        manifest.driver,
+        responder,
+        list_models=responders.list_models,
+        cache=responders.context_cache,
     )
     link = manifest.run_record.parent
     config = SessionConfig(
