@@ -55,5 +55,5 @@ No number in the code stands for a model's context window; every session's `cont
 - No `@dataclass`; no comments in code except the one description at the top of a file; no model list, model name, reasoning level or context window typed by hand in code.
 - Do not use `git stash` (the stash stack is shared with other sessions).
 - Before reporting, run `uvx pre-commit run --files <every file created or changed>`: exit 0.
-- Also run `uv run --project . python -m pytest tests -q -p no:cacheprovider -x`, `uv run --project . mypy topologies backend`, `npx tsc --noEmit -p .`, `npm run test:unit`.
+- Run only the tests for what the card changes: the red tests and the test files that cover the changed code (find them with `git grep -l` on the changed names). Never run the whole suite; it runs once, when the context-window cards are all done. Run mypy on the changed Python files; run `npx tsc --noEmit -p .` and the affected spec files only if a TypeScript file changed.
 - Commit nothing and push nothing; do not write to BLACKBOARD.md. Report each file changed, each command with its exit code and the tail of its output (the red run included), and every decision the card left open.
