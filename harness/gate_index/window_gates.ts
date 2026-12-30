@@ -81,6 +81,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "context_window_recorded",
+    path: "harness/shakeout/context_window_recorded.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "record_open_signals",
     path: "harness/shakeout/record_open_signals.ts",
     kind: "gate",

@@ -12,6 +12,7 @@ from urllib.error import URLError
 import pytest
 
 from backend.app_state import App
+from support.served_ollama import served_ollama
 from topologies.session.events import UserMessage
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
 from topologies.session.session_records.run_lineage.run_record import ParentLink
@@ -52,12 +53,15 @@ def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: 
     assert opening.applications == app.applications.specs
 
 
-def test_the_responders_ask_the_apps_own_versions_and_probe(app: App) -> None:
+def test_the_responders_ask_the_apps_own_versions_and_probe(
+    app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with patch.object(app.cli_versions, "command", wraps=app.cli_versions.command) as command:
         app.responders.responder("claude")
     command.assert_called_once()
 
     with (
+        served_ollama(monkeypatch, 131_072),
         patch.object(urllib.request, "urlopen", side_effect=URLError("no Ollama")),
         patch.object(
             app.ollama_probe, "supports_thinking", wraps=app.ollama_probe.supports_thinking
