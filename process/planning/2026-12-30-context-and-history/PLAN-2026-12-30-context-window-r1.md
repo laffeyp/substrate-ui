@@ -67,7 +67,7 @@ Each is a fact read from the provider; none is a decision.
 | Ollama | nothing in `/api/show` | `num_predict`: "Maximum number of tokens to predict when generating text. (Default: -1, infinite generation)" (docs.ollama.com/modelfile); the caller sets it |
 
 
-**Settled from the lookups.** Every model API takes the reply limit from the caller (Anthropic `max_tokens`, OpenAI `max_output_tokens`, Ollama `num_predict`). `max_output_tokens` is the provider's stated limit where it states one: Claude's reported `maxOutputTokens`, and the provider's model page where the program reports none (Codex: OpenAI's page). Where the provider states none (Grok Build, Ollama), Substrate sets it: 128,000, the limit Anthropic and OpenAI state for their current models, and never more than half the `context_window`. Ollama is sent the same number as `num_predict`.
+**Settled from the lookups.** Every model API takes the reply limit from the caller (Anthropic `max_tokens`, OpenAI `max_output_tokens`, Ollama `num_predict`). No program reports its output limit when a session opens (Claude reports `maxOutputTokens` only in a reply), so Substrate sets `max_output_tokens`, as every caller of a model API does: 128,000, the limit Anthropic and OpenAI state for their current models (Opus 5.6, gpt-6.3-astra), and never more than half the `context_window`. Both numbers are read once, when the session opens, and recorded on `SessionStarted`. Ollama is sent the same number as `num_predict`.
 
 ## Step 2: the cards
 
