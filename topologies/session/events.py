@@ -266,7 +266,6 @@ class TranscriptCompacted(Struct, frozen=True):
     tokens_after: int
     dropped_seq_range: tuple[int, int] | None = None
     cleared_through_seq: int | None = None
-    token_scale: float = 1.0
 
 
 MODEL_REPLY: str = ModelReply.__name__

@@ -30,6 +30,7 @@ pytestmark = pytest.mark.realmodel
 
 _MODEL = "qwen2.5:7b-instruct"
 _WINDOW = 2048
+_MAX_OUTPUT_TOKENS = 800
 _MAX_TURNS = 30
 _TURNS_AFTER_A_CUT = 3
 _SEED = "You are a helpful assistant."
@@ -54,7 +55,7 @@ _TOPICS = [
 
 class _Observed(OllamaResponder):
     def __init__(self) -> None:
-        super().__init__(_MODEL, num_ctx=_WINDOW, max_tokens=800, temperature=0)
+        super().__init__(_MODEL, num_ctx=_WINDOW, max_tokens=_MAX_OUTPUT_TOKENS, temperature=0)
         self.observed: list[dict[str, Any]] = []
 
     async def astream_chat(
@@ -84,6 +85,7 @@ def _topology(driver: _Observed, first: UserMessage | None, workspace: Path) -> 
             driver=driver,
             driver_name=_MODEL,
             context_window=_WINDOW,
+            max_output_tokens=_MAX_OUTPUT_TOKENS,
             seed=_SEED,
             tools={},
             session_id="s_live_compaction",

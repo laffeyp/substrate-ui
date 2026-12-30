@@ -135,7 +135,6 @@ test("a v0.7 compaction row names the cleared tool output (§ S.4)", () => {
       reason: "driver_window_exceeded",
       tokens_before: 70000,
       tokens_after: 28000,
-      token_scale: 1.2,
     },
   });
   const row = c.snapshot().transcript.find((r) => r.kind === EnvelopeKind.TranscriptCompacted);

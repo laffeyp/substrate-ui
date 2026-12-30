@@ -118,12 +118,12 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(
                 driver=driver,
                 driver_name=name,
                 context_window=window,
+                max_output_tokens=window * 2 // 5,
                 seed="SEED",
                 tools=tools,
                 session_id="s293",
                 workspace_path=str(work),
                 first_turn_user_message=um if i == 0 else None,
-                driver_headroom_frac=0.0018 if name == "claude" else 0.6,
             )
         )
         asyncio.run(

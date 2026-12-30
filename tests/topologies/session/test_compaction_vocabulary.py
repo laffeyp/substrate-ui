@@ -21,7 +21,7 @@ _V06 = (
 def test_a_record_before_v07_decodes() -> None:
     ev = msgspec.json.decode(_V06, type=TranscriptCompacted)
     assert ev.dropped_seq_range == (17, 146)
-    assert ev.cleared_through_seq is None and ev.token_scale == 1.0
+    assert ev.cleared_through_seq is None
     assert (
         ev.strategy == COMPACTION_ROLLING_WINDOW and ev.reason == COMPACTION_REASON_WINDOW_EXCEEDED
     )
@@ -35,7 +35,6 @@ def test_v07_fields_round_trip() -> None:
         tokens_before=70_000,
         tokens_after=28_000,
         cleared_through_seq=120,
-        token_scale=1.19,
     )
     back = msgspec.json.decode(msgspec.json.encode(ev), type=TranscriptCompacted)
     assert back == ev and back.dropped_seq_range is None

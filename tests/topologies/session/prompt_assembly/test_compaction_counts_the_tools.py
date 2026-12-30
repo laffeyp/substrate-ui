@@ -26,6 +26,7 @@ from support.text import varied_text
 
 OUTPUT = varied_text(12_000)
 WINDOW = 12_000
+MAX_OUTPUT_TOKENS = 4_800
 
 
 def _read(arguments: list[object], context: ToolContext | None = None) -> str:
@@ -81,6 +82,7 @@ def _session(root: Path, requests: list[str], calls_a_turn: int) -> list[dict[st
                 driver=CountingOllama(calls_a_turn),
                 driver_name="counts-what-it-is-sent",
                 context_window=WINDOW,
+                max_output_tokens=MAX_OUTPUT_TOKENS,
                 seed="SEED",
                 tools=dict(TOOLS),
                 session_id="s_counts_tools",
@@ -103,7 +105,7 @@ def _payloads(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
 def test_an_output_that_fits_causes_no_compaction(tmp_path: Path) -> None:
     events = _session(tmp_path / "record", ["PELICAN-42", "READ once"], calls_a_turn=1)
     reported = [reply["usage"]["prompt_tokens"] for reply in _payloads(events, "ModelReply")]
-    assert max(reported) < WINDOW * 0.6
+    assert max(reported) < WINDOW - MAX_OUTPUT_TOKENS
     assert _payloads(events, "TranscriptCompacted") == []
 
 
@@ -123,7 +125,6 @@ def test_the_count_stays_true_as_the_session_grows(tmp_path: Path, turns: int) -
     events = _session(tmp_path / "record", requests, calls_a_turn=2)
     cuts = _payloads(events, "TranscriptCompacted")
     assert cuts and all(cut["dropped_seq_range"] is None for cut in cuts), cuts
-    assert all(cut["token_scale"] < 1.1 for cut in cuts), [cut["token_scale"] for cut in cuts]
     last = _payloads(events, "PromptComposed")[-1]["text"]
     assert all(request in last for request in requests)
     reported = [reply["usage"]["prompt_tokens"] for reply in _payloads(events, "ModelReply")]

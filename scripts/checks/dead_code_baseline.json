@@ -315,12 +315,6 @@
     {
       "file": "topologies/session/events.py",
       "kind": "unused variable",
-      "symbol": "token_scale",
-      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
-    },
-    {
-      "file": "topologies/session/events.py",
-      "kind": "unused variable",
       "symbol": "tool_suite",
       "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
     },

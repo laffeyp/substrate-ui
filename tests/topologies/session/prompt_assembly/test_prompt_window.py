@@ -10,7 +10,7 @@ from typing import Any
 
 from substrate import read_record
 from substrate_language_models.token_count import count_tokens
-from topologies.session.prompt_assembly.history_window import plan_window
+from topologies.session.prompt_assembly.history_window import cut_transcript
 from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.prompt_assembly.model_prompt import group_by_turn
@@ -51,7 +51,10 @@ def _compose(history: list[dict[str, Any]], ctx: int) -> tuple[str, list[Any]]:
     turns = group_by_turn(history)
     costs = [turn_cost(t) for t in turns]
     _system, head, _reminder, _ = head_block("SEED", [])
-    keep = plan_window(costs, count_tokens(head), ctx, 0.6)
+    sized: list[tuple[int, int, list[tuple[int, int]]]] = [
+        (turn[0]["seq"], cost, []) for turn, cost in zip(turns, costs, strict=True)
+    ]
+    keep = cut_transcript(sized, count_tokens(head), ctx, ctx // 2, None).keep_from
     kept = [e for t in turns[keep:] for e in t]
     _system, prompt, _seqs = compose_model_prompt(history=kept, seed="SEED", fragments=[])
     compaction: list[Any] = []

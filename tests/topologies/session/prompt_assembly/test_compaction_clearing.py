@@ -12,7 +12,7 @@ from pathlib import Path
 from substrate import Initial, read_record
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
-from topologies.session.prompt_assembly.history_window import plan_history
+from topologies.session.prompt_assembly.history_window import cut_transcript
 from topologies.session.prompt_assembly.model_prompt import TURN_EVENT_KINDS
 from topologies.session.prompt_assembly.model_prompt import compose_model_prompt
 from topologies.session.session_inputs.input_producer import SESSION_INPUT
@@ -28,47 +28,75 @@ def _turn(seq: int, base: int, outputs: int, each: int) -> tuple[int, int, list[
     return (seq, base + outputs * each, savings)
 
 
-def test_under_the_budget_nothing_changes() -> None:
-    plan = plan_history([_turn(10, 100, 2, 50)], 0, 10_000, 0.6, None)
+def test_a_transcript_within_the_window_less_the_reply_is_sent_whole() -> None:
+    turns = [_turn(10, 425_000, 0, 0), _turn(20, 425_000, 0, 0)]
+    plan = cut_transcript(turns, 1_000, 1_000_000, 128_000, None)
+    assert (plan.keep_from, plan.cleared_through) == (0, None)
+    assert plan.tokens_after == 851_000
+
+
+def test_a_longer_transcript_is_cut_to_the_window_less_the_reply() -> None:
+    turns = [_turn(10 + 10 * i, 90_000, 0, 0) for i in range(10)]
+    plan = cut_transcript(turns, 1_000, 1_000_000, 128_000, None)
+    assert plan.keep_from == 1
+    assert plan.tokens_after <= 1_000_000 - 128_000
+
+
+def test_the_current_turn_stays_though_it_alone_passes_the_limit() -> None:
+    turns = [_turn(10, 1_000, 0, 0), _turn(20, 900_000, 0, 0)]
+    plan = cut_transcript(turns, 1_000, 1_000_000, 128_000, None)
+    assert plan.keep_from == 1
+
+
+def test_old_outputs_are_cleared_before_any_turn_is_dropped() -> None:
+    turns = [_turn(10, 400_000, 10, 50_000), _turn(600, 1_000, 0, 0)]
+    plan = cut_transcript(turns, 1_000, 1_000_000, 128_000, None)
+    assert plan.keep_from == 0 and plan.cleared_through is not None
+    assert plan.tokens_after <= 1_000_000 - 128_000
+
+
+def test_a_transcript_that_fits_is_left_alone() -> None:
+    plan = cut_transcript([_turn(10, 100, 2, 50)], 0, 10_000, 4_000, None)
     assert plan.keep_from == 0 and plan.cleared_through is None
 
 
-def test_over_the_budget_old_outputs_clear_until_half_the_budget() -> None:
+def test_old_outputs_clear_only_until_the_transcript_fits() -> None:
     turns = [_turn(10, 100, 10, 500), _turn(40, 100, 1, 50)]
-    plan = plan_history(turns, 0, 10_000, 0.6, None)
+    plan = cut_transcript(turns, 0, 10_000, 4_000, None)
     assert plan.keep_from == 0 and plan.cleared_through is None
     turns = [_turn(10, 100, 20, 500), _turn(60, 100, 1, 50)]
-    plan = plan_history(turns, 0, 10_000, 0.6, None)
+    plan = cut_transcript(turns, 0, 10_000, 4_000, None)
     assert plan.keep_from == 0
-    assert plan.cleared_through is not None and plan.tokens_after - 0 <= 3_000
+    assert plan.cleared_through is not None and 5_500 < plan.tokens_after <= 6_000
     assert all(s > plan.cleared_through for s, _t in turns[-1][2])
 
 
 def test_the_current_turns_newest_three_stay_whole() -> None:
     turns = [_turn(10, 100, 2, 50), _turn(20, 100, 20, 500)]
-    plan = plan_history(turns, 0, 10_000, 0.6, None)
+    plan = cut_transcript(turns, 0, 10_000, 4_000, None)
     newest = sorted(s for s, _t in turns[-1][2])[-3:]
     assert plan.cleared_through is not None and all(s > plan.cleared_through for s in newest)
 
 
-def test_a_finished_turns_outputs_all_clear() -> None:
+def test_a_finished_turns_outputs_clear_oldest_first() -> None:
     turns = [_turn(10, 500, 0, 0), _turn(20, 500, 3, 19_000), _turn(40, 300, 0, 0)]
-    plan = plan_history(turns, 3_000, 100_000, 0.6, None)
-    assert plan.keep_from == 0 and plan.cleared_through is not None
-    assert plan.tokens_after - 3_000 <= (60_000 - 3_000) // 2
+    plan = cut_transcript(turns, 3_000, 100_000, 40_000, None)
+    oldest = turns[1][2][0][0]
+    assert plan.keep_from == 0 and plan.cleared_through == oldest
+    assert plan.tokens_after <= 100_000 - 40_000
 
 
-def test_the_cut_holds_still_until_the_budget_is_passed_again() -> None:
+def test_the_cut_holds_still_while_the_transcript_fits() -> None:
     turns = [_turn(10, 100, 20, 500), _turn(60, 100, 1, 50)]
-    first = plan_history(turns, 0, 10_000, 0.6, None)
-    grown = [*turns, _turn(70, 500, 2, 100)]
-    again = plan_history(grown, 0, 10_000, 0.6, first.cleared_through)
+    first = cut_transcript(turns, 0, 10_000, 4_000, None)
+    grown = [*turns, _turn(70, 200, 0, 0)]
+    again = cut_transcript(grown, 0, 10_000, 4_000, first.cleared_through)
     assert again.cleared_through == first.cleared_through and again.keep_from == 0
 
 
 def test_whole_turns_drop_only_after_every_clearable_output_is_cleared() -> None:
     turns = [_turn(10 + 100 * i, 2_000, 3, 100) for i in range(6)]
-    plan = plan_history(turns, 0, 10_000, 0.6, None)
+    plan = cut_transcript(turns, 0, 10_000, 4_000, None)
     outputs = sorted(s for _a, _c, sav in turns for s, _t in sav)
     assert plan.keep_from > 0
     assert plan.cleared_through == outputs[-2]
@@ -80,7 +108,7 @@ def test_the_codex_case_keeps_every_turn() -> None:
         _turn(90, 4_000, 60, 2_350),
         _turn(147, 600, 0, 0),
     ]
-    plan = plan_history(turns, 3_000, 100_000, 0.6, None)
+    plan = cut_transcript(turns, 3_000, 100_000, 40_000, None)
     assert plan.keep_from == 0
     assert plan.tokens_after <= 60_000
 
@@ -125,6 +153,7 @@ def _session(root: Path, turns: int) -> None:
                 driver=_ReadsOnce(),
                 driver_name="reads-once",
                 context_window=8_192,
+                max_output_tokens=3_277,
                 seed="SEED",
                 tools=dict(_TOOLS),
                 session_id="s292",
@@ -180,7 +209,7 @@ def test_a_session_clears_tool_output_and_keeps_every_request(tmp_path: Path) ->
 
 def test_under_pressure_the_current_turn_keeps_only_its_latest_result() -> None:
     turns = [_turn(10, 300, 0, 0), _turn(20, 100, 3, 1_500)]
-    plan = plan_history(turns, 440, 5_000, 0.6, None)
+    plan = cut_transcript(turns, 440, 5_000, 2_000, None)
     latest = max(s for s, _t in turns[-1][2])
     assert plan.keep_from == 0
     assert plan.cleared_through is not None and plan.cleared_through < latest

@@ -88,6 +88,7 @@ def _old_form_session(
             config=session_config(
                 driver=responder,
                 context_window=window,
+                max_output_tokens=2_400,
                 seed="SEED",
                 tools={},
                 turn_max_steps=4,
@@ -157,4 +158,4 @@ def test_a_small_window_clears_and_drops_the_imported_turns_first(
     second = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]
     assert "imported message 0 " not in second and "imported message 29 " in second
     assert "USER: the first live message" in second and "USER: the second live message" in second
-    assert cut["tokens_after"] <= int(6_000 * 0.6)
+    assert cut["tokens_after"] <= 6_000 - 2_400

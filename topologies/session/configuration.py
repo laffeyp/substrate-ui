@@ -44,7 +44,6 @@ class SessionConfig(Struct, frozen=True):
     parent_session_id: str | None = None
     parent_seq_at_call: int | None = None
     script: list[tuple[str, list[Any]]] | None = None
-    driver_headroom_frac: float = 0.6
     first_turn_user_message: UserMessage | None = None
     role: str | None = None
     role_repo_root: Path | None = None

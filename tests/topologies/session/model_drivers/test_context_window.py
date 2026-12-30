@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 import server
+from support.session_build import session_config
 
 from substrate import Event
 from substrate_language_models.command_line.responder import CommandLineResponder
@@ -31,6 +32,8 @@ from topologies.session.model_drivers.context_window import model_from_command
 from topologies.session.model_drivers.context_window import read_context_window
 from topologies.session.model_drivers.driver import ModelFamily
 from topologies.session.model_drivers.driver import ModelPin
+from topologies.session.triggers.inputs import history_ticket
+from topologies.session.triggers.inputs import session_facts
 from topologies.session.views.projections import TURN_HISTORY
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "model_lists"
@@ -346,20 +349,22 @@ def test_two_turns_of_a_session_ask_claude_for_its_window_once(
     assert asked.read_text(encoding="utf-8").splitlines() == ["asked"]
 
 
-def test_a_reported_window_reaches_the_history_view() -> None:
-    view = TURN_HISTORY.for_new_run()
-
-    def ev(seq: int, kind: str, payload: dict[str, object]) -> Event:
-        return Event(seq=seq, kind=kind, schema="", producer=None, t=0.0, payload=payload)
-
-    view.update(ev(1, "UserMessage", {"text": "hi", "turn_index": 0}))
-    assert view.value().window is None
-    usage = {"model": "claude", "prompt_tokens": 9, "completion_tokens": 1, "wall_ms": 1}
-    view.update(
-        ev(
-            2,
-            "ModelReply",
-            {"text": "ok", "usage": {**usage, "estimated": False, "context_window": 1_000_000}},
-        )
+def test_a_window_a_reply_reports_does_not_move_the_cut(tmp_path: Path) -> None:
+    config = session_config(
+        driver=DeterministicResponder(seed=0),
+        context_window=4096,
+        max_output_tokens=2048,
+        tools={},
+        session_id="s_reported",
+        workspace_path=str(tmp_path),
     )
-    assert view.value().window == 1_000_000
+    usage = {"estimated": False, "prompt_tokens": 9, "context_window": 1_000_000}
+    view = TURN_HISTORY.for_new_run()
+    for seq, kind, payload in (
+        (1, "UserMessage", {"text": "word " * 100, "turn_index": 0}),
+        (2, "ModelReply", {"text": "ok", "usage": usage}),
+        (3, "UserMessage", {"text": "word " * 3000, "turn_index": 1}),
+    ):
+        view.update(Event(seq=seq, kind=kind, schema="", producer=None, t=0.0, payload=payload))
+    ticket = history_ticket(session_facts(config), view.value(), [], [], 3)
+    assert ticket.dropped == (1, 2)

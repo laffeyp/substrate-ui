@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 736
-status: pending
+status: closed
 phase: context window
 pass_kind: behavior
 plan: process/planning/2026-12-30-context-and-history/PLAN-2026-12-30-context-window-r1.md

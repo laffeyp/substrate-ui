@@ -55,6 +55,7 @@ def _registry(tmp_path: Path, driver: CommandLineResponder) -> Sessions:
                 driver=driver,
                 driver_name="claude",
                 context_window=1000,
+                max_output_tokens=400,
                 tools={},
                 turn_max_steps=4,
                 session_id=manifest.session_id,
@@ -140,4 +141,6 @@ def test_a_harness_session_compacts_when_its_first_call_says_so(tmp_path: Path) 
     assert all(isinstance(u.get("first_call_prompt_tokens"), int) for u in replies)
     compacted = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert compacted, "the second turn did not compact"
-    assert compacted[-1]["token_scale"] == 1.5
+    counted = next(e["payload"]["total_tokens"] for e in events if e["kind"] == "PromptComposed")
+    extra = replies[0]["first_call_prompt_tokens"] - counted
+    assert compacted[-1]["tokens_before"] <= 600 < compacted[-1]["tokens_before"] + extra

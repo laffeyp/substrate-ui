@@ -39,6 +39,7 @@ from topologies.session.producers.lifecycle import session_end_factory
 from topologies.session.producers.lifecycle import session_started_factory
 from topologies.session.producers.lifecycle import session_tool_factory
 from topologies.session.producers.model_step import model_factory
+from topologies.session.prompt_assembly.history_window import transcript_limit
 from topologies.session.prompt_assembly.interrupt_fragment import (
     interrupt_fragment_producer_factory,
 )
@@ -78,7 +79,7 @@ class SessionProducers(NamedTuple):
 
 def seed_warning_of(config: SessionConfig, facts: SessionFacts) -> SessionWarning | None:
     seed_tokens = count_tokens(config.seed) + count_tokens(facts.resolved_per_turn)
-    if seed_tokens <= int(config.context_window * config.driver_headroom_frac):
+    if transcript_limit(seed_tokens, config.context_window, config.max_output_tokens) >= 0:
         return None
     return SessionWarning(
         session_id=config.session_id,

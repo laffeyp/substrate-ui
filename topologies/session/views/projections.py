@@ -45,7 +45,6 @@ from topologies.session.events import TranscriptCompacted
 from topologies.session.events import UserMessage
 from topologies.session.prompt_assembly.history_window import event_cost
 from topologies.session.prompt_assembly.history_window import event_saving
-from topologies.session.prompt_assembly.history_window import measured_scale
 from topologies.session.prompt_assembly.history_window import turn_header_cost
 from topologies.session.prompt_assembly.model_prompt import TurnRender
 from topologies.session.prompt_assembly.model_prompt import is_driver_turn
@@ -77,8 +76,8 @@ class HistoryState(NamedTuple):
     dropped: tuple[int, int] | None
     reported_tokens: int
     counted_tokens: int
-    window: int | None
-    first_call_scale: float | None = None
+    first_call_tokens: int = 0
+    first_call_counted_tokens: int = 0
 
 
 def _payload_of(event: Event) -> dict[str, Any]:
@@ -126,8 +125,8 @@ class TurnHistory:
         self._composed_tokens = 0
         self._reported_tokens = 0
         self._counted_tokens = 0
-        self._window: int | None = None
-        self._first_call_scale: float | None = None
+        self._first_call_tokens = 0
+        self._first_call_counted_tokens = 0
 
     def prompt_composed(self, payload: dict[str, Any]) -> None:
         self._composed_tokens = int(payload.get("total_tokens") or 0)
@@ -142,15 +141,20 @@ class TurnHistory:
         usage = payload.get("usage")
         if not isinstance(usage, dict):
             return
-        if isinstance(usage.get("context_window"), int):
-            self._window = int(usage["context_window"])
-        if not usage.get("estimated", True):
-            self._reported_tokens = int(usage.get("prompt_tokens") or 0)
+        if not usage.get("estimated", True) and usage.get("prompt_tokens"):
+            self._reported_tokens = int(usage["prompt_tokens"])
             self._counted_tokens = self._composed_tokens
-        if isinstance(usage.get("first_call_prompt_tokens"), int):
-            self._first_call_scale = measured_scale(
-                int(usage["first_call_prompt_tokens"]), self._composed_tokens
-            )
+        if usage.get("first_call_prompt_tokens"):
+            self._first_call_tokens = int(usage["first_call_prompt_tokens"])
+            self._first_call_counted_tokens = self._composed_tokens
+
+    def session_changed(self, payload: dict[str, Any]) -> None:
+        if payload.get("field") != "driver":
+            return
+        self._reported_tokens = 0
+        self._counted_tokens = 0
+        self._first_call_tokens = 0
+        self._first_call_counted_tokens = 0
 
     def add_to_a_turn(self, event: Event) -> None:
         shown = {"seq": event.seq, "kind": event.kind, "payload": event.payload}
@@ -166,8 +170,8 @@ class TurnHistory:
             dropped=self._dropped,
             reported_tokens=self._reported_tokens,
             counted_tokens=self._counted_tokens,
-            window=self._window,
-            first_call_scale=self._first_call_scale,
+            first_call_tokens=self._first_call_tokens,
+            first_call_counted_tokens=self._first_call_counted_tokens,
         )
 
 
@@ -175,6 +179,7 @@ _HISTORY_READS: dict[str, Callable[[TurnHistory, dict[str, Any]], None]] = {
     PromptComposed.__name__: TurnHistory.prompt_composed,
     TranscriptCompacted.__name__: TurnHistory.transcript_compacted,
     ModelReply.__name__: TurnHistory.model_replied,
+    SessionChanged.__name__: TurnHistory.session_changed,
 }
 
 

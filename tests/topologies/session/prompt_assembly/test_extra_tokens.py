@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that Claude's tokens are counted with its tokenizer and a measured factor, for the history
-and for the head."""
+"""Checks that what the provider's prompt holds beyond Substrate's count of it comes off the
+transcript limit, with the head."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from substrate import read_record
 from substrate_language_models.command_line.responder import CommandLineResponder
 from topologies.session.events import UserMessage
 from topologies.session.topology import SessionTopology
-from substrate_language_models.token_count import CLAUDE_FACTOR, count_tokens
+from substrate_language_models.token_count import count_tokens
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from substrate_testing.claude_token_texts import CODE, PROSE, SEED
 from support.session_build import session_config
@@ -30,7 +30,7 @@ print(json.dumps({"type": "result", "result": "ok", "usage": usage}))
 
 
 def _claude_session(
-    tmp_path: Path, sid: str, window: int, seed: str, messages: tuple[str, ...]
+    tmp_path: Path, sid: str, limit: int, seed: str, messages: tuple[str, ...]
 ) -> list[dict[str, Any]]:
     script = tmp_path / "fake_claude.py"
     script.write_text(FAKE_CLAUDE, encoding="utf-8")
@@ -45,7 +45,8 @@ def _claude_session(
             config=session_config(
                 driver=driver,
                 driver_name="claude",
-                context_window=window,
+                context_window=2 * limit,
+                max_output_tokens=limit,
                 seed=seed,
                 tools={},
                 turn_max_steps=4,
@@ -80,11 +81,17 @@ def _claude_session(
     return list(read_record(manifest.record_root, resolve_blobs=True))
 
 
-def test_a_claude_session_compacts_at_the_measured_factor(tmp_path: Path) -> None:
-    events = _claude_session(tmp_path, "s_00000000000000f1", 2000, "", (CODE, CODE))
+def _first_extra(events: list[dict[str, Any]]) -> int:
+    counted = next(e["payload"]["total_tokens"] for e in events if e["kind"] == "PromptComposed")
+    usage = next(e["payload"]["usage"] for e in events if e["kind"] == "ModelReply")
+    return usage["first_call_prompt_tokens"] - counted
+
+
+def test_the_extra_of_the_reported_prompt_comes_off_the_limit(tmp_path: Path) -> None:
+    events = _claude_session(tmp_path, "s_00000000000000f1", 1200, "", (CODE, CODE))
     (cut,) = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
-    assert cut["token_scale"] == CLAUDE_FACTOR and cut["dropped_seq_range"] is not None
-    assert cut["tokens_after"] <= 1200 < cut["tokens_before"]
+    assert cut["dropped_seq_range"] is not None
+    assert cut["tokens_after"] <= 1200 - _first_extra(events) < cut["tokens_before"] <= 1200
     prompts = [e["payload"] for e in events if e["kind"] == "PromptComposed"]
     assert prompts[-1]["text"].count("return x + 1") == 40
     assert prompts[-1]["total_tokens"] == count_tokens(prompts[-1]["system"]) + count_tokens(
@@ -92,10 +99,11 @@ def test_a_claude_session_compacts_at_the_measured_factor(tmp_path: Path) -> Non
     )
 
 
-def test_the_head_is_counted_at_the_same_scale(tmp_path: Path) -> None:
-    events = _claude_session(tmp_path, "s_00000000000000f2", 2100, SEED, (PROSE, "hi"))
+def test_the_head_comes_off_the_limit_with_the_extra(tmp_path: Path) -> None:
+    events = _claude_session(tmp_path, "s_00000000000000f2", 2700, SEED, (PROSE, "hi"))
     (cut,) = [e["payload"] for e in events if e["kind"] == "TranscriptCompacted"]
     assert cut["dropped_seq_range"] is not None
-    assert cut["tokens_after"] >= int(800 * CLAUDE_FACTOR)
+    beyond = cut["tokens_before"] + _first_extra(events)
+    assert beyond - count_tokens(SEED) <= 2700 < beyond
     last = [e["payload"]["text"] for e in events if e["kind"] == "PromptComposed"][-1]
     assert "alpha alpha" not in last and "USER: hi" in last

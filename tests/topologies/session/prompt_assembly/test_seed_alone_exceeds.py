@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that a session whose seed alone passes its share of the window writes one warning at its
-opening, and no other session does."""
+"""Checks that a session whose seed alone passes the context window less the maximum output tokens
+writes one warning at its opening, and no other session does."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ def _open(
         config=session_config(
             driver=DeterministicResponder("x"),
             context_window=context_window,
+            max_output_tokens=2048,
             seed=seed,
             per_turn=per_turn,
             tools={},
@@ -52,7 +53,7 @@ def test_small_seed_still_arms_the_initial() -> None:
     assert SessionProducerKind.SESSION_PROMPT in _initial_kinds(session)
 
 
-def test_seed_exceeding_headroom_arms_the_initial() -> None:
+def test_seed_exceeding_the_limit_arms_the_initial() -> None:
     session = _open(seed=varied_text(20000), context_window=4096)
     assert SessionProducerKind.SESSION_PROMPT in _initial_kinds(session)
 
@@ -93,5 +94,5 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
         context_window=4096,
     )
     assert warning["payload"]["kind"] == "seed_alone_exceeds"
-    assert warning["payload"]["seed_tokens"] > warning["payload"]["context_window"] * 0.6
+    assert warning["payload"]["seed_tokens"] > warning["payload"]["context_window"] - 2048
     assert_replayable(record_root, "3a")

@@ -57,7 +57,7 @@ SCRIPTED_VALUES = {
     "returned_turns": "c2de14f89365",
     "fragment_cohort": "94cbcce8e528",
     "session_settings": "c38165c1921d",
-    "turn_history": "c23489b4d6c8",
+    "turn_history": "40a88f630758",
     "turn_state": "be9ffcf2d453",
 }
 PARKED_VALUES = {
@@ -67,7 +67,7 @@ PARKED_VALUES = {
     "returned_turns": "9661192ffc6c",
     "fragment_cohort": "10c6c1884fb1",
     "session_settings": "b02172cb1f4f",
-    "turn_history": "3859582e8e2b",
+    "turn_history": "651fceaca814",
     "turn_state": "01c0211f17f8",
 }
 

@@ -13,15 +13,13 @@ import msgspec
 from msgspec import Struct
 
 from substrate import Ctx
-from substrate_language_models.command_line.stream_parsers import CLAUDE_STREAM_JSON
-from substrate_language_models.model_capabilities import StreamingResponder, ToolCallingResponder
-from substrate_language_models.token_count import CLAUDE_FACTOR, count_tokens
+from substrate_language_models.model_capabilities import ToolCallingResponder
+from substrate_language_models.token_count import count_tokens
 from substrate_tools.tool_arguments import ollama_tools
 from topologies.session.prompt_assembly.continued_session import continued_turns
 from topologies.session.prompt_assembly.fragments import resolve_per_turn
-from topologies.session.prompt_assembly.history_window import measured_scale
+from topologies.session.prompt_assembly.history_window import cut_transcript
 from topologies.session.prompt_assembly.history_window import output_savings
-from topologies.session.prompt_assembly.history_window import plan_history
 from topologies.session.prompt_assembly.history_window import turn_cost
 from topologies.session.prompt_assembly.model_prompt import head_block
 from topologies.session.events import UserMessage
@@ -63,7 +61,6 @@ class HistoryTicket(Struct, frozen=True):
     cleared_through: int | None
     tokens_before: int
     tokens_after: int
-    scale: float
     changed: bool
 
 
@@ -86,7 +83,6 @@ class SessionFacts:
     resolved_per_turn: str
     current_settings: dict[str, str]
     harness_driver: bool
-    claude_driver: bool
     tool_list_tokens: int
 
 
@@ -125,10 +121,6 @@ def session_facts(config: SessionConfig) -> SessionFacts:
         resolved_per_turn=resolved_per_turn,
         current_settings=current_settings,
         harness_driver=streams_events(config.driver),
-        claude_driver=(
-            isinstance(config.driver, StreamingResponder)
-            and config.driver.stream_format == CLAUDE_STREAM_JSON
-        ),
         tool_list_tokens=tool_list_tokens(config),
     )
 
@@ -188,12 +180,12 @@ def change_input(c: Ctx[Any], facts: SessionFacts) -> dict[str, Any]:
     }
 
 
-def history_scale(facts: SessionFacts, state: HistoryState) -> float:
-    if facts.claude_driver:
-        return CLAUDE_FACTOR
+def extra_tokens(facts: SessionFacts, state: HistoryState) -> int:
     if facts.harness_driver:
-        return state.first_call_scale or 1.0
-    return measured_scale(state.reported_tokens, state.counted_tokens + facts.tool_list_tokens)
+        reported, counted = state.first_call_tokens, state.first_call_counted_tokens
+    else:
+        reported, counted = state.reported_tokens, state.counted_tokens
+    return reported - counted - facts.tool_list_tokens if reported else 0
 
 
 def continues_another_session(facts: SessionFacts, fragments: list[NumberedFragment]) -> bool:
@@ -203,12 +195,12 @@ def continues_another_session(facts: SessionFacts, fragments: list[NumberedFragm
     )
 
 
-def head_tokens(facts: SessionFacts, fragments: list[NumberedFragment], scale: float) -> int:
+def head_tokens(facts: SessionFacts, fragments: list[NumberedFragment]) -> int:
     system_text, head_text, reminder, _seqs = head_block(
         facts.config.seed, fragments, facts.system_sources
     )
     counted = sum(count_tokens(text) for text in (system_text, head_text, reminder))
-    return int((counted + facts.tool_list_tokens) * scale)
+    return counted + facts.tool_list_tokens
 
 
 def history_ticket(
@@ -218,15 +210,14 @@ def history_ticket(
     fragments: list[NumberedFragment],
     to_seq: int,
 ) -> HistoryTicket:
-    scale = history_scale(facts, state)
     turns = imported + [(first, cost, savings) for first, _last, cost, savings in state.turns]
-    plan = plan_history(
+    plan = cut_transcript(
         turns,
-        head_tokens(facts, fragments, scale),
-        state.window or facts.config.context_window,
-        facts.config.driver_headroom_frac,
+        head_tokens(facts, fragments),
+        facts.config.context_window,
+        facts.config.max_output_tokens,
         state.cleared_through,
-        scale,
+        extra_tokens(facts, state),
     )
     kept_from = turns[plan.keep_from][0]
     dropped = (turns[0][0], kept_from - 1) if plan.keep_from > 0 else None
@@ -238,7 +229,6 @@ def history_ticket(
         cleared_through=plan.cleared_through,
         tokens_before=plan.tokens_before,
         tokens_after=plan.tokens_after,
-        scale=scale,
         changed=(plan.cleared_through, dropped) != (state.cleared_through, state.dropped),
     )
 

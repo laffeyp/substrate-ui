@@ -182,7 +182,6 @@ def compaction_line(ticket: HistoryTicket | None) -> TranscriptCompacted | None:
         reason=COMPACTION_REASON_WINDOW_EXCEEDED,
         tokens_before=ticket.tokens_before,
         tokens_after=ticket.tokens_after,
-        token_scale=ticket.scale,
     )
 
 
