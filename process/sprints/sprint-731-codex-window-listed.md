@@ -56,6 +56,8 @@ Tests: a Codex model gets 872000 from the recorded fixture; no typed window tabl
 - Tests first: write the tests this card names, run them, and show each one failing (red) before any code changes; then the code; then every test in the files named passes (green).
 - The repository's rules: no `@dataclass` (msgspec `Struct` or a plain class); no comments in code except the one description at the top of a file; no model list, model name, reasoning level or context window typed by hand in code (recorded fixtures in tests are evidence, not code).
 - Commit nothing and push nothing; the supervisor grades and commits. Leave the work in the working tree and report: each file changed, each command run with its exit code and the tail of its output, and anything the card did not settle.
+- Read `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/standards/python-form.md` in full before writing code. Python follows its rules; rules 11 to 21 (the code inside a file) are graded by the supervisor by reading the code, so the report says, for each of those rules a change touched, how the change holds to it.
+- Before reporting, run `uvx pre-commit run --files <every file created or changed>`: exit 0. These are the repository's commit checks (eslint, prettier, ruff, import layers, abbreviated names, the gate index, dead code and the rest); the supervisor's commit runs them and a failure sends the card back.
 - Ask nothing; where the card is silent, decide on the grounds in `AGENTS.md` (resolve-and-record) and report the decision.
 
 ## command exit codes
