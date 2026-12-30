@@ -21,9 +21,11 @@ _CHAT: dict[str, Any] = {
 }
 
 
-def _server(context_length: int, recorded: list[dict[str, Any]]) -> ThreadingHTTPServer:
+def _server(
+    context_length: int, capabilities: tuple[str, ...], recorded: list[dict[str, Any]]
+) -> ThreadingHTTPServer:
     show = {
-        "capabilities": ["completion", "thinking"],
+        "capabilities": list(capabilities),
         "thinking": {"values": ["low", "medium", "high", False], "default": "medium"},
         "model_info": {"qwen3.context_length": context_length},
     }
@@ -56,10 +58,12 @@ def _server(context_length: int, recorded: list[dict[str, Any]]) -> ThreadingHTT
 
 @contextmanager
 def served_ollama(
-    monkeypatch: pytest.MonkeyPatch, context_length: int
+    monkeypatch: pytest.MonkeyPatch,
+    context_length: int,
+    capabilities: tuple[str, ...] = ("completion", "thinking"),
 ) -> Iterator[list[dict[str, Any]]]:
     recorded: list[dict[str, Any]] = []
-    httpd = _server(context_length, recorded)
+    httpd = _server(context_length, capabilities, recorded)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:

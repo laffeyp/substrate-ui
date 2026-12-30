@@ -12,6 +12,7 @@ import { SessionRenamedOutcome, Signal } from "../../vocabulary/signals.gen";
 
 export interface ManifestFields {
   driver?: string | null;
+  tools_withheld?: string | null;
   bundle?: string | null;
   length?: string | null;
   tone?: string | null;
@@ -36,14 +37,15 @@ export class ManifestEdit {
     private readonly port: TranscriptPort,
   ) {}
 
-  reset(): Pick<PaneView, "think" | "reasoningEffort" | "languageEnabled"> {
-    return { think: null, reasoningEffort: null, languageEnabled: true };
+  reset(): Pick<PaneView, "think" | "reasoningEffort" | "languageEnabled" | "toolsWithheld"> {
+    return { think: null, reasoningEffort: null, languageEnabled: true, toolsWithheld: null };
   }
 
   empty(): Pick<
     PaneView,
     | "sessionName"
     | "driver"
+    | "toolsWithheld"
     | "bundleSlug"
     | "length"
     | "tone"
@@ -67,6 +69,7 @@ export class ManifestEdit {
     const delta: Partial<PaneView> = {};
     if (manifest.driver !== undefined)
       delta.driver = manifest.driver ?? this.store.snapshot().driver;
+    if (manifest.tools_withheld !== undefined) delta.toolsWithheld = manifest.tools_withheld;
     if (manifest.bundle !== undefined) delta.bundleSlug = manifest.bundle;
     for (const field of ["length", "tone", "handoff"] as const)
       if (manifest[field] !== undefined) delta[field] = manifest[field];

@@ -26,14 +26,15 @@ interface TranscriptViewProps {
   view: "terminal" | "reveal";
 }
 
-function startLine(snapshot: PaneView): string | null {
+export function startLine(snapshot: PaneView): string | null {
   if (!snapshot.driver) return null;
   const path = snapshot.workspacePath;
   const ownSandbox =
     !!path && !!snapshot.sessionId && path.endsWith(`/sessions/${snapshot.sessionId}/workspace`);
   const where =
     path && !ownSandbox ? path.replace(/^\/Users\/[^/]+/, "~") : "a per-session sandbox";
-  return `session started with ${snapshot.driver} at ${where}`;
+  const line = `session started with ${snapshot.driver} at ${where}`;
+  return snapshot.toolsWithheld ? `${line}; no tools: ${snapshot.toolsWithheld}` : line;
 }
 
 function measureRowHeight(el: HTMLElement): number {

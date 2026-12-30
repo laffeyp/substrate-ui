@@ -52,6 +52,7 @@ class SessionConfig(Struct, frozen=True):
     cache_layout: bool = False
     memory: bool = False
     model_class: str = ""
+    tools_withheld: str = ""
     mcp: bool = False
     context_window_source: str = ""
     length: str | None = None

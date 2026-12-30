@@ -96,6 +96,13 @@ def _offers_tools_over_mcp(responders: Responders, manifest: SessionManifest) ->
     return True
 
 
+def _tools_withheld(probe: OllamaProbe, model: str) -> str:
+    if probe.takes_tools(model):
+        return ""
+    listed = ", ".join(probe.capabilities(model))
+    return f"{model} declares no tools in Ollama's /api/show (capabilities: {listed})"
+
+
 def _tools_of(
     opening: SessionOpening, manifest: SessionManifest, model_class: str
 ) -> dict[str, Tool]:
@@ -143,7 +150,8 @@ def topology_from_manifest(
     )
     mcp_on = _offers_tools_over_mcp(responders, manifest)
     model_class = opening.ollama_probe.model_class(manifest.driver)
-    session_tools = _tools_of(opening, manifest, model_class)
+    tools_withheld = _tools_withheld(opening.ollama_probe, manifest.driver)
+    session_tools = {} if tools_withheld else _tools_of(opening, manifest, model_class)
     window = window_under_settings(
         responders.context_window_of(manifest.driver, responder), manifest.driver_params
     )
@@ -159,6 +167,7 @@ def topology_from_manifest(
         handoff=manifest.handoff or HANDOFF_DEFAULT,
         seed=manifest.seed,
         tools=session_tools,
+        tools_withheld=tools_withheld,
         per_turn=manifest.per_turn,
         max_turns=MAX_TURNS,
         turn_max_steps=TURN_MAX_STEPS,

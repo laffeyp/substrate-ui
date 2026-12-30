@@ -29,6 +29,10 @@ function rowOf(parts: RowParts, seq: number): TranscriptRow | undefined {
   return undefined;
 }
 
+function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
 export function projectSessionStarted(
   parts: RowParts,
   sessionId: string,
@@ -39,7 +43,7 @@ export function projectSessionStarted(
     payload.driver_model != null ? String(payload.driver_model) : parts.store.snapshot().driver;
   const bundle =
     payload.bundle == null ? parts.store.snapshot().bundleSlug : String(payload.bundle);
-  parts.manifest.load({ driver, bundle });
+  parts.manifest.load({ driver, bundle, tools_withheld: textOrNull(payload.tools_withheld) });
   if (parts.store.snapshot().viewOnly && payload.workspace_path) {
     parts.store.patch({
       workspacePath: String(payload.workspace_path),

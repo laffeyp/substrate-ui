@@ -13,6 +13,7 @@ export interface PaneView extends RecordViewFields {
   sessionId: string | null;
   sessionName: string | null;
   driver: string | null;
+  toolsWithheld: string | null;
   bundleSlug: string | null;
   length: string | null;
   tone: string | null;

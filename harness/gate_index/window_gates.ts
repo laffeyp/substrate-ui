@@ -87,6 +87,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "ollama_tools_withheld",
+    path: "harness/shakeout/ollama_tools_withheld.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "record_open_signals",
     path: "harness/shakeout/record_open_signals.ts",
     kind: "gate",

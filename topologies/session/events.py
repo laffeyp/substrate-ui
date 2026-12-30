@@ -49,6 +49,7 @@ class SessionStarted(Struct, frozen=True):
     length: str = ""
     tone: str = ""
     handoff: str = ""
+    tools_withheld: str = ""
 
 
 class UserMessage(Struct, frozen=True, omit_defaults=True):

@@ -25,6 +25,7 @@ const EMPTY_SNAPSHOT: PaneView = {
   sessionId: null,
   sessionName: null,
   driver: null,
+  toolsWithheld: null,
   bundleSlug: null,
   length: null,
   tone: null,

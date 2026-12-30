@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 739
-status: pending
+status: closed
 phase: ollama capabilities
 pass_kind: behavior
 ---

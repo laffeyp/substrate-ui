@@ -74,6 +74,7 @@ def session_started_factory(
             length=config.length or "",
             tone=config.tone or "",
             handoff=config.handoff or "",
+            tools_withheld=config.tools_withheld,
         )
 
     return lambda: _session_started

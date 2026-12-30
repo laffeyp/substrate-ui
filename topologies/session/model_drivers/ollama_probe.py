@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What an Ollama model can do: its class, whether it thinks, and its reasoning levels."""
+"""What an Ollama model can do: its class, whether it thinks, whether it takes tools, and its
+reasoning levels."""
 
 from __future__ import annotations
 
@@ -22,6 +23,8 @@ class OllamaAnswer:
     parameter_size: object
     thinks: bool
     reasoning: ReasoningLevels
+    capabilities: tuple[str, ...]
+    takes_tools: bool
 
 
 def _level_named(value: object) -> str | None:
@@ -61,10 +64,13 @@ class OllamaProbe:
             return self._answers[name]
         try:
             info = self.fetch(name)
+            capabilities = tuple(info.get("capabilities") or ())
             answer = OllamaAnswer(
                 parameter_size=(info.get("details") or {}).get("parameter_size"),
-                thinks="thinking" in (info.get("capabilities") or []),
+                thinks="thinking" in capabilities,
                 reasoning=thinking_to_levels(info.get("thinking")),
+                capabilities=capabilities,
+                takes_tools=not capabilities or "tools" in capabilities,
             )
         except Exception as exc:  # noqa: BLE001 — Ollama unreachable: answer the default, cache nothing
             if not self._unreachable and self._on_unreachable is not None:
@@ -86,6 +92,16 @@ class OllamaProbe:
     def supports_thinking(self, name: str) -> bool:
         answer = self.answer(name)
         return True if answer is None else answer.thinks
+
+    def takes_tools(self, name: str) -> bool:
+        if name in KNOWN_CLI_ADAPTERS or name == "deterministic":
+            return True
+        answer = self.answer(name)
+        return True if answer is None else answer.takes_tools
+
+    def capabilities(self, name: str) -> tuple[str, ...]:
+        answer = self.answer(name)
+        return () if answer is None else answer.capabilities
 
     def reasoning(self, name: str) -> ReasoningLevels:
         if name in KNOWN_CLI_ADAPTERS or name == "deterministic":
