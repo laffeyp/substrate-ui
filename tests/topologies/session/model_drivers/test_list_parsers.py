@@ -13,6 +13,7 @@ from pathlib import Path
 import msgspec
 import pytest
 
+from topologies.session.exceptions import ModelListError
 from topologies.session.model_drivers import cli_catalog, cli_versions
 from topologies.session.model_drivers.driver import Driver
 
@@ -28,7 +29,6 @@ _CLAUDE_FIXTURE = _FIXTURE.with_name("claude-initialize-2026-12-29.jsonl")
 
 def _codex_tree() -> cli_versions.VersionTree:
     tree = cli_versions.parse_codex_models(_FIXTURE.read_text(encoding="utf-8"))
-    assert tree is not None
     return tree
 
 
@@ -62,9 +62,11 @@ def test_codex_default_effort_is_the_list_default_reasoning_level() -> None:
     assert tree.default_reasoning["gpt-6.2-sol"] == "medium"
 
 
-def test_codex_text_that_is_not_its_json_gives_none() -> None:
-    assert cli_versions.parse_codex_models("not json") is None
-    assert cli_versions.parse_codex_models('{"other": 1}') is None
+def test_codex_text_that_is_not_its_json_raises() -> None:
+    with pytest.raises(ModelListError, match="did not decode"):
+        cli_versions.parse_codex_models("not json")
+    with pytest.raises(ModelListError, match="did not decode"):
+        cli_versions.parse_codex_models('{"other": 1}')
 
 
 def test_codex_is_listed_by_its_own_command(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -77,13 +79,12 @@ def test_codex_is_listed_by_its_own_command(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(cli_versions.subprocess, "run", run)
     assert cli_catalog.CODEX.list_command == ("codex", "debug", "models")
     tree = cli_versions.CliVersions().probe("codex")
-    assert tree.source == "live"
+    assert tree.source is cli_versions.ListSource.LIVE
     assert tree.default_family == "gpt-6.3-astra"
 
 
 def _grok_tree() -> cli_versions.VersionTree:
     tree = cli_versions.parse_grok_models(_GROK_FIXTURE.read_text(encoding="utf-8"))
-    assert tree is not None
     return tree
 
 
@@ -116,10 +117,12 @@ def test_grok_default_effort_is_the_one_the_reply_marks() -> None:
     assert "default" not in tree.default_reasoning
 
 
-def test_grok_output_without_a_session_new_result_gives_none() -> None:
+def test_grok_output_without_a_session_new_result_raises() -> None:
     initialize = '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}\nnot json\n'
-    assert cli_versions.parse_grok_models(initialize) is None
-    assert cli_versions.parse_grok_models("") is None
+    with pytest.raises(ModelListError, match="session/new"):
+        cli_versions.parse_grok_models(initialize)
+    with pytest.raises(ModelListError, match="session/new"):
+        cli_versions.parse_grok_models("")
 
 
 def test_listed_tree_writes_the_list_input_and_reads_the_answer(
@@ -133,14 +136,31 @@ def test_listed_tree_writes_the_list_input_and_reads_the_answer(
     )
     monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "grok", driver)
     tree = cli_versions.CliVersions().probe("grok")
-    assert tree.source == "live"
+    assert tree.source is cli_versions.ListSource.LIVE
     assert tree.default_family == "grok-4.7"
     assert len(tree.families) == 60
 
 
+def test_a_list_that_does_not_decode_keeps_the_decode_error_as_its_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    driver = Driver(
+        name="codex",
+        list_command=(sys.executable, "-c", "print('not json')"),
+    )
+    monkeypatch.setitem(cli_catalog.KNOWN_CLI_ADAPTERS, "codex", driver)
+    with pytest.raises(msgspec.DecodeError) as decode:
+        msgspec.json.decode("not json\n")
+
+    tree = cli_versions.CliVersions().probe("codex")
+
+    assert tree.families == ()
+    assert tree.unread is not None
+    assert str(decode.value) in tree.unread
+
+
 def _claude_tree() -> cli_versions.VersionTree:
     tree = cli_versions.parse_claude_models(_CLAUDE_FIXTURE.read_text(encoding="utf-8"))
-    assert tree is not None
     return tree
 
 
@@ -164,9 +184,11 @@ def test_claude_pin_runs_the_model_by_its_value() -> None:
     assert opus.pins[0].flag == ("--model", "claude-opus-4-8")
 
 
-def test_claude_text_without_a_control_response_gives_none() -> None:
-    assert cli_versions.parse_claude_models('{"type":"system"}\nnot json\n') is None
-    assert cli_versions.parse_claude_models("") is None
+def test_claude_text_without_a_control_response_raises() -> None:
+    with pytest.raises(ModelListError, match="initialize"):
+        cli_versions.parse_claude_models('{"type":"system"}\nnot json\n')
+    with pytest.raises(ModelListError, match="initialize"):
+        cli_versions.parse_claude_models("")
 
 
 def test_claude_is_listed_by_its_initialize_request() -> None:

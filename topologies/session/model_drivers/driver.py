@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A driver: a command-line program that answers as a model, how it is run, and its models."""
+"""A driver: a command-line program that answers as a model, how it is run, its models, and a
+model's reasoning levels."""
 
 from __future__ import annotations
 
@@ -13,6 +14,12 @@ class McpStyle(StrEnum):
     CLAUDE_CONFIG = "claude-mcp-config"
     CODEX_CONFIG = "codex-config"
     CURSOR_WORKSPACE_FILE = "cursor-workspace-file"
+
+
+class ReasoningLevels(Struct, frozen=True):
+    levels: tuple[str, ...] = ()
+    default: str | None = None
+    can_disable: bool = False
 
 
 class ModelPin(Struct, frozen=True):

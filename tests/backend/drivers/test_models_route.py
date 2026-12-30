@@ -13,7 +13,7 @@ import pytest
 import server
 from support.serving import call
 
-from topologies.session.model_drivers.cli_versions import VersionTree
+from topologies.session.model_drivers.cli_versions import ListSource, VersionTree
 from topologies.session.model_drivers.driver import ModelFamily, ModelPin
 
 OLLAMA_TAGS = b'{"models":[{"name":"llama3:8b"},{"name":"kimi-k2.7-code:cloud"}]}'
@@ -40,7 +40,7 @@ def only_grok_installed(app: server.App, monkeypatch: pytest.MonkeyPatch) -> Non
     auto = ModelFamily("auto", "Auto", "auto", (ModelPin("auto", "auto", ("--model", "auto")),))
     monkeypatch.setattr(shutil, "which", which)
     monkeypatch.setattr(
-        app.cli_versions, "probe", lambda _name: VersionTree((auto,), "auto", "live")
+        app.cli_versions, "probe", lambda _name: VersionTree((auto,), "auto", ListSource.LIVE)
     )
 
 

@@ -7,22 +7,29 @@ from __future__ import annotations
 import subprocess
 import time
 from collections.abc import Callable
+from enum import StrEnum
 from typing import Any
 
 import msgspec
 from msgspec import UNSET, Struct, UnsetType
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from topologies.session.model_drivers.driver import Driver, ModelFamily, ModelPin
+from topologies.session.exceptions import ModelListError
+from topologies.session.model_drivers.driver import Driver, ModelFamily, ModelPin, ReasoningLevels
 
 _VERSION_CACHE_TTL_S = 300.0
 _LIST_TIMEOUT_S = 6.0
 
 
+class ListSource(StrEnum):
+    LIVE = "live"
+    UNREAD = "unread"
+
+
 class VersionTree(Struct, frozen=True):
     families: tuple[ModelFamily, ...]
     default_family: str | None
-    source: str
+    source: ListSource
     default_pin_id: str | None | UnsetType = UNSET
     reasoning: dict[str, tuple[str, ...]] = {}
     context_windows: dict[str, int] = {}
@@ -37,6 +44,14 @@ class VersionTree(Struct, frozen=True):
             if version is not None and (pin := family.pin(version)) is not None:
                 return pin
         return None
+
+    def levels_of(self, picked: str | None) -> ReasoningLevels:
+        model = picked or self.default_family or ""
+        return ReasoningLevels(self.reasoning.get(model, ()), self.default_reasoning.get(model))
+
+
+def _one_pin_family(model_id: str, label: str, flag: str) -> ModelFamily:
+    return ModelFamily(model_id, label, model_id, (ModelPin(model_id, label, (flag, model_id)),))
 
 
 class _CodexLevel(Struct):
@@ -57,29 +72,21 @@ class _CodexModels(Struct):
     models: list[_CodexModel]
 
 
-def parse_codex_models(text: str) -> VersionTree | None:
+def parse_codex_models(text: str) -> VersionTree:
     try:
         answer = msgspec.json.decode(text, type=_CodexModels)
-    except (msgspec.ValidationError, msgspec.DecodeError):
-        return None
+    except (msgspec.ValidationError, msgspec.DecodeError) as error:
+        raise ModelListError(f"the list did not decode: {error}") from error
     listed = sorted(
         (model for model in answer.models if model.visibility == "list"),
         key=lambda model: model.priority,
     )
     if not listed:
-        return None
+        raise ModelListError("the list names no listed model")
     return VersionTree(
-        families=tuple(
-            ModelFamily(
-                model.slug,
-                model.display_name,
-                model.slug,
-                (ModelPin(model.slug, model.display_name, ("-m", model.slug)),),
-            )
-            for model in listed
-        ),
+        families=tuple(_one_pin_family(model.slug, model.display_name, "-m") for model in listed),
         default_family=listed[0].slug,
-        source="live",
+        source=ListSource.LIVE,
         reasoning={
             model.slug: tuple(level.effort for level in model.supported_reasoning_levels)
             for model in listed
@@ -122,32 +129,25 @@ class _GrokReply(Struct):
     result: _GrokSessionNew
 
 
-def _grok_session_new(text: str) -> _GrokModels | None:
+def _grok_session_new(text: str) -> _GrokModels:
+    last: msgspec.MsgspecError | None = None
     for line in text.splitlines():
         try:
             return msgspec.json.decode(line, type=_GrokReply).result.models
-        except (msgspec.ValidationError, msgspec.DecodeError):
-            continue
-    return None
+        except (msgspec.ValidationError, msgspec.DecodeError) as error:
+            last = error
+    raise ModelListError(f"no line of the answer is a session/new reply: {last}") from last
 
 
-def parse_grok_models(text: str) -> VersionTree | None:
+def parse_grok_models(text: str) -> VersionTree:
     models = _grok_session_new(text)
-    if models is None or not models.available_models:
-        return None
     listed = models.available_models
+    if not listed:
+        raise ModelListError("the session/new reply names no model")
     return VersionTree(
-        families=tuple(
-            ModelFamily(
-                model.model_id,
-                model.name,
-                model.model_id,
-                (ModelPin(model.model_id, model.name, ("-m", model.model_id)),),
-            )
-            for model in listed
-        ),
+        families=tuple(_one_pin_family(model.model_id, model.name, "-m") for model in listed),
         default_family=models.current_model_id,
-        source="live",
+        source=ListSource.LIVE,
         reasoning={
             model.model_id: tuple(effort.id for effort in model.meta.reasoning_efforts)
             for model in listed
@@ -184,36 +184,31 @@ class _ClaudeControlResponse(Struct, tag="control_response", tag_field="type"):
     response: _ClaudeControl
 
 
-def _claude_initialize(text: str) -> list[_ClaudeModel] | None:
+def _claude_initialize(text: str) -> list[_ClaudeModel]:
+    last: msgspec.MsgspecError | None = None
     for line in text.splitlines():
         try:
             return msgspec.json.decode(line, type=_ClaudeControlResponse).response.response.models
-        except (msgspec.ValidationError, msgspec.DecodeError):
-            continue
-    return None
+        except (msgspec.ValidationError, msgspec.DecodeError) as error:
+            last = error
+    raise ModelListError(f"no line of the answer is an initialize reply: {last}") from last
 
 
-def parse_claude_models(text: str) -> VersionTree | None:
+def parse_claude_models(text: str) -> VersionTree:
     listed = _claude_initialize(text)
     if not listed:
-        return None
+        raise ModelListError("the initialize reply names no model")
     return VersionTree(
         families=tuple(
-            ModelFamily(
-                model.value,
-                model.display_name,
-                model.value,
-                (ModelPin(model.value, model.display_name, ("--model", model.value)),),
-            )
-            for model in listed
+            _one_pin_family(model.value, model.display_name, "--model") for model in listed
         ),
         default_family=listed[0].value,
-        source="live",
+        source=ListSource.LIVE,
         reasoning={model.value: tuple(model.supported_effort_levels) for model in listed},
     )
 
 
-_LIST_PARSERS: dict[str, Callable[[str], VersionTree | None]] = {
+_LIST_PARSERS: dict[str, Callable[[str], VersionTree]] = {
     "claude": parse_claude_models,
     "codex": parse_codex_models,
     "grok": parse_grok_models,
@@ -221,7 +216,7 @@ _LIST_PARSERS: dict[str, Callable[[str], VersionTree | None]] = {
 
 
 def _unread(reason: str) -> VersionTree:
-    return VersionTree(families=(), default_family=None, source="unread", unread=reason)
+    return VersionTree(families=(), default_family=None, source=ListSource.UNREAD, unread=reason)
 
 
 def _listed_tree(driver: Driver) -> VersionTree:
@@ -244,10 +239,10 @@ def _listed_tree(driver: Driver) -> VersionTree:
             f"{' '.join(driver.list_command)} exited {listing.returncode}"
             + (f": {said[-1]}" if said else "")
         )
-    tree = parse(listing.stdout)
-    if tree is None:
-        return _unread(f"{' '.join(driver.list_command)} gave no list of models")
-    return tree
+    try:
+        return parse(listing.stdout)
+    except ModelListError as error:
+        return _unread(f"{' '.join(driver.list_command)}: {error}")
 
 
 class CliVersions:

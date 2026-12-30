@@ -13,6 +13,7 @@ import pytest
 from topologies.session.model_drivers import roster
 from topologies.session.model_drivers.cli_versions import (
     CliVersions,
+    ListSource,
     VersionTree,
     parse_codex_models,
 )
@@ -53,7 +54,7 @@ _LISTED = {
 def _listed(name: str) -> VersionTree:
     pin = ModelPin(f"{name}-model", f"{name}-model", ())
     family = ModelFamily(pin.id, pin.label, pin.id, (pin,))
-    return VersionTree((family,), pin.id, "live", reasoning={pin.id: _LISTED[name]})
+    return VersionTree((family,), pin.id, ListSource.LIVE, reasoning={pin.id: _LISTED[name]})
 
 
 @pytest.mark.parametrize("name", ["claude", "codex", "grok", "deterministic"])
@@ -129,15 +130,14 @@ _CODEX_FIXTURE = (
 
 def _codex_tree() -> VersionTree:
     tree = parse_codex_models(_CODEX_FIXTURE.read_text(encoding="utf-8"))
-    assert tree is not None
     return tree
 
 
-def test_a_codex_model_has_the_levels_of_its_list_entry() -> None:
+def test_the_tree_gives_a_picked_codex_model_its_levels_and_default() -> None:
     listed = msgspec.json.decode(_CODEX_FIXTURE.read_bytes())["models"]
     entry = next(model for model in listed if model["slug"] == "gpt-6.2-sol")
 
-    levels = OllamaProbe().reasoning("codex", _codex_tree(), "gpt-6.2-sol")
+    levels = _codex_tree().levels_of("gpt-6.2-sol")
 
     assert levels == ReasoningLevels(
         tuple(level["effort"] for level in entry["supported_reasoning_levels"]),
@@ -148,7 +148,7 @@ def test_a_codex_model_has_the_levels_of_its_list_entry() -> None:
 def test_with_no_pick_a_driver_has_the_levels_of_its_default_model() -> None:
     tree = _codex_tree()
 
-    levels = OllamaProbe().reasoning("codex", tree)
+    levels = tree.levels_of(None)
 
     assert levels.levels == tree.reasoning["gpt-6.3-astra"]
     assert levels.default == "low"
@@ -158,7 +158,9 @@ def test_a_tree_that_could_not_be_read_is_kept_with_its_reason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     versions = CliVersions()
-    unread = VersionTree((), None, "unread", unread="grok agent stdio exited 1: not signed in")
+    unread = VersionTree(
+        (), None, ListSource.UNREAD, unread="grok agent stdio exited 1: not signed in"
+    )
     monkeypatch.setattr("shutil.which", lambda command: f"/bin/{command}")
     monkeypatch.setattr(versions, "probe", lambda name: unread if name == "grok" else _listed(name))
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")

@@ -93,7 +93,7 @@ def test_a_list_that_cannot_be_read_gives_an_empty_tree_with_its_reason(
     tree = cli_versions.CliVersions().probe("grok")
     assert tree.families == ()
     assert tree.default_family is None
-    assert tree.source == "unread"
+    assert tree.source is cli_versions.ListSource.UNREAD
     assert tree.unread
 
 

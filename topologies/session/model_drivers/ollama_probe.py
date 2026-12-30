@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""What a model can do: an Ollama model's class and whether it thinks; the reasoning levels of an
-Ollama model or of a driver's picked model."""
+"""What an Ollama model can do: its class, whether it thinks, and its reasoning levels."""
 
 from __future__ import annotations
 
@@ -11,18 +10,11 @@ from dataclasses import dataclass
 from typing import Any
 
 import msgspec
-from msgspec import Struct
 from substrate_language_models.ollama.connection import ollama_base_url
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
-from topologies.session.model_drivers.cli_versions import VersionTree
+from topologies.session.model_drivers.driver import ReasoningLevels
 from topologies.session.model_drivers.model_class import ModelClass, classify
-
-
-class ReasoningLevels(Struct, frozen=True):
-    levels: tuple[str, ...] = ()
-    default: str | None = None
-    can_disable: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,17 +87,8 @@ class OllamaProbe:
         answer = self.answer(name)
         return True if answer is None else answer.thinks
 
-    def reasoning(
-        self, name: str, listed: VersionTree | None = None, picked: str | None = None
-    ) -> ReasoningLevels:
-        if name in KNOWN_CLI_ADAPTERS:
-            if listed is None:
-                return ReasoningLevels()
-            model = picked or listed.default_family or ""
-            return ReasoningLevels(
-                listed.reasoning.get(model, ()), listed.default_reasoning.get(model)
-            )
-        if name == "deterministic":
+    def reasoning(self, name: str) -> ReasoningLevels:
+        if name in KNOWN_CLI_ADAPTERS or name == "deterministic":
             return ReasoningLevels()
         answer = self.answer(name)
         return ReasoningLevels() if answer is None else answer.reasoning

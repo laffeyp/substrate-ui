@@ -70,7 +70,10 @@ def agent_models(versions: CliVersions, probe: OllamaProbe) -> dict[str, object]
     return {
         "models": models,
         "cli": drivers,
-        "reasoning_levels": {name: probe.reasoning(name, trees.get(name)) for name in models},
+        "reasoning_levels": {
+            name: trees[name].levels_of(None) if name in trees else probe.reasoning(name)
+            for name in models
+        },
         "cli_login_supported": [name for name in drivers if KNOWN_CLI_ADAPTERS[name].login_command],
         "cli_versions": trees,
         "ollama_cloud": [model for model in ollama if _is_cloud(model)],
