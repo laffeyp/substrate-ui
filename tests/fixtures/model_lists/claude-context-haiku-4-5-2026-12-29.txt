@@ -1,0 +1,37 @@
+## Context Usage
+
+**Model:** claude-haiku-4-5-20251001  
+**Tokens:** 22.6k / 200k (11%)
+
+### Estimated usage by category
+
+| Category | Tokens | Percentage |
+|----------|--------|------------|
+| System prompt | 6.9k | 3.4% |
+| System tools | 12.8k | 6.4% |
+| System tools (deferred) | 16k | 8.0% |
+| Skills | 2k | 1.0% |
+| Messages | 901 | 0.5% |
+| Free space | 177.4k | 88.7% |
+
+### Skills
+
+| Skill | Source | Tokens |
+|-------|--------|--------|
+| dataviz | Built-in | ~360 |
+| update-config | Built-in | ~180 |
+| keybindings-help | Built-in | ~60 |
+| code-review | Built-in | ~360 |
+| simplify | Built-in | ~50 |
+| fewer-permission-prompts | Built-in | ~50 |
+| claude-approvals | Built-in | ~120 |
+| loop | Built-in | ~90 |
+| schedule | Built-in | ~120 |
+| eval-builder | Built-in | ~50 |
+| claude-api | Built-in | ~300 |
+| workflow-authoring | Built-in | ~60 |
+| run | Built-in | ~90 |
+| plugin-authoring | Built-in | ~70 |
+| init | Built-in | < 20 |
+| security-review | Built-in | ~20 |
+
