@@ -17,6 +17,8 @@ Plan card E and items 4 and 5. Two repositories: substrate-ui and `../substrate`
 - substrate-ui `topologies/session/model_drivers/responders.py`: every Ollama request is sent `num_ctx = context_window` and `num_predict = max_output_tokens`; `_MOST_CONTEXT_TOKENS`, `_CONTEXT_TOKENS_NOT_REPORTED` and `_context_tokens_to_ask_for` go.
 - substrate `src/substrate_language_models/ollama/responder.py`: the constructor takes `context_window` and `max_output_tokens`, no default; the `num_ctx: int = 32768` default and the line that sets the reply limit to `num_ctx` go. `num_ctx` and `num_predict` are named only where the request is built. Commit in substrate with `git -c core.hooksPath=.githooks` is the supervisor's; the builder commits nothing.
 
+- substrate `src/substrate_tools/record_tools.py`: the keyword `driver_context_tokens` of `make_inspect_record` and `cap_tokens` becomes `context_window`, with every caller in both repositories (`git grep -n driver_context_tokens` in each).
+
 ## prerequisites
 
 - 735.
