@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 740
-status: pending
+status: closed
 phase: base before delegation
 pass_kind: behavior
 ---

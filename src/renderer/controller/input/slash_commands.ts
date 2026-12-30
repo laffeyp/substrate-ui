@@ -25,7 +25,7 @@ interface SlashCommand {
   usage: string;
   about: string;
   choices?: readonly string[];
-  current?: () => string;
+  current?: () => string | null;
   run: (rest: string) => Promise<void> | void;
 }
 
@@ -41,6 +41,7 @@ export interface SlashCatalogEntry {
 export interface SessionCommands {
   endSession(reason: string): Promise<void>;
   pickDriver(name: string): void;
+  pickDriverVersion(driver: string, versionId: string | null): void;
   loadLiveSessions(): Promise<void>;
   refreshLanguage(): void;
   refreshRuns(): Promise<void>;
@@ -54,6 +55,42 @@ function pickedModel(
   const picked = version || tree?.default_family;
   if (!tree || !picked) return { levels: undefined, lit: "auto" };
   return { levels: tree.reasoning?.[picked], lit: tree.default_reasoning?.[picked] || "auto" };
+}
+
+interface ModelChoice {
+  name: string;
+  driver: string;
+  version: string | null;
+}
+
+function listedDrivers(snapshot: PaneView): string[] {
+  if (snapshot.driverGroups.length) return snapshot.driverGroups.flatMap((group) => group.entries);
+  return snapshot.driverRoster.length ? snapshot.driverRoster : ["deterministic"];
+}
+
+function modelChoices(snapshot: PaneView): ModelChoice[] {
+  return listedDrivers(snapshot).flatMap((driver): ModelChoice[] => {
+    const tree = snapshot.cliVersions?.[driver];
+    if (!tree) return [{ name: driver, driver, version: null }];
+    const ids = tree.families.flatMap((family) => [family.id, ...family.pins.map((pin) => pin.id)]);
+    return [...new Set(ids)].map((id) => ({ name: `${driver} ${id}`, driver, version: id }));
+  });
+}
+
+function modelNamed(snapshot: PaneView, name: string): ModelChoice | undefined {
+  const listed = modelChoices(snapshot).find((choice) => choice.name === name);
+  if (listed) return listed;
+  const alone = name === "deterministic" || listedDrivers(snapshot).includes(name);
+  return alone ? { name, driver: name, version: null } : undefined;
+}
+
+function currentModel(snapshot: PaneView): string | null {
+  const driver = snapshot.driver;
+  if (!driver) return null;
+  const tree = snapshot.cliVersions?.[driver];
+  if (!tree) return driver;
+  const version = snapshot.driverVersion[driver] || tree.default_family;
+  return version ? `${driver} ${version}` : null;
 }
 
 export class SlashCommands {
@@ -112,6 +149,25 @@ export class SlashCommands {
     };
   }
 
+  private async switchModel(name: string): Promise<void> {
+    const snapshot = this.store.snapshot();
+    const model = modelNamed(snapshot, name);
+    if (!model) {
+      this.port.appendNote(`model not changed: ${name} is not in the model list`, true);
+      return;
+    }
+    const { driver, version } = model;
+    if (snapshot.sessionId) {
+      await this.edit.setDriver(driver, version);
+      return;
+    }
+    const changed =
+      snapshot.driver !== driver || (snapshot.driverVersion[driver] ?? null) !== version;
+    this.session.pickDriver(driver);
+    this.session.pickDriverVersion(driver, version);
+    if (changed) this.store.patch({ think: null, reasoningEffort: null });
+  }
+
   private slashCommands(): SlashCommand[] {
     const control = (
       field: "guidance" | "length" | "tone" | "handoff",
@@ -145,9 +201,10 @@ export class SlashCommands {
         names: ["model", "driver"],
         usage: "/model <name>",
         about: "switch the model this session runs on",
+        choices: modelChoices(this.store.snapshot()).map((model) => model.name),
+        current: () => currentModel(this.store.snapshot()),
         run: (rest) => {
-          if (rest && this.store.snapshot().sessionId) return this.edit.setDriver(rest.trim());
-          if (rest) this.session.pickDriver(rest);
+          if (rest) return this.switchModel(rest.trim());
           else
             this.port.append({
               seq: this.port.localSeq(),

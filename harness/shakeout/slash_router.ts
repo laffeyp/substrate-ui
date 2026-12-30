@@ -50,8 +50,11 @@ export const flow: Flow = {
         "/help lists the commands",
       );
 
-    await controller.commands.submitLine("/model deterministic");
-    if (controller.snapshot().driver !== "deterministic")
+    const entry =
+      controller.commands.slashCatalog().find((command) => command.name === "model")
+        ?.choices?.[0] ?? "";
+    await controller.commands.submitLine(`/model ${entry}`);
+    if (controller.snapshot().driver !== entry.split(" ")[0])
       fail("model_not_set", `driver ${controller.snapshot().driver}`, "/model sets the driver");
 
     await controller.commands.submitLine("/name shakeout-slash");

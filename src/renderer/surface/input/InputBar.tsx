@@ -9,7 +9,7 @@
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { INPUT_HINT } from "../control_notes";
-import { slashHint } from "./slash_menu";
+import { MENU_ROWS, slashHint } from "./slash_menu";
 import {
   barKey,
   catalogFor,
@@ -24,6 +24,8 @@ import { InputChipRemovedHow } from "../../vocabulary/signals.gen";
 import { shell } from "../../app/state/shell";
 import { carriesChip, dropChip } from "./attachment_chips";
 import "../hover.css";
+
+const ROW_LINE_HEIGHT = 2.2;
 
 export function InputBar({
   paneId,
@@ -40,6 +42,10 @@ export function InputBar({
   const placeholder = snaps.snapshots[paneId]?.viewOnly || INPUT_HINT;
   let choiceAt = -1;
   const [over, setOver] = React.useState(false);
+  const litRow = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    litRow.current?.scrollIntoView({ block: "nearest" });
+  }, [pane.slashSel]);
   const dragOver = (e: React.DragEvent) => {
     if (!carriesChip(e.dataTransfer)) return;
     e.preventDefault();
@@ -64,33 +70,48 @@ export function InputBar({
             background: "#1a1c20",
             padding: "6px 0",
             fontSize: 12.5,
-            lineHeight: 2.2,
+            lineHeight: ROW_LINE_HEIGHT,
             borderBottom: "1px solid rgba(255,255,255,.055)",
           }}
         >
-          {rows.map((r) => {
-            const lit = r.choice && (choiceAt += 1) === pane.slashSel;
-            return (
-              <div
-                key={r.cmd}
-                data-slash-row={r.cmd}
-                data-current={r.current ? "1" : "0"}
-                data-lit={lit ? "1" : "0"}
-                className="hover-slash-row"
-                onClick={() => pickRow(paneId, r)}
-                style={{
-                  padding: "0 16px",
-                  display: "flex",
-                  gap: 16,
-                  cursor: "pointer",
-                  background: lit ? "#2e3138" : "transparent",
-                }}
-              >
-                <span style={{ color: "#9aa0a8", width: 160, flex: "none" }}>{r.cmd}</span>
-                <span style={{ color: "#62676f" }}>{r.desc}</span>
-              </div>
-            );
-          })}
+          <div style={{ maxHeight: `${MENU_ROWS * ROW_LINE_HEIGHT}em`, overflowY: "auto" }}>
+            {rows.map((r) => {
+              const lit = r.choice && (choiceAt += 1) === pane.slashSel;
+              return (
+                <div
+                  key={r.cmd}
+                  ref={lit ? litRow : undefined}
+                  data-slash-row={r.cmd}
+                  data-current={r.current ? "1" : "0"}
+                  data-lit={lit ? "1" : "0"}
+                  className="hover-slash-row"
+                  onClick={() => pickRow(paneId, r)}
+                  style={{
+                    padding: "0 16px",
+                    display: "flex",
+                    gap: 16,
+                    cursor: "pointer",
+                    background: lit ? "#2e3138" : "transparent",
+                  }}
+                >
+                  <span
+                    style={{
+                      color: "#9aa0a8",
+                      minWidth: 160,
+                      maxWidth: "100%",
+                      flex: "none",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {r.cmd}
+                  </span>
+                  <span style={{ color: "#62676f" }}>{r.desc}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : null}
       <div

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The slash hint sits in one fixed column and stays (UI sprints 163, 166; roadmap
+// The slash hint sits in its command's own column and stays (UI sprints 163, 166; roadmap
 // ROADMAP-2026-10-12-slash-entry.md).
 //
-// Steps: bind pane 1; the hint's left edge is the same for "/g", "/guid", "/guidance ",
-// "/guidance hig" and "/tone bl", lies right of the width of "/guidance harness", and reads the
-// command's choices and description; "/l" (three matches) shows none and lists all three; "/name "
-// with text past the column shows none.
+// Steps: bind pane 1; the hint's left edge is the same for "/g", "/guid", "/guidance " and
+// "/guidance hig", lies right of the width of "/guidance harness", and reads the command's choices
+// and description; "/tone bl" has /tone's own column, right of "/tone neutral" and left of
+// /guidance's; "/l" (three matches) shows none and lists all three; "/name " with text past the
+// column shows none.
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
@@ -28,9 +29,10 @@ const READ = `(() => {
     hint: shown ? (hint.textContent || "").replace(/\\s+/g, " ").trim() : "",
     left: shown ? hint.getBoundingClientRect().left - ta.getBoundingClientRect().left : null,
     longest: ctx.measureText("/guidance harness").width,
+    tone: ctx.measureText("/tone neutral").width,
   };
 })()`;
-type R = { rows: string[]; hint: string; left: number | null; longest: number };
+type R = { rows: string[]; hint: string; left: number | null; longest: number; tone: number };
 
 async function fill(win: Page, text: string): Promise<R> {
   const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
@@ -38,6 +40,17 @@ async function fill(win: Page, text: string): Promise<R> {
   await bar.fill(text);
   await settled(win);
   return win.evaluate(READ) as Promise<R>;
+}
+
+async function toneColumn(win: Page, guidanceLeft: number): Promise<number> {
+  const tone = await fill(win, "/tone bl");
+  if (!tone.hint.includes("blunt|neutral|formal|dry"))
+    throw new Error(`"/tone bl" hint reads ${JSON.stringify(tone.hint)}`);
+  if (tone.left === null || tone.left <= tone.tone || tone.left >= guidanceLeft)
+    throw new Error(
+      `"/tone bl" hint starts at ${tone.left}px; its own column lies right of ${tone.tone.toFixed(1)}px and left of /guidance's ${guidanceLeft.toFixed(1)}px`,
+    );
+  return tone.left;
 }
 
 async function main(): Promise<void> {
@@ -55,7 +68,6 @@ async function main(): Promise<void> {
       ["/guid", guidance],
       ["/guidance ", guidance],
       ["/guidance hig", guidance],
-      ["/tone bl", "blunt|neutral|formal|dry"],
     ];
     const lefts: number[] = [];
     for (const [text, want] of cases) {
@@ -71,6 +83,8 @@ async function main(): Promise<void> {
     if (Math.max(...lefts) - Math.min(...lefts) > 1)
       throw new Error(`the hint moved: ${lefts.map((x) => x.toFixed(1)).join(", ")}px`);
 
+    const toneLeft = await toneColumn(win, lefts[0]);
+
     const many = await fill(win, "/l");
     if (
       JSON.stringify(many.rows) !== JSON.stringify(["/length", "/list", "/language"]) ||
@@ -81,7 +95,7 @@ async function main(): Promise<void> {
     if (long.hint)
       throw new Error(`text past the column still shows the hint: ${JSON.stringify(long.hint)}`);
     console.log(
-      `slash_inline_hint: ok — the hint holds at ${lefts[0].toFixed(1)}px for ${cases.map((c) => JSON.stringify(c[0])).join(", ")} (right of ${many.longest.toFixed(1)}px); "/l" lists three; long /name text hides it`,
+      `slash_inline_hint: ok — the hint holds at ${lefts[0].toFixed(1)}px for ${cases.map((c) => JSON.stringify(c[0])).join(", ")} (right of ${many.longest.toFixed(1)}px), "/tone bl" at ${toneLeft.toFixed(1)}px; "/l" lists three; long /name text hides it`,
     );
     code = 0;
   } catch (e) {

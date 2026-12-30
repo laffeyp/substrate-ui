@@ -30,6 +30,33 @@ function thinkingOf(
   };
 }
 
+function settingsOf(
+  settings: Record<string, unknown> | null,
+  driver: string | null,
+  versions: Record<string, string>,
+): Partial<PaneView> {
+  if (!driver) return thinkingOf(settings);
+  const driverVersion = { ...versions };
+  if (typeof settings?.driver_version === "string") driverVersion[driver] = settings.driver_version;
+  else delete driverVersion[driver];
+  return { ...thinkingOf(settings), driverVersion };
+}
+
+function settingsForModel(
+  held: { driver?: string | null; driver_params?: Record<string, unknown> | null },
+  driver: string,
+  version: string | null,
+): Record<string, unknown> | null {
+  const settings: Record<string, unknown> = { ...(held.driver_params ?? {}) };
+  if (held.driver !== driver || (settings.driver_version ?? null) !== version) {
+    delete settings.think;
+    delete settings.reasoning_effort;
+  }
+  delete settings.driver_version;
+  if (version !== null) settings.driver_version = version;
+  return Object.keys(settings).length ? settings : null;
+}
+
 export class ManifestEdit {
   constructor(
     private readonly store: ViewStore,
@@ -74,8 +101,13 @@ export class ManifestEdit {
     for (const field of ["length", "tone", "handoff"] as const)
       if (manifest[field] !== undefined) delta[field] = manifest[field];
     if (manifest.language !== undefined) delta.languageEnabled = manifest.language;
-    if (manifest.driver_params !== undefined)
-      Object.assign(delta, thinkingOf(manifest.driver_params));
+    if (manifest.driver_params !== undefined) {
+      const driver = delta.driver ?? this.store.snapshot().driver;
+      Object.assign(
+        delta,
+        settingsOf(manifest.driver_params, driver, this.store.snapshot().driverVersion),
+      );
+    }
     this.store.patch(delta);
   }
 
@@ -131,21 +163,34 @@ export class ManifestEdit {
     this.port.appendNote(`${field} set to ${value}; it applies from the next message`, false);
   }
 
-  async setDriver(name: string): Promise<void> {
+  async setDriver(name: string, version: string | null): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
-    const result = await this.client.fetchJson<{ driver?: string | null }>(
-      `/api/session/${encodeURIComponent(sessionId)}`,
-      { method: "PATCH", body: { driver: name } },
-    );
+    const path = `/api/session/${encodeURIComponent(sessionId)}`;
+    const held = await this.client.fetchJson<{
+      driver?: string | null;
+      driver_params?: Record<string, unknown> | null;
+    }>(path);
+    if (!held.ok) {
+      this.port.appendNote(`model not changed: ${held.detail}`, true);
+      return;
+    }
+    const result = await this.client.fetchJson<{
+      driver?: string | null;
+      driver_params?: Record<string, unknown> | null;
+    }>(path, {
+      method: "PATCH",
+      body: { driver: name, driver_params: settingsForModel(held.data, name, version) },
+    });
     if (!result.ok) {
       this.port.appendNote(`model not changed: ${result.detail}`, true);
       return;
     }
     const driver = result.data.driver ?? name;
-    this.store.patch({ driver });
+    this.load({ driver, driver_params: result.data.driver_params ?? null });
     this.store.emit(Signal.DRIVER_PICKED, { driver });
-    this.port.appendNote(`model set to ${driver}; it applies from the next message`, false);
+    const model = version === null ? driver : `${driver} ${version}`;
+    this.port.appendNote(`model set to ${model}; it applies from the next message`, false);
   }
 
   async setThink(value: "on" | "off" | "auto"): Promise<void> {

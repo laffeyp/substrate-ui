@@ -7,6 +7,8 @@
 
 import type { SlashCatalogEntry } from "../../controller";
 
+export const MENU_ROWS = 12;
+
 export type SlashAction = { send: string } | { fill: string };
 
 export interface SlashRow {
@@ -23,14 +25,14 @@ export function slashRows(
   notes: Readonly<Record<string, Readonly<Record<string, string>>>>,
 ): SlashRow[] {
   if (!raw.startsWith("/") || raw.includes("\n")) return [];
-  const named = raw.match(/^\/(\S+)\s+(\S*)$/);
+  const named = raw.match(/^\/(\S+)\s+(.*)$/);
   if (named) {
     const word = named[1].toLowerCase();
     const cmd = catalog.find((e) => e.name === word || e.aliases.includes(word));
     if (!cmd || !cmd.choices) return [];
     const mine = notes[cmd.name] ?? {};
     return cmd.choices
-      .filter((ch) => ch.startsWith(named[2].toLowerCase()))
+      .filter((ch) => ch.toLowerCase().startsWith(named[2].toLowerCase()))
       .map((ch) => ({
         cmd: "/" + cmd.name + " " + ch,
         desc: [mine[ch], ch === cmd.current ? "current" : ""].filter(Boolean).join(" · "),
@@ -56,21 +58,17 @@ export function slashHint(
   catalog: readonly SlashCatalogEntry[],
 ): { text: string; left: string } | null {
   if (!raw.startsWith("/") || raw.includes("\n")) return null;
-  const col =
-    Math.max(
-      0,
-      ...catalog.map(
-        (c) =>
-          c.name.length + 1 + (c.choices ? 1 + Math.max(...c.choices.map((ch) => ch.length)) : 0),
-      ),
-    ) + 3;
   const named = raw.match(/^\/(\S+)\s/);
   const word = named ? named[1].toLowerCase() : raw.slice(1).toLowerCase();
   const matches = named
     ? catalog.filter((c) => c.name === word || c.aliases.includes(word))
     : catalog.filter((c) => c.name.startsWith(word));
-  if (matches.length !== 1 || raw.length >= col) return null;
+  if (matches.length !== 1) return null;
   const c = matches[0];
+  const spelled = Math.max(c.name.length, named ? word.length : 0);
+  const longest = c.choices ? 1 + Math.max(0, ...c.choices.map((ch) => ch.length)) : 0;
+  const col = spelled + 1 + longest + 3;
+  if (raw.length >= col) return null;
   const args = c.usage.slice(c.name.length + 2);
   return { text: args ? args + " · " + c.about : c.about, left: col + "ch" };
 }

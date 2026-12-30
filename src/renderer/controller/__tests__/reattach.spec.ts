@@ -180,22 +180,22 @@ void test("/model on an open session changes the session's model", async () => {
       : manifest(path),
   );
   const controller = new RunController(client);
-  inside(controller).patch({ sessionId: "s_first", driver: "old" });
+  inside(controller).patch({ sessionId: "s_first", driver: "old", driverRoster: ["new"] });
   await controller.commands.submitLine("/model new");
   await pause(0);
   const sent = calls.filter((call) => call.opts?.method === "PATCH");
   assert.deepStrictEqual(
     sent.map((call) => [call.path, call.opts?.body]),
-    [["/api/session/s_first", { driver: "new" }]],
+    [["/api/session/s_first", { driver: "new", driver_params: null }]],
   );
   assert.strictEqual(controller.snapshot().driver, "new");
   assert.match(controller.snapshot().transcript.at(-1)?.text ?? "", /model set to new/);
 });
 
 void test("a refused /model leaves the pane naming the model the session runs", async () => {
-  const { client } = fake(() => refused);
+  const { client } = fake((path, opts) => (opts?.method === "PATCH" ? refused : manifest(path)));
   const controller = new RunController(client);
-  inside(controller).patch({ sessionId: "s_first", driver: "old" });
+  inside(controller).patch({ sessionId: "s_first", driver: "old", driverRoster: ["new"] });
   await controller.commands.submitLine("/model new");
   await pause(0);
   assert.strictEqual(controller.snapshot().driver, "old");

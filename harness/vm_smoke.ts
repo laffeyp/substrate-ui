@@ -91,9 +91,16 @@ async function smoke(BASE: string) {
     helpRow ? `${helpCount} commands, first ${helpRow.helpRows?.[0]?.usage}` : "(no help row)",
   );
 
-  await controller.commands.submitLine("/model deterministic");
+  const entry =
+    controller.commands.slashCatalog().find((command) => command.name === "model")?.choices?.[0] ??
+    "";
+  await controller.commands.submitLine(`/model ${entry}`);
   const modelSnap = controller.snapshot();
-  step("/model sets driver", modelSnap.driver === "deterministic", modelSnap.driver ?? "(none)");
+  step(
+    "/model sets driver",
+    modelSnap.driver === entry.split(" ")[0],
+    modelSnap.driver ?? "(none)",
+  );
 
   await controller.commands.submitLine("/ls");
   const lsSnap = controller.snapshot();

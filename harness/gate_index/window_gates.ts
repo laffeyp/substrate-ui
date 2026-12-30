@@ -159,6 +159,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "model_command_choices",
+    path: "harness/shakeout/model_command_choices.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "slash_menu",
     path: "harness/shakeout/slash_menu.ts",
     kind: "gate",

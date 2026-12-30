@@ -84,6 +84,7 @@ export class RunController implements ViewStore, SendPreconditions, RunResets {
     this.commands = new SlashCommands(this, this.fold, this.input, this.manifest, {
       endSession: (reason) => this.attach.endSession(reason),
       pickDriver: (name) => this.form.pickDriver(name),
+      pickDriverVersion: (driver, versionId) => this.form.pickDriverVersion(driver, versionId),
       loadLiveSessions: () => this.catalog.loadLiveSessions(),
       refreshLanguage: () => this.projections.refreshLanguage(),
       refreshRuns: () => this.listing.refreshRuns(),

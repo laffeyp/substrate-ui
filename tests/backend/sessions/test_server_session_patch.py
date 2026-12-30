@@ -10,16 +10,20 @@ import functools
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from support.serving import call  # noqa: E402
 
 import server  # noqa: E402
+from topologies.session.model_drivers import cli_versions  # noqa: E402
 from topologies.session.session_management.session_creation.from_manifest import (
     topology_from_manifest,
 )  # noqa: E402
 from support.registry_build import make_registry  # noqa: E402
 from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import Responder
+from substrate_language_models.model_capabilities import CommandMetadata
 from support.serving import post
 
 
@@ -115,6 +119,48 @@ def test_patch_deferred_field_returns_400_naming_the_field(
     assert status == 400
     assert "seed" in body["error"]
     assert "not PATCH-able yet" in body["error"]
+
+
+def test_patch_driver_and_version_store_both_and_the_next_turn_runs_that_model(
+    app: server.App,
+    base_and_store: tuple[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    claude_answers_context: None,
+) -> None:
+    recorded = Path(__file__).parents[2] / "fixtures/model_lists/claude-initialize-2026-12-29.jsonl"
+    answer = recorded.read_text(encoding="utf-8")
+    monkeypatch.setattr(cli_versions, "program_answer", lambda command, asked: answer)
+    model = cli_versions.parse_claude_models(answer).families[1].id
+    url, tmp_path = base_and_store
+    session_id = _create(url, tmp_path / "wsp", name="versioned")
+    status, body = _patch_json(
+        url + f"/api/session/{session_id}",
+        {"driver": "claude", "driver_params": {"driver_version": model}},
+    )
+    assert status == 200, body
+    manifest = app.sessions.catalog.get(session_id)
+    assert manifest is not None
+    assert (manifest.driver, manifest.driver_params) == ("claude", {"driver_version": model})
+    built: list[tuple[str, ...]] = []
+    build = app.responders.responder
+
+    def noting_the_command(
+        name: str,
+        settings: dict[str, Any] | None = None,
+        *,
+        workspace: str | None = None,
+        session_id: str | None = None,
+    ) -> Responder:
+        responder = build(name, settings, workspace=workspace, session_id=session_id)
+        assert isinstance(responder, CommandMetadata)
+        built.append(responder.command)
+        return responder
+
+    monkeypatch.setattr(app.responders, "responder", noting_the_command)
+    assert app.sessions.opening is not None
+    topology_from_manifest(app.sessions.opening, manifest)
+    command = built[0]
+    assert command[command.index("--model") + 1] == model, command
 
 
 def test_patch_driver_composes_with_next_turn_topology_build(
