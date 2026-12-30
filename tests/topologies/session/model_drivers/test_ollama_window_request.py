@@ -16,6 +16,7 @@ from support.served_ollama import served_ollama
 from substrate_language_models.ollama.responder import OllamaResponder
 from topologies.session.build_and_review_runs.start import run_driver
 from topologies.session.events import UserMessage
+from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
 
 
@@ -109,7 +110,11 @@ def test_a_session_records_and_sends_the_lowered_window(
 
 
 def test_a_run_a_session_starts_takes_the_lowered_window(
-    app: server.App, responders: Responders, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: server.App,
+    responders: Responders,
+    probe: OllamaProbe,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     manifest = app.sessions.catalog.create(
         session_id="s_lowered_run",
@@ -123,6 +128,6 @@ def test_a_run_a_session_starts_takes_the_lowered_window(
     )
 
     with served_ollama(monkeypatch, 131_072):
-        window = run_driver(manifest, responders).window
+        window = run_driver(manifest, responders, probe).window
 
     assert (window.context_window, window.max_output_tokens) == (32_768, 16_384)

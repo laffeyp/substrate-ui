@@ -8,6 +8,7 @@ import { EnvelopeKind } from "../../vocabulary/envelope_kinds.gen";
 import { Signal } from "../../vocabulary/signals.gen";
 import { TaskStatus } from "../../vocabulary/statuses.gen";
 import type { RowParts } from "./record_view";
+import { textOrNull } from "./turn_rows";
 
 export function projectBackgroundTaskEnded(
   parts: RowParts,
@@ -88,6 +89,8 @@ export function projectSessionChanged(
 ): void {
   const payload = env.payload ?? {};
   const field = String(payload.field ?? "");
+  if (field === "driver")
+    parts.manifest.load({ tools_withheld: textOrNull(payload.tools_withheld) });
   const text =
     field === "per_turn"
       ? "environment update: the reminder line beside each message changed"

@@ -68,7 +68,7 @@ def _start(
         target=target,
         styles=styles,
         focus="the division",
-        driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0)),
+        driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0), ""),
     )
 
 
@@ -168,7 +168,9 @@ def _review_tool(tmp_path: Path, repo: Path, table: RunTable, *, waits: bool) ->
             target=target,
             styles=styles,
             focus=focus,
-            driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0)),
+            driver=RunDriver(
+                "deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0), ""
+            ),
         )
         for run_id in started if waits else ():
             wait_until_ended(table, CALLING_SESSION, run_id)

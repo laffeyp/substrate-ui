@@ -29,7 +29,7 @@ function rowOf(parts: RowParts, seq: number): TranscriptRow | undefined {
   return undefined;
 }
 
-function textOrNull(value: unknown): string | null {
+export function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks that a session on an Ollama model that declares no tools has none and records why, and
-that any other Ollama model keeps its tools."""
+"""Checks that a session on an Ollama model that declares no tools has none and records why, that
+any other Ollama model keeps its tools, and that a change of model mid-session records it for the
+new one."""
 
 from __future__ import annotations
 
@@ -64,3 +65,35 @@ def test_a_model_that_declares_tools_or_nothing_keeps_its_tools(
     assert "bash" in started["tool_suite"]
     assert started["tools_withheld"] == ""
     assert sent["tools"]
+
+
+def test_a_change_of_model_records_whether_the_new_one_takes_tools(
+    app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = app.sessions.catalog.create(
+        session_id="s_switch",
+        name=None,
+        driver="deterministic",
+        workspace=str(tmp_path),
+        workspace_shape="flat",
+        bundle=None,
+        seed="",
+    )
+
+    def turn(index: int, driver: str) -> None:
+        app.sessions.catalog.update("s_switch", driver=driver)
+        said = UserMessage(text="hi", turn_index=index, assembled_prompt="", slash_source=None)
+        app.sessions.dispatcher.turn_sync("s_switch", said)
+
+    with served_ollama(monkeypatch, 131_072, ("completion",)) as recorded:
+        turn(0, "deterministic")
+        turn(1, _MODEL)
+        turn(2, "deterministic")
+
+    frames = read_frames(Path(manifest.record_root))
+    changed = [e["payload"] for e in frames_of_kind(frames, "SessionChanged")]
+    assert [(c["new"], c.get("tools_withheld", "")) for c in changed if c["field"] == "driver"] == [
+        (_MODEL, f"{_MODEL} declares no tools in Ollama's /api/show (capabilities: completion)"),
+        ("deterministic", ""),
+    ]
+    assert "tools" not in recorded[0]

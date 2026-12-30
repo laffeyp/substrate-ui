@@ -11,7 +11,7 @@
     "vocab_version": "0.8"
    },
    "name": "session",
-   "run_id": "01MB4F8EPJ33HY4BEDVW51YVR3",
+   "run_id": "01MB4G62B24BGDK2P3RJHTEKHM",
    "topology": {
     "exports": {},
     "initial_producers": [
@@ -902,6 +902,10 @@
            },
            "old": {
             "type": "string"
+           },
+           "tools_withheld": {
+            "default": "",
+            "type": "string"
            }
           },
           "required": [
@@ -1651,7 +1655,7 @@
   "producer": null,
   "schema": "substrate.RunStarted@1",
   "seq": 0,
-  "t": 1798667778.774104
+  "t": 1798668749.1594949
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1659,14 +1663,14 @@
    "factory": "session_started",
    "firing_key": null,
    "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-   "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN5",
+   "instance": "01MB4G62B9HYQJFEPBDBTBADZ6",
    "resolved_input": {},
    "trigger_id": "session_started"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 1,
-  "t": 1798667778.776219
+  "t": 1798668749.1617541
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1674,20 +1678,20 @@
    "factory": "session_prompt",
    "firing_key": "__initial__",
    "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-   "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN6",
+   "instance": "01MB4G62B9HYQJFEPBDBTBADZ7",
    "resolved_input": {},
    "trigger_id": "__initial__"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 2,
-  "t": 1798667778.776343
+  "t": 1798668749.161876
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN5",
+    "instance": "01MB4G62B9HYQJFEPBDBTBADZ6",
     "kind": "session_started",
     "parent": null
    }
@@ -1695,7 +1699,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 3,
-  "t": 1798667778.776625
+  "t": 1798668749.162153
  },
  {
   "kind": "SessionStarted",
@@ -1737,19 +1741,19 @@
    "workspace_shape": "flat"
   },
   "producer": {
-   "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN5",
+   "instance": "01MB4G62B9HYQJFEPBDBTBADZ6",
    "kind": "session_started",
    "parent": null
   },
   "schema": "SessionStarted@1",
   "seq": 4,
-  "t": 1798667778.776841
+  "t": 1798668749.162292
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN5",
+    "instance": "01MB4G62B9HYQJFEPBDBTBADZ6",
     "kind": "session_started",
     "parent": null
    }
@@ -1757,13 +1761,13 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 5,
-  "t": 1798667778.776953
+  "t": 1798668749.162391
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN6",
+    "instance": "01MB4G62B9HYQJFEPBDBTBADZ7",
     "kind": "session_prompt",
     "parent": null
    }
@@ -1771,7 +1775,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 6,
-  "t": 1798667778.7770162
+  "t": 1798668749.1624472
  },
  {
   "kind": "PromptFragment",
@@ -1800,19 +1804,19 @@
    "text": "  add(a, b) -> a+b\n  mul(a, b) -> a*b\n  read_file(path, offset=1, limit) -> line-numbered text ('<n>\\t<line>'); offset is a 1-based line. Output is capped at ~48 KB inline; if the file is larger, the tail is a marker '\u2026 <N> more line(s); read_file(path, <next>) for the rest' \u2014 call it with that <next> offset to page.\n  read_image(path) -> {\"$blob\": ..., \"bytes\": n, \"width\": w, \"height\": h}\n  fetch_url_image(url) -> {\"$blob\": ..., \"bytes\": n, \"width\": w, \"height\": h}\n  list_dir(path) -> directory entries\n  glob(pattern, root='.') -> file paths matching a glob like '**/*.py' (sorted)\n  grep(regex, path='.') -> matching 'file:line: text' (a real regex, not a substring)\n  web_fetch(url) -> the page text\n  edit_file(path, search, replace, replace_all=false) -> surgical search/replace; `search` must match the file's exact bytes EXACTLY ONE place or it errors (add context to disambiguate, or pass replace_all=true to change every occurrence, e.g. a rename). Match file content only \u2014 do NOT include read_file's leading '<n>\\t' line-number prefix; keep `search` minimal (1-3 lines, just enough to be unique) (SIDE EFFECT)\n  write_file(path, text) -> create/overwrite a file (SIDE EFFECT)\n  bash(cmd, timeout_s?=120 max 600, run_in_background?=false) -> {exit, stdout, stderr}; a command still running at timeout_s moves to the background (task_id); run_in_background=true returns a task_id at once \u2014 use it for servers, watchers and long builds (SIDE EFFECT)\n  bash_output(task_id, offset?=0, err_offset?=0) -> a background task's status (running | exited | stopped), exit code, and output after those byte offsets; pass back next_offset\n  bash_stop(task_id) -> stop a background task and every process it started (SIDE EFFECT)\n  bash_tasks() -> the background tasks bash has started: command, status, runtime"
   },
   "producer": {
-   "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN6",
+   "instance": "01MB4G62B9HYQJFEPBDBTBADZ7",
    "kind": "session_prompt",
    "parent": null
   },
   "schema": "PromptFragment@1",
   "seq": 7,
-  "t": 1798667778.777133
+  "t": 1798668749.162546
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPRDT9Y7PPPDG27ZVN6",
+    "instance": "01MB4G62B9HYQJFEPBDBTBADZ7",
     "kind": "session_prompt",
     "parent": null
    }
@@ -1820,7 +1824,7 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 8,
-  "t": 1798667778.777237
+  "t": 1798668749.162646
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1828,20 +1832,20 @@
    "factory": "first_message",
    "firing_key": null,
    "input_sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-   "instance": "01MB4F8EPSWYG5YR0QDKZJTVT5",
+   "instance": "01MB4G62BAEVQSFNN1ECSDG154",
    "resolved_input": {},
    "trigger_id": "first-message-on-session-prompt"
   },
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 9,
-  "t": 1798667778.777334
+  "t": 1798668749.162722
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPSWYG5YR0QDKZJTVT5",
+    "instance": "01MB4G62BAEVQSFNN1ECSDG154",
     "kind": "first_message",
     "parent": null
    }
@@ -1849,7 +1853,7 @@
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 10,
-  "t": 1798667778.7775419
+  "t": 1798668749.1630359
  },
  {
   "kind": "UserMessage",
@@ -1860,13 +1864,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MB4F8EPSWYG5YR0QDKZJTVT5",
+   "instance": "01MB4G62BAEVQSFNN1ECSDG154",
    "kind": "first_message",
    "parent": null
   },
   "schema": "UserMessage@1",
   "seq": 11,
-  "t": 1798667778.777684
+  "t": 1798668749.163339
  },
  {
   "kind": "substrate.TriggerFired",
@@ -1874,7 +1878,7 @@
    "factory": "model",
    "firing_key": null,
    "input_sha256": "sha256:e244b109784155e9bbd9064702629a7c15792101eab1c00a5fe070a4d437aa76",
-   "instance": "01MB4F8EPVSQES7PTJ72WJE1TF",
+   "instance": "01MB4G62BDNKV736WQE0VJ11XY",
    "resolved_input": {
     "final": false,
     "fragments": [
@@ -1925,13 +1929,13 @@
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 12,
-  "t": 1798667778.779232
+  "t": 1798668749.165468
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPSWYG5YR0QDKZJTVT5",
+    "instance": "01MB4G62BAEVQSFNN1ECSDG154",
     "kind": "first_message",
     "parent": null
    }
@@ -1939,21 +1943,21 @@
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 13,
-  "t": 1798667778.779407
+  "t": 1798668749.165659
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPVSQES7PTJ72WJE1TF",
+    "instance": "01MB4G62BDNKV736WQE0VJ11XY",
     "kind": "model",
-    "parent": "01MB4F8EPSWYG5YR0QDKZJTVT5"
+    "parent": "01MB4G62BAEVQSFNN1ECSDG154"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 14,
-  "t": 1798667778.785675
+  "t": 1798668749.172684
  },
  {
   "kind": "PromptComposed",
@@ -1967,13 +1971,13 @@
    "total_tokens": 558
   },
   "producer": {
-   "instance": "01MB4F8EPVSQES7PTJ72WJE1TF",
+   "instance": "01MB4G62BDNKV736WQE0VJ11XY",
    "kind": "model",
-   "parent": "01MB4F8EPSWYG5YR0QDKZJTVT5"
+   "parent": "01MB4G62BAEVQSFNN1ECSDG154"
   },
   "schema": "PromptComposed@1",
   "seq": 15,
-  "t": 1798667778.785811
+  "t": 1798668749.1728902
  },
  {
   "kind": "ToolCall",
@@ -1988,13 +1992,13 @@
    "tool": "write_file"
   },
   "producer": {
-   "instance": "01MB4F8EPVSQES7PTJ72WJE1TF",
+   "instance": "01MB4G62BDNKV736WQE0VJ11XY",
    "kind": "model",
-   "parent": "01MB4F8EPSWYG5YR0QDKZJTVT5"
+   "parent": "01MB4G62BAEVQSFNN1ECSDG154"
   },
   "schema": "ToolCall@1",
   "seq": 16,
-  "t": 1798667778.7864692
+  "t": 1798668749.173774
  },
  {
   "kind": "substrate.TriggerFired",
@@ -2002,7 +2006,7 @@
    "factory": "tool",
    "firing_key": null,
    "input_sha256": "sha256:bf4331513500d0b44222e3791becf11e306848052c9b8b850ac9ffd40dc1bdee",
-   "instance": "01MB4F8EQ2EECN96WWJAJGKAN5",
+   "instance": "01MB4G62BQA1ED7D3KBV7FM89G",
    "resolved_input": {
     "args": [
      "a.txt",
@@ -2018,21 +2022,21 @@
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 17,
-  "t": 1798667778.78667
+  "t": 1798668749.175502
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EQ2EECN96WWJAJGKAN5",
+    "instance": "01MB4G62BQA1ED7D3KBV7FM89G",
     "kind": "tool",
-    "parent": "01MB4F8EPVSQES7PTJ72WJE1TF"
+    "parent": "01MB4G62BDNKV736WQE0VJ11XY"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 18,
-  "t": 1798667778.7869692
+  "t": 1798668749.176047
  },
  {
   "kind": "ToolResult",
@@ -2046,27 +2050,27 @@
    "tool": "write_file"
   },
   "producer": {
-   "instance": "01MB4F8EQ2EECN96WWJAJGKAN5",
+   "instance": "01MB4G62BQA1ED7D3KBV7FM89G",
    "kind": "tool",
-   "parent": "01MB4F8EPVSQES7PTJ72WJE1TF"
+   "parent": "01MB4G62BDNKV736WQE0VJ11XY"
   },
   "schema": "ToolResult@1",
   "seq": 19,
-  "t": 1798667778.7878242
+  "t": 1798668749.177119
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EQ2EECN96WWJAJGKAN5",
+    "instance": "01MB4G62BQA1ED7D3KBV7FM89G",
     "kind": "tool",
-    "parent": "01MB4F8EPVSQES7PTJ72WJE1TF"
+    "parent": "01MB4G62BDNKV736WQE0VJ11XY"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 20,
-  "t": 1798667778.788218
+  "t": 1798668749.177571
  },
  {
   "kind": "ModelReply",
@@ -2083,13 +2087,13 @@
    }
   },
   "producer": {
-   "instance": "01MB4F8EPVSQES7PTJ72WJE1TF",
+   "instance": "01MB4G62BDNKV736WQE0VJ11XY",
    "kind": "model",
-   "parent": "01MB4F8EPSWYG5YR0QDKZJTVT5"
+   "parent": "01MB4G62BAEVQSFNN1ECSDG154"
   },
   "schema": "ModelReply@1",
   "seq": 21,
-  "t": 1798667778.788574
+  "t": 1798668749.177925
  },
  {
   "kind": "substrate.TriggerFired",
@@ -2097,7 +2101,7 @@
    "factory": "return",
    "firing_key": null,
    "input_sha256": "sha256:0b75f345cff93a741c54a4a3634279e0c33a67ee0511803391d6f85194d50f1a",
-   "instance": "01MB4F8EQ4K3KFKHM71ZN3Q1NC",
+   "instance": "01MB4G62BTFR7BKF3B8TZ4SW6A",
    "resolved_input": {
     "reason": "replied",
     "turn_index": 0
@@ -2107,35 +2111,35 @@
   "producer": null,
   "schema": "substrate.TriggerFired@1",
   "seq": 22,
-  "t": 1798667778.788764
+  "t": 1798668749.178102
  },
  {
   "kind": "substrate.ProducerCompleted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EPVSQES7PTJ72WJE1TF",
+    "instance": "01MB4G62BDNKV736WQE0VJ11XY",
     "kind": "model",
-    "parent": "01MB4F8EPSWYG5YR0QDKZJTVT5"
+    "parent": "01MB4G62BAEVQSFNN1ECSDG154"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerCompleted@1",
   "seq": 23,
-  "t": 1798667778.7888288
+  "t": 1798668749.1781702
  },
  {
   "kind": "substrate.ProducerStarted",
   "payload": {
    "producer": {
-    "instance": "01MB4F8EQ4K3KFKHM71ZN3Q1NC",
+    "instance": "01MB4G62BTFR7BKF3B8TZ4SW6A",
     "kind": "return",
-    "parent": "01MB4F8EPVSQES7PTJ72WJE1TF"
+    "parent": "01MB4G62BDNKV736WQE0VJ11XY"
    }
   },
   "producer": null,
   "schema": "substrate.ProducerStarted@1",
   "seq": 24,
-  "t": 1798667778.788974
+  "t": 1798668749.1783621
  },
  {
   "kind": "Returned",
@@ -2145,13 +2149,13 @@
    "turn_index": 0
   },
   "producer": {
-   "instance": "01MB4F8EQ4K3KFKHM71ZN3Q1NC",
+   "instance": "01MB4G62BTFR7BKF3B8TZ4SW6A",
    "kind": "return",
-   "parent": "01MB4F8EPVSQES7PTJ72WJE1TF"
+   "parent": "01MB4G62BDNKV736WQE0VJ11XY"
   },
   "schema": "Returned@1",
   "seq": 25,
-  "t": 1798667778.78905
+  "t": 1798668749.178429
  },
  {
   "kind": "substrate.TerminationMatched",
@@ -2163,6 +2167,6 @@
   "producer": null,
   "schema": "substrate.TerminationMatched@1",
   "seq": 26,
-  "t": 1798667778.789097
+  "t": 1798668749.178519
  }
 ]

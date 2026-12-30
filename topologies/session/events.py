@@ -131,10 +131,11 @@ class FileWritten(Struct, frozen=True):
     view: str
 
 
-class SessionChanged(Struct, frozen=True):
+class SessionChanged(Struct, frozen=True, omit_defaults=True):
     field: str
     old: str
     new: str
+    tools_withheld: str = ""
 
 
 class ToolCallOrigin(StrEnum):

@@ -17,11 +17,16 @@ from topologies.session.session_vocabulary.kinds import RUN_SLASH_SOURCE
 
 class RunDriver:
     def __init__(
-        self, name: str, window: ContextWindow, for_worktree: Callable[[Path], Responder]
+        self,
+        name: str,
+        window: ContextWindow,
+        for_worktree: Callable[[Path], Responder],
+        tools_withheld: str,
     ) -> None:
         self.name = name
         self.window = window
         self.for_worktree = for_worktree
+        self.tools_withheld = tools_withheld
 
 
 @dataclass(frozen=True)

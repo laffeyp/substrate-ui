@@ -103,11 +103,18 @@ def _of_generation(fragment: PromptFragment, generation: object) -> PromptFragme
 
 
 def _change_events(
-    session_id: str, sources: dict[PromptSource, Source], changed: Mapping[str, Any]
+    session_id: str,
+    sources: dict[PromptSource, Source],
+    changed: Mapping[str, Any],
+    tools_withheld: str,
 ) -> Iterator[SessionChanged | SessionWarning | PromptFragment]:
     for change in changed["changes"]:
+        field = str(change["field"])
         yield SessionChanged(
-            field=str(change["field"]), old=str(change["old"]), new=str(change["new"])
+            field=field,
+            old=str(change["old"]),
+            new=str(change["new"]),
+            tools_withheld=tools_withheld if field == "driver" else "",
         )
     for name in [name for name in sources if name in changed["only"]]:
         written = _written_by(name, sources[name], session_id)
@@ -127,6 +134,7 @@ def session_prompt_producer_factory(
     sources: dict[PromptSource, Source],
     seed_warning: SessionWarning | None,
     continued_session: dict[str, Any] | None = None,
+    tools_withheld: str = "",
 ) -> Callable[[], Callable[[Mapping[str, Any]], AsyncIterator[Any]]]:
     def opening_events() -> Iterator[Any]:
         if seed_warning is not None:
@@ -139,7 +147,12 @@ def session_prompt_producer_factory(
 
     async def _session_prompt(given: Mapping[str, Any]) -> AsyncIterator[Any]:
         is_change = given.get("changes") is not None
-        for event in _change_events(session_id, sources, given) if is_change else opening_events():
+        events = (
+            _change_events(session_id, sources, given, tools_withheld)
+            if is_change
+            else opening_events()
+        )
+        for event in events:
             yield event
 
     return lambda: _session_prompt

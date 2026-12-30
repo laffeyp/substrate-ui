@@ -49,6 +49,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
         "",
         runs=app.background_work.runs,
         responders=app.responders,
+        ollama_probe=app.ollama_probe,
     )
     deadline = time.monotonic() + 60
     while any(app.background_work.runs.running(ParentLink("s_rev_115"), rid) for rid in run_ids):

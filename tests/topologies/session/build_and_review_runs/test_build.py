@@ -60,7 +60,7 @@ def _build(
         run_id="r_b",
         repo=repo,
         card=card,
-        driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0)),
+        driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0), ""),
         model_class=model_class,
         bundle=None,
         script=WRITE_AND_COMMIT if script is None else script,

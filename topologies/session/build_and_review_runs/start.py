@@ -26,7 +26,9 @@ from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_table import RunTable
 
 
-def run_driver(manifest: SessionManifest, responders: Responders) -> RunDriver:
+def run_driver(
+    manifest: SessionManifest, responders: Responders, ollama_probe: OllamaProbe
+) -> RunDriver:
     def for_worktree(worktree: Path) -> Responder:
         return responders.responder(
             manifest.driver, manifest.driver_params, workspace=str(worktree)
@@ -38,7 +40,9 @@ def run_driver(manifest: SessionManifest, responders: Responders) -> RunDriver:
         list_models=responders.list_models,
     )
     lowered = window_under_settings(window, manifest.driver_params)
-    return RunDriver(manifest.driver, lowered, for_worktree)
+    return RunDriver(
+        manifest.driver, lowered, for_worktree, ollama_probe.tools_withheld(manifest.driver)
+    )
 
 
 def runs_of(
@@ -73,7 +77,7 @@ def start_build(
         run_id=new_run_id(),
         repo=Path(manifest.workspace),
         card=card,
-        driver=run_driver(manifest, responders),
+        driver=run_driver(manifest, responders, ollama_probe),
         model_class=ollama_probe.model_class(manifest.driver),
         bundle=manifest.bundle,
         tasks=tasks,
@@ -89,6 +93,7 @@ def start_review(
     *,
     runs: RunTable,
     responders: Responders,
+    ollama_probe: OllamaProbe,
 ) -> list[str]:
     return review.start_review(
         runs_of(manifest, runs, tool_context),
@@ -97,5 +102,5 @@ def start_review(
         target=target,
         styles=styles,
         focus=focus,
-        driver=run_driver(manifest, responders),
+        driver=run_driver(manifest, responders, ollama_probe),
     )

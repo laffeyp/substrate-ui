@@ -155,6 +155,7 @@ def prompt_producer(config: SessionConfig, facts: SessionFacts) -> Producer[Any,
             sources=sources,
             seed_warning=seed_warning_of(config, facts),
             continued_session=config.continued_session,
+            tools_withheld=config.tools_withheld,
         )(),
         (
             PromptFragment,

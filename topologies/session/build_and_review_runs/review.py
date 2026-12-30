@@ -115,7 +115,8 @@ def _start_reviewer(
         context_window=driver.window.context_window,
         max_output_tokens=driver.window.max_output_tokens,
         seed="",
-        tools=_read_only_suite(worktree, session_id),
+        tools={} if driver.tools_withheld else _read_only_suite(worktree, session_id),
+        tools_withheld=driver.tools_withheld,
         session_id=session_id,
         workspace_path=str(worktree),
         run=RunSpec(

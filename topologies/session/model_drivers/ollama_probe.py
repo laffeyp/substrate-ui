@@ -103,6 +103,12 @@ class OllamaProbe:
         answer = self.answer(name)
         return () if answer is None else answer.capabilities
 
+    def tools_withheld(self, name: str) -> str:
+        if self.takes_tools(name):
+            return ""
+        listed = ", ".join(self.capabilities(name))
+        return f"{name} declares no tools in Ollama's /api/show (capabilities: {listed})"
+
     def reasoning(self, name: str) -> ReasoningLevels:
         if name in KNOWN_CLI_ADAPTERS or name == "deterministic":
             return ReasoningLevels()
