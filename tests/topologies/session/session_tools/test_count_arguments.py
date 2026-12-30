@@ -57,7 +57,7 @@ _topo = Topology(
 async def test_inspect_record_pages_by_limit(tmp_path: Path) -> None:
     root = tmp_path / "run"
     await _topo.run(root)
-    tool = make_inspect_record(driver_context_tokens=1_000_000)
+    tool = make_inspect_record(context_window=1_000_000)
     page = run_decoded(
         tool, [{"record": str(root), "format": "events", "filter": {"kinds": ["Tick"]}, "limit": 2}]
     )

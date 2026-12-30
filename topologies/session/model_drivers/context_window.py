@@ -16,7 +16,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from msgspec import Struct
 from substrate import substrate_home
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.exceptions import (
@@ -46,13 +45,29 @@ _PRINTED_WINDOW: Final = re.compile(r"\*\*Tokens:\*\* \S+ / ([0-9.]+)([km])")
 _UNITS: Final[dict[str, int]] = {"k": 1_000, "m": 1_000_000}
 
 
-class ContextWindow(Struct, frozen=True):
-    context_window: int
-    context_window_source: ContextSource
+class ContextWindow:
+    def __init__(
+        self,
+        context_window: int,
+        context_window_source: ContextSource,
+        max_output_tokens: int | None = None,
+    ) -> None:
+        self.context_window = context_window
+        self.context_window_source = context_window_source
+        self.max_output_tokens = (
+            min(_MAX_OUTPUT_TOKENS, context_window // 2)
+            if max_output_tokens is None
+            else max_output_tokens
+        )
 
-    @property
-    def max_output_tokens(self) -> int:
-        return min(_MAX_OUTPUT_TOKENS, self.context_window // 2)
+    def lowered_to(
+        self, context_window: int | None, max_output_tokens: int | None
+    ) -> ContextWindow:
+        window, source = self.context_window, self.context_window_source
+        if context_window and context_window < window:
+            window, source = context_window, ContextSource.USER_SETTING
+        limit = ContextWindow(window, source).max_output_tokens
+        return ContextWindow(window, source, min(limit, max_output_tokens or limit))
 
 
 def model_from_command(command: Sequence[str]) -> str | None:
@@ -141,6 +156,4 @@ def read_context_window(
         return ContextWindow(_DETERMINISTIC_CONTEXT_WINDOW, ContextSource.FIXED)
     provided = _provider_window(driver_name, responder, list_models)
     configured = _configured_window(driver_name, config_path or substrate_home() / "config.toml")
-    if configured is not None and configured < provided.context_window:
-        return ContextWindow(configured, ContextSource.USER_SETTING)
-    return provided
+    return provided.lowered_to(configured, None)

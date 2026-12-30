@@ -16,6 +16,7 @@ from topologies.session.session_management import state_folders
 from topologies.session.model_drivers.context_window import read_context_window
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
+from topologies.session.model_drivers.responders import window_under_settings
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs import build
@@ -36,7 +37,8 @@ def run_driver(manifest: SessionManifest, responders: Responders) -> RunDriver:
         for_worktree(Path(manifest.workspace)),
         list_models=responders.list_models,
     )
-    return RunDriver(manifest.driver, window, for_worktree)
+    lowered = window_under_settings(window, manifest.driver_params)
+    return RunDriver(manifest.driver, lowered, for_worktree)
 
 
 def runs_of(

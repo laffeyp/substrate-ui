@@ -5,8 +5,9 @@ window, read once, and how a driver's program is told of the session's tools."""
 
 from __future__ import annotations
 
+import functools
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from substrate_language_models.command_line.responder import CommandLineResponde
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import Responder
 from substrate_language_models.model_capabilities import CommandMetadata
+from substrate_language_models.ollama.connection import is_ollama_cloud_model
 from substrate_language_models.ollama.responder import OllamaResponder
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
@@ -25,9 +27,6 @@ from topologies.session.model_drivers.context_window import read_context_window
 from topologies.session.model_drivers.driver import Driver, McpStyle
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_MCP_SERVER
-
-_CONTEXT_TOKENS_NOT_REPORTED = 32768
-_MOST_CONTEXT_TOKENS = 262144
 
 
 class DriverParamKey(StrEnum):
@@ -65,12 +64,13 @@ _URL_FLAGS: dict[McpStyle, Callable[[str], list[str]]] = {
 }
 
 
-def _context_tokens_to_ask_for(model: str) -> int:
-    try:
-        reported = OllamaResponder(model=model).context_tokens()
-    except Exception:  # noqa: BLE001 — Ollama does not say: the session opens with the default
-        reported = _CONTEXT_TOKENS_NOT_REPORTED
-    return min(reported, _MOST_CONTEXT_TOKENS)
+def window_under_settings(
+    window: ContextWindow, settings: Mapping[str, Any] | None
+) -> ContextWindow:
+    given = settings or {}
+    return window.lowered_to(
+        given.get(DriverParamKey.CONTEXT_LENGTH), given.get(DriverParamKey.MAX_TOKENS)
+    )
 
 
 class Responders:
@@ -174,14 +174,17 @@ class Responders:
         )
 
     def _ollama_responder(self, model: str, settings: dict[str, Any]) -> Responder:
-        context_tokens = _context_tokens_to_ask_for(model)
         thinks = self._probe.supports_thinking(model)
         timeout = settings.get(DriverParamKey.TIMEOUT)
-        return OllamaResponder(
+        build = functools.partial(
+            OllamaResponder,
             model=model,
             think=bool(settings.get(DriverParamKey.THINK, thinks)),
-            max_tokens=int(settings.get(DriverParamKey.MAX_TOKENS, 0)),
-            num_ctx=int(settings.get(DriverParamKey.CONTEXT_LENGTH, context_tokens)),
             timeout=float(timeout) if timeout is not None else None,
             reasoning_effort=settings.get(DriverParamKey.REASONING_EFFORT),
         )
+        window = window_under_settings(self.context_window_of(model, build()), settings)
+        if not is_ollama_cloud_model(model):
+            return build(num_ctx=window.context_window, num_predict=window.max_output_tokens)
+        capped = settings.get(DriverParamKey.MAX_TOKENS)
+        return build(num_predict=window.max_output_tokens if capped else None)

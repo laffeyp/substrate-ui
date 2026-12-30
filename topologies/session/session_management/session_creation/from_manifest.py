@@ -22,6 +22,7 @@ from topologies.session.model_drivers.cli_versions import cache_layout_refusal
 from topologies.session.model_drivers.model_class import class_variant
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
+from topologies.session.model_drivers.responders import window_under_settings
 from topologies.session.session_inputs.interrupt import Interrupter
 from topologies.session.model_drivers.mcp_channel import McpChannels
 from topologies.session.build_and_review_runs import start as run_starters
@@ -143,7 +144,9 @@ def topology_from_manifest(
     mcp_on = _offers_tools_over_mcp(responders, manifest)
     model_class = opening.ollama_probe.model_class(manifest.driver)
     session_tools = _tools_of(opening, manifest, model_class)
-    window = responders.context_window_of(manifest.driver, responder)
+    window = window_under_settings(
+        responders.context_window_of(manifest.driver, responder), manifest.driver_params
+    )
     link = manifest.run_record.parent
     config = SessionConfig(
         driver=responder,

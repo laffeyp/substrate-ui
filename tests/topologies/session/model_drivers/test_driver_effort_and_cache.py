@@ -6,6 +6,7 @@ effort reaches its command or its request."""
 from __future__ import annotations
 
 import pytest
+from support.served_ollama import served_ollama
 
 from topologies.session.model_drivers import cli_versions
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
@@ -15,11 +16,11 @@ from topologies.session.model_drivers.responders import Responders
 def test_resolver_returns_distinct_responders_per_params(
     responders: Responders, probe: OllamaProbe, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
     monkeypatch.setattr(probe, "supports_thinking", lambda model: False)
-    responder_default = responders.responder("kimi-k2.6:cloud")
-    responder_thinking = responders.responder("kimi-k2.6:cloud", {"think": True})
-    responder_thinking_again = responders.responder("kimi-k2.6:cloud", {"think": True})
+    with served_ollama(monkeypatch, 131_072):
+        responder_default = responders.responder("kimi-k2.6:cloud")
+        responder_thinking = responders.responder("kimi-k2.6:cloud", {"think": True})
+        responder_thinking_again = responders.responder("kimi-k2.6:cloud", {"think": True})
     assert responder_default is not responder_thinking, (
         "different params must yield different Responder"
     )
@@ -79,18 +80,18 @@ def test_resolver_omits_claude_effort_when_off(responders: Responders) -> None:
 def test_resolver_carries_effort_to_ollama_responder(
     responders: Responders, probe: OllamaProbe, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
     monkeypatch.setattr(probe, "supports_thinking", lambda model: False)
-    responder = responders.responder("kimi-k2.6:cloud", {"reasoning_effort": "high"})
+    with served_ollama(monkeypatch, 131_072):
+        responder = responders.responder("kimi-k2.6:cloud", {"reasoning_effort": "high"})
     assert getattr(responder, "_reasoning_effort") == "high"
 
 
 def test_resolver_ollama_default_leaves_effort_none(
     responders: Responders, probe: OllamaProbe, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
     monkeypatch.setattr(probe, "supports_thinking", lambda model: False)
-    responder = responders.responder("kimi-k2.6:cloud")
+    with served_ollama(monkeypatch, 131_072):
+        responder = responders.responder("kimi-k2.6:cloud")
     assert getattr(responder, "_reasoning_effort") is None
 
 

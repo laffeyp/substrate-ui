@@ -259,7 +259,7 @@ async def test_inspect_record_summary_read_back_by_model(
         seeded_root, persistent=True
     )
 
-    tools = {"inspect_record": make_inspect_record(driver_context_tokens=8192)}
+    tools = {"inspect_record": make_inspect_record(context_window=8192)}
     monkeypatch.chdir(tmp_path)
     record_root, _ws, factory = _open_session(
         tmp_path=tmp_path / "session",

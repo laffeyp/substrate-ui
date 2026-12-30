@@ -151,7 +151,7 @@ def _new_suite(
     return [
         make_run_topology(client or _client()),
         make_run_topology_poll(client or _client()),
-        record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=tokens),
+        record_tools.make_inspect_record(hmac_key=_KEY, context_window=tokens),
         make_list_records(tmp_path or Path("/nonexistent-436")),
         make_list_topologies(_APPLICATION_NAMES),
         make_list_applications({}),
@@ -330,7 +330,7 @@ _INSPECT_CASES = _rows(
 def test_inspect_record_pinned(
     record: Path, label: str, named: dict[str, Any], result: tuple[str, Any]
 ) -> None:
-    tool = record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=None)
+    tool = record_tools.make_inspect_record(hmac_key=_KEY, context_window=None)
     arguments, observed = _observe("inspect_record", tool, at_root(named, record))
     assert mask_root(arguments, record) == [named]
     kind, value = observed
@@ -341,7 +341,7 @@ def test_inspect_record_pinned(
 
 
 def test_inspect_record_pagination_chain(record: Path) -> None:
-    tool = record_tools.make_inspect_record(hmac_key=_KEY, driver_context_tokens=200)
+    tool = record_tools.make_inspect_record(hmac_key=_KEY, context_window=200)
     named: dict[str, Any] = {"record": str(record), "format": "events"}
     seqs: list[list[int]] = []
     while len(seqs) < 50:
