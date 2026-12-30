@@ -94,7 +94,7 @@ _CHECKS: Final[dict[DriverParamKey, _Check]] = {
 }
 
 
-def _check_driver_settings(given: Mapping[str, Any]) -> None:
+def check_driver_settings(given: Mapping[str, Any]) -> None:
     allowed = {key.value for key in _CHECKS}
     unknown = set(given) - allowed
     if unknown:
@@ -119,7 +119,7 @@ class ManifestEdits:
     def set_driver_params(self, session_id: str, params: dict[str, Any] | None) -> SessionManifest:
         self._refuse_unknown(session_id)
         if params is not None:
-            _check_driver_settings(params)
+            check_driver_settings(params)
         return self._catalog.update(session_id, driver_params=params)
 
     def set_bundle(self, session_id: str, bundle: str | None) -> SessionManifest:

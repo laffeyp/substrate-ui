@@ -75,18 +75,34 @@ def test_an_unknown_bundle_is_named(base: str) -> None:
 
 def test_a_taken_name_names_the_session_that_has_it(base: str) -> None:
     holder, other = _created(base, "held"), _created(base, "other")
-    assert call("PATCH", f"{base}/{other}", {"name": "held"}) == (
+    before = call("GET", f"{base}/{other}")[1]
+    body = {"driver": "claude", "tools": ["bash"], "name": "held"}
+    assert call("PATCH", f"{base}/{other}", body) == (
         409,
         {"error": "name already taken", "existing_session_id": holder},
     )
+    assert call("GET", f"{base}/{other}")[1] == before
 
 
-def test_a_later_refusal_leaves_the_earlier_changes(base: str) -> None:
+def test_a_later_refusal_leaves_every_field_unchanged(base: str) -> None:
     session = f"{base}/{_created(base, 'one')}"
-    body = {"language": 5, "tools": ["bash"], "driver": "claude", "length": "terse"}
+    before = call("GET", session)[1]
+    body = {"language": 5, "tools": ["bash"], "driver": "claude", "name": "two"}
     assert call("PATCH", session, body) == (400, {"error": "language must be a boolean"})
-    kept = call("GET", session)[1]
-    assert (kept["driver"], kept["tools"], kept["length"]) == ("claude", ["bash"], None)
+    assert call("GET", session)[1] == before
+
+
+def test_a_refused_model_switch_keeps_the_driver(base: str) -> None:
+    body = {"driver": "claude", "driver_params": {"cache_layout": True}}
+    session = f"{base}/{call('POST', base, body)[1]['session_id']}"
+    before = call("GET", session)[1]
+    switch = {"driver": "codex", "driver_params": {"cache_layout": True}}
+    status, answer = call("PATCH", session, switch)
+    assert (status, answer["error"]) == (
+        400,
+        "driver_params.cache_layout needs a driver with a system channel flag; 'codex' has none",
+    )
+    assert call("GET", session)[1] == before
 
 
 def test_the_settings_are_read_against_the_driver_of_the_same_request(base: str) -> None:

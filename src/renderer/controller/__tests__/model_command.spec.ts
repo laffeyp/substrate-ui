@@ -162,6 +162,17 @@ void test("picking the model the session already runs keeps its thinking setting
   assert.strictEqual(controller.snapshot().think, true);
 });
 
+for (const name of ["claude claude-opus-5-6", "claude"]) {
+  void test(`/model ${name} on the provider's default keeps the thinking settings`, async () => {
+    const delta = { sessionId: "s_first", driver: "claude", think: true };
+    const { controller, calls } = paneWithRoster(delta, { think: true });
+    await controller.commands.submitLine(`/model ${name}`);
+    const sent = patched(calls) as { driver_params: { think?: boolean } }[];
+    assert.strictEqual(sent[0].driver_params.think, true);
+    assert.strictEqual(controller.snapshot().think, true);
+  });
+}
+
 void test("before a session opens, /model picks the provider and the model and sends nothing", async () => {
   const { controller, calls } = paneWithRoster({ think: true, reasoningEffort: "high" });
   await controller.commands.submitLine("/model codex claude-opus-5-6");

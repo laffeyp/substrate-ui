@@ -43,12 +43,12 @@ function settingsOf(
 }
 
 function settingsForModel(
-  held: { driver?: string | null; driver_params?: Record<string, unknown> | null },
-  driver: string,
+  held: Record<string, unknown> | null | undefined,
   version: string | null,
+  changed: boolean,
 ): Record<string, unknown> | null {
-  const settings: Record<string, unknown> = { ...(held.driver_params ?? {}) };
-  if (held.driver !== driver || (settings.driver_version ?? null) !== version) {
+  const settings: Record<string, unknown> = { ...(held ?? {}) };
+  if (changed) {
     delete settings.think;
     delete settings.reasoning_effort;
   }
@@ -163,12 +163,11 @@ export class ManifestEdit {
     this.port.appendNote(`${field} set to ${value}; it applies from the next message`, false);
   }
 
-  async setDriver(name: string, version: string | null): Promise<void> {
+  async setDriver(name: string, version: string | null, changed: boolean): Promise<void> {
     const sessionId = this.store.snapshot().sessionId;
     if (!sessionId) return;
     const path = `/api/session/${encodeURIComponent(sessionId)}`;
     const held = await this.client.fetchJson<{
-      driver?: string | null;
       driver_params?: Record<string, unknown> | null;
     }>(path);
     if (!held.ok) {
@@ -180,7 +179,10 @@ export class ManifestEdit {
       driver_params?: Record<string, unknown> | null;
     }>(path, {
       method: "PATCH",
-      body: { driver: name, driver_params: settingsForModel(held.data, name, version) },
+      body: {
+        driver: name,
+        driver_params: settingsForModel(held.data.driver_params, version, changed),
+      },
     });
     if (!result.ok) {
       this.port.appendNote(`model not changed: ${result.detail}`, true);

@@ -5,12 +5,13 @@
 // The app runs on the live roster: the installed command-line programs and Ollama.
 //
 // Steps: bind pane 1; "/model " offers an entry for every provider the picker lists, named
-// "<provider> <model id>" or, for Ollama, "<model name>", with the pane's model marked current. The
-// menu shows at most 12 rows of one line each and the input bar stays in the window; arrow up keeps
-// the lit row in view. /model with the first claude entry, send a message, which opens the session;
-// "/model " marks that entry; /model with the second claude entry, send a message. The record's
-// reply of each turn names the provider and the model that ran it, and the manifest holds the
-// second model.
+// "<provider> <model id>" or, for Ollama, "<model name>". The pane is put on the last entry, past
+// the menu's 12 rows: "/model " opens with it marked current, highlighted and on screen. The menu
+// shows at most 12 rows of one line each and the input bar stays in the window; arrow up starts at
+// the row nearest the bar and keeps the lit row in view. /model with the first claude entry, send
+// a message, which opens the session; "/model " opens on that entry; /model with the second claude
+// entry, send a message. The record's reply of each turn names the provider and the model that ran
+// it, and the manifest holds the second model.
 
 import { _electron as electron } from "playwright";
 import type { Page } from "playwright";
@@ -60,6 +61,7 @@ type Menu = {
 async function offered(win: Page): Promise<string[]> {
   const bar = win.locator('[data-pane="1"] [data-input-bar]').first();
   await bar.click();
+  await bar.fill("");
   await bar.fill("/model ");
   await settled(win);
   return win.evaluate<string[]>(ROWS);
@@ -79,16 +81,31 @@ async function checkMenu(win: Page, rows: string[], current: string): Promise<vo
   const menu = await win.evaluate<Menu>(MENU);
   if (!menu.barInWindow || menu.seen > MENU_ROWS || menu.heights.length !== 1)
     throw new Error(`"/model " draws ${JSON.stringify(menu)}`);
-  if (menu.current.join() !== current)
-    throw new Error(`marked current: ${JSON.stringify(menu.current)}; want ${current}`);
+  if (menu.current.join() !== current || menu.lit !== current || !menu.litSeen)
+    throw new Error(`"/model " opens as ${JSON.stringify(menu)}; want ${current} lit and in view`);
+  await arrowUp(win, rows);
+  await win.keyboard.press("Escape");
+}
+
+async function arrowUp(win: Page, rows: string[]): Promise<void> {
   for (let press = 1; press <= MENU_ROWS * 2; press++) {
     await win.keyboard.press("ArrowUp");
     await settled(win);
     const lit = await win.evaluate<Menu>(MENU);
-    if (lit.lit !== rows[rows.length - press] || !lit.litSeen || !lit.barInWindow)
+    const want = rows[rows.length - press];
+    if (lit.lit !== want || !lit.litSeen || !lit.barInWindow)
       throw new Error(`after ${press} arrow ups the menu draws ${JSON.stringify(lit)}`);
   }
-  await win.keyboard.press("Escape");
+}
+
+async function pickPastTheMenu(win: Page, rows: string[]): Promise<void> {
+  const last = rows[rows.length - 1];
+  if (rows.length <= MENU_ROWS) throw new Error(`only ${rows.length} entries: none is past row 12`);
+  await sendMessage(win, last);
+  await waitForExpression(win, `${SNAPSHOT}.driver === ${JSON.stringify(last.split(" ")[1])}`, {
+    timeout: 10_000,
+  });
+  await checkMenu(win, await offered(win), last);
 }
 
 async function takeLiveTurn(win: Page, turn: number): Promise<void> {
@@ -134,7 +151,7 @@ async function main(): Promise<void> {
       throw new Error(
         `"/model " offers ${rows.length} entries; providers with none: ${missing.join(", ")}`,
       );
-    await checkMenu(win, rows, `/model ${await win.evaluate<string>(`${SNAPSHOT}.driver`)}`);
+    await pickPastTheMenu(win, rows);
     const claude = rows.filter((row) => row.startsWith("/model claude "));
     if (claude.length < 2) throw new Error(`fewer than two claude entries: ${claude.join(", ")}`);
     const [first, second] = claude;

@@ -84,13 +84,20 @@ function modelNamed(snapshot: PaneView, name: string): ModelChoice | undefined {
   return alone ? { name, driver: name, version: null } : undefined;
 }
 
-function currentModel(snapshot: PaneView): string | null {
-  const driver = snapshot.driver;
-  if (!driver) return null;
+function runningName(
+  snapshot: PaneView,
+  driver: string,
+  version: string | null | undefined,
+): string | null {
   const tree = snapshot.cliVersions?.[driver];
   if (!tree) return driver;
-  const version = snapshot.driverVersion[driver] || tree.default_family;
-  return version ? `${driver} ${version}` : null;
+  const ran = version || tree.default_family;
+  return ran ? `${driver} ${ran}` : null;
+}
+
+function currentModel(snapshot: PaneView): string | null {
+  const driver = snapshot.driver;
+  return driver ? runningName(snapshot, driver, snapshot.driverVersion[driver]) : null;
 }
 
 export class SlashCommands {
@@ -157,12 +164,13 @@ export class SlashCommands {
       return;
     }
     const { driver, version } = model;
+    const changed =
+      snapshot.driver !== driver ||
+      currentModel(snapshot) !== runningName(snapshot, driver, version);
     if (snapshot.sessionId) {
-      await this.edit.setDriver(driver, version);
+      await this.edit.setDriver(driver, version, changed);
       return;
     }
-    const changed =
-      snapshot.driver !== driver || (snapshot.driverVersion[driver] ?? null) !== version;
     this.session.pickDriver(driver);
     this.session.pickDriverVersion(driver, version);
     if (changed) this.store.patch({ think: null, reasoningEffort: null });

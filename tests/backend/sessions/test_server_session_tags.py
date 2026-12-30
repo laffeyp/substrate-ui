@@ -114,32 +114,30 @@ def _edits_after(mark: int) -> list[tuple[str, dict[str, Any]]]:
     return _since(mark)
 
 
-def test_a_patch_the_server_refuses_after_it_changed_a_field_still_names_that_field(
-    base: str,
-) -> None:
+def test_a_patch_refused_for_one_field_changes_none_and_writes_no_edit(base: str) -> None:
     session_id = _open(base)
+    before = call("GET", f"{base}/api/session/{session_id}")[1]
     mark = trace_mark()
     status, body = call(
         "PATCH", f"{base}/api/session/{session_id}", {"driver": "other", "tools": "not a list"}
     )
     assert status == 400, body
-    tags = _edits_after(mark)
-    assert [name for name, _ in tags] == ["API_REFUSED", "SESSION_EDITED"]
-    assert tags[1][1] == {"session_id": session_id, "fields": ["driver"]}
+    assert [name for name, _ in _edits_after(mark)] == ["API_REFUSED"]
+    assert call("GET", f"{base}/api/session/{session_id}")[1] == before
 
 
-def test_a_name_collision_after_a_changed_driver_still_names_the_driver(base: str) -> None:
+def test_a_name_collision_changes_no_driver_and_writes_no_edit(base: str) -> None:
     taken = _open(base)
     session_id = _open(base)
     assert call("PATCH", f"{base}/api/session/{taken}", {"name": "taken"})[0] == 200
+    before = call("GET", f"{base}/api/session/{session_id}")[1]
     mark = trace_mark()
     status, body = call(
         "PATCH", f"{base}/api/session/{session_id}", {"driver": "other", "name": "taken"}
     )
     assert status == 409, body
-    tags = _edits_after(mark)
-    assert [name for name, _ in tags] == ["API_REFUSED", "SESSION_EDITED"]
-    assert tags[1][1] == {"session_id": session_id, "fields": ["driver"]}
+    assert [name for name, _ in _edits_after(mark)] == ["API_REFUSED"]
+    assert call("GET", f"{base}/api/session/{session_id}")[1] == before
 
 
 @pytest.mark.parametrize("tier", ["soft", "hard"])

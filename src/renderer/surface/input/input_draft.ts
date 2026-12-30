@@ -10,8 +10,9 @@
 //
 // ↵ sends; ⇧↵ and ⌥↵ make a new line; ↵ while an input method composes finishes the composition;
 // ↑ on the first line and ↓ on the last walk the pane's sent lines, back to the draft; Tab
-// completes a command name; with a command's choices open, ↑ enters the menu at the row nearest the
-// bar, ↑ ↓ move, ↓ off the bottom returns to the bar, ↵ picks, Escape returns.
+// completes a command name; a command's choices open with the current one highlighted, which is no
+// pick: ↵ then sends the line as typed. With the choices open, ↑ enters the menu at the row nearest
+// the bar, ↑ ↓ move, ↓ off the bottom returns to the bar, ↵ picks, Escape returns.
 
 import type { SlashCatalogEntry } from "../../controller";
 import { createStore } from "../store";
@@ -39,6 +40,7 @@ export interface PaneInput {
   text: string;
   chips: Chip[];
   slashSel: number | null;
+  slashMoved: boolean;
   hist: string[];
   histAt: number | null;
   histDraft: string;
@@ -48,6 +50,7 @@ export const EMPTY_INPUT: PaneInput = {
   text: "",
   chips: [],
   slashSel: null,
+  slashMoved: false,
   hist: [],
   histAt: null,
   histDraft: "",
@@ -103,8 +106,9 @@ export function paneInput(paneId: number): PaneInput {
 }
 
 function patch(paneId: number, p: Partial<PaneInput>): void {
+  const retyped = p.text === undefined ? {} : { slashMoved: false };
   inputBar.set((s) => ({
-    panes: { ...s.panes, [paneId]: { ...(s.panes[paneId] ?? EMPTY_INPUT), ...p } },
+    panes: { ...s.panes, [paneId]: { ...(s.panes[paneId] ?? EMPTY_INPUT), ...retyped, ...p } },
   }));
 }
 
@@ -117,6 +121,13 @@ export function catalogFor(paneId: number): SlashCatalogEntry[] {
 
 export function rowsFor(paneId: number): SlashRow[] {
   return slashRows(paneInput(paneId).text, catalogFor(paneId), CHOICE_NOTES);
+}
+
+export function litChoice(paneId: number): number | null {
+  const { text, slashSel, slashMoved } = paneInput(paneId);
+  if (slashSel !== null || slashMoved || !/^\/\S+\s+$/.test(text)) return slashSel;
+  const at = rowsFor(paneId).findIndex((row) => row.current);
+  return at < 0 ? null : at;
 }
 
 export function setText(paneId: number, text: string): void {
@@ -208,12 +219,14 @@ export function barKey(paneId: number, ev: KeyEventLike): void {
     const sel = pane.slashSel !== null && pane.slashSel < choices.length ? pane.slashSel : null;
     if (ev.key === "ArrowUp") {
       ev.preventDefault();
-      patch(paneId, { slashSel: sel === null ? choices.length - 1 : Math.max(0, sel - 1) });
+      const slashSel = sel === null ? choices.length - 1 : Math.max(0, sel - 1);
+      patch(paneId, { slashSel, slashMoved: true });
       return;
     }
     if (ev.key === "ArrowDown") {
       ev.preventDefault();
-      patch(paneId, { slashSel: sel === null || sel + 1 >= choices.length ? null : sel + 1 });
+      const slashSel = sel === null || sel + 1 >= choices.length ? null : sel + 1;
+      patch(paneId, { slashSel, slashMoved: true });
       return;
     }
     if (ev.key === "Enter" && sel !== null) {

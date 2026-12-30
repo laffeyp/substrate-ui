@@ -14,6 +14,7 @@ import {
   barKey,
   catalogFor,
   inputBar,
+  litChoice,
   paneInput,
   pickRow,
   removeChip,
@@ -38,14 +39,19 @@ export function InputBar({
   const snaps = useSyncExternalStore(shell.subscribe, shell.getSnapshot, shell.getSnapshot);
   const pane = paneInput(paneId);
   const rows = rowsFor(paneId);
+  const litAt = litChoice(paneId);
   const hint = slashHint(pane.text, catalogFor(paneId));
   const placeholder = snaps.snapshots[paneId]?.viewOnly || INPUT_HINT;
   let choiceAt = -1;
   const [over, setOver] = React.useState(false);
+  const menu = React.useRef<HTMLDivElement>(null);
   const litRow = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
+    menu.current?.scrollTo(0, 0);
+  }, [pane.text]);
+  React.useLayoutEffect(() => {
     litRow.current?.scrollIntoView({ block: "nearest" });
-  }, [pane.slashSel]);
+  }, [pane.slashSel, pane.text]);
   const dragOver = (e: React.DragEvent) => {
     if (!carriesChip(e.dataTransfer)) return;
     e.preventDefault();
@@ -74,9 +80,12 @@ export function InputBar({
             borderBottom: "1px solid rgba(255,255,255,.055)",
           }}
         >
-          <div style={{ maxHeight: `${MENU_ROWS * ROW_LINE_HEIGHT}em`, overflowY: "auto" }}>
+          <div
+            ref={menu}
+            style={{ maxHeight: `${MENU_ROWS * ROW_LINE_HEIGHT}em`, overflowY: "auto" }}
+          >
             {rows.map((r) => {
-              const lit = r.choice && (choiceAt += 1) === pane.slashSel;
+              const lit = r.choice && (choiceAt += 1) === litAt;
               return (
                 <div
                   key={r.cmd}

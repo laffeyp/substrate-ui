@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Editing a session: a change to its name, controls, driver or tools, and its deletion."""
+"""Editing a session: a change to its name, controls, driver or tools, checked whole before any
+of it is written, and its deletion."""
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from typing import Any
 
@@ -13,6 +15,7 @@ from backend.exchange import Exchange
 from backend.trace import TRACE
 from topologies.session.model_drivers.cli_versions import cache_layout_refusal
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
+from topologies.session.prompt_assembly.guidance_bundles.bundles import load_bundle
 from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleNotFoundError
 from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
     GuidanceLevel,
@@ -21,6 +24,10 @@ from topologies.session.prompt_assembly.guidance_bundles.guidance_level import (
 )
 from topologies.session.session_management.session_catalog.exceptions import NameCollisionError
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
+from topologies.session.session_management.session_catalog.manifest import check_controls
+from topologies.session.session_management.session_catalog.manifest_edits import (
+    check_driver_settings,
+)
 from topologies.session.session_management.sessions import Sessions
 from topologies.session.session_vocabulary.controls import Control
 
@@ -79,6 +86,9 @@ def _text_refusal(field: str, value: object) -> str | None:
     return f"{field} must be a string or null; got {type(value).__name__}"
 
 
+type _Write = Callable[[], SessionManifest]
+
+
 class _Change:
     def __init__(
         self,
@@ -94,70 +104,71 @@ class _Change:
         self._session_id = manifest.session_id
         self.manifest = manifest
 
-    def change_driver(self) -> str | None:
-        driver = self._body["driver"]
-        if not isinstance(driver, str) or not driver:
-            return "driver must be a non-empty string"
-        self.manifest = self._edits.set_driver(self._session_id, driver)
-        return None
+    @property
+    def _driver(self) -> str:
+        return str(self._body.get("driver", self.manifest.driver))
 
-    def change_name(self) -> str | None:
+    def change_name(self) -> str | _Write:
         name = self._body["name"]
         if not isinstance(name, str) or not name:
             return "name must be a non-empty string"
-        self.manifest = self._catalog.set_name(self._session_id, name)
-        return None
+        return functools.partial(self._catalog.set_name, self._session_id, name)
 
-    def change_tools(self) -> str | None:
+    def change_driver(self) -> str | _Write:
+        driver = self._body["driver"]
+        if not isinstance(driver, str) or not driver:
+            return "driver must be a non-empty string"
+        return functools.partial(self._edits.set_driver, self._session_id, driver)
+
+    def change_tools(self) -> str | _Write:
         tools = self._body["tools"]
         if not isinstance(tools, list) or not all(isinstance(tool, str) and tool for tool in tools):
             return "tools must be a list of non-empty strings"
-        self.manifest = self._edits.set_tools(self._session_id, tuple(tools) or None)
-        return None
+        return functools.partial(self._edits.set_tools, self._session_id, tuple(tools) or None)
 
-    def change_per_turn(self) -> str | None:
+    def change_per_turn(self) -> str | _Write:
         text = self._body["per_turn"]
         refusal = _text_refusal("per_turn", text)
-        if refusal is None:
-            self.manifest = self._edits.set_per_turn(self._session_id, text or "")
-        return refusal
+        if refusal is not None:
+            return refusal
+        return functools.partial(self._edits.set_per_turn, self._session_id, text or "")
 
-    def change_bundle(self) -> str | None:
+    def change_bundle(self) -> str | _Write:
         bundle = self._body["bundle"] or None
         refusal = _text_refusal("bundle", self._body["bundle"])
         if refusal is not None:
             return refusal
         try:
-            self.manifest = self._edits.set_bundle(self._session_id, bundle)
+            if bundle is not None:
+                load_bundle(bundle)
         except BundleNotFoundError as exc:
             return f"unknown bundle {bundle!r}: {exc}"
         except ValueError as exc:
             return str(exc)
-        return None
+        return functools.partial(self._edits.set_bundle, self._session_id, bundle)
 
-    def change_guidance(self) -> str | None:
+    def change_guidance(self) -> str | _Write:
         asked = self._body["guidance"]
         if not isinstance(asked, str) or not asked:
             return f"guidance must be a level name; got {asked!r}"
         try:
             level = self._level_of_the_model() if asked == "auto" else asked
-            self.manifest = self._edits.set_bundle(self._session_id, guidance_bundle(level))
+            bundle = guidance_bundle(level)
         except ValueError:
             levels = ", ".join(["auto", *GuidanceLevel])
             return f"unknown guidance level {asked!r}; one of {levels}"
-        return None
+        return functools.partial(self._edits.set_bundle, self._session_id, bundle)
 
     def _level_of_the_model(self) -> GuidanceLevel:
-        return guidance_level(self._probe.model_class(self.manifest.driver))
+        return guidance_level(self._probe.model_class(self._driver))
 
-    def change_language(self) -> str | None:
+    def change_language(self) -> str | _Write:
         language = self._body["language"]
         if not isinstance(language, bool):
             return "language must be a boolean"
-        self.manifest = self._edits.set_language(self._session_id, language=language)
-        return None
+        return functools.partial(self._edits.set_language, self._session_id, language=language)
 
-    def change_controls(self) -> str | None:
+    def change_controls(self) -> str | _Write:
         positions = {
             Control.LENGTH: self.manifest.length,
             Control.TONE: self.manifest.tone,
@@ -170,34 +181,38 @@ class _Change:
             if refusal is not None:
                 return refusal
             positions[control] = self._body[control] or None
+        length, tone = positions[Control.LENGTH], positions[Control.TONE]
+        handoff = positions[Control.HANDOFF]
         try:
-            self.manifest = self._edits.set_controls(
-                self._session_id,
-                length=positions[Control.LENGTH],
-                tone=positions[Control.TONE],
-                handoff=positions[Control.HANDOFF],
-            )
+            check_controls(length, tone, handoff)
         except ValueError as exc:
             return str(exc)
-        return None
+        return functools.partial(
+            self._edits.set_controls,
+            self._session_id,
+            length=length,
+            tone=tone,
+            handoff=handoff,
+        )
 
-    def change_driver_settings(self) -> str | None:
+    def change_driver_settings(self) -> str | _Write:
         settings = self._body["driver_params"]
         if settings is not None and not isinstance(settings, dict):
             return f"driver_params must be an object or null; got {type(settings).__name__}"
-        refusal = cache_layout_refusal(self.manifest.driver, settings)
+        refusal = cache_layout_refusal(self._driver, settings)
         if refusal is not None:
             return refusal
         try:
-            self.manifest = self._edits.set_driver_params(self._session_id, settings or None)
+            if settings:
+                check_driver_settings(settings)
         except ValueError as exc:
             return f"driver_params: {exc}"
-        return None
+        return functools.partial(self._edits.set_driver_params, self._session_id, settings or None)
 
 
-_CHANGES: tuple[tuple[tuple[str, ...], Callable[[_Change], str | None]], ...] = (
-    (("driver",), _Change.change_driver),
+_CHANGES: tuple[tuple[tuple[str, ...], Callable[[_Change], str | _Write]], ...] = (
     (("name",), _Change.change_name),
+    (("driver",), _Change.change_driver),
     (("tools",), _Change.change_tools),
     (("per_turn",), _Change.change_per_turn),
     (("bundle",), _Change.change_bundle),
@@ -225,12 +240,16 @@ def _check_fields(body: dict[str, Any]) -> None:
 
 
 def _make(change: _Change, body: dict[str, Any]) -> str | None:
-    for fields, apply in _CHANGES:
+    writes: list[_Write] = []
+    for fields, check in _CHANGES:
         if body.keys().isdisjoint(fields):
             continue
-        refusal = apply(change)
-        if refusal is not None:
-            return refusal
+        answer = check(change)
+        if isinstance(answer, str):
+            return answer
+        writes.append(answer)
+    for write in writes:
+        change.manifest = write()
     return None
 
 
