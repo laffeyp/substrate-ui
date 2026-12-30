@@ -53,7 +53,7 @@ def test_each_tool_output_appears_once_in_later_prompts(tmp_path: Path) -> None:
         config=session_config(
             driver=_TwoProbes(),
             driver_name="two-probes",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools=dict(_PROBE),
             session_id="s290",

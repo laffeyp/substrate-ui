@@ -37,7 +37,7 @@ def _turn(root: Path, text: str, turn_index: int, *, length: str | None, tone: s
         config=session_config(
             driver=Capture(),
             driver_name="capture",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools={},
             session_id="s_296",

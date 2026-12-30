@@ -71,7 +71,7 @@ def _reviewer_factory(
             config=session_config(
                 driver=OllamaResponder(_REVIEWER_DRIVER, max_tokens=32, temperature=0),
                 driver_name=_REVIEWER_DRIVER,
-                driver_context_tokens=8192,
+                context_window=8192,
                 seed=_REVIEWER_SEED,
                 tools={},
                 turn_max_steps=2,
@@ -118,7 +118,7 @@ def _parent_topology(registry: Sessions, workspace: Path) -> Topology:
                 _PARENT_DRIVER, max_tokens=200, temperature=0, system=_PARENT_SYSTEM
             ),
             driver_name=_PARENT_DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools={"delegate": delegate},
             max_turns=8,
             turn_max_steps=4,

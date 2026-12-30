@@ -37,7 +37,7 @@ def run_long_session(root: Path) -> None:
             config=session_config(
                 driver=LongReplies(),
                 driver_name="echo",
-                driver_context_tokens=8_192,
+                context_window=8_192,
                 seed="SEED",
                 tools={},
                 session_id="s_long",

@@ -48,7 +48,7 @@ def _open_session(
             seed="",
             driver=OllamaResponder(_DRIVER, max_tokens=200, temperature=0, system=system),
             driver_name=_DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=tools,
             max_turns=10,
             turn_max_steps=6,

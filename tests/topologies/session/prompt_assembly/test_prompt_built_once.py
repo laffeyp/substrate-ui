@@ -27,7 +27,7 @@ def _run(root: Path, driver: Capture, text: str, turn_index: int, tools: dict[st
         config=session_config(
             driver=driver,
             driver_name="capture",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed=SEED,
             per_turn=PER_TURN,
             tools=tools,
@@ -96,7 +96,7 @@ def test_a_resume_never_writes_a_second_first_message(tmp_path: Path) -> None:
         config=session_config(
             driver=driver,
             driver_name="capture",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed=SEED,
             per_turn=PER_TURN,
             tools=CALCULATOR,

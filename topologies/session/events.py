@@ -34,7 +34,7 @@ class SessionStarted(Struct, frozen=True):
     session_id: str
     seed: str
     driver_model: str
-    driver_context_tokens: int
+    context_window: int
     tool_suite: tuple[str, ...]
     workspace_path: str
     workspace_shape: str
@@ -44,7 +44,7 @@ class SessionStarted(Struct, frozen=True):
     parent_seq_at_call: int | None
     driver_command: tuple[str, ...] = ()
     model_class: str = ""
-    driver_context_source: str = ""
+    context_window_source: str = ""
     length: str = ""
     tone: str = ""
     handoff: str = ""
@@ -190,7 +190,7 @@ class SessionWarning(Struct, frozen=True):
     session_id: str
     kind: str
     seed_tokens: int
-    driver_context_tokens: int
+    context_window: int
     source_name: str | None = None
     detail: str | None = None
 

@@ -54,7 +54,7 @@ def _registry(
         return SessionTopology(
             config=session_config(
                 driver=responder,
-                driver_context_tokens=8192,
+                context_window=8192,
                 tools={k: suite[k] for k in ("bash", "bash_output", "bash_stop")},
                 max_turns=50,
                 turn_max_steps=6,

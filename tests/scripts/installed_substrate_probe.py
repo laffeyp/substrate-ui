@@ -101,7 +101,7 @@ async def _run_a_session(root: Path, workspace: Path) -> None:
         config=SessionConfig(
             driver=DeterministicResponder(menu=[MODEL_TEXT]),
             driver_name="deterministic",
-            driver_context_tokens=4096,
+            context_window=4096,
             seed="",
             tools={},
             session_id="s_installed_boundary",

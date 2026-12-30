@@ -178,7 +178,7 @@ def _caller_turn(root: Path, repo: Path, table: RunTable, tool: Tool, text: str,
     topology = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8192,
+            context_window=8192,
             tools={"review": tool},
             session_id=CALLING_SESSION.session_id,
             workspace_path=str(repo),

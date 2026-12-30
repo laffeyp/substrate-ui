@@ -39,7 +39,7 @@ def _run_one_turn(
             config=session_config(
                 driver=driver,
                 driver_name=_MODEL,
-                driver_context_tokens=131072,
+                context_window=131072,
                 tools=CALCULATOR,
                 per_turn=per_turn,
                 max_turns=2,

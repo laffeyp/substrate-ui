@@ -61,7 +61,7 @@ def test_a_run_whose_worktree_is_gone_writes_the_failure_into_its_report(tmp_pat
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_name="d",
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=file_and_shell_suite(
                 repository,
                 owner="test",

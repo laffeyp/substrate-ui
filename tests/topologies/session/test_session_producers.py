@@ -30,7 +30,7 @@ def _topo(tmp_path: Path, **kw: object) -> Topology:
     return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8_192,
+            context_window=8_192,
             seed="SEED",
             tools=dict(CALCULATOR),
             session_id="s263",
@@ -119,7 +119,7 @@ def test_a_session_with_no_prompt_source_still_has_session_prompt(tmp_path: Path
     topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8_192,
+            context_window=8_192,
             seed="SEED",
             tools={},
             session_id="s263n",

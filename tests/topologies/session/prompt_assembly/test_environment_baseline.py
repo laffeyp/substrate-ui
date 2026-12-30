@@ -93,7 +93,7 @@ def test_the_session_records_it_and_sends_it_on_the_system_channel(tmp_path: Pat
         config=session_config(
             driver=driver,
             driver_name="channel",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             tools={},
             session_id="s_273",
             workspace_path=str(tmp_path),

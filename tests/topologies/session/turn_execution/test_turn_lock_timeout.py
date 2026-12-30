@@ -19,7 +19,7 @@ SID = "s_00000000000000e3"
 
 
 def _registry(tmp_path: Path) -> Sessions:
-    reg = build_registry(tmp_path, DeterministicResponder(seed=0), driver_context_tokens=100_000)
+    reg = build_registry(tmp_path, DeterministicResponder(seed=0), context_window=100_000)
     reg.catalog.create(
         session_id=SID,
         name=None,

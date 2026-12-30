@@ -124,7 +124,7 @@ def _session(root: Path, turns: int) -> None:
             config=session_config(
                 driver=_ReadsOnce(),
                 driver_name="reads-once",
-                driver_context_tokens=8_192,
+                context_window=8_192,
                 seed="SEED",
                 tools=dict(_TOOLS),
                 session_id="s292",

@@ -83,7 +83,7 @@ def _topology(driver: _Observed, first: UserMessage | None, workspace: Path) -> 
         config=session_config(
             driver=driver,
             driver_name=_MODEL,
-            driver_context_tokens=_WINDOW,
+            context_window=_WINDOW,
             seed=_SEED,
             tools={},
             session_id="s_live_compaction",

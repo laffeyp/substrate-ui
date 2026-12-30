@@ -89,7 +89,7 @@ def _turn(tmp_path: Path, driver: FakeHarness, *, mcp: bool = True) -> list[dict
         config=session_config(
             driver=driver,
             driver_name="fake-harness",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools={
                 **CALCULATOR,

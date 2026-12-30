@@ -42,7 +42,7 @@ def run_turn(root: Path, driver: Capture, text: str, turn_index: int, **settings
         config=session_config(
             driver=driver,
             driver_name="capture",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools={},
             session_id="s_300",

@@ -47,7 +47,7 @@ def _factory(m: SessionManifest, first_turn_user_message: UserMessage | None = N
         config=session_config(
             driver=DeterministicResponder(seed=0),
             driver_name=m.driver,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=suite,
             session_id=m.session_id,
             workspace_path=m.workspace,

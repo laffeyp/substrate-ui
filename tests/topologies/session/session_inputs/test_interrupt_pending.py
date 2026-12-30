@@ -39,7 +39,7 @@ def _session(tmp_path: Path) -> tuple[Sessions, SessionManifest]:
         return SessionTopology(
             config=session_config(
                 driver=DeterministicResponder(seed=0),
-                driver_context_tokens=100_000,
+                context_window=100_000,
                 seed="SEED",
                 tools={},
                 turn_max_steps=4,

@@ -116,7 +116,7 @@ def test_session_warning_struct_carries_source_name_and_detail() -> None:
         session_id="s_x",
         kind="seed_alone_exceeds",
         seed_tokens=100,
-        driver_context_tokens=1000,
+        context_window=1000,
     )
     assert old_shape.source_name is None and old_shape.detail is None
 
@@ -124,7 +124,7 @@ def test_session_warning_struct_carries_source_name_and_detail() -> None:
         session_id="s_y",
         kind="fragment_source_failed",
         seed_tokens=0,
-        driver_context_tokens=0,
+        context_window=0,
         source_name="role",
         detail="FileNotFoundError('reviewer.md')",
     )

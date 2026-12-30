@@ -39,7 +39,7 @@ def _turn(
         config=session_config(
             driver=driver,
             driver_name=driver_name,
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             per_turn=per_turn,
             tools=tools or {},

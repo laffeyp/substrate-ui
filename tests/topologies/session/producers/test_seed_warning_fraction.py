@@ -28,7 +28,7 @@ def _window_for(share: float) -> int:
 def _warning(workspace: Path, headroom_fraction: float, share: float) -> SessionWarning | None:
     config = session_config(
         driver=DeterministicResponder("x"),
-        driver_context_tokens=_window_for(share),
+        context_window=_window_for(share),
         driver_headroom_frac=headroom_fraction,
         seed=SEED,
         tools={},

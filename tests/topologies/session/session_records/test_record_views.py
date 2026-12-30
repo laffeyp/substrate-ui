@@ -29,7 +29,7 @@ def _start_of_a_session(baseline: dict[str, Any]) -> SessionStarted:
         session_id="s_baseline",
         seed="",
         driver_model="deterministic",
-        driver_context_tokens=4096,
+        context_window=4096,
         tool_suite=(),
         workspace_path="/none",
         workspace_shape="flat",

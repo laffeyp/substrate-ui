@@ -80,7 +80,7 @@ def _new() -> list[Any]:
             session_id="fixture",
             kind="fragment_source_failed",
             seed_tokens=0,
-            driver_context_tokens=0,
+            context_window=0,
             source_name="role",
             detail="FileNotFoundError('reviewer.md')",
         ),

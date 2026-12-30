@@ -78,13 +78,13 @@ class SessionProducers(NamedTuple):
 
 def seed_warning_of(config: SessionConfig, facts: SessionFacts) -> SessionWarning | None:
     seed_tokens = count_tokens(config.seed) + count_tokens(facts.resolved_per_turn)
-    if seed_tokens <= int(config.driver_context_tokens * config.driver_headroom_frac):
+    if seed_tokens <= int(config.context_window * config.driver_headroom_frac):
         return None
     return SessionWarning(
         session_id=config.session_id,
         kind=SessionWarningKind.SEED_ALONE_EXCEEDS,
         seed_tokens=seed_tokens,
-        driver_context_tokens=config.driver_context_tokens,
+        context_window=config.context_window,
     )
 
 

@@ -64,16 +64,14 @@ def turn_cost(turn: list[dict[str, Any]]) -> int:
     return turn_header_cost(turn) + sum(event_cost(event, state) for event in turn)
 
 
-def _room_for_history(
-    head_tokens: int, driver_context_tokens: int, driver_headroom_frac: float
-) -> int:
-    return int(driver_context_tokens * driver_headroom_frac) - head_tokens
+def _room_for_history(head_tokens: int, context_window: int, driver_headroom_frac: float) -> int:
+    return int(context_window * driver_headroom_frac) - head_tokens
 
 
 def plan_window(
-    costs: list[int], head_tokens: int, driver_context_tokens: int, driver_headroom_frac: float
+    costs: list[int], head_tokens: int, context_window: int, driver_headroom_frac: float
 ) -> int:
-    budget = _room_for_history(head_tokens, driver_context_tokens, driver_headroom_frac)
+    budget = _room_for_history(head_tokens, context_window, driver_headroom_frac)
     used = 0
     keep_from = len(costs)
     for index in range(len(costs) - 1, -1, -1):
@@ -138,21 +136,21 @@ def _cleared_to_fit(
 def plan_history(
     turns: list[tuple[int, int, list[tuple[int, int]]]],
     head_tokens: int,
-    driver_context_tokens: int,
+    context_window: int,
     driver_headroom_frac: float,
     cleared_already: int | None,
     scale: float = 1.0,
     keep_whole: int = KEEP_WHOLE_TOOL_OUTPUTS,
 ) -> HistoryPlan:
     sizes = HistorySizes(turns, scale)
-    budget = _room_for_history(head_tokens, driver_context_tokens, driver_headroom_frac)
+    budget = _room_for_history(head_tokens, context_window, driver_headroom_frac)
     cleared = _cleared_to_fit(sizes, budget, cleared_already, keep_whole)
     keep_from = 0
     if sizes.total(cleared) > budget:
         keep_from = plan_window(
             sizes.scaled_turn_costs(cleared),
             head_tokens,
-            driver_context_tokens,
+            context_window,
             driver_headroom_frac,
         )
     return HistoryPlan(

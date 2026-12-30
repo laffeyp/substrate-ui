@@ -73,7 +73,7 @@ async def _one_try(tmp_path: Path) -> tuple[list[str], list[dict[str, Any]], boo
                 system="Use the tools exactly as instructed, one call per step.",
             ),
             driver_name=_DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=tools,
             max_turns=4,
             turn_max_steps=10,

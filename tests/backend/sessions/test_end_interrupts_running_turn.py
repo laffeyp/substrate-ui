@@ -45,7 +45,7 @@ def test_end_interrupts_a_running_turn(app: server.App, tmp_path: Path) -> None:
             config=SessionConfig(
                 driver=responder,
                 driver_name="deterministic",
-                driver_context_tokens=4096,
+                context_window=4096,
                 seed="",
                 tools={},
                 per_turn="",
@@ -113,7 +113,7 @@ def test_delete_interrupts_a_running_turn(tmp_path: Path) -> None:
             config=SessionConfig(
                 driver=responder,
                 driver_name="deterministic",
-                driver_context_tokens=4096,
+                context_window=4096,
                 seed="",
                 tools={},
                 per_turn="",
@@ -168,7 +168,7 @@ def test_settings_change_mid_turn_without_waiting(tmp_path: Path) -> None:
             config=SessionConfig(
                 driver=responder,
                 driver_name="deterministic",
-                driver_context_tokens=4096,
+                context_window=4096,
                 seed="",
                 tools={},
                 per_turn="",

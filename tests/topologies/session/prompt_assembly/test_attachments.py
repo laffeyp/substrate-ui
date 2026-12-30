@@ -60,7 +60,7 @@ def test_the_record_holds_the_attachments_and_the_model_reads_their_text(tmp_pat
     topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8_192,
+            context_window=8_192,
             seed="SEED",
             tools={},
             session_id="s344",

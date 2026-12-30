@@ -156,8 +156,8 @@ def topology_from_manifest(
     config = SessionConfig(
         driver=responder,
         driver_name=manifest.driver,
-        driver_context_tokens=context_tokens,
-        driver_context_source=context_source,
+        context_window=context_tokens,
+        context_window_source=context_source,
         length=manifest.length or LENGTH_DEFAULT,
         tone=manifest.tone or TONE_DEFAULT,
         handoff=manifest.handoff or HANDOFF_DEFAULT,

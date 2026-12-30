@@ -32,7 +32,7 @@ def _turn(root: Path, driver: Responder, turn: int, *, language: bool, length: s
         config=session_config(
             driver=driver,
             driver_name="scripted",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools={},
             session_id="s_313",

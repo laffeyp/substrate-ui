@@ -75,7 +75,7 @@ def _registry(tmp_path: Path, context_tokens: int) -> Sessions:
         return SessionTopology(
             config=session_config(
                 driver=responder,
-                driver_context_tokens=context_tokens,
+                context_window=context_tokens,
                 seed="SEED",
                 tools={},
                 turn_max_steps=4,

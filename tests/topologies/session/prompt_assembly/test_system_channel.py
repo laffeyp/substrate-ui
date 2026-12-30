@@ -66,7 +66,7 @@ def _run(root: Path, driver: Responder) -> list[dict[str, Any]]:
         config=session_config(
             driver=driver,
             driver_name="d",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             tools={},
             session_id="s_272",
             workspace_path=str(root.parent),

@@ -43,7 +43,7 @@ def _open(
                 ),
             ),
             driver_name=_DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=tools,
             max_turns=8,
             turn_max_steps=5,

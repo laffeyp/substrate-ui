@@ -50,7 +50,7 @@ def _run(
         config=session_config(
             driver=driver,
             driver_name="d",
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=file_and_shell_suite(
                 repo,
                 owner="test",

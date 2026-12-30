@@ -48,7 +48,7 @@ async def test_model_hears_its_background_task_end(tmp_path: Path) -> None:
                 _DRIVER, temperature=0, system="Use the tools exactly as instructed."
             ),
             driver_name=_DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools={k: suite[k] for k in ("bash", "bash_output", "bash_stop")},
             max_turns=4,
             turn_max_steps=8,

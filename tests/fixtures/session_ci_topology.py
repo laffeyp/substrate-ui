@@ -99,7 +99,7 @@ def ci_session_topology(
         SessionConfig(
             driver=DeterministicResponder(seed=0),
             driver_name="deterministic",
-            driver_context_tokens=4096,
+            context_window=4096,
             seed=_CI_SEED,
             tools=tools,
             per_turn=per_turn,

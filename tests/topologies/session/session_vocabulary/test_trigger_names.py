@@ -42,7 +42,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
     session = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8_192,
+            context_window=8_192,
             seed="SEED",
             tools=dict(CALCULATOR),
             session_id="s264",
@@ -57,7 +57,7 @@ def test_the_registered_triggers_are_the_declared_ones(tmp_path: Path) -> None:
     run = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8_192,
+            context_window=8_192,
             seed="SEED",
             tools=dict(CALCULATOR),
             session_id="s264r",

@@ -29,7 +29,7 @@ async def test_each_call_records_the_providers_counts(tmp_path: Path) -> None:
         config=session_config(
             driver=OllamaResponder(_DRIVER, max_tokens=200, temperature=0),
             driver_name=_DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             seed="You are a careful assistant. Use a tool when asked to.",
             tools=dict(CALCULATOR),
             session_id="s_usage_262",

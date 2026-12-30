@@ -28,7 +28,7 @@ def _one_turn(root: Path, ws: str, text: str, turn_index: int, length: str, tone
     topo = SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools={},
             session_id="s_settings_361",

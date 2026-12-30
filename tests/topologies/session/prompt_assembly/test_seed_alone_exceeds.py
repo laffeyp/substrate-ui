@@ -26,14 +26,14 @@ from support.session_build import session_config
 def _open(
     *,
     seed: str,
-    driver_context_tokens: int,
+    context_window: int,
     per_turn: str = "",
     session_id: str = "sess-1",
 ) -> Topology:
     return SessionTopology(
         config=session_config(
             driver=DeterministicResponder("x"),
-            driver_context_tokens=driver_context_tokens,
+            context_window=context_window,
             seed=seed,
             per_turn=per_turn,
             tools={},
@@ -48,19 +48,17 @@ def _initial_kinds(topology: Topology) -> set[str]:
 
 
 def test_small_seed_still_arms_the_initial() -> None:
-    session = _open(seed="you are a companion", driver_context_tokens=32768)
+    session = _open(seed="you are a companion", context_window=32768)
     assert SessionProducerKind.SESSION_PROMPT in _initial_kinds(session)
 
 
 def test_seed_exceeding_headroom_arms_the_initial() -> None:
-    session = _open(seed=varied_text(20000), driver_context_tokens=4096)
+    session = _open(seed=varied_text(20000), context_window=4096)
     assert SessionProducerKind.SESSION_PROMPT in _initial_kinds(session)
 
 
 def test_seed_plus_per_turn_crossing_boundary_arms_the_initial() -> None:
-    session = _open(
-        seed=varied_text(12000), per_turn=varied_text(20000), driver_context_tokens=12288
-    )
+    session = _open(seed=varied_text(12000), per_turn=varied_text(20000), context_window=12288)
     assert SessionProducerKind.SESSION_PROMPT in _initial_kinds(session)
 
 
@@ -68,7 +66,7 @@ def test_seed_plus_per_turn_crossing_boundary_arms_the_initial() -> None:
 async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: Path) -> None:
     session = _open(
         seed=varied_text(20000),
-        driver_context_tokens=4096,
+        context_window=4096,
         session_id="sess-warn",
     )
     warning_body = session.bodies_for_run()[SessionProducerKind.SESSION_PROMPT]
@@ -92,8 +90,8 @@ async def test_session_prompt_emits_exactly_one_warning_and_completes(tmp_path: 
         record_root,
         "SessionWarning",
         session_id="sess-warn",
-        driver_context_tokens=4096,
+        context_window=4096,
     )
     assert warning["payload"]["kind"] == "seed_alone_exceeds"
-    assert warning["payload"]["seed_tokens"] > warning["payload"]["driver_context_tokens"] * 0.6
+    assert warning["payload"]["seed_tokens"] > warning["payload"]["context_window"] * 0.6
     assert_replayable(record_root, "3a")

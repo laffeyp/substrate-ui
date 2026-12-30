@@ -165,8 +165,8 @@
    "baseline": {},
    "bundle": null,
    "driver_command": [],
-   "driver_context_source": "",
-   "driver_context_tokens": 4096,
+   "context_window_source": "",
+   "context_window": 4096,
    "driver_model": "deterministic",
    "handoff": "",
    "length": "",
@@ -541,11 +541,11 @@
             },
             "type": "array"
            },
-           "driver_context_source": {
+           "context_window_source": {
             "default": "",
             "type": "string"
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "driver_model": {
@@ -610,7 +610,7 @@
            "session_id",
            "seed",
            "driver_model",
-           "driver_context_tokens",
+           "context_window",
            "tool_suite",
            "workspace_path",
            "workspace_shape",
@@ -1413,7 +1413,7 @@
             ],
             "default": null
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "kind": {
@@ -1441,7 +1441,7 @@
            "session_id",
            "kind",
            "seed_tokens",
-           "driver_context_tokens"
+           "context_window"
           ],
           "title": "SessionWarning",
           "type": "object"
@@ -1703,7 +1703,7 @@
             ],
             "default": null
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "kind": {
@@ -1731,7 +1731,7 @@
            "session_id",
            "kind",
            "seed_tokens",
-           "driver_context_tokens"
+           "context_window"
           ],
           "title": "SessionWarning",
           "type": "object"

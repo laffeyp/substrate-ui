@@ -23,7 +23,7 @@ def test_a_session_turn_records_the_harness_calls(tmp_path: Path) -> None:
         config=session_config(
             driver=replaying("cursor.jsonl", CURSOR_STREAM_JSON),
             driver_name="grok",
-            driver_context_tokens=100_000,
+            context_window=100_000,
             seed="SEED",
             tools=dict(CALCULATOR),
             session_id="s_283",

@@ -36,7 +36,7 @@ def _record(root: Path, *, window: int, seed: str, turns: int) -> list[dict[str,
             config=session_config(
                 driver=_Brief(),
                 driver_name="brief",
-                driver_context_tokens=window,
+                context_window=window,
                 seed=seed,
                 tools={},
                 session_id="s_window",

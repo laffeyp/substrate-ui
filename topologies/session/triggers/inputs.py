@@ -223,7 +223,7 @@ def history_ticket(
     plan = plan_history(
         turns,
         head_tokens(facts, fragments, scale),
-        state.window or facts.config.driver_context_tokens,
+        state.window or facts.config.context_window,
         facts.config.driver_headroom_frac,
         state.cleared_through,
         scale,

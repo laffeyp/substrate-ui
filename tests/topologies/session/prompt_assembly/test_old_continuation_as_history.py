@@ -87,7 +87,7 @@ def _old_form_session(
         return SessionTopology(
             config=session_config(
                 driver=responder,
-                driver_context_tokens=window,
+                context_window=window,
                 seed="SEED",
                 tools={},
                 turn_max_steps=4,

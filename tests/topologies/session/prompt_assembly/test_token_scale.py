@@ -45,7 +45,7 @@ def _claude_session(
             config=session_config(
                 driver=driver,
                 driver_name="claude",
-                driver_context_tokens=window,
+                context_window=window,
                 seed=seed,
                 tools={},
                 turn_max_steps=4,

@@ -80,7 +80,7 @@ def _session(root: Path, requests: list[str], calls_a_turn: int) -> list[dict[st
             config=session_config(
                 driver=CountingOllama(calls_a_turn),
                 driver_name="counts-what-it-is-sent",
-                driver_context_tokens=WINDOW,
+                context_window=WINDOW,
                 seed="SEED",
                 tools=dict(TOOLS),
                 session_id="s_counts_tools",

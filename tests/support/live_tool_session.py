@@ -28,7 +28,7 @@ def open_tool_session(*, tmp_path: Path, tools: dict, first_text: str) -> tuple[
                 system="You have access to tools. Call the RIGHT one. Do EXACTLY what the user asks.",
             ),
             driver_name=DRIVER,
-            driver_context_tokens=8192,
+            context_window=8192,
             tools=tools,
             max_turns=6,
             turn_max_steps=4,

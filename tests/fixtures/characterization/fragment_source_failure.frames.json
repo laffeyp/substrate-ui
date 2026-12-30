@@ -54,11 +54,11 @@
             },
             "type": "array"
            },
-           "driver_context_source": {
+           "context_window_source": {
             "default": "",
             "type": "string"
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "driver_model": {
@@ -123,7 +123,7 @@
            "session_id",
            "seed",
            "driver_model",
-           "driver_context_tokens",
+           "context_window",
            "tool_suite",
            "workspace_path",
            "workspace_shape",
@@ -926,7 +926,7 @@
             ],
             "default": null
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "kind": {
@@ -954,7 +954,7 @@
            "session_id",
            "kind",
            "seed_tokens",
-           "driver_context_tokens"
+           "context_window"
           ],
           "title": "SessionWarning",
           "type": "object"
@@ -1131,7 +1131,7 @@
             ],
             "default": null
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "kind": {
@@ -1159,7 +1159,7 @@
            "session_id",
            "kind",
            "seed_tokens",
-           "driver_context_tokens"
+           "context_window"
           ],
           "title": "SessionWarning",
           "type": "object"
@@ -1715,8 +1715,8 @@
    "baseline": {},
    "bundle": null,
    "driver_command": [],
-   "driver_context_source": "",
-   "driver_context_tokens": 4096,
+   "context_window_source": "",
+   "context_window": 4096,
    "driver_model": "deterministic",
    "handoff": "",
    "length": "",
@@ -1774,7 +1774,7 @@
   "kind": "SessionWarning",
   "payload": {
    "detail": "RuntimeError: simulated tools_suite_fragments failure",
-   "driver_context_tokens": 0,
+   "context_window": 0,
    "kind": "fragment_source_failed",
    "seed_tokens": 0,
    "session_id": "s_frag_fail_pin_361",

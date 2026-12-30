@@ -44,7 +44,7 @@ def _topo(tmp_path: Path, first: UserMessage | None) -> Topology:
     return SessionTopology(
         config=session_config(
             driver=DeterministicResponder(seed=0),
-            driver_context_tokens=8_192,
+            context_window=8_192,
             seed="SEED",
             tools={},
             session_id="s265",

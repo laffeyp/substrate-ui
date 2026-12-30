@@ -117,7 +117,7 @@ def test_a_heavy_turn_does_not_erase_earlier_requests(
             config=session_config(
                 driver=driver,
                 driver_name=name,
-                driver_context_tokens=window,
+                context_window=window,
                 seed="SEED",
                 tools=tools,
                 session_id="s293",

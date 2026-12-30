@@ -18,7 +18,7 @@ def _config(**over: object) -> SessionConfig:
     return SessionConfig(
         driver=DeterministicResponder(seed=0),
         driver_name="deterministic",
-        driver_context_tokens=4096,
+        context_window=4096,
         seed="seed",
         tools=CALCULATOR,
         session_id="s_453",

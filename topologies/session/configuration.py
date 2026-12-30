@@ -30,7 +30,7 @@ class RunEndings(Protocol):
 class SessionConfig(Struct, frozen=True):
     driver: Responder
     driver_name: str
-    driver_context_tokens: int
+    context_window: int
     seed: str
     tools: dict[str, Tool]
     session_id: str
@@ -53,7 +53,7 @@ class SessionConfig(Struct, frozen=True):
     memory: bool = False
     model_class: str = ""
     mcp: bool = False
-    driver_context_source: str = ""
+    context_window_source: str = ""
     length: str | None = None
     tone: str | None = None
     handoff: str | None = None

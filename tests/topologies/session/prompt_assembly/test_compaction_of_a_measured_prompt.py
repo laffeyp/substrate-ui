@@ -54,7 +54,7 @@ def _registry(tmp_path: Path, driver: CommandLineResponder) -> Sessions:
             config=session_config(
                 driver=driver,
                 driver_name="claude",
-                driver_context_tokens=1000,
+                context_window=1000,
                 tools={},
                 turn_max_steps=4,
                 session_id=manifest.session_id,

@@ -89,7 +89,7 @@ def _written_by(
             session_id=session_id,
             kind=SessionWarningKind.FRAGMENT_SOURCE_FAILED,
             seed_tokens=0,
-            driver_context_tokens=0,
+            context_window=0,
             source_name=str(name),
             detail=describe_error(error),
         )

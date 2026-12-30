@@ -54,11 +54,11 @@
             },
             "type": "array"
            },
-           "driver_context_source": {
+           "context_window_source": {
             "default": "",
             "type": "string"
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "driver_model": {
@@ -123,7 +123,7 @@
            "session_id",
            "seed",
            "driver_model",
-           "driver_context_tokens",
+           "context_window",
            "tool_suite",
            "workspace_path",
            "workspace_shape",
@@ -926,7 +926,7 @@
             ],
             "default": null
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "kind": {
@@ -954,7 +954,7 @@
            "session_id",
            "kind",
            "seed_tokens",
-           "driver_context_tokens"
+           "context_window"
           ],
           "title": "SessionWarning",
           "type": "object"
@@ -1216,7 +1216,7 @@
             ],
             "default": null
            },
-           "driver_context_tokens": {
+           "context_window": {
             "type": "integer"
            },
            "kind": {
@@ -1244,7 +1244,7 @@
            "session_id",
            "kind",
            "seed_tokens",
-           "driver_context_tokens"
+           "context_window"
           ],
           "title": "SessionWarning",
           "type": "object"
@@ -1699,8 +1699,8 @@
    "baseline": {},
    "bundle": null,
    "driver_command": [],
-   "driver_context_source": "",
-   "driver_context_tokens": 100000,
+   "context_window_source": "",
+   "context_window": 100000,
    "driver_model": "deterministic",
    "handoff": "",
    "length": "short",
@@ -1755,7 +1755,7 @@
   "kind": "SessionWarning",
   "payload": {
    "detail": "ValueError: 'short' is not a valid LengthPosition",
-   "driver_context_tokens": 0,
+   "context_window": 0,
    "kind": "fragment_source_failed",
    "seed_tokens": 0,
    "session_id": "s_settings_361",
@@ -2152,7 +2152,7 @@
   "kind": "SessionWarning",
   "payload": {
    "detail": "ValueError: 'long' is not a valid LengthPosition",
-   "driver_context_tokens": 0,
+   "context_window": 0,
    "kind": "fragment_source_failed",
    "seed_tokens": 0,
    "session_id": "s_settings_361",

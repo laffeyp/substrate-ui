@@ -39,7 +39,7 @@ def _reply(root: Path, length: str, tone: str) -> str:
         config=session_config(
             driver=OllamaResponder(MODEL),
             driver_name=MODEL,
-            driver_context_tokens=100_000,
+            context_window=100_000,
             tools={},
             session_id="s_296_live",
             workspace_path=str(root.parent),

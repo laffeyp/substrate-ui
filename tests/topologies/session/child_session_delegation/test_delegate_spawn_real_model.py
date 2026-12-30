@@ -39,7 +39,7 @@ async def test_delegate_child_returns_and_parent_quotes_it(tmp_path: Path) -> No
                 seed="",
                 driver=DeterministicResponder(seed=0),
                 driver_name=m.driver,
-                driver_context_tokens=4096,
+                context_window=4096,
                 tools={},
                 session_id=m.session_id,
                 workspace_path=m.workspace,
