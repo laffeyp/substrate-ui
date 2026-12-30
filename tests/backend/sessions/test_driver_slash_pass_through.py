@@ -49,6 +49,7 @@ def test_a_driver_without_slash_commands_refuses(base: str) -> None:
     assert status == 400 and "has no slash commands" in str(body), body
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_the_command_goes_out_as_written_and_stays_out_of_history(
     app: server.App, base: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

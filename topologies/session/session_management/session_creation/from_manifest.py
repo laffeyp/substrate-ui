@@ -19,7 +19,6 @@ from substrate_tools.tool import Tool
 
 from topologies.session.events import UserMessage
 from topologies.session.model_drivers.cli_versions import cache_layout_refusal
-from topologies.session.model_drivers.context_window import resolve_driver_context
 from topologies.session.model_drivers.model_class import class_variant
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
@@ -118,14 +117,12 @@ def _tools_of(
             tasks=opening.tasks,
             responders=responders,
             ollama_probe=opening.ollama_probe,
-            context_cache=responders.context_cache,
         ),
         start_review=functools.partial(
             run_starters.start_review,
             manifest,
             runs=opening.runs,
             responders=responders,
-            context_cache=responders.context_cache,
         ),
     )
 
@@ -146,18 +143,14 @@ def topology_from_manifest(
     mcp_on = _offers_tools_over_mcp(responders, manifest)
     model_class = opening.ollama_probe.model_class(manifest.driver)
     session_tools = _tools_of(opening, manifest, model_class)
-    context_tokens, context_source = resolve_driver_context(
-        manifest.driver,
-        responder,
-        list_models=responders.list_models,
-        cache=responders.context_cache,
-    )
+    window = responders.context_window_of(manifest.driver, responder)
     link = manifest.run_record.parent
     config = SessionConfig(
         driver=responder,
         driver_name=manifest.driver,
-        context_window=context_tokens,
-        context_window_source=context_source,
+        context_window=window.context_window,
+        max_output_tokens=window.max_output_tokens,
+        context_window_source=window.context_window_source,
         length=manifest.length or LENGTH_DEFAULT,
         tone=manifest.tone or TONE_DEFAULT,
         handoff=manifest.handoff or HANDOFF_DEFAULT,

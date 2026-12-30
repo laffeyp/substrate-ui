@@ -13,8 +13,7 @@ from substrate_tools.background_tasks import TaskTable
 from substrate_tools.tool import ToolContext
 
 from topologies.session.session_management import state_folders
-from topologies.session.model_drivers.context_window import DriverContextCache
-from topologies.session.model_drivers.context_window import resolve_driver_context
+from topologies.session.model_drivers.context_window import read_context_window
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
 from topologies.session.session_management.session_catalog.manifest import SessionManifest
@@ -26,21 +25,18 @@ from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_table import RunTable
 
 
-def run_driver(
-    manifest: SessionManifest, responders: Responders, context_cache: DriverContextCache
-) -> RunDriver:
+def run_driver(manifest: SessionManifest, responders: Responders) -> RunDriver:
     def for_worktree(worktree: Path) -> Responder:
         return responders.responder(
             manifest.driver, manifest.driver_params, workspace=str(worktree)
         )
 
-    tokens, _source = resolve_driver_context(
+    window = read_context_window(
         manifest.driver,
         for_worktree(Path(manifest.workspace)),
         list_models=responders.list_models,
-        cache=context_cache,
     )
-    return RunDriver(manifest.driver, tokens, for_worktree)
+    return RunDriver(manifest.driver, window, for_worktree)
 
 
 def runs_of(
@@ -69,14 +65,13 @@ def start_build(
     tasks: TaskTable,
     responders: Responders,
     ollama_probe: OllamaProbe,
-    context_cache: DriverContextCache,
 ) -> tuple[str, str]:
     return build.start_build(
         runs_of(manifest, runs, tool_context),
         run_id=new_run_id(),
         repo=Path(manifest.workspace),
         card=card,
-        driver=run_driver(manifest, responders, context_cache),
+        driver=run_driver(manifest, responders),
         model_class=ollama_probe.model_class(manifest.driver),
         bundle=manifest.bundle,
         tasks=tasks,
@@ -92,7 +87,6 @@ def start_review(
     *,
     runs: RunTable,
     responders: Responders,
-    context_cache: DriverContextCache,
 ) -> list[str]:
     return review.start_review(
         runs_of(manifest, runs, tool_context),
@@ -101,5 +95,5 @@ def start_review(
         target=target,
         styles=styles,
         focus=focus,
-        driver=run_driver(manifest, responders, context_cache),
+        driver=run_driver(manifest, responders),
     )

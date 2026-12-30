@@ -110,7 +110,8 @@ def start_build(
     config = SessionConfig(
         driver=driver.for_worktree(worktree),
         driver_name=driver.name,
-        context_window=driver.context_tokens,
+        context_window=driver.window.context_window,
+        max_output_tokens=driver.window.max_output_tokens,
         seed="",
         tools={**CALCULATOR, **suite},
         session_id=session_id,

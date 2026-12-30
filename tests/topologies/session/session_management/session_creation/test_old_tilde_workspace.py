@@ -29,6 +29,7 @@ _PWD = [
 ]
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_a_tilde_workspace_runs_the_cli_in_the_sandbox(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -21,12 +21,16 @@ from topologies.session.build_and_review_runs.build import make_build_tool
 from topologies.session.build_and_review_runs.build import start_build
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_specification import RunDriver
+from topologies.session.model_drivers.context_window import ContextSource
+from topologies.session.model_drivers.context_window import ContextWindow
 from topologies.session.build_and_review_runs.run_table import CallerRuns
 from topologies.session.build_and_review_runs.run_table import RunTable
 from topologies.session.session_vocabulary.kinds import RunOutcome
 from topologies.session.prompt_assembly.notices import run_notice
 from topologies.session.workspace_access.git_rules import ensure_repository
 from support.git_commands import git_value
+
+_WINDOW = ContextWindow(8192, ContextSource.FIXED)
 
 WRITE_AND_COMMIT = [("write_file", ["b.txt", "b\n"]), ("bash", ["git add -A && git commit -qm b"])]
 
@@ -56,7 +60,7 @@ def _build(
         run_id="r_b",
         repo=repo,
         card=card,
-        driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
+        driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0)),
         model_class=model_class,
         bundle=None,
         script=WRITE_AND_COMMIT if script is None else script,

@@ -16,7 +16,6 @@ import pytest
 
 from substrate_language_models.model_call import ModelRequest
 from topologies.session.model_drivers.cli_versions import CliVersions, ListSource, VersionTree
-from topologies.session.model_drivers.context_window import DriverContextCache
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.model_drivers.responders import Responders
 
@@ -41,11 +40,6 @@ def probe() -> OllamaProbe:
 @pytest.fixture
 def responders(versions: CliVersions, probe: OllamaProbe, tmp_path: Path) -> Responders:
     return Responders(versions, probe, lambda: tmp_path / "sessions")
-
-
-@pytest.fixture
-def cache() -> DriverContextCache:
-    return DriverContextCache()
 
 
 @pytest.fixture

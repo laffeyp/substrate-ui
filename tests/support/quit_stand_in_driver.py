@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A stand-in for the `claude` command in the quit tests: it records its process id and role, makes
-the tool calls its prompt names through the daemon's tool server, a prompt that names a held run
-and holds no tool call keeps it asleep, and `SLOW n` in a prompt sleeps n seconds first."""
+"""A stand-in for the `claude` command in the quit tests: it answers `/context` with a recorded
+answer, and on any other prompt records its process id and role and makes the tool calls the prompt
+names through the daemon's tool server; a prompt that names a held run and holds no tool call keeps
+it asleep, and `SLOW n` in a prompt sleeps n seconds first."""
 
 from __future__ import annotations
 
@@ -17,6 +18,12 @@ from pathlib import Path
 TOOL_CALL = re.compile(r"CALL (c\d+) (\w+) (\{[^\n]*\})")
 RUN_MARK = "HELDRUN"
 SLOW_MARK = re.compile(r"SLOW (\d+)")
+CONTEXT_ANSWER = (
+    Path(__file__).resolve().parents[1]
+    / "fixtures"
+    / "model_lists"
+    / "claude-context-opus-5-6-2026-12-29.txt"
+)
 
 
 def tool_server_url(arguments: list[str]) -> str | None:
@@ -67,6 +74,9 @@ def make_tool_calls(prompt: str, url: str | None, state_directory: Path) -> int:
 def main() -> None:
     arguments = sys.argv[1:]
     standard_input = "" if sys.stdin.isatty() else sys.stdin.read()
+    if standard_input == "/context":
+        print(CONTEXT_ANSWER.read_text(encoding="utf-8"))
+        return
     prompt = standard_input + "\n" + "\n".join(arguments)
     state_directory = Path(os.environ["STANDIN_STATE"])
     state_directory.mkdir(parents=True, exist_ok=True)

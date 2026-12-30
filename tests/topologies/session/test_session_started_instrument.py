@@ -31,6 +31,7 @@ def _drive_session(tmp_path: Path) -> Path:
             config=session_config(
                 driver=driver,
                 context_window=8192,
+                max_output_tokens=4096,
                 seed="You are a helper.",
                 tools={},
                 session_id="s_test_240",
@@ -67,6 +68,7 @@ def test_session_started_payload_carries_every_schema_field(tmp_path: Path) -> N
     assert payload["session_id"] == "s_test_240"
     assert payload["driver_model"] == "deterministic"
     assert payload["context_window"] == 8192
+    assert payload["max_output_tokens"] == 4096
     assert payload["seed"] == "You are a helper."
     assert payload["workspace_shape"] == "flat"
     assert payload["bundle"] == "session"

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from typing import Any
 
@@ -15,10 +15,11 @@ from msgspec import UNSET, Struct, UnsetType
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from topologies.session.exceptions import ModelListError
+from topologies.session.exceptions import ProgramError
 from topologies.session.model_drivers.driver import Driver, ModelFamily, ModelPin, ReasoningLevels
 
 _VERSION_CACHE_TTL_S = 300.0
-_LIST_TIMEOUT_S = 6.0
+_LIST_TIMEOUT_S = 30.0
 
 
 class ListSource(StrEnum):
@@ -222,28 +223,35 @@ def _unread(reason: str) -> VersionTree:
     return VersionTree(families=(), default_family=None, source=ListSource.UNREAD, unread=reason)
 
 
-def _listed_tree(driver: Driver) -> VersionTree:
-    parse = _LIST_PARSERS.get(driver.name)
-    if parse is None or not driver.list_command:
-        return _unread(f"{driver.name} has no command that lists its models")
+def program_answer(command: Sequence[str], asked: bytes) -> str:
     try:
-        listing = subprocess.run(
-            driver.list_command,
-            input=driver.list_input.decode(),
+        run = subprocess.run(
+            command,
+            input=asked.decode(),
             capture_output=True,
             text=True,
             timeout=_LIST_TIMEOUT_S,
         )
     except (OSError, subprocess.SubprocessError) as error:
-        return _unread(f"{' '.join(driver.list_command)}: {error}")
-    if listing.returncode != 0:
-        said = (listing.stderr or listing.stdout).strip().splitlines()
-        return _unread(
-            f"{' '.join(driver.list_command)} exited {listing.returncode}"
-            + (f": {said[-1]}" if said else "")
+        raise ProgramError(f"{' '.join(command)}: {error}") from error
+    if run.returncode != 0:
+        said = (run.stderr or run.stdout).strip().splitlines()
+        raise ProgramError(
+            f"{' '.join(command)} exited {run.returncode}" + (f": {said[-1]}" if said else "")
         )
+    return run.stdout
+
+
+def _listed_tree(driver: Driver) -> VersionTree:
+    parse = _LIST_PARSERS.get(driver.name)
+    if parse is None or not driver.list_command:
+        return _unread(f"{driver.name} has no command that lists its models")
     try:
-        return parse(listing.stdout)
+        answer = program_answer(driver.list_command, driver.list_input)
+    except ProgramError as error:
+        return _unread(str(error))
+    try:
+        return parse(answer)
     except ModelListError as error:
         return _unread(f"{' '.join(driver.list_command)}: {error}")
 
@@ -260,7 +268,8 @@ class CliVersions:
                 return known
         driver = KNOWN_CLI_ADAPTERS.get(name, Driver(name=name))
         tree = _listed_tree(driver)
-        self._probed[name] = (now, tree)
+        if tree.source is ListSource.LIVE:
+            self._probed[name] = (now, tree)
         return tree
 
     def command(self, name: str, version: str | None = None) -> list[str] | None:

@@ -26,6 +26,7 @@ _SLEEPS = [
 ]
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_the_caller_lists_and_stops_a_running_build(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -52,7 +53,6 @@ def test_the_caller_lists_and_stops_a_running_build(
         tasks=app.background_work.tasks,
         responders=app.responders,
         ollama_probe=app.ollama_probe,
-        context_cache=app.responders.context_cache,
     )
     with serving(app) as base:
         status, body = call("GET", f"{base}/api/session/s_caller_182/runs")

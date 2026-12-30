@@ -112,7 +112,8 @@ def _start_reviewer(
     config = SessionConfig(
         driver=driver.for_worktree(worktree),
         driver_name=driver.name,
-        context_window=driver.context_tokens,
+        context_window=driver.window.context_window,
+        max_output_tokens=driver.window.max_output_tokens,
         seed="",
         tools=_read_only_suite(worktree, session_id),
         session_id=session_id,

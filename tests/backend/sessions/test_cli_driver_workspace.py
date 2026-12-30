@@ -38,6 +38,7 @@ def _reply(app: server.App, sid: str) -> str:
     return replies[-1].strip()
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_two_sessions_on_one_cli_driver_run_in_their_own_workspaces(
     app: server.App, base: str, tmp_path: Path
 ) -> None:

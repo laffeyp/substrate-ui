@@ -21,6 +21,7 @@ from topologies.session.workspace_access import git_rules as workspace
 from topologies.session.build_and_review_runs import build
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_each_reviewer_runs_in_its_own_worktree(
     app: server.App,
     tmp_path: Path,
@@ -48,7 +49,6 @@ def test_each_reviewer_runs_in_its_own_worktree(
         "",
         runs=app.background_work.runs,
         responders=app.responders,
-        context_cache=app.responders.context_cache,
     )
     deadline = time.monotonic() + 60
     while any(app.background_work.runs.running(ParentLink("s_rev_115"), rid) for rid in run_ids):
@@ -63,6 +63,7 @@ def test_each_reviewer_runs_in_its_own_worktree(
     assert ran_in() >= {(sb / "wt" / rid).resolve() for rid in run_ids}
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
     app: server.App,
     tmp_path: Path,
@@ -90,7 +91,6 @@ def test_a_build_runs_in_its_own_worktree_on_its_own_branch(
         tasks=app.background_work.tasks,
         responders=app.responders,
         ollama_probe=app.ollama_probe,
-        context_cache=app.responders.context_cache,
     )
     deadline = time.monotonic() + 60
     while app.background_work.runs.running(ParentLink("s_build_115"), run_id):

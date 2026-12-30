@@ -14,7 +14,6 @@ import pytest
 from backend.app_state import App
 from topologies.session.events import UserMessage
 from topologies.session.session_management.session_catalog.manifest import SessionStatus
-from topologies.session.session_management.session_creation import from_manifest
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 
 pytestmark = pytest.mark.timeout(30)
@@ -153,16 +152,10 @@ def test_a_stop_goes_through_every_owner_of_the_app(app: App, tmp_path: Path) ->
     end_turn.assert_called_once()
 
 
-def test_deterministic_turn_and_stop_use_the_shared_cache_and_both_end_cleanups(
-    app: App, tmp_path: Path
-) -> None:
+def test_deterministic_turn_and_stop_run_both_end_cleanups(app: App, tmp_path: Path) -> None:
     sessions = app.sessions
     _create_session(app, tmp_path / "workspace")
-    with patch.object(
-        from_manifest, "resolve_driver_context", wraps=from_manifest.resolve_driver_context
-    ) as resolve:
-        sessions.dispatcher.turn_sync(SESSION_ID, HELLO)
-    assert resolve.call_args.kwargs["cache"] is app.responders.context_cache
+    sessions.dispatcher.turn_sync(SESSION_ID, HELLO)
 
     tasks, runs = app.background_work.tasks, app.background_work.runs
     with (

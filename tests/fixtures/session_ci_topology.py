@@ -100,6 +100,7 @@ def ci_session_topology(
             driver=DeterministicResponder(seed=0),
             driver_name="deterministic",
             context_window=4096,
+            max_output_tokens=2048,
             seed=_CI_SEED,
             tools=tools,
             per_turn=per_turn,

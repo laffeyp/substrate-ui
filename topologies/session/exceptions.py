@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
 """The errors a one-shot application run and a turn are refused with, which the server's routes and
-the session's tools each map to an answer of their own, and the error of a driver's list of models
-that cannot be read."""
+the session's tools each map to an answer of their own, and the errors of a driver's program that
+fails, a list of models that cannot be read and a context window that cannot be read."""
 
 from __future__ import annotations
 
@@ -52,4 +52,12 @@ class StoppingError(Exception):
 
 
 class ModelListError(Exception):
+    pass
+
+
+class ProgramError(Exception):
+    pass
+
+
+class ContextWindowError(Exception):
     pass

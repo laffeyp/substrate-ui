@@ -194,3 +194,27 @@ def test_claude_text_without_a_control_response_raises() -> None:
 def test_claude_is_listed_by_its_initialize_request() -> None:
     assert cli_catalog.CLAUDE.list_command[:2] == ("claude", "-p")
     assert b'"subtype":"initialize"' in cli_catalog.CLAUDE.list_input
+
+
+def test_an_unread_list_is_read_again_at_the_next_probe(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fails_once = (
+        "import pathlib, sys\n"
+        "marker = pathlib.Path(sys.argv[1])\n"
+        "if not marker.exists():\n"
+        "    marker.touch()\n"
+        "    sys.exit(3)\n"
+        "sys.stdout.write(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8'))\n"
+    )
+    command = (sys.executable, "-c", fails_once, str(tmp_path / "failed"), str(_FIXTURE))
+    monkeypatch.setitem(
+        cli_catalog.KNOWN_CLI_ADAPTERS, "codex", Driver(name="codex", list_command=command)
+    )
+    versions = cli_versions.CliVersions()
+
+    first = versions.probe("codex")
+    second = versions.probe("codex")
+
+    assert first.source is cli_versions.ListSource.UNREAD
+    assert second.source is cli_versions.ListSource.LIVE

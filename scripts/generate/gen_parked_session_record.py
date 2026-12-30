@@ -68,6 +68,7 @@ def parked_session_topology() -> Topology:
             driver=DeterministicResponder(seed=0),
             driver_name="deterministic",
             context_window=4096,
+            max_output_tokens=2048,
             seed="you are a companion in a terminal session",
             tools=CALCULATOR,
             per_turn="",

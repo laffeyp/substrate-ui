@@ -11,15 +11,16 @@ from pathlib import Path
 
 from substrate_language_models.model_call import Responder
 from topologies.session.events import UserMessage
+from topologies.session.model_drivers.context_window import ContextWindow
 from topologies.session.session_vocabulary.kinds import RUN_SLASH_SOURCE
 
 
 class RunDriver:
     def __init__(
-        self, name: str, context_tokens: int, for_worktree: Callable[[Path], Responder]
+        self, name: str, window: ContextWindow, for_worktree: Callable[[Path], Responder]
     ) -> None:
         self.name = name
-        self.context_tokens = context_tokens
+        self.window = window
         self.for_worktree = for_worktree
 
 

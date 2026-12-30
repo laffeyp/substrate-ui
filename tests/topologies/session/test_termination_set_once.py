@@ -19,6 +19,7 @@ def _config(**over: object) -> SessionConfig:
         driver=DeterministicResponder(seed=0),
         driver_name="deterministic",
         context_window=4096,
+        max_output_tokens=2048,
         seed="seed",
         tools=CALCULATOR,
         session_id="s_453",

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shlex
 import shutil
 import sys
 import tempfile
@@ -107,6 +108,17 @@ def _restore_server_state() -> object:
             obj.update(contents)
         elif isinstance(obj, list) and isinstance(contents, list):
             obj[:] = contents
+
+
+@pytest.fixture
+def claude_answers_context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    folder = tmp_path / "claude-on-path"
+    folder.mkdir()
+    answer = Path(__file__).parent / "fixtures/model_lists/claude-context-opus-5-6-2026-12-29.txt"
+    program = folder / "claude"
+    program.write_text(f"#!/bin/sh\nexec cat {shlex.quote(str(answer))}\n", encoding="utf-8")
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", str(folder), prepend=os.pathsep)
 
 
 @pytest.fixture

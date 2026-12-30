@@ -12,6 +12,7 @@ from topologies.session.configuration import SessionConfig
 _COMMON: dict[str, Any] = {
     "driver_name": "deterministic",
     "context_window": 4096,
+    "max_output_tokens": 2048,
     "seed": "",
 }
 

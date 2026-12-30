@@ -53,3 +53,4 @@ class Driver(Struct, frozen=True, kw_only=True):
     status_command: tuple[str, ...] = ()
     list_command: tuple[str, ...] = ()
     list_input: bytes = b""
+    window_input: bytes = b""

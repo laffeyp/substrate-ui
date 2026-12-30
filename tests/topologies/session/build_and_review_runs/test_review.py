@@ -15,6 +15,8 @@ from substrate_tools.tool import Tool, ToolContext
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from topologies.session.session_records.run_lineage.run_record import ParentLink
 from topologies.session.build_and_review_runs.run_specification import RunDriver
+from topologies.session.model_drivers.context_window import ContextSource
+from topologies.session.model_drivers.context_window import ContextWindow
 from topologies.session.build_and_review_runs.run_table import CallerRuns
 from run_waits import wait_until_ended
 from topologies.session.build_and_review_runs.run_table import RunTable
@@ -35,6 +37,8 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from substrate_tools.tool_arguments import named_to_positional
 from support.git_commands import git_value
 from support.session_turns import record_events
+
+_WINDOW = ContextWindow(8192, ContextSource.FIXED)
 
 CALLER = ParentLink("caller")
 CALLING_SESSION = ParentLink("s_caller")
@@ -64,7 +68,7 @@ def _start(
         target=target,
         styles=styles,
         focus="the division",
-        driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
+        driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0)),
     )
 
 
@@ -164,7 +168,7 @@ def _review_tool(tmp_path: Path, repo: Path, table: RunTable, *, waits: bool) ->
             target=target,
             styles=styles,
             focus=focus,
-            driver=RunDriver("deterministic", 8192, lambda _wt: DeterministicResponder(seed=0)),
+            driver=RunDriver("deterministic", _WINDOW, lambda _wt: DeterministicResponder(seed=0)),
         )
         for run_id in started if waits else ():
             wait_until_ended(table, CALLING_SESSION, run_id)

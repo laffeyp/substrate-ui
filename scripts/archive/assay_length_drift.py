@@ -99,6 +99,7 @@ def turn_topology(session: Session, message: UserMessage, records: Path) -> Topo
             driver=OllamaResponder(session.model),
             driver_name=session.model,
             context_window=100_000,
+            max_output_tokens=50_000,
             seed="",
             tools={},
             session_id=f"s_ld_{session.arm}_{session.repeat}",

@@ -79,14 +79,14 @@ def test_sse_since_seq_non_integer_returns_400(base: str, tmp_path: Path) -> Non
     assert "integer" in body["error"]
 
 
-class _SlowResponder:
+class _SlowResponder(DeterministicResponder):
     def __init__(self, delay: float) -> None:
-        self._inner = DeterministicResponder(seed=0)
+        super().__init__(seed=0)
         self._delay = delay
 
     async def respond(self, request):
         await asyncio.sleep(self._delay)
-        return await self._inner.respond(request)
+        return await super().respond(request)
 
 
 def test_delete_during_in_flight_turn_interrupts_it_and_the_turn_parks(

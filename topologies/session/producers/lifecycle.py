@@ -70,6 +70,7 @@ def session_started_factory(
             driver_command=driver_command,
             model_class=config.model_class,
             context_window_source=config.context_window_source,
+            max_output_tokens=config.max_output_tokens,
             length=config.length or "",
             tone=config.tone or "",
             handoff=config.handoff or "",

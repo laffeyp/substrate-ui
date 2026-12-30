@@ -31,6 +31,7 @@ class SessionConfig(Struct, frozen=True):
     driver: Responder
     driver_name: str
     context_window: int
+    max_output_tokens: int
     seed: str
     tools: dict[str, Tool]
     session_id: str

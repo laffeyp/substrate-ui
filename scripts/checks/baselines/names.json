@@ -389,7 +389,6 @@
   "substrate-ui/tests/topologies/session/language_analysis/text_measurement/test_language_measures.py": 5,
   "substrate-ui/tests/topologies/session/language_analysis/text_measurement/test_lexicons.py": 3,
   "substrate-ui/tests/topologies/session/model_drivers/test_cli_reasoning_argv.py": 1,
-  "substrate-ui/tests/topologies/session/model_drivers/test_context_tokens_cache.py": 1,
   "substrate-ui/tests/topologies/session/model_drivers/test_driver_effort_and_cache.py": 4,
   "substrate-ui/tests/topologies/session/model_drivers/test_harness_driver_profiles.py": 2,
   "substrate-ui/tests/topologies/session/model_drivers/test_mcp_channel.py": 3,

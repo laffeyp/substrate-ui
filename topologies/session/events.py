@@ -45,6 +45,7 @@ class SessionStarted(Struct, frozen=True):
     driver_command: tuple[str, ...] = ()
     model_class: str = ""
     context_window_source: str = ""
+    max_output_tokens: int = 0
     length: str = ""
     tone: str = ""
     handoff: str = ""

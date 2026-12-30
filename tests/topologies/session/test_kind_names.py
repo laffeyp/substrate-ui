@@ -43,6 +43,7 @@ def test_the_topology_writes_only_declared_kinds() -> None:
                     driver=DeterministicResponder(0),
                     driver_name="deterministic",
                     context_window=32768,
+                    max_output_tokens=16384,
                     seed="",
                     tools={},
                     session_id="s_kinds",

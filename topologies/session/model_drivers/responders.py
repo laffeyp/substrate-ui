@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The Responder a session speaks to, built from a name and a person's settings, and how a driver's
-program is told of the session's tools."""
+"""The Responder a session speaks to, built from a name and a person's settings, its model's context
+window, read once, and how a driver's program is told of the session's tools."""
 
 from __future__ import annotations
 
@@ -14,11 +14,14 @@ from typing import Any
 from substrate_language_models.command_line.responder import CommandLineResponder
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import Responder
+from substrate_language_models.model_capabilities import CommandMetadata
 from substrate_language_models.ollama.responder import OllamaResponder
 
 from topologies.session.model_drivers.cli_catalog import KNOWN_CLI_ADAPTERS
 from topologies.session.model_drivers.cli_versions import CliVersions, VersionTree, effort_argv
-from topologies.session.model_drivers.context_window import DriverContextCache
+from topologies.session.model_drivers.context_window import ContextWindow
+from topologies.session.model_drivers.context_window import model_from_command
+from topologies.session.model_drivers.context_window import read_context_window
 from topologies.session.model_drivers.driver import Driver, McpStyle
 from topologies.session.model_drivers.ollama_probe import OllamaProbe
 from topologies.session.session_vocabulary.kinds import SUBSTRATE_MCP_SERVER
@@ -78,11 +81,18 @@ class Responders:
         self._probe = probe
         self._sessions_folder = sessions_folder
         self._built: dict[tuple[str, SettingsKey, str | None, str | None], Responder] = {}
+        self._windows: dict[tuple[str, str | None], ContextWindow] = {}
         self.mcp_base: str | None = None
-        self.context_cache = DriverContextCache()
 
     def list_models(self, name: str) -> VersionTree:
         return self._versions.probe(name)
+
+    def context_window_of(self, name: str, responder: Responder) -> ContextWindow:
+        command = responder.command if isinstance(responder, CommandMetadata) else ()
+        key = (name, model_from_command(command))
+        if key not in self._windows:
+            self._windows[key] = read_context_window(name, responder, list_models=self.list_models)
+        return self._windows[key]
 
     def set_mcp_address(self, base: str | None) -> None:
         self.mcp_base = base

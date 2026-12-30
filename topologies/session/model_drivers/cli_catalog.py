@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The drivers Substrate can speak with, each with its argv, its profile and the command that lists
-its models."""
+"""The drivers Substrate can speak with, each with its argv, its profile, the command that lists its
+models and, where the list gives no context window, what asks the program for it."""
 
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ CLAUDE = Driver(
         "--strict-mcp-config",
     ),
     list_input=b'{"type":"control_request","request_id":"r1","request":{"subtype":"initialize"}}\n',
+    window_input=b"/context",
 )
 
 CODEX = Driver(

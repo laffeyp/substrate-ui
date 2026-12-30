@@ -147,6 +147,7 @@ def test_runs_answer_the_build_the_session_started(busy: Busy) -> None:
     assert ended["seq"] > started["seq"]
 
 
+@pytest.mark.usefixtures("claude_answers_context")
 def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stopped(
     app: server.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -173,7 +174,6 @@ def test_a_run_that_is_still_working_answers_running_with_no_outcome_then_stoppe
         tasks=app.background_work.tasks,
         responders=app.responders,
         ollama_probe=app.ollama_probe,
-        context_cache=app.responders.context_cache,
     )
     row = {
         "run_id": run_id,
