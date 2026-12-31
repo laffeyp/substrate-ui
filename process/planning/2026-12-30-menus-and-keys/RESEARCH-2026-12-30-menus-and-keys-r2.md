@@ -42,6 +42,8 @@ Quick Open, Dock Terminal Right, Swap Sides and Focus do nothing outside the edi
 | Esc | close the right-click menu; else find, dialog, cards, page, in that order; else interrupt the running turn (⇧Esc: stop after this tool); in the editor with vim binding, vim's | anywhere | 27 |
 | ⌃C | interrupt, in an empty text box | text box | — |
 
+The transcript's find (`surface/FindBar.tsx`, `surface/find.ts`) shows how many matches there are (`findCount`, line 35) and nothing else: it handles no key, so ↵, ⇧↵, ↑, ↓, ⌘G and ⇧⌘G do not move to a match, no match is marked as the current one, and nothing scrolls to it (the Architect, 2026-12-30: "It tells you there's X matching lines, but then it doesn't … take you to them"). The editor's find in file does step through matches with ↵ and ⇧↵ (section 3).
+
 "The reveal" (`views/transcript/text_reveal.ts`): Substrate types a streamed reply onto the screen at a set speed rather than all at once. ⌘. pauses and resumes the typing, ⇧⌘. jumps to the end, ⌘] and ⌘[ change the speed. They act only while a reply is being typed out.
 
 ## 3. Keys handled elsewhere
