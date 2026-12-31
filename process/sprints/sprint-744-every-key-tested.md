@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 744
-status: pending
+status: withdrawn; every key already has a gate that presses it in the built app, and each passed on 2026-12-31 at 60513d7d: reveal_keys (⌘] ⌘[ ⇧⌘] ⇧⌘[ ⌘T), tool_output_toggle (⌘E), editor_folds (⌥⌘L ⌥⌘R ⌘J), find_counts_transcript (⌘F), reveal_timing (⌘. ⇧⌘.); research r2's "0 gates" counted action names, not key presses
 phase: menus and keys
 pass_kind: test
 plan: process/planning/2026-12-30-menus-and-keys/PLAN-2026-12-30-menus-and-keys-r2.md (card D; MK9)

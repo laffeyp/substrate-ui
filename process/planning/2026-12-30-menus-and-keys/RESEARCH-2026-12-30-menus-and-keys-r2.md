@@ -20,7 +20,7 @@ Quick Open, Dock Terminal Right, Swap Sides and Focus do nothing outside the edi
 
 ## 2. The keys the window handles (`window_keys.ts`), none shown in any menu, and whether anything tests them
 
-"Spec" is a unit test that the key maps to the action's name (`window_keys` specs); "gate" is a test in `harness/` that drives the built app. Counted with `git grep -l <action>` over `src/**/__tests__` and `harness/`.
+"Gates" counted action names (`git grep -l <action>`), not key presses, and so missed the gates that press these keys. Corrected 2026-12-31: every key in this table is pressed in the built app by a gate that passed at `60513d7d`: `reveal_keys` (⌘] ⌘[ ⇧⌘] ⇧⌘[ ⌘T), `tool_output_toggle` (⌘E), `editor_folds` (⌥⌘L ⌥⌘R ⌘J), `find_counts_transcript` (⌘F), `reveal_timing` (⌘. ⇧⌘.). ⌘E and ⌘T act on tool cards and thinking rows already on screen.
 
 | Key | Action | Where | Gates |
 | --- | --- | --- | --- |
