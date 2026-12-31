@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The window's entry. It makes the pane registry and exposes it as `window.__vm`, with pane 1 and a
 // tape of the registry's last 500 events; hands each pane controller's snapshot to the window's
-// store, the menu's commands to their channel and a deep link to the records; and mounts App into
-// the page's #root.
+// store, the menu's keys and commands to their channel and a deep link to the records; and mounts
+// App into the page's #root.
 
 import * as ReactDOMClient from "react-dom/client";
 import { PaneRegistry } from "./controller";
@@ -87,15 +87,18 @@ function boot(): void {
 
   interface NativeBridge {
     isElectron?: boolean;
-    onMenuCommand?: (cb: (command: string, payload: unknown) => void) => () => void;
+    onMenuKey?: (cb: (accelerator: string) => void) => () => void;
+    onMenuCommand?: (cb: (id: string) => void) => () => void;
     onDeepLink?: (cb: (url: string) => void) => () => void;
   }
   const nativeBridge = (window as unknown as { native?: NativeBridge }).native;
+  if (nativeBridge?.onMenuKey) {
+    nativeBridge.onMenuKey((accelerator) => sendCommand({ accelerator }));
+  }
+
   if (nativeBridge?.onMenuCommand) {
-    nativeBridge.onMenuCommand((command) => {
-      if (isMenuCommand(command)) {
-        sendCommand(command);
-      }
+    nativeBridge.onMenuCommand((id) => {
+      sendCommand(isMenuCommand(id) ? id : { commandId: id });
     });
   }
 

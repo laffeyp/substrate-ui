@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
+// The menu's two channels, `menu:key` and `menu:command`, against the words of
+// src/shared/menu_commands.ts and their entries in src/shared/commands.ts.
 
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
+import { COMMANDS } from "../../../src/shared/commands";
+import { MENU_COMMANDS } from "../../../src/shared/menu_commands";
 import { CheckCount } from "../../library/step_verdicts";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
-const SENT = /send\(getWin\(\), "([a-z-]+)"\)/g;
-const HEARD = /ipcRenderer\.on\("menu:([a-z-]+)"/g;
-const LISTED = /export const MENU_COMMANDS = \[([^\]]*)\]/;
-const SPELLED = /const menuWords[^=]*= \[([^\]]*)\]/;
-const WORD = /"([a-z-]+)"/g;
+const CHANNELS = ["menu:command", "menu:key"];
+const SENT = /\b(?:send|keyed)\("([a-z-]+)"\)/g;
+const SENT_BY_KEY = /\bkeyed\("([a-z-]+)"\)/g;
+const NAMED = /"(menu:[a-z-]+)"/g;
+const HEARD = /ipcRenderer\.on\("(menu:[a-z-]+)"/g;
 
 const checks = new CheckCount("-");
 
@@ -20,13 +24,7 @@ function wordsIn(path: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match[1]).sort();
 }
 
-function wordsOf(path: string, array: RegExp): string[] {
-  const source = readFileSync(join(ROOT, path), "utf8");
-  const body = array.exec(source)?.[1] ?? "";
-  return [...body.matchAll(WORD)].map((match) => match[1]).sort();
-}
-
-function missingFrom(left: string[], right: string[]): string[] {
+function missingFrom(left: readonly string[], right: readonly string[]): string[] {
   return left.filter((word) => !right.includes(word));
 }
 
@@ -39,34 +37,39 @@ function pageReads(word: string): string[] {
   return found.stdout.split("\n").filter((line) => line !== "");
 }
 
+function none(name: string, words: string[]): void {
+  checks.check(name, words.length === 0, String(words));
+}
+
 function main(): number {
+  const listed: readonly string[] = MENU_COMMANDS;
   const sent = wordsIn("src/main/menu.ts", SENT);
-  const listed = wordsOf("src/shared/menu_commands.ts", LISTED);
-  const spelled = wordsOf("src/preload/index.ts", SPELLED);
-  const heard = [...wordsIn("src/preload/index.ts", HEARD), ...spelled].sort();
+  const byKey = wordsIn("src/main/menu.ts", SENT_BY_KEY);
+  const named = [...new Set(wordsIn("src/main/menu.ts", NAMED))];
+  const heard = wordsIn("src/preload/index.ts", HEARD);
   checks.check("the list holds 13 words", listed.length === 13, String(listed.length));
   checks.check("the list holds each word once", new Set(listed).size === listed.length);
-  checks.check(
-    "the menu sends no word outside the list",
-    missingFrom(sent, listed).length === 0,
-    String(missingFrom(sent, listed)),
+  none("the menu sends no word outside the list", missingFrom(sent, listed));
+  none("the menu sends every word in the list", missingFrom(listed, sent));
+  none(
+    "every word the menu sends has an entry in COMMANDS",
+    sent.filter((word) => !COMMANDS.some((command) => command.id === word)),
+  );
+  checks.check("the menu hands some words back as keys", byKey.length > 0);
+  none(
+    "every word handed back as a key has an accelerator in COMMANDS",
+    byKey.filter((word) => !COMMANDS.find((command) => command.id === word)?.accelerator),
   );
   checks.check(
-    "the menu sends every word in the list",
-    missingFrom(listed, sent).length === 0,
-    String(missingFrom(listed, sent)),
+    "the menu names menu:command and menu:key and no other channel",
+    String(named) === String(CHANNELS),
+    String(named),
   );
   checks.check(
-    "preload hears no word outside the list",
-    missingFrom(heard, listed).length === 0,
-    String(missingFrom(heard, listed)),
+    "preload hears menu:command and menu:key, each once, and no other menu channel",
+    String(heard) === String(CHANNELS),
+    String(heard),
   );
-  checks.check(
-    "preload hears every word in the list",
-    missingFrom(listed, heard).length === 0,
-    String(missingFrom(listed, heard)),
-  );
-  checks.check("preload hears each word once", new Set(heard).size === heard.length);
   for (const word of ["open-record", "close-window"]) {
     const lines = pageReads(word);
     checks.check(`the page reads no "${word}"`, lines.length === 0, lines.join("; "));

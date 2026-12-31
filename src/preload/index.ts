@@ -1,41 +1,29 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The preload script: what the sandboxed page may reach of the app, as `window.native`. It hands on
-// the menu's commands, the deep links and the ports main posts, and sends the page's records and
-// asks to main.
+// the menu's keys and commands, the deep links and the ports main posts, and sends the page's
+// records and asks to main.
 //
 // Under `sandbox: true` it can require only `electron` and Electron's small allowlist, no Node
-// built-in module and no module of the project. The menu's words are therefore imported as a type
-// and spelled out here. `contextBridge.exposeInMainWorld` is the only way to reach the page.
+// built-in module and no module of the project. `contextBridge.exposeInMainWorld` is the only way
+// to reach the page.
 
 import { contextBridge, ipcRenderer } from "electron";
-import type { MenuCommand } from "../shared/menu_commands";
 
-const menuListeners = new Set<(command: string, payload: unknown) => void>();
+const menuKeyListeners = new Set<(accelerator: string) => void>();
+const menuCommandListeners = new Set<(id: string) => void>();
 const deepLinkListeners = new Set<(url: string) => void>();
 
-const menuWords: readonly MenuCommand[] = [
-  "open",
-  "save",
-  "close-pane",
-  "undo",
-  "redo",
-  "toggle-meta",
-  "toggle-assays",
-  "toggle-editor",
-  "editor-dock",
-  "editor-swap",
-  "editor-focus",
-  "quick-open",
-  "settings",
-];
-for (const word of menuWords) ipcRenderer.on("menu:" + word, (_e, p) => dispatchMenu(word, p));
+ipcRenderer.on("menu:key", (_e, accelerator: string) =>
+  dispatchMenu(menuKeyListeners, accelerator),
+);
+ipcRenderer.on("menu:command", (_e, id: string) => dispatchMenu(menuCommandListeners, id));
 ipcRenderer.on("deep-link", (_e, url: string) => dispatchDeepLink(url));
 
-function dispatchMenu(command: string, payload: unknown) {
-  for (const cb of menuListeners) {
+function dispatchMenu(listeners: Set<(word: string) => void>, word: string) {
+  for (const cb of listeners) {
     try {
-      cb(command, payload);
+      cb(word);
     } catch (err) {
       console.error("[native] menu listener threw", err);
     }
@@ -70,9 +58,13 @@ ipcRenderer.on("host-port", (event, meta) => {
 contextBridge.exposeInMainWorld("native", {
   platform: process.platform,
   isElectron: true,
-  onMenuCommand: (cb: (command: string, payload: unknown) => void) => {
-    menuListeners.add(cb);
-    return () => menuListeners.delete(cb);
+  onMenuKey: (cb: (accelerator: string) => void) => {
+    menuKeyListeners.add(cb);
+    return () => menuKeyListeners.delete(cb);
+  },
+  onMenuCommand: (cb: (id: string) => void) => {
+    menuCommandListeners.add(cb);
+    return () => menuCommandListeners.delete(cb);
   },
   onDeepLink: (cb: (url: string) => void) => {
     deepLinkListeners.add(cb);

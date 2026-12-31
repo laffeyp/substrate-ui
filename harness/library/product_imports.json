@@ -26,6 +26,8 @@
   "src/service_host/search_worker_pool.ts",
   "src/service_host/watch.ts",
   "src/service_host/write.ts",
+  "src/shared/commands.ts",
+  "src/shared/menu_commands.ts",
   "src/shared/signals.gen.ts",
   "src/window_host/host_port.ts",
   "src/window_host/main.ts",

@@ -4,6 +4,7 @@
 // (src/renderer/window/window_keys.ts) which action the key takes, records the key, and runs the
 // action.
 
+import { COMMANDS } from "../../shared/commands";
 import { stream } from "../app/state/stream";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
 import { foldColumn } from "../editor/editor_layout";
@@ -37,8 +38,10 @@ import {
   Signal,
   ToolOutputModeSetCause,
   TopBarCardSetCause,
+  TurnInterruptedTier,
   ViewChangedCause,
 } from "../vocabulary/signals.gen";
+import { pressOf } from "./accelerator_press";
 import { showsPicker, snapshotOf, type AppHost, type AppState } from "./app_state";
 import { closeDialog, dialogOpen, openSettings } from "./dialog_state";
 import { metaBase, pageOf, Surface } from "./open_view";
@@ -97,6 +100,32 @@ const KEY_TARGET: Partial<Record<ActionKind, KeyRoutedTarget>> = {
   "tree-find": KeyRoutedTarget.EDITOR,
   "quick-open": KeyRoutedTarget.EDITOR,
   "add-selection": KeyRoutedTarget.EDITOR,
+};
+
+const COMMAND_ACTIONS: Partial<Record<string, KeyAction>> = {
+  "toggle-find": { kind: "toggle-find" },
+  "editor-find-query": { kind: "editor-find", field: "query" },
+  "editor-find-replace": { kind: "editor-find", field: "replace" },
+  "editor-search": { kind: "editor-search" },
+  "tree-find": { kind: "tree-find" },
+  "add-selection": { kind: "add-selection" },
+  "toggle-tools": { kind: "toggle-tools" },
+  "toggle-thinking": { kind: "toggle-thinking" },
+  "fold-editor-left": { kind: "fold-editor", column: "left" },
+  "fold-editor-right": { kind: "fold-editor", column: "right" },
+  "fold-editor-bottom": { kind: "fold-editor", column: "bottom" },
+  "reveal-flow-hold": { kind: "reveal-flow", op: "hold" },
+  "reveal-flow-head": { kind: "reveal-flow", op: "head" },
+  "reveal-rate-up-reply": { kind: "reveal-rate", dir: "up", channel: "reply" },
+  "reveal-rate-down-reply": { kind: "reveal-rate", dir: "down", channel: "reply" },
+  "reveal-rate-up-thinking": { kind: "reveal-rate", dir: "up", channel: "thinking" },
+  "reveal-rate-down-thinking": { kind: "reveal-rate", dir: "down", channel: "thinking" },
+  "split-right": { kind: "split", dir: "right" },
+  "split-down": { kind: "split", dir: "down" },
+  "editor-split-right": { kind: "editor-split", dir: "right" },
+  "editor-split-down": { kind: "editor-split", dir: "down" },
+  "interrupt-hard": { kind: "interrupt", tier: TurnInterruptedTier.HARD },
+  "interrupt-soft": { kind: "interrupt", tier: TurnInterruptedTier.SOFT },
 };
 
 const isBox = (target: EventTarget | null): boolean =>
@@ -271,8 +300,26 @@ export class KeyActions {
       });
     if (!action) return;
     if (!SEES_TO_DEFAULT.has(action.kind)) event.preventDefault();
+    this.carryOut(action, { event, name, lens });
+  }
+
+  pressMenuKey(accelerator: string): void {
+    const event = new KeyboardEvent("keydown", pressOf(accelerator));
+    Object.defineProperty(event, "target", { value: document.activeElement });
+    this.press(event);
+  }
+
+  runCommand(id: string): void {
+    const action = COMMAND_ACTIONS[id];
+    const accelerator = COMMANDS.find((command) => command.id === id)?.accelerator;
+    if (!action || !accelerator) return;
+    const event = new KeyboardEvent("keydown", pressOf(accelerator));
+    this.carryOut(action, { event, name: keyName(event), lens: null });
+  }
+
+  private carryOut(action: KeyAction, press: Press): void {
     const run = this.runs[action.kind] as (action: KeyAction, press: Press) => void;
-    run(action, { event, name, lens });
+    run(action, press);
   }
 
   private focused(): number {

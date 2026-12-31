@@ -1,34 +1,41 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The macOS menu bar. An item that carries a command sends `menu:<command>` to the focused window,
-// whose preload script hands it to the page; the other items use Electron's built-in roles.
+// The macOS menu bar. An item that carries a command sends it to the focused window, whose preload
+// script hands it to the page. The other items use Electron's built-in roles.
 //
-// One owner per key. The renderer's keydown owns ⌘M, ⌘, ⌘D, ⌘E, ⌘F and ⌘3; the menu owns ⌘N, ⌘O,
-// ⌘S, ⌘W, ⇧⌘W, ⌘Z, ⇧⌘Z and ⌃⌘F. ⌘M toggles Meta, so Minimize carries no key. Meta, Assays and
-// Settings… carry no accelerator: on macOS Electron cannot show a key without registering it
-// (registerAccelerator is Linux/Windows only), and a registered one would compete with the
-// renderer's handler for the same press.
+// VS Code's pattern: a window key that fires its item goes back as `menu:key`; a click runs it.
 
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
 import { COMMANDS } from "../shared/commands";
 import type { MenuCommand } from "../shared/menu_commands";
 
 type Sent = (command: MenuCommand, win: BrowserWindow) => void;
+type Click = NonNullable<MenuItemConstructorOptions["click"]>;
 
-const titleOf = (id: string): string | undefined =>
-  COMMANDS.find((command) => command.id === id)?.title;
+const commandOf = (id: string) => COMMANDS.find((command) => command.id === id);
+const titleOf = (id: string): string | undefined => commandOf(id)?.title;
+const keyOf = (id: string): string | undefined => commandOf(id)?.accelerator ?? undefined;
 
 function buildTemplate(
   getWin: () => BrowserWindow | null,
   newWindow: () => void,
   sent: Sent,
 ): MenuItemConstructorOptions[] {
-  const send = (win: BrowserWindow | null, command: MenuCommand): void => {
+  const post = (channel: "menu:key" | "menu:command", word: string, command: MenuCommand): void => {
+    const win = getWin();
     if (win && !win.isDestroyed()) {
-      win.webContents.send("menu:" + command, null);
+      win.webContents.send(channel, word);
       sent(command, win);
     }
   };
+  const send = (command: MenuCommand): void => post("menu:command", command, command);
+  const keyed =
+    (command: MenuCommand): Click =>
+    (_item, _win, event) => {
+      const key = keyOf(command);
+      if (event?.triggeredByAccelerator && key) post("menu:key", key, command);
+      else send(command);
+    };
   const isMac = process.platform === "darwin";
   const appName = "substrate";
   const appMenu: MenuItemConstructorOptions = {
@@ -39,7 +46,8 @@ function buildTemplate(
       {
         id: "menu-settings",
         label: titleOf("settings"),
-        click: () => send(getWin(), "settings"),
+        accelerator: keyOf("settings"),
+        click: keyed("settings"),
       },
       { type: "separator" },
       { role: "services" },
@@ -59,32 +67,32 @@ function buildTemplate(
         {
           id: "menu-new-window",
           label: titleOf("new-window"),
-          accelerator: "CmdOrCtrl+N",
+          accelerator: keyOf("new-window"),
           click: () => newWindow(),
         },
         {
           id: "menu-open-record",
           label: titleOf("open"),
-          accelerator: "CmdOrCtrl+O",
-          click: () => send(getWin(), "open"),
+          accelerator: keyOf("open"),
+          click: () => send("open"),
         },
         {
           id: "menu-save",
           label: titleOf("save"),
-          accelerator: "CmdOrCtrl+S",
-          click: () => send(getWin(), "save"),
+          accelerator: keyOf("save"),
+          click: () => send("save"),
         },
         { type: "separator" },
         {
           id: "menu-close-pane",
           label: titleOf("close-pane"),
-          accelerator: "CmdOrCtrl+W",
-          click: () => send(getWin(), "close-pane"),
+          accelerator: keyOf("close-pane"),
+          click: () => send("close-pane"),
         },
         {
           id: "menu-close-window",
           label: titleOf("close-window"),
-          accelerator: "CmdOrCtrl+Shift+W",
+          accelerator: keyOf("close-window"),
           click: () => {
             const win = getWin();
             if (win) win.close();
@@ -98,14 +106,14 @@ function buildTemplate(
         {
           id: "menu-undo",
           label: titleOf("undo"),
-          accelerator: "CmdOrCtrl+Z",
-          click: () => send(getWin(), "undo"),
+          accelerator: keyOf("undo"),
+          click: () => send("undo"),
         },
         {
           id: "menu-redo",
           label: titleOf("redo"),
-          accelerator: "Shift+CmdOrCtrl+Z",
-          click: () => send(getWin(), "redo"),
+          accelerator: keyOf("redo"),
+          click: () => send("redo"),
         },
         { type: "separator" },
         { role: "cut" },
@@ -134,32 +142,38 @@ function buildTemplate(
         {
           id: "menu-toggle-meta",
           label: titleOf("toggle-meta"),
-          click: () => send(getWin(), "toggle-meta"),
+          accelerator: keyOf("toggle-meta"),
+          click: keyed("toggle-meta"),
         },
         {
           id: "menu-toggle-assays",
           label: titleOf("toggle-assays"),
-          click: () => send(getWin(), "toggle-assays"),
+          accelerator: keyOf("toggle-assays"),
+          click: keyed("toggle-assays"),
         },
         {
           id: "menu-toggle-editor",
           label: titleOf("toggle-editor"),
-          click: () => send(getWin(), "toggle-editor"),
+          accelerator: keyOf("toggle-editor"),
+          click: keyed("toggle-editor"),
         },
         {
           id: "menu-editor-dock",
           label: titleOf("editor-dock"),
-          click: () => send(getWin(), "editor-dock"),
+          accelerator: keyOf("editor-dock"),
+          click: () => send("editor-dock"),
         },
         {
           id: "menu-editor-swap",
           label: titleOf("editor-swap"),
-          click: () => send(getWin(), "editor-swap"),
+          accelerator: keyOf("editor-swap"),
+          click: () => send("editor-swap"),
         },
         {
           id: "menu-editor-focus",
           label: titleOf("editor-focus"),
-          click: () => send(getWin(), "editor-focus"),
+          accelerator: keyOf("editor-focus"),
+          click: () => send("editor-focus"),
         },
         { type: "separator" },
         { role: "togglefullscreen" },
@@ -178,7 +192,8 @@ function buildTemplate(
         {
           id: "menu-quick-open",
           label: titleOf("quick-open"),
-          click: () => send(getWin(), "quick-open"),
+          accelerator: keyOf("quick-open"),
+          click: keyed("quick-open"),
         },
       ],
     },

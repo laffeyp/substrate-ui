@@ -42,7 +42,7 @@ import { panes as panesStore } from "./state/panes";
 import { meta } from "../views/meta_state";
 import { streamIndexFor } from "../views/stream_index_view";
 import { shell } from "./state/shell";
-import { onCommand } from "../surface/menu_commands";
+import { onCommand, type ShellMessage } from "../surface/menu_commands";
 import { closePage, editorBase, metaBase, pageOf, START } from "../window/open_view";
 import { WindowAreas } from "../window/WindowAreas";
 import { PaneBoundHow, ViewChangedCause } from "../vocabulary/signals.gen";
@@ -195,10 +195,16 @@ export class App extends React.Component<AppProps, AppState> {
         const { picked } = firstRun.getSnapshot();
         if (picked) patchPane(this, 1, { driver: picked });
       }),
-      onCommand((command) => this.commands.run(command)),
+      onCommand((message) => this.takeFromMenu(message)),
     );
     const registry = paneRegistry();
     if (registry) this.offs.push(registry.onEvent((event) => this.paneGrid.openFor(event)));
+  }
+
+  private takeFromMenu(message: ShellMessage): void {
+    if (typeof message === "string") this.commands.run(message);
+    else if ("accelerator" in message) this.keyActions.pressMenuKey(message.accelerator);
+    else this.keyActions.runCommand(message.commandId);
   }
 
   private listenToWindow(): void {
