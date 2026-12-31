@@ -20,7 +20,7 @@ function focusOf(isEditor: boolean): MenuState["focus"] {
   return editorTerminal ? "terminal" : null;
 }
 
-function menuStateOf(state: AppState): MenuState {
+export function menuStateOf(state: AppState): MenuState {
   const { view } = state.vs;
   const isEditor = view === "editor";
   return {

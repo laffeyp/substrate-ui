@@ -6,7 +6,8 @@
 //
 // VS Code's pattern: a window key that fires its item goes back as `menu:key`; a click runs it. An
 // Escape key is not registered with the system: it stays the window's, and the item's label carries
-// it in brackets.
+// it in brackets. A command run from the window's palette clicks its item here; one with no item of
+// its own, the editor's half of a shared item, is sent as its command.
 
 import {
   app,
@@ -45,6 +46,7 @@ function entriesOf(itemId: string) {
 }
 
 let shownWindow: () => BrowserWindow | null = () => null;
+let runMenuItem: (id: string) => void = () => undefined;
 const states = new Map<number, MenuState>();
 
 function applyTo(items: MenuItem[], state: MenuState): void {
@@ -83,7 +85,7 @@ function buildTemplate(
   getWin: () => BrowserWindow | null,
   newWindow: () => void,
   sent: Sent,
-): MenuItemConstructorOptions[] {
+): { template: MenuItemConstructorOptions[]; send: (command: string) => void } {
   const post = (channel: "menu:key" | "menu:command", word: string, command: string): void => {
     const win = getWin();
     if (win && !win.isDestroyed()) {
@@ -297,17 +299,26 @@ function buildTemplate(
     ],
   };
   const isMac = process.platform === "darwin";
-  return [...(isMac ? [appMenu] : []), file, edit, view, go, session, windowMenu, help];
+  return {
+    template: [...(isMac ? [appMenu] : []), file, edit, view, go, session, windowMenu, help],
+    send,
+  };
 }
 
 function installMenu(getWin: () => BrowserWindow | null, newWindow: () => void, sent: Sent) {
-  const template = buildTemplate(getWin, newWindow, sent);
+  const { template, send } = buildTemplate(getWin, newWindow, sent);
   const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
+  runMenuItem = (id) => {
+    if (!commandOf(id)) return;
+    const item = menu.getMenuItemById(itemIdOf(id));
+    if (item) (item as unknown as { click(): void }).click();
+    else send(id);
+  };
   shownWindow = getWin;
   app.on("browser-window-focus", () => applyMenuState());
   applyMenuState();
   return menu;
 }
 
-export { installMenu, noteMenuState, forgetMenuState };
+export { installMenu, noteMenuState, forgetMenuState, runMenuItem };

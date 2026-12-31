@@ -87,8 +87,8 @@ export const COMMANDS: readonly Command[] = [
     id: "command-palette",
     title: "Command Palette…",
     menu: "view",
-    accelerator: null,
-    when: "never",
+    accelerator: "CmdOrCtrl+Shift+P",
+    when: "always",
   },
   { id: "toggle-meta", title: "Meta", menu: "view", accelerator: "CmdOrCtrl+M", when: "always" },
   {

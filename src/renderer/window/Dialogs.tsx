@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window's dialog: the settings, the export of a record, or the confirm that ends a named
-// session. src/renderer/window/dialog_state.ts says which one is open.
+// The window's dialog: the settings, the export of a record, the confirm that ends a named session,
+// or the command palette. src/renderer/window/dialog_state.ts says which one is open.
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { cancelButton, cancelDialog, confirmDialog, DialogFrame } from "./DialogFrame";
-import { dialogs } from "./dialog_state";
+import { closeDialog, dialogs, runFromPalette } from "./dialog_state";
 import { SettingsDialog } from "./SettingsDialog";
-import { PaneDrawnConnection } from "../vocabulary/signals.gen";
+import { CommandPalette } from "../surface/CommandPalette";
+import { DialogClosedOutcome, PaneDrawnConnection } from "../vocabulary/signals.gen";
 
 interface VmLike {
   snapshot?(): {
@@ -163,5 +164,15 @@ export function Dialogs({
   if (d.open === "settings") return <SettingsDialog defaultFontSize={defaultFontSize} />;
   if (d.open === "end-session") return <EndSessionDialog title={d.title} />;
   if (d.open === "export") return <ExportDialog />;
+  if (d.open === "command-palette")
+    return (
+      <CommandPalette
+        paneId={d.paneId}
+        commands={d.commands}
+        onRun={runFromPalette}
+        onEscape={() => closeDialog(DialogClosedOutcome.ESCAPE)}
+        onOutside={cancelDialog}
+      />
+    );
   return null;
 }

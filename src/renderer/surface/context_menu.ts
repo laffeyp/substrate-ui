@@ -45,7 +45,7 @@ const CLOSED: MenuState = {
 export const contextMenu = createStore<MenuState>(CLOSED);
 
 let returnTo: HTMLElement | null = null;
-function deepActive(): HTMLElement | null {
+export function deepActive(): HTMLElement | null {
   let el: Element | null = document.activeElement;
   while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
   return el instanceof HTMLElement ? el : null;

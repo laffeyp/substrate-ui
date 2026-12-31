@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld("native", {
   },
   closeWindow: () => ipcRenderer.send("native:close-window"),
   menuState: (state: unknown) => ipcRenderer.send("native:menu-state", state),
+  runMenuItem: (id: string) => ipcRenderer.send("native:menu-item", id),
   pickFolder: () => ipcRenderer.invoke("native:pick-folder"),
   openRecordDialog: () => ipcRenderer.invoke("native:open-record"),
   signal: (record: unknown) => ipcRenderer.send("native:signal", record),

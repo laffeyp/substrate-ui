@@ -7,7 +7,7 @@ tests/scripts/test_signals_generated.py fails when stale."""
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.92"
+VOCAB_VERSION = "0.93"
 
 
 class Signal(StrEnum):
@@ -70,6 +70,8 @@ class Signal(StrEnum):
     KEY_ROUTED = "KEY_ROUTED"
     UNDO_ROUTED = "UNDO_ROUTED"
     DIALOG_OPENED = "DIALOG_OPENED"
+    COMMAND_PALETTE_OPENED = "COMMAND_PALETTE_OPENED"
+    COMMAND_PALETTE_RAN = "COMMAND_PALETTE_RAN"
     CONTEXT_MENU_OPENED = "CONTEXT_MENU_OPENED"
     CONTEXT_MENU_CLOSED = "CONTEXT_MENU_CLOSED"
     DIALOG_CLOSED = "DIALOG_CLOSED"

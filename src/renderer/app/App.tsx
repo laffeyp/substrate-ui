@@ -156,6 +156,7 @@ export class App extends React.Component<AppProps, AppState> {
     topBarCards: this.topBarCards,
     paneGrid: this.paneGrid,
     panePicker: this.panePicker,
+    openPalette: () => this.commands.openPalette(),
   });
 
   override componentDidMount(): void {

@@ -1958,6 +1958,26 @@
       "rationale": "A focus moved by key had no cause, so no PANE_FOCUSED was written for it.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-30, sprint 746; grounds: project \u2014 card 746; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.93-COMMAND_PALETTE_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "COMMAND_PALETTE_OPENED {}: the command palette opened",
+      "source": "PLAN-2026-12-30-menus-and-keys-r2.md MK5; card 747",
+      "rationale": "An opening is a user action, and every user action has a tag (P-0.24-ACTIONS).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 747; grounds: project \u2014 card 747; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.93-COMMAND_PALETTE_RAN",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "COMMAND_PALETTE_RAN {id}: a command was run from the command palette",
+      "source": "PLAN-2026-12-30-menus-and-keys-r2.md MK5; card 747",
+      "rationale": "A run from the palette is a user action, and MENU_COMMAND_SENT does not say the palette asked for it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 747; grounds: project \u2014 card 747; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

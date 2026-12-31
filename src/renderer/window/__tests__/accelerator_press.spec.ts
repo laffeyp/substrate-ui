@@ -48,6 +48,7 @@ const PRESSES: Record<string, KeyLike> = {
   "CmdOrCtrl+Shift+]": press("]", "meta shift", "BracketRight"),
   "CmdOrCtrl+Shift+[": press("[", "meta shift", "BracketLeft"),
   "CmdOrCtrl+P": press("p", "meta", "KeyP"),
+  "CmdOrCtrl+Shift+P": press("p", "meta shift", "KeyP"),
   "CmdOrCtrl+1": press("1", "meta", "Digit1"),
   "CmdOrCtrl+2": press("2", "meta", "Digit2"),
   "CmdOrCtrl+3": press("3", "meta", "Digit3"),

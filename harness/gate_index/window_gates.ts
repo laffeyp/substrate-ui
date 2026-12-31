@@ -327,6 +327,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "command_palette",
+    path: "harness/shakeout/command_palette.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "pane_keys",
     path: "harness/shakeout/pane_keys.ts",
     kind: "gate",

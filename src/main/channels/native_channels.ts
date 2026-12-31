@@ -5,7 +5,7 @@ import { ipcMain } from "electron";
 import { isMenuState } from "../../shared/menu_state";
 import { NativeDialogClosedDialog, PortClosedReason } from "../../shared/signals.gen";
 import { pickFolder } from "../dialogs";
-import { noteMenuState } from "../menu";
+import { noteMenuState, runMenuItem } from "../menu";
 import { openPaneLink } from "../ports/link_posting";
 import { closePaneLink } from "../ports/link_table";
 import { writeWindowRecord } from "../trace/trace";
@@ -32,6 +32,9 @@ export function registerNativeChannels() {
   ipcMain.on("native:menu-state", (event, state: unknown) => {
     const win = senderWindow(event);
     if (win && isMenuState(state)) noteMenuState(win.id, state);
+  });
+  ipcMain.on("native:menu-item", (event, id: unknown) => {
+    if (senderWindow(event) && typeof id === "string") runMenuItem(id);
   });
   ipcMain.on("native:close-window", (event) => {
     senderWindow(event)?.close();

@@ -4,6 +4,8 @@
 // undo and redo act on the editor while it is the open view, and on the page otherwise. A session
 // item writes its slash command into the focused pane's input bar.
 
+import { COMMANDS } from "../../shared/commands";
+import { isEnabled } from "../../shared/menu_state";
 import { toggleDock, toggleFocus, toggleSwap } from "../editor/editor_layout";
 import { editorFor } from "../editor/editor_pane_state";
 import { requestSave, routeUndo } from "../editor/focused_group";
@@ -22,8 +24,8 @@ import {
   ViewChangedCause,
 } from "../vocabulary/signals.gen";
 import { showsPicker, type AppHost } from "./app_state";
-import { openSettings } from "./dialog_state";
-import { MenuStateSender } from "./menu_state_sender";
+import { openCommandPalette, openSettings } from "./dialog_state";
+import { MenuStateSender, menuStateOf } from "./menu_state_sender";
 import { Surface } from "./open_view";
 import type { PaneGrid } from "./pane_grid";
 import { controllerOf } from "./pane_registry";
@@ -121,6 +123,14 @@ export class WindowCommands {
 
   tellMenu(): void {
     this.menuState.send();
+  }
+
+  openPalette(): void {
+    const menu = menuStateOf(this.host.state);
+    openCommandPalette(
+      this.host.state.focused,
+      COMMANDS.filter((command) => isEnabled(command, menu)),
+    );
   }
 
   writeSessionLine(commandId: string): boolean {

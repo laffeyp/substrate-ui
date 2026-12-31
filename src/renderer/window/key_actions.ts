@@ -59,6 +59,7 @@ export interface KeyParts {
   topBarCards: TopBarCards;
   paneGrid: PaneGrid;
   panePicker: PanePicker;
+  openPalette: () => void;
 }
 
 interface Press {
@@ -104,6 +105,7 @@ const KEY_TARGET: Partial<Record<ActionKind, KeyRoutedTarget>> = {
 };
 
 const COMMAND_ACTIONS: Partial<Record<string, KeyAction>> = {
+  "command-palette": { kind: "command-palette" },
   "toggle-find": { kind: "toggle-find" },
   "editor-find-query": { kind: "editor-find", field: "query" },
   "editor-find-replace": { kind: "editor-find", field: "replace" },
@@ -292,6 +294,7 @@ export class KeyActions {
     "editor-search": () => openSearch(this.focused()),
     "tree-find": () => openTreeFind(this.focused()),
     "quick-open": () => openQuick(),
+    "command-palette": () => this.parts.openPalette(),
     "add-selection": () => addSelection(this.focused()),
     "reveal-rate": (action) => changeRevealRate(action),
     "reveal-flow": ({ op }) => {

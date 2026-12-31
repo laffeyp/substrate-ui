@@ -415,3 +415,15 @@ test("sprint 457: with the right-click menu open, Escape closes it before anythi
     tier: "hard",
   });
 });
+
+void test("⇧⌘P opens the command palette everywhere, the editor included", () => {
+  const press = key("P", { code: "KeyP", metaKey: true, shiftKey: true });
+  for (const context of [
+    CTX,
+    { ...CTX, typing: true, targetTyping: true },
+    { ...CTX, editor: true, editorCode: true },
+    { ...CTX, surface: "records" as const },
+  ])
+    assert.deepStrictEqual(windowKey(press, context), { kind: "command-palette" });
+  assert.strictEqual(windowKey({ ...press, altKey: true }, CTX), null);
+});

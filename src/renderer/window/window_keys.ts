@@ -70,6 +70,7 @@ export type KeyAction =
   | { kind: "editor-search" }
   | { kind: "tree-find" }
   | { kind: "quick-open" }
+  | { kind: "command-palette" }
   | { kind: "fold-editor"; column: "left" | "right" | "bottom" }
   | { kind: "editor-split"; dir: "right" | "down" }
   | { kind: "reveal-rate"; dir: "up" | "down"; channel: "reply" | "thinking" }
@@ -131,6 +132,7 @@ export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
   if (ctx.editor && ctx.editorTree && cmd && ev.altKey && !ev.shiftKey && ev.code === "KeyF")
     return { kind: "tree-find" };
   if (ctx.editor && plainCmd && key === "p") return { kind: "quick-open" };
+  if (cmd && ev.shiftKey && !ev.altKey && ev.code === "KeyP") return { kind: "command-palette" };
   if (ctx.editor && cmd && ev.shiftKey && !ev.altKey && ev.code === "KeyF")
     return { kind: "editor-search" };
   if (

@@ -47,6 +47,7 @@ const KIND_IDS: Record<Exclude<KeyAction["kind"], ListKind>, readonly string[]> 
   "reveal-flow": ["reveal-flow-hold", "reveal-flow-head"],
   interrupt: ["interrupt-hard", "interrupt-soft"],
   "focus-pane": [1, 2, 3, 4, 5, 6, 7, 8].map((pane) => `pane-${pane}`),
+  "command-palette": ["command-palette"],
 };
 
 const ACCELERATOR = /^(CmdOrCtrl|Shift|Alt|Ctrl)(\+(CmdOrCtrl|Shift|Alt|Ctrl))*\+.+$/;
