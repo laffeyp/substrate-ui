@@ -2821,3 +2821,13 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
   - 738 `b1507b00`: gate `harness/shakeout/context_window_recorded.ts`, red on `5c0c1669` (Claude 100,000), green on HEAD (Claude 1,000,000, Codex 872,000, Grok 500,000, Ollama cloud 262,144).
   - Whole suite once after 737: 1 failed, 3,565 passed; the failure (`test_program_owners.py`, no fake `/api/show`) fixed in 738.
   - Open: substrate's `code_evolution` live test fails before and after this work.
+- **2026-12-31 built** — Menus and keys, cards 741–748 (plan `process/planning/2026-12-30-menus-and-keys/PLAN-2026-12-30-menus-and-keys-r2.md`; designs on the canvas https://claude.ai/artifact/MYb7G9zANo5R2KSc2H4cPz).
+  - 741 `c1ebb7a8`: one list of commands, `src/shared/commands.ts`.
+  - 742 `52591422`: every menu item shows its key; a key the window handles is handed back to it, as VS Code does.
+  - 743 `60513d7d`: the menus as laid out, greyed where an item does nothing and ticked where it shows something; Session and Help menus.
+  - 744 withdrawn `ae6e3a3f`: every key already had a gate in the built app that passed (reveal_keys, tool_output_toggle, editor_folds, find_counts_transcript, reveal_timing).
+  - 745 `834e03ff`: find in the transcript: ⌘F puts the cursor in the box, every match marked, ↑ and ↓ step, "n of m".
+  - 746 `632c85cd`: ⌘1–⌘8 focus the panes in screen order; Assays on ⇧⌘A.
+  - 747 `16cde937`: the command palette, ⇧⌘P.
+  - 748: Help ▸ Keyboard Shortcuts lists every key, grouped by menu.
+  - Vocabulary 0.90–0.94. Every other key is unchanged.
