@@ -62,9 +62,9 @@ function checkMenu(m: Record<string, Item[]>): void {
   const find = (menu: string, pred: (i: Item) => boolean) => (m[menu] ?? []).find(pred);
   const want: [string, string, (i: Item) => boolean, string][] = [
     [
-      "substrate",
-      "Settings… (⌘, is the renderer's)",
-      (i) => i.id === "menu-settings" && i.accelerator === "",
+      "Substrate",
+      "Settings… ⌘,",
+      (i) => i.id === "menu-settings" && i.accelerator === "CmdOrCtrl+,",
       "",
     ],
     [
@@ -88,8 +88,8 @@ function checkMenu(m: Record<string, Item[]>): void {
     ],
     [
       "View",
-      "Meta (⌘M is the renderer's)",
-      (i) => i.id === "menu-toggle-meta" && i.label === "Meta" && i.accelerator === "",
+      "Meta ⌘M",
+      (i) => i.id === "menu-toggle-meta" && i.label === "Meta" && i.accelerator === "CmdOrCtrl+M",
       "",
     ],
     ["View", "Enter Full Screen", (i) => i.role.toLowerCase() === "togglefullscreen", ""],

@@ -167,7 +167,7 @@ function targetOf(event: KeyboardEvent, action: KeyAction | null): KeyRoutedTarg
   return isBox(event.target) ? KeyRoutedTarget.BOX : KeyRoutedTarget.NONE;
 }
 
-function editorFocus(isEditor: boolean): EditorFocus {
+export function editorFocus(isEditor: boolean): EditorFocus {
   const focused = document.activeElement;
   const isInCode = isEditor && isCode(focused);
   return {
@@ -180,7 +180,7 @@ function editorFocus(isEditor: boolean): EditorFocus {
   };
 }
 
-function isRunning(state: AppState): boolean {
+export function isRunning(state: AppState): boolean {
   const snapshot = snapshotOf(state, state.focused);
   return (
     !!snapshot?.sessionId &&

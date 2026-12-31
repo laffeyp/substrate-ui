@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Peter Laffey
 // The preload script: what the sandboxed page may reach of the app, as `window.native`. It hands on
 // the menu's keys and commands, the deep links and the ports main posts, and sends the page's
-// records and asks to main.
+// records, menu state and asks to main.
 //
 // Under `sandbox: true` it can require only `electron` and Electron's small allowlist, no Node
 // built-in module and no module of the project. `contextBridge.exposeInMainWorld` is the only way
@@ -71,6 +71,7 @@ contextBridge.exposeInMainWorld("native", {
     return () => deepLinkListeners.delete(cb);
   },
   closeWindow: () => ipcRenderer.send("native:close-window"),
+  menuState: (state: unknown) => ipcRenderer.send("native:menu-state", state),
   pickFolder: () => ipcRenderer.invoke("native:pick-folder"),
   openRecordDialog: () => ipcRenderer.invoke("native:open-record"),
   signal: (record: unknown) => ipcRenderer.send("native:signal", record),

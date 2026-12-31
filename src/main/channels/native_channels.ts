@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 
 import { ipcMain } from "electron";
+import { isMenuState } from "../../shared/menu_state";
 import { NativeDialogClosedDialog, PortClosedReason } from "../../shared/signals.gen";
 import { pickFolder } from "../dialogs";
+import { noteMenuState } from "../menu";
 import { openPaneLink } from "../ports/link_posting";
 import { closePaneLink } from "../ports/link_table";
 import { writeWindowRecord } from "../trace/trace";
@@ -26,6 +28,10 @@ export function registerNativeChannels() {
     if (!win) return;
     if (op === "open") openPaneLink(win, paneId);
     else closePaneLink(win.id, paneId, PortClosedReason.PANE_CLOSED);
+  });
+  ipcMain.on("native:menu-state", (event, state: unknown) => {
+    const win = senderWindow(event);
+    if (win && isMenuState(state)) noteMenuState(win.id, state);
   });
   ipcMain.on("native:close-window", (event) => {
     senderWindow(event)?.close();

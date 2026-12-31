@@ -43,6 +43,7 @@ import { meta } from "../views/meta_state";
 import { streamIndexFor } from "../views/stream_index_view";
 import { shell } from "./state/shell";
 import { onCommand, type ShellMessage } from "../surface/menu_commands";
+import { subscribeToolOutputMode } from "../display_settings/tool_output_mode";
 import { closePage, editorBase, metaBase, pageOf, START } from "../window/open_view";
 import { WindowAreas } from "../window/WindowAreas";
 import { PaneBoundHow, ViewChangedCause } from "../vocabulary/signals.gen";
@@ -179,6 +180,7 @@ export class App extends React.Component<AppProps, AppState> {
         else flushSync(() => this.forceUpdate());
       }),
       shell.subscribe(() => this.paneSnapshots.apply()),
+      subscribeToolOutputMode(() => this.commands.tellMenu()),
     );
   }
 
@@ -204,7 +206,8 @@ export class App extends React.Component<AppProps, AppState> {
   private takeFromMenu(message: ShellMessage): void {
     if (typeof message === "string") this.commands.run(message);
     else if ("accelerator" in message) this.keyActions.pressMenuKey(message.accelerator);
-    else this.keyActions.runCommand(message.commandId);
+    else if (!this.commands.writeSessionLine(message.commandId))
+      this.keyActions.runCommand(message.commandId);
   }
 
   private listenToWindow(): void {
@@ -221,6 +224,8 @@ export class App extends React.Component<AppProps, AppState> {
     });
     this.listen(window, "mouseup", () => this.paneGrid.release());
     this.listen(window, "resize", () => this.setState({ winW: window.innerWidth }));
+    this.listen(document, "focusin", () => this.commands.tellMenu());
+    this.listen(document, "focusout", () => this.commands.tellMenu());
   }
 
   private openSession(session: SessionRow): void {
@@ -279,6 +284,7 @@ export class App extends React.Component<AppProps, AppState> {
     firstRun.set({ forced: props.firstRun ?? false });
     topBar.set(bar);
     this.topBarControls.actOn(pane);
+    this.commands.tellMenu();
   }
   override componentDidUpdate(prevProps: AppProps, prevState: AppState): void {
     this.isCommitting = true;

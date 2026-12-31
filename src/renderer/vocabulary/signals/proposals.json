@@ -1918,6 +1918,16 @@
       "rationale": "The card now opens on two causes; the record names which, so a trace shows whether a status check or a refused turn prompted the sign-in.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-29, sprint 725; grounds: project \u2014 card 725; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.90-MENU-COMMAND-SENT-FOR-KEY",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "MENU_COMMAND_SENT's note says it is sent for a command or a key; its emit_site is src/main/menu.ts post",
+      "source": "card 742: a key that fires a menu item goes back to the window as menu:key; card 743",
+      "rationale": "The note named a command only, and the emit site a file and function that no longer hold the send.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 743; grounds: project \u2014 card 743; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

@@ -8,7 +8,15 @@ export interface Command {
   title: string;
   menu: "app" | "file" | "edit" | "view" | "go" | "session" | "window" | "help";
   accelerator: string | null;
-  when: "always" | "editor" | "editor-code" | "editor-tree" | "outside-editor" | "running";
+  when:
+    | "always"
+    | "editor"
+    | "editor-code"
+    | "editor-tree"
+    | "outside-editor"
+    | "session"
+    | "running"
+    | "never";
 }
 
 export const COMMANDS: readonly Command[] = [
@@ -73,6 +81,13 @@ export const COMMANDS: readonly Command[] = [
     menu: "edit",
     accelerator: "Alt+A",
     when: "editor-code",
+  },
+  {
+    id: "command-palette",
+    title: "Command Palette…",
+    menu: "view",
+    accelerator: null,
+    when: "never",
   },
   { id: "toggle-meta", title: "Meta", menu: "view", accelerator: "CmdOrCtrl+M", when: "always" },
   {
@@ -175,7 +190,21 @@ export const COMMANDS: readonly Command[] = [
     accelerator: "CmdOrCtrl+Shift+[",
     when: "outside-editor",
   },
-  { id: "quick-open", title: "Quick Open", menu: "go", accelerator: "CmdOrCtrl+P", when: "editor" },
+  {
+    id: "quick-open",
+    title: "Quick Open…",
+    menu: "go",
+    accelerator: "CmdOrCtrl+P",
+    when: "editor",
+  },
+  { id: "pane-1", title: "Pane 1", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-2", title: "Pane 2", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-3", title: "Pane 3", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-4", title: "Pane 4", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-5", title: "Pane 5", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-6", title: "Pane 6", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-7", title: "Pane 7", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-8", title: "Pane 8", menu: "go", accelerator: null, when: "never" },
   {
     id: "split-right",
     title: "Split Right",
@@ -204,6 +233,15 @@ export const COMMANDS: readonly Command[] = [
     accelerator: "CmdOrCtrl+Shift+D",
     when: "editor",
   },
+  { id: "session-model", title: "Model…", menu: "session", accelerator: null, when: "session" },
+  {
+    id: "session-thinking",
+    title: "Thinking…",
+    menu: "session",
+    accelerator: null,
+    when: "session",
+  },
+  { id: "session-rename", title: "Rename…", menu: "session", accelerator: null, when: "session" },
   {
     id: "interrupt-hard",
     title: "Interrupt",
@@ -218,4 +256,13 @@ export const COMMANDS: readonly Command[] = [
     accelerator: "Shift+Escape",
     when: "running",
   },
+  { id: "session-end", title: "End Session", menu: "session", accelerator: null, when: "session" },
+  {
+    id: "keyboard-shortcuts",
+    title: "Keyboard Shortcuts",
+    menu: "help",
+    accelerator: null,
+    when: "never",
+  },
+  { id: "website", title: "Substrate Website", menu: "help", accelerator: null, when: "always" },
 ];

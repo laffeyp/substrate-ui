@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Peter Laffey
 // The menu shows each command's key, and Meta opens once by its item and by its key.
 //
-// Every item with an id has the accelerator of its entry in src/shared/commands.ts. View ▸ Meta is
+// Every item with an id has the accelerator of its entry in src/shared/commands.ts, but the two
+// Escape items, which register none and write the key in their label. View ▸ Meta is
 // clicked with Menu.getMenuItemById(...).click(). ⌘M is pressed in the window; a synthetic key does
 // not reach the menu bar, so the press checks the window's own handler.
 
@@ -15,9 +16,14 @@ import { settled, waitForApp, windowSignals } from "../library/window_reading";
 
 const META = '[data-vm-transcript-mount="reveal"]';
 const COMMAND_OF_ITEM: Record<string, string> = { "menu-open-record": "open" };
+const KEY_IN_LABEL: Partial<Record<string, string>> = {
+  Escape: "[Esc]",
+  "Shift+Escape": "[⇧Esc]",
+};
 
 interface Item {
   id: string;
+  label: string;
   accelerator: string | null;
 }
 
@@ -29,13 +35,14 @@ const metaMounts = (win: Page, wanted: number) =>
   );
 
 function wrongKeys(items: Item[]): string[] {
-  return items.flatMap(({ id, accelerator }) => {
+  return items.flatMap(({ id, label, accelerator }) => {
     const commandId = COMMAND_OF_ITEM[id] ?? id.replace(/^menu-/, "");
     const command = COMMANDS.find((entry) => entry.id === commandId);
     if (!command) return [`${id}: no entry ${commandId} in COMMANDS`];
-    return command.accelerator === accelerator
-      ? []
-      : [`${id} has ${accelerator}, want ${command.accelerator}`];
+    const written = KEY_IN_LABEL[command.accelerator ?? ""];
+    if (written && !label.endsWith(written)) return [`${id} reads ${label}, want ${written}`];
+    const wanted = written ? null : command.accelerator;
+    return wanted === accelerator ? [] : [`${id} has ${accelerator}, want ${wanted}`];
   });
 }
 
@@ -49,11 +56,11 @@ async function main(): Promise<void> {
     await waitForApp(win);
 
     const items = await app.evaluate(({ Menu }) => {
-      const found: { id: string; accelerator: string | null }[] = [];
+      const found: { id: string; label: string; accelerator: string | null }[] = [];
       const waiting = [...(Menu.getApplicationMenu()?.items ?? [])];
       for (let item = waiting.shift(); item; item = waiting.shift()) {
         if (item.id?.startsWith("menu-"))
-          found.push({ id: item.id, accelerator: item.accelerator ?? null });
+          found.push({ id: item.id, label: item.label, accelerator: item.accelerator ?? null });
         waiting.push(...(item.submenu?.items ?? []));
       }
       return found;

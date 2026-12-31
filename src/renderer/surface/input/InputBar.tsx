@@ -203,6 +203,7 @@ export function InputBar({
           ) : null}
           <textarea
             data-input-bar="1"
+            data-input-pane={paneId}
             rows={1}
             value={pane.text}
             placeholder={placeholder}

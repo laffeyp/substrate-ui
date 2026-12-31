@@ -19,6 +19,7 @@ import { forkWindowHost, stopWindowHost } from "../hosts/window_hosts";
 import { flushPendingDeepLinks } from "../deep_links";
 import { distMain } from "../install_identity";
 import { log } from "../log_file";
+import { forgetMenuState } from "../menu";
 import { openHostLink, openServiceLink, openWindowLink } from "../ports/link_posting";
 import { closeHostLink, closeWindowLinks, dropWindowLinks } from "../ports/link_table";
 import { noteWindowOpened, traceEmit } from "../trace/trace";
@@ -79,6 +80,7 @@ export function createWindow(cause: WindowOpenedCause, around: HostSurroundings)
   win.on("closed", () => {
     traceEmit(Signal.WINDOW_CLOSED, {}, windowId);
     removeWindow(windowId);
+    forgetMenuState(windowId);
     closeWindowLinks(windowId, PortClosedReason.WINDOW_CLOSED, PortClosedReason.WINDOW_CLOSED);
     closeHostLink(windowId, PortClosedReason.WINDOW_CLOSED);
     dropWindowLinks(windowId);

@@ -315,6 +315,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "menu_layout",
+    path: "harness/shakeout/menu_layout.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "invariant_signals",
     path: "harness/shakeout/invariant_signals.ts",
     kind: "gate",

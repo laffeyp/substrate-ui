@@ -5,7 +5,7 @@
 // Regenerate: python3 scripts/generate/gen_signals.py.
 // tests/scripts/test_signals_generated.py fails when stale.
 
-export const VOCAB_VERSION = "0.89";
+export const VOCAB_VERSION = "0.90";
 
 /** Each temporal rule's window in ms, by its id in temporal_invariants. */
 export const TEMPORAL_WITHIN_MS = { T1: 5000, T2: 15000, T3: 45000, T4: 1000, T5: 10000, T6: 10000 } as const;

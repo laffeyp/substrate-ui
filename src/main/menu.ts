@@ -1,226 +1,313 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The macOS menu bar. An item that carries a command sends it to the focused window, whose preload
-// script hands it to the page. The other items use Electron's built-in roles.
+// The macOS menu bar. An item that carries a command takes its title and key from the list of
+// commands and sends it to the focused window, whose preload script hands it to the page. The other
+// items use Electron's built-in roles. Items are enabled and ticked by that window's state.
 //
-// VS Code's pattern: a window key that fires its item goes back as `menu:key`; a click runs it.
+// VS Code's pattern: a window key that fires its item goes back as `menu:key`; a click runs it. An
+// Escape key is not registered with the system: it stays the window's, and the item's label carries
+// it in brackets.
 
-import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
+import {
+  app,
+  Menu,
+  shell,
+  type BrowserWindow,
+  type MenuItem,
+  type MenuItemConstructorOptions,
+} from "electron";
 import { COMMANDS } from "../shared/commands";
-import type { MenuCommand } from "../shared/menu_commands";
+import { isMenuCommand, type MenuCommand } from "../shared/menu_commands";
+import { isChecked, isEnabled, NO_MENU_STATE, type MenuState } from "../shared/menu_state";
 
-type Sent = (command: MenuCommand, win: BrowserWindow) => void;
+type Sent = (command: string, win: BrowserWindow) => void;
 type Click = NonNullable<MenuItemConstructorOptions["click"]>;
+
+const WEBSITE = "https://substrate-ui.org";
+const SEPARATOR: MenuItemConstructorOptions = { type: "separator" };
+const KEY_IN_LABEL: Partial<Record<string, string>> = { Escape: "Esc", "Shift+Escape": "⇧Esc" };
+
+const EDITOR_PARTNER: Partial<Record<string, string>> = {
+  "toggle-find": "editor-find-query",
+  "split-right": "editor-split-right",
+  "split-down": "editor-split-down",
+};
 
 const commandOf = (id: string) => COMMANDS.find((command) => command.id === id);
 const titleOf = (id: string): string | undefined => commandOf(id)?.title;
 const keyOf = (id: string): string | undefined => commandOf(id)?.accelerator ?? undefined;
+
+const itemIdOf = (id: string): string => (id === "open" ? "menu-open-record" : `menu-${id}`);
+
+function entriesOf(itemId: string) {
+  const id = itemId === "menu-open-record" ? "open" : itemId.slice("menu-".length);
+  return [id, EDITOR_PARTNER[id] ?? ""].flatMap((each) => commandOf(each) ?? []);
+}
+
+let shownWindow: () => BrowserWindow | null = () => null;
+const states = new Map<number, MenuState>();
+
+function applyTo(items: MenuItem[], state: MenuState): void {
+  for (const item of items) {
+    const entries = item.id?.startsWith("menu-") ? entriesOf(item.id) : [];
+    if (entries.length) {
+      item.enabled = entries.some((command) => isEnabled(command, state));
+      const checked = isChecked(entries[0].id, state);
+      if (checked !== null) item.checked = checked;
+    }
+    const inner = item.submenu?.items ?? [];
+    applyTo(inner, state);
+    if (inner.some((child) => child.id?.startsWith("menu-")))
+      item.enabled = inner.some((child) => child.type !== "separator" && child.enabled);
+  }
+}
+
+function applyMenuState(): void {
+  const win = shownWindow();
+  const state = (win && states.get(win.id)) ?? NO_MENU_STATE;
+  for (const top of Menu.getApplicationMenu()?.items ?? [])
+    applyTo(top.submenu?.items ?? [], state);
+}
+
+function noteMenuState(windowId: number, state: MenuState): void {
+  states.set(windowId, state);
+  applyMenuState();
+}
+
+function forgetMenuState(windowId: number): void {
+  states.delete(windowId);
+  applyMenuState();
+}
 
 function buildTemplate(
   getWin: () => BrowserWindow | null,
   newWindow: () => void,
   sent: Sent,
 ): MenuItemConstructorOptions[] {
-  const post = (channel: "menu:key" | "menu:command", word: string, command: MenuCommand): void => {
+  const post = (channel: "menu:key" | "menu:command", word: string, command: string): void => {
     const win = getWin();
     if (win && !win.isDestroyed()) {
       win.webContents.send(channel, word);
       sent(command, win);
     }
   };
-  const send = (command: MenuCommand): void => post("menu:command", command, command);
+  const send = (command: string): void => post("menu:command", command, command);
   const keyed =
-    (command: MenuCommand): Click =>
+    (command: string): Click =>
     (_item, _win, event) => {
       const key = keyOf(command);
       if (event?.triggeredByAccelerator && key) post("menu:key", key, command);
       else send(command);
     };
-  const isMac = process.platform === "darwin";
-  const appName = "substrate";
+  const byFocus =
+    (command: string): Click =>
+    () =>
+      post("menu:key", keyOf(command) ?? "", command);
+  const words: Record<MenuCommand, Click> = {
+    open: () => send("open"),
+    save: () => send("save"),
+    "close-pane": () => send("close-pane"),
+    undo: () => send("undo"),
+    redo: () => send("redo"),
+    "editor-dock": () => send("editor-dock"),
+    "editor-swap": () => send("editor-swap"),
+    "editor-focus": () => send("editor-focus"),
+    "toggle-meta": keyed("toggle-meta"),
+    "toggle-assays": keyed("toggle-assays"),
+    "toggle-editor": keyed("toggle-editor"),
+    "quick-open": keyed("quick-open"),
+    settings: keyed("settings"),
+  };
+  const own: Partial<Record<string, Click>> = {
+    "new-window": () => newWindow(),
+    "close-window": () => getWin()?.close(),
+    website: () => void shell.openExternal(WEBSITE),
+  };
+  const clickOf = (id: string): Click => {
+    if (EDITOR_PARTNER[id]) return byFocus(id);
+    return own[id] ?? (isMenuCommand(id) ? words[id] : keyed(id));
+  };
+  const item = (id: string): MenuItemConstructorOptions => {
+    const click = clickOf(id);
+    const key = keyOf(id);
+    const written = KEY_IN_LABEL[key ?? ""];
+    return {
+      id: itemIdOf(id),
+      label: written ? `${titleOf(id)} [${written}]` : titleOf(id),
+      accelerator: written ? undefined : key,
+      type: isChecked(id, NO_MENU_STATE) === null ? "normal" : "checkbox",
+      click: (clicked, win, event) => {
+        click(clicked, win, event);
+        applyMenuState();
+      },
+    };
+  };
   const appMenu: MenuItemConstructorOptions = {
-    label: appName,
+    label: "Substrate",
     submenu: [
       { role: "about" },
-      { type: "separator" },
-      {
-        id: "menu-settings",
-        label: titleOf("settings"),
-        accelerator: keyOf("settings"),
-        click: keyed("settings"),
-      },
-      { type: "separator" },
+      SEPARATOR,
+      item("settings"),
+      SEPARATOR,
       { role: "services" },
-      { type: "separator" },
+      SEPARATOR,
       { role: "hide" },
       { role: "hideOthers" },
       { role: "unhide" },
-      { type: "separator" },
+      SEPARATOR,
       { role: "quit" },
     ],
   };
-  return [
-    ...(isMac ? [appMenu] : []),
-    {
-      label: "File",
-      submenu: [
-        {
-          id: "menu-new-window",
-          label: titleOf("new-window"),
-          accelerator: keyOf("new-window"),
-          click: () => newWindow(),
+  const file: MenuItemConstructorOptions = {
+    label: "File",
+    submenu: [
+      item("new-window"),
+      item("open"),
+      item("save"),
+      SEPARATOR,
+      item("close-pane"),
+      item("close-window"),
+    ],
+  };
+  const edit: MenuItemConstructorOptions = {
+    label: "Edit",
+    submenu: [
+      item("undo"),
+      item("redo"),
+      SEPARATOR,
+      { role: "cut" },
+      { role: "copy" },
+      { role: "paste" },
+      { role: "pasteAndMatchStyle" },
+      { role: "delete" },
+      { role: "selectAll" },
+      SEPARATOR,
+      {
+        label: "Find",
+        submenu: [
+          item("toggle-find"),
+          item("editor-find-replace"),
+          item("editor-search"),
+          item("tree-find"),
+        ],
+      },
+      item("add-selection"),
+      SEPARATOR,
+      {
+        label: "Substitutions",
+        submenu: [
+          { role: "showSubstitutions" },
+          SEPARATOR,
+          { role: "toggleSmartQuotes" },
+          { role: "toggleSmartDashes" },
+          { role: "toggleTextReplacement" },
+        ],
+      },
+      { label: "Speech", submenu: [{ role: "startSpeaking" }, { role: "stopSpeaking" }] },
+    ],
+  };
+  const view: MenuItemConstructorOptions = {
+    label: "View",
+    submenu: [
+      item("command-palette"),
+      SEPARATOR,
+      item("toggle-meta"),
+      item("toggle-editor"),
+      item("toggle-assays"),
+      item("toggle-tools"),
+      item("toggle-thinking"),
+      SEPARATOR,
+      {
+        label: "Editor Layout",
+        submenu: [
+          item("fold-editor-left"),
+          item("fold-editor-right"),
+          item("fold-editor-bottom"),
+          item("editor-dock"),
+          item("editor-swap"),
+          item("editor-focus"),
+        ],
+      },
+      {
+        label: "Reveal",
+        submenu: [
+          item("reveal-flow-hold"),
+          item("reveal-flow-head"),
+          item("reveal-rate-up-reply"),
+          item("reveal-rate-down-reply"),
+          item("reveal-rate-up-thinking"),
+          item("reveal-rate-down-thinking"),
+        ],
+      },
+      SEPARATOR,
+      { role: "togglefullscreen" },
+      { role: "resetZoom" },
+      { role: "zoomIn" },
+      { role: "zoomOut" },
+    ],
+  };
+  const go: MenuItemConstructorOptions = {
+    label: "Go",
+    submenu: [
+      item("quick-open"),
+      SEPARATOR,
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((pane) => item(`pane-${pane}`)),
+      SEPARATOR,
+      item("split-right"),
+      item("split-down"),
+    ],
+  };
+  const session: MenuItemConstructorOptions = {
+    label: "Session",
+    submenu: [
+      item("session-model"),
+      item("session-thinking"),
+      item("session-rename"),
+      SEPARATOR,
+      item("interrupt-hard"),
+      item("interrupt-soft"),
+      SEPARATOR,
+      item("session-end"),
+    ],
+  };
+  const windowMenu: MenuItemConstructorOptions = {
+    label: "Window",
+    role: "window",
+    submenu: [
+      {
+        label: "Minimize",
+        click: () => {
+          const win = getWin();
+          if (win && !win.isDestroyed()) win.minimize();
         },
-        {
-          id: "menu-open-record",
-          label: titleOf("open"),
-          accelerator: keyOf("open"),
-          click: () => send("open"),
-        },
-        {
-          id: "menu-save",
-          label: titleOf("save"),
-          accelerator: keyOf("save"),
-          click: () => send("save"),
-        },
-        { type: "separator" },
-        {
-          id: "menu-close-pane",
-          label: titleOf("close-pane"),
-          accelerator: keyOf("close-pane"),
-          click: () => send("close-pane"),
-        },
-        {
-          id: "menu-close-window",
-          label: titleOf("close-window"),
-          accelerator: keyOf("close-window"),
-          click: () => {
-            const win = getWin();
-            if (win) win.close();
-          },
-        },
-      ],
-    },
-    {
-      label: "Edit",
-      submenu: [
-        {
-          id: "menu-undo",
-          label: titleOf("undo"),
-          accelerator: keyOf("undo"),
-          click: () => send("undo"),
-        },
-        {
-          id: "menu-redo",
-          label: titleOf("redo"),
-          accelerator: keyOf("redo"),
-          click: () => send("redo"),
-        },
-        { type: "separator" },
-        { role: "cut" },
-        { role: "copy" },
-        { role: "paste" },
-        { role: "pasteAndMatchStyle" },
-        { role: "delete" },
-        { role: "selectAll" },
-        { type: "separator" },
-        {
-          label: "Substitutions",
-          submenu: [
-            { role: "showSubstitutions" },
-            { type: "separator" },
-            { role: "toggleSmartQuotes" },
-            { role: "toggleSmartDashes" },
-            { role: "toggleTextReplacement" },
-          ],
-        },
-        { label: "Speech", submenu: [{ role: "startSpeaking" }, { role: "stopSpeaking" }] },
-      ],
-    },
-    {
-      label: "View",
-      submenu: [
-        {
-          id: "menu-toggle-meta",
-          label: titleOf("toggle-meta"),
-          accelerator: keyOf("toggle-meta"),
-          click: keyed("toggle-meta"),
-        },
-        {
-          id: "menu-toggle-assays",
-          label: titleOf("toggle-assays"),
-          accelerator: keyOf("toggle-assays"),
-          click: keyed("toggle-assays"),
-        },
-        {
-          id: "menu-toggle-editor",
-          label: titleOf("toggle-editor"),
-          accelerator: keyOf("toggle-editor"),
-          click: keyed("toggle-editor"),
-        },
-        {
-          id: "menu-editor-dock",
-          label: titleOf("editor-dock"),
-          accelerator: keyOf("editor-dock"),
-          click: () => send("editor-dock"),
-        },
-        {
-          id: "menu-editor-swap",
-          label: titleOf("editor-swap"),
-          accelerator: keyOf("editor-swap"),
-          click: () => send("editor-swap"),
-        },
-        {
-          id: "menu-editor-focus",
-          label: titleOf("editor-focus"),
-          accelerator: keyOf("editor-focus"),
-          click: () => send("editor-focus"),
-        },
-        { type: "separator" },
-        { role: "togglefullscreen" },
-        { type: "separator" },
-        { role: "resetZoom" },
-        { role: "zoomIn" },
-        { role: "zoomOut" },
-        { type: "separator" },
-        { role: "reload" },
-        { role: "toggleDevTools" },
-      ],
-    },
-    {
-      label: "Go",
-      submenu: [
-        {
-          id: "menu-quick-open",
-          label: titleOf("quick-open"),
-          accelerator: keyOf("quick-open"),
-          click: keyed("quick-open"),
-        },
-      ],
-    },
-    {
-      role: "window",
-      submenu: [
-        {
-          label: "Minimize",
-          click: () => {
-            const win = getWin();
-            if (win && !win.isDestroyed()) win.minimize();
-          },
-        },
-        { role: "zoom" },
-        { type: "separator" },
-        { role: "front" },
-      ],
-    },
-    { role: "help", submenu: [] },
-  ];
+      },
+      { role: "zoom" },
+      SEPARATOR,
+      { role: "front" },
+    ],
+  };
+  const help: MenuItemConstructorOptions = {
+    label: "Help",
+    role: "help",
+    submenu: [
+      item("keyboard-shortcuts"),
+      item("website"),
+      SEPARATOR,
+      { label: "Developer", submenu: [{ role: "reload" }, { role: "toggleDevTools" }] },
+    ],
+  };
+  const isMac = process.platform === "darwin";
+  return [...(isMac ? [appMenu] : []), file, edit, view, go, session, windowMenu, help];
 }
 
 function installMenu(getWin: () => BrowserWindow | null, newWindow: () => void, sent: Sent) {
   const template = buildTemplate(getWin, newWindow, sent);
   const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
+  shownWindow = getWin;
+  app.on("browser-window-focus", () => applyMenuState());
+  applyMenuState();
   return menu;
 }
 
-export { installMenu };
+export { installMenu, noteMenuState, forgetMenuState };

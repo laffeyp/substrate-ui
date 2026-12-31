@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What each command of the menu does in this window. Close, save, undo and redo act on the editor
-// while it is the open view, and on the page otherwise.
+// What each command of the menu does in this window, and what the menu is told of it. Close, save,
+// undo and redo act on the editor while it is the open view, and on the page otherwise. A session
+// item writes its slash command into the focused pane's input bar.
 
 import { toggleDock, toggleFocus, toggleSwap } from "../editor/editor_layout";
 import { editorFor } from "../editor/editor_pane_state";
@@ -9,6 +10,7 @@ import { requestSave, routeUndo } from "../editor/focused_group";
 import { openQuick } from "../editor/QuickOpen";
 import { closeFile, closeFocusedGroup } from "../editor/tabs";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
+import { setText } from "../surface/input/input_draft";
 import type { ShellCommand } from "../surface/menu_commands";
 import {
   EditorGroupClosedHow,
@@ -21,6 +23,7 @@ import {
 } from "../vocabulary/signals.gen";
 import { showsPicker, type AppHost } from "./app_state";
 import { openSettings } from "./dialog_state";
+import { MenuStateSender } from "./menu_state_sender";
 import { Surface } from "./open_view";
 import type { PaneGrid } from "./pane_grid";
 import { controllerOf } from "./pane_registry";
@@ -31,6 +34,23 @@ export interface CommandParts {
   viewChanges: ViewChanges;
   paneGrid: PaneGrid;
   panePicker: PanePicker;
+}
+
+const SESSION_LINES: Partial<Record<string, string>> = {
+  "session-model": "/model ",
+  "session-thinking": "/think ",
+  "session-rename": "/name ",
+  "session-end": "/exit",
+};
+
+function focusInputBar(paneId: number): void {
+  requestAnimationFrame(() => {
+    const box = document.querySelector<HTMLTextAreaElement>(
+      `textarea[data-input-pane="${paneId}"]`,
+    );
+    box?.focus();
+    box?.setSelectionRange(box.value.length, box.value.length);
+  });
 }
 
 function refuseKey(key: string, reason: EditorKeyRefusedReason, paneId: number): void {
@@ -66,6 +86,7 @@ function chooseRecord(): void {
 export class WindowCommands {
   private readonly host: AppHost;
   private readonly parts: CommandParts;
+  private readonly menuState: MenuStateSender;
   private readonly actions: Record<ShellCommand, () => void> = {
     "toggle-meta": () => this.parts.viewChanges.toggleMeta(ViewChangedCause.MENU),
     "toggle-assays": () => this.parts.viewChanges.togglePage(Surface.Assay, ViewChangedCause.MENU),
@@ -91,10 +112,24 @@ export class WindowCommands {
   constructor(host: AppHost, parts: CommandParts) {
     this.host = host;
     this.parts = parts;
+    this.menuState = new MenuStateSender(host);
   }
 
   run(command: ShellCommand): void {
     this.actions[command]();
+  }
+
+  tellMenu(): void {
+    this.menuState.send();
+  }
+
+  writeSessionLine(commandId: string): boolean {
+    const line = SESSION_LINES[commandId];
+    if (!line) return false;
+    const { focused } = this.host.state;
+    setText(focused, line);
+    focusInputBar(focused);
+    return true;
   }
 
   private inEditor(action: (paneId: number) => void, otherwise?: (paneId: number) => void): void {

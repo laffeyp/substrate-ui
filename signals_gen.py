@@ -7,7 +7,7 @@ tests/scripts/test_signals_generated.py fails when stale."""
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.89"
+VOCAB_VERSION = "0.90"
 
 
 class Signal(StrEnum):

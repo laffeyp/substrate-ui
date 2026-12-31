@@ -3,7 +3,7 @@
 ```yaml
 ---
 id: 743
-status: pending
+status: closed
 phase: menus and keys
 pass_kind: behavior
 plan: process/planning/2026-12-30-menus-and-keys/PLAN-2026-12-30-menus-and-keys-r2.md (card C; MK3)
