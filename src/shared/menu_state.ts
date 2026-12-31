@@ -12,11 +12,13 @@ const FLAGS = ["session", "running", "page", "meta", "assays", "toolOutput", "th
 export type MenuState = {
   view: (typeof VIEWS)[number];
   focus: (typeof FOCUSES)[number] | null;
+  panes: number;
 } & Record<(typeof FLAGS)[number], boolean>;
 
 export const NO_MENU_STATE: MenuState = {
   view: "panes",
   focus: null,
+  panes: 0,
   session: false,
   running: false,
   page: false,
@@ -26,7 +28,7 @@ export const NO_MENU_STATE: MenuState = {
   thinking: false,
 };
 
-const WHEN: Record<Command["when"], (state: MenuState) => boolean> = {
+const WHEN: Record<Command["when"], (state: MenuState, command: Command) => boolean> = {
   always: () => true,
   editor: (state) => state.view === "editor",
   "editor-code": (state) => state.view === "editor" && state.focus === "code",
@@ -34,6 +36,7 @@ const WHEN: Record<Command["when"], (state: MenuState) => boolean> = {
   "outside-editor": (state) => state.view !== "editor",
   session: (state) => state.session && !state.page,
   running: (state) => state.running && !state.page,
+  pane: (state, command) => Number(command.id.slice("pane-".length)) <= state.panes,
   never: () => false,
 };
 
@@ -45,7 +48,8 @@ const TICKS: Partial<Record<string, (state: MenuState) => boolean>> = {
   "toggle-thinking": (state) => state.thinking,
 };
 
-export const isEnabled = (command: Command, state: MenuState): boolean => WHEN[command.when](state);
+export const isEnabled = (command: Command, state: MenuState): boolean =>
+  WHEN[command.when](state, command);
 
 export const isChecked = (id: string, state: MenuState): boolean | null =>
   TICKS[id]?.(state) ?? null;
@@ -56,6 +60,7 @@ export function isMenuState(value: unknown): value is MenuState {
   return (
     (VIEWS as readonly unknown[]).includes(given.view) &&
     (given.focus === null || (FOCUSES as readonly unknown[]).includes(given.focus)) &&
+    Number.isInteger(given.panes) &&
     FLAGS.every((flag) => typeof given[flag] === "boolean")
   );
 }

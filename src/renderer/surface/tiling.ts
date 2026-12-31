@@ -77,6 +77,9 @@ export function splitPane<T extends Cell>(
   return { grid: { cols, rows, colW: [...colW], rowW: [...rowW] }, panes: [...next, made], made };
 }
 
+export const screenOrder = <T extends Cell>(panes: readonly T[]): T[] =>
+  [...panes].sort((left, right) => left.row - right.row || left.col - right.col);
+
 export function closePane<T extends Cell>(
   grid: Grid,
   panes: readonly T[],

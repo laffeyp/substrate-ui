@@ -4,7 +4,7 @@
 // openers (sprint 334; plan PLAN-2026-11-04-shell-to-react-r5.md, B5's opener kept as a logged
 // fix).
 //
-// Steps: ⌘3 opens the page, which shows the template's empty-state note; ⌘3 again returns to the
+// Steps: ⇧⌘A opens the page, which shows the template's empty-state note; ⇧⌘A again returns to the
 // panes. View ▸ Assays opens it again and Escape closes it.
 
 import { _electron as electron } from "playwright";
@@ -24,14 +24,14 @@ async function main(): Promise<void> {
     const win = await app.firstWindow({ timeout: 30_000 });
     await waitForApp(win);
     const page = win.locator('[data-app-mount="assays"]');
-    await win.keyboard.press("Meta+3");
+    await win.keyboard.press("Meta+Shift+A");
     await win.locator("[data-assays-empty]").waitFor({ timeout: 10_000 });
     const text = (await win.locator("[data-assays-empty]").innerText()).trim();
     if (text !== NOTE) throw new Error(`the page reads ${JSON.stringify(text)}`);
-    seen.push("⌘3 opens the page on the template's note");
-    await win.keyboard.press("Meta+3");
+    seen.push("⇧⌘A opens the page on the template's note");
+    await win.keyboard.press("Meta+Shift+A");
     await page.waitFor({ state: "detached", timeout: 5_000 });
-    seen.push("⌘3 again closes it");
+    seen.push("⇧⌘A again closes it");
     await clickMenuItem(app, "menu-toggle-assays");
     await win.locator("[data-assays-empty]").waitFor({ timeout: 10_000 });
     await win.keyboard.press("Escape");

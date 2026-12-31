@@ -7,7 +7,7 @@ tests/scripts/test_signals_generated.py fails when stale."""
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.91"
+VOCAB_VERSION = "0.92"
 
 
 class Signal(StrEnum):
@@ -330,6 +330,7 @@ class PaneFocusedCause(StrEnum):
     SPLIT = "split"
     OPEN = "open"
     CLOSE = "close"
+    KEY = "key"
 
 
 class PaneBoundBinding(StrEnum):

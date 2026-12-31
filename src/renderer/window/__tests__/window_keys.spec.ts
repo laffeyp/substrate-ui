@@ -92,7 +92,6 @@ test("the ⌘ keys", () => {
   });
   assert.deepStrictEqual(windowKey(key("f", { metaKey: true }), CTX), { kind: "toggle-find" });
   assert.deepStrictEqual(windowKey(key(",", { metaKey: true }), CTX), { kind: "settings" });
-  assert.deepStrictEqual(windowKey(key("3", { metaKey: true }), CTX), { kind: "toggle-assays" });
   const bracket = (code: string, mods: Partial<KeyLike> = {}): KeyLike => ({
     ...key(code === "BracketRight" ? "]" : "[", { metaKey: true, ...mods }),
     code,
@@ -140,6 +139,24 @@ test("the ⌘ keys", () => {
   assert.strictEqual(windowKey(period({ shiftKey: true }), { ...CTX, editor: true }), null);
   assert.strictEqual(windowKey(period({ ctrlKey: true }), CTX), null);
   assert.strictEqual(windowKey({ ...key("."), code: "Period" }, CTX), null);
+});
+
+void test("⌘1 … ⌘8 focus the panes and ⇧⌘A opens Assays, in the editor too", () => {
+  const digit = (pane: number, mods: Partial<KeyLike> = {}): KeyLike => ({
+    ...key(String(pane), { metaKey: true, ...mods }),
+    code: `Digit${pane}`,
+  });
+  const assays: KeyLike = { ...key("a", { metaKey: true, shiftKey: true }), code: "KeyA" };
+  for (const context of [CTX, { ...CTX, editor: true, typing: true, editorCode: true }]) {
+    for (const pane of [1, 2, 3, 4, 5, 6, 7, 8])
+      assert.deepStrictEqual(windowKey(digit(pane), context), { kind: "focus-pane", pane });
+    assert.strictEqual(windowKey(digit(9), context), null);
+    for (const held of [{ shiftKey: true }, { altKey: true }, { ctrlKey: true }])
+      assert.strictEqual(windowKey(digit(3, held), context), null);
+    assert.deepStrictEqual(windowKey(assays, context), { kind: "toggle-assays" });
+    assert.strictEqual(windowKey({ ...assays, altKey: true }, context), null);
+    assert.strictEqual(windowKey({ ...assays, ctrlKey: true }, context), null);
+  }
 });
 
 test("the arrows go to the records list, the picker, or the language lens, by what has them", () => {
@@ -277,12 +294,12 @@ test("⌘⇧E toggles the editor; Escape in the editor is the pane's: the cascad
     ),
     null,
   );
-  assert.strictEqual(
+  assert.deepStrictEqual(
     windowKey(
       { key: "A", code: "KeyA", metaKey: true, ctrlKey: false, shiftKey: true, altKey: false },
       { ...ed, editorCode: true },
     ),
-    null,
+    { kind: "toggle-assays" },
   );
   assert.strictEqual(
     windowKey(

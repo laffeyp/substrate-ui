@@ -3,7 +3,7 @@
 // The window's keys inside the editor (sprint 417; roadmap 2026-11-09-code-editor r8, E1; D49 (c),
 // spec r6 §4, D86). Real key presses on the running window: ⌘D and ⌘⇧D split the editor into groups
 // (sprint 504, superseding sprint 417's refusal) and open no pane, ⌘, opens settings over the
-// editor and Escape closes them back to it, ⌘3 opens the assay page and Escape returns to the
+// editor and Escape closes them back to it, ⇧⌘A opens the assay page and Escape returns to the
 // editor, ⌘M opens the meta pane inside the editor and ⌘M closes it (sprint 430: the Architect,
 // 2026-11-09). These agree:
 //   DOM    — the editor still shown after each split, three editor groups, one pane, the dialog and
@@ -95,7 +95,7 @@ async function main(): Promise<void> {
     if (!(await isAnyDrawn(win, "[data-editor-view]")))
       throw new Error("Escape on the settings dialog left the editor");
 
-    await win.keyboard.press("Meta+3");
+    await win.keyboard.press("Meta+Shift+A");
     await win.locator("[data-editor-view]").first().waitFor({ state: "detached", timeout: 10_000 });
     await win.keyboard.press("Escape");
     await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });

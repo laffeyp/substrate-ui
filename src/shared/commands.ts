@@ -16,6 +16,7 @@ export interface Command {
     | "outside-editor"
     | "session"
     | "running"
+    | "pane"
     | "never";
 }
 
@@ -101,7 +102,7 @@ export const COMMANDS: readonly Command[] = [
     id: "toggle-assays",
     title: "Assays",
     menu: "view",
-    accelerator: "CmdOrCtrl+3",
+    accelerator: "CmdOrCtrl+Shift+A",
     when: "always",
   },
   {
@@ -197,14 +198,14 @@ export const COMMANDS: readonly Command[] = [
     accelerator: "CmdOrCtrl+P",
     when: "editor",
   },
-  { id: "pane-1", title: "Pane 1", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-2", title: "Pane 2", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-3", title: "Pane 3", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-4", title: "Pane 4", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-5", title: "Pane 5", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-6", title: "Pane 6", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-7", title: "Pane 7", menu: "go", accelerator: null, when: "never" },
-  { id: "pane-8", title: "Pane 8", menu: "go", accelerator: null, when: "never" },
+  { id: "pane-1", title: "Pane 1", menu: "go", accelerator: "CmdOrCtrl+1", when: "pane" },
+  { id: "pane-2", title: "Pane 2", menu: "go", accelerator: "CmdOrCtrl+2", when: "pane" },
+  { id: "pane-3", title: "Pane 3", menu: "go", accelerator: "CmdOrCtrl+3", when: "pane" },
+  { id: "pane-4", title: "Pane 4", menu: "go", accelerator: "CmdOrCtrl+4", when: "pane" },
+  { id: "pane-5", title: "Pane 5", menu: "go", accelerator: "CmdOrCtrl+5", when: "pane" },
+  { id: "pane-6", title: "Pane 6", menu: "go", accelerator: "CmdOrCtrl+6", when: "pane" },
+  { id: "pane-7", title: "Pane 7", menu: "go", accelerator: "CmdOrCtrl+7", when: "pane" },
+  { id: "pane-8", title: "Pane 8", menu: "go", accelerator: "CmdOrCtrl+8", when: "pane" },
   {
     id: "split-right",
     title: "Split Right",

@@ -56,25 +56,19 @@ const EDITOR = [
 
 const SESSION = ["session-model", "session-thinking", "session-rename", "session-end"];
 const RUNNING = ["interrupt-hard", "interrupt-soft"];
-const NO_ACTION_YET = [
-  "command-palette",
-  "pane-1",
-  "pane-2",
-  "pane-3",
-  "pane-4",
-  "pane-5",
-  "pane-6",
-  "pane-7",
-  "pane-8",
-  "keyboard-shortcuts",
-];
+const NO_ACTION_YET = ["command-palette", "keyboard-shortcuts"];
+const PANES = (count: number): string[] =>
+  Array.from({ length: count }, (_, at) => `pane-${at + 1}`);
 
 const state = (change: Partial<MenuState>): MenuState => ({ ...NO_MENU_STATE, ...change });
 const editor = (focus: MenuState["focus"]): MenuState =>
   state({ view: "editor", focus, session: true });
 
 const STATES: [string, MenuState, string[]][] = [
-  ["a window at its picker", NO_MENU_STATE, [...ALWAYS, ...OUTSIDE_EDITOR]],
+  ["no window", NO_MENU_STATE, [...ALWAYS, ...OUTSIDE_EDITOR]],
+  ["a window at its picker", state({ panes: 1 }), [...ALWAYS, ...OUTSIDE_EDITOR, ...PANES(1)]],
+  ["three panes", state({ panes: 3 }), [...ALWAYS, ...OUTSIDE_EDITOR, ...PANES(3)]],
+  ["eight panes", state({ panes: 8 }), [...ALWAYS, ...OUTSIDE_EDITOR, ...PANES(8)]],
   ["a session at rest", state({ session: true }), [...ALWAYS, ...OUTSIDE_EDITOR, ...SESSION]],
   [
     "a running turn",

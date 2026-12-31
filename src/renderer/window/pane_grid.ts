@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window's grid of panes: splitting one, closing one, opening a pane beside its caller for each
-// run or delegate a session starts, dragging a gutter, and the view the panes area draws. The
-// arithmetic of the tracks is src/renderer/surface/tiling.ts.
+// The window's grid of panes: splitting one, closing one, focusing the nth in the order they are
+// drawn, opening a pane beside its caller for each run or delegate a session starts, dragging a
+// gutter, and the view the panes area draws. The arithmetic of the tracks is
+// src/renderer/surface/tiling.ts.
 
 import type { PanesView } from "../app/state/panes";
 import type { PaneEvent } from "../controller";
@@ -12,6 +13,7 @@ import {
   dragRows,
   gutterStops,
   MAX_PANES,
+  screenOrder,
   splitPane,
   trackList,
   type Grid,
@@ -83,6 +85,13 @@ export class PaneGrid {
         onMade?.(madeId);
       },
     );
+  }
+
+  focusNth(number: number, then: (paneId: number) => void): void {
+    const pane = screenOrder(this.host.state.panes)[number - 1];
+    if (!pane) return;
+    this.paneSignals.focusedBy(PaneFocusedCause.KEY);
+    this.host.setState({ focused: pane.id }, () => then(pane.id));
   }
 
   close(paneId: number): void {

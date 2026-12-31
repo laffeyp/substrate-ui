@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // Tells the main process what the menu greys and ticks by: the open view, the focus inside the
-// editor, the focused pane's session and turn, whether a page covers the pane, and what is shown.
+// editor, the number of panes, the focused pane's session and turn, whether a page covers the pane,
+// and what is shown.
 // It sends on a change only.
 
 import type { MenuState } from "../../shared/menu_state";
@@ -25,6 +26,7 @@ function menuStateOf(state: AppState): MenuState {
   return {
     view: isEditor ? "editor" : "panes",
     focus: focusOf(isEditor),
+    panes: state.panes.length,
     session: !!snapshotOf(state, state.focused)?.sessionId,
     running: isRunning(state),
     page: pageOf(state.vs) !== null,

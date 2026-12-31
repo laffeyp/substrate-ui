@@ -5,7 +5,7 @@
 // After one turn in pane 1, the steps change the view ten times, each cause the app can reach at
 // least once:
 //   ⌘M (key) panes→meta; View ▸ Meta (menu) meta→panes; /language (language) panes→meta;
-//   the top bar's view button (button) meta→panes; ⌘3 (key) panes→assay; Escape (close)
+//   the top bar's view button (button) meta→panes; ⇧⌘A (key) panes→assay; Escape (close)
 //   assay→panes; the top bar's records (button) panes→records; a session row on the records page
 //   (records_open) records→panes; ⌘M (key) panes→meta; ⌘D (split) meta→panes.
 // window-1.jsonl then holds exactly those ten VIEW_CHANGED records, in order, with no pane in their
@@ -85,7 +85,7 @@ async function main(): Promise<void> {
     await step(win, "the view button", 4, () =>
       win.locator("[data-top-bar] button").first().click(),
     );
-    await step(win, "⌘3", 5, () => win.keyboard.press("Meta+3"));
+    await step(win, "⇧⌘A", 5, () => win.keyboard.press("Meta+Shift+A"));
     await step(win, "Escape on the assay page", 6, () => win.keyboard.press("Escape"));
     await step(win, "records", 7, () =>
       win

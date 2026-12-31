@@ -60,6 +60,7 @@ export type KeyAction =
   | { kind: "toggle-tools" }
   | { kind: "toggle-thinking" }
   | { kind: "split"; dir: "right" | "down" }
+  | { kind: "focus-pane"; pane: number }
   | { kind: "toggle-find" }
   | { kind: "settings" }
   | { kind: "toggle-assays" }
@@ -146,7 +147,9 @@ export function windowKey(ev: KeyLike, ctx: KeyContext): KeyAction | null {
     return { kind: "editor-find", field: ev.altKey ? "replace" : "query" };
   if (ev.metaKey && key === "f") return { kind: "toggle-find" };
   if (ev.metaKey && ev.key === ",") return { kind: "settings" };
-  if (plainCmd && ev.key === "3") return { kind: "toggle-assays" };
+  if (cmd && ev.shiftKey && !ev.altKey && ev.code === "KeyA") return { kind: "toggle-assays" };
+  const digit = /^Digit([1-8])$/.exec(ev.code ?? "");
+  if (plainCmd && digit) return { kind: "focus-pane", pane: Number(digit[1]) };
 
   if (ev.key === "Escape") {
     if (ctx.findOpen) return { kind: "close-find" };

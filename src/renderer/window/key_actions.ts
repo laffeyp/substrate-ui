@@ -123,6 +123,14 @@ const COMMAND_ACTIONS: Partial<Record<string, KeyAction>> = {
   "reveal-rate-down-thinking": { kind: "reveal-rate", dir: "down", channel: "thinking" },
   "split-right": { kind: "split", dir: "right" },
   "split-down": { kind: "split", dir: "down" },
+  "pane-1": { kind: "focus-pane", pane: 1 },
+  "pane-2": { kind: "focus-pane", pane: 2 },
+  "pane-3": { kind: "focus-pane", pane: 3 },
+  "pane-4": { kind: "focus-pane", pane: 4 },
+  "pane-5": { kind: "focus-pane", pane: 5 },
+  "pane-6": { kind: "focus-pane", pane: 6 },
+  "pane-7": { kind: "focus-pane", pane: 7 },
+  "pane-8": { kind: "focus-pane", pane: 8 },
   "editor-split-right": { kind: "editor-split", dir: "right" },
   "editor-split-down": { kind: "editor-split", dir: "down" },
   "interrupt-hard": { kind: "interrupt", tier: TurnInterruptedTier.HARD },
@@ -215,6 +223,11 @@ function selectFindBox(name: "query" | "replace" | "transcript"): void {
   box?.select();
 }
 
+function focusTypingBox(paneId: number): void {
+  const boxes = `textarea[data-input-pane="${paneId}"], [data-ws-input="${paneId}"]`;
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(boxes)?.focus());
+}
+
 function openEditorFind(paneId: number, field: "query" | "replace"): void {
   unfold(paneId, "right");
   const editor = editorFor(paneId);
@@ -268,6 +281,7 @@ export class KeyActions {
     "toggle-find": () => openTranscriptFind(),
     settings: () => openSettings(),
     split: ({ dir }) => this.parts.paneGrid.split(dir),
+    "focus-pane": ({ pane }) => this.parts.paneGrid.focusNth(pane, focusTypingBox),
     "editor-split": ({ dir }, { name }) =>
       splitGroup(this.focused(), dir, EditorGroupOpenedHow.KEY, name),
     "fold-editor": ({ column }) => {

@@ -119,7 +119,7 @@ export async function recordsPage(rig: Rig): Promise<void> {
 export async function assayPage(rig: Rig): Promise<void> {
   const { win } = rig;
   const probe = begin();
-  await win.keyboard.press("Meta+3");
+  await win.keyboard.press("Meta+Shift+A");
   const drew = await shownWithin(BOUND, probe.t0, () =>
     win.evaluate<boolean>("!!document.querySelector('[data-assays-empty]')"),
   );
@@ -159,7 +159,7 @@ export async function assayPage(rig: Rig): Promise<void> {
       );
     });
   }
-  await win.keyboard.press("Meta+3");
+  await win.keyboard.press("Meta+Shift+A");
   await shownWithin(BOUND, Date.now(), () =>
     win.evaluate<boolean>("!document.querySelector('[data-assays-empty]')"),
   );

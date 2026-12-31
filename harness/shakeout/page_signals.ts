@@ -3,7 +3,7 @@
 // Each page's rows, written when it opens and when their count changes (PAGE_DRAWN, vocabulary
 // v0.19, sprint 372). With one session in a repo-local folder:
 //   the records page (the top bar's records): its rows; the folder's row opened: one session row
-//   more; Escape; ⌘3, the assay page: no arm rows; Escape; the top bar's studio: the form's rows
+//   more; Escape; ⇧⌘A, the assay page: no arm rows; Escape; the top bar's studio: the form's rows
 //   (producers, views, triggers, routes, from the studio store), inert.
 // window-1.jsonl then holds exactly four PAGE_DRAWN, in that order.
 
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     )) as number;
     await win.keyboard.press("Escape");
     await settled(win);
-    await win.keyboard.press("Meta+3");
+    await win.keyboard.press("Meta+Shift+A");
     await drawn(win, 3, "the assay page");
     await win.keyboard.press("Escape");
     await settled(win);

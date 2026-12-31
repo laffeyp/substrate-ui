@@ -1948,6 +1948,16 @@
       "rationale": "The note named a way to close that the app no longer has, and the emit sites a file the tree no longer holds.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-30, sprint 745; grounds: project \u2014 card 745; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 the app's own find in file, where \u2318F refocuses and Escape leaves"
+    },
+    {
+      "id": "P-0.92-PANE_FOCUSED-KEY",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "PANE_FOCUSED.cause takes key: \u2318n or Go \u25b8 Pane n moved the focus to a pane",
+      "source": "PLAN-2026-12-30-menus-and-keys-r2.md MK6; card 746",
+      "rationale": "A focus moved by key had no cause, so no PANE_FOCUSED was written for it.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 746; grounds: project \u2014 card 746; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

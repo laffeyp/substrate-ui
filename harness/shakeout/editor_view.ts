@@ -138,8 +138,8 @@ async function main(): Promise<void> {
     await expectView(win, false, "⌘⇧E in the editor");
     await win.keyboard.press("Meta+Shift+E");
     await expectView(win, true, "⌘⇧E a third time");
-    await win.keyboard.press("Meta+3");
-    await expectView(win, false, "⌘3 over the editor");
+    await win.keyboard.press("Meta+Shift+A");
+    await expectView(win, false, "⇧⌘A over the editor");
     await win.keyboard.press("Escape");
     await expectView(win, true, "Escape on the assay page over the editor");
     await win.keyboard.press("Meta+Shift+E");
